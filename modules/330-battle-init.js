@@ -145,7 +145,7 @@ export function initBattleTeams(currentStage, _rng) {
     const weakAllyForced = !!(forceWeakElite && mingWeakPool.some(w => w.name === forceWeakElite));
 
     // 明教带技能的普通兵池（M100 档补位用；反伤弟子在数据里是 m=97，建单位一律读 MING_M 实际值，不硬写 100）
-    const MING_SPECIAL_M100 = ['周颠', '说不得', '彭莹玉', '张中', '反伤弟子', '木桩弟子', '拼命弟子', '防化弟子'];
+    const MING_SPECIAL_M100 = ['周颠', '说不得', '彭莹玉', '张中', '反伤弟子', '木桩弟子', '拼命弟子', '防化弟子', '冷谦', '胡青牛'];
     // 机制弟子四选一（2026-11-24 老板拍板）：不参与 M100/普通兵随机，每局走独立"弟子槽"固定只出 1 个；
     //   forceDisciple 指定则必出该弟子（摆位阶段 ui/709 四宫格可切 → ui/706 switchDisciple）。
     const DISCIPLE_NAMES = ['反伤弟子', '木桩弟子', '拼命弟子', '防化弟子'];

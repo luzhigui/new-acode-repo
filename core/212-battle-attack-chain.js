@@ -15,7 +15,7 @@ import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure } from './203-battle-utils.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
@@ -391,6 +391,12 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         target.state._shieldExtra = extraLeft - a;
         shieldAbsorbed += a;
         hpLoss -= a;
+    }
+    // 限时护盾（胡青牛）：先于永久盾消耗
+    if (hpLoss > 0) {
+        const t = absorbTimedShield(target, hpLoss);
+        shieldAbsorbed += t;
+        hpLoss -= t;
     }
     const permLeft = target.state._permShield || 0;
     if (permLeft > 0 && hpLoss > 0) {

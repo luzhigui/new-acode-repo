@@ -248,6 +248,12 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         if (unit && unit.state) unit.state._acted = true;
         return false;
     }
+    // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
+    if (unit.state._lurking) {
+        log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true } });
+        unit.state._acted = true;
+        return false;
+    }
     if (isControlled(unit)) {
         log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name } });
         unit.state._acted = true;
@@ -434,6 +440,10 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         return true;
     }
 
+    if (unit.state._lurking) {
+        unit.state._acted = true;
+        return true;
+    }
     if (isControlled(unit)) {
         unit.state._acted = true;
         return true;

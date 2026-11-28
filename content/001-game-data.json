@@ -1000,11 +1000,25 @@
     },
     "范遥": {
 
-      "named": false,
+      "named": true,
 
-      "tags": ["明教", "普通"],
+      "tags": ["明教", "飞行", "精英"],
 
-      "m": 104, "poolTier": 104, "flag": null, "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 5, "mingAll": true
+      "m": 104, "poolTier": 104, "flag": "isFanYao", "tier": "weak", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 5, "mingAll": true,
+
+      "skills": {
+        "huiRongQianFu": {
+          "name": "毁容潜伏",
+          "desc": "毁容隐匿，潜伏期无法被选为目标也不行动；血仇累计 3 层或场上只剩自己时现身，攻击力永久 +100%，此后攻击必中且无视闪避。"
+        }
+      },
+
+      "taunts": {
+        "attack": ["忍辱负重，只为今日。", "光明顶上，我自归来。"],
+        "kill": ["这一剑，等了太久。", "明教不负我。"]
+      },
+
+      "mechanics": [{ "camp": "ally", "type": "fanYaoLurk" }]
 
     },
 
@@ -1030,11 +1044,49 @@
 
     "冷谦": {
 
-      "named": false,
+      "named": true,
 
-      "tags": ["明教", "普通"],
+      "tags": ["明教", "防战", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 12, "mingAll": true
+      "m": 100, "poolTier": 100, "flag": "isLengQian", "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 12, "mingAll": true,
+
+      "skills": {
+        "lengMianHanTie": {
+          "name": "冷面寒铁",
+          "desc": "冷面如铁：每次受到伤害，反噬来犯者其已损失生命 10% 的伤害（敌我皆可，不含自己）。"
+        }
+      },
+
+      "taunts": {
+        "attack": ["冷面寒铁，无需多言。", "出手便是。"],
+        "kill": ["话已说尽。", "下一个。"]
+      },
+
+      "mechanics": [{ "camp": "ally", "type": "lengQianRebound" }]
+
+    },
+
+    "胡青牛": {
+
+      "named": true,
+
+      "tags": ["明教", "远程", "普通"],
+
+      "m": 100, "poolTier": 100, "flag": "isHuQingNiu", "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 21, "mingAll": true,
+
+      "skills": {
+        "jianSiBuJiu": {
+          "name": "见死不救",
+          "desc": "医者不医心：全场治疗效果降低 33%；场上任何角色阵亡时，明教全体存活者获得阵亡者最大生命 20% 的限时护盾，持续 2 回合。"
+        }
+      },
+
+      "taunts": {
+        "attack": ["病入膏肓，救不活了。", "见死不救，方为名医。"],
+        "kill": ["下辈子记得早来。", "已经晚了。"]
+      },
+
+      "mechanics": [{ "camp": "ally", "type": "huQingNiuField" }]
 
     },
 

@@ -4,7 +4,7 @@
 export const VER = 'core/217-effect-handlers.js V6.3.4';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook } from './214-battle-shared.js';
+import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
@@ -229,6 +229,7 @@ export function healModReasons(unit) {
         || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
         || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0);
     if (poisoned) mods.push('寒毒抑疗削减');
+    if (st._huQingNiuField) mods.push('见死不救（回复-33%）');
     return mods;
 }
 
@@ -372,6 +373,10 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             const applied = Math.round(Math.max(0, hit.dmg - (clawPayload.reduce || 0)) * 10) / 10;
             // 护盾优先抵扣（白骨爪是独立结算管线，绕过了常规攻击的护盾扣除，需在此手写）
             let hpLoss = applied;
+            // 限时护盾（胡青牛）优先抵扣
+            if (hpLoss > 0) {
+                hpLoss -= absorbTimedShield(chainTarget, hpLoss);
+            }
             if (chainTarget.state._shield > 0) {
                 const a = Math.min(chainTarget.state._shield, hpLoss);
                 chainTarget.state._shield -= a;

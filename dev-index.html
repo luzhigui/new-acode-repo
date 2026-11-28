@@ -112,6 +112,12 @@
                     <button class="big-btn btn-play" id="btnKongWen" style="flex:1;background:linear-gradient(135deg, #ffd54f, #6d4c41);">🔥 空闻</button>
                     <button class="big-btn btn-play" id="btnBanShuXian" style="flex:1;background:linear-gradient(135deg, #ba68c8, #4a148c);">🧪 班淑娴</button>
                 </div>
+                <!-- 明教新三将（2026-11-28）：范遥·毁容潜伏（弱精英具名锁定）/ 冷谦·冷面寒铁 / 胡青牛·见死不救（_forceMingUnit） -->
+                <div class="btn-row">
+                    <button class="big-btn btn-play" id="btnFanYao" style="flex:1;background:linear-gradient(135deg, #90a4ae, #263238);">🎭 范遥</button>
+                    <button class="big-btn btn-play" id="btnLengQian" style="flex:1;background:linear-gradient(135deg, #81d4fa, #01579b);">❄️ 冷谦</button>
+                    <button class="big-btn btn-play" id="btnHuQingNiu" style="flex:1;background:linear-gradient(135deg, #a5d6a7, #1b5e20);">💊 胡青牛</button>
+                </div>
                 <!-- 明教新三兵（带技能 M100，走 _forceMingUnit 通用通道）：庄铮·叠防 / 彭莹玉·治疗 / 张中·蹦蹦 -->
                 <div class="btn-row">
                     <button class="big-btn btn-play" id="btnZhuangZheng" style="flex:1;background:linear-gradient(135deg, #a1887f, #4e342e);">🧱 庄铮</button>
@@ -721,6 +727,23 @@
             clearDemoFlags();
             mustSet('_forceWeakElite', '班淑娴');
 
+            window.location.href = 'index.html';
+        });
+        // 明教新三将（2026-11-28）：范遥走明教弱精英具名锁定，冷谦/胡青牛走 M100 通用通道
+        document.getElementById('btnFanYao').addEventListener('click', () => {
+            clearDemoFlags();
+            mustSet('_forceWeakElite', '范遥');
+
+            window.location.href = 'index.html';
+        });
+        document.getElementById('btnLengQian').addEventListener('click', () => {
+            clearDemoFlags();
+            mustSet('_forceMingUnit', '冷谦');
+            window.location.href = 'index.html';
+        });
+        document.getElementById('btnHuQingNiu').addEventListener('click', () => {
+            clearDemoFlags();
+            mustSet('_forceMingUnit', '胡青牛');
             window.location.href = 'index.html';
         });
         // 弱精英补齐（2026-10-16）：杨逍走明教侧弱精英池混入、何太冲走六大派 M104 数字空位锁定

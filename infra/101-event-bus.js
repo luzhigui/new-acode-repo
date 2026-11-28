@@ -149,7 +149,8 @@ export const EXECUTION_LAYER = {
         XINGFEN: 40,
         LEECH: 40,
         JIUYANG: 40,
-        PANG_CLUMSY_LOG: 42
+        PANG_CLUMSY_LOG: 42,
+        LENG_QIAN_COUNTER: 60   // 冷谦·冷面寒铁反噬（排在嗜血/热血/流星之后，读得到它们 push 的 dmgCalc）
     },
     AFTER_ATTACK: {
         YIN_COUNTER_FIRE: 25,   // 殷天正·鹰爪功反击出手（modules/27）：把 AFTER_DAMAGE_APPLIED 暂存的反击转成本次出手的额外攻击

@@ -373,6 +373,15 @@ export const BATTLE_STATE_SCHEMA = {
     // 彭莹玉·双面观音（modules/338）：女装剩余回合 / 是否已进入过女装
     _crossdressRounds:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
     _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    // 范遥·毁容潜伏
+    _lurking:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    _fanYaoRevealed:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    _fanYaoFeudCount:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
+    // 胡青牛·见死不救
+    _huQingNiuField:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    _huQingNiuAnnounced:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    // 胡青牛·限时护盾队列：每笔 { amount, remaining }
+    _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

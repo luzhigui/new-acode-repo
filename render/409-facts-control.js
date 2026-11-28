@@ -141,8 +141,9 @@ export function renderButterflyHostDeadFact(fact) {
     return { type:'info', butterflyAction:'hostDead', sisterUid: fact.sisterUid, hostUid: fact.hostUid, windowClosed: true, text:`<span class="gold">🦋 蝶变：宿主已阵亡，${fact.sisterName} 被迫返回！</span>`, uidD: fact.sisterUid };
 }
 
-// 行动跳过（眩晕/飞天）
+// 行动跳过（眩晕/飞天/潜伏）
 export function renderStunSkipFact(fact) {
+    if (fact.lurking) return { type:'info', text:`<span class="gray">🎭 ${fact.unitName} 潜伏中，静观其变</span>` };
     return { type:'info', text:`<span class="gray">💫 ${fact.unitName} 被眩晕，无法响应攻击指令</span>` };
 }
 export function renderFlySkipFact(fact) {

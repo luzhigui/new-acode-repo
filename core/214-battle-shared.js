@@ -218,6 +218,8 @@ function previewHeal(target, raw, rawOnly = false) {
             || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
             || st._healBan;                                   // 拼命弟子：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
         if (poisoned) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
+        // 胡青牛·见死不救：全场 -33%（与寒毒同系数）
+        if (st._huQingNiuField) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
     }
     // rawOnly=true：只打折、不夹 maxHp 溢出——供「满血转护盾」类机制拿应发额度
     if (rawOnly) return Math.max(0, Math.floor(applied));
@@ -296,6 +298,8 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
                     || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
                     || target.state._healBan;                 // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
                 if (poisoned) applied = applied * C.HEAL_REDUCE_MULT;
+                // 胡青牛·见死不救：全场 -33%（与既有寒毒同写法，不额外 round）
+                if (target.state._huQingNiuField) applied = applied * C.HEAL_REDUCE_MULT;
             }
         }
     }
@@ -472,6 +476,41 @@ export function removeModsByGroup(unit, group) {
     }
 }
 
+// ── 限时护盾（胡青牛·见死不救）──
+// 每笔独立记账：扣盾只扣 amount，remaining 是剩余回合；到期整笔移除，
+// 已被消耗的部分不会二次扣除。
+export function grantTimedShield(unit, amount, rounds) {
+    if (!unit || !unit.state) return;
+    if (!(amount > 0)) return;
+    if (!Array.isArray(unit.state._timedShieldQueue)) unit.state._timedShieldQueue = [];
+    unit.state._timedShieldQueue.push({ amount, remaining: rounds > 0 ? rounds : 1 });
+}
+
+// 扣盾：按笔先进先出，返回本次吃掉多少
+export function absorbTimedShield(unit, hpLoss) {
+    const q = unit && unit.state && unit.state._timedShieldQueue;
+    if (!Array.isArray(q) || q.length === 0 || hpLoss <= 0) return 0;
+    let absorbed = 0;
+    for (const entry of q) {
+        if (hpLoss <= 0) break;
+        if (!entry || !(entry.amount > 0)) continue;
+        const a = Math.min(entry.amount, hpLoss);
+        entry.amount -= a;
+        hpLoss -= a;
+        absorbed += a;
+    }
+    unit.state._timedShieldQueue = q.filter(e => e && e.amount > 0);
+    return absorbed;
+}
+
+// 回合开始：remaining-1，到 0 整笔移除
+export function tickTimedShields(unit) {
+    const q = unit && unit.state && unit.state._timedShieldQueue;
+    if (!Array.isArray(q) || q.length === 0) return;
+    for (const entry of q) if (entry && entry.remaining > 0) entry.remaining -= 1;
+    unit.state._timedShieldQueue = q.filter(e => e && e.remaining > 0 && e.amount > 0);
+}
+
 export function getStat(unit, stat) {
     if (!unit) return 0;
     const baseKey = '_base' + stat.charAt(0).toUpperCase() + stat.slice(1);
@@ -546,5 +585,8 @@ export {
     previewHeal,
     refreshMaxHp,
     rebasePanel,
-    recordCombatStat
+    recordCombatStat,
+    grantTimedShield,
+    absorbTimedShield,
+    tickTimedShields
 };

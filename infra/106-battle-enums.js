@@ -241,7 +241,10 @@ export const MECHANIC_TYPES = Object.freeze({
     DEMON_XIEXUN: 'demonXiexun',        // 魔化谢逊（第6关倒三角·枯禅轮回阵）：锁死不动，收尾全场 2×28 真伤，驱动三渡轮转
     // 六大派弱精英随机混入（modules/343）
     KONG_WEN_FIRE: 'kongWenFire',       // 空闻·业火轮回：任一角色阵亡 → 全场按当前生命 10% 焚身，3 次后觉醒
-    BAN_SHU_XIAN_POISON: 'banShuXianPoison' // 班淑娴·妒心奇毒：每回合毒攻击最高者（减防 20% + 每回合 4% 最大生命）
+    BAN_SHU_XIAN_POISON: 'banShuXianPoison', // 班淑娴·妒心奇毒：每回合毒攻击最高者（减防 20% + 每回合 4% 最大生命）
+    FAN_YAO_LURK: 'fanYaoLurk',              // 范遥·毁容潜伏
+    LENG_QIAN_REBOUND: 'lengQianRebound',    // 冷谦·冷面寒铁
+    HU_QING_NIU_FIELD: 'huQingNiuField'      // 胡青牛·见死不救
 });
 
 /**
