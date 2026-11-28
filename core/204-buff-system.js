@@ -397,34 +397,12 @@ export function computeBuffStats(unit, activeBuffs, allyTeam) {
 export function logBuffSummary(allyTeam, ctx) {
     const buffs = allyTeam._activeBuffs || [];
     const aliveUids = allyTeam.filter(u => u.alive).map(u => u.uid);
-    // 圣火不熄复活账（体检转交）：此前摘要只有「每局首次阵亡单位原地复活」一句文案，293 条无法按 uid 归账。
-    //   复活发生在摘要之后（回合中/回合开始兜底），记录写在阵亡者本人 state（跨回合存活），这里随摘要下发。
-    const holyFireRevives = [];
-    for (const u of allyTeam) {
-        if (!u || !u.state || !Array.isArray(u.state._holyFireRevives)) continue;
-        for (const r of u.state._holyFireRevives) holyFireRevives.push(r);
-    }
-    // 圣火不熄：只有「本回合刚发生」的复活才印具体记录（谁/第几次/回多少），
-    //   之后每回合摘要退回通用文案——否则复活的死人会被每回合播报一次（老板 2026-11-28 报）。
-    const freshRevives = holyFireRevives.filter(r => !r.announced);
+    // 圣火不熄复活账不随摘要下发（2026-11-28 A+B）：复活明细由复活当刻的 SKILL_ANNOUNCE 携带（reviveTier/reviveRatio/reviveHeal），
+    //   体检 173 / 231 本就按那条事件逐 uid 归账；摘要只报当前生效效果，不再重复复活明细。
     buffs.forEach(b => {
         const data = { buff: b, allyTeamUids: aliveUids, doubleStrikeUids: ctx.doubleStrikeUids };
-        if (b.key === BUFF_TYPES.HOLY_FIRE && holyFireRevives.length) {
-            const last = holyFireRevives[holyFireRevives.length - 1];
-            data.revives = holyFireRevives;       // 全量复活记录（体检按 uid 逐条归账）
-            data.reviveUid = last.uid;            // 最近一次复活单位 uid
-            data.reviveHeal = last.heal;          // 实际回复量（缺口夹取后）
-            data.reviveRaw = last.raw;            // 档位原始量 ratio×maxHp（回复被上限夹取时仍可反推档位）
-            data.reviveMaxHp = last.maxHp;
-            data.reviveTier = last.tier;          // 第几次复活（team 名额按本人已用次数；self 名额恒 1）
-            data.reviveRatio = last.ratio;        // 实际档位比例（1.0/0.7/0.4/0.3）
-            data.reviveSlot = last.slot;          // 'team' 团队名额 / 'self' 妹独立名额
-            data.reviveFresh = freshRevives.length > 0; // 仅本回合新产生的复活才印具体文案（老记录仍在 revives 里供体检归账）
-        }
         ctx.log.push({ factType: FACT_TYPES.BUFF_SUMMARY, data });
     });
-    // 摘要只播一次具体复活记录：打标后下回合起走通用文案（revives 全量照旧下发，体检口径不变）
-    holyFireRevives.forEach(r => { r.announced = true; });
 }
 
 // 嗜血狂刀：战士攻击吸血

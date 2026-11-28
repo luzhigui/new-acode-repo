@@ -2,7 +2,7 @@
 //   系统行 + 离散精英项（幻影识破/新婚死亡/玄冥 dot 与联动/拒马销毁/buff 摘要）。
 // V1.1.11 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
 // V1.1.10 | 热血奋战摘要按 critPattern 判「全部翻倍」，周期数不再写死 3。
-export const VER = 'render/411-facts-misc.js V1.1.13';
+export const VER = 'render/411-facts-misc.js V1.1.14';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
 import { registerFactRenderer, findUnitSnapshotByUid } from './406-fact-registry.js';
@@ -71,32 +71,13 @@ const BUFF_SUMMARY_CFG = {
     }},
 };
 
-export function renderBuffSummaryFact(buff, allyTeamUids, doubleStrikeUids, revives, reviveFresh) {
+export function renderBuffSummaryFact(buff, allyTeamUids, doubleStrikeUids) {
     const baseCfg = CONFIG.BUFFS?.[buff.key];
     if (!baseCfg) return null;
 
     const allyTeam = (allyTeamUids || []).map(uid => findUnitSnapshotByUid(uid)).filter(u => u);
     // 实际生效档：小昭·姊在场时用姊版数值，否则普通版
     const cfg = withSisterValues(buff.key, baseCfg, allyTeam);
-
-    // 圣火不熄：有复活账时按实际复活记录出账（复活单位 / 第几次 / 档位百分比 / 实际回复量），
-    //   不再只印「每局首次阵亡单位原地复活」一句通用文案；全量记录随条目下发给体检逐 uid 归账。
-    //   只在复活发生的当回合印具体记录；之后退回落通用文案（revives 仍全量随数据下发，体检不受影响）。
-    if (buff.key === BUFF_TYPES.HOLY_FIRE && reviveFresh && Array.isArray(revives) && revives.length) {
-        const last = revives[revives.length - 1];
-        const pct = typeof last.ratio === 'number' ? fmtNum(last.ratio * 100) : '?';
-        const body = last.slot === 'self'
-            ? `${last.name}（妹名额·${pct}%档·回复${fmtNum(last.heal)}）`
-            : `${last.name}（第${last.tier}次复活·${pct}%档·回复${fmtNum(last.heal)}）`;
-        return {
-            type: 'buff-summary',
-            text: `<span class="gold">${cfg.icon} ${cfg.name}：${body}</span>`,
-            buffType: BUFF_SUBTYPES.BUFF_STAT,
-            reviveUid: last.uid, reviveHeal: last.heal, reviveTier: last.tier,
-            reviveRatio: last.ratio, reviveSlot: last.slot,
-            revives
-        };
-    }
 
     // 概率连击统一在此处理
     if (buff.key === BUFF_TYPES.DOUBLE_STRIKE) {
@@ -190,7 +171,7 @@ export function renderPhantomConfuseFact(fact) {
 
 // ── 注册 ────────────────────────────────────────────────
 registerFactRenderer(FACT_TYPES.HORSE_DESTROY, renderHorseDestroyFact);
-registerFactRenderer(FACT_TYPES.BUFF_SUMMARY, (data) => renderBuffSummaryFact(data.buff, data.allyTeamUids, data.doubleStrikeUids, data.revives, data.reviveFresh));
+registerFactRenderer(FACT_TYPES.BUFF_SUMMARY, (data) => renderBuffSummaryFact(data.buff, data.allyTeamUids, data.doubleStrikeUids));
 registerFactRenderer(FACT_TYPES.XUAN_MING_DOT, renderXuanmingDotFact);
 registerFactRenderer(FACT_TYPES.XUAN_MING_POISONED, renderXuanmingPoisonedFact);
 registerFactRenderer(FACT_TYPES.XUAN_MING_LINK_ATTACK, renderXuanmingLinkAttackFact);
