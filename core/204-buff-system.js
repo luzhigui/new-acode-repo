@@ -12,7 +12,7 @@
 // V6.9.13 | 2026-11-22 热血门放行三渡阵位旗(_sanDuHotBlood)
 // V6.9.14 | 2026-11-23 召唤 fact 带 campLabel：日志写明「明教·众志成城 召唤」/「六大派·众志成城 召唤」
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
-export const VER = 'core/204-buff-system.js V6.9.15';
+export const VER = 'core/204-buff-system.js V6.9.16';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -404,6 +404,9 @@ export function logBuffSummary(allyTeam, ctx) {
         if (!u || !u.state || !Array.isArray(u.state._holyFireRevives)) continue;
         for (const r of u.state._holyFireRevives) holyFireRevives.push(r);
     }
+    // 圣火不熄：只有「本回合刚发生」的复活才印具体记录（谁/第几次/回多少），
+    //   之后每回合摘要退回通用文案——否则复活的死人会被每回合播报一次（老板 2026-11-28 报）。
+    const freshRevives = holyFireRevives.filter(r => !r.announced);
     buffs.forEach(b => {
         const data = { buff: b, allyTeamUids: aliveUids, doubleStrikeUids: ctx.doubleStrikeUids };
         if (b.key === BUFF_TYPES.HOLY_FIRE && holyFireRevives.length) {
@@ -416,9 +419,12 @@ export function logBuffSummary(allyTeam, ctx) {
             data.reviveTier = last.tier;          // 第几次复活（team 名额按本人已用次数；self 名额恒 1）
             data.reviveRatio = last.ratio;        // 实际档位比例（1.0/0.7/0.4/0.3）
             data.reviveSlot = last.slot;          // 'team' 团队名额 / 'self' 妹独立名额
+            data.reviveFresh = freshRevives.length > 0; // 仅本回合新产生的复活才印具体文案（老记录仍在 revives 里供体检归账）
         }
         ctx.log.push({ factType: FACT_TYPES.BUFF_SUMMARY, data });
     });
+    // 摘要只播一次具体复活记录：打标后下回合起走通用文案（revives 全量照旧下发，体检口径不变）
+    holyFireRevives.forEach(r => { r.announced = true; });
 }
 
 // 嗜血狂刀：战士攻击吸血

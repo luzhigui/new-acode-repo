@@ -1,5 +1,5 @@
 // infra/107-fact-contract.js — fact 契约定义（FACT_SPECS）与渲染/翻译校验
-export const VER = 'infra/107-fact-contract.js V1.5.23';
+export const VER = 'infra/107-fact-contract.js V1.5.24';
 
 import { FACT_TYPES } from './106-battle-enums.js';
 
@@ -230,7 +230,7 @@ export const FACT_AUDIT_FIELDS = Object.freeze({
         'buff.key', 'buff.target', 'buff.remaining',
         // 圣火不熄复活账（core/204 随摘要下发）：revives 全量记录；平铺字段 = 最近一次复活
         'revives', 'reviveUid', 'reviveHeal', 'reviveRaw', 'reviveMaxHp',
-        'reviveTier', 'reviveRatio', 'reviveSlot'
+        'reviveTier', 'reviveRatio', 'reviveSlot', 'reviveFresh'
     ]),
     // 圣火不熄复活公告（core/204 reviveHolyFireUnit）：血量/回复量为引擎实数，档位便于体检反推 70% / 40%
     // 飞行·猎杀（modules/302 registerFlyerKillGrowth）：atkBefore/atkAfter 为 getStat 实数，
