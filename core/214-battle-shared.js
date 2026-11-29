@@ -585,8 +585,5 @@ export {
     previewHeal,
     refreshMaxHp,
     rebasePanel,
-    recordCombatStat,
-    grantTimedShield,
-    absorbTimedShield,
-    tickTimedShields
+    recordCombatStat
 };
