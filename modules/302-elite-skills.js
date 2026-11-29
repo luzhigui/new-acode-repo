@@ -13,7 +13,7 @@ import { getRoleBonus, getHpDmgRatio } from '../core/202-unit.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { emitEvent, applyStatChange, refreshMaxHp, registerQuery, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
@@ -85,7 +85,7 @@ export function applyDamageModifiers(unit, target, dmg, targetTeam, attackerTeam
 
         zhang.reboundDone += rebound;
         applyStatChange(unit, 'hp', -rebound, zhang, '乾坤反弹');
-        applyStatChange(zhang, 'hp', -selfDmg, unit, '乾坤自伤', false);
+        applyStatChange(zhang, 'hp', -selfDmg, unit, '乾坤自伤', false, false, false, false, DAMAGE_TYPES.SELF);
 
         // 新增：张无忌如果有护盾，优先用护盾替队友全额挡下剩余伤害
         let absorbed = 0;

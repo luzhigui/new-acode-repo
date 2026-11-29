@@ -26,7 +26,7 @@ import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, ge
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { getNextAvailableUnit, finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields } from './214-battle-shared.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
@@ -849,6 +849,7 @@ export function applyHexActive(A, B, target, mode, log) {
         const isExecute = (hpBefore / maxHp) < 0.10;
         applyStatChange(target, 'hp', -dmg, null, '圣火令·打击');
         if (isExecute && target.hp > 0) {
+            target._lastDamageType = DAMAGE_TYPES.EXECUTE;
             killUnit(target, null, '圣火令斩杀');
         }
         pushFact(log, FACT_TYPES.HEX_ACTIVE_DMG, {

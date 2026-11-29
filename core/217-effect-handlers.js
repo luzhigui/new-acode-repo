@@ -118,6 +118,8 @@ registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
         if (!decl.target || !decl.target.alive) continue;
+        // 免疫收口：免毒者不吃毒系真伤（只认带「毒」的 label，其余真伤照常）
+        if (decl.target.state && decl.target.state._immunePoison && decl.label && decl.label.includes('毒')) continue;
         applyStatChange(decl.target, 'hp', -(decl.value || 0), ctx.unit, '额外伤害', true, true, false, false, DAMAGE_TYPES.TRUE);
         executed.push(decl);
     }
@@ -445,6 +447,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             if (decl.execute.data) decl.execute.data.dmg = execLoss;
             // 白骨爪斩杀同样走 killUnit（此前直调 applyStatChange 漏了 ignoreCap → 庄铮 _dmgCap 下
             //   只掉 1 点血、fact 却写「斩杀」；这是漏传的第二个调用点，收口后不会再漏）
+            chainTarget._lastDamageType = DAMAGE_TYPES.EXECUTE;
             killUnit(chainTarget, chainSource, '白骨爪斩杀');
             eventBus.emit(SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, { target: chainTarget, dmg: execLoss, source: chainSource });
             decl.execute._events = flushBattleEvents();
@@ -469,6 +472,8 @@ registerEffectHandler(EFFECT_TYPES.ROUND_STAT_GRANT, (ctx) => {
             } else if (decl.field === 'def') {
                 addMod(t, 'def', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
             } else {
+                // 免疫收口：免毒者不吃一切 DOT 扣血（DOT 穿盾规则不变，只是免毒直接跳过）
+                if (decl.field === 'hp' && t.state && t.state._immunePoison) continue;
                 applyStatChange(t, decl.field, decl.delta, decl.source || null, decl.reason || '回合属性', true, true, false, false, DAMAGE_TYPES.DOT);
             }
         }
