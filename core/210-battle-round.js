@@ -7,7 +7,9 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.51';   // V6.3.50 召唤阵营显式传入（不再靠队内第一个活人猜）
+export const VER = 'core/210-battle-round.js V6.3.52';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
+// V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
+//   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -673,23 +675,12 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         }
         resolveDeaths(A, B, log);
         const stepEvents = flushBattleEvents();
-        // 圣火不熄修复：排队复活的单位算存活，团灭判定推迟到复活落位之后
-        const allyAlive = teamAliveOrPending(A);
-        const enemyAlive = teamAliveOrPending(B);
-        let winner = null;
-        let done = false;
-        if (!allyAlive) { winner = '六大派'; done = true; }
-        else if (!enemyAlive) { winner = '明教'; done = true; }
-        // 不争（防拖平局）：敌方活着的人全都有「不争」属性（如召唤了多个张三丰）→ 明教直接获胜；
-        //   noContend 由 content 技能声明驱动（applyHeroFlags 自动设），引擎不认英雄
-        else {
-            const bAlive = B.filter(u => u.alive);
-            if (bAlive.length > 0 && bAlive.every(u => u.noContend)) {
-                winner = '明教'; done = true;
-                // 名字去重，防止日志里出现「张三丰、张三丰」的滑稽画面
-                const names = [...new Set(bAlive.map(u => u.name))].join('、');
-                log.push({ factType: FACT_TYPES.NO_CONTEND, data: { unitName: names } });
-            }
+        // 胜负判定唯一出口（团灭 / 不争）；平局只在整回合走完后由 finalizeRoundEnd 判
+        const verdict = judgeWinner(A, B, round, { checkNoContend: true, checkMaxRound: false });
+        const winner = verdict.winner;
+        const done = verdict.done;
+        if (verdict.noContendNames) {
+            log.push({ factType: FACT_TYPES.NO_CONTEND, data: { unitName: verdict.noContendNames } });
         }
 
         if (winner) {
@@ -747,6 +738,27 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     yield makeStep(log, endEvents, winner, done);
 }
 
+// 胜负判定唯一出口：团灭 / 不争 / 平局。
+// 两个开关是为了让两个调用点的行为逐字不变（不是兜底，是两处语义本来就不同）：
+//   checkNoContend：步末 true（不争 = 明教胜）；回合末 false（不争只在步末判，回合末不重复判）
+//   checkMaxRound ：步末 false（平局只在整回合走完后判）；回合末 true
+function judgeWinner(A, B, round, { checkNoContend = true, checkMaxRound = false } = {}) {
+    const aAlive = teamAliveOrPending(A);
+    const bAlive = teamAliveOrPending(B);
+    if (!aAlive) return { winner: '六大派', done: true, noContendNames: null };
+    if (!bAlive) return { winner: '明教', done: true, noContendNames: null };
+    if (checkNoContend) {
+        const bAliveUnits = B.filter(u => u.alive);
+        if (bAliveUnits.length > 0 && bAliveUnits.every(u => u.noContend)) {
+            // 名字去重，防止日志里出现「张三丰、张三丰」的滑稽画面
+            const names = [...new Set(bAliveUnits.map(u => u.name))].join('、');
+            return { winner: '明教', done: true, noContendNames: names };
+        }
+    }
+    if (checkMaxRound && round >= C.MAX_ROUND) return { winner: '平局', done: true, noContendNames: null };
+    return { winner: null, done: false, noContendNames: null };
+}
+
 function finalizeRoundEnd(A, B, ctx) {
     [A, B].forEach(team => {
         for (let i = team.length - 1; i >= 0; i--) {
@@ -757,12 +769,11 @@ function finalizeRoundEnd(A, B, ctx) {
 
     destroyHorse(A, ctx.log); destroyHorse(B, ctx.log);
 
-    let winner = null;
-    let done = false;
+    // 胜负判定唯一出口（团灭 / 平局）；不争只在步末判，回合末不重复判
     // 回合最后一手阵亡时 pending 复活者不算团灭，让流程进入下一回合由 flushHolyFireRoundStart 兜底复活后再定胜负
-    if (!teamAliveOrPending(B)) { winner = '明教'; done = true; }
-    else if (!teamAliveOrPending(A)) { winner = '六大派'; done = true; }
-    if (ctx.round >= C.MAX_ROUND && !done) { winner = '平局'; done = true; }
+    const verdict = judgeWinner(A, B, ctx.round, { checkNoContend: false, checkMaxRound: true });
+    const winner = verdict.winner;
+    const done = verdict.done;
 
     eventBus.emit(SIGNAL_TYPES.ON_ROUND_END, { A, B, log: ctx.log, forced: true });
 

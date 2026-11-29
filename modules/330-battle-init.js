@@ -21,7 +21,8 @@
 //   （forceDisciple 指定则必出，否则战斗 RNG 随机）；RNG 抽签契约升 v3（新增 1 次消耗）
 // V7.10.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：3a4f1579 forceMechTest 改为真正一次性——读完立即清 GlobalStore 标记（原来只清 localStorage，残留致正常局也塞 3 个机制弟子）。
 // V7.11.0 | 2026-11-29 老板口径：Boss（张无忌）局搭档强精英概率 25%→55%，补 Boss 局队友强度（不改张无忌本人数值，RNG 消耗序列不变）。
-export const VER = 'modules/330-battle-init.js V7.11.0';
+// V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
+export const VER = 'modules/330-battle-init.js V7.11.1';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -52,6 +53,20 @@ import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { assertTauntPools } from '../core/203-battle-utils.js';
 
 const C = CONFIG;
+
+// 站位锚点单一来源：content characters 的 tool.stdPos（小昭两形态在 forms.*.stdPos）。
+// 改站位只改 content，本文件不再写死数字（2026-11-29 收口）。
+function getStdPosByFlag(flag) {
+    const chars = getGameData()?.characters || {};
+    for (const cfg of Object.values(chars)) {
+        if (!cfg) continue;
+        if (cfg.flag === flag) return cfg.tool?.stdPos ?? null;
+        if (cfg.forms) {
+            for (const f of Object.values(cfg.forms)) if (f && f.flag === flag) return f.stdPos ?? null;
+        }
+    }
+    return null;
+}
 
 // 六大派精英身份 → 站位优先数组：数据源 content.roster.enemyElitePos（格式 { flag: [优先级数组] }）
 // 加新精英：若需要固定站位就在 content 加一行 { "isXxx": [优先级数组] }，本文件无需改
@@ -450,20 +465,21 @@ export function initBattleTeams(currentStage, _rng) {
     let zhang = allyTeam.find(u => u.isZhang);
     let wei = allyTeam.find(u => u.isWei);
     let xz = allyTeam.find(u => u.isXiaoZhaoSister || u.isXiaoZhaoBrother);
-    // 张无忌 5 号、韦一笑 6 号、小昭 4 号是硬编码规则，不能随意动
-    if (zhang) { zhang.pos = 5; takenPos.add(5); }
-    if (wei) { wei.pos = 6; takenPos.add(6); }
-    if (xz) { xz.pos = 4; takenPos.add(4); }
+    // 站位锚点来自 content 的 stdPos（张无忌/韦一笑/小昭/谢逊/寒离飒），不能随意动
+    if (zhang) { zhang.pos = getStdPosByFlag('isZhang'); takenPos.add(zhang.pos); }
+    if (wei) { wei.pos = getStdPosByFlag('isWei'); takenPos.add(wei.pos); }
+    if (xz) { xz.pos = getStdPosByFlag(xz.isXiaoZhaoSister ? 'isXiaoZhaoSister' : 'isXiaoZhaoBrother'); takenPos.add(xz.pos); }
     // 金毛狮王谢逊站 7 号位（与张无忌5/韦一笑6/小昭4 同性质：只是站位锚点）
     // 不在这里单独锁死：他和张/韦/小昭 一样，只占下面「固定 3 位」里的一个名额。
     //   原先此处直接 xie.fixed = true，会让他不在 toLock 名单里却多锁一个 → 明教出现 4 个固定位，
     //   且补足到 3 的随机补位可能落到无关的普通弟子身上。
     let xie = allyTeam.find(u => u.isXieXun);
-    if (xie) { xie.pos = 7; takenPos.add(7); }
+    if (xie) { xie.pos = getStdPosByFlag('isXieXun'); takenPos.add(xie.pos); }
     // 寒离飒恒定 2 号位（老板拍板）：先于「张无忌在场时 others[0] 站 2」的旧规则抢位，
     //   并从 others 名单摘掉，避免被随机补位顶走
     let hls = allyTeam.find(u => u.isHanLiSa);
-    if (hls && !takenPos.has(2)) { hls.pos = 2; takenPos.add(2); }
+    const hlsStdPos = getStdPosByFlag('isHanLiSa');
+    if (hls && !takenPos.has(hlsStdPos)) { hls.pos = hlsStdPos; takenPos.add(hlsStdPos); }
     let others = allyTeam.filter(u => !u.isZhang && !u.isWei && !u.isXiaoZhaoSister && !u.isXiaoZhaoBrother && !u.isXieXun && !u.isHanLiSa);
     if (others.length > 0 && zhang && !takenPos.has(2)) { others[0].pos = 2; takenPos.add(2); others.shift(); }
     let emptySlots = [1,2,3,4,5,6,7,8,9].filter(p => !takenPos.has(p));

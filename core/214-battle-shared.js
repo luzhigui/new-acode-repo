@@ -1,7 +1,9 @@
 ﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
-export const VER = 'core/214-battle-shared.js V6.4.17';
+export const VER = 'core/214-battle-shared.js V6.4.18';
+// V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
+//   整场累计版待 clone 支持保留字段后再开，本批无调用方。
 // V6.4.17 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
@@ -127,6 +129,27 @@ function finalizeDeaths(team) {
 
 function getNextAvailableUnit(team) {
     return team.filter(c => c.alive && !c.state._acted).sort((a, b) => a.pos - b.pos)[0] || null;
+}
+
+// ── 次数限制原语（V6.4.18）──
+// 语义：'round' = 每回合一次（跨回合自动清）。
+// 为什么挂在单位对象上而不是 state：
+//   _trig_xxx 是动态 key，进 state 会撞 core/218 的 assertStateFullyRegistered 断言（clone 时当场炸）。
+// 为什么能自动清：
+//   Unit.clone() 的通用循环跳过所有 `_` 前缀顶层字段（core/202），所以 _triggers 每回合 clone 后自然丢失，
+//   正好是「每回合一次」想要的语义。
+// ⚠ 整场累计版（_triggersPersist）需要 clone 显式保留，clone 目前做不到（会静默丢）→ 暂不提供，
+//   等 clone 增加保留列表后再开，避免「整场限制」失效却查不出来。
+// 调用方约定：
+//   if (!canTrigger(u, 'xxx')) return; markTriggered(u, 'xxx');
+function canTrigger(unit, key) {
+    if (!unit) return false;
+    return !(unit._triggers && unit._triggers[key]);
+}
+function markTriggered(unit, key) {
+    if (!unit) return;
+    unit._triggers = unit._triggers || {};
+    unit._triggers[key] = true;
 }
 
 function swapUnitPositions(unitA, unitB, log, opts = {}) {
@@ -597,6 +620,8 @@ export {
     emitFullUnitState,
     finalizeDeaths,
     getNextAvailableUnit,
+    canTrigger,
+    markTriggered,
     swapUnitPositions,
     moveUnitPosition,
     resolvePushOrStun,
