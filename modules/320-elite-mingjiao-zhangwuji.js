@@ -7,7 +7,9 @@
 // V1.3.3 | 2026-11-20 修光环只活一回合：round 词条被 core/210 每回合开局清理，此前只在 register 挂一次；
 //   现补 ON_ROUND_START(ZHANG_AURA=46) 每回合重挂，且先清同组词条防叠层
 // V1.3.4 | 2026-11-20 光环面板可见：content 补 skills.zhangAura「四邻光环」，数值真源迁到 params
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.3.4';
+// V1.4.0 | 2026-11-29 新增「破障」：张无忌的攻击（近战/远程）命中前清空目标全部护盾池，
+//   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.0';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -165,6 +167,28 @@ export function createZhangWujiComponent() {
             // 光环是 round 词条，core/210 每回合开局会统一清掉 → 这里每回合按最新站位重挂，
             //   否则只在注册那一刻生效一回合（2026-11-20 修：此前「加到位」其实第一回合就没了）
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
+            // 张无忌专属 · 破障（2026-11-29 老板口径）：他的攻击（近战/远程都走同一伤害链）命中前
+            //   先清空目标的全部护盾池——普通盾 _shield / 独立池 _shieldExtra / 九阳永久盾 _permShield。
+            //   挂在 BEFORE_DAMAGE_CALC（盾吸收发生在之后的 applyDamage），所以这一击按满伤落到血上。
+            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
+                if (!data || !data.unit || data.unit.uid !== zhang.uid) return;
+                const target = data.target;
+                if (!target || !target.alive) return;
+                const shield = (target.state._shield || 0) + (target.state._shieldExtra || 0) + (target.state._permShield || 0);
+                if (shield <= 0) return;
+                target.state._shield = 0;
+                target.state._shieldExtra = 0;
+                target.state._permShield = 0;
+                emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
+                    hp: target.hp, maxHp: target.maxHp, alive: target.alive,
+                    atk: getStat(target, 'atk'), def: getStat(target, 'def')
+                });
+                pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                    unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                    skillName: '破障', note: `🧱 破障：${zhang.name} 击碎 ${target.name} 的护盾（${fmtNum(shield)}）`,
+                    line: false, floatText: '🧱', floatUid: target.uid
+                });
+            });
             const fsm = this._buildFsm(zhang, A, log);
             zhang._fsm = fsm;
             // 深夜复验（探针三场景实锤）：StateMachine 构造只设 current、不执行初始 onEnter，

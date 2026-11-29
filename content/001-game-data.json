@@ -677,6 +677,10 @@
           "name": "四邻光环",
           "desc": "按当前站位给相邻队友加成：正前 +{frontDef} 防御、左右 +{sideMaxHp} 生命上限、正后 +{backAtk} 攻击力；每回合开局按最新站位重算",
           "params": { "frontDef": 8, "sideMaxHp": 20, "backAtk": 6 }
+        },
+        "poZhang": {
+          "name": "破障",
+          "desc": "攻击（近战/远程）命中带护盾的目标时，先清空对方全部护盾，本次伤害按满额落到血量上"
         }
       },
       "taunts": {
