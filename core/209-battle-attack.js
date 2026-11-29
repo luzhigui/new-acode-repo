@@ -361,7 +361,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     let unitActiveBuffs = unit.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;
     let unitAllyTeam = unit.camp === CAMP_TYPES.ALLY ? A : B;
     if (hasBuff(unitActiveBuffs, BUFF_TYPES.CARRY) && unit.camp === CAMP_TYPES.ALLY) {
-        unitAllyTeam = unitAllyTeam.concat((state.allAllies || state.ally).filter(c => !c.alive));
+        unitAllyTeam = unitAllyTeam.concat(((state && (state.allAllies || state.ally)) || []).filter(c => !c.alive));   // 2026-11-29: state 缺省时(范遥现身连打等被动出手)安全降级,不再炸 CARRY 路径
         unitAllyTeam = unitAllyTeam.filter((u, i, arr) => arr.findIndex(v => v.uid === u.uid) === i);
     }
     let attackerBuffStats = computeBuffStats(unit, unitActiveBuffs, unitAllyTeam);
