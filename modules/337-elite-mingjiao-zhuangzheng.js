@@ -1,14 +1,17 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
+// V1.0.12 | 2026-11-29 反手前先判 canBeTargeted(攻击者)：范遥潜伏（_untargetable）等设计内不可选中单位
+//   打完仍无法被锁定，反击本就该空过，静默返回，不再落「断锤反击未产出」告警
 // V1.0.11 | 2026-11-22 触发瞬间清 _stunned（_ctrlImmune 不治已有眩晕，反手被 isControlled 挡成「反击未产出」）
 // V1.0.10 | 2026-11-21 保命落血精确收到 keepHp：上限带加成（carry 等）时等比缩后血量可能 > keepHp，补血分支不触发
 // V1.0.9 | 2026-11-20 触发后单次上限 _dmgCap 丢失自愈（防「一次掉 4 点」）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.11';
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.12';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
+import { canBeTargeted } from '../core/203-battle-utils.js';
 
 import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -158,6 +161,9 @@ export const duanChuiHandler = {
                 pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(keepHp)} 点生命，攻击减半（N=${fmtNum(self.state._duanChuiN || 0)}）！`, { cue: halveCue });
                 const attacker = data.unit;
                 if (!attacker.alive || attacker.state._pendingDeath) return;
+                // 设计内不可选中的攻击者（范遥潜伏 _untargetable / 附身 / 飞天）打完仍无法被锁定，
+                //   反击本就该空过——静默返回，别落成「反击未产出」告警（2026-11-29 修）。
+                if (!canBeTargeted(attacker)) return;
                 const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;
                 const foeTeam = self.camp === CAMP_TYPES.ALLY ? data.B : data.A;
                 const actedBefore = self.state._acted;

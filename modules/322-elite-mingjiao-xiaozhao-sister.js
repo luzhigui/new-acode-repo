@@ -1,5 +1,7 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.13';
+// V1.0.14 | 2026-11-29 FSM 转换表放行 normal → attached：attaching.onEnter 内的二次转换偶发同帧竞态，
+//   原表只允许 attaching → attached，被拒后 attached.onEnter（_acted/_untargetable）不执行 → 附身相位卡 normal。
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.14';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -52,7 +54,7 @@ export function createXiaoZhaoSisterComponent() {
                 }
             };
             const fsm = new StateMachine(states, 'normal', {
-                normal: ['attaching'],
+                normal: ['attaching', 'attached'],
                 attaching: ['attached'],
                 attached: ['returning'],
                 returning: ['normal']
