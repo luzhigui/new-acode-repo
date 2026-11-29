@@ -13,7 +13,8 @@
 // V6.9.14 | 2026-11-23 召唤 fact 带 campLabel：日志写明「明教·众志成城 召唤」/「六大派·众志成城 召唤」
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
-export const VER = 'core/204-buff-system.js V6.9.17';
+// V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
+export const VER = 'core/204-buff-system.js V6.9.18';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -348,6 +349,9 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     if (landPos == null) return null;   // 9 格全被活人占：放弃本次落位
     const pick = pool[rng.nextInt(0, pool.length - 1)];
     const recruit = spawnUnit(team, pick.name, m, pick.role, landPos, null, sideCamp);
+    // 形态旗：池条目带 flag（小昭·姊 isXiaoZhaoSister / 小昭·妹 isXiaoZhaoBrother）→ 落身份标记，
+    //   组件工厂才认得出，不会召出一个无技能的空壳「小昭」
+    if (pick.flag) recruit[pick.flag] = true;
     if (recruit.atk < 1) { recruit.atk = 1; recruit.state._baseAtk = 1; recruit.state._initAtk = 1; }
     if (recruit.def < 5) { recruit.def = 5; recruit.state._baseDef = 5; recruit.state._initDef = 5; }
     if (recruit.maxHp < 25) {
