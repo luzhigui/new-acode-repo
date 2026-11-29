@@ -5,7 +5,9 @@
 // V1.2.0 | 2026-11-22 老板口径：防化拦毒回 10%；木桩 atk×200% 入防 + atk×500% 入生命上限；拼命每 5% 血 +8% 攻
 // V1.2.1 | 2026-11-22 防化回血修真：原走 declarations 被 resolveRoundStatGrants 过滤（回血从未生效），改直改血+补 HEAL fact
 // V1.2.2 | 2026-11-23 拦毒补给行改成 colonPlain：写明是谁回的血（原来 plusTrail 版式只有数值，全体一起回时分不清）
-export const VER = 'modules/340-common-mech-disciples.js V1.2.2';
+// V1.3.0 | 2026-11-29 老板拍板方案 A：防化弟子每回合开始清空敌方全部毒（玄冥/寒毒/蹦蹦毒/妒心奇毒），
+//   每清掉一个中毒单位 → 明教全体各回 10% 最大生命（与己方拦毒同一套回奶口径）
+export const VER = 'modules/340-common-mech-disciples.js V1.3.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -83,28 +85,15 @@ export const woodenDummyHandler = {
     }
 };
 
-// ---------- 防化弟子：全场毒素无效化；每次拦毒给明教全体回 10% 最大生命 ----------
+// ---------- 防化弟子：全场毒素无效化 + 敌方毒素转化为己方治疗 ----------
+//   方案 A（2026-11-29 老板拍板）：每回合开始把【敌方】全部毒清空，每清掉一个中毒单位，
+//   明教全体各回 10% 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
+const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJiPoison'];
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
-        // 本阵营全体免疫毒（含自己）：331 dotTick / 319 寒毒 / 339 蹦蹦毒 四个消费点都认 _immunePoison
-        const markImmune = (data) => {
-            if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
-            teamOf(data, decl.camp).forEach(u => { if (u.alive) u.state._immunePoison = true; });
-        };
-        // 先于毒结算（priority 比玄冥毒小 1）：本回合开始前就把免疫挂上，毒一次都不掉
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 1, handler: markImmune });
-        registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: markImmune });
-
-        // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 10% 最大生命
-        //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT
-        //   （core/217 resolveRoundStatGrants 会把 HEAL 声明过滤掉），走声明等于回血不生效、日志飘字全无。
-        setPoisonBlockedHook((victim, ctx) => {
-            if (!ctx || !ctx.A || !ctx.B) return;
-            const self = allOf(ctx).find(u => u.name === decl.name);
-            if (!self || !self.alive) return;
+        // 明教全体各回 10% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
+        const healOwnTeam = (ctx, self, label) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒
             teamOf(ctx, decl.camp).forEach(u => {
                 if (!u.alive) return;
@@ -119,13 +108,53 @@ export const antiPoisonHandler = {
                         data: {
                             unitUid: u.uid, unitName: u.name, healUnitUid: u.uid,
                             heal: healed, hpBefore, hpAfter: u.hp,
-                            label: '防化弟子·拦毒补给', icon: '🧪', anchorVerb: '回复',
+                            label, icon: '🧪', anchorVerb: '回复',
                             // 全体同时回血，行里必须写清是谁回的血（plusTrail 版式没有名字，2026-11-23 老板点名）
                             mode: 'colonPlain'
                         }
                     });
                 }
             });
+        };
+
+        // 本阵营全体免疫毒（含自己）：331 dotTick / 319 寒毒 / 339 蹦蹦毒 四个消费点都认 _immunePoison
+        const markImmune = (data) => {
+            if (!data) return;
+            const self = findByName(data, decl.name);
+            if (!self || !self.alive) return;
+            teamOf(data, decl.camp).forEach(u => { if (u.alive) u.state._immunePoison = true; });
+        };
+        // 先于毒结算（priority 比玄冥毒小 1）：本回合开始前就把免疫挂上，毒一次都不掉
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 1, handler: markImmune });
+        registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: markImmune });
+
+        // 方案 A：每回合开始把敌方全部毒清空（优先级再早 1，保证赶在敌方毒结算之前）
+        const clearEnemyPoison = (data) => {
+            if (!data) return;
+            const self = findByName(data, decl.name);
+            if (!self || !self.alive) return;
+            const enemies = (decl.camp === CAMP_TYPES.ALLY ? data.B : data.A) || [];
+            let cleared = 0;
+            for (const u of enemies) {
+                if (!u || !u.alive || !u.state) continue;
+                let touched = false;
+                for (const f of POISON_STATE_FIELDS) {
+                    if (u.state[f]) { u.state[f] = null; touched = true; }
+                }
+                if (touched) cleared++;
+            }
+            if (cleared > 0) healOwnTeam(data, self, '防化弟子·解毒转化');
+        };
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 2, handler: clearEnemyPoison });
+
+        // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 10% 最大生命
+        //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT
+        //   （core/217 resolveRoundStatGrants 会把 HEAL 声明过滤掉），走声明等于回血不生效、日志飘字全无。
+        setPoisonBlockedHook((victim, ctx) => {
+            if (!ctx || !ctx.A || !ctx.B) return;
+            const self = allOf(ctx).find(u => u.name === decl.name);
+            if (!self || !self.alive) return;
+            healOwnTeam(ctx, self, '防化弟子·拦毒补给');
         });
     }
 };
