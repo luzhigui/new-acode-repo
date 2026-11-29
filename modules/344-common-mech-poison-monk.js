@@ -123,8 +123,8 @@ export const banShuXianPoisonHandler = {
                 source: '妒心奇毒', value: DU_JI_DEF_DOWN, ttl: 'round', op: 'mul', group: 'duJiDefDown'
             });
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
-                `🧪 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（防御 -20%）`,
-                { floatText: '🧪', floatUid: target.uid, needsSeparator: true });
+                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（防御 -20%）`,
+                { floatText: '🦠', floatUid: target.uid, needsSeparator: true });
         };
 
         // 每回合开始：锁敌方攻击最高者
@@ -155,8 +155,8 @@ export const banShuXianPoisonHandler = {
                         applyStatChange(u, 'hp', -dmg, self, '妒心奇毒发作');
                         emitHpChange(u);
                         pushSkillAnnounce(data && data.log, self, '妒心奇毒',
-                            `🧪 ${u.name} 受到奇毒侵蚀，损失 ${dmg} 点生命（${before} → ${Math.round(u.hp)}）`,
-                            { floatText: '🧪', floatUid: u.uid });
+                            `🦠 ${u.name} 受到奇毒侵蚀，损失 ${dmg} 点生命（${before} → ${Math.round(u.hp)}）`,
+                            { floatText: '🦠', floatUid: u.uid });
                     }
                     if (st.rounds <= 0) u.state._duJiPoison = null;
                 });
