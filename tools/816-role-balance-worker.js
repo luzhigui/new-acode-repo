@@ -268,8 +268,7 @@ function variantBucket(team, stage) {
     if (team.some(u => u && SAN_DU_NAMES.includes(u.name))) {
         return team.some(u => u && u.name === '魔化谢逊') ? '三渡·倒三角' : '三渡·正三角';
     }
-    if (stage === 6) return '成昆';   // V1.24.2：第6关非三渡 = 成昆常规阵（表里必须写清名字）
-    return '标准';
+    if (stage === 6) return '成昆';   // V1.24.2：第6关非三渡 = 成昆常规阵（表里必须写清名字）    return '标准';
 }
 function unitBy(list, pred) {
     for (const u of (list || [])) if (pred(u)) return u;
@@ -1267,7 +1266,7 @@ function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = fal
             const res = runWholeBattle(ally, teams.enemyTeam, battleSeed, true, enemyHex ? { enemyHex } : null);
             // V1.22.1：只有第3/6关拆变体桶——第4关等也带宋青书旗标，拆了页面侧没有对应格子（831 崩批根因）
             // 2026-11-21：第6关加入三渡/常规分桶
-            const a = (stage === 3 || stage === 6) ? variants[variantBucket(teams.enemyTeam, stage)] : variants['标准'];
+            const a = (stage === 3 || stage === 8) ? variants[variantBucket(teams.enemyTeam, stage)] : variants['标准'];
             a.runs++;
             if (!res.winner) a.draws++;
             else if (res.winner === '明教') a.wins++;

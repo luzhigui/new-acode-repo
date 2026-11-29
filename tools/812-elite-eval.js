@@ -1,10 +1,12 @@
-// 由 tools/111-elite-power-eval.html 改造 | 跑张无忌/韦一笑/小昭姊/小昭妹 1-7关×N场（关卡由 102 复选框勾选，已含第7关）
+// 由 tools/111-elite-power-eval.html 改造 | 跑张无忌/韦一笑/小昭姊/小昭妹 1-8关×N场（关卡由 802 复选框勾选，含第8关三渡）
 import { runParallel } from './817-shared-worker-runner.js';
 import { NATURAL_ELITES, SOLO_ELITES as SOLO_ELITE_NAMES, BOSS_ELITES as BOSS_ELITE_NAMES, STATS_TH } from './827-tool-registry.js';
 import { VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
 
 // V3.15.2 | 2026-11-26 默认场次下调：每关总场次 1800 → 1200，控制变量场数 300 → 200（无精英基线同步 600 → 400，恒 2× 不变）。
-export const VER = 'tools/812-elite-eval.js V3.15.2';
+// V3.15.3 | 2026-11-29 三渡独立成第8关：拆行改为第3关（胖远桥/宋青书）+ 第8关（三渡·正三角/三渡·倒三角），
+//   第6关只剩成昆单阵容、单行也写出守关精英名；「每变体各跑 RUNS 场」的派活口径不变。
+export const VER = 'tools/812-elite-eval.js V3.15.3';
 // V3.15.1 | 2026-11-22 第6关两行写清变体名：原来「第6关 / 三渡」和一行光秃秃「第6关」（其实是成昆常规阵），
 //   改成「第6关 成昆」在上、「第6关 三渡」在下。以后凡拆变体的关都必须带变体名，不许只写「第N关」。
 // V3.15.0 | 2026-11-21 第3/6关拆变体且样本不减半：第3关拆「胖远桥 / 宋青书」、第6关拆「三渡 / 标准」，
@@ -64,7 +66,10 @@ const SOLO_ALL = [...BOSS_ELITE_NAMES, ...SOLO_ELITE_NAMES].map(name => ({ name 
 // 拆行口径（V3.15.1）：第3关 胖远桥/宋青书，第6关 成昆/三渡（成昆在前）；其余关合并成单行。
 //   ⚠️ 变体行必须写清变体名，不许只写「第N关」——不然读者不知道那行是谁（老板 2026-11-22 要求）。
 //   有变体的关按「每个变体各跑 RUNS 场」派活（总量 = RUNS × 变体数），避免拆行后每行样本减半。
-const STAGE_VARIANTS = { 3: ['胖远桥', '宋青书'], 6: ['成昆', '三渡·正三角', '三渡·倒三角'] };
+// 拆行口径（2026-11-29）：第3关 胖远桥/宋青书，第8关 三渡·正三角/三渡·倒三角（三渡已独立为第8关）；
+//   第6关只剩成昆单阵容，仍按名字单行显示。有变体的关按「每个变体各跑 RUNS 场」派活（总量 = RUNS × 变体数）。
+const STAGE_VARIANTS = { 3: ['胖远桥', '宋青书'], 8: ['三渡·正三角', '三渡·倒三角'] };
+const STAGE_SINGLE_LABEL = { 6: '成昆' };   // 单阵容关也写出守关精英名，避免只显示「第6关」
 const VARIANTS_ALL = ['胖远桥', '宋青书', '成昆', '三渡·正三角', '三渡·倒三角', '标准'];
 const stageRunsOf = (stage, runs) => runs * (STAGE_VARIANTS[stage] ? STAGE_VARIANTS[stage].length : 1);
 // 跨变体合并（数值字段累加；弱精英表的 clean 子表逐名累加）
@@ -97,7 +102,7 @@ function rowsOfStage(st, byStage) {
             else if (typeof val === 'number') merged[k] = (merged[k] || 0) + val;
         }
     }
-    return [{ variant: '标准', bucket: merged }];
+    return [{ variant: STAGE_SINGLE_LABEL[st] || '标准', bucket: merged }];
 }
 
 const startBtn = document.getElementById('eliteStartBtn');

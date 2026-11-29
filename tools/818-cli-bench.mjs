@@ -8,7 +8,7 @@
 //   node tools/818-cli-bench.mjs solo  --runs 100                  # 强精英单核（张无忌/韦一笑/小昭姐妹/谢逊/寒离飒）
 //   node tools/818-cli-bench.mjs elite --runs 100                  # 主表·自然出场（六名精英谁在场记给谁）
 //   node tools/818-cli-bench.mjs none  --runs 100                  # 无精英基线（明教胜率）
-//   node tools/818-cli-bench.mjs variant --runs 200 --stages 6     # 阵容变体胜率（第6关：成昆/三渡·正三角/三渡·倒三角）
+//   node tools/818-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
 //
 // 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）
 //
@@ -25,7 +25,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const M_TIERS = [104, 100, 97];
 const CHUNK = 50;
-const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7];
+const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7, 8];
 const SOLO_LIST = ['张无忌', '韦一笑', '小昭·姊', '小昭·妹', '金毛狮王谢逊', '寒离飒'];
 
 const isChild = process.argv.includes('--child');
@@ -393,5 +393,6 @@ function parseArgs(argv) {
 
 function parseStages(v) {
     if (!v || v === 'all') return ALL_STAGES;
-    return String(v).split(/[,，]/).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 7);
+    // 2026-11-29 上限跟着 ALL_STAGES 走（原写死 <=7，三渡独立第8关后 --stages 8 被静默过滤成 0 片）
+    return String(v).split(/[,，]/).map(Number).filter(n => ALL_STAGES.includes(n));
 }

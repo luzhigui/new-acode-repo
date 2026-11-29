@@ -3,7 +3,8 @@ import { CONFIG, VER as ENGINE_VER, loadGameData, getGameData, loadHexEnhanceDat
 import { runParallel, getPoolSize } from './817-shared-worker-runner.js';
 import { HEX_NAMES } from './827-tool-registry.js';
 
-export const VER = 'tools/808-hex-dashboard.js V6.9.5';
+export const VER = 'tools/808-hex-dashboard.js V6.9.6';
+// V6.9.6 | 2026-11-29 三渡独立成第8关：ALL_STAGES 加 8、关卡下拉加「第8关」，界面「七关合计」统一改「全关合计」。
 // V6.9.5 | 2026-11-11 跑批档位降量（老板：一次跑太久还占内存）：每关 500/1000/2000 → 默认 200 / 400 / 700。
 // V6.9.4 | 2026-11-08 清残留：002 删掉 sister.carry.multiTarget 后，FIELD_META 里的 multiTarget 行一并删除
 //            （该字段只此一处，没有别的消费方）；targetPositions 仍保留。
@@ -68,7 +69,7 @@ const REC_VER = `${TOOL_VER}｜引擎 ${ENGINE_VER_TXT}`;
 // 消费端在 116 runHexStageJob：四模式统一「拒绝采样重掷自然阵容」（sister=含姊 / brother=含妹 / none=无小昭），不设 force、同一把尺子。
 const MODE_LABEL = { normal: '常规', sister: '仅姐姐', brother: '仅妹妹', none: '不带姐姐妹妹' };
 const CMP_MODES = ['normal', 'sister', 'brother', 'none'];
-const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7];
+const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 // 2026-10-25 V6.3.0：存储键加关卡维——七关沿用旧键（历史数据不丢），单关加 _stageN 后缀，
 // 各关/各模式互不污染。单关结果也落盘（老板定：切到该关就能看到历史，不必重跑）。
@@ -358,8 +359,8 @@ function openHexDashboard() {
       <div class="hex-hex-body">
         <p class="hex-hex-tip">点「⚡ 自动跑」直接在弹窗里批量战斗，跑完自动出表：统计每个海克斯的出场次数、胜率，以及与「所有海克斯平均胜率」的差值。<span class="hex-more">▸ 说明</span></p>
         <p class="hex-hex-tip hex-more-body">三个选择器：① 关卡 —— 默认「七关一起」，也可单跑某一关（单关结果单独存，切到该关即自动显示历史）；② 场次 —— 每关跑多少场；③ 阵容 —— 默认「全部4种（一起跑）」：一次把 常规/仅姐姐/仅妹妹/不带姐姐妹妹 四种模式都跑完（各模式分键存储、共用同一批 seed，便于横向配对比较），跑完自动展开「模式对比」；也可只选某一种单跑。「清空数据」一次清掉四种模式 ×（七关 + 7 个单关）。</p>
-        <select class="hex-hex-stage" title="关卡：七关一起 = 长期榜；单关 = 只看这一关（单独存，切到该关即显示）" style="background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:4px 6px">
-          <option value="all">关卡：七关一起</option>
+        <select class="hex-hex-stage" title="关卡：全部关卡 = 长期榜；单关 = 只看这一关（单独存，切到该关即显示）" style="background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:4px 6px">
+          <option value="all">关卡：全部关卡</option>
           <option value="1">关卡：第1关</option>
           <option value="2">关卡：第2关</option>
           <option value="3">关卡：第3关</option>
@@ -367,6 +368,7 @@ function openHexDashboard() {
           <option value="5">关卡：第5关</option>
           <option value="6">关卡：第6关</option>
           <option value="7">关卡：第7关</option>
+          <option value="8">关卡：第8关</option>
         </select>
         <select class="hex-hex-runsel" title="每关跑多少场（七关一起时每关各跑这么多；单关时就是这一关跑这么多）" style="background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:4px 6px;margin-left:6px">
           <option value="200" selected>每关 200 场</option>
@@ -458,7 +460,7 @@ function openHexDashboard() {
 
   // 模式对比按当前关卡读各模式榜（单关也有四模式榜），始终可用，只更新 title
   function syncCmpBtn() {
-    const stageLabel = curStage === 'all' ? '七关合计' : `第${curStage}关`;
+    const stageLabel = curStage === 'all' ? '全关合计' : `第${curStage}关`;
     cmpBtn.disabled = false;
     cmpBtn.style.opacity = '1';
     cmpBtn.style.cursor = 'pointer';
@@ -508,7 +510,7 @@ function openHexDashboard() {
   });
 
   mask.querySelector('.hex-hex-clear').addEventListener('click', () => {
-    if (!confirm('确认清空全部海克斯战斗记录？（单/双海克斯 × 四种阵容模式 × 七关合计 + 7 个单关，共 64 份榜）')) return;
+    if (!confirm('确认清空全部海克斯战斗记录？（单/双海克斯 × 四种阵容模式 × 全关合计 + 各单关）')) return;
     // V6.8.0：清空扩到两个海克斯档位（单沿用旧键 / 双为 _dual 键）
     for (const h of ['single', 'dual']) {
       for (const m of CMP_MODES) {
@@ -586,9 +588,9 @@ function openHexDashboard() {
       // 结果按模式分别追加进各自存储键（V6.3.0：七关沿用旧键、单关加 _stageN，互不污染）
       // 2026-10-14 V6.2.2：写入失败不再静默吞——配额满时原 catch(e){} 会让「跑完 ✅」却读回空榜显示「暂无数据」，
       //   症状与「跑不出结果」完全一样，且无从判断。现改为显式报错并提示清理；状态行同时给出实得/应有场次。
-      // 2026-10-25 V6.3.3 修：七关一起跑时原实现把四模式全部记录写进了「七关合计」键，单关键一根没写
+      // 2026-10-25 V6.3.3 修：七关一起跑时原实现把四模式全部记录写进了「全关合计」键，单关键一根没写
       //   → 切到单关一片空、跨关对比 1-7 行全「—」。现按每条记录自带的 rec.stage 拆写到各单关键；
-      //   七关批次（stages.length>1）额外合并一份 all 键，保证「七关合计」始终是完整七关的数据
+      //   七关批次（stages.length>1）额外合并一份 all 键，保证「全关合计」始终是完整七关的数据
       //   （单关补跑只进单关键，不破坏 all 的每关等量假设）。
       const saveErrs = [];
       let savedRuns = 0;
@@ -756,7 +758,7 @@ function renderModeCompare(box) {
     if (lg.length) any = true;
     data[m] = hexStatsOf(lg);
   }
-  const stageLabel = curStage === 'all' ? '七关合计' : `第${curStage}关`;
+  const stageLabel = curStage === 'all' ? '全关合计' : `第${curStage}关`;
   if (!any) {
     box.innerHTML = `<p style="color:#888;margin-top:12px">四个模式都还没有【${HEXMODE_LABEL[curHex]} · ${stageLabel}】数据。用上面的「阵容」下拉切到某个模式 → ⚡ 自动跑，跑完换下一个模式再跑；四个都跑过就能在这里并排比。</p>`;
     return;
@@ -841,7 +843,7 @@ function renderModeCompare(box) {
 // 数据全部来自各关各模式已存的榜（不重跑）。Δ = 该海克斯胜率 − 同关同模式全海克斯平均（与 108 主表同口径）。
 function renderCrossStage(box, keepKey) {
   const stageList = ['all', 1, 2, 3, 4, 5, 6, 7];
-  const stageLabel = st => st === 'all' ? '七关合计' : `第${st}关`;
+  const stageLabel = st => st === 'all' ? '全关合计' : `第${st}关`;
   const data = {};   // data[stage][mode] = { total, allyWins, per, avg }
   let any = false;
   const allKeys = new Set();
@@ -866,7 +868,7 @@ function renderCrossStage(box, keepKey) {
   const selKey = (keepKey && keysArr.includes(keepKey)) ? keepKey : keysArr[0];
 
   let html = `<div style="color:#ffd700;font-weight:bold;margin:16px 0 6px">📈 跨关对比：单个海克斯在 1–7 关 × 四种阵容模式的表现（${HEXMODE_LABEL[curHex]}）</div>`;
-  html += '<p style="color:#999;font-size:12px;margin:0 0 8px">行 = 关卡（含七关合计）；列 = 四种阵容模式。每格「胜率% / 场次」，下方 Δ = 该海克斯胜率 − <b>同关同模式全海克斯平均</b>（净增益，已排除模式整体强度差），正数=本关本模式偏强、负数=偏弱。某关某模式没数据就显示「—」。</p>';
+  html += '<p style="color:#999;font-size:12px;margin:0 0 8px">行 = 关卡（含全关合计）；列 = 四种阵容模式。每格「胜率% / 场次」，下方 Δ = 该海克斯胜率 − <b>同关同模式全海克斯平均</b>（净增益，已排除模式整体强度差），正数=本关本模式偏强、负数=偏弱。某关某模式没数据就显示「—」。</p>';
   html += '<div style="margin-bottom:10px">海克斯：<select class="hex-hex-crosskey" style="background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:4px 6px">';
   for (const k of keysArr) html += `<option value="${k}"${k === selKey ? ' selected' : ''}>${name(k)}</option>`;
   html += '</select></div>';
@@ -904,7 +906,7 @@ function renderCrossStage(box, keepKey) {
 function render(summary, stats) {
   if (logs.length === 0) {
     summary.innerHTML = '';
-    const stageLabel = curStage === 'all' ? '七关合计' : `第${curStage}关`;
+    const stageLabel = curStage === 'all' ? '全关合计' : `第${curStage}关`;
     stats.innerHTML = `<p style="color:#888;margin-top:16px">【${MODE_LABEL[curMode]} · ${HEXMODE_LABEL[curHex]} · ${stageLabel}】暂无数据。点上方「⚡ 自动跑」跑一批，或换关卡/阵容/海克斯档位看别的榜。</p>`;
     return;
   }
@@ -913,7 +915,7 @@ function render(summary, stats) {
   const allyWins = logs.filter(l => l && l.winner === '明教').length;
   const enemyWins = logs.filter(l => l && l.winner === '六大派').length;
   const draws = total - allyWins - enemyWins;
-  const stageLabel = curStage === 'all' ? '七关合计' : `第${curStage}关`;
+  const stageLabel = curStage === 'all' ? '全关合计' : `第${curStage}关`;
 
   // V6.4.1：显示这批榜是什么时候跑的。V6.4.0 起每条记录带 ts，更早的数据没有 ts。
   //   没有这行的话，跑完隔几天再打开，完全分不清看到的是新数据还是旧数据。

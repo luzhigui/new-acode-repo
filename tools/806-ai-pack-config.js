@@ -27,7 +27,9 @@
 //           ① 清单删 player/514-battle-log-analyze.js（文件已删，改由 tools/845-battle-log-analyze.js 承接，
 //              845 按老板要求归 ARCHIVE_FILES「📦 存档」组，不随主代码包/工具包发出）；
 //           ② 删 tools/839-reflect-eval.html（「🛡️ 弱精英测评」已并入 802「🐦 弱精英评测」页签 = 846）。
-export const VER = 'tools/806-ai-pack-config.js V6.0.75';
+// V6.0.76 | 2026-11-29 补登 340~345（弟子/空智/三渡/抢盾/空闻班淑娴/明教三连）与 infra/113：
+//   三渡独立成第8关后主代码新增 6 个模块文件，清单漏登会让文件复制器与 AI 复制包整段发不出去。
+export const VER = 'tools/806-ai-pack-config.js V6.0.76';
 
 // AI 复制包踢除清单（803-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -484,6 +486,14 @@ export const ALL_PROJECT_FILES = [
     '../modules/338-elite-mingjiao-pengyingyu.js', '../modules/339-elite-mingjiao-zhangzhong.js',
     '../fx/618-fx-timeline.js', '../fx/619-skill-cues.js', '../fx/620-sword-rain.js',
     '../infra/112-store-schema.js',
+    // 2026-11-29 补登漏收录：三渡独立第8关与新机制文件（清单漏登 → 文件复制器/AI 复制包都发不出去）
+    '../modules/340-common-mech-disciples.js',
+    '../modules/341-common-mech-kongzhi.js',
+    '../modules/342-elite-sixsects-san-du.js',
+    '../modules/343-common-shield-steal.js',
+    '../modules/344-common-mech-poison-monk.js',
+    '../modules/345-common-mech-ming-three.js',
+    '../infra/113-report-scope.js',
     // 2026-11-10 下线存档层：这些文件已从主代码链断开（搬进 archive/），登记在此只为让复制器
     //   能列出「📦 存档」独立组（默认不勾）。不登记则复制器里根本看不到它们，想捡回来时无从下手。
     //   注意：它们**不在**引擎/UI/工具/体检任何一组里，不会随正常包发出。
