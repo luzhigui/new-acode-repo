@@ -235,6 +235,16 @@ export function healModReasons(unit) {
     return mods;
 }
 
+// A 型「全伤害吸血」（韦一笑）：溅射 / DOT / 反伤 这类不走 AFTER_DAMAGE_APPLIED 的伤害，
+//   由模块自注册钩子补结算，core 不反向 import modules（与 stealHealByHook 同套路）。
+let _allDamageLeechHook = null;
+export function setAllDamageLeechHook(fn) { _allDamageLeechHook = fn; }
+function applyAllDamageLeech(sourceUnit, targetUnit, dmg, reason) {
+    if (!_allDamageLeechHook || !sourceUnit || !targetUnit || !(dmg > 0)) return;
+    try { _allDamageLeechHook({ source: sourceUnit, target: targetUnit, dmg, reason }); }
+    catch (e) { console.warn('[allDamageLeech] hook 异常:', e); }
+}
+
 registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
@@ -254,6 +264,8 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                 continue;
             }
             applyStatChange(st, 'hp', -(decl.value || 0), ctx.unit, '溅射', true, true, false, false, DAMAGE_TYPES.SPLASH);
+            // A 型吸血：溅射扣血后按同一公式回给来源（B 型不吸，钩子只在韦一笑处注册）
+            applyAllDamageLeech(ctx.unit, st, decl.value || 0, '溅射');
             // 审计账本：按 decl.buffType 分组记进 unit._audit.hp
             //   （流星赶月 METEOR_SPLASH / 乘风突袭 WIND_ASSAULT），无 buffType 的其他溅射不进契约、不记账
             const splashGroup = decl.buffType === BUFF_SUBTYPES.METEOR_SPLASH ? 'meteorSplash' : decl.buffType === BUFF_SUBTYPES.WIND_ASSAULT ? 'windSplash' : null;
@@ -288,6 +300,8 @@ registerEffectHandler(EFFECT_TYPES.REBOUND, (ctx) => {
     for (const decl of ctx.decls) {
         if (!decl.target || !decl.target.alive) continue;
         applyStatChange(decl.target, 'hp', -(decl.value || 0), decl.source, '反弹', true, true, false, false, DAMAGE_TYPES.REFLECT);
+        // A 型吸血：反伤落地后按来源结算（B 型不吸）
+        applyAllDamageLeech(decl.source, decl.target, decl.value || 0, '反弹');
         // 审计账本：按 decl.factType 分组记进 unit._audit.hp
         //   （马形阵 HORSE_REBOUND / 张无忌反击 FORTIFY_REBOUND / 反伤弟子 DISCIPLE_REBOUND），无 factType 的闪避反击不进契约、不记账
         const reboundGroup = decl.factType === FACT_TYPES.HORSE_REBOUND ? 'horseRebound' : decl.factType === FACT_TYPES.FORTIFY_REBOUND ? 'fortifyRebound' : decl.factType === FACT_TYPES.DISCIPLE_REBOUND ? 'discipleRebound' : null;
@@ -475,6 +489,8 @@ registerEffectHandler(EFFECT_TYPES.ROUND_STAT_GRANT, (ctx) => {
                 // 免疫收口：免毒者不吃一切 DOT 扣血（DOT 穿盾规则不变，只是免毒直接跳过）
                 if (decl.field === 'hp' && t.state && t.state._immunePoison) continue;
                 applyStatChange(t, decl.field, decl.delta, decl.source || null, decl.reason || '回合属性', true, true, false, false, DAMAGE_TYPES.DOT);
+                // A 型吸血：DOT 扣血后按上毒者结算（B 型不吸；申明方无 source 时跳过）
+                if (decl.field === 'hp' && decl.delta < 0) applyAllDamageLeech(decl.source, t, -decl.delta, '持续伤害');
             }
         }
         executed.push(decl);

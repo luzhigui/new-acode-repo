@@ -4,6 +4,8 @@ import { getMechanicField } from '../core/201-config-5v5-test.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 import { selfOrFindAlive } from './305-elite-helpers.js';
+import { setAllDamageLeechHook } from '../core/217-effect-handlers.js';
+import { applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 export function createWeiYixiaoComponent() {
     return {
         name: '韦一笑',
@@ -39,6 +41,22 @@ export function createWeiYixiaoComponent() {
             }
             eventBus.on(SIGNAL_TYPES.ON_DODGE, L.AFTER_DAMAGE_APPLIED.LEECH, (data) => {
                 submitWeiLeechDeclaration(data);
+            });
+
+            // A 型「全伤害吸血」（2026-11-29 封版）：溅射 / DOT / 反伤 不走 AFTER_DAMAGE_APPLIED，
+            //   由 core/217 钩子回调到这里补结算；比例沿用命中吸血（min%→max% 按韦一笑已损线性）。
+            //   标记挂在单位对象上（不进 state、不登记 218），只是可读性标识。
+            wei._leechMode = 'all';
+            setAllDamageLeechHook(({ source, dmg }) => {
+                if (!source || source.uid !== wei.uid || !wei.alive) return;   // 多实例守卫：只认本实例
+                const lMin = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'minRatio');
+                const lMax = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'maxRatio');
+                if (typeof lMin !== 'number' || typeof lMax !== 'number') return;
+                const lostPct = (wei.maxHp - wei.hp) / wei.maxHp;
+                const heal = Math.max(1, Math.floor(dmg * (lMin + (lMax - lMin) * lostPct)));
+                const before = wei.hp;
+                applyStatChange(wei, 'hp', heal, null, '吸星');
+                if (wei.hp > before) emitHpChange(wei);
             });
         }
     };
