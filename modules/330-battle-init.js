@@ -1,5 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 明教（我方）：Boss 张无忌 20% 独掷；Boss 局 25% 再配 1 强精英；无 Boss 局必出 1 强、其中 35% 再 1 强（双强）。
+// 明教（我方）：Boss 张无忌 20% 独掷；Boss 局 55% 再配 1 强精英（2026-11-29 老板：25%→55%，补 Boss 局队友强度）；
+//   无 Boss 局必出 1 强、其中 35% 再 1 强（双强）。
 //   M104 只从弱精英池（杨逍/殷天正）取，M100 从带技能普通兵池（周颠/说不得/彭莹玉/张中/反伤弟子）取，
 //   剩余空位从普通兵池等概率补齐；队伍一律不超过 5 人，同档不取重名。
 // 六大派：保留 WEAK_ELITE_MIX_RATE（M104 混入），另加 M107 20% / M100 30% 两档独立判定；
@@ -19,7 +20,8 @@
 // V7.10.0 | 2026-11-24 机制弟子四选一独立槽：4 个弟子退出 M100/普通兵随机，每局固定只出 1 个
 //   （forceDisciple 指定则必出，否则战斗 RNG 随机）；RNG 抽签契约升 v3（新增 1 次消耗）
 // V7.10.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：3a4f1579 forceMechTest 改为真正一次性——读完立即清 GlobalStore 标记（原来只清 localStorage，残留致正常局也塞 3 个机制弟子）。
-export const VER = 'modules/330-battle-init.js V7.10.3';
+// V7.11.0 | 2026-11-29 老板口径：Boss（张无忌）局搭档强精英概率 25%→55%，补 Boss 局队友强度（不改张无忌本人数值，RNG 消耗序列不变）。
+export const VER = 'modules/330-battle-init.js V7.11.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -296,7 +298,7 @@ export function initBattleTeams(currentStage, _rng) {
     } else if (!anyForce) {
         if (hasBoss) {
             pushElite(bossConfig);
-            if (m107Roll < 0.25) { pushElite(strongEliteConfigs[strongPickIdxA]); m107Count = 1; }
+            if (m107Roll < 0.55) { pushElite(strongEliteConfigs[strongPickIdxA]); m107Count = 1; }   // V7.11.0 Boss 局搭档 25%→55%
         } else {
             pushElite(strongEliteConfigs[strongPickIdxA]); m107Count = 1;
             if (m107SecondRoll < 0.35) {
