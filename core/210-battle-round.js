@@ -6,7 +6,8 @@
 //   改走普通池后任何回合都可能选中，召唤必须由引擎回合开头做（UI 侧队伍数组是 filter 副本，push 无效）。
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
-export const VER = 'core/210-battle-round.js V6.3.50';   // V6.3.50 召唤阵营显式传入（不再靠队内第一个活人猜）
+// V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
+export const VER = 'core/210-battle-round.js V6.3.51';   // V6.3.50 召唤阵营显式传入（不再靠队内第一个活人猜）
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -63,7 +64,11 @@ function clearRoundEntries(A, B, state, ctx) {
         cleanedUids.add(u.uid);
         removeModsByTTL(u, 'round');
         refreshMaxHp(u, null, '回合清理');
-        tickTimedShields(u);   // 胡青牛·限时护盾：回合末递减，到期只清该笔剩余
+        const expiredShield = tickTimedShields(u);   // 胡青牛·限时护盾：回合末递减，到期只清该笔剩余
+        // 到期要给玩家一条明示，否则白条凭空消失像 bug（2026-11-29 老板点名）
+        if (expiredShield > 0 && ctx && ctx.log) {
+            ctx.log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: { unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '见死不救', note: `🛡️ ${u.name} 的限时护盾到期，剩余 ${Math.round(expiredShield)} 点消散`, line: true, floatText: '🛡️', floatUid: u.uid } });
+        }
     }
 
     setBattleState('currentBattleState', null);

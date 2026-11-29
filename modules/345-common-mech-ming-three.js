@@ -11,7 +11,7 @@
 //         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
 // V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
 // V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.1';
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -122,8 +122,8 @@ export const lengQianReboundHandler = {
                 applyStatChange(attacker, 'hp', -dmg, self, '冷面寒铁');
                 emitHpChange(attacker);
                 pushSkillAnnounce(data.log, self, '冷面寒铁',
-                    `❄️ 冷谦反噬 ${attacker.name}，损失 ${dmg} 点生命（${before} → ${Math.round(attacker.hp)}）`,
-                    { floatText: '❄️', floatUid: self.uid });
+                    `💢 冷谦反噬 ${attacker.name}，损失 ${dmg} 点生命（${before} → ${Math.round(attacker.hp)}）`,
+                    { floatText: '💢', floatUid: self.uid });
             }
         });
     }
@@ -168,10 +168,14 @@ export const huQingNiuFieldHandler = {
                 if (!dead.length || !targets.length) return;
                 const parts = [];
                 const grantLines = [];
+                const perUid = new Map();
                 for (const d of dead) {
                     const amt = Math.floor((d.maxHp || 0) * HU_QING_NIU_SHIELD_RATE);
                     if (amt <= 0) continue;
-                    for (const u of targets) grantTimedShield(u, amt, HU_QING_NIU_SHIELD_ROUNDS);
+                    for (const u of targets) {
+                        grantTimedShield(u, amt, HU_QING_NIU_SHIELD_ROUNDS);
+                        perUid.set(u.uid, (perUid.get(u.uid) || 0) + amt);
+                    }
                     // 公告写清每人拿到多少（老板点名：不能只说「全体获得护盾」不给数值）
                     grantLines.push(`${d.name} 阵亡 → ${targets.map(u => `${u.name} +${amt}`).join('、')}`);
                 }
@@ -179,6 +183,11 @@ export const huQingNiuFieldHandler = {
                 pushSkillAnnounce(data.log, self, '见死不救',
                     `🛡️ 见死不救：明教全体获得限时护盾（${HU_QING_NIU_SHIELD_ROUNDS} 回合）｜${grantLines.join('；')}`,
                     { floatText: '🛡️', floatUid: self.uid, needsSeparator: true });
+                // 每人头上再飘一个 +N（只飘字不占日志行，2026-11-29 老板点名要数值）
+                for (const u of targets) {
+                    const gain = perUid.get(u.uid) || 0;
+                    if (gain > 0) pushSkillAnnounce(data.log, self, '见死不救', '', { line: false, floatText: `+${gain}`, floatUid: u.uid });
+                }
             }
         });
     }

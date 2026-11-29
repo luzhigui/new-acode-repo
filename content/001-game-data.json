@@ -1154,7 +1154,7 @@
 
       "named": true,
 
-      "tags": ["六大派", "少林", "防战", "精英"],
+      "tags": ["六大派", "少林", "精英"],
 
       "m": 104, "poolTier": 104, "flag": "isKongWen", "tier": "weak", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 0, "titleOrder": 0,
 
