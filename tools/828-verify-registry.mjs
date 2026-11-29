@@ -280,6 +280,30 @@ if (stateMissing.length) {
   newProblems.push(...stateMissing.map(k => `F:${k}`));
 } else console.log('  ✅ 全部状态字段已在 218 登记');
 
+// ---- 8. 816 worker 冒烟（每个 job kind 真跑 2 场）----
+// 起因 2026-11-29：runEliteStageJob 里 `return '标准';` 被并进注释，第2关取到 undefined 变体桶，
+//   整批评测才炸。这类「函数少了一个 return」静态扫不出来，只能真跑一次；放这里让提交前就红。
+console.log('\n── G. 816 worker 冒烟（elite/weak/solo/none/variant 各 2 场）──');
+const { spawnSync } = await import('node:child_process');
+const smokes = [
+  ['elite',   ['--runs', '2', '--stages', '2', '--jobs', '1']],
+  ['weak',    ['--runs', '2', '--stages', '2', '--units', '张中', '--jobs', '1']],
+  ['solo',    ['--runs', '2', '--stages', '2', '--jobs', '1']],
+  ['none',    ['--runs', '2', '--stages', '2', '--jobs', '1']],
+  ['variant', ['--runs', '2', '--stages', '8', '--jobs', '1']]
+];
+let smokeBad = [];
+for (const [kind, argv] of smokes) {
+  const r = spawnSync(process.execPath, ['tools/818-cli-bench.mjs', kind, ...argv], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  const out = `${r.stdout || ''}${r.stderr || ''}`;
+  const bad = r.status !== 0 || /异常|TypeError|undefined|未知 job/.test(out);
+  if (bad) {
+    smokeBad.push(kind);
+    console.log(`  ❌ ${kind} 失败：${out.split(/\r?\n/).filter(l => /异常|Error|undefined/.test(l)).slice(0, 2).join(' / ') || `exit=${r.status}`}`);
+  } else console.log(`  ✅ ${kind}`);
+}
+if (smokeBad.length) newProblems.push(...smokeBad.map(k => `G:${k}`));
+
 console.log('\n══════════════════════════════════════════════════════════════');
 const problems = newProblems.length;
 const knownCount = uncovered.filter(n => KNOWN_DIFFS[n]).length + drift.filter(d => KNOWN_DIFFS[d.n]).length;

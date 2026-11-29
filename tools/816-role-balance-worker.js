@@ -268,7 +268,8 @@ function variantBucket(team, stage) {
     if (team.some(u => u && SAN_DU_NAMES.includes(u.name))) {
         return team.some(u => u && u.name === '魔化谢逊') ? '三渡·倒三角' : '三渡·正三角';
     }
-    if (stage === 6) return '成昆';   // V1.24.2：第6关非三渡 = 成昆常规阵（表里必须写清名字）    return '标准';
+    if (stage === 6) return '成昆';   // V1.24.2：第6关非三渡 = 成昆常规阵（表里必须写清名字）
+    return '标准';
 }
 function unitBy(list, pred) {
     for (const u of (list || [])) if (pred(u)) return u;
