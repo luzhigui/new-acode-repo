@@ -4,6 +4,7 @@
 //   修复宋青书 highestHpPct / 韦一笑 lowestHp 只能在前排里选、飞行手动拖拽只能点前排。
 // V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
 // V6.5.4 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V6.5.3=e4a1b77a 蛛系命名统一——惑心来源「蝶舞迷心」→「蛛舞迷心」，friendlyFallback 判据同步改；本条 V6.5.4=8e52cf58 限时护盾接入斩杀判定（getTimedShieldTotal 三池合计）。
+// V6.5.6 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：跨 2 级，中间 V6.5.5 无逻辑改动。
 export const VER = 'core/203-battle-utils.js V6.5.6';
 
 import { CONFIG, getGameData, getSkillParams } from './201-config-5v5-test.js';

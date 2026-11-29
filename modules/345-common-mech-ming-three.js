@@ -11,6 +11,7 @@
 //         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
 // V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
 // V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
+// V1.0.2 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
 export const VER = 'modules/345-common-mech-ming-three.js V1.0.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
