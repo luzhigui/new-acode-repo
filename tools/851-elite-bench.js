@@ -341,9 +341,10 @@ async function run() {
     const anchorP = ar && ar.runs ? (ar.wins + 0.5 * ar.draws) / ar.runs : 0.5;
     const pc = Math.min(0.95, Math.max(0.05, anchorP));
     const campScale = pc / (1 - pc);
-    // 明教侧分数 × c 后重新把全体几何平均压回 1
+    // 明教侧分数 ÷ c（剥掉骨架弱项：同一单位在明教骨架里胜率更低，说明明教骨架更弱，需把它抬回来），
+    //   然后重新把全体几何平均压回 1
     const applyCampScale = (sMap) => {
-        for (const id of ids) if (mingIds.has(id)) sMap.set(id, Math.max(1e-12, sMap.get(id) * campScale));
+        for (const id of ids) if (mingIds.has(id)) sMap.set(id, Math.max(1e-12, sMap.get(id) / campScale));
         const g = Math.exp(ids.reduce((a, id) => a + Math.log(Math.max(1e-12, sMap.get(id))), 0) / ids.length);
         for (const id of ids) sMap.set(id, sMap.get(id) / g);
         return sMap;
