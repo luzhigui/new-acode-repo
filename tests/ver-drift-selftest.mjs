@@ -113,7 +113,7 @@
 //   每条都做过验牙（见体检迭代日志第 135 / 136 / 137 轮），验牙时均转红、还原后回绿。
 //
 // 用法：node tests/ver-drift-selftest.mjs
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.32';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.33';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -173,8 +173,8 @@ const MIN_LOG_PARSED = 60;
 //   258-rewind/332-career-log/round-order-check/126-xuanming-link/704-main-state) 全部有正文版本痕迹(V1.1.0 等)，
 //   属既有「版本史写在注释正文」模式，非日志写坏；差额来自并行会话新并入文件。
 //   注意：夜间第256轮把它重校到 220(夜间基底)，main 基底不同故按 main 实测 232，不照搬 220。
-// V1.5.32 | 2026-11-29 第61轮：229 → 227，按 main 实测回退（并行会话补了2个标准日志行，双向棘轮正确报警）。
-const EXPECT_NO_LOG = 227;
+// V1.5.33 | 2026-11-29 第62轮：227 → 226，按 main 实测回退（并行会话补了1个标准日志行，双向棘轮正确报警）。
+const EXPECT_NO_LOG = 226;
 
 // 刻意 hold 白名单：key = 相对仓库根的路径，value = 理由（不得为空）。
 const HOLD_WHITELIST = {
