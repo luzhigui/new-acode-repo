@@ -415,7 +415,9 @@ function refreshMaxHp(target, source, reason) {
     const newMaxHp = Math.max(1, getStat(target, 'maxHp'));
     if (newMaxHp === oldMaxHp) return;
     const oldHp = target.hp;
+    target.state._allowDirectStatWrite = true;   // 白名单：maxHp 词条化同步（合法直赋）
     target.maxHp = newMaxHp;
+    target.state._allowDirectStatWrite = false;
     let newHp;
     // 等比缩放保留实数；oldMaxHp>0 已由上方守卫，不会除零
     if (newMaxHp > oldMaxHp) {
@@ -449,9 +451,11 @@ function rebasePanel(target, tpl, ratio, reason) {
     target.state._initAtk = tpl.state._initAtk;
     target.state._initDef = tpl.state._initDef;
     target.state._initMaxHp = tpl.state._initMaxHp;
+    target.state._allowDirectStatWrite = true;   // 白名单：换底（合法直赋，新底数由 getStat 现算）
     target.atk = tpl.state._baseAtk;
     target.def = tpl.state._baseDef;
     target.maxHp = getStat(target, 'maxHp');
+    target.state._allowDirectStatWrite = false;
     target.hp = Math.max(1, Math.round(ratio * target.maxHp * 10) / 10);
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive, role: target.role,

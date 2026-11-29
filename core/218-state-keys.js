@@ -227,6 +227,9 @@ export const BATTLE_STATE_SCHEMA = {
     _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     // 智取（modules/341 写入，core/204/210/217 读取后 delete）：此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered
     _zhiQuNote:              { type: STATE_FIELD_TYPES.STRING,  default: '' },
+    // 战斗期属性写入守卫（core/210 _guardStatWrite）：合法直赋的瞬时放行旗 + 一局一次告警台账
+    _allowDirectStatWrite:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
+    _statGuardWarned:        { type: STATE_FIELD_TYPES.STRING,  default: '' },
     _zhangTauntDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     // 张无忌·我命由我（2026-11-13）：拖拽选目标窗（ui/724）写入，core/212 选目标时优先读、core/210 回合收尾清；
     //   此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered（浏览器端同样炸）

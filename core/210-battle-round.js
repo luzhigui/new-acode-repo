@@ -47,6 +47,30 @@ function teamAliveOrPending(team) {
     return team.some(u => u.alive || isRevivePending(u));
 }
 
+// 战斗期属性写入守卫：直赋 unit.atk/def/maxHp 即告警（规则：必须走 addMod）。
+// 白名单：初始化/换底/全量同步三类合法直赋，靠 state._allowDirectStatWrite 临时放行。
+// 只告警不阻断；同一单位同一属性一局只告警一次（_statGuardWarned 是 state 字段，跨回合保留）。
+function _guardStatWrite(unit) {
+    if (!unit || unit._statGuardOn) return;
+    unit._statGuardOn = true;
+    for (const key of ['atk', 'def', 'maxHp']) {
+        let _v = unit[key];
+        Object.defineProperty(unit, key, {
+            configurable: true,
+            get() { return _v; },
+            set(nv) {
+                const ok = unit.state && unit.state._allowDirectStatWrite;
+                const warned = (unit.state && unit.state._statGuardWarned) || '';
+                if (!ok && !warned.includes(key)) {
+                    if (unit.state) unit.state._statGuardWarned = warned ? warned + ',' + key : key;
+                    console.warn(`[stat-guard] 直接赋 ${unit.name}.${key} = ${nv}（应走 addMod）`, new Error().stack);
+                }
+                _v = nv;
+            }
+        });
+    }
+}
+
 // ───────────────────────── prepareRoundStart 阶段子函数 ─────────────────────────
 
 // 阶段1：切当回合 activeBuffs、清理上回合 round 词条（永久/附身保留）、清战场态、推 ROUND_START。
@@ -443,6 +467,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         };
     };
 
+    // 战斗期属性写入守卫：A/B 全员包一层（只告警不阻断，白名单见 _guardStatWrite 注释）
+    for (const u of [...A, ...B]) _guardStatWrite(u);
     const { doubleStrikeUnitUids, enemyDoubleStrikeUids, roundStartEvents, roundComps } = prepareRoundStart(A, B, state, { log, round, rng });
 
     yield makeStep(log, roundStartEvents);
