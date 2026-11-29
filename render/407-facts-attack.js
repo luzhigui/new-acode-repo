@@ -18,7 +18,7 @@ export function renderMissFact(fact) {
     const campD = fact.target.camp === CAMP_TYPES.ALLY ? '明教' : '六大派';
     const missEntries = [
         // 格式对齐命中：带攻/防/血，不再只写"XXX 的攻击"
-        {type:'combat-text', text:`<span class="${ac}">${campA} ${fact.attacker.name}</span>(攻${fmtAtk(fmtNum(fact.attacker.atk))} 血${fmtHpText(fact.attacker.hp)}) → <span class="${dc}">${campD} ${fact.target.name}</span>(防${fmtNum(fact.target.def)} 血${fmtHpText(fact.target.hp)})`},
+        {type:'combat-text', text:`<span class="${ac}">${campA} ${fact.attacker.name}</span>(攻${fmtAtk(fmtNum(fact.dmgCalc ? fact.dmgCalc.atkBase : fact.attacker.atk))} 血${fmtHpText(fact.attacker.hp)}) → <span class="${dc}">${campD} ${fact.target.name}</span>(防${fmtNum(fact.dmgCalc ? fact.dmgCalc.defBase : fact.target.def)} 血${fmtHpText(fact.target.hp)})`},
         {type:'info', text:`<span class="gray">未命中！</span>`}
     ];
     // 幻影/迷心改目标的那一击被闪避/打空时，命中组不生成，phantomFact 由 core/209 挂在 MISS 上，这里补渲染
