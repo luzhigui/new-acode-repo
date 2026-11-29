@@ -2,7 +2,7 @@
 //   回血族（吸血/回血/九阳/飞行再生/乾坤衍生/生生不息/白骨爪回复）11 条整块迁入。
 //   makeHealRenderer 工厂产物与本族手动版放在一起——「加新回血 = 工厂一行 / 手写」，对照更近。
 //   dot 工厂产物（玄冥中毒）不在本族：中毒不是回血，放 misc。
-export const VER = 'render/410-facts-heal.js V1.2.5';
+export const VER = 'render/410-facts-heal.js V1.2.6';
 
 import { registerFactRenderer } from './406-fact-registry.js';
 import { makeHealRenderer, healDisplay } from './413-generic-renderers.js';
@@ -17,7 +17,7 @@ export function renderBloodthirstLeechFact(fact) {
     const d = healDisplay(fact, fact.leechVal);
     const fx = [{ kind: 'heal', amount: d.num }];
     if (fact.isBrother) {
-        return { type:'info', text:`<span class="green">🕷️ 蝶血：${fact.unitName} 嗜血狂刀吸血+${d.text}${d.note}</span>`, fx };
+        return { type:'info', text:`<span class="green">🕷️ 蛛血：${fact.unitName} 嗜血狂刀吸血+${d.text}${d.note}</span>`, fx };
     }
     return { type:'info', text:`<span class="green">🗡️ ${fact.unitName} 的嗜血狂刀吸血+${d.text}${d.note}</span>`, fx };
 }

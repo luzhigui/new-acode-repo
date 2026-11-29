@@ -2,7 +2,7 @@
 //   系统行 + 离散精英项（幻影识破/新婚死亡/玄冥 dot 与联动/拒马销毁/buff 摘要）。
 // V1.1.11 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
 // V1.1.10 | 热血奋战摘要按 critPattern 判「全部翻倍」，周期数不再写死 3。
-export const VER = 'render/411-facts-misc.js V1.1.14';
+export const VER = 'render/411-facts-misc.js V1.1.15';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
 import { registerFactRenderer, findUnitSnapshotByUid } from './406-fact-registry.js';
@@ -149,7 +149,7 @@ export function renderNoContendFact(fact) {
 // 成昆幻影伪装
 const PHANTOM_CONFUSE_TITLES = {
     '幻影伪装': '🎭 幻影伪装！',
-    '蝶舞迷心': '🕷️ 蝶舞迷心！',
+    '蛛舞迷心': '🕷️ 蛛舞迷心！',
     '双面观音': '🎭 双面观音！'
 };
 export function renderPhantomRevealFact(fact) {
@@ -157,11 +157,11 @@ export function renderPhantomRevealFact(fact) {
 }
 export function renderPhantomConfuseFact(fact) {
     // 来源词按事实自带的 sourceSkill 取（每个发射点必须打标），渲染层不猜英雄名：
-    //   成昆「幻影伪装」/ 小昭·兄「蝶舞迷心」/ 彭莹玉「双面观音」——同一条 PHANTOM_CONFUSE 三个来源。
+    //   成昆「幻影伪装」/ 小昭·兄「蛛舞迷心」/ 彭莹玉「双面观音」——同一条 PHANTOM_CONFUSE 三个来源。
     const title = PHANTOM_CONFUSE_TITLES[fact.sourceSkill]
-        || (fact.deceiverIsSpider === true ? PHANTOM_CONFUSE_TITLES['蝶舞迷心'] : PHANTOM_CONFUSE_TITLES['幻影伪装']);
+        || (fact.deceiverIsSpider === true ? PHANTOM_CONFUSE_TITLES['蛛舞迷心'] : PHANTOM_CONFUSE_TITLES['幻影伪装']);
     // 双面观音（彭莹玉女装）：不是「迷惑」，是「魅惑 + 不忍心」——攻击方知道对面是彭莹玉，
-    //   但被女装迷住，主观上不忍心下手，转身故意打自己队友。文案单独一档，与成昆/蝶舞迷心的
+    //   但被女装迷住，主观上不忍心下手，转身故意打自己队友。文案单独一档，与成昆/蛛舞迷心的
     //   「被动迷惑」语义区分开（老板 2026-11-11 拍板）。
     if (fact.sourceSkill === '双面观音') {
         return { type:'info', text:`<span class="gold">${title}${fact.unitName} 被 ${fact.deceiver} 的女装魅惑，不忍心下手，转身攻击队友 ${fact.targetName}！</span>` };

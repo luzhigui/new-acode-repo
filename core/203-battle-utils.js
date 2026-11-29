@@ -3,7 +3,7 @@
 //   但飞行属近战大类且有越级例外（可越前排打残血，且不吃遮挡）→ 不再被前排硬规则裁剪。
 //   修复宋青书 highestHpPct / 韦一笑 lowestHp 只能在前排里选、飞行手动拖拽只能点前排。
 // V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
-export const VER = 'core/203-battle-utils.js V6.5.2';
+export const VER = 'core/203-battle-utils.js V6.5.3';
 
 import { CONFIG, getGameData, getSkillParams } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -479,7 +479,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 //   判 null 后走正常选目标流程（概率连击改打别人）。
                 targetUid: (target && target.alive && !target.state._pendingDeath) ? target.uid : null,
                 friendlyFallback: friendlyConfused
-                    ? ((confusionSource === '幻影伪装' || confusionSource === '蝶舞迷心') ? 'enemy' : 'sameSide')
+                    ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
                     : undefined,
                 reason: 'doubleStrike',
                 actedMode: 'allow',

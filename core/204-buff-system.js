@@ -12,7 +12,8 @@
 // V6.9.13 | 2026-11-22 热血门放行三渡阵位旗(_sanDuHotBlood)
 // V6.9.14 | 2026-11-23 召唤 fact 带 campLabel：日志写明「明教·众志成城 召唤」/「六大派·众志成城 召唤」
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
-export const VER = 'core/204-buff-system.js V6.9.16';
+// V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
+export const VER = 'core/204-buff-system.js V6.9.17';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -563,7 +564,7 @@ export function submitWindAssaultDeclaration(data) {
     const enhance = query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.WIND_ASSAULT);
     const hitProb = enhance ? Math.floor(enhance.hitProb * 100) : Math.floor(C.BUFFS.windAssault.hitProb * 100);
     const pushProb = enhance ? Math.floor(enhance.pushProb * 100) : Math.floor(C.BUFFS.windAssault.pushProb * 100);
-    const label = brotherActive ? '🦋 蝶翼' : '🦅 乘风突袭';
+    const label = brotherActive ? '🕷️ 蛛风' : '🦅 乘风突袭';
     if (rng.nextInt(1, 100) <= hitProb) {
         // 姊强化不再额外加伤（改为持续 +1 回合，见 modules/28 createBuffObject）
         const row = getUnitRow(target.pos);
