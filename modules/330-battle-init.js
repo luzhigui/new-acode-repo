@@ -643,7 +643,7 @@ export function initBattleTeams(currentStage, _rng) {
     const SAN_DU_ROLE_BY_POS = { 2: ROLE_TYPES.DEFENDER, 7: ROLE_TYPES.WARRIOR, 9: ROLE_TYPES.FLYER };
     const SAN_DU_ROLE_KUCHAN = { '渡厄': ROLE_TYPES.DEFENDER, '渡劫': ROLE_TYPES.WARRIOR, '渡难': ROLE_TYPES.FLYER };
     let sanDuLayout = null;
-    if (currentStage === 6 && Array.isArray(enemySquad)
+    if ((currentStage === 6 || currentStage === 8) && Array.isArray(enemySquad)
         && enemySquad.filter(it => it && it.name && SAN_DU_NAMES.includes(it.name)).length === 3) {
         const kuchan = enemySquad.some(it => it && it.name === '魔化谢逊');
         const slots = kuchan ? [1, 3, 8] : [2, 7, 9];
@@ -775,6 +775,8 @@ export function initBattleTeams(currentStage, _rng) {
             if (demonXiexun) { demonXiexun.pos = 5; demonXiexun.state._originalPos = 5; enemyPosSet.add(5); }
         }
         let template = variantPosTemplate || (C.ENEMY_POS_TEMPLATES && C.ENEMY_POS_TEMPLATES[currentStage] ? C.ENEMY_POS_TEMPLATES[currentStage] : null);
+        // 空对象模板归一成 null：{} 是 truthy，会让下面「模板分支」再跑一次 init/applyBonus（三渡阵就吃过这个）
+        if (template && Object.keys(template).length === 0) template = null;
         let eliteUnits = allUnits.filter(u => C.ELITE_POOL && C.ELITE_POOL[currentStage] && C.ELITE_POOL[currentStage].some(e => e.name === u.name));
         let normalUnits = allUnits.filter(u => !eliteUnits.includes(u));
         // 张三丰固定1号位：普通兵排位之前先锁，其他单位不许占
