@@ -9,7 +9,7 @@
 // V1.0.7 | 2026-11-22 武痴改为"属性变化立即判定"：回合开始群体 buff 结算完即检查，不再积压到下一刀
 // V1.0.8 | 2026-11-22 回合开始触发的武痴播报带 needsSeparator，自成一段（不再被并进下一个单位攻击组→"延后触发"观感）
 // V1.1.1 | 2026-11-23 武痴加回闪避/命中两项（老板拍板，每次+1%）：闪避接 221 规则表、命中接 203 未命中率，共 8 种
-export const VER = 'modules/341-common-mech-kongzhi.js V1.1.1';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.1.2';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
@@ -98,7 +98,7 @@ export const wuChiHandler = {
                         text = '💚 武痴顿悟：回复1点生命';
                         break;
                     case 4:
-                        self.state._acted = false;               // 214 的 getNextAvailableUnit 读它
+                        self.state._acted = false;
                         text = '💨 武痴顿悟：恢复行动力';
                         break;
                     case 5:

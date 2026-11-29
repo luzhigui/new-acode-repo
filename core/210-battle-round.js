@@ -7,7 +7,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.52';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
+export const VER = 'core/210-battle-round.js V6.3.53';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -27,7 +27,7 @@ import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getLinkPartnerPairs, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { getNextAvailableUnit, finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields } from './214-battle-shared.js';
+import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -47,9 +47,8 @@ function teamAliveOrPending(team) {
     return team.some(u => u.alive || isRevivePending(u));
 }
 
-// 战斗期属性写入守卫：直赋 unit.atk/def/maxHp 即告警（规则：必须走 addMod）。
-// 白名单：初始化/换底/全量同步三类合法直赋，靠 state._allowDirectStatWrite 临时放行。
-// 只告警不阻断；同一单位同一属性一局只告警一次（_statGuardWarned 是 state 字段，跨回合保留）。
+// 战斗期属性写入守卫：直赋 unit.atk/def/maxHp 即告警（规则：必须走 addMod）
+// 合法的内部直写点用 unit._allowStatWrite 临时放行；只告警、不阻断，同单位同属性一局只报一次。
 function _guardStatWrite(unit) {
     if (!unit || unit._statGuardOn) return;
     unit._statGuardOn = true;
@@ -57,13 +56,15 @@ function _guardStatWrite(unit) {
         let _v = unit[key];
         Object.defineProperty(unit, key, {
             configurable: true,
+            enumerable: true,   // 必须：clone()/toJSON() 走 Object.keys，漏了这条属性会整批丢失
             get() { return _v; },
             set(nv) {
-                const ok = unit.state && unit.state._allowDirectStatWrite;
-                const warned = (unit.state && unit.state._statGuardWarned) || '';
-                if (!ok && !warned.includes(key)) {
-                    if (unit.state) unit.state._statGuardWarned = warned ? warned + ',' + key : key;
-                    console.warn(`[stat-guard] 直接赋 ${unit.name}.${key} = ${nv}（应走 addMod）`, new Error().stack);
+                if (!unit._allowStatWrite) {
+                    if (!unit._statGuardWarned) unit._statGuardWarned = new Set();
+                    if (!unit._statGuardWarned.has(key)) {
+                        unit._statGuardWarned.add(key);
+                        console.warn(`[stat-guard] 直接赋 ${unit.name}.${key} = ${nv}（应走 addMod）`, new Error().stack);
+                    }
                 }
                 _v = nv;
             }
@@ -424,8 +425,11 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         state.allAllies.forEach(full => {
             const cur = allyById.get(full.uid);
             if (cur) {
+                const _wasAllow4 = full._allowStatWrite;
+                full._allowStatWrite = true;
                 full.hp = cur.hp; full.maxHp = cur.maxHp; full.alive = cur.alive;
                 full.atk = cur.atk; full.def = cur.def;
+                full._allowStatWrite = _wasAllow4;
                 if (cur.state._isDead !== undefined) full.state._isDead = cur.state._isDead;
             } else {
                 full.alive = false; full.state._isDead = true;

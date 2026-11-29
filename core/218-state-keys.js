@@ -21,7 +21,7 @@
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
-export const VER = 'core/218-state-keys.js V2.13.3';
+export const VER = 'core/218-state-keys.js V2.13.4';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -51,6 +51,15 @@ export const STATE_TAGS = Object.freeze({
     PENDING_DEATH: 'pendingDeath',
 });
 
+/**
+ * 语义分类（仅文档约定，本文件不按此物理分区）：
+ *   [STATE] 战斗状态 —— 直接影响下一帧判定（眩晕/飞天/护盾/毒/免疫/形态/蓄力相位）
+ *   [FLAG]  计数标记 —— 只记账，不直接参与判定（_doubleStriked / _trig_* / _xxxDone 这类「是否触发过」）
+ *   [COEF]  词条系数 —— 参与属性计算（_base* / _hpDmgRatio / _lastStandTakenMul 等）
+ *   [AUX]   辅助数据 —— 归属、显示名、队列、缓存（_lionOwnerUid / _displayName / _timedShieldQueue）
+ * 新增字段请在行尾注释里标注属于哪一类，并确认 scope（回合级 / 整场级 / 创建期）。
+ * 分类明细与用途一览见 文件汇总20260730/12 协议与准则/14 架构口径。
+ */
 // 回合级状态：回合开始统一重置为 default
 export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },

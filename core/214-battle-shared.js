@@ -1,7 +1,7 @@
 ﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
-export const VER = 'core/214-battle-shared.js V6.4.18';
+export const VER = 'core/214-battle-shared.js V6.4.19';
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
 //   整场累计版待 clone 支持保留字段后再开，本批无调用方。
 // V6.4.17 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
@@ -125,10 +125,6 @@ function finalizeDeaths(team) {
             emitCoreEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: false, atk: u.atk, def: u.def, _isDead: true });
         }
     }
-}
-
-function getNextAvailableUnit(team) {
-    return team.filter(c => c.alive && !c.state._acted).sort((a, b) => a.pos - b.pos)[0] || null;
 }
 
 // ── 次数限制原语（V6.4.18）──
@@ -331,8 +327,11 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
     const oldVal = target[field];
     // 实数累加：内部不再截到 0.1 格（面板只显示取整值，见 infra/102 fmtNum）
     const stepped = target[field] + applied;
+    const _wasAllow1 = target._allowStatWrite;
+    target._allowStatWrite = true;
     target[field] = field === 'hp' ? Math.min(target.maxHp, Math.max(0, stepped)) : stepped;
     if (field === 'hp' || field === 'maxHp') target[field] = Math.max(0, target[field]);
+    target._allowStatWrite = _wasAllow1;
     if (field === 'hp' && delta < 0) {
         // 伤害类型标签（瞬时字段）：不进 state / 不登记 218，只给同一帧的监听器读；
         //   调用方没传就兜底 TRUE（= 直扣真伤），保证任何漏网扣血路径也有标签。
@@ -421,9 +420,10 @@ function refreshMaxHp(target, source, reason) {
     const newMaxHp = Math.max(1, getStat(target, 'maxHp'));
     if (newMaxHp === oldMaxHp) return;
     const oldHp = target.hp;
-    target.state._allowDirectStatWrite = true;   // 白名单：maxHp 词条化同步（合法直赋）
+    const _wasAllow2 = target._allowStatWrite;
+    target._allowStatWrite = true;
     target.maxHp = newMaxHp;
-    target.state._allowDirectStatWrite = false;
+    target._allowStatWrite = _wasAllow2;
     let newHp;
     // 等比缩放保留实数；oldMaxHp>0 已由上方守卫，不会除零
     if (newMaxHp > oldMaxHp) {
@@ -457,11 +457,12 @@ function rebasePanel(target, tpl, ratio, reason) {
     target.state._initAtk = tpl.state._initAtk;
     target.state._initDef = tpl.state._initDef;
     target.state._initMaxHp = tpl.state._initMaxHp;
-    target.state._allowDirectStatWrite = true;   // 白名单：换底（合法直赋，新底数由 getStat 现算）
+    const _wasAllow3 = target._allowStatWrite;
+    target._allowStatWrite = true;
     target.atk = tpl.state._baseAtk;
     target.def = tpl.state._baseDef;
     target.maxHp = getStat(target, 'maxHp');
-    target.state._allowDirectStatWrite = false;
+    target._allowStatWrite = _wasAllow3;
     target.hp = Math.max(1, Math.round(ratio * target.maxHp * 10) / 10);
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive, role: target.role,
@@ -629,7 +630,6 @@ export {
     emitHpChange,
     emitFullUnitState,
     finalizeDeaths,
-    getNextAvailableUnit,
     canTrigger,
     markTriggered,
     swapUnitPositions,
