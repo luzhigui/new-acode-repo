@@ -6,6 +6,7 @@ import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 export function createYangXiaoComponent() {
     return {
         name: '杨逍',
@@ -59,7 +60,10 @@ export function createYangXiaoComponent() {
                 const dianHit = getBattleRng().next() < dian.prob;
                 const jieHit = getBattleRng().next() < (jie.prob != null ? jie.prob : 1);
                 const reducePct = Math.round((1 - CONFIG.HEAL_REDUCE_MULT) * 100);   // 禁疗比例统一读公共常量（=33%）
-                if (dianHit) {
+                if (dianHit && isCCImmune(target)) {
+                    // 霸体免疫点穴：点穴失败（不写 _stunned / _dianXueCd），截脉仍可独立生效
+                    if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `🛡️ ${target.name} 霸体护身，点穴无效`, { floatText: '🛡️', floatUid: target.uid });
+                } else if (dianHit) {
                     Object.assign(target.state, { _stunned: true, _dianXueCd: dian.cdRounds });
                     emitHpChange(target, { _stunned: true });
                     emitStateChange(target, STATE_CHANGE_TYPES.STUNNED, {}, data.log);

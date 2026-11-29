@@ -377,9 +377,8 @@ export function registerFlyerKillGrowth() {
                 if (dead.camp === CAMP_TYPES.ALLY) continue;        // 只算杀敌，队友误伤/自损不计
                 const killerUid = dead.state && dead.state._killerUid;   // core/214 applyStatChange 致命伤害时写入
                 if (!killerUid) continue;
-                // 毒死 / 反伤死 / 自损死不算击杀：不触发击杀成长与掉落（_lastDamageType 由 applyStatChange 落在死者身上）
-                const dt = dead._lastDamageType;
-                if (dt === DAMAGE_TYPES.DOT || dt === DAMAGE_TYPES.REFLECT || dt === DAMAGE_TYPES.SELF) continue;
+                // 毒死 / 反伤死 / 自损死不算击杀（_killCredit 由 core/214 写入）
+                if (dead.state && dead.state._killCredit === false) continue;
                 const all = [...(data.allySide || []), ...(data.enemySide || [])];
                 const killer = all.find(u => u.uid === killerUid);
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;

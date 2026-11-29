@@ -362,7 +362,12 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
         if (!target.state._deathTime) target.state._deathTime = Date.now();
         // 击杀者记账（唐文亮·同归于尽反噬击杀者用）：存 uid 不存引用（战报快照深拷/JSON 序列化会炸引用）。
         //   source 为空（死亡结算/自损）不写入；有 source 即覆盖 = 补刀者算最后一击的凶手
-        if (source && source.uid) target.state._killerUid = source.uid;
+        if (source && source.uid) {
+            target.state._killerUid = source.uid;
+            // 毒死 / 反伤死 / 自损死不算击杀；_killerUid 照写供追溯（唐文亮、周颠读它找凶手）
+            const dt = damageType || DAMAGE_TYPES.TRUE;
+            target.state._killCredit = (dt !== DAMAGE_TYPES.DOT && dt !== DAMAGE_TYPES.REFLECT && dt !== DAMAGE_TYPES.SELF);
+        }
     }
     if (field === 'hp' && target.hp < oldVal && target.hp > 0 && target.alive && _hpLossHook) {
         // 掉血即时钩子（背水一战等「挨打立刻触发」类机制）：收口全部扣血出口——
