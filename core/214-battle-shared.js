@@ -362,7 +362,8 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
         if (!target.state._deathTime) target.state._deathTime = Date.now();
         // 击杀者记账（唐文亮·同归于尽反噬击杀者用）：存 uid 不存引用（战报快照深拷/JSON 序列化会炸引用）。
         //   source 为空（死亡结算/自损）不写入；有 source 即覆盖 = 补刀者算最后一击的凶手
-        if (source && source.uid) {
+        // 只在「血从 >0 被打到 ≤0」的那一下记账，后续任何对尸体的扣血都不覆盖
+        if (source && source.uid && oldVal > 0) {
             target.state._killerUid = source.uid;
             // 毒死 / 反伤死 / 自损死不算击杀；_killerUid 照写供追溯（唐文亮、周颠读它找凶手）
             const dt = damageType || DAMAGE_TYPES.TRUE;
