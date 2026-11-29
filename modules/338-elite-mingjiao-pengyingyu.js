@@ -1,12 +1,14 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
 // V1.0.11 | 女装＝别人不忍下手 ⇒ 敌方照常可以选她，一旦选中就由 AFTER_SELECT_TARGET 改打攻击方
 //   自己的队友；队友也没了＝本击跳过，她不挨打。（不再从候选池里剔除她）
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.11';
+// V1.0.12 | 2026-11-29 霸体免疫魅惑：AFTER_SELECT_TARGET 改打队友前先判攻击方 isCCImmune
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.12';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
@@ -103,6 +105,7 @@ export const doubleFaceHandler = {
             priority: L.AFTER_SELECT_TARGET.DOUBLE_FACE_RETARGET,
             handler: (data) => {
                 if (!self.alive || self.state._crossdressRounds <= 0) return;
+                if (data.unit && isCCImmune(data.unit)) return;   // 霸体免疫魅惑（不被改打队友）
                 if (data.target !== self) return;
                 if (!data.unit || data.unit.camp === self.camp) return;
                 if (IMMUNE_TARGETS.includes(data.unit.name)) return;   // 周芷若/灭绝师太：不识女装，照常打她

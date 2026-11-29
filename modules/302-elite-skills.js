@@ -5,7 +5,8 @@
 // V6.4.4 | 2026-11-17 summonZhangRescue 迁出至 core/204-buff-system.js（专属改走普通池后召唤须在引擎回合开头执行，
 //   而 core 不许反向 import modules）。本文件原地保留指针注释，调用方改指 core/204 的 spawnZhangRescueIfNeeded。
 // V6.4.5 | 2026-11-19 | fact 出口收口（T-EP-1）：姊强化未生效 SKILL_ANNOUNCE 裸 log.push → pushFact
-export const VER = 'modules/302-elite-skills.js V6.4.5';
+// V6.4.6 | 2026-11-29 击杀归属定稿：毒死/反伤死/自损死不触发飞行击杀成长（读 _lastDamageType 拦截）
+export const VER = 'modules/302-elite-skills.js V6.4.6';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -376,6 +377,9 @@ export function registerFlyerKillGrowth() {
                 if (dead.camp === CAMP_TYPES.ALLY) continue;        // 只算杀敌，队友误伤/自损不计
                 const killerUid = dead.state && dead.state._killerUid;   // core/214 applyStatChange 致命伤害时写入
                 if (!killerUid) continue;
+                // 毒死 / 反伤死 / 自损死不算击杀：不触发击杀成长与掉落（_lastDamageType 由 applyStatChange 落在死者身上）
+                const dt = dead._lastDamageType;
+                if (dt === DAMAGE_TYPES.DOT || dt === DAMAGE_TYPES.REFLECT || dt === DAMAGE_TYPES.SELF) continue;
                 const all = [...(data.allySide || []), ...(data.enemySide || [])];
                 const killer = all.find(u => u.uid === killerUid);
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;

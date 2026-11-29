@@ -1,10 +1,12 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // V6.29.14 | 2026-11-20 嘲讽放行 targetRuleApplied（韦一笑/宋青书自带选敌规则）与杨逍（优先未行动）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.14';
+// V6.29.15 | 2026-11-29 霸体免疫嘲讽：PANG_TAUNT_FORCE 开头加 isCCImmune 拦截（老板拍板）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.15';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -206,6 +208,7 @@ export function createPangYuanQiaoComponent() {
             eventBus.on(SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE, (data) => {
                 const u = data.unit;
                 if (!u || !u.state) return;
+                if (isCCImmune(u)) return;   // 霸体免疫嘲讽（寒离飒等）
                 if (!u.state._tauntedByPang) return;
                 // 自带选敌规则优先于嘲讽（2026-11-20 老板拍板）：韦一笑咬血最少 / 宋青书咬血最多由
                 //   core/216 打 targetRuleApplied 标记；杨逍「优先未行动」走 core/07 池过滤，一并放行。
