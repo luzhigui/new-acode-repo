@@ -19,7 +19,7 @@
 // V7.10.0 | 2026-11-24 机制弟子四选一独立槽：4 个弟子退出 M100/普通兵随机，每局固定只出 1 个
 //   （forceDisciple 指定则必出，否则战斗 RNG 随机）；RNG 抽签契约升 v3（新增 1 次消耗）
 // V7.10.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：3a4f1579 forceMechTest 改为真正一次性——读完立即清 GlobalStore 标记（原来只清 localStorage，残留致正常局也塞 3 个机制弟子）。
-export const VER = 'modules/330-battle-init.js V7.10.1';
+export const VER = 'modules/330-battle-init.js V7.10.2';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -44,7 +44,7 @@ export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
 });
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
-import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName } from '../core/202-unit.js';
+import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName, getRoleBonus } from '../core/202-unit.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 
@@ -899,7 +899,28 @@ export function initBattleTeams(currentStage, _rng) {
         u.state._initAtk = fs.atk; u.state._initDef = fs.def; u.state._initMaxHp = fs.maxHp;
     }
 
-    // rngContractVersion：本局阵容由哪一版抽签契约产出（跑批 / 回放 / 联机对账靠它识别失配，别按阵容反推）
+    // 两仪剑阵（2026-11-29 老板拍板）：班淑娴与何太冲同场 → 何太冲必战士、班淑娴必远程。
+    //   角色可能在抽签/混入/存档还原任意路径落定，故统一在建队末尾校正；只换职业并补差价，
+    //   掷骰次数照旧消耗（RNG 契约不因此改变）。
+    {
+        const heTC = enemyTeam.find(u => u.name === '何太冲');
+        const banSX = enemyTeam.find(u => u.name === '班淑娴');
+        if (heTC && banSX) {
+            const forceRole = (u, role) => {
+                if (u.role === role) return;
+                const from = getRoleBonus(u.role), to = getRoleBonus(role);
+                const dAtk = to.atk - from.atk, dDef = to.def - from.def, dMax = to.maxHp - from.maxHp;
+                u.atk += dAtk; u.def += dDef; u.maxHp += dMax;
+                u.hp = Math.min(u.hp + Math.max(0, dMax), u.maxHp);
+                u.state._baseAtk += dAtk; u.state._baseDef += dDef; u.state._baseMaxHp += dMax;
+                u.state._initAtk += dAtk; u.state._initDef += dDef; u.state._initMaxHp += dMax;
+                u.role = role;
+            };
+            forceRole(heTC, ROLE_TYPES.WARRIOR);
+            forceRole(banSX, ROLE_TYPES.RANGED);
+        }
+    }
+
     return { allyTeam, enemyTeam, encounterVariant, rngContractVersion: RNG_CONTRACT_VERSION };
 }
 

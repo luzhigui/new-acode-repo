@@ -17,6 +17,7 @@
     "标枪": { "icon": "🪠", "label": "标枪",
       "rangeByRow": { "front": [1, 2, 3, 4, 5, 6, 7, 8, 9], "mid": [1, 2, 3, 4, 5, 6], "back": [1, 2, 3] } },
     "蝴蝶": { "icon": "🦋", "label": "蝴蝶", "bonus": { "atk": 6, "def": -2, "maxHp": -25 } },
+    "蜘蛛": { "icon": "🕷️", "label": "蜘蛛", "bonus": { "atk": 6, "def": -2, "maxHp": -25 } },
     "炎魔": { "icon": "🐲", "label": "炎魔", "bonus": { "atk": 6, "def": -2, "maxHp": -25 } }
   },
 
@@ -810,7 +811,7 @@
     "小昭": {
       "named": true,
       "tags": ["明教", "远程", "精英"],
-      "eliteOrder": 2, "m": 107, "flag": null, "tier": "strong", "camp": "明教", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isXiaoZhao"], "forms": {"sister": {"name": "小昭·姊", "role": "蝴蝶", "flag": "isXiaoZhaoSister", "tag": "昭姊", "stdPos": 4, "natural": 3, "solo": 2}, "brother": {"name": "小昭·妹", "role": "远程", "flag": "isXiaoZhaoBrother", "tag": "昭妹", "stdPos": 4, "natural": 4, "solo": 3}},
+      "eliteOrder": 2, "m": 107, "flag": null, "tier": "strong", "camp": "明教", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isXiaoZhao"], "forms": {"sister": {"name": "小昭·姊", "role": "蝴蝶", "flag": "isXiaoZhaoSister", "tag": "昭姊", "stdPos": 4, "natural": 3, "solo": 2}, "brother": {"name": "小昭·妹", "role": "蜘蛛", "flag": "isXiaoZhaoBrother", "tag": "昭妹", "stdPos": 4, "natural": 4, "solo": 3}},
       "skills": {
         "butterflyAttach": {
           "name": "蝶变附身",

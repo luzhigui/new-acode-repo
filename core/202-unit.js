@@ -1,5 +1,5 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
-export const VER = 'core/202-unit.js V6.4.0';
+export const VER = 'core/202-unit.js V6.4.1';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 
@@ -198,6 +198,9 @@ export class Unit {
         // 姊：身份职业改蝴蝶（只改身份，不改打人方式）——避免把她算进「远程」而把流星赶月拉进海克斯候选池。
         //   本函数在 modules/29:113 被调用，晚于 29:103 的随机职业赋值，故覆盖生效；妹不动。
         if (this.isXiaoZhaoSister) this.role = ROLE_TYPES.BUTTERFLY;
+        // 妹：初始身份固定蜘蛛（属性仍按「50% 血 + 剩余攻防对半」分配、不吃职业加成），
+        //   回合开始蛛变才换成战士/防战/远程/飞行并叠对应加成（2026-11-29 老板拍板）。
+        else if (this.isXiaoZhaoBrother) this.role = ROLE_TYPES.SPIDER;
         const hpPct = CONFIG.XIAO_ZHAO_HP_ROLL;
         let hpBase = Math.floor(this.m * hpPct);
         let rem = this.m - hpBase;

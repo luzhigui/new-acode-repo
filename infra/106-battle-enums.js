@@ -338,6 +338,9 @@ export const ROLE_TYPES = Object.freeze({
     //   进 CONFIG.ROLES 会污染随机职业池，故同标枪先例只作身份职业。
     //   打人方式不变：未命中基础、远程成长、射箭演出由 core/03、fx/88 显式并入 RANGED 分支。
     BUTTERFLY: '蝴蝶',
+    // 蜘蛛（小昭·妹·初始身份职业）：仅作初始身份，回合开始蛛变即换成四职业之一；
+    //   不进 CONFIG.ROLES（不参与随机抽取）；打人方式按近战（203 isMelee 显式并入）。
+    SPIDER: '蜘蛛',
     // 炎魔（第6关·炎魔狮王独占·身份职业）：图标 🐲；不进 CONFIG.ROLES，只用于关卡展示与身份。
     //   该单位不普攻，打人方式由 mechanic 驱动；加成同远程（content roles.炎魔）。
     BLAZE_LORD: '炎魔'
