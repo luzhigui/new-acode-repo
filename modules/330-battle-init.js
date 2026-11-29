@@ -36,7 +36,7 @@ export const VER = 'modules/330-battle-init.js V7.11.0';
 //   之后是随分支/人数变化的补齐抽签（候选池洗牌、普通兵填充、站位洗牌、何太冲职业摇）——同属契约。
 //   v2：第6关「三渡正三角」变体额外消耗 2 次洗位骰（仅该变体分支，Bubble 排序 3 位 = 2 次）。
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v3';
+export const RNG_CONTRACT_VERSION = 'rng-contract-v4';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({

@@ -1,7 +1,7 @@
 // ui/719-button-state.js — 主界面按钮状态与 buff 槽刷新
 // 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy，不占底部 2 槽——
 //   轮换海克斯峰值本就 2 条，常驻项会把槽挤满导致最新那条看不见。
-// 关卡共 7 关：GAMEOVER 主按钮判据 currentStage>=7（否则第 6 关结束就显示「重新开始」丢掉第 7 关）。
+// 关卡共 8 关：GAMEOVER 主按钮判据 currentStage>=8（否则第 7 关结束就显示「重新开始」丢掉第 8 关）。
 export const VER = 'ui/719-button-state.js V1.3.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
@@ -172,7 +172,7 @@ function updateButtons() {
         // 关卡上限修正：共 7 关（ui/61 的关卡推进与循环判据均为 curStage>=7 → 回第 1 关），
         //   原先写 >=6 导致第 6 关打完主按钮就变「重新开始」，丢掉了第 7 关。改 >=7 后：
         //   第 1~6 关结束显示「▶ 下一关」，第 7 关结束才显示「🔄 重新开始」。
-        mainBtn.innerHTML=currentStage>=7?'🔄 重新<br>开始':'▶ 下一关';mainBtn.disabled=false;
+        mainBtn.innerHTML=currentStage>=8?'🔄 重新<br>开始':'▶ 下一关';mainBtn.disabled=false;
         nextBtn.innerHTML='🔄 原班再战';nextBtn.disabled=false;
         settleBtn.textContent='🎲 随机重开';settleBtn.disabled=false;
         if(stageBtn)stageBtn.disabled=false;

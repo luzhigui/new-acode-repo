@@ -511,7 +511,7 @@ const CONFIG = {
         return getGameData().encounters.enemyPosTemplates;
     },
     // 关卡阵容变体：encounters.squadVariants[stage] 存在时，330-battle-init 每局随机抽一组
-    //   现有变体关：第 3 关（宋青书 / 胖远桥）、第 6 关（常规阵 / 三渡金刚伏魔阵）
+    //   现有变体关：第 3 关（宋青书 / 胖远桥）、第 8 关（魔化谢逊+三渡 / 炎魔狮王+三渡）
     get ENCOUNTER_VARIANTS() {
         return getGameData().encounters.squadVariants || {};
     },
