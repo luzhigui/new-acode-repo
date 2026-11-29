@@ -1056,7 +1056,10 @@ import { GlobalStore } from '../infra/104-global-store.js';
                 const editBtn = makeSmallBtn('✎ 编辑');
                 editBtn.onclick = () => {
                     const mask = document.createElement('div');
-                    mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+                    // 层级：Bug 面板/已记录列表 overlay 是 100060、toast 100080 —— 编辑框必须压在面板之上、
+                    //   又低于 toast（保存后的「已更新这一条」要能看见），故取 100070。
+                    //   原 99999 < 100060，编辑框被面板整块盖住（老板 2026-11-29 报「点编辑看不到窗口」）。
+                    mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:100070;display:flex;align-items:center;justify-content:center;padding:16px;';
                     const boxEl = document.createElement('div');
                     boxEl.style.cssText = 'width:100%;max-width:560px;max-height:80vh;display:flex;flex-direction:column;gap:8px;background:#241c12;border:1px solid #3a2c1a;border-radius:8px;padding:12px;';
                     const title = document.createElement('div');
