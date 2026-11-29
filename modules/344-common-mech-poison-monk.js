@@ -1,23 +1,25 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
 // 定位：M104 弱精英随机混入（modules/330 的 SIX_SECTS_WEAK_ELITE_POOLS），不进关卡固定池、不改 squadVariants。
 // 玩家口径（网页端任务书 2026-11-28，2026-11-29 老板二次改版）：
-//   空闻：任一角色阵亡 → 业火焚身，全场存活单位（空闻自己免疫）按「当前生命 10%」掉血；累计引爆 3 次后觉醒，
-//         攻击 +50%（永久），此后每次攻击附带破防 30。
-//         每次引爆额外给自己叠 1 层「妹妹精通」：数值与层数口径直接读小昭 mastery，上限同妹妹（4 门后 +2，封顶 6）。
+//   空闻：任一角色阵亡 → 业火焚身，全场存活单位按「当前生命 10%」掉血（空闻自己同样吃伤害）；累计引爆 3 次后觉醒，
+//         攻击 +50%（永久），此后每次攻击附带破防 20。
+//         每次引爆额外给自己叠 1 层「妹妹精通」：数值直接读小昭 mastery，逐层 1→2→…→6，6 层封顶（不跳层）。
 //   班淑娴：每回合开始锁敌方「攻击最高者」下毒（防御 -20%/层）与「防御最高者」下毒（攻击 -20%/层）；
-//         毒持续 2 回合、可叠加，每层每回合扣 4% 最大生命；何太冲阵亡 → 自身攻击永久 +50%，全场敌人一起染毒。
+//         毒持续 3 回合、可叠加，每层每回合扣 4% 最大生命；何太冲阵亡 → 自身攻击永久 +50%，全场敌人一起染毒。
 // 与任务书的实现差异（都是引擎既有口径，不改变玩家可感知效果）：
 //   ① 业火不走 declarations：ON_UNIT_DEATH 是纯通知广播，没有任何一方消费 declarations（原写法等于不生效）；
 //      改为直接 applyStatChange + emitHpChange，格子血条/日志才同步（同 342 魔化谢逊真伤口径）。
 //   ② 毒发补 emitHpChange：否则掉的是引擎血量、格子血条不刷新。
-//   ③ 破防取 min(30, 当前防御)：防御已为 0 时不发空词条（同 core/203 战士破防口径）。
+//   ③ 破防取 min(20, 当前防御)：防御已为 0 时不发空词条（同 core/203 战士破防口径）。
 //   ④ 觉醒 / 丧夫狂怒 / 妹妹精通都按 mod.group 查重：install 每回合重跑，靠 state 标记会重复叠加（渡厄踩过的坑）。
+// V1.1.1 | 2026-11-29 老板三改：① 空闻取消自身免疫、破防 30 → 20，妹妹精通逐层 1→6 不再 4 层跳 6；
+//   ② 妒心奇毒持续 2 → 3 回合。
 // V1.1.0 | 2026-11-29 老板改版：① 空闻业火自己免疫 + 每次引爆叠 1 层妹妹精通（读小昭 mastery，4 层后跳 6、封顶 6）；
 //   ② 班淑娴改为「攻击最高 → 减其防御」「防御最高 → 减其攻击」双目标下毒，毒持续 2 回合且按层数叠加（毒发也按层数放大）。
 // V1.0.1 | 2026-11-29 妒心奇毒补免疫判定：isImmuneTo(target,'poison')，普通下毒跳过免毒者顺延下一位，
 //   丧夫狂怒全场染毒也跳过（防化弟子在场时明教不再被下毒）
 // V1.0.0 | 2026-11-28 首次实装（M104 精英混入：空闻 / 班淑娴）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.1.0';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.1.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -31,21 +33,16 @@ import { CONFIG } from '../core/201-config-5v5-test.js';
 const KONG_WEN_FIRE_RATE = 0.10;       // 业火：当前生命 10%
 const KONG_WEN_AWAKEN_COUNT = 3;       // 引爆 3 次觉醒
 const KONG_WEN_AWAKEN_ATK = 0.5;       // 觉醒攻击 +50%
-const KONG_WEN_BREAK_DEF = 30;         // 觉醒后每刀破防 30
+const KONG_WEN_BREAK_DEF = 20;         // 觉醒后每刀破防 20
 const DU_JI_STAT_DOWN = -0.2;          // 妒心奇毒：每层防御/攻击 -20%
 const DU_JI_DOT_RATE = 0.04;           // 毒发：每层每回合 4% 最大生命
-const DU_JI_ROUNDS = 2;                // 毒持续 2 回合
+const DU_JI_ROUNDS = 3;                // 毒持续 3 回合
 const DU_JI_RAGE_ATK = 0.5;            // 丧夫狂怒：攻击 +50%
 const DU_JI_KIND = { DEF: 'defDown', ATK: 'atkDown' };   // 攻击最高 → 减防御；防御最高 → 减攻击
 
 // 永久词条防重：按 addMod 的 group 查（不许用 state 标记，clone 会丢）
 function hasModGroup(unit, stat, group) {
     return ((unit && unit._mods && unit._mods[stat]) || []).some(m => m && m.group === group);
-}
-
-// 妹妹精通层数口径（与 modules/302 的 masteryLayers 逐数一致：4 门后 +2，封顶 6）
-function masteryLayers(count) {
-    return count >= CONFIG.ROLES.length ? count + CONFIG.MASTERY_FULL_BONUS_LAYERS : count;
 }
 
 // ── 空闻：业火轮回 ──
@@ -56,9 +53,9 @@ export const kongWenFireHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
 
-        // 妹妹精通：参数与层数上限都直接读小昭（老板 2026-11-29：不许另立一套数值）
+        // 妹妹精通：参数与上限都直接读小昭（老板 2026-11-29：不许另立一套数值）
         const mastery = requireSkillParams('小昭', 'mastery');
-        const MASTERY_CAP = CONFIG.ROLES.length + CONFIG.MASTERY_FULL_BONUS_LAYERS;   // 4 + 2 = 6
+        const MASTERY_CAP = CONFIG.ROLES.length + CONFIG.MASTERY_FULL_BONUS_LAYERS;   // 4 + 2 = 6（上限同妹妹）
 
         // 任一角色阵亡 → 业火焚身
         registerSettlementHook({
@@ -70,8 +67,8 @@ export const kongWenFireHandler = {
                 if (self.state._isYeHuoProcessing) return;   // 同帧防重入（业火自己打死人不再套娃）
                 self.state._isYeHuoProcessing = true;
                 try {
-                    // 空闻自己免疫业火（2026-11-29 老板拍板），只烧其他存活单位
-                    const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive && u !== self);
+                    // 全场一起烧（空闻自己也吃业火，2026-11-29 老板取消免疫）
+                    const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive);
                     const parts = [];
                     for (const u of allAlive) {
                         const dmg = Math.floor(u.hp * KONG_WEN_FIRE_RATE);
@@ -85,13 +82,13 @@ export const kongWenFireHandler = {
                     }
                     self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
                     pushSkillAnnounce(data.log, self, '业火轮回',
-                        `🔥 业火引爆！全场损失当前生命 10%（空闻自身免疫，第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
+                        `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
                         { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
 
-                    // 妹妹精通：每次引爆叠 1 层，层数口径读妹妹（第 4 层起跳到 6，封顶 6）
+                    // 妹妹精通：每次引爆老老实实 +1 层，1→2→…→6，6 层封顶（不跳层）
                     const cnt = (self.state._yeHuoMasteryCount || 0) + 1;
                     self.state._yeHuoMasteryCount = cnt;
-                    const targetLayers = Math.min(MASTERY_CAP, masteryLayers(cnt));
+                    const targetLayers = Math.min(MASTERY_CAP, cnt);
                     const gained = targetLayers - (self.state._yeHuoMasteryLayers || 0);
                     if (gained > 0) {
                         self.state._yeHuoMasteryLayers = targetLayers;
@@ -159,7 +156,7 @@ export const banShuXianPoisonHandler = {
             return raw && typeof raw === 'object' ? raw : {};
         };
 
-        // 按当前层数重挂限时词条：ttl:'round' 回合末会被引擎清掉，毒要撑到第 2 回合，所以漫游时重挂
+        // 按当前层数重挂限时词条：ttl:'round' 回合末会被引擎清掉，毒要跨回合，所以漫游时重挂
         const syncMods = (target) => {
             if (!target || !target.alive) return;
             removeModsByGroup(target, 'duJiDefDown');
@@ -189,7 +186,7 @@ export const banShuXianPoisonHandler = {
             syncMods(target);
             const statName = kind === DU_JI_KIND.DEF ? '防御' : '攻击';
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
-                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName} -20%，${layers} 层，持续 2 回合）`,
+                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName} -20%，${layers} 层，持续 ${DU_JI_ROUNDS} 回合）`,
                 { floatText: '🦠', floatUid: target.uid, needsSeparator: true });
         };
 

@@ -3,7 +3,8 @@
 // 玩家口径（网页端终版任务书 2026-11-28，老板选 c 方案）：
 //   范遥：潜伏期无法被选为目标（复用既有 _untargetable，core/203 canBeTargeted 消费）、且不出手；
 //         不走 _stunned（那会播「被眩晕」），改用新增 _lurking，战报播「潜伏中」；
-//         血仇 3 层（己方阵亡计数）或场上只剩自己 → 现身：攻击永久 +100%、必中、无视闪避。
+//         血仇 3 层（己方阵亡计数）或场上只剩自己 → 现身：攻击永久 +100%、必中、无视闪避，
+//         并立刻对敌方连续发动 3 次攻击（每次重新选敌，被动出手不占行动权）。
 //   冷谦：每次受到伤害，反噬来犯者「自身已损失生命 10%」的伤害（敌我皆可，排除自己），
 //         直接 applyStatChange + emitHpChange（同 344 业火口径：不走 declarations，血条才同步）。
 //   胡青牛：全场治疗 -33%（core/214 previewHeal / applyStatChange 已接 _huQingNiuField）；
@@ -13,8 +14,10 @@
 // V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
 // V1.0.2 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
 // V1.0.3 | 2026-11-29 老板下调：见死不救护盾 阵亡者最大生命 20% → 10%。
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.3';
+// V1.0.4 | 2026-11-29 范遥现身即爆发：现形瞬间立刻对敌方连打 3 次（processUnitAttack 走完整伤害管线，打完还原 _acted）。
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.4';
 
+import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
@@ -24,6 +27,7 @@ import { pushSkillAnnounce } from './305-elite-helpers.js';
 // ── 数值唯一来源（改数值只改这里）──
 const FAN_YAO_FEUD_REVEAL = 3;          // 血仇叠满 3 层现身
 const FAN_YAO_REVEAL_ATK = 1.0;         // 现身后攻击 +100%
+const FAN_YAO_REVEAL_STRIKES = 3;       // 现身后立刻对敌方连打 3 次
 const LENG_QIAN_REBOUND_RATE = 0.10;    // 反噬：自身已损失生命 10%
 const HU_QING_NIU_SHIELD_RATE = 0.10;   // 护盾：阵亡者最大生命 10%（2026-11-29 老板下调 20%→10%）
 const HU_QING_NIU_SHIELD_ROUNDS = 2;    // 护盾持续 2 回合
@@ -42,6 +46,7 @@ export const fanYaoLurkHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
+        const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
 
@@ -69,6 +74,20 @@ export const fanYaoLurkHandler = {
             pushSkillAnnounce(data && data.log, self, '毁容潜伏',
                 `🎭 范遥现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避`,
                 { floatText: '🎭', floatUid: self.uid, needsSeparator: true });
+
+            // 现身即爆发：立刻对敌方连打 3 次（每次重新选敌；必中/无视闪避已在上面生效）。
+            //   被动出手不占本回合行动权，打完还原 _acted（同 337 断锤反击口径）。
+            const actedBefore = self.state._acted;
+            self.state._acted = false;
+            try {
+                for (let i = 0; i < FAN_YAO_REVEAL_STRIKES; i++) {
+                    if (!self.alive || self.state._pendingDeath) break;
+                    const ok = processUnitAttack(self, selfTeam, foeTeam, data && data.log, A, B, undefined, null, null);
+                    if (!ok) break;   // 没产出攻击组（已死/无目标/受控）就停手
+                }
+            } finally {
+                self.state._acted = actedBefore;
+            }
         };
 
         // 每回合重挂潜伏
