@@ -11,13 +11,16 @@
 //   ② 毒发补 emitHpChange：否则掉的是引擎血量、格子血条不刷新。
 //   ③ 破防取 min(30, 当前防御)：防御已为 0 时不发空词条（同 core/203 战士破防口径）。
 //   ④ 觉醒 / 丧夫狂怒都按 mod.group 查重：install 每回合重跑，靠 state 标记会重复叠加（渡厄踩过的坑）。
+// V1.0.1 | 2026-11-29 妒心奇毒补免疫判定：isImmuneTo(target,'poison')，普通下毒跳过免毒者顺延下一位，
+//   丧夫狂怒全场染毒也跳过（防化弟子在场时明教不再被下毒）
 // V1.0.0 | 2026-11-28 首次实装（M104 精英混入：空闻 / 班淑娴）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.0.0';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.0.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, emitHpChange } from '../core/214-battle-shared.js';
+import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
 // ── 数值唯一来源（改数值只改这里）──
@@ -136,7 +139,10 @@ export const banShuXianPoisonHandler = {
                 const validEnemies = (enemyTeam || []).filter(u => u && u.alive);
                 if (validEnemies.length === 0) return;
                 validEnemies.sort((a, b) => getStat(b, 'atk') - getStat(a, 'atk'));
-                poison(validEnemies[0], data);
+                // 免疫者跳过、顺延到下一位（防化弟子在场时明教全员免毒）：挑不到人就本回合空过
+                const target = validEnemies.find(u => !isImmuneTo(u, 'poison'));
+                if (!target) return;
+                poison(target, data);
             }
         });
 
@@ -176,7 +182,7 @@ export const banShuXianPoisonHandler = {
                         source: '丧夫狂怒', value: DU_JI_RAGE_ATK, ttl: 'permanent', op: 'mul', group: 'kuFuRage'
                     });
                 }
-                (enemyTeam || []).forEach(u => { if (u && u.alive) poison(u, data); });
+                (enemyTeam || []).forEach(u => { if (u && u.alive && !isImmuneTo(u, 'poison')) poison(u, data); });
                 pushSkillAnnounce(data && data.log, self, '丧夫狂怒',
                     '💢 何太冲死了！班淑娴陷入狂怒：攻击 +50%，全场染毒！',
                     { floatText: '💢', floatUid: self.uid, needsSeparator: true });
