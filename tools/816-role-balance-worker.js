@@ -515,10 +515,10 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
         clearBattleGlobals();
         const t1 = initBattleTeams(stage, new SeededRNG(s));
         if (!t1.allyTeam.length || !t1.enemyTeam.length) continue;
-        // V1.24.4：三渡场次一律不进替换测试。三渡（渡厄/渡劫/渡难）是一整套阵型核心，
-        //   换入候选时被替掉的是三渡体系的坑位/协同，测出来的是「拆阵增益」而不是单位强度
-        //   （2026-11-28 空闻第6关 +26.2pp 就是这么来的假信号）。
-        if ([...t1.allyTeam, ...t1.enemyTeam].some(u => u && SAN_DU_NAMES.includes(u.name))) continue;
+        // V1.24.6：三渡排除只针对「候选换进六大派侧」——那种替换会拆掉三渡阵型，测的是拆阵不是单位强度。
+        //   明教侧（side='ally'）换的是自己的普通兵，对完整三渡阵作战，没有拆阵问题，必须放行
+        //   （否则第8关明教列全是「—」）。
+        if (side !== 'ally' && [...t1.allyTeam, ...t1.enemyTeam].some(u => u && SAN_DU_NAMES.includes(u.name))) continue;
         const side1 = side === 'ally' ? t1.allyTeam : t1.enemyTeam;
         if (side1.some(u => u.name === elite)) continue;   // ② 候选自然在场：两臂同弃，避免重复效应污染
         const r1 = runWholeBattle(t1.allyTeam.map(u => u.clone()), t1.enemyTeam, s, true, enemyHex ? { enemyHex } : null);
@@ -591,8 +591,8 @@ function runWeakContribJob(stage, seed, runs, elite, side, arm, probes, startInd
         const battleSeed = seed + (startIndex + i) * 7919;
         const initRng = new SeededRNG(battleSeed);
         const teams = initBattleTeams(stage, initRng);
-        // V1.24.4 同 unitAB：三渡场次不进替换/移除配对，避免「拆三渡阵型」混进贡献度
-        if ([...teams.allyTeam, ...teams.enemyTeam].some(u => u && SAN_DU_NAMES.includes(u.name))) continue;
+        // V1.24.6 同 unitAB：三渡排除只对「换进六大派侧」生效，明教侧换自己的兵要放行
+        if (side !== 'ally' && [...teams.allyTeam, ...teams.enemyTeam].some(u => u && SAN_DU_NAMES.includes(u.name))) continue;
         const ally = teams.allyTeam.map(u => u.clone());
         if (!ally.length) continue;
         let swappedIn = false;
