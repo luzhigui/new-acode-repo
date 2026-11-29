@@ -6,7 +6,7 @@
 // V7.1.17 | 2026-11-22 渡劫概率连击补 ⚡（不走轮盘，step.doubleStrikeUid 里没有他）
 // V7.1.18 | 2026-11-24 锁死单位（魔化谢逊 _noRestMark）不再被 😴 休息标记顶掉职业图标
 // V7.1.14 | 2026-11-19 寒毒图标去重：玄冥毒/寒离飒/蹦蹦三源同时挂时格子上只出一个 ❄️
-export const VER = 'render/403-grid-render.js V7.1.20';
+export const VER = 'render/403-grid-render.js V7.1.21';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -16,7 +16,7 @@ import { baseHeroName } from '../core/202-unit.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { FLASH_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
-import { getStat } from '../core/214-battle-shared.js';
+import { getStat, getTimedShieldTotal } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { clock } from '../infra/103-clock.js';
 import { getView, setView } from '../infra/110-view-sheet.js';
@@ -266,8 +266,8 @@ export function renderGrid(id, camp) {
         let hpColorClass = hpPct>70?'hp-text-green':(hpPct>RED_PCT?'hp-text-orange':'hp-text-red');
         let barColor = hpPct>70?'#4caf50':(hpPct>RED_PCT?'#ff9800':'#f44336');
         // 护盾表现（寒离飒蓄力起通用）：血条上叠一层白色半透明，厚度=剩余护盾/最大生命
-        // 临时（蓄力）+ 永久（九阳溢出）护盾合计显示
-        const shieldVal = (unit.state._shield || 0) + (unit.state._permShield || 0);
+        // 临时（蓄力）+ 永久（九阳溢出）+ 限时（胡青牛见死不救）三池合计显示
+        const shieldVal = (unit.state._shield || 0) + (unit.state._permShield || 0) + getTimedShieldTotal(unit);
         const shieldPct = unit.alive && shieldVal > 0 ? Math.min(100, Math.round((shieldVal / unit.maxHp) * 100)) : 0;
         const shieldHtml = shieldPct > 0 ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${shieldPct}%;background:rgba(255,255,255,0.55);border-top:1px solid rgba(255,255,255,0.85);pointer-events:none;"></div>` : '';
         // 血量文本走 fmtHpText（存活下限 1）；hpPct 仍用引擎原始 hp，宽度不被夹

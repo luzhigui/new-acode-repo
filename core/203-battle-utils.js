@@ -3,11 +3,11 @@
 //   但飞行属近战大类且有越级例外（可越前排打残血，且不吃遮挡）→ 不再被前排硬规则裁剪。
 //   修复宋青书 highestHpPct / 韦一笑 lowestHp 只能在前排里选、飞行手动拖拽只能点前排。
 // V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
-export const VER = 'core/203-battle-utils.js V6.5.3';
+export const VER = 'core/203-battle-utils.js V6.5.4';
 
 import { CONFIG, getGameData, getSkillParams } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
-import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import {
@@ -337,8 +337,8 @@ function submitWarriorExecuteDeclaration(data) {
         ? declarations.find(d => d && d.type === EFFECT_TYPES.BONUS_DMG && d.target === target)
         : null;
     // 护盾算进有效血量：只比 hp 会让 17 血 + 43 盾的单位被一刀处决，盾完全白给。
-    //   临时（蓄力 _shield）+ 永久（九阳溢出 _permShield）两个池都算。
-    const shieldHp = (target.state._shield || 0) + (target.state._permShield || 0);
+    //   临时（蓄力 _shield）+ 永久（九阳溢出 _permShield）+ 限时（胡青牛见死不救）三个池都算。
+    const shieldHp = (target.state._shield || 0) + (target.state._permShield || 0) + getTimedShieldTotal(target);
     const effHp = target.hp + shieldHp - (ronghuiDecl ? ronghuiDecl.value : 0);
     if (effHp <= target.maxHp * threshold) {
         // 免疫斩杀拦截（只在真正进入斩杀线时才报，避免满血也弹免疫斩杀）

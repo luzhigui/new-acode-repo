@@ -1,6 +1,7 @@
 ﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
-export const VER = 'core/214-battle-shared.js V6.4.15';
+// V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
+export const VER = 'core/214-battle-shared.js V6.4.16';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent } from '../infra/102-core-utils.js';
@@ -509,6 +510,13 @@ export function tickTimedShields(unit) {
     if (!Array.isArray(q) || q.length === 0) return;
     for (const entry of q) if (entry && entry.remaining > 0) entry.remaining -= 1;
     unit.state._timedShieldQueue = q.filter(e => e && e.remaining > 0 && e.amount > 0);
+}
+
+// 限时护盾当前总量（UI 白条 / 斩杀有效血量共用）：每笔独立记账，这里只做求和展示，不改账本
+export function getTimedShieldTotal(unit) {
+    const q = unit && unit.state && unit.state._timedShieldQueue;
+    if (!Array.isArray(q)) return 0;
+    return q.reduce((s, e) => s + (e && e.amount > 0 ? e.amount : 0), 0);
 }
 
 export function getStat(unit, stat) {

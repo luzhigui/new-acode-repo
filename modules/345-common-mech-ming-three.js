@@ -10,7 +10,7 @@
 //         任一角色阵亡 → 明教全体存活者获得阵亡者最大生命 20% 的限时护盾，持续 2 回合，
 //         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
 // V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.0';
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -166,15 +166,17 @@ export const huQingNiuFieldHandler = {
                 const targets = (selfTeam || []).filter(u => u && u.alive && u.camp === self.camp);
                 if (!dead.length || !targets.length) return;
                 const parts = [];
+                const grantLines = [];
                 for (const d of dead) {
                     const amt = Math.floor((d.maxHp || 0) * HU_QING_NIU_SHIELD_RATE);
                     if (amt <= 0) continue;
                     for (const u of targets) grantTimedShield(u, amt, HU_QING_NIU_SHIELD_ROUNDS);
-                    parts.push(`${d.name}（每人 ${amt}）`);
+                    // 公告写清每人拿到多少（老板点名：不能只说「全体获得护盾」不给数值）
+                    grantLines.push(`${d.name} 阵亡 → ${targets.map(u => `${u.name} +${amt}`).join('、')}`);
                 }
-                if (!parts.length) return;
+                if (!grantLines.length) return;
                 pushSkillAnnounce(data.log, self, '见死不救',
-                    `🛡️ 见死不救：${parts.join('、')} 阵亡，明教全体获得限时护盾（${HU_QING_NIU_SHIELD_ROUNDS} 回合）`,
+                    `🛡️ 见死不救：明教全体获得限时护盾（${HU_QING_NIU_SHIELD_ROUNDS} 回合）｜${grantLines.join('；')}`,
                     { floatText: '🛡️', floatUid: self.uid, needsSeparator: true });
             }
         });
