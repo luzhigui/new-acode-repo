@@ -19,7 +19,7 @@
 // V7.10.0 | 2026-11-24 机制弟子四选一独立槽：4 个弟子退出 M100/普通兵随机，每局固定只出 1 个
 //   （forceDisciple 指定则必出，否则战斗 RNG 随机）；RNG 抽签契约升 v3（新增 1 次消耗）
 // V7.10.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：3a4f1579 forceMechTest 改为真正一次性——读完立即清 GlobalStore 标记（原来只清 localStorage，残留致正常局也塞 3 个机制弟子）。
-export const VER = 'modules/330-battle-init.js V7.10.2';
+export const VER = 'modules/330-battle-init.js V7.10.3';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -47,6 +47,7 @@ import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName, getRoleBonus } from '../core/202-unit.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { assertTauntPools } from '../core/203-battle-utils.js';
 
 const C = CONFIG;
 
@@ -59,6 +60,7 @@ function getEnemyElitePosFlags() {
 
 // 战斗-初始化：生成明教+六大派阵容（纯逻辑，无 DOM）
 export function initBattleTeams(currentStage, _rng) {
+    assertTauntPools();   // 新职业台词池自检：缺池当场报错，别等打起来才抛「台词池缺失」
     const ENEMY_M = CONFIG.ENEMY_M;
     const ENEMY_POOL_TIER = CONFIG.ENEMY_POOL_TIER;  // 池表整场不变，先取一次，别在 filter 里逐角色读 getter
     const _rand = (min, max) => _rng.nextInt(min, max);

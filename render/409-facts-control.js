@@ -143,7 +143,7 @@ export function renderButterflyHostDeadFact(fact) {
 
 // 行动跳过（眩晕/飞天/潜伏）
 export function renderStunSkipFact(fact) {
-    if (fact.lurking) return { type:'info', text:`<span class="gray">🎭 ${fact.unitName} 潜伏中，静观其变</span>` };
+    if (fact.lurking) return { type:'info', needsSeparator: true, text:`<span class="gray">🎭 ${fact.unitName} 潜伏中，静观其变</span>` };
     return { type:'info', text:`<span class="gray">💫 ${fact.unitName} 被眩晕，无法响应攻击指令</span>` };
 }
 export function renderFlySkipFact(fact) {

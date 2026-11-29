@@ -250,7 +250,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
     // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
     if (unit.state._lurking) {
-        log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true } });
+        log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });
         unit.state._acted = true;
         return false;
     }

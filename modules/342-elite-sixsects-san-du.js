@@ -557,13 +557,15 @@ export const demonXiexunHandler = {
         //   开局轰一发 28 → 蓄力；蓄力状态下 ①被攻击 ②回合收尾 —— 任一发生就再轰一发，
         //   轰完立刻续蓄（所以只要还在挨打，就会一直「挨一下→轰一发→再蓄」）。
         //   落到明教=28 真伤（可闪避），落到自家三渡=回 28 生命（圣光演出）。
-        function enterCharge(data) {
+        function enterCharge(data, silent) {
             self.state._demonCharged = true;
+            // 回合收尾补轰后的续蓄静默（老板 2026-11-29：收尾那下别再刷「蓄力待发」）
+            if (silent) return;
             pushSkillAnnounce(data && data.log, self, '蓄力',
                 '🔥 魔化谢逊魔气凝聚，蓄力待发…',
                 { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
         }
-        function fireVolley(data, force) {
+        function fireVolley(data, force, silentCharge) {
             if (!force && !self.state._demonCharged) return;
             self.state._demonCharged = false;
             for (let i = 0; i < DEMON_SHOTS_PER_VOLLEY; i++) demonStrike(data);
@@ -575,7 +577,7 @@ export const demonXiexunHandler = {
                     `🛡️ 魔化谢逊魔气护体，获得 ${shield} 点护盾（当前 ${Math.round(self.state._shield)}）`,
                     { floatText: '🛡️', floatUid: self.uid });
             }
-            enterCharge(data);   // 轰完立刻重新蓄力
+            enterCharge(data, silentCharge);   // 轰完立刻重新蓄力
         }
         // 被攻击：蓄力中就开轰（没蓄力就先蓄，正常流程下开局已蓄满，此分支只在极端时序出现）
         registerSettlementHook({
@@ -592,7 +594,7 @@ export const demonXiexunHandler = {
         registerSettlementHook({
             when: SIGNAL_TYPES.ROUND_SETTLED,
             priority: 23,
-            handler: (data) => { if (self.alive) fireVolley(data); }
+            handler: (data) => { if (self.alive) fireVolley(data, true, true); }
         });
 
         // 枯禅轮回（老板 2026-11-26 口径）：三渡**每被攻击一次**就判定一次——

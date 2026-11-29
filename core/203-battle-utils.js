@@ -4,7 +4,7 @@
 //   修复宋青书 highestHpPct / 韦一笑 lowestHp 只能在前排里选、飞行手动拖拽只能点前排。
 // V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
 // V6.5.4 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V6.5.3=e4a1b77a 蛛系命名统一——惑心来源「蝶舞迷心」→「蛛舞迷心」，friendlyFallback 判据同步改；本条 V6.5.4=8e52cf58 限时护盾接入斩杀判定（getTimedShieldTotal 三池合计）。
-export const VER = 'core/203-battle-utils.js V6.5.5';
+export const VER = 'core/203-battle-utils.js V6.5.6';
 
 import { CONFIG, getGameData, getSkillParams } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -218,8 +218,24 @@ export function getMissBreakdown(unit, mySide, oppSide) {
     return { total: Math.max(0, Math.round(total * 10) / 10), sources };
 }
 
-export function getRandomTaunt(unit) {
-    const rng = getPresentationRng();
+// 新职业自检（2026-11-29 老板拍板）：凡会给单位当「身份职业」用、且没有专属名字台词池的职业，
+//   必须在 content.taunts 里配 attack + kill 两套池。建队开头调用，缺了当场报清晰错误，
+//   不再等打到一半才抛「台词池缺失: XXX」。
+//   排除：炎魔（炎魔狮王走名字池，不靠职业池）。
+export function assertTauntPools() {
+    const taunts = (getGameData() && getGameData().taunts) || {};
+    const required = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED,
+        ROLE_TYPES.FLYER, ROLE_TYPES.JAVELIN, ROLE_TYPES.BUTTERFLY, ROLE_TYPES.SPIDER];
+    const missing = required.filter(role => {
+        const t = taunts[role];
+        return !t || !(t.attack && t.attack.length > 0) || !(t.kill && t.kill.length > 0);
+    });
+    if (missing.length > 0) {
+        throw new Error(`content.taunts 缺职业台词池: ${missing.join('、')}（新增职业必须同时补 attack + kill 两套台词）`);
+    }
+}
+
+export function getRandomTaunt(unit) {    const rng = getPresentationRng();
     const taunts = getGameData().taunts;
     // 优先按角色名查专用池（如 taunts['张无忌']）；无专用池则回退职业通用池。
     // 加新角色只要在 content.taunts 里加一个同名 key，不动 core。
