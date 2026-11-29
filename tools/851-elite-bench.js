@@ -16,7 +16,12 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/851-elite-bench.js V1.0.1';
+export const VER = 'tools/851-elite-bench.js V1.1.0';
+// V1.1.0 | 2026-11-29 跨阵营锚点校正：二部图 BT 存在一个「两侧整体等比偏移」的不可辨自由度，
+//   原来靠「全体几何平均 = 1」随手把它定成「六大派整体高、明教整体低」，导致明教 6 个单位全垫底。
+//   现在额外跑一对镜像锚点（同一无技能普通兵同时放进两侧骨架，各 RUNS×4 场），
+//   用锚点明教侧胜率 p 解出骨架强弱比 c = p/(1−p)，把明教侧分数统一乘 c 再归一 → 两侧同一把尺子。
+//   同时存档 key 升 v2（口径变了，旧的 Δ 无意义）。
 // V1.0.1 | 2026-11-22 空智（只写 mechanics、没有 skills）纳入榜单：
 //   原入选条件是「skills 非空」，空智的武痴/偷学全在 mechanics → 被漏掉；
 //   现在 skills 或 mechanics 任一非空即算精英。pickGeneric 同步排除 mechanics 单位，避免空智被当普通兵替身。
@@ -49,7 +54,11 @@ const SECT_SKEL = [
     { name: '静玄', role: '远程', pos: 8 }
 ];
 
-const STORE_KEY = 'elite_bench_v1';
+// 跨阵营锚点：同一个「无技能普通兵」同时放进两侧骨架
+//   它两侧战力相同 → 其明教侧胜率只反映骨架本身强弱，用来钉住 BT 的整体偏移
+const ANCHOR = { name: '清虚', role: '战士' };
+
+const STORE_KEY = 'elite_bench_v2';
 const ROLES = ['防战', '战士', '远程', '飞行', '标枪'];
 const front = r => r === '防战' || r === '战士';
 
@@ -269,6 +278,16 @@ async function run() {
             runs: RUNS
         });
     }
+    // 跨阵营锚点对：同一普通兵同时进两侧骨架（多跑几场，单对要估得准）
+    jobs.push({
+        key: 'ANCHOR',
+        m: ANCHOR, s: ANCHOR,
+        aUnits: compose(SECT_SKEL, '六大派', ANCHOR),
+        bUnits: sanitize(MING_SKEL, '明教', ANCHOR.name),
+        cand: { name: ANCHOR.name, role: ANCHOR.role },
+        forceXiaoZhao: null,
+        runs: RUNS * 4
+    });
     progressEl.textContent = `准备 ${jobs.length} 对 × ${RUNS} 场 = ${jobs.length * RUNS} 场…`;
     startBtn.disabled = true;
     const t0 = performance.now();
@@ -315,15 +334,29 @@ async function run() {
     }
     const ids = all.map(c => c.name);
     const meta = new Map(all.map(c => [c.name, c]));
+    const mingIds = new Set(ming.map(m => m.name));
 
-    const s0 = fitBT(pairs, ids, 300);
+    // 锚点校正：p = 锚点明教侧胜率 → 明教骨架相对六大派骨架的强弱比 c
+    const ar = acc.get('ANCHOR');
+    const anchorP = ar && ar.runs ? (ar.wins + 0.5 * ar.draws) / ar.runs : 0.5;
+    const pc = Math.min(0.95, Math.max(0.05, anchorP));
+    const campScale = pc / (1 - pc);
+    // 明教侧分数 × c 后重新把全体几何平均压回 1
+    const applyCampScale = (sMap) => {
+        for (const id of ids) if (mingIds.has(id)) sMap.set(id, Math.max(1e-12, sMap.get(id) * campScale));
+        const g = Math.exp(ids.reduce((a, id) => a + Math.log(Math.max(1e-12, sMap.get(id))), 0) / ids.length);
+        for (const id of ids) sMap.set(id, sMap.get(id) / g);
+        return sMap;
+    };
+
+    const s0 = applyCampScale(fitBT(pairs, ids, 300));
     const score = new Map(ids.map(id => [id, toScore(s0.get(id))]));
 
     // bootstrap 200 次
     const boots = new Map(ids.map(id => [id, []]));
     for (let b = 0; b < 200; b++) {
         const rs = pairs.map(p => ({ i: p.i, j: p.j, n: p.n, w: resample(p.w, p.n) }));
-        const sb = fitBT(rs, ids, 120);
+        const sb = applyCampScale(fitBT(rs, ids, 120));
         for (const id of ids) boots.get(id).push(toScore(sb.get(id)));
     }
     const lo = new Map(), hi = new Map();
@@ -354,8 +387,8 @@ async function run() {
         };
     }).sort((a, b) => b.score - a.score);
 
-    saveStore(rows, { runs: RUNS, ming: ming.length, six: six.length, ms: Math.round(performance.now() - t0) });
-    render(rows, { runs: RUNS, total: pairs.length * RUNS, ms: Math.round(performance.now() - t0) });
+    saveStore(rows, { runs: RUNS, ming: ming.length, six: six.length, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) });
+    render(rows, { runs: RUNS, total: pairs.length * RUNS, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) });
     startBtn.disabled = false;
 }
 
@@ -370,6 +403,9 @@ function render(rows, meta) {
     let html = `<p style="color:#888;font-size:12px;line-height:1.6;margin:0 0 10px">`
         + `强度分 =(对「平均精英」期望胜率 − 50%)×100，单位：胜率百分点，全体平均 = 0。<br>`
         + `样本：${rows.filter(r => r.camp === '明教').length} 明教 × ${rows.filter(r => r.camp === '六大派').length} 六大派，每对 ${meta.runs} 场，共 ${meta.total} 场，耗时 ${Math.round(meta.ms / 1000)}s。<br>`
+        + (meta.anchor
+            ? `跨阵营锚点：${meta.anchor.name} 同时放两侧，明教侧胜率 ${(meta.anchor.p * 100).toFixed(1)}% → 骨架强弱比 ${meta.anchor.c.toFixed(3)}，已按此把明教侧分数校正到同一把尺子。<br>`
+            : '')
         + `区间重叠 = 分不出高低（样本不够），不重叠 = 差距是真的。Δ = 与上次存档对比。</p>`;
     html += '<table class="elite-table"><thead><tr>'
         + '<th>#</th><th>单位</th><th>营</th><th>M</th><th>职业</th>'
