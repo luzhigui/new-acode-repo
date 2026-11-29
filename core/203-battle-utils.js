@@ -395,7 +395,7 @@ export function registerWarriorExecute(eventBus) {
 export function registerFortifyShield(eventBus) {
     // chanceRatio = 触发概率（口径 1 = 100%，来自 roles.防战.fortify）；比较前 ×100 回到百分点域
     function tryFortify(unit, chanceRatio, group, log, label) {
-        if (!unit.alive || unit.role !== ROLE_TYPES.DEFENDER) return;
+        if (!isEffectivelyAlive(unit) || unit.role !== ROLE_TYPES.DEFENDER) return;   // 2026-11-29：死亡待结算（pendingDeath）不该再吃坚盾（拒马尸叠防案例）
         const fortifyThisRound = unit.state._fortifyThisRound || 0;
         const increment = unit.state._fortifyIncrement || C.FORTIFY_INCREMENT;
         const cap = unit.state._fortifyCap || C.FORTIFY_CAP;
