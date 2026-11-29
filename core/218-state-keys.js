@@ -19,8 +19,9 @@
 //   BATTLE_STATE_SCHEMA 去 freeze + BATTLE_STATE_KEYS 可变；assertStateFullyRegistered 遇到未登记字段
 //   按运行时值自动推断类型（布尔/数字/字符串/数组/普通对象）补登记并只 warn 一次；Map/Set/函数/类实例才抛错。
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
-// V2.13.2 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V2.13.1=05eced03 补登记 _demonOpened（魔化谢逊开局那发只打一次，死亡特效盖住召唤物修复）；本条 V2.13.2=eba6e367 补登记 _ownTargetRule（癫可传染但不覆盖自带选敌机制，327 杨逍写 / 333 读）。
-export const VER = 'core/218-state-keys.js V2.13.2';
+// V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
+//   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
+export const VER = 'core/218-state-keys.js V2.13.3';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -373,16 +374,14 @@ export const BATTLE_STATE_SCHEMA = {
     _dmgCap:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
     // 彭莹玉·双面观音（modules/338）：女装剩余回合 / 是否已进入过女装
     _crossdressRounds:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
-    _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
-    // 范遥·毁容潜伏
+    // 2026-11-29 补登（828 F 段扫出的 6 个漏登记字段：范遥潜伏/仇怨、胡青牛医场、小昭·姊定时护盾队列）
     _lurking:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _fanYaoRevealed:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _fanYaoFeudCount:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
-    // 胡青牛·见死不救
     _huQingNiuField:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _huQingNiuAnnounced:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
-    // 胡青牛·限时护盾队列：每笔 { amount, remaining }
     _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },
+    _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

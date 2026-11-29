@@ -29,7 +29,9 @@
 //           ② 删 tools/839-reflect-eval.html（「🛡️ 弱精英测评」已并入 802「🐦 弱精英评测」页签 = 846）。
 // V6.0.76 | 2026-11-29 补登 340~345（弟子/空智/三渡/抢盾/空闻班淑娴/明教三连）与 infra/113：
 //   三渡独立成第8关后主代码新增 6 个模块文件，清单漏登会让文件复制器与 AI 复制包整段发不出去。
-export const VER = 'tools/806-ai-pack-config.js V6.0.76';
+// V6.0.77 | 2026-11-29 清僵尸条目：删 ui/726-rewind-panel.js、ui/727-rewind-core.js 与 archive/ 四条
+//   （archive 目录已不在仓库，git ls-files archive 为空；726/727 仓库与磁盘均无）→ 清单 478 → 472 条。
+export const VER = 'tools/806-ai-pack-config.js V6.0.77';
 
 // AI 复制包踢除清单（803-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -78,17 +80,14 @@ export const AI_EXCLUDE = new Set([
 //
 // 维护：新增存档件时在这里加一行 + archive/README.md 的表格加一行 + 在那里写清「怎么捡回来」。
 export const ARCHIVE_FILES = [
-    '../archive/712-tutorial.js',   // 新手引导（原 ui/712-tutorial.js，2026-11-10 下线）
-    '../archive/713-opening-cg.js', // 开场 CG（原 ui/713-opening-cg.js，2026-11-10 下线）
+    // 2026-11-29 核实：archive/ 目录已不存在于仓库（git ls-files archive = 空），
+    //   原登记 712/713/141/142 四条已成僵尸条目（复制器 fetch 404），已删。
+    //   下面这条是「文件还在工具目录、只是不随包发」的存档件，保留。
     // 2026-11-11 主代码「📊 走势分析」下线：分析模块从 player/514 搬进工具箱。
     //   老板要求「复制包不要复制它，但复制器里要能看到、归到存档」→ 登记在这里（存档组默认不勾、
     //   不随主代码包/工具包发出），803 的分组逻辑另有 ARCHIVE_ONLY 覆盖，把它从「工具」组挪进本组。
     '../tools/845-battle-log-analyze.js',
-    // 2026-11-12 工作区清理：零引用的大件演示页从 tests/ 搬进 archive/（830 KB / 1.5 MB）。
-    //   语音解说本体（tools/836-voice-commentary.js、837-voice-panel.js）仍在用、不受影响；
-    //   搬走的只是演示/试听页，全库零引用、也不在打包清单里。
-    '../archive/141voice-commentary-demo.html',
-    '../archive/142voice-audition.html'
+    // 2026-11-29 删 archive/141voice-commentary-demo.html、archive/142voice-audition.html（目录已不存在）
     // 另外两件存档**有意不列**（列了就会出现在复制器里，徒增勾选的诱惑）：
     //   · archive/展示与CG/精英展示-04-…html  —— 524 KB，图鉴嵌页。列表里出现它只会诱导误勾，把包撑爆；
     //     要恢复照 archive/README.md 表格搬回 展示与CG/ 即可。
@@ -479,7 +478,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-11-08 补登记 10 个主代码新文件（check-manifest --strict 报出的未登记项）。
     //   漏登 = AI 复制包里这些文件「读取失败(0 字符)」；今后引擎目录新增文件必须同步登记，
     //   verify:tools 已切严格模式，没登记会直接报红。
-    '../ui/726-rewind-panel.js', '../ui/727-rewind-core.js',
+    // 2026-11-29 删 ui/726-rewind-panel.js、ui/727-rewind-core.js：两文件在仓库与磁盘均已不存在（僵尸条目）
     // 2026-11-14 补登记：check-manifest --strict 报出的两个 UI 新文件（海克斯生效态 / 张无忌目标选择器）
     '../ui/723-hex-active.js', '../ui/724-zhang-target-picker.js',
     '../modules/336-elite-sixsects-yuanzhen.js', '../modules/337-elite-mingjiao-zhuangzheng.js',
@@ -529,8 +528,6 @@ export const ENGINE_LOW_FREQ = new Set([
 export const UI_LOW_FREQ = new Set([
     '../ui/720-hanlisa-aim.js',         // 63.8 KB 寒离飒蓄力瞄准弹窗
     '../ui/721-perf-panel.js',          // 40.7 KB 8x 参数面板
-    '../ui/726-rewind-panel.js',        // 5.8 KB 倒针面板壳
-    '../ui/727-rewind-core.js',         // 29.6 KB 倒针核心
     '../ui/722-buff-tooltip.js',        // 11.9 KB buff 槽点击弹窗（纯展示，改战斗逻辑用不到）
     // 2026-11-16 追加：UI 外壳/弹窗，改战斗与工具逻辑用不到
     '../ui/705-main-dialogs.js',        // 26.7 KB 主界面弹窗
