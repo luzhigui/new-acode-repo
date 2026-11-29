@@ -7,12 +7,13 @@
 //   冷谦：每次受到伤害，反噬来犯者「自身已损失生命 10%」的伤害（敌我皆可，排除自己），
 //         直接 applyStatChange + emitHpChange（同 344 业火口径：不走 declarations，血条才同步）。
 //   胡青牛：全场治疗 -33%（core/214 previewHeal / applyStatChange 已接 _huQingNiuField）；
-//         任一角色阵亡 → 明教全体存活者获得阵亡者最大生命 20% 的限时护盾，持续 2 回合，
+//         任一角色阵亡 → 明教全体存活者获得阵亡者最大生命 10% 的限时护盾，持续 2 回合，
 //         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
 // V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
 // V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
 // V1.0.2 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.2';
+// V1.0.3 | 2026-11-29 老板下调：见死不救护盾 阵亡者最大生命 20% → 10%。
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -24,7 +25,7 @@ import { pushSkillAnnounce } from './305-elite-helpers.js';
 const FAN_YAO_FEUD_REVEAL = 3;          // 血仇叠满 3 层现身
 const FAN_YAO_REVEAL_ATK = 1.0;         // 现身后攻击 +100%
 const LENG_QIAN_REBOUND_RATE = 0.10;    // 反噬：自身已损失生命 10%
-const HU_QING_NIU_SHIELD_RATE = 0.20;   // 护盾：阵亡者最大生命 20%
+const HU_QING_NIU_SHIELD_RATE = 0.10;   // 护盾：阵亡者最大生命 10%（2026-11-29 老板下调 20%→10%）
 const HU_QING_NIU_SHIELD_ROUNDS = 2;    // 护盾持续 2 回合
 
 // 永久词条防重：按 addMod 的 group 查（install 每回合重跑，state 标记会丢）

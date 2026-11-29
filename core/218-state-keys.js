@@ -205,7 +205,10 @@ export const BATTLE_STATE_SCHEMA = {
     _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
     _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _isYeHuoProcessing:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
-    // 班淑娴·妒心奇毒（modules/343 写）：{ rounds } 剩余毒发回合
+    // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（口径读小昭 mastery，4 层后跳 6、封顶 6）
+    _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
+    _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
+    // 班淑娴·妒心奇毒（modules/344 写）：{ defDown: {layers, rounds}, atkDown: {layers, rounds} }
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
     _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 8 号位枯禅每回合只回一次（342 回合末复位）
