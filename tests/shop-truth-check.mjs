@@ -104,9 +104,33 @@ const API_EXPORT = `
  * 每次启动都是独立上下文（日期/当日折扣/存档互不污染），共享 store 可模拟跨天。
  */
 function boot(dateStr, store) {
+    // 2026-11-29：商店页会真去 fetch 两个内容表（003-shop-config.json / 001-game-data.json），
+    //   旧沙箱没给 URL / fetch ⇒ 每条判据都掉进 catch 报「检查器异常：fetch is not defined」，
+    //   5 条判据等于全哑（假红：页面明明没问题也红）。这里补最小的真实实现：URL 走 node 的，
+    //   fetch 直接读盘返回 Response 形状（ok/json/text），读不到就给 404 而不是抛。
+    const docObj = makeDocument();
+    docObj.baseURI = 'file:///' + SHOP_HTML.replace(/\\/g, '/').replace(/ /g, '%20');
+    function fileFetch(u) {
+        try {
+            const p = fileURLToPath(u instanceof URL ? u : new URL(String(u)));
+            const body = readFileSync(p, 'utf8');
+            return Promise.resolve({
+                ok: true, status: 200, url: String(u),
+                text: async () => body,
+                json: async () => JSON.parse(body),
+            });
+        } catch (e) {
+            return Promise.resolve({
+                ok: false, status: 404, url: String(u),
+                text: async () => '',
+                json: async () => ({ __fetchError: String(e && e.message || e) }),
+            });
+        }
+    }
     const ctxObj = {
         console, Math, Date: makeFakeDate(dateStr), localStorage: store || makeStore(),
-        document: makeDocument(), navigator: {}, window: {},
+        document: docObj, navigator: {}, window: {},
+        URL, URLSearchParams, fetch: fileFetch,
         setTimeout: () => 0, clearTimeout: () => {},
         confirm: () => true,
         btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
@@ -121,6 +145,10 @@ function boot(dateStr, store) {
 // ==================== 通用断言 ====================
 
 const rows = [];
+// 2026-11-29：判据「不达标」和「检查器自己坏了」必须分开报。
+//   旧版 ok() 抛普通 Error，catch 一律盖「检查器异常：」——于是 5 条真缺陷全被读成"环境炸了/没跑起来"，
+//   正是「明明抓到问题却看不见」的典型。现在用专用类型 CheckFail 区分：判红=说人话的原因，真异常=才叫异常。
+class CheckFail extends Error {}
 function check(id, title, fn) {
     let pass = false, note = '';
     const details = [];
@@ -130,14 +158,17 @@ function check(id, title, fn) {
         note = (r && r.note) || '';
     } catch (e) {
         pass = false;
-        note = '检查器异常：' + (e && e.message ? e.message : String(e));
+        note = (e instanceof CheckFail)
+            ? String(e.message || '')
+            : '检查器异常：' + (e && e.message ? e.message : String(e));
         details.push(String(e && e.stack || e));
     }
     rows.push({ id, title, pass, note, details });
     return pass;
 }
 function ok(cond, msg, details) {
-    if (!cond) throw new Error(msg);
+    // msg 写的是「应该成立的那句话」，所以判红时前面加「未达标：」，避免读成"这条通过了"
+    if (!cond) throw new CheckFail('未达标：' + msg);
     details.push('✓ ' + msg);
 }
 

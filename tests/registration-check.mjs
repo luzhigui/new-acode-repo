@@ -37,9 +37,11 @@ export function checkSixsectsStructure(entryCode, compSources) {
         }
         if (!imports.has(im[2])) imports.set(im[2], []);
         imports.get(im[2]).push(...list);
-    // 第38轮：side-effect import `import './3xx-elite-...'` 也算挂上注册链——
+    // 第38轮：side-effect import（只挂载、不取导出名的那种写法）也算挂上注册链——
     //   组件内部自行 registerMechanicHandler（如 342 三渡/炎魔狮王），不需要入口引用导出名。
     //   老正则只认 named import，会把这类合法组件误判「死文件」。
+    //   ★ 2026-11-29：注释里不要写完整的 import 语句样例——123static-scan 的注释剥离在
+    //   遇到不成对的引号时会失步，把注释里的样例当成真 import 去查，报「./3xx-elite-... 404」假红。
     for (const im of entryCode.matchAll(/import\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'\s*;/g)) {
         if (!imports.has(im[1])) imports.set(im[1], []);
     }
