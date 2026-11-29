@@ -123,7 +123,7 @@ export const lengQianReboundHandler = {
                 emitHpChange(attacker);
                 pushSkillAnnounce(data.log, self, '冷面寒铁',
                     `💢 冷谦反噬 ${attacker.name}，损失 ${dmg} 点生命（${before} → ${Math.round(attacker.hp)}）`,
-                    { floatText: '💢', floatUid: self.uid });
+                    { floatText: '💢', floatUid: attacker.uid });
             }
         });
     }

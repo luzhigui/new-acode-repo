@@ -64,6 +64,8 @@ export const kongWenFireHandler = {
                         const before = Math.round(u.hp);
                         applyStatChange(u, 'hp', -dmg, self, '业火焚身');
                         emitHpChange(u);
+                        // 每人都要被「烧」一下（老板 2026-11-29：要有全场一起着火的感觉），行内不占日志
+                        pushSkillAnnounce(data.log, self, '业火轮回', '', { line: false, floatText: `🔥${dmg}`, floatUid: u.uid });
                         parts.push(`${u.name}（${before} → ${Math.round(u.hp)}）`);
                     }
                     self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
