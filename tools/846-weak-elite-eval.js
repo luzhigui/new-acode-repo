@@ -1,6 +1,7 @@
 // tools/846-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/846-weak-elite-eval.js V1.2.1';
+export const VER = 'tools/846-weak-elite-eval.js V1.2.2';
+// V1.2.2 | 2026-11-29 每关默认场次 100 → 60（802 输入框初始值与 JS 兜底同步）。
 // V1.2.1 | 2026-11-13 候选名单按 M 值分档（M104 / M100 / M97 各一组），每组带「全选 / 全不选」，
 //   默认全选；按钮只作用于本档，方便单独测某一档。标签去掉重复的 M 值（档位已在组标题）。
 // V1.2.0 | 2026-11-12 打开页面自动显示上次结果：快照补存 units/nat/flipWin/flipLose/enemyHex，
@@ -217,7 +218,7 @@ async function runWeakEval() {
     const units = cands.filter(c => checked.has(c.name));
     if (!units.length) { alert('请至少勾选一个候选单位'); return; }
 
-    const RUNS = parseInt(runsInput && runsInput.value, 10) || 100;
+    const RUNS = parseInt(runsInput && runsInput.value, 10) || 60;
     const enemyHex = enemyHexOn();
     const startT = performance.now();
     const masterSeed = readSeed();
