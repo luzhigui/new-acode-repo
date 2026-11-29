@@ -18,7 +18,7 @@ export const VER = 'modules/344-common-mech-poison-monk.js V1.0.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, emitHpChange } from '../core/214-battle-shared.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
 import { pushSkillAnnounce } from './305-elite-helpers.js';
@@ -160,7 +160,7 @@ export const banShuXianPoisonHandler = {
                     const dmg = Math.floor(u.maxHp * DU_JI_DOT_RATE);
                     if (dmg > 0) {
                         const before = Math.round(u.hp);
-                        applyStatChange(u, 'hp', -dmg, self, '妒心奇毒发作');
+                        applyStatChange(u, 'hp', -dmg, self, '妒心奇毒发作', true, true, false, false, DAMAGE_TYPES.DOT);
                         emitHpChange(u);
                         pushSkillAnnounce(data && data.log, self, '妒心奇毒',
                             `🦠 ${u.name} 受到奇毒侵蚀，损失 ${dmg} 点生命（${before} → ${Math.round(u.hp)}）`,
