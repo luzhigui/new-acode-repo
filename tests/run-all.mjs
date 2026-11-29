@@ -1,4 +1,4 @@
-// V1.63.0 | 2026-11-29 第65轮 #97：单条 CHECK 可声明 undecidable:true，其退码2=「不可判」单列不计红；其它脚本退2仍红。
+// V1.63.1 | 2026-11-29 第66轮：回滚 #97（V1.63.0 的 undecidable 改造空转）——#104 端到端证实：变异锚点绊线挂在 OBSERVES（只显形不计 failed），其退码2本就不算 CHECKS 红；#97 的 verdictOf 只在 CHECKS 分支生效，而 CHECKS 无任何条目声明 undecidable，故整段空转。恢复 V1.62.0 逻辑，仅留 VER 抬升与日志痕迹。
 // V1.62.0 | 2026-11-24 第50轮（#82）：挂「上游落地预演」到 OBSERVES（默认 quick 档约7秒，纯取证不改退码/CHECKS分母）。
 //   夜间版此挂法在脏树上报 exit=3「不做预演对比」——OBSERVES 口径只显形不计退码，符合预期。
 // V1.61.0 | 2026-11-18 第41轮：挂「看板 open 计数守门」tests/board-state-count-guard.mjs（新建 V1.0.0）。
@@ -289,7 +289,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.63.0';
+export const VER = 'tests/run-all.mjs V1.63.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -624,7 +624,7 @@ const OBSERVES = [
     // V1.43.0 | 2026-11-07 迭代：变异锚点有效性绊线（详见头顶 V1.43.0 日志行）。
     //   纯子进程 0.1s + 一个纯判定函数；不重复实现锚点匹配，只把 --verify 的结论每轮摊出来。
     // hard: true = 锚点失效/生产者零输出是体检域确定性缺陷，非「待主代码转交」的研判灰度。
-    { name: '变异锚点有效性绊线', script: 'tests/mutation-anchor-tripwire.mjs', args: [], hard: true, undecidable: true },
+    { name: '变异锚点有效性绊线', script: 'tests/mutation-anchor-tripwire.mjs', args: [], hard: true },
     // V1.44.0 | 2026-11-07：并行接力漂移守门（详见头顶 V1.44.0 日志行）。
     //   纯只读 + 一次 git status；冲突残留/未解决冲突是确定性缺陷，故 hard: true。
     { name: '并行接力漂移守门', script: 'tests/relay-drift-guard.mjs', args: [], hard: true },
@@ -726,11 +726,10 @@ async function runList(list, isObserve) {
                 const t0 = Date.now();
                 const r = await runChild(c.script, c.args || []);
                 const ms = Date.now() - t0;
-                const v = verdictOf(c, r.code);
-                const key = pickKeyLine(r.out + '\n' + r.err, v !== 'ok');
-                done.set(c, { ms, code: r.code, key, verdict: v });
-                if (!isObserve) { if (v === 'fail') failed++; else if (v === 'undecidable') undecidable++; }
-                console.log((v === 'ok' ? (isObserve ? '🔎' : '✅') : v === 'undecidable' ? '⚠ 不可判' : '❌' + (isObserve ? ' exit=' + r.code : '')) + ' (' + ms + 'ms)  ' + key);
+                const key = pickKeyLine(r.out + '\n' + r.err, r.code !== 0);
+                done.set(c, { ms, code: r.code, key });
+                if (!isObserve && r.code !== 0) failed++;
+                console.log((r.code === 0 ? (isObserve ? '🔎' : '✅') : '❌' + (isObserve ? ' exit=' + r.code : '')) + ' (' + ms + 'ms)  ' + key);
             }
         })());
     }
@@ -741,7 +740,7 @@ async function runList(list, isObserve) {
         if (isObserve) {
             if (d.code !== 0) observeFails.push({ name: c.name, code: d.code, key: d.key, hard: !!c.hard });
         } else {
-            rows.push({ ok: d.code === 0, name: c.name, ms: d.ms, code: d.code, key: d.key, verdict: d.verdict });
+            rows.push({ ok: d.code === 0, name: c.name, ms: d.ms, code: d.code, key: d.key });
         }
     }
 }
@@ -752,14 +751,6 @@ if (JOBS > 1) console.log('· --jobs ' + JOBS + '：并发跑（默认 1 = 顺�
 const rows = [];
 const observeFails = [];
 let failed = 0;
-let undecidable = 0;
-// V1.63.0 #97: only entries explicitly declaring undecidable:true with exit code 2 count as undecidable.
-//   Other scripts exiting 2 still count as red - global verdict口径 unchanged.
-function verdictOf(c, code) {
-    if (code === 0) return 'ok';
-    if (c.undecidable === true && code === 2) return 'undecidable';
-    return 'fail';
-}
 const tStart = Date.now();
 if (JOBS === 1) {
     for (const c of activeChecks) {
@@ -774,12 +765,11 @@ if (JOBS === 1) {
         }
         const ms = Date.now() - t0;
         const code = (typeof r.status === 'number') ? r.status : 1;
-        const v = verdictOf(c, code);
-        const ok = v === 'ok';
-        if (v === 'fail') failed++; else if (v === 'undecidable') undecidable++;
+        const ok = code === 0;
+        if (!ok) failed++;
         const key = pickKeyLine((r.stdout || '') + '\n' + (r.stderr || ''), !ok);
-        rows.push({ ok, name: c.name, ms, code, key, verdict: v });
-        console.log((ok ? '✅' : v === 'undecidable' ? '⚠ 不可判' : '❌') + ' (' + ms + 'ms)  ' + key);
+        rows.push({ ok, name: c.name, ms, code, key });
+        console.log((ok ? '✅' : '❌') + ' (' + ms + 'ms)  ' + key);
     }
 } else {
     await runList(activeChecks, false);
@@ -791,11 +781,8 @@ for (const r2 of rows) {
     console.log((r2.ok ? '  ✅ ' : '  ❌ ') + r2.name.padEnd(22) + ' ' + r2.ms + 'ms' + (r2.ok ? '' : '  exit=' + r2.code + '  ' + r2.key));
 }
 console.log('---------------------------------------------------------');
-const passShown = activeChecks.length - failed - undecidable;
-console.log('结果：' + passShown + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
-    + (failed ? '，X ' + failed + ' 项红（见上方对应行）' : '')
-    + (undecidable ? '，' + undecidable + ' 项不可判（工具没跑起来，非业务红；判不了不算过也不算红）' : '')
-    + (!failed && !undecidable ? (QUICK ? '（--quick 精简态）' : '，全套全绿') : ''));
+console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
+    + (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿')));
 
 // 观察项（V1.2.0）：只跑只报，不计退码。
 // V1.38.0：补「显形」——不再丢弃 r.status。非 0 项打 ❌ exit=N 并收进 observeFails，末尾汇总点名。
