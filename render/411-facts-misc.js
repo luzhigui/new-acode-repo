@@ -2,6 +2,7 @@
 //   系统行 + 离散精英项（幻影识破/新婚死亡/玄冥 dot 与联动/拒马销毁/buff 摘要）。
 // V1.1.11 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
 // V1.1.10 | 热血奋战摘要按 critPattern 判「全部翻倍」，周期数不再写死 3。
+// V1.1.15 | 2026-11-29 补版本日志行（跨 4 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：V1.1.12=69d0ca23 FORTIFY desc 加生命+20%；V1.1.13=b308a2cf 圣火摘要 reviveFresh 当回合参数；V1.1.14=9d1f3dae1 删 25 行圣火复活明细（改由复活事件取数）；本条 V1.1.15=e4a1b77a 幻影伪装「蝶舞迷心」→「蛛舞迷心」命名统一。
 export const VER = 'render/411-facts-misc.js V1.1.15';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';

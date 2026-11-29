@@ -19,6 +19,7 @@
 //   BATTLE_STATE_SCHEMA 去 freeze + BATTLE_STATE_KEYS 可变；assertStateFullyRegistered 遇到未登记字段
 //   按运行时值自动推断类型（布尔/数字/字符串/数组/普通对象）补登记并只 warn 一次；Map/Set/函数/类实例才抛错。
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
+// V2.13.2 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V2.13.1=05eced03 补登记 _demonOpened（魔化谢逊开局那发只打一次，死亡特效盖住召唤物修复）；本条 V2.13.2=eba6e367 补登记 _ownTargetRule（癫可传染但不覆盖自带选敌机制，327 杨逍写 / 333 读）。
 export const VER = 'core/218-state-keys.js V2.13.2';
 
 /** 字段类型：决定 clone 时的拷贝方式 */

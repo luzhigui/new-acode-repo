@@ -11,6 +11,7 @@
 // V3.5.10 | 2026-11-19 修全屏轰拳 ReferenceError：dmgMapFor 未接 hls 却用 getStat(hls,'atk')
 // V3.5.12 | 2026-11-21 预览 N 与引擎对齐：窗口读 recentRounds（原写死 3）、补 _hlsExtraBonus
 // V3.5.11 | 2026-11-20 全轰预览的攻击力加成改读 rowAtkRatio（原写死 /2，实战已按 0.3 算 ⇒ 预览高估）；缺参数 throw 不兜底
+// V3.5.13 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：c46e7a48 全屏轰预览修 alive 筛空（player/512 传的敌人对象不带 alive，原 filter 恒空致每格 −0），改 e.alive !== false。
 export const VER = 'ui/720-hanlisa-aim.js V3.5.13';
 
 import { GlobalStore } from '../infra/104-global-store.js';

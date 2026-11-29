@@ -6,6 +6,7 @@
 // V7.1.17 | 2026-11-22 渡劫概率连击补 ⚡（不走轮盘，step.doubleStrikeUid 里没有他）
 // V7.1.18 | 2026-11-24 锁死单位（魔化谢逊 _noRestMark）不再被 😴 休息标记顶掉职业图标
 // V7.1.14 | 2026-11-19 寒毒图标去重：玄冥毒/寒离飒/蹦蹦三源同时挂时格子上只出一个 ❄️
+// V7.1.21 | 2026-11-29 补版本日志行（跨 3 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V7.1.19=2c7c4b18 logoBudget 3→2 恢复上限 2、V7.1.20=103a2f44 技能图标按 emoji 逐个入队（名字后最多 2 个图标）；本条 V7.1.21=8e52cf58 限时护盾接入 UI 白条与斩杀判定（getTimedShieldTotal 三池合计）。
 export const VER = 'render/403-grid-render.js V7.1.21';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';

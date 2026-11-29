@@ -1,5 +1,6 @@
 // core/215-buff-effects.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位）
 export const VER = 'core/215-buff-effects.js V6.2.8';
+// V6.2.8（2026-11-29）：补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）；同笔 69d0ca23 严阵以待统一「防御 20% / 最大生命 20% / 反弹 50%」，加 maxHp mod + refreshMaxHp。正文 :33 的旧 V6.2.8 注释用全角冒号、测试不识别，保留不动。
 // V6.2.7（2026-11-17）：惑心换位候选池排除「袋中单位」——shuffleThreeSlots 候选过滤补 !isInBag(allUnits, u)。
 //   装袋（modules/325 putInBag）只上 _untargetable/_stunned，alive 仍为 true、无 _pendingDeath/_ctrlImmune，
 //   旧过滤会把它当合法换位候选，违反 core/203「装袋期间不可位移」口径。
