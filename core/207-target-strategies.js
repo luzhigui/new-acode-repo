@@ -1,7 +1,9 @@
 // core/207-target-strategies.js
 // 与 registerDodgeRule 同模式：策略按注册顺序跑，第一个非 null 胜出。
 // 声明层（BEFORE_SELECT_TARGET）优先于本表——声明给出 targetResult 时根本不会进本表。
-export const VER = 'core/207-target-strategies.js V1.3.2';
+// V1.3.3 | 2026-11-29 杨逍选敌改四层：未行动+可点+未截脉 → 未行动+可点 → 已行动+未截脉 → 飞行通用
+//   （删掉旧「已行动 && 冷却中」层：它专门再打刚被点晕的人，第二刀只能「穴道还麻着」）
+export const VER = 'core/207-target-strategies.js V1.3.3';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
 import { getGameData } from './201-config-5v5-test.js';
@@ -118,16 +120,24 @@ registerTargetStrategy((unit, validTargets, ctx) => {
     if (unit.role !== ROLE_TYPES.FLYER) return null;
     const rng = ctx.rng;
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
-    // 杨逍·鹰眼选敌分层（2026-11-20 老板口径）：
-    //   ① 未行动 且 点穴/截脉不在冷却（这一击能真正控住人）
-    //   ② 已行动 但 点穴/截脉冷却中（至少能打掉 cd）
-    //   ③ 其余按飞行通用（低血 → 前排 → 随机）
+    // 杨逍·鹰眼选敌分层（2026-11-29 老板口径，四层）：
+    //   ① 未行动 && 点穴可用 && 没被截脉（一刀同时点住 + 禁疗）
+    //   ② 未行动 && 点穴可用（至少控住）
+    //   ③ 已行动 && 没被截脉（控不住人，就补禁疗）
+    //   ④ 其余按飞行通用（低血 → 前排 → 随机）
     if (unit.isYangXiao) {
         const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
-        const canControl = pool.filter(e => !e.state._acted && !hasCd(e));
-        if (canControl.length > 0) return { target: canControl[rng.nextInt(0, canControl.length - 1)] };
-        const cdActed = pool.filter(e => e.state._acted && hasCd(e));
-        if (cdActed.length > 0) return { target: cdActed[rng.nextInt(0, cdActed.length - 1)] };
+        const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
+        // ① 未行动 + 点穴可用 + 没被截脉：一刀同时点住并挂禁疗（收益最高）
+        const tier1 = pool.filter(e => !e.state._acted && !hasCd(e) && !hasJinMai(e));
+        if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
+        // ② 未行动 + 点穴可用：至少能控住（已有禁疗也罢）
+        const tier2 = pool.filter(e => !e.state._acted && !hasCd(e));
+        if (tier2.length > 0) return { target: tier2[rng.nextInt(0, tier2.length - 1)] };
+        // ③ 已行动但没被截脉：控不住人，就至少补禁疗
+        //    旧第②层是「已行动 && 冷却中」，等于专门再打刚被自己点晕的人（第二刀只能「穴道还麻着」）
+        const tier3 = pool.filter(e => e.state._acted && !hasJinMai(e));
+        if (tier3.length > 0) return { target: tier3[rng.nextInt(0, tier3.length - 1)] };
     }
     const lowHpTargets = pool.filter(u => u.hp / u.maxHp < 0.4);
     if (lowHpTargets.length > 0) {
