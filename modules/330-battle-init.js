@@ -230,13 +230,20 @@ export function initBattleTeams(currentStage, _rng) {
 
     // V7.5.16 小昭同款互锁（dev 试玩按钮与张/韦同一排，口径对齐）：指定姊/妹时轮盘不转，
     //   队里=单小昭局。旧版轮盘照抽，「小昭+另一精英」双精英场占 3/4（探针实测单精英命中仅 74/300）。
-    const pushWeakElite = (w) => {
+    const pushWeakElite = (w, slotUnit = null) => {
         const chWeak = getGameData()?.characters?.[w.name];
         const tagRole = chWeak?.role || (chWeak?.tags || []).find(t => C.ROLES.includes(t));
         if (!tagRole) throw new Error(`明教弱精英缺职业（characters.${w.name}.role / tags）`);
         const unit = new Unit(w.name, w.m, tagRole, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;
+        if (slotUnit) {
+            // 顶替指定槽位：继承原站位锚点（存档还原后补挂用，站位环节已跑过，不能再靠它补位）
+            unit.pos = typeof slotUnit.pos === 'number' ? slotUnit.pos : null;
+            unit.state._originalPos = unit.pos != null ? unit.pos : -1;
+            allyTeam[allyTeam.indexOf(slotUnit)] = unit;
+            return unit;
+        }
         allyTeam.push(unit);
         return unit;
     };
@@ -253,6 +260,27 @@ export function initBattleTeams(currentStage, _rng) {
         unit.pos = null;
         allyTeam.push(unit);
         return unit;
+    };
+
+    // dev 强制普通兵（forceMingUnit）：职业按 characters 身份取（冷谦=防战 / 胡青牛=远程），取不到才随机。
+    //   抽离成函数：存档还原后要再补挂一次（见文件末尾「dev 强制补挂」），两条路径共用同一实现。
+    const pushForcedMingUnit = (name, slotUnit = null) => {
+        if (!name || allyTeam.some(u => u.name === name)) return;
+        const ch = getGameData()?.characters?.[name];
+        const tagRole = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t));
+        const role = tagRole || C.ROLES[_rand(0, 3)];
+        const unit = new Unit(name, C.MING_M[name] || 100, role, CAMP_TYPES.ALLY);
+        unit.init(_rng); unit.applyBonus();
+        unit.pos = null;
+        if (slotUnit) {
+            // 顶替指定槽位：继承原站位锚点（存档还原后补挂用）
+            unit.pos = typeof slotUnit.pos === 'number' ? slotUnit.pos : null;
+            unit.state._originalPos = unit.pos != null ? unit.pos : -1;
+            allyTeam[allyTeam.indexOf(slotUnit)] = unit;
+            return;
+        }
+        if (allyTeam.length >= 5) allyTeam.pop(); // 满 5 人则挤掉最后一个
+        allyTeam.push(unit);
     };
 
     // 分层抽取（2026-11-08 重写，替代旧 noBossRouteRoll 四路分支）：
@@ -353,17 +381,7 @@ export function initBattleTeams(currentStage, _rng) {
 
     // 强制指定普通兵（如说不得、周颠）出场
     const forceMingUnit = GlobalStore.get('forceMingUnit');
-    if (forceMingUnit) {
-        if (!allyTeam.some(u => u.name === forceMingUnit)) {
-            const mVal = C.MING_M[forceMingUnit] || 100;
-            const role = C.ROLES[_rand(0, 3)];
-            const unit = new Unit(forceMingUnit, mVal, role, CAMP_TYPES.ALLY);
-            unit.init(_rng); unit.applyBonus();
-            unit.pos = null;
-            if (allyTeam.length >= 5) allyTeam.pop(); // 满 5 人则挤掉最后一个
-            allyTeam.push(unit);
-        }
-    }
+    if (forceMingUnit) pushForcedMingUnit(forceMingUnit);
 
     // 机制弟子槽（2026-11-24）：每局固定只出 1 个，四选一。
     //   forceDisciple 指定则必出该弟子；未指定走战斗 RNG 随机（PVP 双端同源）。
@@ -859,6 +877,16 @@ export function initBattleTeams(currentStage, _rng) {
         const builtEnemy = buildEnemyFromLineup(_preset.enemyUnits, _rng);
         if (builtEnemy.length) enemyTeam = builtEnemy;
     }
+
+    // dev 强制补挂（2026-11-29）：阵容存档还原会整队覆盖 allyTeam，把上面的 dev 强制角色冲掉。
+    //   这里在存档还原之后再执行一次，保证 _forceWeakElite / _forceMingUnit 指定角色在任何关卡、任何存档下都必出；
+    //   满 5 人时顶掉末位并继承其站位（站位环节在上面已跑完，不能再依赖它补位）。
+    const devSlotVictim = () => (allyTeam.length >= 5 ? allyTeam[allyTeam.length - 1] : null);
+    if (weakAllyForced && !allyTeam.some(u => u.name === forceWeakElite)) {
+        const w = mingWeakPool.find(x => x.name === forceWeakElite);
+        if (w) pushWeakElite(w, devSlotVictim());
+    }
+    if (forceMingUnit) pushForcedMingUnit(forceMingUnit, devSlotVictim());
 
     // content.fixedStats：跳过掷点、直接锁死攻/防/血（炎魔狮王 28/28/288）。
     //   放在阵容存档还原之后，两条建队路径（正常生成 / 存档还原）都能吃到。
