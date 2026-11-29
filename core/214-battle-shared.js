@@ -5,7 +5,7 @@ export const VER = 'core/214-battle-shared.js V6.4.17';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent } from '../infra/102-core-utils.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isAirborne } from './203-battle-utils.js';
@@ -261,7 +261,7 @@ export function poisonBlockedByHook(target, ctx) {
     try { _poisonBlockedHook(target, ctx || {}); } catch (e) { /* 机制侧异常不打断结算 */ }
 }
 
-function applyStatChange(target, field, delta, source, reason, record = true, isHeal = true, ignoreCap = false, ignoreHealReduce = false) {
+function applyStatChange(target, field, delta, source, reason, record = true, isHeal = true, ignoreCap = false, ignoreHealReduce = false, damageType = null) {
     // ignoreHealReduce（2026-11-17 老板拍板）：真实吸血通道——跳过截脉/寒毒抑疗打折（庄铮断锤免疗不受此旗影响，那是免疫不是抑疗）
     if (delta === 0 || !target || !target.alive) return false;
     // 天上无敌：小昭·妹飞天期间免疫一切 hp 伤害（正规攻击另有 BEFORE_DAMAGE_APPLY 免疫声明，
@@ -309,6 +309,11 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
     const stepped = target[field] + applied;
     target[field] = field === 'hp' ? Math.min(target.maxHp, Math.max(0, stepped)) : stepped;
     if (field === 'hp' || field === 'maxHp') target[field] = Math.max(0, target[field]);
+    if (field === 'hp' && delta < 0) {
+        // 伤害类型标签（瞬时字段）：不进 state / 不登记 218，只给同一帧的监听器读；
+        //   调用方没传就兜底 TRUE（= 直扣真伤），保证任何漏网扣血路径也有标签。
+        target._lastDamageType = damageType || DAMAGE_TYPES.TRUE;
+    }
     if (field === 'hp' && record) {
         // 承伤记全额，输出记实际值；治疗记产出者，溢出不记
         const actualDelta = target.hp - oldVal;

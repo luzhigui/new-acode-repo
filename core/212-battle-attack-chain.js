@@ -21,7 +21,7 @@ import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
 import { getCalcModifier } from './222-registry-calc.js';
 import { runTargetStrategies, runTargetFilters } from './207-target-strategies.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { computeDodgeChance, snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { hasBrotherPermanent } from './204-buff-system.js';
@@ -362,7 +362,11 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
             baseRaw
         };
 
-    return { atkBase, defBase, atkAct, defAct, hpBonus, hpBefore, waveTaunt, waveUnit, raw, rawFormula: null, isCrit: atkVar === C.ATK_VAR, dmg, bonusEntries, defReduced, defReduction: null, bonusDmgTotal, bonusDmgEntries, dmgMultiplier, dmgMultiplierEntries, hpRatio: unit.role === ROLE_TYPES.DEFENDER ? hpRatio : 0, blockValue, pendingDefReduceFact: refs.pendingDefReduceFact || null, derivedEntries: damageData._derivedEntries || [], formula };
+    return { atkBase, defBase, atkAct, defAct, hpBonus, hpBefore, waveTaunt, waveUnit, raw, rawFormula: null, isCrit: atkVar === C.ATK_VAR, dmg, bonusEntries, defReduced, defReduction: null, bonusDmgTotal, bonusDmgEntries, dmgMultiplier, dmgMultiplierEntries, hpRatio: unit.role === ROLE_TYPES.DEFENDER ? hpRatio : 0, blockValue, pendingDefReduceFact: refs.pendingDefReduceFact || null, derivedEntries: damageData._derivedEntries || [], formula,
+        // 伤害标签：类型固定 FORMULA；来源按“联动/被动出手 > 有技能加成 > 普攻”判
+        damageType: DAMAGE_TYPES.FORMULA,
+        damageSource: (unit.state && unit.state._isLinkAttack) ? DAMAGE_SOURCES.PASSIVE
+            : ((dmgMultiplier !== 1 || bonusDmgTotal > 0) ? DAMAGE_SOURCES.SKILL : DAMAGE_SOURCES.ATTACK) };
 }
 
 // 步骤4：应用伤害结果
@@ -601,6 +605,8 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
             target: snapshotUnitForFact(target),
             dmgCalc,
             dmgResult,
+            damageType: dmgCalc.damageType,
+            damageSource: dmgCalc.damageSource,
             attackerBuffStats,
             defenderBuffStats,
             hpPctBefore,

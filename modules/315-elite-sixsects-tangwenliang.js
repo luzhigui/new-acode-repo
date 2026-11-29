@@ -14,7 +14,7 @@ import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
 import { eventBus, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 
 export function createTangWenLiangComponent() {
     return {
@@ -296,7 +296,7 @@ export function createTangWenLiangComponent() {
                 const targetHpAfter = target.hp;
                 const twHpBefore = tw.hp;
                 const toSelf = Math.max(0, Math.min(Math.round(tw.hp * dash.selfDmgRatio), Math.floor(tw.hp) - 1));
-                if (toSelf > 0) applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false);
+                if (toSelf > 0) applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false, true, false, false, DAMAGE_TYPES.SELF);
                 const twHpAfter = tw.hp;
 
                 addRoleBonus(tw, ROLE_TYPES.WARRIOR, '冲刺·转战士');
@@ -375,7 +375,7 @@ export function createTangWenLiangComponent() {
                 Object.assign(tw.state, { _qiShangDmg: 0, _qiShangNote: null, _qiShangBanner: null });
                 let idxInCycle = 0;
                 if (real > 0) {
-                    applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false);
+                    applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
                     // 出手计数已在 AFTER_SELECT_TARGET 递增（本击命中路径必经过那里），此处只读来算档位
                     idxInCycle = ((tw.state._qiShangCount - 1) % dash.cycle) + 1;
                     tw.state._qiShangDmg = real;
@@ -405,7 +405,7 @@ export function createTangWenLiangComponent() {
                 tw.state._qiShangCount = n;
                 const want = Math.max(qi.minSelfDmg, Math.round(tw.maxHp * qi.selfHpPct));
                 const real = Math.min(want, Math.max(0, Math.floor(tw.hp) - 1));
-                if (real > 0) applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false);
+                if (real > 0) applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
                 pushSkillAnnounce(data.log, tw, '七伤拳',
                     `👊 唐文亮七伤拳（被击）：自损 ${real} 点（伤己 ${((n - 1) % dash.cycle) + 1}/${dash.cycle}）`,
                     { floatText: `💥-${real}`, floatUid: tw.uid });

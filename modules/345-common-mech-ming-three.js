@@ -15,7 +15,7 @@ export const VER = 'modules/345-common-mech-ming-three.js V1.0.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield } from '../core/214-battle-shared.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
@@ -113,6 +113,10 @@ export const lengQianReboundHandler = {
                 if (!data || data.target !== self || !self.alive) return;
                 if (self.state._pendingDeath) return;          // 本击已打进待死，不再反噬
                 if (!data.dmg || data.dmg <= 0) return;
+                // 只反「技能 / 被动出手」（2026-11-29 拍板：专治花里胡哨）——普攻与系统伤害一律不反噬
+                const dc = data.group && data.group.data && data.group.data.dmgCalc;
+                const dmgSource = dc ? dc.damageSource : null;
+                if (dmgSource !== DAMAGE_SOURCES.SKILL && dmgSource !== DAMAGE_SOURCES.PASSIVE) return;
                 const attacker = data.unit;
                 if (!attacker || attacker === self || !attacker.alive) return;   // 敌我皆可，排除自己
                 const lost = Math.max(0, self.maxHp - self.hp);

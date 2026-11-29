@@ -346,6 +346,25 @@ export const ROLE_TYPES = Object.freeze({
     BLAZE_LORD: '炎魔'
 });
 
+/** 伤害类型：这一刀「怎么算出来的」（只做标签记账，规则由后续步骤消费） */
+export const DAMAGE_TYPES = Object.freeze({
+    FORMULA: 'formula',   // 走攻防公式（普攻 + 技能加成）
+    TRUE: 'true',         // 直接扣血、打别人（白骨爪、吸星、业火、真伤）
+    SPLASH: 'splash',     // 溅射
+    REFLECT: 'reflect',   // 反伤
+    DOT: 'dot',           // 持续伤害
+    EXECUTE: 'execute',   // 斩杀
+    SELF: 'self'          // 自损（只打自己）
+});
+
+/** 伤害来源：这一刀「是谁打出来的」 */
+export const DAMAGE_SOURCES = Object.freeze({
+    ATTACK: 'attack',     // 普通攻击
+    SKILL: 'skill',       // 技能（主动或被动触发）
+    PASSIVE: 'passive',   // 被动出手（反击/追击/跟随/随动/联动/连击刀）
+    SYSTEM: 'system'      // 系统效果（毒、反伤、自损、斩杀）
+});
+
 /** 战斗信号类型：eventBus.on / eventBus.emit 的信号名唯一来源 */
 export const SIGNAL_TYPES = Object.freeze({
     ON_ROUND_START: 'onRoundStart',

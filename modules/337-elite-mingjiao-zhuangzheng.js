@@ -7,7 +7,7 @@ export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.11';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 
 import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
@@ -212,7 +212,7 @@ export const duanChuiHandler = {
                 if (m > 0) {
                     addMod(self, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' });
                 }
-                if (self.hp > 1) applyStatChange(self, 'hp', -selfCost, null, '断锤·耗血', false, false);
+                if (self.hp > 1) applyStatChange(self, 'hp', -selfCost, null, '断锤·耗血', false, false, false, false, DAMAGE_TYPES.SELF);
             }
         });
 

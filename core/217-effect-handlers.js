@@ -6,7 +6,7 @@ export const VER = 'core/217-effect-handlers.js V6.3.4';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
-import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
 
 const effectHandlers = new Map();
@@ -118,7 +118,7 @@ registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
         if (!decl.target || !decl.target.alive) continue;
-        applyStatChange(decl.target, 'hp', -(decl.value || 0), ctx.unit, '额外伤害');
+        applyStatChange(decl.target, 'hp', -(decl.value || 0), ctx.unit, '额外伤害', true, true, false, false, DAMAGE_TYPES.TRUE);
         executed.push(decl);
     }
     return { executed };
@@ -251,7 +251,7 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                 } });
                 continue;
             }
-            applyStatChange(st, 'hp', -(decl.value || 0), ctx.unit, '溅射');
+            applyStatChange(st, 'hp', -(decl.value || 0), ctx.unit, '溅射', true, true, false, false, DAMAGE_TYPES.SPLASH);
             // 审计账本：按 decl.buffType 分组记进 unit._audit.hp
             //   （流星赶月 METEOR_SPLASH / 乘风突袭 WIND_ASSAULT），无 buffType 的其他溅射不进契约、不记账
             const splashGroup = decl.buffType === BUFF_SUBTYPES.METEOR_SPLASH ? 'meteorSplash' : decl.buffType === BUFF_SUBTYPES.WIND_ASSAULT ? 'windSplash' : null;
@@ -285,7 +285,7 @@ registerEffectHandler(EFFECT_TYPES.REBOUND, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
         if (!decl.target || !decl.target.alive) continue;
-        applyStatChange(decl.target, 'hp', -(decl.value || 0), decl.source, '反弹');
+        applyStatChange(decl.target, 'hp', -(decl.value || 0), decl.source, '反弹', true, true, false, false, DAMAGE_TYPES.REFLECT);
         // 审计账本：按 decl.factType 分组记进 unit._audit.hp
         //   （马形阵 HORSE_REBOUND / 张无忌反击 FORTIFY_REBOUND / 反伤弟子 DISCIPLE_REBOUND），无 factType 的闪避反击不进契约、不记账
         const reboundGroup = decl.factType === FACT_TYPES.HORSE_REBOUND ? 'horseRebound' : decl.factType === FACT_TYPES.FORTIFY_REBOUND ? 'fortifyRebound' : decl.factType === FACT_TYPES.DISCIPLE_REBOUND ? 'discipleRebound' : null;
@@ -345,6 +345,7 @@ registerEffectHandler(EFFECT_TYPES.EXECUTE, (ctx) => {
         }
         // 死亡收口统一走 killUnit：处决是「把血归零」不是一次受伤，内部固定 ignoreCap=true
         //   （庄铮·断锤三式），并记审计账 + 挂 _pendingDeath（攻击组 isDead 据此标记）。
+        decl.damageType = DAMAGE_TYPES.EXECUTE;
         killUnit(decl.target, decl.source, '斩杀');
         decl._events = flushBattleEvents();
         executed.push(decl);
@@ -398,7 +399,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             // 单次受伤上限（庄铮·断锤三式）：与 core/212 主链路同口径，截在扣血之前——
             //   否则 applyStatChange 只掉 1 点血、战报/飘字却报 3.1（2026-11-14 实机：爪击三行全报 3/3.1/3.1）。
             if (chainTarget.state._dmgCap > 0) hpLoss = Math.min(hpLoss, chainTarget.state._dmgCap);
-            applyStatChange(chainTarget, 'hp', -hpLoss, chainSource, '九阴白骨爪');
+            applyStatChange(chainTarget, 'hp', -hpLoss, chainSource, '九阴白骨爪', true, true, false, false, DAMAGE_TYPES.TRUE);
             // 2026-11-18 老板拍板：白骨爪伤害也进寒离飒承伤桶——实扣值走窄通道（AFTER_DAMAGE_APPLIED 会惊动反击/吸血老监听，不发）
             eventBus.emit(SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, { target: chainTarget, dmg: hpLoss, source: chainSource });
             // 审计账本：爪击自身 hp 贡献记进 unit._audit.hp，供体检按 group='clawHit' 比对
@@ -468,7 +469,7 @@ registerEffectHandler(EFFECT_TYPES.ROUND_STAT_GRANT, (ctx) => {
             } else if (decl.field === 'def') {
                 addMod(t, 'def', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
             } else {
-                applyStatChange(t, decl.field, decl.delta, decl.source || null, decl.reason || '回合属性');
+                applyStatChange(t, decl.field, decl.delta, decl.source || null, decl.reason || '回合属性', true, true, false, false, DAMAGE_TYPES.DOT);
             }
         }
         executed.push(decl);
