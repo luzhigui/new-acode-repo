@@ -6,7 +6,9 @@
 //   自带选敌规则的单位（韦一笑/宋青书）不再被胖远桥的正义国字脸嘲讽拉走。
 // V6.8.11 | 2026-11-25 | 玄冥毒挂毒遇 _immunePoison（防化弟子/庄铮）补拦毒回调 + 战报行：此前裸 continue
 //   既不给提示也不触发防化弟子「拦毒回明教全体 10% 最大生命」，与 319/331/339 三个消费点口径不一致。
-export const VER = 'core/216-skill-mechanisms.js V6.8.11';
+// V6.8.12 | 2026-11-30 韦一笑普通命中吸血：上限增量改用 previewHeal(rawOnly=true)，只吃减疗、不夹当前血量缺口。
+//   满血时缺口=0 会把上限增量也算成 0（战报「吸血+0，上限→85」），与 content「等量提升生命上限和当前血量，无上限」冲突。
+export const VER = 'core/216-skill-mechanisms.js V6.8.12';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -255,9 +257,12 @@ function submitOnHitEffects(data, onHitDecls) {
             if (eff.type === MECHANIC_EFFECT_TYPES.ON_HIT.LEECH) {
                 const lostPct = (unit.maxHp - unit.hp) / unit.maxHp;
                 const ratio = eff.minRatio + (eff.maxRatio - eff.minRatio) * lostPct;
-                // 吸血量与飘字都取实际落地值（截脉/寒毒打折后；上限提升按实际回血等量加）
+                // 吸血量：rawHeal 未打折。上限增量 heal 只吃减疗、**不夹当前血量缺口**（rawOnly=true）——
+                //   满血时缺口=0，用默认口径会把上限增量也算成 0（2026-11-30 老板报「吸血+0，上限→85」）。
+                //   内容表「等量提升生命上限和当前血量，无上限」⇒ 先抬上限才产生缺口；core/217 先抬上限再
+                //   按 min(value, maxHp-hp) 回血，抬完缺口=heal，血与上限等量上涨（满血打满血）。
                 const rawHeal = Math.max(1, Math.floor(dmg * ratio));
-                const heal = previewHeal(unit, rawHeal);
+                const heal = previewHeal(unit, rawHeal, true);
                 const newMaxHp = getStat(unit, 'maxHp') + heal;   // 与 core/217 L123 的 getStat 同源：unit.maxHp 已被 refreshMaxHp floor 成整数、getStat 保留 1 位小数，两者差 0.5 ⇒ heal=+3 但 delta=2.5，少抬的 0.5 永久丢失
                 if (!data.declarations) data.declarations = [];
                 // maxHpGain：本次应抬的上限增量（=本次实回 heal）。handler 优先按它累加，
