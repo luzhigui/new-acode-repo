@@ -1,4 +1,5 @@
 // V6.16.3 | 2026-11-23 第47轮：末行 RESULT 加 ❌/✅ 前缀（红结论行显式协议，纯呈现，判据/退码同源）。
+// V6.16.5 | 2026-11-30 第72轮 #113：RESULT 前补红项规则名清单（纯呈现，红集合/退码/判据不动）；顺手把 #114 注释从循环体内移回文件头日志区。
 // V6.16.4 | 2026-11-30 第70轮 #114：结果汇总加「恒失败=疑似元规则/环境错位」标注（呈现层，红集合/退码/判据全不动）；解决6条元规则在回放里恒fail被误读为业务红。
 // V6.15.1 | 2026-11-21 第35轮：补版本日志行（VER 已抬 V6.15.1，此前日志停在 V6.15.0）。
 // V6.13.0 | 2026-11-08（第 229 轮）回放器补三块 Buff 覆盖（均不涉主代码）：
@@ -69,7 +70,7 @@ console.error = function (...args) {
 //   回放器此前只解构 allyTeam/enemyTeam ⇒ 286「关卡变体抽签真值与阵容互证」拿到的
 //   ctx.encounterVariant 恒为 undefined，156 场全部走 skip（结构性假绿）。本轮把两字段原样接入
 //   ctx，规则自身与判据一字未改；全库仅 286 消费这两个字段，其它规则口径零变化。
-export const VER = 'tests/rules-replay.mjs V6.16.4';
+export const VER = 'tests/rules-replay.mjs V6.16.5';
 // V6.11.0 | 2026-11-01 夜间第 172 轮：FORCE_KEYS / forcesOfEntry / resetForces 三件套收口至
 //   tests/_lib/forced-case-normalize.mjs 唯一来源。★ 本文件原白名单缺 forceXieXun（其在主代码
 //   29battle-init L141 / L152 真实存在），此前想喂谢逊系规则会当场抛错而看不出原因；
@@ -699,12 +700,12 @@ const KNOWN_TRANSFERS = (() => {
     } catch (e) { return new Set(); }
 })();
 let fails = 0, dead = 0, transferred = 0;
+const redNames = []; // V6.16.5 #113：红项规则名清单（纯呈现，不改计数/退码）
 for (const name of Object.keys(agg)) {
     const a = agg[name];
     const isTransfer = a.fail > 0 && KNOWN_TRANSFERS.has(name);
-// V6.16.4 #114：恒失败标记（呈现层，不改 fails/退码/红集合）——元规则/UI运行时规则在纯引擎回放里 pass=0/fail=全部场次，属环境错位假红，与「恒 skip=空转」对称，单独点名让人一眼看出别去改业务代码。
     const isMetaLike = a.fail > 0 && a.pass === 0 && a.skip === 0;
-    if (a.fail > 0 && !isTransfer) fails++;
+    if (a.fail > 0 && !isTransfer) { fails++; redNames.push(name); }
     else if (isTransfer) transferred++;
     else if (a.pass === 0) dead++; // 恒 skip = 空转规则，值得单独盯
     const tag = a.fail > 0 ? (isTransfer ? '⚠️ ' : '❌') : (a.pass > 0 ? '✅' : '⏭ ');
@@ -724,6 +725,11 @@ if (KEYWORDS.length) {
 }
 const invFail = invIssues.size + (invUnmappedCount ? 1 : 0) + factContractWarns.size + registryProblems.size + (hookErrorCount ? 1 : 0) + ((ENEMY_HEX && dualStats.enemyPicks === 0) ? 1 : 0) + (sisterBuffZero ? 1 : 0);
 // 第47轮：红结论行显式协议——replayRed 与退出码同源（文件末 (fails===0 && invFail===0) 取反）。
+// V6.16.5 #113：RESULT 前补「红项规则名清单」，不用再从全文逐行翻。
+if (redNames.length) {
+    console.log('=== 红项规则名清单（fail>0，不含已转交）===');
+    for (const n of redNames) console.log('  · ' + n);
+}
 const replayRed = !(fails === 0 && invFail === 0);
 console.log(`${replayRed ? '❌ ' : '✅ '}RESULT: ${fails === 0 ? '无失败规则' : fails + ' 条规则报失败'}${transferred ? `；转交中 ${transferred} 条（⚠️ 不计退出码，见 tests/known-transfers.md）` : ''}；恒 skip(空转)规则 ${dead} 条` +
     `；不变量违规 ${invIssues.size} 类${invUnmappedCount ? ' / facts 映射缺口 ' + invUnmappedCount + ' 条' : ''}` +
