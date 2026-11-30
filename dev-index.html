@@ -23,6 +23,10 @@
         h1 { color: #ffd700; text-align: center; margin-bottom: 8px; font-size: 1.8rem; }
         .subtitle { color: #8b7355; text-align: center; margin-bottom: 30px; font-size: 0.9rem; }
         .section { margin-bottom: 20px; }
+        .sub-title {
+            font-size: 13px; font-weight: bold; color: #8899aa;
+            margin: 10px 0 6px 2px; letter-spacing: 1px;
+        }
         .section-title {
             color: #aaa; font-size: 0.8rem; font-weight: bold; margin-bottom: 10px;
             padding-left: 10px; border-left: 3px solid #ffd700;
@@ -77,75 +81,66 @@
             <div class="section-title">🎮 主入口</div>
             <div class="btn-grid">
                 <button class="big-btn btn-play" id="btnGame">⚔️ 主游戏</button>
-                <!-- 2026-11-21 版式定调：除主游戏/炎魔/机制测试局三个大入口外，其余一律三列一行 -->
+                <!-- 2026-12-01 排版统筹：阵营分块（明教→六大派），每行统一 4 个；
+                     行内按 强度分层（核心→强精英→新将/弱精英→带技能兵），不再按入池批次堆叠 -->
+                <div class="sub-title">⚔️ 明教</div>
                 <div class="btn-row">
                     <button class="big-btn btn-play" id="btnXiaoZhaoSister" style="flex:1;background:linear-gradient(135deg, #e040fb, #7c4dff);">🦋 小昭·姊</button>
                     <button class="big-btn btn-play" id="btnXiaoZhaoBrother" style="flex:1;background:linear-gradient(135deg, #ff5252, #b71c1c);">🕷️ 小昭·妹</button>
                     <button class="big-btn btn-play" id="btnZhangWuji" style="flex:1;background:linear-gradient(135deg, #ffd700, #ffaa00);">☀️ 张无忌</button>
-                </div>
-                <!-- 新角色实战 demo：点按钮 → 设好条件 → 进 index.html 真打一局 -->
-                <div class="btn-row">
-                    <button class="big-btn btn-play" id="btnWeiYixiao" style="flex:1;background:linear-gradient(135deg, #6a0dad, #4b0082);">🦇 韦一笑</button>
-                    <button class="big-btn btn-play" id="btnPangYuanQiao" style="flex:1;background:linear-gradient(135deg, #a1887f, #4e342e);">🥷 胖远桥</button>
-                    <button class="big-btn btn-play" id="btnMieJue" style="flex:1;background:linear-gradient(135deg, #b0bec5, #546e7a);">🗡️ 灭绝师太</button>
-                </div>
-                <div class="btn-row">
-                    <button class="big-btn btn-play" id="btnXieXun" style="flex:1;background:linear-gradient(135deg, #f9a825, #e65100);">🦁 谢逊</button>
                     <button class="big-btn btn-play" id="btnHanLiSa" style="flex:1;background:linear-gradient(135deg, #90caf9, #1565c0);">👊 寒离飒</button>
+                </div>
+                <div class="btn-row">
                     <button class="big-btn btn-play" id="btnYangXiao" style="flex:1;background:linear-gradient(135deg, #4db6ac, #00695c);">🐦 杨逍</button>
-                </div>
-                <!-- 弱精英锁定（2026-10-16）：_forceWeakElite 传具名 → modules/29 必出该弱精英（混入正常阵容占 1 位，不整队替换）。
-                     明教弱精英池＝杨逍/殷天正（寒离飒 2026-10-22 升强精英，改走 _forceHanLiSa）；
-                     六大派 M104 具名池＝何太冲/唐文亮 -->
-                <div class="btn-row">
-                    <button class="big-btn btn-play" id="btnHeTaichong" style="flex:1;background:linear-gradient(135deg, #9575cd, #4527a0);">🗡 何太冲</button>
-                    <button class="big-btn btn-play" id="btnShuoBuDe" style="flex:1;background:linear-gradient(135deg, #9e9e9e, #424242);">🛍️ 说不得</button>
-                    <button class="big-btn btn-play" id="btnZhouDian" style="flex:1;background:linear-gradient(135deg, #ffb74d, #e65100);">🤪 周颠</button>
-                </div>
-                <div class="btn-row">
+                    <button class="big-btn btn-play" id="btnWeiYixiao" style="flex:1;background:linear-gradient(135deg, #6a0dad, #4b0082);">🦇 韦一笑</button>
+                    <button class="big-btn btn-play" id="btnXieXun" style="flex:1;background:linear-gradient(135deg, #f9a825, #e65100);">🦁 谢逊</button>
                     <button class="big-btn btn-play" id="btnYinTianZheng" style="flex:1;background:linear-gradient(135deg, #8d6e63, #3e2723);">🦅 殷天正</button>
-                    <button class="big-btn btn-play" id="btnTangWenLiang" style="flex:1;background:linear-gradient(135deg, #7cb342, #33691e);">👹 唐文亮</button>
-                    <button class="big-btn btn-play" id="btnKongJian" style="flex:1;background:linear-gradient(135deg, #ffd700, #8b6f00);">🔔 空见</button>
                 </div>
-                <!-- M104 弱精英（2026-11-28）：空闻·业火轮回 / 班淑娴·妒心奇毒，走 _forceWeakElite 具名锁定 -->
-                <div class="btn-row">
-                    <button class="big-btn btn-play" id="btnKongWen" style="flex:1;background:linear-gradient(135deg, #ffd54f, #6d4c41);">🔥 空闻</button>
-                    <button class="big-btn btn-play" id="btnBanShuXian" style="flex:1;background:linear-gradient(135deg, #ba68c8, #4a148c);">🧪 班淑娴</button>
-                </div>
-                <!-- 明教新三将（2026-11-28）：范遥·毁容潜伏（弱精英具名锁定）/ 冷谦·冷面寒铁 / 胡青牛·见死不救（_forceMingUnit） -->
                 <div class="btn-row">
                     <button class="big-btn btn-play" id="btnFanYao" style="flex:1;background:linear-gradient(135deg, #90a4ae, #263238);">🎭 范遥</button>
                     <button class="big-btn btn-play" id="btnLengQian" style="flex:1;background:linear-gradient(135deg, #81d4fa, #01579b);">❄️ 冷谦</button>
                     <button class="big-btn btn-play" id="btnHuQingNiu" style="flex:1;background:linear-gradient(135deg, #a5d6a7, #1b5e20);">💊 胡青牛</button>
-                </div>
-                <!-- 明教新三兵（带技能 M100，走 _forceMingUnit 通用通道）：庄铮·叠防 / 彭莹玉·治疗 / 张中·蹦蹦 -->
-                <div class="btn-row">
                     <button class="big-btn btn-play" id="btnZhuangZheng" style="flex:1;background:linear-gradient(135deg, #a1887f, #4e342e);">🧱 庄铮</button>
+                </div>
+                <div class="btn-row">
                     <button class="big-btn btn-play" id="btnPengYingYu" style="flex:1;background:linear-gradient(135deg, #81c784, #1b5e20);">🌿 彭莹玉</button>
                     <button class="big-btn btn-play" id="btnZhangZhong" style="flex:1;background:linear-gradient(135deg, #b0bec5, #37474f);">🐾 张中</button>
+                    <button class="big-btn btn-play" id="btnShuoBuDe" style="flex:1;background:linear-gradient(135deg, #9e9e9e, #424242);">🛍️ 说不得</button>
+                    <button class="big-btn btn-play" id="btnZhouDian" style="flex:1;background:linear-gradient(135deg, #ffb74d, #e65100);">🤪 周颠</button>
                 </div>
-                <!-- 六大派带技能普通兵（敌队侧强制，_forceSectUnit 通用通道）。
-                     周芷若/宋青书/张三丰/成昆/鹿杖客/鹤笔翁为固定关卡 boss（自然出场），2026-11-10 应老板要求撤销按钮 -->
+                <div class="sub-title">🛡️ 六大派</div>
                 <div class="btn-row">
+                    <button class="big-btn btn-play" id="btnMieJue" style="flex:1;background:linear-gradient(135deg, #b0bec5, #546e7a);">🗡️ 灭绝师太</button>
+                    <button class="big-btn btn-play" id="btnHeTaichong" style="flex:1;background:linear-gradient(135deg, #9575cd, #4527a0);">🗡 何太冲</button>
+                    <button class="big-btn btn-play" id="btnKongJian" style="flex:1;background:linear-gradient(135deg, #ffd700, #8b6f00);">🔔 空见</button>
+                    <button class="big-btn btn-play" id="btnKongWen" style="flex:1;background:linear-gradient(135deg, #ffd54f, #6d4c41);">🔥 空闻</button>
+                </div>
+                <div class="btn-row">
+                    <button class="big-btn btn-play" id="btnKongZhi" style="flex:1;background:linear-gradient(135deg, #ce93d8, #4a148c);">📿 空智</button>
+                    <button class="big-btn btn-play" id="btnKongXing" style="flex:1;background:linear-gradient(135deg, #ffcc80, #bf360c);">🐯 空性</button>
+                    <button class="big-btn btn-play" id="btnBanShuXian" style="flex:1;background:linear-gradient(135deg, #ba68c8, #4a148c);">🧪 班淑娴</button>
                     <button class="big-btn btn-play" id="btnYuLianZhou" style="flex:1;background:linear-gradient(135deg, #4fc3f7, #01579b);">🚣 俞莲舟</button>
+                </div>
+                <div class="btn-row">
                     <button class="big-btn btn-play" id="btnYuanZhen" style="flex:1;background:linear-gradient(135deg, #ffd54f, #5d4037);">🎭 圆真</button>
                     <button class="big-btn btn-play" id="btnSuWen" style="flex:1;background:linear-gradient(135deg, #a5d6a7, #2e7d32);">💊 素问</button>
-                    <button class="big-btn btn-play" id="btnKongZhi" style="flex:1;background:linear-gradient(135deg, #ce93d8, #4a148c);">📿 空智</button>
+                    <button class="big-btn btn-play" id="btnTangWenLiang" style="flex:1;background:linear-gradient(135deg, #7cb342, #33691e);">👹 唐文亮</button>
+                    <button class="big-btn btn-play" id="btnPangYuanQiao" style="flex:1;background:linear-gradient(135deg, #a1887f, #4e342e);">🥷 胖远桥</button>
                 </div>
                 <!-- 🐛 Bug 模式：海克斯选卡不洗牌不截断、全部可选（调试便利，2026-11-10 恢复） -->
                 <div class="btn-row">
                     <button class="big-btn btn-play" id="btnBugMode" style="flex:1;background:linear-gradient(135deg, #f44336, #212121);">🐛 Bug模式</button>
                     <button class="big-btn btn-play" id="btnShop" style="flex:1;background:linear-gradient(135deg, #ff9800, #f57c00);">🏪 圣火令商店</button>
                     <button class="big-btn btn-tool" id="btnTools" style="flex:1;">🧰 工具箱</button>
+                    <button class="big-btn btn-health" id="btnHealthCheck" style="flex:1;">🩺 全面体检</button>
                 </div>
                 <div class="btn-row">
-                    <button class="big-btn btn-health" id="btnHealthCheck" style="flex:1;">🩺 全面体检</button>
                     <button class="big-btn btn-tool" id="btnCareerLog" style="flex:1;">📊 生涯记录</button>
                     <button class="big-btn btn-tool" id="btnBugRecords" style="flex:1;">🐛 Bug记录</button>
                 </div>
                 <!-- 第 8 关三渡阵（2026-11-29 迁关）：三渡已独立为第 8 关，正三角（炎魔狮王）/ 倒三角（魔化谢逊）随机 -->
                 <button class="big-btn btn-play" id="btnBlazeLionKing" style="width:100%;margin-bottom:6px;background:linear-gradient(135deg, #ff7043, #b71c1c);color:#fff;">🐲 三渡阵 · 第八关（正/倒三角随机）</button>
-                <!-- M97 机制弟子测试局（2026-11-21）：强制木桩/拼命/防化三人同时出场，验证三条新机制 -->
+                <!-- 机制弟子测试局（2026-11-21）：木桩/拼命/防化 + M97 新三弟子（武当/崆峒/峨眉）验证局 -->
                 <button class="big-btn btn-play" id="btnMechTest" style="width:100%;margin-bottom:6px;background:linear-gradient(135deg, #26c6da, #00695c);">🧪 机制弟子测试局</button>
             </div>
         </div>
@@ -813,6 +808,12 @@
         document.getElementById('btnKongZhi').addEventListener('click', () => {
             clearDemoFlags();
             mustSet('_forceSectUnit', '空智');
+            window.location.href = 'index.html';
+        });
+        // 空性（2026-12-01）：少林龙爪手 + 以武会友重做，走 _forceSectUnit 通用通道（characters 精确键「空性」）
+        document.getElementById('btnKongXing').addEventListener('click', () => {
+            clearDemoFlags();
+            mustSet('_forceSectUnit', '空性');
             window.location.href = 'index.html';
         });
         // 🐛 Bug 模式：海克斯选卡全部可选（2026-11-10 恢复；一次生效，进游戏消费后即清）
