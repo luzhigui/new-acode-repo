@@ -9,7 +9,8 @@
 // V6.28.3 | 2026-11-19 太极归一期间生生不息回复量翻倍（普通与持癫两分支同口径）
 // V6.28.4 | 2026-11-22 持癫乱回选池排除免疫控制者（寒离飒等不再接到「癫」）
 // V6.28.5 | 2026-11-30 太极归一·众生平等平血时发 FX_SIGNALS.BAGUA_UNITY：全屏黑幕 + 巨大八卦升起（fx/621）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.5';
+// V6.28.6 | 2026-11-30 太极归一攻防拉平改 ttl:'permanent'（老板拍板：buff 结束后不还原，永久生效）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.6';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff } from '../core/203-battle-utils.js';
@@ -40,7 +41,7 @@ export function createZhangSanfengComponent() {
             // buff 在本方阵营（张三丰在六大派 → B）时生效；判据随手可查，不做缓存。
             const taijiActive = () => hasBuff((zhang.camp === CAMP_TYPES.ALLY ? A : B)._activeBuffs || [], BUFF_TYPES.TAIJI_UNITY);
             // 攻防拉平：先清同组旧词条再按当前值重算——addMod 不去重、永久词条不清，不先清会越叠越多。
-            //   口径：floor((攻+防)/2) 双向补齐；ttl:'round' 保证 buff 到期后自然失效，不残留整局。
+            //   口径：floor((攻+防)/2) 双向补齐；ttl:'permanent' 永久生效（2026-11-30 老板拍板：buff 结束后不还原）。
             function applyTaijiNormalize(target) {
                 if (!target || !target.alive) return;
                 removeModsByGroup(target, 'taijiNormalize');
@@ -49,8 +50,8 @@ export function createZhangSanfengComponent() {
                 const half = Math.floor((atk + def) / 2);
                 const atkDelta = half - atk;
                 const defDelta = half - def;
-                if (atkDelta !== 0) addMod(target, 'atk', { source: '太极归一', value: atkDelta, ttl: 'round', group: 'taijiNormalize', op: 'add' });
-                if (defDelta !== 0) addMod(target, 'def', { source: '太极归一', value: defDelta, ttl: 'round', group: 'taijiNormalize', op: 'add' });
+                if (atkDelta !== 0) addMod(target, 'atk', { source: '太极归一', value: atkDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add' });
+                if (defDelta !== 0) addMod(target, 'def', { source: '太极归一', value: defDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add' });
                 if (atkDelta !== 0 || defDelta !== 0) emitHpChange(target);
             }
 

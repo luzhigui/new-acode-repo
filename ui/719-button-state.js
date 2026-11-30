@@ -2,7 +2,7 @@
 // 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy，不占底部 2 槽——
 //   轮换海克斯峰值本就 2 条，常驻项会把槽挤满导致最新那条看不见。
 // 关卡共 8 关：GAMEOVER 主按钮判据 currentStage>=8（否则第 7 关结束就显示「重新开始」丢掉第 8 关）。
-export const VER = 'ui/719-button-state.js V1.3.0';
+export const VER = 'ui/719-button-state.js V1.3.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -31,6 +31,12 @@ const BUFF_DISPLAY = {
     mindControl: '🌀惑心',
     soulDrain: '👻摄魂',
     holyFire: '🕯️圣火不熄',
+    taijiUnity: '☯️归一',
+    weiExclusive: '🦇蝠王',
+    hlsPower1: '❄️寒离',
+    zhangDestiny: '☀️由我',
+    zhangRescue: '☀️护驾',
+    zhangProdigy: '☀️奇才',
     lastStand: '🩸背水',
     unity: '🤝众志'
 };
