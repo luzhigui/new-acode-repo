@@ -158,7 +158,7 @@
 
 | 97 | run-all 汇总层认退码2「不可判」（脚本侧#96已退2，但run-all仍把非零全算红） | 第59轮#96做完脚本侧：mutation-anchor-tripwire 探针没活退2/真红退1，自证15/15。但 run-all.mjs L730 `if(r.code!==0) failed++`、L740 rows用code===0判ok——退2仍被算红，「不可判」全链路没真正分家。★ 会改判定结论/退码口径，属协议拍板边界，不擅自改。推荐方案：run-all 对 code===2 单列「不可判」计数、不计入 failed，汇总行显形「N 项不可判（工具没跑起来，非业务红）」；仅对声明了不可判语义的脚本生效，其它非零口径不变。影响面：CHECKS 退码口径；需用户拍板后落地。另：run-all 当前有并行会话行尾WIP(1635行假差异)，改前须先Clean核实。  ★ 第65轮闭环（用户授权自行判断）：run-all V1.62.0→V1.63.0。① 加纯函数 verdictOf(c,code)：只有条目显式声明 undecidable:true 且退码恰2才判「不可判」，其余非零仍判红；② 唯一声明者=变异锚点绊线(CHECKS加 undecidable:true)；③ 并发/串行两分支一致改造；④ 汇总行单列「N 项不可判（工具没跑起来，非业务红；判不了不算过也不算红）」，pass分母扣掉不可判。证据：`node --check` OK；verdictOf咬牙5/5(标记退2=不可判/标记退1=红/未标记退2=红/退3=红/退0=绿)；run-all --quick --jobs4 汇总行正常输出(15/28·X13红,该次因工作树脏触发引擎回放红作废,非本次改造引入)。不放宽判据/阈值/基线；主代码零触碰。 | done | 体检守门员/第65轮 | 2026-11-29 | ★★ 第66轮更正（#104端到端证伪）：本条第65轮的销项证据作废——端到端实测发现变异锚点绊线挂在 OBSERVES（只显形、不计 failed），其退码2本就不算 CHECKS 红，#97「run-all把退2算红」的前提根本不成立；我加的 verdictOf 只在 CHECKS 分支生效，而 CHECKS 无任何条目声明 undecidable，故整段改造空转，当时的咬牙5/5验证的是空转函数本身。已回滚 run-all 到 V1.62.0 逻辑（留 V1.63.1 版本号加日志痕迹）。本条状态保留 done 但结论改为「前提错误、改造已回滚、无净变更」，不得作为成功案例引用。
 
-| 98 | 292 seed级多癫来源真回放样本补证（#87单元级闭合后的尾） | #87已用单元级取证证明292带层数报幕修复有效(老observe=null/新正确记账)，但那喂的是构造fact，非引擎真回放。真场景是「周颠自带癫 + 空智偷学另有癫」(modules/333 sourceKey按decl.name)。验收：找/造一个触发多来源叠加的seed，干净树跑该场回放，确认292在带层数报幕下不误报、样本真实命中；找不到则如实登记为「单元级已够、真样本不可得」关单。长任务，留夜检。 | open | - | - |
+| 98 | 292 seed级多癫来源真回放样本补证（#87单元级闭合后的尾） | #87已用单元级取证证明292带层数报幕修复有效(老observe=null/新正确记账)，但那喂的是构造fact，非引擎真回放。真场景是「周颠自带癫 + 空智偷学另有癫」(modules/333 sourceKey按decl.name)。验收：找/造一个触发多来源叠加的seed，干净树跑该场回放，确认292在带层数报幕下不误报、样本真实命中；找不到则如实登记为「单元级已够、真样本不可得」关单。长任务，留夜检。 | doing | 体检守门员/第68轮 | 2026-11-30 · 领格 |
 
 | 99 | 体检文件行尾一致性普查（反复出CRLF/LF混用假差异事故） | 第57-59轮反复踩行尾坑：run-all曾被整文件CRLF→LF制造1635行假差异还推上去；第55轮registration混入NUL被git判二进制；多个文件CRLF/LF混用。根因：Python按文本模式split/join读写CRLF文件会静默换行符。验收：扫 tests/ 下所有 .js/.mjs，列出「CRLF与LF混用」的文件清单，逐条判是否真隐患(git diff 是否会制造整文件假差异)；不擅自批量转换(可能触发大diff)，只登记+给安全改法(按字节replace)。  ★ 第63轮闭环（专家独立实战首轮）：实测取证推翻预设。普查 tests/ 304个js/mjs：纯CRLF 210 / 纯LF 89 / 混用5(129-spider-fly LF1、133-death-effect LF1、193-hebiweng CRLF5+LF82、run-all LF3、stats-pipeline-audit LF13)。取证：.gitattributes=`* text=auto eol=crlf`；可逆实测 stats-pipeline-audit 转全CRLF前后 `git diff --numstat` 均空(备份→转→看diff→还原)⇒ git归一化已吃掉行尾差异，**混用不是当前假差异源**。据此不擅自批量转换(符合本任务"只登记"验收)。结论：登记5个混用文件为观察项，不动手；经验库"行尾坑"成因修正为「commit层面的整文件行尾翻转」而非工作树混用。判据/阈值/基线未动，主代码零触碰(core/218 WIP未碰)。 | done | 体检守门员/第63轮 | 2026-11-29 |
 
@@ -180,7 +180,9 @@
 
 | 109 | ESLint 2 error 主代码全角空白转交块(core/210、core/214 首行) | 第67轮实跑 `npx eslint .` = 2 errors(305 problems)，均在首行「Irregular whitespace not allowed」：core/210-battle-round.js:1:1、core/214-battle-shared.js:1:1，属主代码全角空白。体检侧零触碰。验收：发转交块(START/END)给执行方；落地后 `npx eslint .` → 0 errors。 | open | - | - |
 
-| 110 | ESLint剩1个BOM error跟踪（执行方修了core/210或214之一，还剩1个） | 第68轮实跑 `npx eslint .` = 1 error(原2个，执行方已修1个)，首行 Irregular whitespace。确认剩余文件头BOM重复数后发转交块；落地后 eslint 0 errors。与#109同源，#109可在执行方全修后一并销。 | open | - | - |
+| 110 | ESLint剩1个BOM error跟踪（执行方修了core/210或214之一，还剩1个） | 第68轮实跑 `npx eslint .` = 1 error(原2个，执行方已修1个)，首行 Irregular whitespace。确认剩余文件头BOM重复数后发转交块；落地后 eslint 0 errors。与#109同源，#109可在执行方全修后一并销。 ★ 第68轮作废：与#109同源(#109已跟踪ESLint块)，重复任务关单；core/214仍4个BOM待执行方落地。 | done | 体检守门员/第68轮 | 2026-11-30 |
+
+| 111 | 「第二份真相」评估：一键报告与run-all口径差异(22/27 vs 27/32) | 大框架长期问题：one-click-health.mjs 内部又跑一遍体检，报22/27·5红，主run-all是27/32，同一套体检两份口径。评估差异是有意缩减还是漂移；若有意则报告显著标注子集、不可与主报告混读；若漂移则对齐。不动主run-all分母/判据。 | open | - | - |
 
 ## 状态约定
 - `open`：待领；`doing`：进行中（同一时刻建议仅 1 人占）；`blocked`：等外部（主代码落地 / 拍板）；`done`：已闭环（含验证结论）。
