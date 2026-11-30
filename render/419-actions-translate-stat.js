@@ -1,6 +1,6 @@
 // render/419-actions-translate-stat.js — fact → stageAction 翻译器·属性召唤族（38 拆分）
 import { STAGE_ACTION_TYPES, FACT_TYPES, BUFF_EFFECT_TYPES } from '../infra/106-battle-enums.js';
-export const VER = 'render/419-actions-translate-stat.js V1.1.3';
+export const VER = 'render/419-actions-translate-stat.js V1.1.4';
 
 // 属性召唤族翻译器表（键=factType）
 export const STAT_TRANSLATORS = {
@@ -278,6 +278,15 @@ function translateSkillAnnounce(data, index) {
             factIndex: index,
             timing: 'beforeText'
         };
+    }
+    // 空闻·业火轮回：整场一次性火浪（2026-11-30 老板：手机上逐人飘字太卡，改成一次刷全场）。
+    //   burnUids = 本次被烧的单位 uid 列表；fx 层批量给格子加 .burning class，不建飘字节点。
+    if (data.burnField && Array.isArray(data.burnUids)) {
+        const acts = [{ kind: STAGE_ACTION_TYPES.BURN_FIELD, burnUids: data.burnUids, factIndex: index, timing: 'beforeText' }];
+        if (data.floatText && data.floatUid != null) {
+            acts.push({ kind: STAGE_ACTION_TYPES.SKILL_FLOAT, targetUid: data.floatUid, text: data.floatText, factIndex: index, timing: 'afterText' });
+        }
+        return acts;
     }
     if (!data.floatText || data.floatUid == null) return null;
     return {

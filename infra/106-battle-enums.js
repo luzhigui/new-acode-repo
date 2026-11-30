@@ -1,5 +1,5 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-export const VER = 'infra/106-battle-enums.js V1.11.8';
+export const VER = 'infra/106-battle-enums.js V1.11.9';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -136,6 +136,8 @@ export const STAGE_ACTION_TYPES = Object.freeze({
     DAMAGE_FLOAT: 'damageFloat',
     HP_PCT_DANMAKU: 'hpPctDanmaku', BANNER: 'banner',
     SKILL_FLOAT: 'skillFloat',
+    // 空闻·业火轮回：全场一次性火浪（批量给格子加 .burning class，不逐人建飘字节点）
+    BURN_FIELD: 'burnField',
     HANLISA_BURST: 'hanlisaBurst',
     RESTORE_ACTED: 'restoreActed',
     DASH: 'dash',

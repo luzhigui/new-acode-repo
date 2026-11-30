@@ -111,6 +111,13 @@
         @keyframes swapBreath { 0%, 100% { box-shadow: 0 0 6px rgba(40, 167, 69, 0.8); } 50% { box-shadow: 0 0 20px rgba(40, 167, 69, 1); } }
         .cell.cell-protected { animation: protectedFlash 0.6s ease-in-out 2; }
         @keyframes protectedFlash { 0%, 100% { border-color: var(--c-gold-bright); box-shadow: 0 0 8px var(--c-gold-bright); } 50% { border-color: #fff; box-shadow: 0 0 16px #fff; } }
+        /* 空闻·业火轮回：全场一次火浪（批量加 class，纯 CSS/GPU 动画，不建飘字节点） */
+        .cell.burning { animation: burnField 0.7s ease-out; }
+        @keyframes burnField {
+            0% { box-shadow: inset 0 0 0 rgba(255, 90, 0, 0); filter: brightness(1); }
+            30% { box-shadow: inset 0 0 26px rgba(255, 90, 0, 0.9), 0 0 18px rgba(255, 150, 0, 0.85); filter: brightness(1.35) saturate(1.2); }
+            100% { box-shadow: inset 0 0 0 rgba(255, 90, 0, 0); filter: brightness(1); }
+        }
         .cell-cheer { border-color: var(--c-gold-bright) !important; box-shadow: 0 0 12px var(--c-gold-bright); animation: cheerBounce 0.3s ease-in-out infinite; }
         .cell[data-flash="attack"] { background: var(--c-ming-blue) !important; border-color: #0d4f8b !important; box-shadow: 0 0 20px var(--c-ming-blue); z-index: 999 !important; transform: scale(1.1); }
         .cell[data-flash="attack"] .cell-name, .cell[data-flash="attack"] .cell-stats,

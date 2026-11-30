@@ -12,7 +12,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.12';
+export const VER = 'render/420-actions-defs.js V1.7.13';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -719,6 +719,22 @@ export const STAGE_ACTION_DEFS = {
             const target = findUnitByUidLocal(c, action.targetUid);
             if (target && action.text && !GlobalStore.get('fastForwardActive')) {
                 eventBus.emit(FX_SIGNALS.DANMAKU, { unit: target, text: action.text });
+            }
+        }
+    },
+    [STAGE_ACTION_TYPES.BURN_FIELD]: {
+        // 空闻·业火轮回：一次扫过所有受损格子，纯 CSS 动画（index.html @keyframes burnField）。
+        //   不建飘字节点、不逐人走舞台动作 —— 手机上不会再有上百个动画节点。
+        grid: 'none', log: 'sync', timing: 'beforeText',
+        fx: (c, action) => {
+            const uids = new Set(Array.isArray(action.burnUids) ? action.burnUids : []);
+            if (!uids.size) return;
+            for (const cell of document.querySelectorAll('#allyGrid [data-uid], #enemyGrid [data-uid]')) {
+                if (!uids.has(cell.dataset.uid)) continue;
+                cell.classList.remove('burning');
+                void cell.offsetWidth;   // 强制回流，同一格连续被烧也能重启动画
+                cell.classList.add('burning');
+                setTimeout(() => cell.classList.remove('burning'), 720);
             }
         }
     },
