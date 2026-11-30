@@ -271,7 +271,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     const preFrameDead = new Set();
     for (const u of [...(A || []), ...(B || [])]) {
         if (!u || u.uid == null) continue;
-        healTrace.set(u.uid, u.hp);
+        healTrace.set(u.uid, { hp: u.hp, maxHp: u.maxHp });   // 2026-11-30 起带 maxHp：成长同步抬血不算静默治疗
         // 只把「早已彻底阵亡」的排除；本帧起点仍是 alive 的待死单位（毒 DOT 打空血但还没结算）算本帧死亡
         if (!u.alive) preFrameDead.add(u.uid);
     }
@@ -579,9 +579,14 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             const uid = ev.unitUid;
             const hp = ev.payload && ev.payload.hp;
             if (uid == null || typeof hp !== 'number' || !isFinite(hp)) continue;
-            const prev = healTrace.has(uid) ? healTrace.get(uid) : hp;
-            if (hp > prev + 1e-9 && hp > 0) gained.push({ uid, hpBefore: prev, hpAfter: hp, amount: hp - prev });
-            healTrace.set(uid, hp);
+            const prev = healTrace.has(uid) ? healTrace.get(uid) : { hp, maxHp: ev.payload && ev.payload.maxHp };
+            // maxHp 同帧抬升 = 成长类血上限同步（以武会友等），连带回的血不是治疗，静默审计不追
+            if (prev.maxHp != null && ev.payload && ev.payload.maxHp != null && ev.payload.maxHp > prev.maxHp + 1e-9) {
+                healTrace.set(uid, { hp: ev.payload.hp, maxHp: ev.payload.maxHp });
+                continue;
+            }
+            if (hp > prev.hp + 1e-9 && hp > 0) gained.push({ uid, hpBefore: prev.hp, hpAfter: hp, amount: hp - prev.hp });
+            healTrace.set(uid, { hp: ev.payload && ev.payload.hp, maxHp: ev.payload && ev.payload.maxHp });
         }
         healEvtCursor = evs.length;
         if (gained.length === 0 || !group.data || !group.data.entries) return;

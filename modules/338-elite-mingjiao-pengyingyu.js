@@ -21,8 +21,9 @@ export const doubleFaceHandler = {
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
 
-        // 双面观音对这两位无效（2026-11-19 用户拍板）：她们无视女装，选中彭莹玉照常下手、不重定向
-        const IMMUNE_TARGETS = ['周芷若', '灭绝师太'];
+        // 双面观音对女性角色无效（2026-12-01 老板口径：女性都免疫女装，取代 11-19 两具名版本）：
+        //   她们无视女装，选中彭莹玉照常下手、不重定向
+        const IMMUNE_TARGETS = ['周芷若', '灭绝师太', '班淑娴', '小昭·姊', '小昭·妹', '金花婆婆', '黛绮丝'];
 
         const params = getSkillParams(decl.name, 'doubleFace');
         if (!params) throw new Error(`缺技能参数: ${decl.name}.doubleFace`);

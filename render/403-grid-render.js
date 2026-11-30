@@ -385,7 +385,8 @@ export function renderGrid(id, camp) {
             || (unit.state._baiGuHanDu && unit.state._baiGuHanDu.remaining > 0)) {
             eliteSkillIcon += ' ❄️';
         }
-        // 防化弟子：刚拦下一次毒（1 秒内）→ 挂 🧪 标记
+        // 防化弟子：拦毒补给 aura 单位 → 🧪 常驻徽标；任一单位 1 秒内被奶过 → 闪 🧪（2026-12-01）
+        if (unit.name === '防化弟子' && unit.alive) eliteSkillIcon += ' 🧪';
         if (unit.state._antiPoisonPulse && Date.now() - unit.state._antiPoisonPulse < 1000) eliteSkillIcon += ' 🧪';
         // 班淑娴·妒心奇毒（_duJiPoison）：🦠 常驻标记，与防化弟子的 🧪 区分开。
         //   技能图标先于海克斯图标入列（下方 logoList），2 个名额上限时天然排在普通海克斯之前。

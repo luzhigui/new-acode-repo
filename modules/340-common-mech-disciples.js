@@ -95,12 +95,14 @@ export const antiPoisonHandler = {
         // 明教全体各回 10% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
         const healOwnTeam = (ctx, self, label) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒
+            // 2026-12-01：被奶的每人也闪 🧪（原来只有防化弟子自己闪，用户报「没有图标显示」）
             teamOf(ctx, decl.camp).forEach(u => {
                 if (!u.alive) return;
                 const maxHp = getStat(u, 'maxHp') || 1;
                 const heal = Math.max(1, Math.round(maxHp * 0.10));
                 const hpBefore = u.hp;
                 applyStatChange(u, 'hp', heal, self, '防化转化');
+                u.state._antiPoisonPulse = Date.now();   // 被奶单位同款 🧪 1 秒脉冲（218 已登记同字段）
                 const healed = Math.round(Math.max(0, u.hp - hpBefore));
                 if (healed > 0 && ctx.log) {
                     ctx.log.push({
