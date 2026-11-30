@@ -1600,8 +1600,8 @@
       "skills": {
         "taijiPush": {
           "name": "太极推手",
-          "desc": "被近战攻击后 30% 概率反击攻击者，伤害×0.6，可被闪避。",
-          "params": { "prob": 0.30, "dmgRatio": 0.6 }
+          "desc": "被近战攻击后 50% 概率反击攻击者，伤害×0.8，可被闪避；反击命中后自身回复 3% 最大生命。",
+          "params": { "prob": 0.50, "dmgRatio": 0.8, "selfHealPct": 0.03 }
         }
       },
       "taunts": {
@@ -1623,8 +1623,8 @@
       "skills": {
         "swordIntent": {
           "name": "峨眉剑意",
-          "desc": "每次命中自身攻击永久 +1，无上限。",
-          "params": { "atkPerHit": 1 }
+          "desc": "每次命中自身攻击永久 +2，无上限。",
+          "params": { "atkPerHit": 2 }
         }
       },
       "taunts": {
@@ -1656,8 +1656,8 @@
       "skills": {
         "qiShang": {
           "name": "七伤拳",
-          "desc": "每次出手前自损 3% 最大生命（最少 1 点，留 1 血不死），本次伤害×1.3。",
-          "params": { "selfHpPct": 0.03, "dmgBonus": 0.3 }
+          "desc": "每次出手前自损 5% 最大生命（最少 1 点，留 1 血不死），本次伤害×1.5。",
+          "params": { "selfHpPct": 0.05, "dmgBonus": 0.5 }
         }
       },
       "taunts": {

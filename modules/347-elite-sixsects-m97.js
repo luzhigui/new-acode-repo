@@ -1,9 +1,10 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-//   武当弟子·太极推手（被近战攻击 30% 反击）
-//   崆峒弟子·七伤拳（出手前自损 3% 最大生命，本次伤害×1.3）
-//   峨眉弟子·峨眉剑意（命中自身攻击 +1，无上限）
+//   武当弟子·太极推手（被近战攻击 50% 反击 ×0.8，反击时自身回 3% 最大生命）
+//   崆峒弟子·七伤拳（出手前自损 5% 最大生命，本次伤害×1.5）
+//   峨眉弟子·峨眉剑意（命中自身攻击 +2，无上限）
 // V1.0.0 | 2026-11-30 首次实装
-export const VER = 'modules/347-elite-sixsects-m97.js V1.0.0';
+// V1.1.0 | 2026-11-30 三个 M97 弟子加强：崆峒 3%→5%/×1.3→×1.5；峨眉 +1→+2 攻；武当 30%→50%/×0.6→×0.8 + 反击成功回 3% 血
+export const VER = 'modules/347-elite-sixsects-m97.js V1.1.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -12,7 +13,7 @@ import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange } from '..
 import { isMelee } from '../core/203-battle-utils.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 
-// ── 1. 武当弟子：太极推手（被近战攻击后 30% 反击，伤害×0.6）──
+// ── 1. 武当弟子：太极推手（被近战攻击后 50% 反击 ×0.8，反击时自身回 3% 血）──
 export const taijiPushHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -23,6 +24,7 @@ export const taijiPushHandler = {
         const params = requireSkillParams(decl.name, 'taijiPush');
         const prob = params.prob;
         const dmgRatio = params.dmgRatio;
+        const selfHealPct = params.selfHealPct != null ? params.selfHealPct : 0.03;
 
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
@@ -35,6 +37,15 @@ export const taijiPushHandler = {
                 if (!attacker || !attacker.alive || attacker === self) return;
                 if (!isMelee(attacker.role)) return;                // 只对近战反击
                 if (getBattleRng().next() >= prob) return;
+
+                // 反击成功的当下先回血（不是等反击命中后）：本击已经确定要反击了，
+                // 回血可以让他在被集火时多活一轮、多反几次。
+                const heal = Math.floor(self.maxHp * selfHealPct);
+                if (heal > 0 && self.hp < self.maxHp) {
+                    applyStatChange(self, 'hp', heal, self, '太极推手·回气', false, true);
+                    emitHpChange(self);
+                }
+
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: self,
