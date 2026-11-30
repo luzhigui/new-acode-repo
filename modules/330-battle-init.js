@@ -22,7 +22,8 @@
 // V7.10.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：3a4f1579 forceMechTest 改为真正一次性——读完立即清 GlobalStore 标记（原来只清 localStorage，残留致正常局也塞 3 个机制弟子）。
 // V7.11.0 | 2026-11-29 老板口径：Boss（张无忌）局搭档强精英概率 25%→55%，补 Boss 局队友强度（不改张无忌本人数值，RNG 消耗序列不变）。
 // V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
-export const VER = 'modules/330-battle-init.js V7.11.1';
+// V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
+export const VER = 'modules/330-battle-init.js V7.11.2';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -42,8 +43,8 @@ export const RNG_CONTRACT_VERSION = 'rng-contract-v4';
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
     M107: ['张三丰', '宋青书', '周芷若', '胖远桥', '灭绝师太'],
-    M104: ['何太冲', '唐文亮', '空见', '空智', '空闻', '班淑娴'],
-    M100: ['俞莲舟', '素问', '少林圆真']
+    M104: ['何太冲', '唐文亮', '空见', '班淑娴'],
+    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智']
 });
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';

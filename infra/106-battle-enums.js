@@ -1,5 +1,5 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-export const VER = 'infra/106-battle-enums.js V1.11.6';
+export const VER = 'infra/106-battle-enums.js V1.11.7';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -244,7 +244,8 @@ export const MECHANIC_TYPES = Object.freeze({
     BAN_SHU_XIAN_POISON: 'banShuXianPoison', // 班淑娴·妒心奇毒：每回合毒攻击最高者（减防 20% + 每回合 4% 最大生命）
     FAN_YAO_LURK: 'fanYaoLurk',              // 范遥·毁容潜伏
     LENG_QIAN_REBOUND: 'lengQianRebound',    // 冷谦·冷面寒铁
-    HU_QING_NIU_FIELD: 'huQingNiuField'      // 胡青牛·见死不救
+    HU_QING_NIU_FIELD: 'huQingNiuField',     // 胡青牛·见死不救
+    KONG_XING_CLAW: 'kongXingClaw'           // 空性·少林龙爪手（M100 六大派普通兵）
 });
 
 /**

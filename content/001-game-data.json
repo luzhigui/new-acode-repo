@@ -1161,7 +1161,7 @@
 
       "tags": ["六大派", "少林", "精英"],
 
-      "m": 104, "poolTier": 104, "flag": "isKongWen", "tier": "weak", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 0, "titleOrder": 0,
+      "m": 100, "poolTier": 100, "flag": "isKongWen", "tier": "weak", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 0, "titleOrder": 0,
 
       "skills": {
         "yeHuo": {
@@ -1185,7 +1185,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 104, "poolTier": 104, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 1, "titleOrder": 1,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 1, "titleOrder": 1,
 
       "skills": {
         "wuChi": {
@@ -1206,11 +1206,25 @@
 
     "空性": {
 
-      "named": false,
+      "named": true,
 
-      "tags": ["六大派", "少林", "普通"],
+      "tags": ["六大派", "少林", "普通", "战士"],
 
-      "m": 104, "poolTier": 104, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 2, "titleOrder": 2
+      "m": 100, "poolTier": 100, "flag": "isKongXing", "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 2, "titleOrder": 2,
+
+      "skills": {
+        "kongXingClaw": {
+          "name": "少林龙爪手",
+          "desc": "命中后有 40% 概率擒拿目标，使其本回合无法行动；同一目标每 2 回合最多被擒一次。"
+        }
+      },
+
+      "taunts": {
+        "attack": ["龙爪手，接好了！", "少林正宗，岂容放肆。"],
+        "kill": ["阿弥陀佛。"]
+      },
+
+      "mechanics": [{ "camp": "enemy", "type": "kongXingClaw" }]
 
     },
 

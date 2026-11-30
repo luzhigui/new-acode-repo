@@ -429,6 +429,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/board-open-seed-guard.mjs', '../tests/board-state-count-guard.mjs', '../tests/semantic-stale-ref-scan.mjs',
     // 2026-11-29 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/enum-contract-check.mjs',
+    // 2026-11-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/health-rules/330-log-push-guard.js', '../tests/health-rules/331-state-key-tag-guard.js', '../tests/health-rules/332-damage-response-guard.js',
     // tools（开发工具箱）
     '../tools/802-toolkit.html', '../tools/803-toolkit.js',
     '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/806b-server.js',
@@ -496,6 +498,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/343-common-shield-steal.js',
     '../modules/344-common-mech-poison-monk.js',
     '../modules/345-common-mech-ming-three.js',
+    '../modules/346-elite-sixsects-kongxing.js',
     '../infra/113-report-scope.js',
     // 2026-11-10 下线存档层：这些文件已从主代码链断开（搬进 archive/），登记在此只为让复制器
     //   能列出「📦 存档」独立组（默认不勾）。不登记则复制器里根本看不到它们，想捡回来时无从下手。
