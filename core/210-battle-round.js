@@ -1,4 +1,4 @@
-﻿﻿// core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
+﻿﻿﻿﻿// core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
 // V6.3.50 | 2026-11-25 召唤事实显式带阵营，不再靠队内第一个活人猜
 // V6.3.49 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
 // V6.3.48 | 2026-11-20 巨马召唤 fact 带 horseName：强化巨马改名后日志能显示正确名字（属性一律不动）
@@ -7,7 +7,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.53';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
+export const VER = 'core/210-battle-round.js V6.3.54';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -35,6 +35,9 @@ import { resolveDeaths } from './211-battle-attack-steps.js';
 
 const C = CONFIG;
 
+// 属性告警台账：模块级，跨回合、跨 clone 持久（挂 unit 上会被 clone 跳过，退化成每回合一次）
+const _statGuardWarned = new Set();
+
 // 圣火不熄与判负时序（方案 A·新语义）：阵亡当帧只记 state._holyFire='pending'，
 //   真正复活落位要等「下一个行动步开头」的 BEFORE_STATE_TRANSITION（core/04 flushHolyFire）；
 //   而团灭判定在当步末就执行 —— 最后一名单位阵亡时战斗当场结束，排队的复活永远等不到那一步。
@@ -60,9 +63,9 @@ function _guardStatWrite(unit) {
             get() { return _v; },
             set(nv) {
                 if (!unit._allowStatWrite) {
-                    if (!unit._statGuardWarned) unit._statGuardWarned = new Set();
-                    if (!unit._statGuardWarned.has(key)) {
-                        unit._statGuardWarned.add(key);
+                    const warnKey = unit.uid + ':' + key;
+                    if (!_statGuardWarned.has(warnKey)) {
+                        _statGuardWarned.add(warnKey);
                         console.warn(`[stat-guard] 直接赋 ${unit.name}.${key} = ${nv}（应走 addMod）`, new Error().stack);
                     }
                 }
@@ -414,6 +417,7 @@ function prepareRoundStart(A, B, state, ctx) {
 }
 
 export function* createRoundStepper(state, { ui = true, translateFacts = null } = {}) {
+    _statGuardWarned.clear();   // 跨局不串
     const rng = state._rng || new SeededRNG(Date.now());
     state._rng = rng;
     setBattleRng(rng);

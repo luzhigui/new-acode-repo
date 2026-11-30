@@ -1,7 +1,7 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
 // V6.3.4 | 2026-11-22 HEAL handler 智取抢血改走 core/214 stealHealByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
 // V6.3.3 | 2026-11-19 | fact 出口收口（T-EP-1）：免疫斩杀两条 SKILL_ANNOUNCE 裸 ctx.log.push → pushFact
-export const VER = 'core/217-effect-handlers.js V6.3.4';
+export const VER = 'core/217-effect-handlers.js V6.3.5';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield } from './214-battle-shared.js';
@@ -263,7 +263,24 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                 } });
                 continue;
             }
-            applyStatChange(st, 'hp', -(decl.value || 0), ctx.unit, '溅射', true, true, false, false, DAMAGE_TYPES.SPLASH);
+            // 溅射吃护盾：顺序同 212（限时 → 临时 → 独立 → 永久）
+            let splashLoss = decl.value || 0;
+            if (splashLoss > 0 && st.state) {
+                const t1 = absorbTimedShield(st, splashLoss); splashLoss -= t1;
+                if (splashLoss > 0 && st.state._shield > 0) {
+                    const a = Math.min(st.state._shield, splashLoss);
+                    st.state._shield -= a; splashLoss -= a;
+                }
+                if (splashLoss > 0 && st.state._shieldExtra > 0) {
+                    const a = Math.min(st.state._shieldExtra, splashLoss);
+                    st.state._shieldExtra -= a; splashLoss -= a;
+                }
+                if (splashLoss > 0 && st.state._permShield > 0) {
+                    const a = Math.min(st.state._permShield, splashLoss);
+                    st.state._permShield -= a; splashLoss -= a;
+                }
+            }
+            applyStatChange(st, 'hp', -splashLoss, ctx.unit, '溅射', true, true, false, false, DAMAGE_TYPES.SPLASH);
             // A 型吸血：溅射扣血后按同一公式回给来源（B 型不吸，钩子只在韦一笑处注册）
             applyAllDamageLeech(ctx.unit, st, decl.value || 0, '溅射');
             // 审计账本：按 decl.buffType 分组记进 unit._audit.hp

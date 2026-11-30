@@ -8,7 +8,7 @@
 //   统一过 core/203 的 getMeleeLegalTargetSet/isMeleeLegalTarget，手动拖拽再也选不到后排。
 //   声明层（BEFORE_SELECT_TARGET 指定 targetResult）与 core/209 锁定目标/换目标旁路不在本次范围：
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
-export const VER = 'core/212-battle-attack-chain.js V1.0.21';
+export const VER = 'core/212-battle-attack-chain.js V1.0.22';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -381,6 +381,12 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     //   两种护盾分家：先吃临时（蓄力，爆发结算会清零），吃完再吃永久（九阳满血溢出，整场累积）。
     let shieldAbsorbed = 0;
     target.state._shieldAbsorbed = 0;
+    // 限时护盾（胡青牛）：统一顺序第一位——限时 → 临时 → 独立 → 永久（与 217 CLAW_CHAIN 同序）
+    if (hpLoss > 0) {
+        const t = absorbTimedShield(target, hpLoss);
+        shieldAbsorbed += t;
+        hpLoss -= t;
+    }
     const tempLeft = target.state._shield || 0;
     if (tempLeft > 0 && hpLoss > 0) {
         const a = Math.min(tempLeft, hpLoss);
@@ -396,12 +402,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         shieldAbsorbed += a;
         hpLoss -= a;
     }
-    // 限时护盾（胡青牛）：先于永久盾消耗
-    if (hpLoss > 0) {
-        const t = absorbTimedShield(target, hpLoss);
-        shieldAbsorbed += t;
-        hpLoss -= t;
-    }
+    // 限时段统一上移到临时盾之前（顺序：限时 → 临时 → 独立 → 永久）
     const permLeft = target.state._permShield || 0;
     if (permLeft > 0 && hpLoss > 0) {
         const a = Math.min(permLeft, hpLoss);
