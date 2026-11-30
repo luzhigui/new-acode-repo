@@ -357,6 +357,22 @@ export const DAMAGE_TYPES = Object.freeze({
     SELF: 'self'          // 自损（只打自己）
 });
 
+/**
+ * 伤害响应开关表：「这一刀吃不吃 X」的唯一事实源。
+ *   所有「能不能闪 / 能不能反 / 吸不吸血 / 吃不吃减伤 / 吃不吃盾 / 算不算伤害」的判断都查本表，
+ *   禁止在 core/modules 里再写 `dmgType === 'dot'` 这类硬编码分支（体检 332 规则会拦新增）。
+ *   改行为 = 改这张表，不改散落各处的 if。
+ */
+export const DAMAGE_RESPONSE_TABLE = Object.freeze({
+    [DAMAGE_TYPES.FORMULA]: { canDodge: true, canCounter: true, leechB: true, leechA: true, triggersReflect: true, reducedByMods: true, absorbedByShield: true, countsAsDamage: true },
+    [DAMAGE_TYPES.TRUE]: { canDodge: false, canCounter: true, leechB: false, leechA: true, triggersReflect: true, reducedByMods: false, absorbedByShield: false, countsAsDamage: true },
+    [DAMAGE_TYPES.SPLASH]: { canDodge: false, canCounter: false, leechB: false, leechA: true, triggersReflect: false, reducedByMods: true, absorbedByShield: true, countsAsDamage: true },
+    [DAMAGE_TYPES.REFLECT]: { canDodge: false, canCounter: false, leechB: false, leechA: true, triggersReflect: false, reducedByMods: false, absorbedByShield: true, countsAsDamage: true },
+    [DAMAGE_TYPES.DOT]: { canDodge: false, canCounter: false, leechB: false, leechA: true, triggersReflect: false, reducedByMods: false, absorbedByShield: false, countsAsDamage: true },
+    [DAMAGE_TYPES.EXECUTE]: { canDodge: false, canCounter: false, leechB: false, leechA: false, triggersReflect: false, reducedByMods: false, absorbedByShield: false, countsAsDamage: true },
+    [DAMAGE_TYPES.SELF]: { canDodge: false, canCounter: false, leechB: false, leechA: false, triggersReflect: false, reducedByMods: false, absorbedByShield: false, countsAsDamage: false }
+});
+
 /** 伤害来源：这一刀「是谁打出来的」 */
 export const DAMAGE_SOURCES = Object.freeze({
     ATTACK: 'attack',     // 普通攻击

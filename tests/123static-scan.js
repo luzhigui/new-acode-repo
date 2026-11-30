@@ -1,3 +1,5 @@
+// V1.6.5 | 2026-11-30：登记 330/331/332 三个静态守卫到 SCAN_FILES（独立 Node 脚本，非回放规则，
+//   不进 121；此处登记只为让 123 扫到它们的语法/import 断裂）。
 // V1.6.4 | 2026-11-17 第25轮：新增第八类「体检登记的强制开关主代码没有」（scanForceSwitchDrift）。
 //   起因：用户在"按规则体检"勾谢逊/小昭却一个都不强制上场——tests/124 的 RULE_META force 名若拼错，
 //   下发 GlobalStore.set(错名) 会被主代码无视、静默失效（第23轮踩过：小昭须下发字符串 sister 而非 true）。
@@ -28,7 +30,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/123static-scan.js V1.6.4';
+export const VER = 'tests/123static-scan.js V1.6.5';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -267,6 +269,10 @@ export const SCAN_FILES = [
     './health-rules/327-d6-summon-authorship.js',
     './health-rules/328-d6-summon-death-exit.js',
     './health-rules/329-d6-roster-stats-purity.js',
+    // 静态守卫（独立 Node 脚本，非回放规则，不进 121；只在此登记以便扫语法/import）
+    './health-rules/330-log-push-guard.js',
+    './health-rules/331-state-key-tag-guard.js',
+    './health-rules/332-damage-response-guard.js',
     './health-rules/295-selfcheck-red-path.js', './health-rules/296-selfcheck-reverse-sample.js',
     './health-rules/315-rewind-gate-park-runtime.js', './health-rules/316-rewind-snapshot-restore-runtime.js',
     './health-rules/317-rewind-cue-interrupt-runtime.js', './health-rules/318-rewind-fastforward-cancel-runtime.js'

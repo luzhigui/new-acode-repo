@@ -10,7 +10,9 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
-export const VER = 'tests/registration-check.mjs V1.4.0';
+// V1.4.1 | 2026-11-30 静态守卫（*-guard.js，如 330/331/332）不是回放规则、无 test() 也无中文 name，
+//        不要求 121 RULE_MODULES / 124 RULE_META 登记（否则永远红）；仍要求 123 SCAN_FILES 登记以做语法/import 覆盖。
+export const VER = 'tests/registration-check.mjs V1.4.1';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -119,9 +121,13 @@ async function main() {
     const t106 = await read('../tools/806-ai-pack-config.js');
 
     const miss121 = [], miss123 = [], miss124 = [], miss106 = [], noName = [];
+    // 静态守卫（*-guard.js）：独立 Node 脚本，导出 scanXxx() 由 CI/手动跑，不是回放规则（无 test()、无中文 name）。
+    //   只要求 123 SCAN_FILES 登记（语法/import 覆盖），不要求 121/124 回放登记。
+    const isStaticGuard = (f) => /-guard\.js$/.test(f);
     for (const f of ruleFiles) {
-        if (!t121.includes('./health-rules/' + f)) miss121.push(f);
         if (!t123.includes("'./health-rules/" + f + "'")) miss123.push(f);
+        if (isStaticGuard(f)) continue;
+        if (!t121.includes('./health-rules/' + f)) miss121.push(f);
         const nm = ruleName(await read('./health-rules/' + f));
         if (!nm) noName.push(f);
         else if (!t124.includes(nm)) miss124.push(f + '（规则名「' + nm + '」未在 124 登记）');
