@@ -178,6 +178,8 @@
 
 | 108 | 主代码版本债6条转交块跟踪(core210/212/214/217/218、modules341) | 第67轮实跑 ver-drift：除断言⑬(另见#107)，还有6条主代码VER领先(core/210 V6.3.54、core/212 V1.0.22、core/214 V6.4.19、core/217 V6.3.5、core/218 V2.13.5、modules/341 V1.1.2)——只抬常量没写日志。体检侧零触碰主代码，本条跟踪「转交块已发+落地后复跑由红转绿」。验收：发转交块(START/END含完整最终代码)贴对话；主代码落地后 ver-drift 断言②全消。 | open | - | - |
 
+| 109 | ESLint 2 error 主代码全角空白转交块(core/210、core/214 首行) | 第67轮实跑 `npx eslint .` = 2 errors(305 problems)，均在首行「Irregular whitespace not allowed」：core/210-battle-round.js:1:1、core/214-battle-shared.js:1:1，属主代码全角空白。体检侧零触碰。验收：发转交块(START/END)给执行方；落地后 `npx eslint .` → 0 errors。 | open | - | - |
+
 ## 状态约定
 - `open`：待领；`doing`：进行中（同一时刻建议仅 1 人占）；`blocked`：等外部（主代码落地 / 拍板）；`done`：已闭环（含验证结论）。
 - 真缺陷需主代码的，状态写 `blocked`，**同轮报告必须贴转交块**（见 SKILL.md §4.5），等主代码落地再 `done`。
