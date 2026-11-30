@@ -18,7 +18,8 @@
 // V1.0.4 | 2026-11-29 范遥现身即爆发：现形瞬间立刻对敌方连打 3 次（processUnitAttack 走完整伤害管线，打完还原 _acted）。
 // V1.0.5 | 2026-11-30 冷谦重做（老板任务书）：取消「目标是冷谦」限制 → 任一敌方施法者用技能就咬；
 //   咬伤改为施法者最大生命 5% 真伤（DAMAGE_TYPES.TRUE）；每咬一次三选一成长（攻+1/防+1/血上限+2.5，永久不封顶）。
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.5';
+// V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.6';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -146,6 +147,12 @@ export const lengQianReboundHandler = {
                 const unit = data && data.unit;
                 if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
                 if (unit.camp === self.camp) return;                          // 只咬敌方施法者
+                // 一次出手只咬一口：流星溅射会发多次 AFTER_DAMAGE_APPLIED，按 group 去重（连击是不同 group，不拦）
+                const g = data.group;
+                if (g && g.data) {
+                    if (g.data._lengQianBitten) return;
+                    g.data._lengQianBitten = true;
+                }
                 if (!usedSkill(data)) return;
 
                 // 咬 = 施法者最大生命 5% 真伤

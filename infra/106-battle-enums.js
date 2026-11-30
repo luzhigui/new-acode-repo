@@ -1,5 +1,5 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-export const VER = 'infra/106-battle-enums.js V1.11.7';
+export const VER = 'infra/106-battle-enums.js V1.11.8';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -245,7 +245,7 @@ export const MECHANIC_TYPES = Object.freeze({
     FAN_YAO_LURK: 'fanYaoLurk',              // 范遥·毁容潜伏
     LENG_QIAN_REBOUND: 'lengQianRebound',    // 冷谦·冷面寒铁
     HU_QING_NIU_FIELD: 'huQingNiuField',     // 胡青牛·见死不救
-    KONG_XING_CLAW: 'kongXingClaw'           // 空性·少林龙爪手（M100 六大派普通兵）
+    KONG_XING_CLAW: 'kongXingClaw'           // 空性·以武会友（M100 六大派普通兵）
 });
 
 /**

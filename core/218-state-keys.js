@@ -26,7 +26,9 @@
 // V2.13.6 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行
 // V2.13.7 | 2026-11-30 删 _bloodthirstStriked（韦一笑嗜血改为 _permanentBuffs 口径）
 // V2.13.8 | 2026-11-30 全部状态字段行尾补分类标注 [STATE]/[FLAG]/[COEF]/[AUX]（体检 331 强制加标）
-export const VER = 'core/218-state-keys.js V2.13.9';
+// V2.13.9 | 2026-11-30 空性·少林龙爪手擒拿冷却 _clawCd（临时）
+// V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
+export const VER = 'core/218-state-keys.js V2.13.10';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -290,8 +292,6 @@ export const BATTLE_STATE_SCHEMA = {
     _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 杨逍·点穴冷却：同一目标 cdRounds 回合内最多被点一次（回合开始递减，>0 即免疫本次点穴判定）
     _dianXueCd:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    // 空性·少林龙爪手擒拿冷却：同一目标 2 回合内最多被擒一次（346 写，346 回合开始递减）
-    _clawCd:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 杨逍·截脉（禁疗❌）：点穴命中同时挂上 rounds 回合，{ rounds: 剩余回合数, ratio: 治疗/吸血回复乘率 }。
     //   ratio 由 components 侧从 content 写入（单一数据源，core/13 不在热路径上查表）；
     //   只读不就地改——OBJECT 字段在 state 拷贝（copyBattleStateFields）里是浅拷贝，改内容会漏到 UI 镜像，递减时整对象换新
