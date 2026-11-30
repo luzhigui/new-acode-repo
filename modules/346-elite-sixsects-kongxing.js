@@ -2,7 +2,8 @@
 // 定位：M100 六大派普通兵（战士）。每次命中：目标永久 +2攻+2防，空性自己永久 +4攻+4防。双方都无上限。
 //   目标成长 group 'kongXingFoe'、自身成长 group 'kongXingSelf'，分开记账方便体检对照。
 // V2.0.0 | 2026-11-30 重做：原擒拿眩晕方案作废，改为以武会友
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.0.0';
+// V2.1.0 | 2026-11-30 目标加 5 血上限；自己+随机队友各 +4攻+4防+10血上限；队友全灭时自己那份 ×2（孤军·双倍）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -36,22 +37,26 @@ export const kongXingClawHandler = {
                 refreshMaxHp(target, null, '以武会友');
 
                 // 自己 + 随机一名存活队友：+4攻 +4防 +10血上限
+                // 队友全死光（只剩自己）→ 自己那份翻倍：+8攻 +8防 +20血上限
                 const myTeam = (selfTeam || []).filter(u => u && u.alive);
-                const blessTargets = [self];
                 const others = myTeam.filter(u => u.uid !== self.uid);
+                const selfMul = others.length === 0 ? 2 : 1;
+                const blessTargets = [self];
                 if (others.length > 0) {
                     blessTargets.push(others[getBattleRng().nextInt(0, others.length - 1)]);
                 }
                 for (const t of blessTargets) {
-                    addMod(t, 'atk', { source: '以武会友', value: SELF_ATK, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'def', { source: '以武会友', value: SELF_DEF, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'maxHp', { source: '以武会友', value: SELF_HP, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    const mul = (t.uid === self.uid) ? selfMul : 1;
+                    addMod(t, 'atk', { source: '以武会友', value: SELF_ATK * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'def', { source: '以武会友', value: SELF_DEF * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'maxHp', { source: '以武会友', value: SELF_HP * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
                     refreshMaxHp(t, null, '以武会友');
                 }
 
                 if (data.log) {
                     pushSkillAnnounce(data.log, self, '以武会友',
-                        `🐉 以武会友：${target.name} +${FOE_ATK}攻+${FOE_DEF}防+${FOE_HP}血；${blessTargets.map(t => t.name).join('、')} 各+${SELF_ATK}攻+${SELF_DEF}防+${SELF_HP}血`,
+                        `🐉 以武会友：${target.name} +${FOE_ATK}攻+${FOE_DEF}防+${FOE_HP}血；${self.name}${selfMul > 1 ? '（孤军·双倍）' : ''} +${SELF_ATK * selfMul}攻+${SELF_DEF * selfMul}防+${SELF_HP * selfMul}血` +
+                        (blessTargets.length > 1 ? `；${blessTargets[1].name} +${SELF_ATK}攻+${SELF_DEF}防+${SELF_HP}血` : ''),
                         { line: false, floatText: '🐉', floatUid: self.uid });
                 }
             }
