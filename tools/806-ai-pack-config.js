@@ -1,3 +1,5 @@
+// V6.0.76 | 2026-11-30 引擎组按调用频率拆分：「引擎·高频」= T0 常驻包 43 个（exact），
+//           「引擎·中频」= 其余 modules/render/content。点「高频 → 全选组」即得 T0 包，无需额外按钮。
 // V6.0.75 | 2026-11-16 低频再分一层 + 发包只发高频：
 //           ① 新增 PLAYER_LOW_FREQ（513 导出/510 渲染器/511 战报/502 buff 面板/501 文案/505 关卡动作/507 入口）；
 //           ② ENGINE_LOW_FREQ 追加 render/403、416、407（纯呈现/翻译），UI_LOW_FREQ 追加 ui/705、709（弹窗/控件壳）；
@@ -560,8 +562,31 @@ export const PLAYER_LOW_FREQ = new Set([
 // 分组判据（2026-11-16 改）：
 //   低频组带 exact: true —— 按「精确文件路径」匹配，803 先做精确匹配、再按目录前缀匹配，
 //   所以它们可以安全地排在引擎/播放器/UI 后面，不会被前面的目录前缀抢走。
+// 引擎·高频（T0 常驻包，43 个）：引擎大脑，每次改机制都要看的那批。
+//   与 tools/806-default-pack.json 的 t0 同步维护；改一处必须改另一处。
+//   拆组原因（2026-11-30）：原来「引擎」组把 infra+core+modules+render+content 全塞一起，
+//   点「全选组」会带上 20 多个角色组件；拆成高频/中频后，点「引擎·高频 → 全选组」正好得到 T0 包。
+export const ENGINE_HIGH_FREQ = new Set([
+    '../infra/101-event-bus.js', '../infra/102-core-utils.js', '../infra/103-clock.js',
+    '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../infra/106-battle-enums.js',
+    '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/110-view-sheet.js',
+    '../infra/111-fx-gate.js', '../infra/112-store-schema.js', '../infra/113-report-scope.js',
+    '../core/201-config-5v5-test.js', '../core/202-unit.js', '../core/203-battle-utils.js',
+    '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
+    '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
+    '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/212-battle-attack-chain.js',
+    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/215-buff-effects.js',
+    '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
+    '../core/222-registry-calc.js', '../core/223-perf-params.js',
+    '../content/001-game-data.json', '../content/002-hex-enhance.json',
+    '../modules/301-reg-mechanics.js', '../modules/302-elite-skills.js', '../modules/305-elite-helpers.js',
+    '../modules/306-battle-store.js', '../modules/329-buff-tools.js', '../modules/330-battle-init.js'
+]);
+
 export const FILE_GROUPS = [
-    { name: 'engineHigh', displayName: '引擎', prefixes: ['../infra/', '../core/', '../modules/', '../render/', '../content/', '../index.html', '../dev-index.html'] },
+    { name: 'engineHigh', displayName: '引擎·高频', exact: true, prefixes: [...ENGINE_HIGH_FREQ] },
+    { name: 'engineMid', displayName: '引擎·中频', prefixes: ['../infra/', '../core/', '../modules/', '../render/', '../content/', '../index.html', '../dev-index.html'] },
     { name: 'player', displayName: '播放器', prefixes: ['../player/'] },
     { name: 'uiHigh', displayName: 'UI', prefixes: ['../ui/', '../fx/'] },
     // packSkip: true = 复制器里照常显示、可手动勾选，但 AI 复制包自动跳过（只发高频地基）。
