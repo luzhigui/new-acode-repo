@@ -38,6 +38,7 @@
 //   拿终局快照反推职业必误报。要看职业得等回放器补"单位 uid + 职业"通道。
 //   另：判据2 的伤害基准取原始 ATTACK fact 的 dmgCalc.dmg（全额伤害），按攻击组名/净伤配对；
 //   配对不上就跳过该条（宁漏勿误），不再用组上的 _dmg（那是扣掉 hpBonus 的显示净伤）。
+// V6.1.23（2026-11-30 第68轮）：补版本日志行（VER 常量已抬 V6.1.23，此前日志停 V6.1.22；ver-drift 断言②补登）。
 export const VER = 'tests/health-rules/151-bloodthirst-leech.js V6.1.23';
 // V6.1.22（2026-11-08）：判据1/2 的伤害基准由攻击组 _dmg（显示净伤）改为 dmgCalc.dmg（全额伤害）。
 //   病由：render/407 L139 `_dmg = dmg − hpBonus`，而 core/204 吸血按 dmgCalc.dmg 算；

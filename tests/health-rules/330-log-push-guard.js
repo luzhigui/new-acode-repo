@@ -1,4 +1,6 @@
 // tests/health-rules/330-log-push-guard.js
+// V1.1.0 | 2026-11-30 第68轮：补 VER 常量与日志行（原文件无 VER，ver-drift 断言⑩判无版本孤儿）。
+export const VER = 'tests/health-rules/330-log-push-guard.js V1.1.0';
 // 规则：core/ modules/ player/ render/ 里禁止新增「裸 log.push({ factType ... })」，
 //   统一走 pushFact(log, FACT_TYPES.X, data)。
 // 存量基线（115 条，只减不增）：按「相对路径|该行 trim 的 sha1 前 10 位」记账，行号漂移不误报。
