@@ -21,7 +21,7 @@
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
-export const VER = 'core/218-state-keys.js V2.13.4';
+export const VER = 'core/218-state-keys.js V2.13.5';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -239,9 +239,6 @@ export const BATTLE_STATE_SCHEMA = {
     _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     // 智取（modules/341 写入，core/204/210/217 读取后 delete）：此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered
     _zhiQuNote:              { type: STATE_FIELD_TYPES.STRING,  default: '' },
-    // 战斗期属性写入守卫（core/210 _guardStatWrite）：合法直赋的瞬时放行旗 + 一局一次告警台账
-    _allowDirectStatWrite:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
-    _statGuardWarned:        { type: STATE_FIELD_TYPES.STRING,  default: '' },
     _zhangTauntDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     // 张无忌·我命由我（2026-11-13）：拖拽选目标窗（ui/724）写入，core/212 选目标时优先读、core/210 回合收尾清；
     //   此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered（浏览器端同样炸）
