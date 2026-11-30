@@ -20,6 +20,7 @@ import { showPangTaunt, showPangClumsy } from './614-fx-pang-antics.js';
 import { showHanLiSaBurst } from './615-fx-hanlisa-burst.js';
 import { showSkillCue } from './619-skill-cues.js';
 import { showSwordRain } from './620-sword-rain.js';
+import { showBaguaUnity } from './621-bagua-unity.js';
 import { updateHanLiSaChargeFx } from './612-hanlisa-charge.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
@@ -53,6 +54,8 @@ eventBus.on(FX_SIGNALS.HEAL_FLOAT, P, floatGate((d) => showHealFloat(d.unit, d.a
 eventBus.on(FX_SIGNALS.ATK_BUFF_FLOAT, P, floatGate((d) => showAtkBuffFloat(d.unit, d.gain)));
 eventBus.on(FX_SIGNALS.DEF_BUFF_FLOAT, P, floatGate((d) => showDefBuffFloat(d.unit, d.gain)));   // 钢蓝🛡，镜像位
 eventBus.on(FX_SIGNALS.MEDITATE, P, (d) => { if (inFastForward()) return; showMeditateEffect(d.unit); });
+// 太极归一·众生平等：全屏黑幕 + 巨大八卦升起（一次性演出，快进跳过）
+eventBus.on(FX_SIGNALS.BAGUA_UNITY, P, () => { if (inFastForward()) return; return showBaguaUnity(); });
 eventBus.on(FX_SIGNALS.SPIDER_STRIKE, P, (d) => { if (inFastForward()) return; return showSpiderStrike(d.spiderUnit, d.strikeTarget); });
 
 eventBus.on(FX_SIGNALS.HORSE_DISSOLVE, P, (d) => showHorseDissolve(d.unit));          // 拒马沙化消散

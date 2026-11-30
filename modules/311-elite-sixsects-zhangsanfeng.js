@@ -8,7 +8,8 @@
 //   严阵以待第 12 回合后反弹 40%→60%（回合计数改为一直累加，不再触发后冻结）
 // V6.28.3 | 2026-11-19 太极归一期间生生不息回复量翻倍（普通与持癫两分支同口径）
 // V6.28.4 | 2026-11-22 持癫乱回选池排除免疫控制者（寒离飒等不再接到「癫」）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.4';
+// V6.28.5 | 2026-11-30 太极归一·众生平等平血时发 FX_SIGNALS.BAGUA_UNITY：全屏黑幕 + 巨大八卦升起（fx/621）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.5';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff } from '../core/203-battle-utils.js';
@@ -264,6 +265,8 @@ export function createZhangSanfengComponent() {
                 if (data.log) pushSkillAnnounce(data.log, zhang, '太极归一',
                     `☯️ 太极归一：全场 ${all.length} 名真英雄生命均摊至 ${Math.round(avg)}`,
                     { floatText: '☯️', floatUid: zhang.uid });
+                // 全屏演出：黑幕 + 巨大八卦升起（纯表现，fx/621；快进由订阅侧 fx/610 跳过）
+                eventBus.emit(FX_SIGNALS.BAGUA_UNITY, { unit: zhang });
             });
 
             // 技能1：回合开始时触发

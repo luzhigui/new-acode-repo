@@ -1,4 +1,4 @@
-export const VER = 'infra/105-fx-signals.js V6.1.7';
+export const VER = 'infra/105-fx-signals.js V6.1.8';
 
 // 特效信号：player 只 emit，fx/89 订阅；fx: 前缀与战斗信号隔离
 export const FX_SIGNALS = {
@@ -34,6 +34,7 @@ export const FX_SIGNALS = {
     SPIDER_DESCEND: 'fx:spiderDescend',  // 蛛变降落
     SPIDER_STRIKE: 'fx:spiderStrike',    // 蛛袭扑击（快进跳过）
     MEDITATE: 'fx:meditate',             // 生生不息太极印（三处触发共用，视觉层去抖）
+    BAGUA_UNITY: 'fx:baguaUnity',        // 太极归一·众生平等全屏演出：黑幕 + 巨大八卦升起（快进跳过）
     LION_ROAR: 'fx:lionRoar',            // 雄狮振奋咆哮（快进跳过）
     MIEJUE_COUNT: 'fx:miejueCount',      // 灭绝师太出手计数飘字（快进跳过）
     // 胖远桥（六大派精英）
