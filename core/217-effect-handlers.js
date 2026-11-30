@@ -1,4 +1,5 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
+// V6.3.5 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；SPLASH 补扣盾
 // V6.3.4 | 2026-11-22 HEAL handler 智取抢血改走 core/214 stealHealByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
 // V6.3.3 | 2026-11-19 | fact 出口收口（T-EP-1）：免疫斩杀两条 SKILL_ANNOUNCE 裸 ctx.log.push → pushFact
 export const VER = 'core/217-effect-handlers.js V6.3.5';

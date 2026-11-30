@@ -108,6 +108,7 @@
 //   保留 防御 +20% / 最大生命 +20% / 反伤 50%；离开 2 号位时收回上回合的生命上限。
 // V2.7.28 | 2026-11-27 老板钉死：严阵以待全仓只有一份（content/buffs.fortify）——
 //   三渡与首当其冲不再本地写数值，统一读 defBonus/hpBonus/reboundRatio；全局海克斯同步 20%/20%/50%。
+// V2.7.29 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行（补版本日志行，无逻辑改动）
 export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.29';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';

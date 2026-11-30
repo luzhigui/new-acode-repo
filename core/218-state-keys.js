@@ -21,6 +21,10 @@
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
+// V2.13.4 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
+// V2.13.5 | 2026-11-30 删除遗留字段 _allowDirectStatWrite/_statGuardWarned（新守卫走顶层 _allowStatWrite）
+// V2.13.6 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行
+// V2.13.7 | 2026-11-30 删 _bloodthirstStriked（韦一笑嗜血改为 _permanentBuffs 口径）
 export const VER = 'core/218-state-keys.js V2.13.7';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
