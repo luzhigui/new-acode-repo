@@ -44,11 +44,21 @@ export const rule86 = {
 
         var sisterTargeted = 0, enemyAttacks = 0;
 
+        // 触发刀豁免（2026-11-30）：飞天正是被这一刀触发的——伤害被飞天全额吸收（战报文案
+        //   「原本可造成 N 点伤害被吸收 / 化为蜘蛛遁走」由 render 写死），不算违规目标
+        function isSpiderTriggerHit(f) {
+            if (!f || !f.entries) return false;
+            for (var k = 0; k < f.entries.length; k++) {
+                var tt = f.entries[k] && typeof f.entries[k].text === 'string' ? f.entries[k].text : '';
+                if (tt.indexOf('化为蜘蛛遁走') !== -1 && (tt.indexOf('被吸收') !== -1 || tt.indexOf('免疫本次攻击') !== -1)) return true;
+            }
+            return false;
+        }
         function checkWindow(from, to, uid, label) {
             for (var j = from; j < to; j++) {
                 var f = log[j];
                 if (!f || f.type !== 'attack-group') continue;
-                if (f.uidD === uid && f.isImmune !== true) {
+                if (f.uidD === uid && f.isImmune !== true && !isSpiderTriggerHit(f)) {
                     problems.push(label + '期间仍被攻击（第' + (j + 1) + '条日志）');
                 }
             }

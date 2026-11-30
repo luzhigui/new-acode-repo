@@ -45,8 +45,11 @@ export const rule82 = {
             var mr = plain.match(/防御\s*-(\d+(?:\.\d+)?)/);
             if (mr) {
                 var reduce = parseFloat(mr[1]);
-                // 破防量回归：0（归零）或 >4（越界）才是信号；Math.min 夹取产生的 0.x 小数属正常
-                if (!(reduce > 0 && reduce <= MAX_BREAK_REDUCE)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce); }
+                // 空闻·不再慈悲（2026-11-29 老板三改拍板 30→20）：觉醒后每刀固定破防 20、
+                //   落账取 min(20, 当前防御)，不在战士档 (0,4] 体系内——按攻击者名豁免到 (0,20]
+                var brkCap = (ma && ma[1] === '空闻') ? 20 : MAX_BREAK_REDUCE;
+                // 破防量回归：0（归零）或 >cap（越界）才是信号；Math.min 夹取产生的 0.x 小数属正常
+                if (!(reduce > 0 && reduce <= brkCap)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce); }
             }
         }
         // 3) 游离：破防行不应出现在攻击组之外

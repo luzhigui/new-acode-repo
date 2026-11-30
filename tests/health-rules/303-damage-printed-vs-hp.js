@@ -75,6 +75,9 @@ export const rule303 = {
 
             // 豁免：护盾吸收（余额 >0 或紧随其后的吸收行能对上差额）
             if ((isNum(e._shield) && e._shield > 0) || (isNum(e._permShield) && e._permShield > 0)) continue;
+            // 2026-11-30：胡青牛限时护盾吸收已在 core/212 并入 shieldAbsorbed、伤害行内缀「护盾抵挡 N 点」
+            //   （T-D303-1 契约字段 shieldAbsorb 就在条目上）——按恒等式对账放行，此前只有余额字段能豁免成片误报
+            if (isNum(e.shieldAbsorb) && e.shieldAbsorb > 0 && Math.abs(e.shieldAbsorb - (printed - drop)) <= TOL + 1e-9) continue;
             if (printed > drop && absorbNear(gi, printed - drop)) continue;
 
             fails.push(`印 ${printed} 而血条实落 ${Math.round(drop * 10) / 10}（差 ${Math.round(gap * 10) / 10} 点，超显示颗粒度 ${TOL} 点）`);

@@ -36,9 +36,14 @@ export function collectFacts(log, out, each) {
 }
 
 function walk(n, out, each, depth) {
-    if (!n || !n.factType) return;
-    if (each) each(n);
-    out.push(n);
+    if (!n || typeof n !== 'object') return;
+    // 2026-11-30 修：attack-group 等容器节点是 type 字段、没有 factType——旧版直接 return
+    //   把整组嵌套 fact（statChange 声明/破防/幻影等）全部漏采，238 声明对账成片假红。
+    //   容器节点只递归不 push；fact 节点照旧收集。
+    if (n.factType) {
+        if (each) each(n);
+        out.push(n);
+    }
     if (depth > 8) return;                       // 防御：极端畸形数据不打爆栈
     const d = n.data;
     if (!d) return;

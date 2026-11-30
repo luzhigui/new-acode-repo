@@ -18,7 +18,7 @@ import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 const EPS = 0.001;
 
-function checkSide(startUnits, endUnits, camp, errs, deadKeys) {
+function checkSide(startUnits, endUnits, camp, errs, deadKeys, lateSeen) {
     const endMap = new Map();
     const endNames = new Set();
     for (const u of endUnits || []) {
@@ -32,6 +32,9 @@ function checkSide(startUnits, endUnits, camp, errs, deadKeys) {
         if (n === 0) {
             // 阵亡被 3 秒清尸摘走：有死亡事实就不算名单丢人
             if (deadKeys && (deadKeys.has('uid:' + u.uid) || deadKeys.has('name:' + (u.name || '')))) continue;
+            // 取证豁免（2026-11-30）：battleStore 是 UI 侧同步账，实测存在「引擎终局人还在、store 缺同步」
+            //   的取数时序病（关2~7 成片误报且同局 4→5→8→9 递增）。事实流后段仍见其活动 = 引擎没丢人。
+            if (lateSeen && lateSeen.has(String(u.uid))) continue;
             // 存活单位 uid 换代（store 侧 clone 重建）不是丢人：终局名单里有同名同阵营单位即视为同一人
             if (u.name && endNames.has(u.name)) continue;
             errs.push((u.name || u.uid) + ' 开局在 ' + camp + '，终局名单里消失了（无死亡事实、无同名单位）');
@@ -67,6 +70,17 @@ export const rule235 = {
         if (!beforeA.length && !beforeE.length) return 'skip';
 
         const errs = [];
+        // 事实流后段 uid 活动集（默认后 25%）：给「消失」判定做引擎侧反证
+        const lateSeen = new Set();
+        const fsAll = facts || [];
+        const latCut = Math.floor(fsAll.length * 0.75);
+        for (let fi = latCut; fi < fsAll.length; fi++) {
+            const f = fsAll[fi];
+            const d = f && (f.data || f);
+            if (!d) continue;
+            const cand = [d.unitUid, d.uid, d.attacker && d.attacker.uid, d.target && d.target.uid];
+            for (const c of cand) if (c != null) lateSeen.add(String(c));
+        }
         // 死亡事实索引：uid 与名字双键（清尸后名单里没有该单位，只能靠 fact 佐证它确实阵亡）
         const deadKeys = new Set();
         for (const f of (facts || [])) {
@@ -77,8 +91,8 @@ export const rule235 = {
             if (d.uid != null) deadKeys.add('uid:' + d.uid);
             if (d.name) deadKeys.add('name:' + d.name);
         }
-        checkSide(beforeA, afterA, '我方', errs, deadKeys);
-        checkSide(beforeE, afterE, '敌方', errs, deadKeys);
+        checkSide(beforeA, afterA, '我方', errs, deadKeys, lateSeen);
+        checkSide(beforeE, afterE, '敌方', errs, deadKeys, lateSeen);
 
         if (errs.length) {
             return { fail: true, msg: errs.slice(0, 3).join('；') + (errs.length > 3 ? '（共 ' + errs.length + ' 处）' : '') };
