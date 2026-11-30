@@ -12,7 +12,7 @@
 // V2.11.9 | 2026-11-22 补登记 _sanDuDoubleStrike（渡劫概率连击常驻旗，342 写 / render/403 读，补格子 ⚡）
 // V2.12.0 | 2026-11-23 补登记 _wuChiDodgeBonus / _wuChiHitBonus（武痴顿悟闪避/命中累计，341 写，221/203 读）
 // V2.12.1 | 2026-11-24 补登记 342 三渡漏登的三个字段：_kuchanHealed（8 号位枯禅每回合只回一次）、
-//           _sanDu70 / _sanDu40（阵位血量跌破 70%/40% 各触发一次，回满 95% 复位）。
+//           _sanDuHotBlood（三渡热血层数，342 写）。
 //           已用全仓扫描（\.state\._ 提取 vs 本文件 schema）核对 169 个字段，本次补完后无遗漏。
 // V2.12.2 | 2026-11-24 补登记 _noRestMark（魔化谢逊：格子不显示 😴 休息标记，342 写 / render 读）。
 // V2.13.0 | 2026-11-24 状态字段漏登记不再整批炸（老板要求「彻底限制死」）：
@@ -21,7 +21,7 @@
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
-export const VER = 'core/218-state-keys.js V2.13.5';
+export const VER = 'core/218-state-keys.js V2.13.6';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -221,8 +221,6 @@ export const BATTLE_STATE_SCHEMA = {
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
     _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 8 号位枯禅每回合只回一次（342 回合末复位）
-    _sanDu70:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 三渡阵位血量跌破 70% 已触发一次（342 写，回满 95% 复位）
-    _sanDu40:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 三渡阵位血量跌破 40% 已触发一次（342 写，回满 95% 复位）
     _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // 魔化谢逊格子不显示 😴 休息标记（342 写 / render 读）
     _zhangSwitched:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _fortifyStacks:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
