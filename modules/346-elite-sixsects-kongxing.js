@@ -7,11 +7,11 @@ export const VER = 'modules/346-elite-sixsects-kongxing.js V2.0.0';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { addMod } from '../core/214-battle-shared.js';
+import { addMod, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
-const SELF_ATK = 4, SELF_DEF = 4;
-const FOE_ATK = 2, FOE_DEF = 2;
+const SELF_ATK = 4, SELF_DEF = 4, SELF_HP = 10;
+const FOE_ATK = 2, FOE_DEF = 2, FOE_HP = 5;
 
 export const kongXingClawHandler = {
     fields: {},
@@ -29,14 +29,29 @@ export const kongXingClawHandler = {
                 const target = data.target;
                 if (!target || !target.alive || !data.dmg || data.dmg <= 0) return;
 
+                // 目标：+2攻 +2防 +5血上限
                 addMod(target, 'atk', { source: '以武会友', value: FOE_ATK, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 addMod(target, 'def', { source: '以武会友', value: FOE_DEF, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
-                addMod(self, 'atk', { source: '以武会友', value: SELF_ATK, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                addMod(self, 'def', { source: '以武会友', value: SELF_DEF, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                addMod(target, 'maxHp', { source: '以武会友', value: FOE_HP, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                refreshMaxHp(target, null, '以武会友');
+
+                // 自己 + 随机一名存活队友：+4攻 +4防 +10血上限
+                const myTeam = (selfTeam || []).filter(u => u && u.alive);
+                const blessTargets = [self];
+                const others = myTeam.filter(u => u.uid !== self.uid);
+                if (others.length > 0) {
+                    blessTargets.push(others[getBattleRng().nextInt(0, others.length - 1)]);
+                }
+                for (const t of blessTargets) {
+                    addMod(t, 'atk', { source: '以武会友', value: SELF_ATK, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'def', { source: '以武会友', value: SELF_DEF, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'maxHp', { source: '以武会友', value: SELF_HP, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    refreshMaxHp(t, null, '以武会友');
+                }
 
                 if (data.log) {
                     pushSkillAnnounce(data.log, self, '以武会友',
-                        `🐉 以武会友：${target.name} +${FOE_ATK}攻+${FOE_DEF}防，${self.name} +${SELF_ATK}攻+${SELF_DEF}防`,
+                        `🐉 以武会友：${target.name} +${FOE_ATK}攻+${FOE_DEF}防+${FOE_HP}血；${blessTargets.map(t => t.name).join('、')} 各+${SELF_ATK}攻+${SELF_DEF}防+${SELF_HP}血`,
                         { line: false, floatText: '🐉', floatUid: self.uid });
                 }
             }

@@ -28,7 +28,8 @@
 // V2.13.8 | 2026-11-30 全部状态字段行尾补分类标注 [STATE]/[FLAG]/[COEF]/[AUX]（体检 331 强制加标）
 // V2.13.9 | 2026-11-30 空性·少林龙爪手擒拿冷却 _clawCd（临时）
 // V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
-export const VER = 'core/218-state-keys.js V2.13.10';
+// V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
+export const VER = 'core/218-state-keys.js V2.13.11';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -221,6 +222,9 @@ export const BATTLE_STATE_SCHEMA = {
     _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _isYeHuoProcessing:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 空闻·业火九重 / 二十重（modules/344 写，BEFORE_ATTACK 读）：解锁攻击前叠 buff 的两层阈值
+    _kwLv9:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _kwLv20:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（参数读小昭 mastery，逐层 1→6，6 层封顶）
     _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
