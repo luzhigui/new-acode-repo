@@ -1,4 +1,24 @@
-export const VER = 'tools/803-toolkit.js V6.4.0';
+export const VER = 'tools/803-toolkit.js V6.4.1';
+
+// ⚠ 与 tools/806-default-pack.json 的 t0 同步维护；改一处必须改另一处
+// T0 默认包 = 引擎大脑（infra 12 + core 23 + content 2 + modules 主干 6 = 43）
+const T0_DEFAULT_PACK = [
+    'infra/101-event-bus.js', 'infra/102-core-utils.js', 'infra/103-clock.js',
+    'infra/104-global-store.js', 'infra/105-fx-signals.js', 'infra/106-battle-enums.js',
+    'infra/107-fact-contract.js', 'infra/108-state-change.js', 'infra/110-view-sheet.js',
+    'infra/111-fx-gate.js', 'infra/112-store-schema.js', 'infra/113-report-scope.js',
+    'core/201-config-5v5-test.js', 'core/202-unit.js', 'core/203-battle-utils.js',
+    'core/204-buff-system.js', 'core/205-battle-horse.js', 'core/206-battle-runner.js',
+    'core/207-target-strategies.js', 'core/208-registry-elite.js', 'core/209-battle-attack.js',
+    'core/210-battle-round.js', 'core/211-battle-attack-steps.js', 'core/212-battle-attack-chain.js',
+    'core/213-battle-attack-edge.js', 'core/214-battle-shared.js', 'core/215-buff-effects.js',
+    'core/216-skill-mechanisms.js', 'core/217-effect-handlers.js', 'core/218-state-keys.js',
+    'core/219-mechanic-registry.js', 'core/220-unit-watch.js', 'core/221-registry-dodge.js',
+    'core/222-registry-calc.js', 'core/223-perf-params.js',
+    'content/001-game-data.json', 'content/002-hex-enhance.json',
+    'modules/301-reg-mechanics.js', 'modules/302-elite-skills.js', 'modules/305-elite-helpers.js',
+    'modules/306-battle-store.js', 'modules/329-buff-tools.js', 'modules/330-battle-init.js'
+];
 // V6.4.0 | 2026-11-13 ① 新增「按序号复制单文件」输入框（803 / 803,806 / 808-hex，tools/ 优先，内容现读不缓存）；
 //           ② 存档组下面新增「📚 文档（汇总·不进复制包）」组：50 份 .md 一次性连路径复制，
 //              给网页端判断哪份该删该留；名单在 806 的 DOC_FILES，与「全选」隔离（全选不勾文档组）。
@@ -407,6 +427,23 @@ function escapeHtml(text) {
             btn.textContent = '全选组';
             btn.classList.remove('selected');
         });
+    });
+
+    // 📦 载入 T0 默认包（2026-11-30）：按名单把对应 checkbox 置 true——追加、不清空、重复点幂等
+    document.getElementById('fcBtnLoadT0').addEventListener('click', () => {
+        const want = new Map();   // basename -> 完整路径（checkbox.value 只存文件名）
+        T0_DEFAULT_PACK.forEach(p => want.set(p.split('/').pop(), p));
+        const shown = new Set();
+        let hit = 0;
+        document.querySelectorAll('#tab-file-copier input[type=checkbox]').forEach(cb => {
+            shown.add(cb.value);
+            if (want.has(cb.value)) { cb.checked = true; hit++; }
+        });
+        const missing = [...want.keys()].filter(n => !shown.has(n));
+        const msg = `📦 已载入 T0 默认包：${hit}/${T0_DEFAULT_PACK.length} 个文件已勾选`
+            + (missing.length ? `；面板中缺 ${missing.length} 个：${missing.join('、')}` : '');
+        if (statusDiv) statusDiv.textContent = msg;
+        if (missing.length) console.warn('[T0 默认包] 清单有、面板无：', missing.map(n => want.get(n)));
     });
 
     function splitLargeFile(fileName, content, charLimit) {
