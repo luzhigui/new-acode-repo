@@ -1,7 +1,8 @@
-﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
+﻿﻿﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
 export const VER = 'core/214-battle-shared.js V6.4.19';
+// V6.4.19 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
 //   整场累计版待 clone 支持保留字段后再开，本批无调用方。
 // V6.4.17 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
