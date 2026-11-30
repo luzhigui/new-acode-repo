@@ -2,7 +2,7 @@
 // 机制源（core/204-buff-system.js L65-95 submitBloodthirstDeclaration）：
 //   - 分支1（团队 Buff）：hasBuff(单元 Buff, BLOODTHIRST) && unit.role === WARRIOR && dmg > 0
 //       → leechVal = Math.floor(dmg × CONFIG.BUFFS.bloodthirst.leechRatio)，配置现为 **0.8**
-//       → 小昭·姊在场且本回合未追击过（_bloodthirstStriked，core/11 L211/228 每回合重置）
+//       → 小昭·姊在场且本回合未追击过
 //         再追加一条 extraRequests 追击（bloodthirst / priority 20）
 //   - 分支2（小昭·弟永久海克斯）：isBrother && query('xiaoPermanentActive') && role === WARRIOR
 //       → 同样按 leechRatio 计算，渲染走「🕷️ 蝶血：」形态
@@ -38,7 +38,7 @@
 //   拿终局快照反推职业必误报。要看职业得等回放器补"单位 uid + 职业"通道。
 //   另：判据2 的伤害基准取原始 ATTACK fact 的 dmgCalc.dmg（全额伤害），按攻击组名/净伤配对；
 //   配对不上就跳过该条（宁漏勿误），不再用组上的 _dmg（那是扣掉 hpBonus 的显示净伤）。
-export const VER = 'tests/health-rules/151-bloodthirst-leech.js V6.1.22';
+export const VER = 'tests/health-rules/151-bloodthirst-leech.js V6.1.23';
 // V6.1.22（2026-11-08）：判据1/2 的伤害基准由攻击组 _dmg（显示净伤）改为 dmgCalc.dmg（全额伤害）。
 //   病由：render/407 L139 `_dmg = dmg − hpBonus`，而 core/204 吸血按 dmgCalc.dmg 算；
 //   seed4/2「周芷若 +3 / _dmg=2.8」、seed17/4「+23 / _dmg=25.8」均为此类误报（全额伤害 4/28.8）。

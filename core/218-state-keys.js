@@ -21,7 +21,7 @@
 //   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
-export const VER = 'core/218-state-keys.js V2.13.6';
+export const VER = 'core/218-state-keys.js V2.13.7';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -315,7 +315,6 @@ export const BATTLE_STATE_SCHEMA = {
     _canAlwaysDodge:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     // 免疫斩杀（寒离飒常驻）：无法被战士斩杀或白骨爪斩杀带走，只能被普通伤害打死
     _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
-    _bloodthirstStriked:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },
     _dodgeChance:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },
     // 飞行击杀惩罚：每击杀 1 人累加，攻击时叠加到未命中率（必中单位无效）
