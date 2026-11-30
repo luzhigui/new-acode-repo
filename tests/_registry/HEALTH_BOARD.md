@@ -180,6 +180,8 @@
 
 | 109 | ESLint 2 error 主代码全角空白转交块(core/210、core/214 首行) | 第67轮实跑 `npx eslint .` = 2 errors(305 problems)，均在首行「Irregular whitespace not allowed」：core/210-battle-round.js:1:1、core/214-battle-shared.js:1:1，属主代码全角空白。体检侧零触碰。验收：发转交块(START/END)给执行方；落地后 `npx eslint .` → 0 errors。 | open | - | - |
 
+| 110 | ESLint剩1个BOM error跟踪（执行方修了core/210或214之一，还剩1个） | 第68轮实跑 `npx eslint .` = 1 error(原2个，执行方已修1个)，首行 Irregular whitespace。确认剩余文件头BOM重复数后发转交块；落地后 eslint 0 errors。与#109同源，#109可在执行方全修后一并销。 | open | - | - |
+
 ## 状态约定
 - `open`：待领；`doing`：进行中（同一时刻建议仅 1 人占）；`blocked`：等外部（主代码落地 / 拍板）；`done`：已闭环（含验证结论）。
 - 真缺陷需主代码的，状态写 `blocked`，**同轮报告必须贴转交块**（见 SKILL.md §4.5），等主代码落地再 `done`。
