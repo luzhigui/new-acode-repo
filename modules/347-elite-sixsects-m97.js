@@ -62,7 +62,7 @@ export const taijiPushHandler = {
     }
 };
 
-// ── 2. 崆峒弟子：七伤拳（出手前自损 3% 最大生命，本次伤害×1.3）──
+// ── 2. 崆峒弟子：七伤拳（出手前自损 5% 最大生命，本次伤害×1.5）──
 export const kongtongQiShangHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -107,7 +107,7 @@ export const kongtongQiShangHandler = {
     }
 };
 
-// ── 3. 峨眉弟子：峨眉剑意（每次命中自身攻击永久 +1，无上限）──
+// ── 3. 峨眉弟子：峨眉剑意（每次命中自身攻击永久 +2，无上限）──
 export const emeiSwordIntentHandler = {
     fields: {},
     install({ A, B, decl }) {
