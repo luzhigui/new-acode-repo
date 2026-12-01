@@ -20,9 +20,10 @@
 //   丧夫狂怒全场染毒也跳过（防化弟子在场时明教不再被下毒）
 // V1.0.0 | 2026-11-28 首次实装（M104 精英混入：空闻 / 班淑娴）
 // V1.1.2 | 2026-11-30 业火表现优化（老板：手机上逐人飘字太卡）：删掉 12 条逐人 SKILL_ANNOUNCE/飘字，
-//   只发一条带 burnUids 的报幕 → render BURN_FIELD 一次批量给格子加 .burning class（纯 CSS 火浪）。
+//   只发一条带 burnUids/burnHits 的报幕 → render BURN_FIELD 画到独立浮层（火块 + 伤害数字）。
 // V1.1.3 | 2026-11-30 空闻新增业火九重（≥9 次，出手前 +20 防）/ 二十重（≥20 次，出手前 +20 攻 +20 血上限）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.1.3';
+// V1.1.4 | 2026-12-01 业火载荷加 burnHits（每人实际掉血），供 render 浮层飘伤害数字
+export const VER = 'modules/344-common-mech-poison-monk.js V1.1.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -75,13 +76,16 @@ export const kongWenFireHandler = {
                     const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive);
                     const parts = [];
                     const burnUids = [];
+                    const burnHits = [];   // 每人实际掉血（浮层飘数字用；护盾吸收后按真实差值给）
                     for (const u of allAlive) {
                         const dmg = Math.floor(u.hp * KONG_WEN_FIRE_RATE);
                         if (dmg <= 0) continue;
                         const before = Math.round(u.hp);
                         applyStatChange(u, 'hp', -dmg, self, '业火焚身');
                         emitHpChange(u);
+                        const lost = Math.max(0, before - Math.round(u.hp));
                         burnUids.push(u.uid);
+                        if (lost > 0) burnHits.push({ uid: u.uid, dmg: lost });
                         parts.push(`${u.name}（${before} → ${Math.round(u.hp)}）`);
                     }
                     self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
@@ -98,11 +102,10 @@ export const kongWenFireHandler = {
                         if (data.log) pushSkillAnnounce(data.log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +20 生命上限 +20 攻`, { floatText: '🔥', floatUid: self.uid });
                     }
 
-                    // 全场一起着火的感觉靠「一次火浪」表现（老板 2026-11-30：手机上逐人飘字太卡）：
-                    //   这里只发一条带 burnUids 的报幕，render 侧批量给格子加 .burning class，不建飘字节点。
+                    // 全场一起着火：一条报幕带 burnUids + burnHits，render 侧画到独立浮层（不吃格子重绘、不受倍速抹除）
                     pushSkillAnnounce(data.log, self, '业火轮回',
                         `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
-                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids });
+                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits });
 
                     // 妹妹精通：每次引爆老老实实 +1 层，1→2→…→6，6 层封顶（不跳层）
                     const cnt = (self.state._yeHuoMasteryCount || 0) + 1;

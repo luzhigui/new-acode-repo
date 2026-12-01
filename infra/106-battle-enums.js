@@ -136,7 +136,7 @@ export const STAGE_ACTION_TYPES = Object.freeze({
     DAMAGE_FLOAT: 'damageFloat',
     HP_PCT_DANMAKU: 'hpPctDanmaku', BANNER: 'banner',
     SKILL_FLOAT: 'skillFloat',
-    // 空闻·业火轮回：全场一次性火浪（批量给格子加 .burning class，不逐人建飘字节点）
+    // 空闻·业火轮回：全场一次性火浪（画在 #battlefield 独立浮层，不逐人走舞台动作）
     BURN_FIELD: 'burnField',
     HANLISA_BURST: 'hanlisaBurst',
     RESTORE_ACTED: 'restoreActed',

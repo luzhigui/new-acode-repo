@@ -10,9 +10,10 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getPerfParam } from '../core/223-perf-params.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.13';
+export const VER = 'render/420-actions-defs.js V1.7.14';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -21,6 +22,20 @@ const LINK_FX_TEXT = {
     xuanmingLink: '☯️联动', chaseAttack: '⚡追击',
     doubleStrike: '⚡连击！', brotherLastStrike: '⚡连击！', bloodthirst: '🗡️嗜血！', xiaoZhaoDoubleMiss: '🕷️双击！'
 };
+
+// 业火浮层：挂在 #battlefield 上的绝对定位层，格子每帧重绘（resetCell 清 className）也碰不到它
+let _burnToken = 0;
+function ensureBurnLayer() {
+    const bf = document.getElementById('battlefield');
+    if (!bf) return null;
+    for (const el of bf.children) {
+        if (el.classList && el.classList.contains('burn-layer')) return el;
+    }
+    const layer = document.createElement('div');
+    layer.className = 'burn-layer';
+    bf.appendChild(layer);
+    return layer;
+}
 
 // 先查 store 权威单位，再回退 UI 快照
 function findUnitByUidLocal(c, uid) {
@@ -723,19 +738,44 @@ export const STAGE_ACTION_DEFS = {
         }
     },
     [STAGE_ACTION_TYPES.BURN_FIELD]: {
-        // 空闻·业火轮回：一次扫过所有受损格子，纯 CSS 动画（index.html @keyframes burnField）。
-        //   不建飘字节点、不逐人走舞台动作 —— 手机上不会再有上百个动画节点。
+        // 空闻·业火轮回：画在 #battlefield 的独立浮层上（index.html：.burn-layer / .burn-slot / .burn-dmg）。
+        //   2026-12-01 改浮层：原先把 .burning 加在格子身上，renderGrid 每帧 resetCell 都会 className='cell' 抹掉，
+        //   倍速越高重绘越密、火浪几十毫秒就没了。浮层不受格子重绘影响，时长走 core/223 的 burnDur 五档。
         grid: 'none', log: 'sync', timing: 'beforeText',
         fx: (c, action) => {
-            const uids = new Set(Array.isArray(action.burnUids) ? action.burnUids : []);
-            if (!uids.size) return;
-            for (const cell of document.querySelectorAll('#allyGrid [data-uid], #enemyGrid [data-uid]')) {
-                if (!uids.has(cell.dataset.uid)) continue;
-                cell.classList.remove('burning');
-                void cell.offsetWidth;   // 强制回流，同一格连续被烧也能重启动画
-                cell.classList.add('burning');
-                setTimeout(() => cell.classList.remove('burning'), 1800);
+            if (GlobalStore.get('fastForwardActive')) return;
+            const uids = Array.isArray(action.burnUids) ? action.burnUids : [];
+            if (!uids.length) return;
+            const layer = ensureBurnLayer();
+            const bf = document.getElementById('battlefield');
+            if (!layer || !bf) return;
+            const bfRect = bf.getBoundingClientRect();
+            const dmgMap = new Map((Array.isArray(action.burnHits) ? action.burnHits : []).map(h => [h.uid, h.dmg]));
+            const dur = getPerfParam('burnDur', GlobalStore.get('speed') || 300) || 1800;
+            const token = ++_burnToken;
+            layer.textContent = '';   // 清掉上一批，避免连续引爆叠层
+            for (const uid of uids) {
+                const cell = document.querySelector(`#allyGrid [data-uid="${uid}"], #enemyGrid [data-uid="${uid}"]`);
+                if (!cell) continue;
+                const r = cell.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                const slot = document.createElement('div');
+                slot.className = 'burn-slot';
+                slot.style.left = (r.left - bfRect.left) + 'px';
+                slot.style.top = (r.top - bfRect.top) + 'px';
+                slot.style.width = r.width + 'px';
+                slot.style.height = r.height + 'px';
+                slot.style.setProperty('--burn-dur', dur + 'ms');
+                const dmg = dmgMap.get(uid);
+                if (dmg > 0) {
+                    const num = document.createElement('span');
+                    num.className = 'burn-dmg';
+                    num.textContent = '-' + dmg;
+                    slot.appendChild(num);
+                }
+                layer.appendChild(slot);
             }
+            setTimeout(() => { if (token === _burnToken) layer.textContent = ''; }, dur + 400);
         }
     },
     [STAGE_ACTION_TYPES.SKILL_FLOAT]: {
