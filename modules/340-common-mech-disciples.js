@@ -93,13 +93,13 @@ export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
         // 明教全体各回 10% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
-        const healOwnTeam = (ctx, self, label) => {
+        const healOwnTeam = (ctx, self, label, mult) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒
             // 2026-12-01：被奶的每人也闪 🧪（原来只有防化弟子自己闪，用户报「没有图标显示」）
             teamOf(ctx, decl.camp).forEach(u => {
                 if (!u.alive) return;
                 const maxHp = getStat(u, 'maxHp') || 1;
-                const heal = Math.max(1, Math.round(maxHp * 0.10));
+                const heal = Math.max(1, Math.round(maxHp * 0.10 * (mult || 1)));
                 const hpBefore = u.hp;
                 applyStatChange(u, 'hp', heal, self, '防化转化');
                 // 2026-12-01 老板口径：被奶者不挂 🧪 logo（logo 只有防化弟子自己有），改由 509 飘「回血+N」字
@@ -149,14 +149,27 @@ export const antiPoisonHandler = {
         };
         registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 2, handler: clearEnemyPoison });
 
+        // 拦毒补给统一结算（2026-12-01）：回合开始把上一回合拦下的毒次数兑成全体回奶
+        const cashoutBlocked = (data) => {
+            if (!data) return;
+            const self = findByName(data, decl.name);
+            if (!self || !self.alive) return;
+            const credits = self.state._antiPoisonCredits || 0;
+            self.state._antiPoisonCredits = 0;
+            if (credits > 0) healOwnTeam(data, self, '防化弟子·拦毒补给（上回合拦毒 ' + credits + ' 次）', credits);
+        };
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 3, handler: cashoutBlocked });
+
         // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 10% 最大生命
         //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT
         //   （core/217 resolveRoundStatGrants 会把 HEAL 声明过滤掉），走声明等于回血不生效、日志飘字全无。
+        // 2026-12-01 老板口径：拦毒回奶统一改到回合开始结算——拦毒瞬间只记次数，
+        //   回合开始按次数一次性回奶（总量不变：每次拦毒 = 全体各回 10% 最大生命）
         setPoisonBlockedHook((victim, ctx) => {
             if (!ctx || !ctx.A || !ctx.B) return;
             const self = allOf(ctx).find(u => u.name === decl.name);
             if (!self || !self.alive) return;
-            healOwnTeam(ctx, self, '防化弟子·拦毒补给');
+            self.state._antiPoisonCredits = (self.state._antiPoisonCredits || 0) + 1;
         });
     }
 };

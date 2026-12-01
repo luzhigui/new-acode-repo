@@ -345,6 +345,7 @@ export const BATTLE_STATE_SCHEMA = {
     _healBan:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 防化弟子：最近一次「拦毒转奶」的时间戳（render/403 据此挂 🧪 图标 1 秒）
     _antiPoisonPulse:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _antiPoisonCredits:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 防化弟子本回合拦毒次数（回合开始统一结算回奶，2026-12-01）
     // 拼命弟子：当前攻击加成层数（每损失满 10% 生命 1 层），层数变化才重挂乘率
     _desperateStacks:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 武痴（空智）：走火入魔后本回合失效（回合开始由 modules/341 清回 false）
