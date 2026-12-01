@@ -10,7 +10,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.54';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
+export const VER = 'core/210-battle-round.js V6.3.55';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -275,6 +275,9 @@ function linkPartners(A, B) {
 
 // 阶段6：重置每单位状态字段 → 摄魂点名 → 发 ON_ROUND_START 结算属性授予。
 function prepareSoulDrain(A, B, ctx) {
+    // 回合收尾的毒伤/灼烧只标 _pendingDeath，没人行动就不会结算；先补一次死亡结算，
+    //   否则圣火不熄等复活钩子在本回合 ON_ROUND_START 认不到死者（2026-12-01 老板报：张中回合末毒死不复活）
+    resolveDeaths(A, B, ctx.log);
     A.forEach(u => { if (u.alive) resetStateFields(u.state); });
     B.forEach(u => { if (u.alive) resetStateFields(u.state); });
 

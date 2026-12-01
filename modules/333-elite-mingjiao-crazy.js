@@ -11,7 +11,7 @@
 //   癫选敌 priority 1→20，排在 216 的 lowestHp/highestHpPct 之后，且不覆盖已定 targetResult。
 // V1.2.2 | 2026-11-25 传染不再排除免疫控制者（撤 V1.1.5 的 isCCImmune 拦截）：谁都会被传染，只是免疫/自选机制者行为不受影响。
 // V1.3.0 | 2026-11-25 老板新增：任何带「癫」的单位出手后，在场的周颠随机 +1 攻 / +1 防（永久累加，无上限）。
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.0';
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -145,7 +145,12 @@ export const crazyHandler = {
                 const rng = getBattleRng();
                 const pool = buildTargetCandidates(data.unit, [data.allySide, data.enemySide], { rng });
                 if (pool.length > 0) {
-                    data.declaration.targetResult = pool[rng.nextInt(0, pool.length - 1)];
+                    const picked = pool[rng.nextInt(0, pool.length - 1)];
+                    data.declaration.targetResult = picked;
+                    // 报幕提前到「选完目标、攻击组生成之前」：原来挂在 AFTER_DAMAGE_APPLIED，
+                    //   额外攻击等场景拿不到 data.group，只能落到日志尾部 → 报幕排到攻击组后面
+                    //   （2026-12-01 老板报：周颠先攻击、再单独一条「不分敌友」）
+                    if (data.log) pushSkillAnnounce(data.log, data.unit, '癫', crazyAttackNote(data.unit, picked), { floatText: '🤪', floatUid: data.unit.uid });
                 }
             }
         });
@@ -157,7 +162,7 @@ export const crazyHandler = {
             handler: (data) => {
                 const unit = data.unit;
                 if (!unit || !unit.alive || !unit.state._isCrazy) return;
-                pushCrazyOpening(data, unit);
+                // 开场白已在 BEFORE_SELECT_TARGET 选完目标时推送（见 ①），此处不再重复推
                 // 2026-11-25 老板口径：任何带「癫」的单位出手（去打人）之后，在场的周颠随机 +1 攻 / +1 防，
                 //   永久累加、无上限；周颠本人带癫出手同样算。
                 const zhouDian = [...(A || []), ...(B || [])].find(o => o && o.name === decl.name && o.alive);

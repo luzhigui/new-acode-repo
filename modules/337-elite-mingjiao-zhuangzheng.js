@@ -4,13 +4,14 @@
 // V1.0.11 | 2026-11-22 触发瞬间清 _stunned（_ctrlImmune 不治已有眩晕，反手被 isControlled 挡成「反击未产出」）
 // V1.0.10 | 2026-11-21 保命落血精确收到 keepHp：上限带加成（carry 等）时等比缩后血量可能 > keepHp，补血分支不触发
 // V1.0.9 | 2026-11-20 触发后单次上限 _dmgCap 丢失自愈（防「一次掉 4 点」）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.12';
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.13';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
+import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 
 import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
@@ -50,6 +51,13 @@ export const duanChuiHandler = {
             refreshMaxHp(self, null, '断锤三式·锁血');
             // 保命落血：上限带加成（carry 等）时等比缩后血量可能 > keepHp，必须双向收到 keepHp，否则违背「保留 keepHp 点生命」
             if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
+            // 2026-12-01 老板拍板「不死 + 背水」combo：保命落地后立刻叠加一次战士加成（+3攻 +3防 +30血上限），
+            //   keepHp(6) → 36。上限是绝对值锁，必须同步把锁值抬到 keepHp+30，否则 refreshMaxHp 仍按 6 算。
+            const wb = getRoleBonus(ROLE_TYPES.WARRIOR);
+            addMod(self, 'atk', { source: '断锤·战士', value: wb.atk, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
+            addMod(self, 'def', { source: '断锤·战士', value: wb.def, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
+            self.state._maxHpLock = keepHp + wb.maxHp;
+            refreshMaxHp(self, null, '断锤·不死+背水');
             self.state._duanChuiTriggered = true;
             self.state._dmgCap = cap;
             // 断锤形态整套免疫（2026-11-11 老板拍板，2026-11-18 调整）：
