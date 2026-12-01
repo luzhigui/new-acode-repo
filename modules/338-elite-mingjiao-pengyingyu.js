@@ -2,7 +2,9 @@
 // V1.0.11 | 女装＝别人不忍下手 ⇒ 敌方照常可以选她，一旦选中就由 AFTER_SELECT_TARGET 改打攻击方
 //   自己的队友；队友也没了＝本击跳过，她不挨打。（不再从候选池里剔除她）
 // V1.0.12 | 2026-11-29 霸体免疫魅惑：AFTER_SELECT_TARGET 改打队友前先判攻击方 isCCImmune
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.12';
+// V1.0.13 | 2026-12-01 女性名单移出硬编码：改读 content/001 顶层 femaleCharacters.names（getFemaleCharacters），
+//   新增女性角色只改数据一处，不再漏标
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.13';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -10,7 +12,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS }
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
 
@@ -21,9 +23,9 @@ export const doubleFaceHandler = {
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
 
-        // 双面观音对女性角色无效（2026-12-01 老板口径：女性都免疫女装，取代 11-19 两具名版本）：
-        //   她们无视女装，选中彭莹玉照常下手、不重定向
-        const IMMUNE_TARGETS = ['周芷若', '灭绝师太', '班淑娴', '小昭·姊', '小昭·妹', '金花婆婆', '黛绮丝'];
+        // 双面观音对女性角色无效（2026-12-01 老板口径：女性都免疫女装）：
+        //   她们无视女装，选中彭莹玉照常下手、不重定向。
+        //   名单真源在 content/001 顶层 femaleCharacters.names（getFemaleCharacters），此处不再硬编码。
 
         const params = getSkillParams(decl.name, 'doubleFace');
         if (!params) throw new Error(`缺技能参数: ${decl.name}.doubleFace`);
@@ -109,7 +111,7 @@ export const doubleFaceHandler = {
                 if (data.unit && isCCImmune(data.unit)) return;   // 霸体免疫魅惑（不被改打队友）
                 if (data.target !== self) return;
                 if (!data.unit || data.unit.camp === self.camp) return;
-                if (IMMUNE_TARGETS.includes(data.unit.name)) return;   // 周芷若/灭绝师太：不识女装，照常打她
+                if (getFemaleCharacters().includes(data.unit.name)) return;   // 女性不识女装，照常打她
                 const mates = (data.unit.camp === CAMP_TYPES.ALLY ? data.A : data.B)
                     .filter(u => u && u.alive && u.uid !== data.unit.uid && canBeTargeted(u))
                     .sort((a, b) => (a.pos == null ? 99 : a.pos) - (b.pos == null ? 99 : b.pos));

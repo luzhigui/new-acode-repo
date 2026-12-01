@@ -51,6 +51,13 @@ function getContentVersion() {
     return gameData?.version || null;
 }
 
+// 女性角色名单（双面观音免疫）：唯一真源 content/001 顶层 femaleCharacters.names，
+//   禁止任何 JS 再写第二份名单。未加载返回空数组（实战路径此时必已加载）。
+export function getFemaleCharacters() {
+    return (gameData && gameData.femaleCharacters && Array.isArray(gameData.femaleCharacters.names))
+        ? gameData.femaleCharacters.names : [];
+}
+
 // 海克斯强化数据（姊妹/妹永久），单独文件 content/002-hex-enhance.json。
 //   缺 sister / brother 段直接抛错；段内缺子键由各消费方「缺哪键报哪键」显式抛错，不回落到 CONFIG.BUFFS 普通版。
 let hexEnhanceData = null;
