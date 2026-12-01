@@ -734,7 +734,7 @@ export const STAGE_ACTION_DEFS = {
                 cell.classList.remove('burning');
                 void cell.offsetWidth;   // 强制回流，同一格连续被烧也能重启动画
                 cell.classList.add('burning');
-                setTimeout(() => cell.classList.remove('burning'), 1600);
+                setTimeout(() => cell.classList.remove('burning'), 1800);
             }
         }
     },
