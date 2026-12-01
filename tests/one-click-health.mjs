@@ -5,10 +5,11 @@
 // 红线：只读跑现有测试，不改任何判据/阈值/基线/主代码；本报告纯呈现，不参与任何判定。
 // V1.1.2 | 2026-11-26 第193轮：递归断链——调 run-all 时下发 HEALTH_ONECLICK_DEPTH=1（让嵌套的翻译自检
 //   跳过动态段，不再二次 spawn 本脚本）；同时本脚本见到该变量直接早退，防任何路径上被套娃拉起建树。
+// V1.2.0 | 2026-12-01 第77轮 #119：selfcheck 4证→6证，补 HTML 大标题分母/红数呈现契约（防 #116 式误判）。
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.1.2';
+export const VER = 'tests/one-click-health.mjs V1.2.0';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -108,8 +109,12 @@ if (process.argv.includes('--selfcheck')) {
     if (!/STALE_WORKTREES\.push\(\.\.\.paths\)/.test(src)) errs.push('S6 警示数据未被填充');
     if (!/\$\{STALE_WORKTREES\.length \?/.test(src)) errs.push('S6 HTML 模板缺插值（警示块没进报告）');
     if (!/if \(process\.argv\.includes\('--selfcheck'\)\)/.test(src)) errs.push('S6 自证早退分支自身丢失');
+    // S7 #119：HTML 大标题必须同时含分母(passCount)和红数(reds.length)——防 #116 式误判
+    //   （第71轮我 grep 错格式就以为报告缺分母，实则一直在；这里把呈现契约钉死）。
+    if (!/class="big"[^>]*>\$\{passCount/.test(src)) errs.push('S7 HTML 大标题缺分母 passCount');
+    if (!/\$\{reds\.length\} 项红/.test(src)) errs.push('S7 HTML 大标题缺红数 reds.length');
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 4/4（警示块收集/填充/插值/早退分支在位）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 6/6（警示块4证 + HTML大标题分母/红数2证）');
     process.exit(0);
 }
 
