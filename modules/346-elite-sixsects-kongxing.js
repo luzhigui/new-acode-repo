@@ -3,16 +3,36 @@
 //   目标成长 group 'kongXingFoe'、自身成长 group 'kongXingSelf'，分开记账方便体检对照。
 // V2.0.0 | 2026-11-30 重做：原擒拿眩晕方案作废，改为以武会友
 // V2.1.0 | 2026-11-30 目标加 5 血上限；自己+随机队友各 +4攻+4防+10血上限；队友全灭时自己那份 ×2（孤军·双倍）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.0';
+// V2.1.1 | 2026-12-01 技能播报去掉 line:false 让日志有「以武会友」行；抬血自己发 HEAL fact（label=以武会友），
+//   不再被 core/209 auditSilentHeals 兜底成「🩹 静默回复+N」
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { addMod, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { addMod, refreshMaxHp, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
 const SELF_ATK = 4, SELF_DEF = 4, SELF_HP = 10;
 const FOE_ATK = 2, FOE_DEF = 2, FOE_HP = 5;
+
+// 抬上限带来的血量提升必须自己发 HEAL fact（label 用技能名）。
+//   不发的话 core/209 的 auditSilentHeals 会把它补成「🩹 静默回复+N」，玩家看不出这波血来自以武会友
+//   （2026-12-01 老板报：空性技能日志只剩静默回复）。
+const pushMaxHpHeal = (log, unit, hpBefore) => {
+    if (!log || !unit) return;
+    const healed = Math.round(Math.max(0, unit.hp - hpBefore));
+    if (healed <= 0) return;
+    log.push({
+        factType: FACT_TYPES.HEAL,
+        data: {
+            unitName: unit.name, unitUid: unit.uid,
+            heal: healed, hpBefore, hpAfter: unit.hp,
+            maxHp: getStat(unit, 'maxHp'), stacks: 1,
+            icon: '🐉', label: '以武会友', mode: 'plusTrail', anchorVerb: '回复'
+        }
+    });
+};
 
 export const kongXingClawHandler = {
     fields: {},
@@ -34,7 +54,9 @@ export const kongXingClawHandler = {
                 addMod(target, 'atk', { source: '以武会友', value: FOE_ATK, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 addMod(target, 'def', { source: '以武会友', value: FOE_DEF, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 addMod(target, 'maxHp', { source: '以武会友', value: FOE_HP, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                const foeHpBefore = target.hp;
                 refreshMaxHp(target, null, '以武会友');
+                pushMaxHpHeal(data.log, target, foeHpBefore);
 
                 // 自己 + 随机一名存活队友：+4攻 +4防 +10血上限
                 // 队友全死光（只剩自己）→ 自己那份翻倍：+8攻 +8防 +20血上限
@@ -50,14 +72,16 @@ export const kongXingClawHandler = {
                     addMod(t, 'atk', { source: '以武会友', value: SELF_ATK * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
                     addMod(t, 'def', { source: '以武会友', value: SELF_DEF * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
                     addMod(t, 'maxHp', { source: '以武会友', value: SELF_HP * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    const hpBefore = t.hp;
                     refreshMaxHp(t, null, '以武会友');
+                    pushMaxHpHeal(data.log, t, hpBefore);
                 }
 
                 if (data.log) {
                     pushSkillAnnounce(data.log, self, '以武会友',
                         `🐉 以武会友：${target.name} +${FOE_ATK}攻+${FOE_DEF}防+${FOE_HP}血；${self.name}${selfMul > 1 ? '（孤军·双倍）' : ''} +${SELF_ATK * selfMul}攻+${SELF_DEF * selfMul}防+${SELF_HP * selfMul}血` +
                         (blessTargets.length > 1 ? `；${blessTargets[1].name} +${SELF_ATK}攻+${SELF_DEF}防+${SELF_HP}血` : ''),
-                        { line: false, floatText: '🐉', floatUid: self.uid });
+                        { floatText: '🐉', floatUid: self.uid });
                 }
             }
         });
