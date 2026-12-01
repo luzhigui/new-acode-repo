@@ -37,9 +37,10 @@ const KONG_WEN_FIRE_RATE = 0.10;       // 业火：当前生命 10%
 const KONG_WEN_AWAKEN_COUNT = 3;       // 引爆 3 次觉醒
 const KONG_WEN_AWAKEN_ATK = 0.5;       // 觉醒攻击 +50%
 const KONG_WEN_BREAK_DEF = 20;         // 觉醒后每刀破防 20
-const DU_JI_STAT_DOWN = -0.2;          // 妒心奇毒：每层防御/攻击 -20%
+const DU_JI_LAYER_KEEP = 0.85;         // 妒心奇毒（2026-12-01 老板拍板）：每层保留 85%（85%^n 叠乘，永不到零）
+function duJiMul(layers) { return -(1 - Math.pow(DU_JI_LAYER_KEEP, layers)); }   // n 层合成单条 mul 词条
 const DU_JI_DOT_RATE = 0.04;           // 毒发：每层每回合 4% 最大生命
-const DU_JI_ROUNDS = 3;                // 毒持续 3 回合
+const DU_JI_ROUNDS = 2;                // 毒持续 2 回合（2026-12-01 老板拍板：3→2 配合叠乘削强）
 const DU_JI_RAGE_ATK = 0.5;            // 丧夫狂怒：攻击 +50%
 const DU_JI_KIND = { DEF: 'defDown', ATK: 'atkDown' };   // 攻击最高 → 减防御；防御最高 → 减攻击
 
@@ -202,12 +203,12 @@ export const banShuXianPoisonHandler = {
             const atkSlot = st[DU_JI_KIND.ATK];
             if (defSlot && defSlot.rounds > 0 && defSlot.layers > 0) {
                 addMod(target, 'def', {
-                    source: '妒心奇毒', value: DU_JI_STAT_DOWN * defSlot.layers, ttl: 'round', op: 'mul', group: 'duJiDefDown'
+                    source: '妒心奇毒', value: duJiMul(defSlot.layers), ttl: 'round', op: 'mul', group: 'duJiDefDown'
                 });
             }
             if (atkSlot && atkSlot.rounds > 0 && atkSlot.layers > 0) {
                 addMod(target, 'atk', {
-                    source: '妒心奇毒', value: DU_JI_STAT_DOWN * atkSlot.layers, ttl: 'round', op: 'mul', group: 'duJiAtkDown'
+                    source: '妒心奇毒', value: duJiMul(atkSlot.layers), ttl: 'round', op: 'mul', group: 'duJiAtkDown'
                 });
             }
         };
@@ -222,7 +223,7 @@ export const banShuXianPoisonHandler = {
             syncMods(target);
             const statName = kind === DU_JI_KIND.DEF ? '防御' : '攻击';
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
-                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName} -20%，${layers} 层，持续 ${DU_JI_ROUNDS} 回合）`,
+                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName}每层×85% 叠乘，${layers} 层当前剩 ${Math.round(Math.pow(DU_JI_LAYER_KEEP, layers) * 100)}%，持续 ${DU_JI_ROUNDS} 回合）`,
                 { floatText: '🦠', floatUid: target.uid, needsSeparator: true });
         };
 

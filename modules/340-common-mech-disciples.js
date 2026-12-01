@@ -102,7 +102,7 @@ export const antiPoisonHandler = {
                 const heal = Math.max(1, Math.round(maxHp * 0.10));
                 const hpBefore = u.hp;
                 applyStatChange(u, 'hp', heal, self, '防化转化');
-                u.state._antiPoisonPulse = Date.now();   // 被奶单位同款 🧪 1 秒脉冲（218 已登记同字段）
+                // 2026-12-01 老板口径：被奶者不挂 🧪 logo（logo 只有防化弟子自己有），改由 509 飘「回血+N」字
                 const healed = Math.round(Math.max(0, u.hp - hpBefore));
                 if (healed > 0 && ctx.log) {
                     ctx.log.push({

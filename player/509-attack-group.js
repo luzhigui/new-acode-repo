@@ -169,6 +169,10 @@ export async function handleAttackGroup(c, entry, roundResult, abortSig, isFirst
             if (su) {
                 const targetHp = Math.min(su.maxHp, su.hp + entry2.healAmount);
                 triggerHpAnim(su.uid, Math.floor((targetHp / su.maxHp) * 100));
+                // 2026-12-01 老板口径：回血的人飘「回血+N」字（不飘图标）；fact 自带 floatText 的走各自专属飘字，不重复
+                if (!entry2.floatText && su.alive) {
+                    eventBus.emit(FX_SIGNALS.DANMAKU, { unit: { uid: su.uid, camp: su.camp }, text: '回血+' + Math.round(entry2.healAmount) });
+                }
             }
         }
 
