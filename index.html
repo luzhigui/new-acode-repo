@@ -111,37 +111,24 @@
         @keyframes swapBreath { 0%, 100% { box-shadow: 0 0 6px rgba(40, 167, 69, 0.8); } 50% { box-shadow: 0 0 20px rgba(40, 167, 69, 1); } }
         .cell.cell-protected { animation: protectedFlash 0.6s ease-in-out 2; }
         @keyframes protectedFlash { 0%, 100% { border-color: var(--c-gold-bright); box-shadow: 0 0 8px var(--c-gold-bright); } 50% { border-color: #fff; box-shadow: 0 0 16px #fff; } }
-        /* 空闻·业火轮回：独立浮层（.burn-layer）上的火块 + 伤害数字。
-           2026-12-01 二次改：原先 .cell.burning 加在格子上，会被 renderGrid 每帧 resetCell 的 className='cell' 抹掉，
-           倍速越高重绘越密越看不见。改画浮层后不受重绘影响；时长由 core/223 的 burnDur 按倍速档下发（--burn-dur）。 */
+        /* 空闻·业火轮回：独立浮层上的逐人「🔥+伤害」飘字（恢复初始版观感，2026-12-01 老板：浮夸火块不如这个稳）。
+           挂 #battlefield 浮层而不是格子：renderGrid 每帧 resetCell 会 className='cell' 抹掉格子上的 class；
+           且一次画完、每人 90ms 错开（CSS animation-delay），不逐条走舞台队列——所以不会像初版那样卡。 */
         .burn-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1000; }
-        .burn-slot {
-            position: absolute; box-sizing: border-box; border-radius: 5px;
-            border: 2px solid transparent;
-            animation: burnField var(--burn-dur, 1.8s) ease-out forwards;
-        }
-        @keyframes burnField {
-            0%   { background: rgba(255, 120, 20, 0); box-shadow: inset 0 0 0 rgba(255, 96, 10, 0); border-color: transparent; }
-            12%  { background: rgba(255, 120, 20, 0.22);
-                   box-shadow: inset 0 0 30px rgba(255, 96, 10, 0.95), inset 0 -18px 26px rgba(255, 60, 0, 0.6), 0 0 22px rgba(255, 150, 0, 0.9);
-                   border-color: #ff7a1a; }
-            62%  { background: rgba(255, 120, 20, 0.15);
-                   box-shadow: inset 0 0 26px rgba(255, 96, 10, 0.8), inset 0 -14px 22px rgba(255, 60, 0, 0.45), 0 0 18px rgba(255, 150, 0, 0.7);
-                   border-color: #e0641a; }
-            100% { background: rgba(255, 120, 20, 0); box-shadow: inset 0 0 0 rgba(255, 96, 10, 0); border-color: transparent; }
-        }
-        .burn-dmg {
-            position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%);
-            font-size: 15px; font-weight: 700; color: #ff5a1a;
+        .burn-slot { position: absolute; pointer-events: none; }
+        .burn-flame {
+            position: absolute; left: 50%; top: 6px; transform: translateX(-50%);
+            font-size: 17px; font-weight: 700; color: #ff5a1a; white-space: nowrap;
             text-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 0 10px rgba(255, 120, 0, 0.9);
-            opacity: 0; pointer-events: none;
-            animation: burnDmgUp 1.3s ease-out forwards;
+            opacity: 0;
+            animation: burnFloatUp 1.05s ease-out forwards;
+            animation-delay: calc(var(--burn-i, 0) * 90ms);
         }
-        @keyframes burnDmgUp {
-            0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
-            16%  { opacity: 1; transform: translate(-50%, -75%) scale(1.15); }
-            70%  { opacity: 1; transform: translate(-50%, -105%) scale(1); }
-            100% { opacity: 0; transform: translate(-50%, -135%) scale(0.95); }
+        @keyframes burnFloatUp {
+            0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+            25%  { opacity: 1; transform: translate(-50%, -8px) scale(1.25); }
+            70%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -34px) scale(0.9); }
         }
         .cell-cheer { border-color: var(--c-gold-bright) !important; box-shadow: 0 0 12px var(--c-gold-bright); animation: cheerBounce 0.3s ease-in-out infinite; }
         .cell[data-flash="attack"] { background: var(--c-ming-blue) !important; border-color: #0d4f8b !important; box-shadow: 0 0 20px var(--c-ming-blue); z-index: 999 !important; transform: scale(1.1); }
