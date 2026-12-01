@@ -280,7 +280,7 @@ export const banShuXianPoisonHandler = {
                         emitHpChange(u);
                         pushSkillAnnounce(data && data.log, self, '妒心奇毒',
                             `🦠 ${u.name} 受到奇毒侵蚀（${layers} 层），损失 ${dmg} 点生命（${before} → ${Math.round(u.hp)}）`,
-                            { floatText: '🦠', floatUid: u.uid });
+                            { floatText: `🦠-${dmg}`, floatUid: u.uid });
                     }
                 });
             }
