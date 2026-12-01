@@ -3,7 +3,8 @@
 //   ③ 冲刺·七伤齐发（满 7 次出手冲前排、拽目标到 123 位、双方各受当前生命 45% 真伤、转近战战士） +
 //   ④ 同归于尽（阵亡反噬击杀者）
 // V7.1.9 | 2026-11-20 | 七伤拳报幕「临危加成」改成只在 lowHpExtra>0 时才喊（content 已归零，低血档不再额外加成）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.1.9';
+// V7.1.10 | 2026-12-01 补战斗掉血飘字数字：冲刺·七伤齐发 ⚡ → ⚡-N、同归于尽 💥 → 💥-N
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.1.10';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -324,7 +325,7 @@ export function createTangWenLiangComponent() {
                         ? (allyRes.ok ? (listText(allyRes) || `${target.name} 原地未动`) : `目标侧${blockText(allyRes)}`)
                         : `${target.name} 已在前排`;
                     pushSkillAnnounce(outLog, tw, '冲刺·七伤齐发', `⚡ 唐文亮冲刺·七伤齐发：${enemyText}；${allyText}。双方各受当前生命 ${Math.round(dash.dmgRatio * 100)}% 真伤（目标 -${toFoe} / 自身 -${toSelf}），转近战战士`,
-                        { floatText: '⚡', floatUid: target.uid,
+                        { floatText: `⚡-${toFoe}`, floatUid: target.uid,
                           // 声明载荷（体检总框架 D1/D4）：TW_DASH_APPLY 只带三值，announce 侧同步 grants，
                           //   账本按「声明」核对 addMod 落地时两路都能对上
                           grants: [{ uid: tw.uid, atk: rb.atk, def: rb.def, maxHp: rb.maxHp }],
@@ -519,7 +520,7 @@ export function createTangWenLiangComponent() {
                 // 命中：全额真实伤害（不走攻防公式），不保留 1 血——致死则挂 _pendingDeath 交 resolveDeaths 统一结算
                 const want = Math.max(1, Math.round(victim.maxHp * tong.reflectRatio));
                 applyStatChange(victim, 'hp', -want, dead, '同归于尽');
-                if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮同归于尽：反噬击杀者 ${victim.name}，扣 ${want} 点生命`, { floatText: '💥', floatUid: victim.uid });
+                if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮同归于尽：反噬击杀者 ${victim.name}，扣 ${want} 点生命`, { floatText: `💥-${want}`, floatUid: victim.uid });
             });
         }
     };

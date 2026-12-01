@@ -19,7 +19,8 @@
 // V1.0.5 | 2026-11-30 冷谦重做（老板任务书）：取消「目标是冷谦」限制 → 任一敌方施法者用技能就咬；
 //   咬伤改为施法者最大生命 5% 真伤（DAMAGE_TYPES.TRUE）；每咬一次三选一成长（攻+1/防+1/血上限+2.5，永久不封顶）。
 // V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.6';
+// V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.7';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -176,7 +177,7 @@ export const lengQianReboundHandler = {
 
                 pushSkillAnnounce(data.log, self, '冷面寒铁',
                     `❄️ 冷谦反噬：${unit.name} 施展技能遭咬 ${dmg} 点（${before} → ${Math.round(unit.hp)}）`,
-                    { floatText: '❄️', floatUid: unit.uid });
+                    { floatText: `❄️-${dmg}`, floatUid: unit.uid });
             }
         });
     }

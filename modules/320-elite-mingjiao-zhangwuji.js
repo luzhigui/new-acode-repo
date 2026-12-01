@@ -9,7 +9,8 @@
 // V1.3.4 | 2026-11-20 光环面板可见：content 补 skills.zhangAura「四邻光环」，数值真源迁到 params
 // V1.4.0 | 2026-11-29 新增「破障」：张无忌的攻击（近战/远程）命中前清空目标全部护盾池，
 //   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.0';
+// V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.1';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -246,7 +247,7 @@ export function createZhangWujiComponent() {
                         pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                             unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                             skillName: '武学奇才', note: `⚡ 武学奇才：${zhang.name} 融会贯通反伤 ${attacker.name} ${fmtNum(extra)} 点`,
-                            line: false, floatText: '⚡', floatUid: attacker.uid
+                            line: false, floatText: `⚡-${extra}`, floatUid: attacker.uid
                         });
                     }
                 } else {

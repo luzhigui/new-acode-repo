@@ -109,7 +109,8 @@
 // V2.7.28 | 2026-11-27 老板钉死：严阵以待全仓只有一份（content/buffs.fortify）——
 //   三渡与首当其冲不再本地写数值，统一读 defBonus/hpBonus/reboundRatio；全局海克斯同步 20%/20%/50%。
 // V2.7.29 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行（补版本日志行，无逻辑改动）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.29';
+// V2.7.30 | 2026-12-01 补战斗掉血飘字数字：炎魔狮王炎爆 🔥 → 🔥-N、魔化·枯禅真伤 💀 → 💀-N
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.30';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -393,6 +394,7 @@ export const blazeLionKingHandler = {
                         target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
                     },
                     needsSeparator: true,
+                    floatText: `🔥-${dmg}`, floatUid: victim.uid,
                     separatorForce: forceSeparator || undefined
                 });
         }
@@ -546,7 +548,7 @@ export const demonXiexunHandler = {
             pushSkillAnnounce(data && data.log, self, '魔化',
                 `💀 魔化谢逊发狂，对 ${victim.name} 造成 ${lost} 点真实伤害（${Math.round(hpBefore)} → ${Math.max(0, Math.round(victim.hp))}）！`,
                 {
-                    floatText: '💀', floatUid: victim.uid, needsSeparator: true,
+                    floatText: `💀-${lost}`, floatUid: victim.uid, needsSeparator: true,
                     // 老板 2026-11-24 报「谢逊打伤害没有炎爆那种演出」：复用炎爆三段（凝球→飞行→爆开）
                     cue: {
                         kind: SKILL_CUE_KINDS.DEMON_BURST,

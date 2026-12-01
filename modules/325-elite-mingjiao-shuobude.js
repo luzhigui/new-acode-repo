@@ -8,7 +8,8 @@
 // 袋子同时最多装一个；已装人时再触发 → 本次作废。
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
 // V1.2.0 | 2026-11-22 布袋对偷学者开放（白名单登记 decl.name，按携带者阵营取队友）；袋满提示一回合只报一次（_bagWarned）
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.2.0';
+// V1.2.1 | 2026-12-01 补战斗掉血飘字数字：布袋·憋死 🛍️ → 🛍️-N（放生分支仍只飘 🛍️）
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.2.1';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
@@ -154,6 +155,7 @@ function releaseBag(data) {
         // 解状态：可被选中 + 可行动
         Object.assign(target.state, { _untargetable: false, _stunned: false });
         const p = getBagTrapParams();
+        let captureDmg = 0;
         if (bag.mode === 'protect') {
             // 保护：回复 protectMaxHpPct × 最大生命（2026-11-19 用户拍板，原为固定 protectHeal 点；走 applyStatChange，吃截脉/寒毒打折是合理口径）
             const heal = Math.floor(target.maxHp * p.protectMaxHpPct);
@@ -161,7 +163,7 @@ function releaseBag(data) {
         } else {
             // 抓敌：扣 captureMaxHpPct 最大生命值（伤害语义，source 记说不得，走死亡结算）
             const dmg = Math.floor(target.maxHp * p.captureMaxHpPct);
-            if (dmg > 0) applyStatChange(target, 'hp', -dmg, caster, '布袋·憋死');
+            if (dmg > 0) { applyStatChange(target, 'hp', -dmg, caster, '布袋·憋死'); captureDmg = dmg; }
         }
         emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
             hp: target.hp, maxHp: target.maxHp, alive: target.alive,
@@ -172,7 +174,7 @@ function releaseBag(data) {
             const note = bag.mode === 'protect'
                 ? `🛍️ 布袋放生：${caster.name} 把 ${target.name} 放出来，回复 ${Math.round(p.protectMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.protectMaxHpPct))} 点）`
                 : `🛍️ 布袋憋死：${caster.name} 把 ${target.name} 放出来，扣 ${Math.round(p.captureMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.captureMaxHpPct))} 点真伤）`;
-            pushSkillAnnounce(data.log, caster, '布袋', note, { floatText: '🛍️', floatUid: target.uid });
+            pushSkillAnnounce(data.log, caster, '布袋', note, { floatText: bag.mode === 'protect' ? '🛍️' : `🛍️-${captureDmg}`, floatUid: target.uid });
         }
     }
 }
