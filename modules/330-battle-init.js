@@ -685,6 +685,9 @@ export function initBattleTeams(currentStage, _rng) {
                 if (unit.isLuZhangKe || unit.isHeBiWeng) xuanmingPairCount++;
             } else {
                 let mVal = item;
+                // 2026-12-01 老板拍板：数字槽统一改「R」＝每槽均匀随机 97/100/104（关间爬坡取消，
+                //   强度微调走「额外混入」三档概率旋钮）。固定梯子模板已随 content 一起退役。
+                if (mVal === 'R') mVal = [97, 100, 104][_rand(0, 2)];
                 // 筛池按池档 poolTier（入池资格），不再拿数值档 m 当条件；取出的 m 仍用于建单位
                 let pool = Object.entries(ENEMY_M).filter(([n]) => ENEMY_POOL_TIER[n] === mVal);
                 let name = null;

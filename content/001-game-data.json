@@ -1585,7 +1585,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 42, "titleOrder": 10
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 42, "titleOrder": 10
 
     },
 
@@ -1641,7 +1641,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "camp": "六大派", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 45, "titleOrder": 6
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 45, "titleOrder": 6
 
     },
 
@@ -1791,13 +1791,13 @@
   "encounters": {
     "randomEliteStages": [1],
     "enemySquads": {
-      "1": [104, 104, 100, 97, 95],
-      "2": [{ "name": "张三丰", "role": "防战", "m": 107 }, 104, 104, 100, 97],
-      "3": [{ "name": "宋青书", "role": "飞行", "m": 107 }, 104, 104, 100, 97],
-      "4": [{ "name": "宋青书", "role": "飞行", "m": 107 }, { "name": "周芷若", "role": "战士", "m": 107 }, 104, 104, 100],
-      "5": [{ "name": "鹿杖客", "role": "远程", "m": 112, "skill": "xuanmingPalm" }, { "name": "鹤笔翁", "role": "飞行", "m": 112, "skill": "hornStrike" }, 104, 104, 100],
-      "6": [{ "name": "成昆", "role": "防战", "m": 112 }, 104, 104, 104, 100],
-      "7": [{ "name": "灭绝师太", "role": "战士", "m": 115 }, 104, 104, 104, 100],
+      "1": ["R", "R", "R", "R", "R"],
+      "2": [{ "name": "张三丰", "role": "防战", "m": 107 }, "R", "R", "R", "R"],
+      "3": [{ "name": "宋青书", "role": "飞行", "m": 107 }, "R", "R", "R", "R"],
+      "4": [{ "name": "宋青书", "role": "飞行", "m": 107 }, { "name": "周芷若", "role": "战士", "m": 107 }, "R", "R", "R"],
+      "5": [{ "name": "鹿杖客", "role": "远程", "m": 112, "skill": "xuanmingPalm" }, { "name": "鹤笔翁", "role": "飞行", "m": 112, "skill": "hornStrike" }, "R", "R", "R"],
+      "6": [{ "name": "成昆", "role": "防战", "m": 112 }, "R", "R", "R", "R"],
+      "7": [{ "name": "灭绝师太", "role": "战士", "m": 115 }, "R", "R", "R", "R"],
       "8": [
         { "name": "魔化谢逊", "role": "防战", "m": 115 },
         { "name": "渡厄", "role": "防战", "m": 115 },

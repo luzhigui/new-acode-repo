@@ -534,7 +534,13 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
         const ch = chars[elite] || chars[baseNameOf(elite)];
         const resolvedRole = ch?.role || (ch?.tags || []).find(t => CONFIG.ROLES.includes(t));
         const frontCount = team.filter(u => isFront(u) && !isNamed(u)).length;
-        const base = team.filter(u => !isNamed(u) && !(isFront(u) && frontCount <= 1));
+        // 2026-12-01 老板口径：替身必须是「无技能普通兵」——反伤/木桩/拼命/防化/新三弟子这类带技能的
+        //   不进替身池（技能换技能测不出强度差）。无技能同职业替身不足时宁可整场丢弃，不降级凑数。
+        const hasSkill = u => {
+            const c = chars[u.name] || chars[baseNameOf(u.name)];
+            return !!(c && c.skills && Object.keys(c.skills).length > 0);
+        };
+        const base = team.filter(u => !isNamed(u) && !hasSkill(u) && !(isFront(u) && frontCount <= 1));
         if (!base.length) continue;                  // 无合格替身：两臂同弃（逐场对应）
         const byPos = list => list.slice().sort((a, b) => a.pos - b.pos);
         let cands = resolvedRole ? base.filter(u => u.role === resolvedRole) : [];
