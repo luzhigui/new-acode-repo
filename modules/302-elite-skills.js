@@ -6,7 +6,8 @@
 //   而 core 不许反向 import modules）。本文件原地保留指针注释，调用方改指 core/204 的 spawnZhangRescueIfNeeded。
 // V6.4.5 | 2026-11-19 | fact 出口收口（T-EP-1）：姊强化未生效 SKILL_ANNOUNCE 裸 log.push → pushFact
 // V6.4.6 | 2026-11-29 击杀归属定稿：毒死/反伤死/自损死不触发飞行击杀成长（读 _lastDamageType 拦截）
-export const VER = 'modules/302-elite-skills.js V6.4.6';
+// V6.4.7 | 2026-12-01 玄冥中毒掉血补飘字（-N），原来只改血量不飘字
+export const VER = 'modules/302-elite-skills.js V6.4.7';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -16,7 +17,8 @@ import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { emitEvent, applyStatChange, refreshMaxHp, registerQuery, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { registerSettlementHook, EXECUTION_LAYER as L, eventBus } from '../infra/101-event-bus.js';
+import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
@@ -35,6 +37,8 @@ export function tickXuanmingPoison(unit, source) {
     const pct = poison.dotPercents[idx] || 0;
     const dot = Math.floor(unit.maxHp * pct);
     applyStatChange(unit, 'hp', -dot, source, '玄冥中毒');
+    // 掉血必须飘数字：原来只改血量不飘字，玩家看不到中了多少毒（2026-12-01 老板报）
+    if (dot > 0) eventBus.emit(FX_SIGNALS.SKILL_FLOAT, { unit, text: `-${dot}` });
     return dot;
 }
 
