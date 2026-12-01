@@ -1,3 +1,5 @@
+// V1.64.0 | 2026-12-01 第76轮 #118：收尾加仓库内临时产物残留扫描（只读显形，不改退码/判据）。
+//   背景：第73轮我把 _tmp_wt115.log 落在仓库内没删，让两个守门假脏树拒答。
 // V1.63.1 | 2026-11-29 第66轮：回滚 #97（V1.63.0 的 undecidable 改造空转）——#104 端到端证实：变异锚点绊线挂在 OBSERVES（只显形不计 failed），其退码2本就不算 CHECKS 红；#97 的 verdictOf 只在 CHECKS 分支生效，而 CHECKS 无任何条目声明 undecidable，故整段空转。恢复 V1.62.0 逻辑，仅留 VER 抬升与日志痕迹。
 // V1.62.0 | 2026-11-24 第50轮（#82）：挂「上游落地预演」到 OBSERVES（默认 quick 档约7秒，纯取证不改退码/CHECKS分母）。
 //   夜间版此挂法在脏树上报 exit=3「不做预演对比」——OBSERVES 口径只显形不计退码，符合预期。
@@ -270,6 +272,7 @@
 //   不含变异牙齿（mutation-teeth 全量约 8 分钟、会生成 tests/.mut 临时树），需要时单独跑。
 //   子脚本的环境变量可透传，例如 SEEDS=1,2 STAGES=2 node tests/run-all.mjs（影响回放）。
 import { spawnSync, spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -289,7 +292,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.63.1';
+export const VER = 'tests/run-all.mjs V1.64.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -788,6 +791,24 @@ console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 '
 // V1.38.0：补「显形」——不再丢弃 r.status。非 0 项打 ❌ exit=N 并收进 observeFails，末尾汇总点名。
 //   ★ 仍不计入 failed / 不改 process.exit / 不动 CHECKS 分母：开红与否留待拍板（见头顶 V1.38.0）。
 // 确定型守门由条目自带 hard: true 声明（见 OBSERVES 末项注释），不在本处再列名单，避免第二份清单漂移。
+// V1.64.0 #118：临时产物残留扫描（只读提示，不改退码——避免误伤并行会话的合法 .tmp）。
+//   背景：第73轮把 _tmp_wt115.log 落在仓库内没删，违反「临时产物放仓库外」红线，
+//   还让依赖引擎回放的守门假脏树拒答数十秒。这里只显形不判红。
+try {
+    const leftovers = [];
+    for (const dir of [root, path.join(root, 'tests')]) {
+        try {
+            for (const n of readdirSync(dir)) {
+                if (/^(_tmp-|\.tmp-)/.test(n)) leftovers.push(n);
+            }
+        } catch (e) { /* 目录不可读就跳过，不报 */ }
+    }
+    if (leftovers.length) {
+        console.log('---------------------------------------------------------');
+        console.log('⚠ 仓库内临时产物残留 ' + leftovers.length + ' 项（只提示不改退码；请移到仓库外或删除）：');
+        for (const n of leftovers) console.log('   · ' + n);
+    }
+} catch (e) { /* 扫描失败不影响体检结论 */ }
 if (OBSERVES.length) {
     console.log('---------------------------------------------------------');
     console.log('观察项（取证类探针，结果供人工研判、不计退码）：');
