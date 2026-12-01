@@ -113,7 +113,7 @@
         @keyframes protectedFlash { 0%, 100% { border-color: var(--c-gold-bright); box-shadow: 0 0 8px var(--c-gold-bright); } 50% { border-color: #fff; box-shadow: 0 0 16px #fff; } }
         /* 空闻·业火轮回：独立浮层上的逐人「🔥+伤害」飘字（恢复初始版观感，2026-12-01 老板：浮夸火块不如这个稳）。
            挂 #battlefield 浮层而不是格子：renderGrid 每帧 resetCell 会 className='cell' 抹掉格子上的 class；
-           且一次画完、每人 90ms 错开（CSS animation-delay），不逐条走舞台队列——所以不会像初版那样卡。 */
+           全员同帧一起冒出（老板 2026-12-01：要「全图一起」，不要有快有慢），不逐条走舞台队列，所以不卡。 */
         .burn-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1000; }
         .burn-slot { position: absolute; pointer-events: none; }
         .burn-flame {
@@ -122,7 +122,6 @@
             text-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 0 10px rgba(255, 120, 0, 0.9);
             opacity: 0;
             animation: burnFloatUp 1.05s ease-out forwards;
-            animation-delay: calc(var(--burn-i, 0) * 90ms);
         }
         @keyframes burnFloatUp {
             0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }

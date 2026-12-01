@@ -12,7 +12,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.15';
+export const VER = 'render/420-actions-defs.js V1.7.16';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -739,7 +739,7 @@ export const STAGE_ACTION_DEFS = {
     [STAGE_ACTION_TYPES.BURN_FIELD]: {
         // 空闻·业火轮回：恢复初始版「每格飘 🔥+伤害」观感，但画在 #battlefield 独立浮层上——
         //   ① 不吃格子重绘（resetCell 每帧 className='cell' 会抹掉挂在格子上的 class）
-        //   ② 不逐条走舞台队列（初版卡顿根因）：一次画完全部，CSS animation-delay 每人错开 90ms
+        //   ② 不逐条走舞台队列（初版卡顿根因）：全员同帧一起画、一起冒（老板 2026-12-01：要「全图一起」不要快慢）
         grid: 'none', log: 'sync', timing: 'beforeText',
         fx: (c, action) => {
             if (GlobalStore.get('fastForwardActive')) return;
@@ -752,7 +752,6 @@ export const STAGE_ACTION_DEFS = {
             const dmgMap = new Map((Array.isArray(action.burnHits) ? action.burnHits : []).map(h => [h.uid, h.dmg]));
             const token = ++_burnToken;
             layer.textContent = '';   // 清掉上一批，避免连续引爆叠层
-            let i = 0;
             for (const uid of uids) {
                 const cell = document.querySelector(`#allyGrid [data-uid="${uid}"], #enemyGrid [data-uid="${uid}"]`);
                 if (!cell) continue;
@@ -767,12 +766,10 @@ export const STAGE_ACTION_DEFS = {
                 const flame = document.createElement('span');
                 flame.className = 'burn-flame';
                 flame.textContent = `🔥${dmgMap.get(uid) || ''}`;
-                flame.style.setProperty('--burn-i', String(i));
                 slot.appendChild(flame);
                 layer.appendChild(slot);
-                i++;
             }
-            setTimeout(() => { if (token === _burnToken) layer.textContent = ''; }, 1050 + i * 90 + 300);
+            setTimeout(() => { if (token === _burnToken) layer.textContent = ''; }, 1050 + 300);
         }
     },
     [STAGE_ACTION_TYPES.SKILL_FLOAT]: {
