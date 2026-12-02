@@ -1,7 +1,7 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // V6.3.5 | 2026-11-20 姐姐专属海克斯生成的马改名「强化巨马」（仅名字，防/血/反伤/不可销毁一律不动）
 // V6.3.6 | 2026-11-23 spawnUnit 增加显式 camp 参数（召唤归属不再靠 allyTeam[0].camp 猜）
-export const VER = 'core/205-battle-horse.js V6.3.6';
+export const VER = 'core/205-battle-horse.js V6.3.7';   // V6.3.7 召唤物继承防化弟子免毒光环（_poisonImmuneAura）
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff } from './203-battle-utils.js';
@@ -45,6 +45,8 @@ export function spawnHorse(allyTeam, log, enemyTeam, force = false) {
     horse.hp = horse.maxHp;
     horse.pos = horsePos; horse.isHorse = true; horse.state._originalPos = horsePos;
     allyTeam.push(horse);
+    if (allyTeam._poisonImmuneAura) horse.state._immunePoison = true;   // 同上：拒马/强化巨马也继承免毒
+            
     // 返回生成的拒马单位，让调用方自己写日志
     return horse;
 }
@@ -90,6 +92,9 @@ export function spawnUnit(allyTeam, name, m, role, pos, stats = null, camp = nul
     unit.state._originalPos = pos;
     unit.isSummon = true;
     allyTeam.push(unit);
+    // 防化弟子光环：回合开始后才召唤的单位（幼狮/蹦蹦/雄鹰…）也要继承免毒标记，
+    //   否则同回合内会被下毒（2026-12-02 修）。光环标记由 modules/340 挂免疫时写到队伍数组上。
+    if (allyTeam._poisonImmuneAura) unit.state._immunePoison = true;
     return unit;
 }
 

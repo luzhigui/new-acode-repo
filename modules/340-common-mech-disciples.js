@@ -7,7 +7,8 @@
 // V1.2.2 | 2026-11-23 拦毒补给行改成 colonPlain：写明是谁回的血（原来 plusTrail 版式只有数值，全体一起回时分不清）
 // V1.3.0 | 2026-11-29 老板拍板方案 A：防化弟子每回合开始清空敌方全部毒（玄冥/寒毒/蹦蹦毒/妒心奇毒），
 //   每清掉一个中毒单位 → 明教全体各回 10% 最大生命（与己方拦毒同一套回奶口径）
-export const VER = 'modules/340-common-mech-disciples.js V1.3.0';
+// V1.3.1 | 2026-12-02 免毒光环：防化弟子挂标后，同回合新召唤的单位由 core/205 继承 _immunePoison，修「召唤物可被下毒」
+export const VER = 'modules/340-common-mech-disciples.js V1.3.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -124,7 +125,11 @@ export const antiPoisonHandler = {
             if (!data) return;
             const self = findByName(data, decl.name);
             if (!self || !self.alive) return;
-            teamOf(data, decl.camp).forEach(u => { if (u.alive) u.state._immunePoison = true; });
+            const team = teamOf(data, decl.camp);
+            team.forEach(u => { if (u.alive) u.state._immunePoison = true; });
+            // 光环标记：供 core/205 spawnUnit/spawnHorse 给「挂标之后才召唤」的单位补标。
+            //   否则同回合内新召唤的幼狮/蹦蹦没有被 forEach 扫到，会被班淑娴下毒（2026-12-02 修）。
+            if (Array.isArray(team)) team._poisonImmuneAura = true;
         };
         // 先于毒结算（priority 比玄冥毒小 1）：本回合开始前就把免疫挂上，毒一次都不掉
         registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 1, handler: markImmune });
