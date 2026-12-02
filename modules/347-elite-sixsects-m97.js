@@ -1,16 +1,17 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-//   武当弟子·太极推手（被近战攻击 50% 反击 ×0.8，反击时自身回 3% 最大生命）
+//   武当弟子·太极推手（被攻击 50% 反击 ×0.8，近战/远程均可，反击时自身回 3% 最大生命）
 //   崆峒弟子·七伤拳（出手前自损 5% 最大生命，本次伤害×1.5）
-//   峨眉弟子·峨眉剑意（命中自身攻击 +2，无上限）
-// V1.0.0 | 2026-11-30 首次实装
+//   峨眉弟子·峨眉剑意（命中自身 攻+1/防+1/闪避+1%/血上限+2.5，无上限）
 // V1.1.0 | 2026-11-30 三个 M97 弟子加强：崆峒 3%→5%/×1.3→×1.5；峨眉 +1→+2 攻；武当 30%→50%/×0.6→×0.8 + 反击成功回 3% 血
-export const VER = 'modules/347-elite-sixsects-m97.js V1.1.0';
+// V1.2.0 | 2026-12-02 ① 武当改为任意攻击都可反击（去掉近战限制）；② 峨眉改为命中成长四属性
+//   （攻+1/防+1/闪避+1%/血上限+2.5），闪避走 221 闪避规则表；三个弟子职业全部改随机（content 去职业 tag）。
+export const VER = 'modules/347-elite-sixsects-m97.js V1.2.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
-import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange } from '../core/214-battle-shared.js';
-import { isMelee } from '../core/203-battle-utils.js';
+import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
+import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 
 // ── 1. 武当弟子：太极推手（被近战攻击后 50% 反击 ×0.8，反击时自身回 3% 血）──
@@ -35,7 +36,6 @@ export const taijiPushHandler = {
                 if (self.state._pendingDeath) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === self) return;
-                if (!isMelee(attacker.role)) return;                // 只对近战反击
                 if (getBattleRng().next() >= prob) return;
 
                 // 反击成功的当下先回血（不是等反击命中后）：本击已经确定要反击了，
@@ -115,7 +115,15 @@ export const emeiSwordIntentHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const params = requireSkillParams(decl.name, 'swordIntent');
-        const atkPerHit = params.atkPerHit;
+        const atkPerHit = params.atkPerHit || 0;
+        const defPerHit = params.defPerHit || 0;
+        const dodgePerHit = (params.dodgePerHit || 0) / 100;   // 内容里按百分点填，闪避规则表吃 0~1 比例
+        const maxHpPerHit = params.maxHpPerHit || 0;
+
+        // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
+        if (dodgePerHit > 0) {
+            registerDodgeRule((target) => (target && target.alive && target.state && target.state._emeiSwordDodge) || 0);
+        }
 
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
@@ -123,11 +131,17 @@ export const emeiSwordIntentHandler = {
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
-                addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                if (atkPerHit) addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                if (defPerHit) addMod(self, 'def', { source: '峨眉剑意', value: defPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                if (maxHpPerHit) {
+                    addMod(self, 'maxHp', { source: '峨眉剑意', value: maxHpPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                    refreshMaxHp(self, null, '峨眉剑意');
+                }
+                if (dodgePerHit) self.state._emeiSwordDodge = (self.state._emeiSwordDodge || 0) + dodgePerHit;
                 emitHpChange(self);
                 if (data.log) {
-                    const newAtk = Math.floor(getStat(self, 'atk'));
-                    pushSkillAnnounce(data.log, self, '峨眉剑意', `🗡️ 峨眉剑意：${self.name} 攻击 +${atkPerHit}（当前 ${newAtk}）`, { line: false, floatText: '🗡️', floatUid: self.uid });
+                    const cur = (s) => Math.round(getStat(self, s) * 10) / 10;
+                    pushSkillAnnounce(data.log, self, '峨眉剑意', `🗡️ 峨眉剑意：${self.name} 攻+${atkPerHit}/防+${defPerHit}/闪避+${params.dodgePerHit || 0}%/血上限+${maxHpPerHit}（攻 ${cur('atk')} 防 ${cur('def')} 血 ${Math.round(self.maxHp)}）`, { line: false, floatText: '🗡️', floatUid: self.uid });
                 }
             }
         });

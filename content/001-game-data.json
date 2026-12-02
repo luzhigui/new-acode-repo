@@ -508,7 +508,7 @@
     },
     "庄铮": {
       "named": true,
-      "tags": ["明教", "天鹰教", "战士"],
+      "tags": ["明教", "天鹰教"],
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 6, "mingAll": true,
       "mechanics": [
         { "camp": "ally", "type": "duanChui" }
@@ -1598,14 +1598,14 @@
 
       "named": true,
 
-      "tags": ["六大派", "武当", "防战", "普通"],
+      "tags": ["六大派", "武当", "普通"],
 
       "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 43, "titleOrder": 8, "unitFlags": ["isWudangDisciple"],
 
       "skills": {
         "taijiPush": {
           "name": "太极推手",
-          "desc": "被近战攻击后 50% 概率反击攻击者，伤害×0.8，可被闪避；反击命中后自身回复 3% 最大生命。",
+          "desc": "被攻击后 50% 概率反击攻击者（近战/远程均可），伤害×0.8，可被闪避；反击命中后自身回复 3% 最大生命。",
           "params": { "prob": 0.50, "dmgRatio": 0.8, "selfHealPct": 0.03 }
         }
       },
@@ -1621,15 +1621,15 @@
 
       "named": true,
 
-      "tags": ["六大派", "峨眉", "战士", "普通"],
+      "tags": ["六大派", "峨眉", "普通"],
 
       "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 44, "titleOrder": 10, "unitFlags": ["isEmeiDisciple"],
 
       "skills": {
         "swordIntent": {
           "name": "峨眉剑意",
-          "desc": "每次命中自身攻击永久 +2，无上限。",
-          "params": { "atkPerHit": 2 }
+          "desc": "每次命中：自身攻击永久 +1、防御永久 +1、闪避几率永久 +1%、生命上限永久 +2.5，无上限。",
+          "params": { "atkPerHit": 1, "defPerHit": 1, "dodgePerHit": 1, "maxHpPerHit": 2.5 }
         }
       },
       "taunts": {
@@ -1654,7 +1654,7 @@
 
       "named": true,
 
-      "tags": ["六大派", "崆峒", "战士", "普通"],
+      "tags": ["六大派", "崆峒", "普通"],
 
       "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 46, "titleOrder": 6, "unitFlags": ["isKongtongDisciple"],
 

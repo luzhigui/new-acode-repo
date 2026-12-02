@@ -354,6 +354,8 @@ export const BATTLE_STATE_SCHEMA = {
     _wuChiDodgeBonus:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 武痴（空智）：顿悟累计命中加成（百分点，跨回合累计；modules/341 写、core/203 未命中率抵扣）
     _wuChiHitBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
+    _emeiSwordDodge:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 唐文亮·冲刺跳物理攻击动画标记（modules/26 置 true，结算完置 false）
     _isDashStrikeFx:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 寒离飒·瞄准窗口状态（player/49 瞄准标记步写，hanlisa.js 消费后清零；持久化同现状放 battle 级）
