@@ -65,7 +65,7 @@ export const fanYaoLurkHandler = {
         const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const FAN_YAO = requireSkillParams(decl.stolenBy || decl.name, 'huiRongQianFu');
+        const FAN_YAO = requireSkillParams(decl.stolenFrom || decl.name, 'huiRongQianFu');
         FAN_YAO_FEUD_REVEAL = FAN_YAO.feudReveal;
         FAN_YAO_REVEAL_ATK = FAN_YAO.revealAtk;
         FAN_YAO_REVEAL_STRIKES = FAN_YAO.revealStrikes;
@@ -146,7 +146,7 @@ export const lengQianReboundHandler = {
         const selfTeam = pickTeam(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const LENG_QIAN = requireSkillParams(decl.stolenBy || decl.name, 'lengMianHanTie');
+        const LENG_QIAN = requireSkillParams(decl.stolenFrom || decl.name, 'lengMianHanTie');
         LENG_QIAN_BITE_RATE = LENG_QIAN.biteRate;
         LENG_QIAN_GROW_PICKS = LENG_QIAN.growPicks;
         LENG_QIAN_GROW_ATK = LENG_QIAN.growAtk;
@@ -219,7 +219,7 @@ export const huQingNiuFieldHandler = {
         const selfTeam = pickTeam(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const HU_QING_NIU = requireSkillParams(decl.stolenBy || decl.name, 'jianSiBuJiu');
+        const HU_QING_NIU = requireSkillParams(decl.stolenFrom || decl.name, 'jianSiBuJiu');
         HU_QING_NIU_SHIELD_RATE = HU_QING_NIU.shieldRate;
         HU_QING_NIU_SHIELD_ROUNDS = HU_QING_NIU.shieldRounds;
         const all = [...(A || []), ...(B || [])];

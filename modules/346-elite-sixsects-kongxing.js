@@ -46,7 +46,7 @@ export const kongXingClawHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const P = requireSkillParams(decl.stolenBy || decl.name, KONG_XING_SKILL);
+        const P = requireSkillParams(decl.stolenFrom || decl.name, KONG_XING_SKILL);
 
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,

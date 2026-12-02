@@ -29,7 +29,7 @@ const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (
 export const desperateHandler = {
     fields: {},
     install({ decl }) {
-        const P = requireSkillParams(decl.stolenBy || decl.name, 'basicStrike');
+        const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         const refresh = (data) => {
             if (!data) return;
             const self = findByName(data, decl.name);
@@ -68,7 +68,7 @@ export const woodenDummyHandler = {
     install({ A, B, decl }) {
         const myTeam = decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []);
         const self0 = myTeam.find(u => u.name === decl.name);
-        const P = requireSkillParams(decl.stolenBy || decl.name, 'basicStrike');
+        const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         // 攻击归零：200% 并入基础防御、500% 并入基础生命上限（getStat 读 _baseAtk/_baseDef/_baseMaxHp）
         if (self0 && self0.state) {
             const atk = self0.state._baseAtk ?? getStat(self0, 'atk');
@@ -99,7 +99,7 @@ const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJ
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
-        const P = requireSkillParams(decl.stolenBy || decl.name, 'basicStrike');
+        const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         // 明教全体各回 7% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
         const healOwnTeam = (ctx, self, label, mult) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒

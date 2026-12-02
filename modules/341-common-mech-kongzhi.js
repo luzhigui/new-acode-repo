@@ -50,7 +50,7 @@ export const wuChiHandler = {
         // 武痴顿悟的闪避加成接闪避规则表（221）：210 每回合先 clearEliteDodgeRules 再重装，不会重复叠加
         registerDodgeRule((target) => (target && target.alive && target.state && target.state._wuChiDodgeBonus) || 0);
         // 每回合 install 重跑（210 每回合 clearAll + 重建 A/B 克隆），快照自然是当回合基线
-        const P = requireSkillParams(decl.stolenBy || decl.name, 'wuChi');
+        const P = requireSkillParams(decl.stolenFrom || decl.name, 'wuChi');
         const lastStats = new Map();
         [...(A || []), ...(B || [])].forEach(u => {
             if (u.alive) lastStats.set(u.uid, { atk: permanentStat(u, 'atk'), def: permanentStat(u, 'def') });
@@ -212,13 +212,17 @@ export const stealSkillHandler = {
             }
         }
         try {
-            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name });
+            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name });
         } finally {
             for (const undo of undoGraft.reverse()) undo();
         }
         // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
         const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
-        const skillLabel = (skillCfg && skillCfg.name) || '敌方秘技';
+        // type与skills键名错位的机制（如胡青牛 huQingNiuField↔jianSiBuJiu）按type查不到段：
+        // 原主skills恰只有一个带name段时用它兜真名（明教三弟子皆单技能），多段且未命中才退通用叫法
+        const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
+        const skillLabel = (skillCfg && skillCfg.name)
+            || (namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技');
         pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
     }
 };

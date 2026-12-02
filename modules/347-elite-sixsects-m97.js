@@ -24,7 +24,7 @@ export const taijiPushHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         // 参数在 content skills.taijiPush.params（decl 只带 mechanics 条目，不含技能参数）
-        const params = requireSkillParams(decl.stolenBy || decl.name, 'taijiPush');
+        const params = requireSkillParams(decl.stolenFrom || decl.name, 'taijiPush');
         const prob = params.prob;
         const dmgRatio = params.dmgRatio;
         const selfHealPct = params.selfHealPct != null ? params.selfHealPct : 0.03;
@@ -71,7 +71,7 @@ export const kongtongQiShangHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const params = requireSkillParams(decl.stolenBy || decl.name, 'qiShang');
+        const params = requireSkillParams(decl.stolenFrom || decl.name, 'qiShang');
         const selfHpPct = params.selfHpPct;
         const dmgBonus = params.dmgBonus;
         const maxStacks = params.maxStacks != null ? params.maxStacks : 7;
@@ -171,7 +171,7 @@ export const emeiSwordIntentHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const params = requireSkillParams(decl.stolenBy || decl.name, 'swordIntent');
+        const params = requireSkillParams(decl.stolenFrom || decl.name, 'swordIntent');
         const atkPerHit = params.atkPerHit || 0;
         const defPerHit = params.defPerHit || 0;
         const dodgePerHit = (params.dodgePerHit || 0) / 100;   // 内容里按百分点填，闪避规则表吃 0~1 比例

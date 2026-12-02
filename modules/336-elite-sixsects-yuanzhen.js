@@ -86,7 +86,7 @@ export const yuanzhenRevealHandler = {
             }
         }
 
-        const params = requireSkillParams(decl.stolenBy || decl.name, 'yuanzhenReveal');
+        const params = requireSkillParams(decl.stolenFrom || decl.name, 'yuanzhenReveal');
         const openChance = params.openChance;
         const hitChance = params.hitChance;
 
