@@ -279,7 +279,7 @@ export const monkFixedBuffHandler = {
             // 渡劫·概率连击：命中/闪避后 80% 概率追加一次（每回合只掷一次骰，不 100% 必发）
             // 格子 ⚡：连击不是轮盘抽的，step.doubleStrikeUid 里没有他 → 用常驻旗给格子补 logo
             self.state._sanDuDoubleStrike = true;
-            const DOUBLE_RATE = requireSkillParams(decl.name, 'monkDoubleAttack').prob;
+            const DOUBLE_RATE = requireSkillParams(decl.stolenBy || decl.name, 'monkDoubleAttack').prob;
             const submitSecond = (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
                 if (self.state._doubleStrikeRolled) return;
@@ -315,7 +315,7 @@ export const monkFixedBuffHandler = {
         } else if (decl.buffType === 'dodge') {
             // 渡难·流云身法：闪避 +25%，V2.7.8 再追加 20%（合计 45%，仅倒三角枯禅轮回阵生效）
             self.state._sanDuLiuYun = true;
-            const LIU_YUN = requireSkillParams(decl.name, 'monkLiuYun');
+            const LIU_YUN = requireSkillParams(decl.stolenBy || decl.name, 'monkLiuYun');
             const dodgeTotal = LIU_YUN.dodgeRate + (kuchanActive ? LIU_YUN.extraDodge : 0);
             registerDodgeRule((target) => (target && target.uid === self.uid && target.alive ? dodgeTotal : 0));
             registerSettlementHook({

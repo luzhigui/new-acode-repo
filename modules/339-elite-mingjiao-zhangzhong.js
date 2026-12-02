@@ -22,7 +22,7 @@ export const summonBengBengHandler = {
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
 
-        const params = requireSkillParams(decl.name, 'summonBengBeng');
+        const params = requireSkillParams(decl.stolenBy || decl.name, 'summonBengBeng');
 
         // 公共召唤体（V1.4.0 抽出）：回合召唤 / 攻击召唤 / 死亡补召 三处共用。
         //   在 myTeam（张中所在阵营）随机空位召一只蹦蹦；无空位静默放弃。

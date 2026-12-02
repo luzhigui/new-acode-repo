@@ -50,7 +50,7 @@ export const wuChiHandler = {
         // 武痴顿悟的闪避加成接闪避规则表（221）：210 每回合先 clearEliteDodgeRules 再重装，不会重复叠加
         registerDodgeRule((target) => (target && target.alive && target.state && target.state._wuChiDodgeBonus) || 0);
         // 每回合 install 重跑（210 每回合 clearAll + 重建 A/B 克隆），快照自然是当回合基线
-        const P = requireSkillParams(decl.name, 'wuChi');
+        const P = requireSkillParams(decl.stolenBy || decl.name, 'wuChi');
         const lastStats = new Map();
         [...(A || []), ...(B || [])].forEach(u => {
             if (u.alive) lastStats.set(u.uid, { atk: permanentStat(u, 'atk'), def: permanentStat(u, 'def') });

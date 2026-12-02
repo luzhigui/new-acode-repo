@@ -60,7 +60,7 @@ export const kongWenFireHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const YE_HUO = requireSkillParams(decl.name, 'yeHuo');
+        const YE_HUO = requireSkillParams(decl.stolenBy || decl.name, 'yeHuo');
         KONG_WEN_FIRE_RATE = YE_HUO.fireRate;
         KONG_WEN_AWAKEN_COUNT = YE_HUO.awakenCount;
         KONG_WEN_AWAKEN_ATK = YE_HUO.awakenAtk;
@@ -201,7 +201,7 @@ export const banShuXianPoisonHandler = {
         const enemyTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
-        const DU_JI = requireSkillParams(decl.name, 'duJi');
+        const DU_JI = requireSkillParams(decl.stolenBy || decl.name, 'duJi');
         DU_JI_LAYER_KEEP = DU_JI.layerKeep;
         DU_JI_DOT_RATE = DU_JI.dotRate;
         DU_JI_ROUNDS = DU_JI.rounds;

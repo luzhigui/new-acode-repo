@@ -37,7 +37,7 @@ export const duanChuiHandler = {
         //   死亡单位本就不是位移目标，「不死时」由 alive 语义天然保证
         self.state._ctrlImmune = true;
 
-        const params = requireSkillParams(decl.name, 'duanChui');
+        const params = requireSkillParams(decl.stolenBy || decl.name, 'duanChui');
         const keepHp = params.keepHp;
         const cap = params.cap;
         const selfCost = params.selfCost;
