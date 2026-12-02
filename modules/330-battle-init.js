@@ -253,8 +253,9 @@ export function initBattleTeams(currentStage, _rng) {
     //   队里=单小昭局。旧版轮盘照抽，「小昭+另一精英」双精英场占 3/4（探针实测单精英命中仅 74/300）。
     const pushWeakElite = (w, slotUnit = null) => {
         const chWeak = getGameData()?.characters?.[w.name];
-        const tagRole = chWeak?.role || (chWeak?.tags || []).find(t => C.ROLES.includes(t));
-        if (!tagRole) throw new Error(`明教弱精英缺职业（characters.${w.name}.role / tags）`);
+        // 2026-12-02：职业标签允许删掉改随机——与 pushMingSpecial / resolveEnemyRole 同口径，
+        //   缺标签时四选一，不再抛错（胡青牛/庄铮改随机后这里曾炸）。
+        const tagRole = chWeak?.role || (chWeak?.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[_rand(0, 3)];
         const unit = new Unit(w.name, w.m, tagRole, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;

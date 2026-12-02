@@ -5,13 +5,15 @@
 //         不走 _stunned（那会播「被眩晕」），改用新增 _lurking，战报播「潜伏中」；
 //         血仇 3 层（己方阵亡计数）或场上只剩自己 → 现身：攻击永久 +100%、必中、无视闪避，
 //         并立刻对敌方连续发动 3 次攻击（每次重新选敌，被动出手不占行动权）。
-//   冷谦：任敌方单位「施展技能 / 被动出手」时，咬施法者「其最大生命 5%」真伤（普攻不咬、不咬自己），
-//         每次咬成长三选一（攻+1 / 防+1 / 血上限+2.5，永久不封顶）；
+//   冷谦：任敌方单位「施展技能 / 被动出手」时，咬施法者「其最大生命 8%」真伤（普攻不咬、不咬自己），
+//         每次咬成长四选二（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%，两次可重复，永久不封顶）；
 //         直接 applyStatChange + emitHpChange（同 344 业火口径：不走 declarations，血条才同步）。
 //   胡青牛：全场治疗 -33%（core/214 previewHeal / applyStatChange 已接 _huQingNiuField）；
 //         任一角色阵亡 → 明教全体存活者获得阵亡者最大生命 10% 的限时护盾，持续 2 回合，
 //         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
 // V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
+// V1.1.0 | 2026-12-02 冷谦加强：反噬 5%→8%；成长三选一→四选二（新增闪避+1%，两次可重复），
+//   闪避走 core/221 闪避规则表 + state._lengQianDodge；顺带修 330 pushWeakElite 缺职业硬抛。
 // V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
 // V1.0.2 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
 // V1.0.3 | 2026-11-29 老板下调：见死不救护盾 阵亡者最大生命 20% → 10%。
@@ -20,20 +22,21 @@
 //   咬伤改为施法者最大生命 5% 真伤（DAMAGE_TYPES.TRUE）；每咬一次三选一成长（攻+1/防+1/血上限+2.5，永久不封顶）。
 // V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
 // V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.8';
+export const VER = 'modules/345-common-mech-ming-three.js V1.1.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_SOURCES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
+import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 const FAN_YAO_FEUD_REVEAL = 3;          // 血仇叠满 3 层现身
 const FAN_YAO_REVEAL_ATK = 1.0;         // 现身后攻击 +100%
 const FAN_YAO_REVEAL_STRIKES = 3;       // 现身后立刻对敌方连打 3 次
-const LENG_QIAN_BITE_RATE = 0.05;       // 反噬：咬施法者最大生命 5%（真伤）
+const LENG_QIAN_BITE_RATE = 0.08;       // 反噬：咬施法者最大生命 8%（真伤）
 const HU_QING_NIU_SHIELD_RATE = 0.10;   // 护盾：阵亡者最大生命 10%（2026-11-29 老板下调 20%→10%）
 const HU_QING_NIU_SHIELD_ROUNDS = 2;    // 护盾持续 2 回合
 
@@ -132,6 +135,9 @@ export const lengQianReboundHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
 
+        // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
+        registerDodgeRule((target) => (target && target.alive && target.state && target.state._lengQianDodge) || 0);
+
         // 只咬「技能 / 被动出手」（普攻不咬）
         const usedSkill = (data) => {
             const dc = data && data.group && data.group.data && data.group.data.dmgCalc;
@@ -156,22 +162,26 @@ export const lengQianReboundHandler = {
                 }
                 if (!usedSkill(data)) return;
 
-                // 咬 = 施法者最大生命 5% 真伤
+                // 咬 = 施法者最大生命 8% 真伤
                 const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
                 if (dmg <= 0) return;
                 const before = Math.round(unit.hp);
                 applyStatChange(unit, 'hp', -dmg, self, '冷面寒铁反噬', true, true, false, false, DAMAGE_TYPES.TRUE);
                 emitHpChange(unit);
 
-                // 成长：每咬一次三选一（攻+1 / 防+1 / 血上限+2.5），永久、不封顶
-                const roll = getBattleRng().nextInt(0, 2);
-                if (roll === 0) {
-                    addMod(self, 'atk', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
-                } else if (roll === 1) {
-                    addMod(self, 'def', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
-                } else {
-                    addMod(self, 'maxHp', { source: '冷面寒铁', value: 2.5, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
-                    refreshMaxHp(self, null, '冷面寒铁');
+                // 成长：每咬一次 4 选 2（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%），抽两次、可重复，永久不封顶
+                for (let k = 0; k < 2; k++) {
+                    const roll = getBattleRng().nextInt(0, 3);
+                    if (roll === 0) {
+                        addMod(self, 'atk', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                    } else if (roll === 1) {
+                        addMod(self, 'def', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                    } else if (roll === 2) {
+                        addMod(self, 'maxHp', { source: '冷面寒铁', value: 2.5, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        refreshMaxHp(self, null, '冷面寒铁');
+                    } else {
+                        self.state._lengQianDodge = (self.state._lengQianDodge || 0) + 0.01;
+                    }
                 }
                 emitHpChange(self);
 
