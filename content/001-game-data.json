@@ -955,8 +955,8 @@
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
-          "desc": "在场时明教全体免疫毒素；每次拦下毒，明教全体回复7%最大生命",
-          "params": { "healPct": 0.07 }
+          "desc": "在场时明教全体免疫毒素；每次拦下毒，明教全体回复5%最大生命",
+          "params": { "healPct": 0.05 }
         }
       },
       "mechanics": [
