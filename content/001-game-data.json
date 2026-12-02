@@ -517,7 +517,7 @@
         "duanChui": {
           "name": "断锤三式",
           "desc": "首次受到致死伤害时屹立不倒（保留 {keepHp} 点生命），并立即反手攻击攻击者一次；此后每次受伤最多只受 {cap} 点；形态期间免疫毒素与斩杀（白骨爪仍可逐爪造成 {cap} 点、可被连击磨死）；触发瞬间攻击力、防御力各减半（减掉的量分别记为 N、M），此后每次出手后攻击 +N、防御 +M、自身生命 -{selfCost}。",
-          "params": { "keepHp": 6, "cap": 1, "selfCost": 1, "atkHalfRatio": 0.5, "defHalfRatio": 0.5 }
+          "params": { "keepHp": 5, "cap": 1, "selfCost": 1, "atkHalfRatio": 0.5, "defHalfRatio": 0.5 }
         }
       }
     },
@@ -951,7 +951,7 @@
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
-          "desc": "在场时明教全体免疫毒素；每次拦下毒，明教全体回复10%最大生命",
+          "desc": "在场时明教全体免疫毒素；每次拦下毒，明教全体回复8%最大生命",
           "params": {}
         }
       },
