@@ -1080,7 +1080,7 @@
 
       "named": true,
 
-      "tags": ["明教", "远程", "普通"],
+      "tags": ["明教", "普通"],
 
       "m": 100, "poolTier": 100, "flag": "isHuQingNiu", "tier": "normal", "camp": "明教", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 21, "mingAll": true,
 
@@ -1213,7 +1213,7 @@
 
       "named": true,
 
-      "tags": ["六大派", "少林", "普通", "战士"],
+      "tags": ["六大派", "少林", "普通"],
 
       "m": 100, "poolTier": 100, "flag": "isKongXing", "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 2, "titleOrder": 2,
 
@@ -1297,7 +1297,7 @@
 
       "named": true,
 
-      "tags": ["六大派", "昆仑", "远程", "精英"],
+      "tags": ["六大派", "昆仑", "精英"],
 
       "m": 104, "poolTier": 104, "flag": "isBanShuXian", "tier": "weak", "camp": "六大派", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 10, "titleOrder": 1,
 
