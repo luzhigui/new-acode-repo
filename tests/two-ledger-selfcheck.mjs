@@ -27,7 +27,7 @@ const GAPS_FILE = path.join(HERE, '_registry', 'KNOWN_CRITERIA_GAPS.json');
 let gaps = [];
 try { gaps = (JSON.parse(readFileSync(GAPS_FILE, 'utf8')).gaps) || []; } catch (e) { /* 清单坏了不影响汇总 */ }
 const gapTag = (ruleName) => {
-    const hit = gaps.filter(g => g.rule && ruleName.includes(g.rule.replace(/\.js$/, '')));
+    const hit = gaps.filter(g => (g.name && ruleName.includes(g.name)) || (g.rule && ruleName.includes(g.rule.replace(/\.js$/, ''))));
     return hit.length ? '  [已知口径 ' + hit.map(g => g.id).join(',') + ']' : '';
 };
 let data;

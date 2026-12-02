@@ -7,7 +7,7 @@
     {
       "id": "G1",
       "rule": "180-damage-precision.js",
-      "name": "伤害公式与明细一致性(回归)",
+      "name": "伤害公式与明细一致性",
       "kind": "两阶段乘区",
       "evidence": "core/212 L306 raw*=dmgMultiplier(被动系数阶段)，L328背水易伤在raw算完后才乘dmg并push明细但不更新dmgMultiplier；render/407逐项显示自洽",
       "fix": "规则180只校验raw阶段entries(排除背水易伤这类后乘数)，或引擎把背水易伤重构进dmgMultiplier(动数值链路风险大)",
@@ -16,7 +16,7 @@
     {
       "id": "G2",
       "rule": "194-chengkun-phantom.js",
-      "name": "幻影伪装治疗记在少林圆真头上",
+      "name": "幻影伪装治疗",
       "kind": "按伪装名归因",
       "evidence": "规则194硬编码 unitName!=='成昆' 报红；圆真是成昆的伪装名，项目铁律禁按名归因",
       "fix": "改按uid/伪装映射归因，不用显示名比对",
@@ -25,7 +25,7 @@
     {
       "id": "G3",
       "rule": "236-round-boundary.js",
-      "name": "回合末结束符不是最后一条",
+      "name": "回合末结算链与边界衔接",
       "kind": "事件队列顺序",
       "evidence": "ROUND_END先落、背水掉血声明走队列在makeStep收口，合法出现在其后(core/210 L844/778)",
       "fix": "236结束符右邻豁免 LAST_STAND_APPLY 同类纯记账fact，仍禁行动/伤害类越位",
@@ -34,7 +34,7 @@
     {
       "id": "G4",
       "rule": "150-hot-blood-leech.js",
-      "name": "热血奋战回血量为+0",
+      "name": "热血奋战攻击回血",
       "kind": "减疗/夹取未豁免",
       "evidence": "声明期preview>0放行、落账被减疗/同帧夹取打成0并回写fact(204 L498-502/217 L180-199)，规则150未像196豁免",
       "fix": "150对带healMods/healNominal>0且实落0的样本跳过；无修正的0/负/超精度照报",
@@ -43,7 +43,7 @@
     {
       "id": "G5",
       "rule": "202-xuanming-poison-dot.js",
-      "name": "玄冥毒DOT叠层与施加端脱钩",
+      "name": "玄冥毒叠加与DOT跳数",
       "kind": "按名join配对",
       "evidence": "规则202 L102-105按日志里最近POISONED.fact.stacks(按名join)冒充DOT时刻state.stacks；引擎core/216 L307-310只有一个写入点无偷改",
       "fix": "按uid配对+DOT分支回填lastStacks防缺记录后永久误报；修L15-16过时注释",
@@ -52,7 +52,7 @@
     {
       "id": "G6",
       "rule": "190-zhou-dian-crazy-chain.js",
-      "name": "癫传染源空智不在链",
+      "name": "周颠癫传染链一致性",
       "kind": "多来源癫未纳入",
       "evidence": "引擎V1.2.0癫多来源，空智经341偷学独立得「偷·空智」，规则190只认周颠根+skillName=癫，偷学报幕(11门绝技)不登记",
       "fix": "兼收偷学来源(decl.stolenBy / 11门绝技报幕提到癫)为合法根；保留L56-57自传自判据",
@@ -61,7 +61,7 @@
     {
       "id": "G7",
       "rule": "164-leech-maxhp.js",
-      "name": "吸血上限 heal2 vs maxHpDelta3",
+      "name": "吸血上限提升数值",
       "kind": "声明vs落地两本账",
       "evidence": "规则164比对d.heal与d.maxHpDelta必须相等(#117样本heal=2 delta=3)",
       "fix": "追声明emit与落地addMod两处口径，确认真漏账还是口径差；同#121两本账族",
@@ -70,7 +70,7 @@
     {
       "id": "G8",
       "rule": "291-control-trace-on-edge.js",
-      "name": "改目标留痕丢失(反弹类误判)",
+      "name": "改目标一击边裁分支留痕不丢",
       "kind": "同阵营一击泛化",
       "evidence": "规则291把所有同阵营一击当惑心改目标，但反伤弟子→寒离飒是反弹类合法同阵营伤害，confPairs白名单未覆盖",
       "fix": "加反弹类排除，与癫排除(crazySet)同款",
@@ -79,7 +79,7 @@
     {
       "id": "G9",
       "rule": "modules/322-elite-mingjiao-xiaozhao-sister.js",
-      "name": "乾坤衍生声明15 vs 账本16",
+      "name": "乾坤衍生声明与账本落地同源",
       "kind": "emit字段不对称",
       "evidence": "modules/322两处emit字段名不同(data._derivedEntries vs data.derivedEntries)，且addMod在if内push在if外；#121自检实测差值[2,1]",
       "fix": "统一两处emit字段名与if边界(主代码，体检侧只发线索)",
