@@ -274,7 +274,7 @@
     <div class="tool-links">
         <button class="tool-link-btn" id="btnOpenHexDashboard">📊 海克斯仪表盘</button>
         <button class="tool-link-btn" id="btnOpenRoleBalance">⚖️ 职业平衡分析</button>
-        <button class="tool-link-btn" id="btnOpenRoleRandom">⚖️ 全随机站位</button>
+        <button class="tool-link-btn" id="btnOpenAblation">🧪 消融实验室</button>
         <button class="tool-link-btn" id="btnOpenBalanceAlert">🚨 平衡告警</button>
     </div>
 
@@ -320,19 +320,16 @@
                 <span class="tc-desc">逐回合回放战报</span>
                 <button class="tc-open">打开</button>
             </div>
-            <div class="tc-card" data-tool="paramlab">
-                <span class="tc-head"><span class="tc-icon">🧪</span><span class="tc-title">参数实验台</span></span>
-                <span class="tc-desc">固定阵容改参数对照</span>
+            <!-- 2026-12-02：参数实验台（820）下线——调参能力保留在 822 核心 + 821 CLI 供 AI 使用；
+                 人工入口统一走顶部「🧪 消融实验室」（831），全随机站位（810）挪进本备用区 -->
+            <div class="tc-card" data-tool="rolerandom">
+                <span class="tc-head"><span class="tc-icon">⚖️</span><span class="tc-title">全随机站位</span></span>
+                <span class="tc-desc">双方全随机职业与站位</span>
                 <button class="tc-open">打开</button>
             </div>
             <!-- 2026-11-11：弱精英两套入口合流——原 838「弱精英机制贡献」与 839「弱精英测评」均从备用区下线，
                  改由顶部「🐦 弱精英评测」页签（846，算法/排版与精英战力评测同源）承载 -->
-            <!-- 2026-11-10：消融实验室（姊三因素） -->
-            <div class="tc-card" data-tool="ablation">
-                <span class="tc-head"><span class="tc-icon">🧪</span><span class="tc-title">消融实验室</span></span>
-                <span class="tc-desc">姊海克斯/乾坤衍生/附身 三开关归因</span>
-                <button class="tc-open">打开</button>
-            </div>
+            <!-- 2026-12-02：消融实验室升级为顶部主入口（取代原「全随机站位」按钮位） -->
             <!-- 2026-11-01：工具数据总览——各工具占用 + 分项清空（只碰工具结果，不动游戏存档） -->
             <div class="tc-card" data-tool="dataoverview">
                 <span class="tc-head"><span class="tc-icon">🗄️</span><span class="tc-title">工具数据总览</span></span>
@@ -622,7 +619,7 @@
             mask.querySelector('.tf-frame').src = url;
             mask.style.display = 'flex';
         }
-        document.getElementById('btnOpenRoleRandom').addEventListener('click', () => openInPage('810-role-balance-random.html', '⚖️ 全随机站位'));
+        document.getElementById('btnOpenAblation').addEventListener('click', () => openInPage('831-ablation-lab.html', '🧪 消融实验室'));
         document.getElementById('btnOpenBalanceAlert').addEventListener('click', () => callToolGlobal('openBalanceAlert'));
 
         // 备用工具卡片（2026-10-25）：整卡可点，展开对应面板（一次只开一个，再点收起）；
@@ -642,7 +639,7 @@
                     if (key === 'param') { openInPage('835-param-scan.html', '📊 参数扫描'); return; }
                     if (key === 'voice') { window.openVoicePanel(); return; }
                     if (key === 'logviewer') { window.openLogViewer(); return; }
-                    if (key === 'paramlab') { openInPage('820-param-lab.html', '🧪 参数实验台'); return; }
+                    if (key === 'rolerandom') { openInPage('810-role-balance-random.html', '⚖️ 全随机站位'); return; }
                     if (key === 'ablation') { openInPage('831-ablation-lab.html', '🧪 消融实验室'); return; }
                     if (key === 'dataoverview') { renderDataOverview(); }
                     const panel = document.getElementById(PANELS[key]);
