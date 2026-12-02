@@ -14,7 +14,7 @@
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
-export const VER = 'core/204-buff-system.js V6.9.19';
+export const VER = 'core/204-buff-system.js V6.9.20';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -25,6 +25,9 @@ import {
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getRoleBonus } from './202-unit.js';
 import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive } from './203-battle-utils.js';
+// 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
+//   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
+export { hasBuff };
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, resolvePushOrStun, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook } from './214-battle-shared.js';
 import { findFreePos, spawnUnit } from './205-battle-horse.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
