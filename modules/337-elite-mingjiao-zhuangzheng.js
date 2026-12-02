@@ -2,15 +2,16 @@
 // V1.0.12 | 2026-11-29 反手前先判 canBeTargeted(攻击者)：范遥潜伏（_untargetable）等设计内不可选中单位
 //   打完仍无法被锁定，反击本就该空过，静默返回，不再落「断锤反击未产出」告警
 // V1.0.11 | 2026-11-22 触发瞬间清 _stunned（_ctrlImmune 不治已有眩晕，反手被 isControlled 挡成「反击未产出」）
+// V1.0.15 | 2026-12-02 | 断锤+30终版：门=背水在场且庄铮未触发过；断锤不再自发光战士加成，改 core/204 force 代触发整份背水包（同刀口径，36/36 不变）；背水提前触发过=纯不死保留 6
 // V1.0.10 | 2026-11-21 保命落血精确收到 keepHp：上限带加成（carry 等）时等比缩后血量可能 > keepHp，补血分支不触发
 // V1.0.9 | 2026-11-20 触发后单次上限 _dmgCap 丢失自愈（防「一次掉 4 点」）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.14';
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.15';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { hasBuff } from '../core/204-buff-system.js';
+import { hasBuff, applyLastStandBonus } from '../core/204-buff-system.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -52,22 +53,31 @@ export const duanChuiHandler = {
             //   回合末清临时词条后 base+差值 落到负数、被 refreshMaxHp 夹到 1 —— 就是「carry 结束后没回到 8」。
             //   绝对值锁无视词条增删，carry 在不在都恒等于 keepHp。
             //   refreshMaxHp 的等比缩会把 hp 按 (8/原上限) 缩到 <8，随后再拉一次到 keepHp——两步顺序不能反。
-            self.state._maxHpLock = keepHp;
+            // 2026-12-02 老板拍板「同时触发」口径（15:44 二次纠偏）：+30 战士加成是背水一战自己的
+            //   触发效果，断锤不自发光（v1 首修只查 buff 在场=背水提前触发过的局会二次吃战士加成，
+            //   老板否）。终版三案：
+            //   - 背水没触发过 + 团队背水在场 + 不死触发 = 机缘巧合同刀：锁抬 keepHp+30=36
+            //     （refreshMaxHp 上限上升分支按绝对差补血 → 36/36），背水整份触发包由 core/204
+            //     force 代触发落账，_lastStandTriggered 照常落标记=战士加成全 battle 只吃一笔。
+            //   - 背水提前触发过：门不过，锁保持 keepHp=6，不死纯不死。
+            //   - 没背水：锁 keepHp=6。
+            const lastStandPending = Array.isArray(selfTeam?._activeBuffs)
+                && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND)
+                && !self.state._lastStandTriggered;
+            self.state._maxHpLock = lastStandPending ? keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp : keepHp;
             refreshMaxHp(self, null, '断锤三式·锁血');
             // 保命落血：上限带加成（carry 等）时等比缩后血量可能 > keepHp，必须双向收到 keepHp，否则违背「保留 keepHp 点生命」
             if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
-            // 2026-12-02 老板拍板纠偏：+30 战士加成本是背水一战自己的触发效果（core/204 lastStandWarrior 组），
-            //   12-01 并行笔把它无条件复制进断锤=没背水也白送 30（庄铮单独触发应保留 keepHp=6，只有
-            //   机缘巧合「背水一战中」+不死同局叠加才 6→36）。这里加背水门；背水自身那笔 +30 落账后
-            //   被绝对值锁压住，面板仍显示 36，不会双计。
-            const lastStandActive = Array.isArray(selfTeam?._activeBuffs) && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND);
-            if (lastStandActive) {
-                const wb = getRoleBonus(ROLE_TYPES.WARRIOR);
-                addMod(self, 'atk', { source: '断锤·战士', value: wb.atk, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
-                addMod(self, 'def', { source: '断锤·战士', value: wb.def, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
-                self.state._maxHpLock = keepHp + wb.maxHp;
+            if (lastStandPending) {
+                // 二刷 refreshMaxHp：锁 6→36 走上限上升分支按绝对差补 30 血（6→36 满血），
+                //   与 12-01 观察到的「背水+不死叠加=36」逐位一致。
                 refreshMaxHp(self, null, '断锤·不死+背水');
+                // 背水一战同刀代触发：hp 36/36 过不了自然阈值门，force 直调 core/204 落整份触发包
+                //   （攻乘/防乘/战士一次/takenMul/标记）。log=null：自然触发播报走不了，可见性由
+                //   断锤 immune 行的 reason 文案补（见 BEFORE_DAMAGE_APPLY 调用点）。
+                applyLastStandBonus(self, selfTeam, selfTeam._activeBuffs, null, { force: true });
             }
+            return lastStandPending;
             self.state._duanChuiTriggered = true;
             self.state._dmgCap = cap;
             // 断锤形态整套免疫（2026-11-11 老板拍板，2026-11-18 调整）：
@@ -129,8 +139,10 @@ export const duanChuiHandler = {
                 if (self.hp - data.dmg > 0) return;
                 // 拒绝回血/吸血不额外挂标记：_dmgCap > 0 已由 core/214 拦正向治疗；
                 //   姐姐附身 isHeal=false 不受拦，仍可加血 → 组五按契约回退到 keepHp。
-                triggerDuanChui();
-                data.declarations.push({ immune: true, reason: `🔨 断锤三式：${self.name} 屹立不倒` });
+                const lastStandCombo = triggerDuanChui();
+                data.declarations.push({ immune: true, reason: lastStandCombo
+                    ? `🔨 断锤三式：${self.name} 屹立不倒（背水一战同刀触发，血锁 6+30=36）`
+                    : `🔨 断锤三式：${self.name} 屹立不倒` });
             }
         });
 

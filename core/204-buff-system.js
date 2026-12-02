@@ -14,7 +14,7 @@
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
-export const VER = 'core/204-buff-system.js V6.9.18';
+export const VER = 'core/204-buff-system.js V6.9.19';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -168,7 +168,7 @@ export function spawnCarryEagle(team, log) {
 //   姊强化接线：小昭·姊在场且有团队背水 → 阈值 50%（002 hpThreshold）+吸血 20%（leechRatio）；加攻不写=回落团队 0.1（2026-11-11 老板拍板）。
 //   妹永久接线：团队背水不在场时，只要**任一队友**血量低于阈值，妹（isXiaoZhaoBrother）也吃背水加成。
 //   数值声明 fact（LAST_STAND_APPLY）：op:mul 乘法词条共享乘区、无独立增量，发乘率 ratio 供体检核对。
-export function applyLastStandBonus(unit, team, activeBuffs, log) {
+export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const cfg = C.BUFFS.lastStand;
     if (!cfg || unit.maxHp <= 0) return;
@@ -200,7 +200,10 @@ export function applyLastStandBonus(unit, team, activeBuffs, log) {
     const teamLow = teamHas && unit.hp < unit.maxHp * teamThreshold;
     const permLow = permThreshold != null && permOwned && Array.isArray(team) && team.some(u => u.alive && u.hp < u.maxHp * permThreshold);
     
-    if (!teamLow && !permLow) return;
+    // opts.force：断锤三式同刀代触发（2026-12-02 老板拍板「同时触发」口径）——不死触发瞬间血已被
+    //   抬到锁值 36/36，过不了下面的阈值门，由 modules/337 强制代触发；数值与自然触发完全同源，
+    //   _lastStandTriggered 照常落标记，后续钩子不会再发=战士加成全 battle 只吃一笔。
+    if (!teamLow && !permLow && !opts.force) return;
 
     // 团队版不在场（纯妹永久场景）交给 modules/31 专属组件处理，避免双触发。
     //   团队版在场时走本函数老逻辑（团队版覆盖所有人，含妹）。
