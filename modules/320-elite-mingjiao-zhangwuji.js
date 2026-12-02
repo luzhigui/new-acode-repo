@@ -288,7 +288,7 @@ export function createZhangWujiComponent() {
                     pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                         unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                         skillName: '武学奇才', note: `⚡ 武学奇才：${zhang.name} 被打不慌，融会渐悟 +1 层，战士加成 +1 层（攻+3/防+3/血+30）`,
-                        line: false, floatText: '⚡', floatUid: zhang.uid
+                        line: true, floatText: '⚡', floatUid: zhang.uid
                     });
                 }
             });
