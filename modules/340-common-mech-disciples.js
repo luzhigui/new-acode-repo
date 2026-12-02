@@ -10,7 +10,8 @@
 // V1.3.1 | 2026-12-02 免毒光环：防化弟子挂标后，同回合新召唤的单位由 core/205 继承 _immunePoison，修「召唤物可被下毒」
 // V1.3.2 | 2026-12-02 防化拦毒/解毒回奶 10% → 8%（老板削弱）；庄铮 keepHp 6→5 在 content 侧
 // V1.3.3 | 2026-12-02 防化拦毒/解毒回奶 8% → 7%（老板二削）
-export const VER = 'modules/340-common-mech-disciples.js V1.3.3';
+// V1.3.4 | 2026-12-02 三弟子数值收口到 content basicStrike.params（不再代码写死）
+export const VER = 'modules/340-common-mech-disciples.js V1.3.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -18,6 +19,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/1
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
+import { requireSkillParams } from './305-elite-helpers.js';
 
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
 const findByName = (data, name) => allOf(data).find(u => u.name === name) || null;
@@ -27,6 +29,7 @@ const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (
 export const desperateHandler = {
     fields: {},
     install({ decl }) {
+        const P = requireSkillParams(decl.name, 'basicStrike');
         const refresh = (data) => {
             if (!data) return;
             const self = findByName(data, decl.name);
@@ -34,19 +37,19 @@ export const desperateHandler = {
             self.state._healBan = true;                // core/214 统一打折块读 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
             const maxHp = getStat(self, 'maxHp') || 1;
             const lostPct = Math.max(0, (maxHp - self.hp) / maxHp);
-            const stacks = Math.floor(lostPct * 20 + 1e-9);   // 每满 5% 一层
+            const stacks = Math.floor(lostPct / P.stackPct + 1e-9);   // 每满 stackPct 一层
             if (stacks === (self.state._desperateStacks || 0)) return;
             self.state._desperateStacks = stacks;
             // addMod 同 group 不覆盖：先清旧乘率再按当前层数重挂，避免重复叠乘
             removeModsByGroup(self, 'desperate');
             if (stacks > 0) {
-                addMod(self, 'atk', { value: 0.08 * stacks, op: 'mul', group: 'desperate', source: '拼命' });
+                addMod(self, 'atk', { value: P.atkPerStack * stacks, op: 'mul', group: 'desperate', source: '拼命' });
                 if (data.log) {
                     data.log.push({
                         factType: FACT_TYPES.DESPERATE_APPLY,
                         data: {
                             unitUid: self.uid, unitName: self.name, camp: self.camp,
-                            field: 'atk', op: 'mul', ratio: 0.08 * stacks, group: 'desperate', reason: '拼命'
+                            field: 'atk', op: 'mul', ratio: P.atkPerStack * stacks, group: 'desperate', reason: '拼命'
                         }
                     });
                 }
@@ -65,12 +68,13 @@ export const woodenDummyHandler = {
     install({ A, B, decl }) {
         const myTeam = decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []);
         const self0 = myTeam.find(u => u.name === decl.name);
+        const P = requireSkillParams(decl.name, 'basicStrike');
         // 攻击归零：200% 并入基础防御、500% 并入基础生命上限（getStat 读 _baseAtk/_baseDef/_baseMaxHp）
         if (self0 && self0.state) {
             const atk = self0.state._baseAtk ?? getStat(self0, 'atk');
             self0.state._baseAtk = 0;
-            self0.state._baseDef = (self0.state._baseDef ?? getStat(self0, 'def')) + atk * 2;
-            self0.state._baseMaxHp = (self0.state._baseMaxHp ?? getStat(self0, 'maxHp')) + atk * 5;
+            self0.state._baseDef = (self0.state._baseDef ?? getStat(self0, 'def')) + atk * P.defConvert;
+            self0.state._baseMaxHp = (self0.state._baseMaxHp ?? getStat(self0, 'maxHp')) + atk * P.hpConvert;
             refreshMaxHp(self0);
         }
         registerTargetFilter('woodenDummyShare', (unit, candidates) => {
@@ -95,6 +99,7 @@ const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJ
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
+        const P = requireSkillParams(decl.name, 'basicStrike');
         // 明教全体各回 7% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
         const healOwnTeam = (ctx, self, label, mult) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒
@@ -102,7 +107,7 @@ export const antiPoisonHandler = {
             teamOf(ctx, decl.camp).forEach(u => {
                 if (!u.alive) return;
                 const maxHp = getStat(u, 'maxHp') || 1;
-                const heal = Math.max(1, Math.round(maxHp * 0.07 * (mult || 1)));
+                const heal = Math.max(1, Math.round(maxHp * P.healPct * (mult || 1)));
                 const hpBefore = u.hp;
                 applyStatChange(u, 'hp', heal, self, '防化转化');
                 // 2026-12-01 老板口径：被奶者不挂 🧪 logo（logo 只有防化弟子自己有），改由 509 飘「回血+N」字

@@ -11,14 +11,15 @@
 // V1.1.1 | 2026-11-23 武痴加回闪避/命中两项（老板拍板，每次+1%）：闪避接 221 规则表、命中接 203 未命中率，共 8 种
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
-export const VER = 'modules/341-common-mech-kongzhi.js V1.2.0';
+// V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.3.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
-import { pushSkillAnnounce } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
@@ -49,6 +50,7 @@ export const wuChiHandler = {
         // 武痴顿悟的闪避加成接闪避规则表（221）：210 每回合先 clearEliteDodgeRules 再重装，不会重复叠加
         registerDodgeRule((target) => (target && target.alive && target.state && target.state._wuChiDodgeBonus) || 0);
         // 每回合 install 重跑（210 每回合 clearAll + 重建 A/B 克隆），快照自然是当回合基线
+        const P = requireSkillParams(decl.name, 'wuChi');
         const lastStats = new Map();
         [...(A || []), ...(B || [])].forEach(u => {
             if (u.alive) lastStats.set(u.uid, { atk: permanentStat(u, 'atk'), def: permanentStat(u, 'def') });
@@ -68,13 +70,13 @@ export const wuChiHandler = {
                 lastStats.set(u.uid, { atk, def });
                 const dAtk = Math.abs(atk - last.atk);
                 const dDef = Math.abs(def - last.def);
-                if (dAtk < 2 && dDef < 2) continue;
+                if (dAtk < P.triggerDelta && dDef < P.triggerDelta) continue;
                 // 触发原因写进日志（老板 2026-11-22）：谁的变化引发了顿悟，避免"看不出为什么触发"
                 const dAtkSigned = Math.round(atk - last.atk);
                 const dDefSigned = Math.round(def - last.def);
                 const causeParts = [];
-                if (Math.abs(dAtkSigned) >= 2) causeParts.push(`攻击${dAtkSigned > 0 ? '+' : ''}${dAtkSigned}`);
-                if (Math.abs(dDefSigned) >= 2) causeParts.push(`防御${dDefSigned > 0 ? '+' : ''}${dDefSigned}`);
+                if (Math.abs(dAtkSigned) >= P.triggerDelta) causeParts.push(`攻击${dAtkSigned > 0 ? '+' : ''}${dAtkSigned}`);
+                if (Math.abs(dDefSigned) >= P.triggerDelta) causeParts.push(`防御${dDefSigned > 0 ? '+' : ''}${dDefSigned}`);
                 const causeText = causeParts.length ? `（因 ${u.name} ${causeParts.join('、')}）` : '';
                 const rng = getBattleRng();
                 // 必定触发（老板 2026-11-23 澄清）：攻防单次变化≥2 就顿悟，没有概率闸；
@@ -83,20 +85,20 @@ export const wuChiHandler = {
                 let text = '';
                 switch (roll) {
                     case 0:
-                        addMod(self, 'atk', { source: '武痴', value: 1, ttl: 'permanent', group: 'wuChiAtk', op: 'add' });
+                        addMod(self, 'atk', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiAtk', op: 'add' });
                         text = '⚔️ 武痴顿悟：攻击+1';
                         break;
                     case 1:
-                        addMod(self, 'def', { source: '武痴', value: 1, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
+                        addMod(self, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
                         text = '🛡️ 武痴顿悟：防御+1';
                         break;
                     case 2:
-                        addMod(self, 'maxHp', { source: '武痴', value: 1, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
+                        addMod(self, 'maxHp', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
                         refreshMaxHp(self, null, '武痴');
                         text = '❤️ 武痴顿悟：生命上限+1';
                         break;
                     case 3:
-                        applyStatChange(self, 'hp', 1, null, '武痴');
+                        applyStatChange(self, 'hp', P.gain, null, '武痴');
                         text = '💚 武痴顿悟：回复1点生命';
                         break;
                     case 4:
@@ -105,12 +107,12 @@ export const wuChiHandler = {
                         break;
                     case 5:
                         // 闪避加成接 221 规则表真正生效（0~1 比例，跨回合累计，封顶 75%）
-                        self.state._wuChiDodgeBonus = Math.min(0.75, (self.state._wuChiDodgeBonus || 0) + 0.01);
+                        self.state._wuChiDodgeBonus = Math.min(P.dodgeCap, (self.state._wuChiDodgeBonus || 0) + P.dodgePer);
                         text = '👟 武痴顿悟：闪避+1%';
                         break;
                     case 6:
                         // 命中加成在 203 getMissBreakdown 里抵扣未命中率（百分点，跨回合累计）
-                        self.state._wuChiHitBonus = (self.state._wuChiHitBonus || 0) + 1;
+                        self.state._wuChiHitBonus = (self.state._wuChiHitBonus || 0) + P.hitPer;
                         text = '🎯 武痴顿悟：命中+1%';
                         break;
                     default:

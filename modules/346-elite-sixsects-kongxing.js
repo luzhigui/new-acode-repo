@@ -7,16 +7,17 @@
 //   不再被 core/209 auditSilentHeals 兜底成「🩹 静默回复+N」
 // V2.1.2 | 2026-12-01 三行合并元素：每条 HEAL 带 customText 一行写全（名字+攻防+血上限+血量变化），删末尾汇总行
 // V2.1.3 | 2026-12-02 目标加成 2/2/5 → 4/4/10，与自身同档（老板拍板）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.3';
+// V2.2.0 | 2026-12-02 数值收口到 content skills.kongXingClaw.params（不再代码写死常量）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.2.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, refreshMaxHp, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { fmtHp } from '../infra/102-core-utils.js';
+import { requireSkillParams } from './305-elite-helpers.js';
 
-const SELF_ATK = 4, SELF_DEF = 4, SELF_HP = 10;
-const FOE_ATK = 4, FOE_DEF = 4, FOE_HP = 10;
+const KONG_XING_SKILL = 'kongXingClaw';
 
 // 抬上限带来的血量提升必须自己发 HEAL fact（label 用技能名）。
 //   不发的话 core/209 的 auditSilentHeals 会把它补成「🩹 静默回复+N」，玩家看不出这波血来自以武会友
@@ -45,6 +46,7 @@ export const kongXingClawHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const P = requireSkillParams(decl.name, KONG_XING_SKILL);
 
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
@@ -56,12 +58,12 @@ export const kongXingClawHandler = {
                 if (!target || !target.alive || !data.dmg || data.dmg <= 0) return;
 
                 // 目标：+4攻 +4防 +10血上限（2026-12-02 老板拍板与自身同档）
-                addMod(target, 'atk', { source: '以武会友', value: FOE_ATK, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
-                addMod(target, 'def', { source: '以武会友', value: FOE_DEF, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
-                addMod(target, 'maxHp', { source: '以武会友', value: FOE_HP, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 const foeHpBefore = target.hp;
                 refreshMaxHp(target, null, '以武会友');
-                pushMaxHpHeal(data.log, target, foeHpBefore, FOE_ATK, FOE_DEF, FOE_HP);
+                pushMaxHpHeal(data.log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
 
                 // 自己 + 随机一名存活队友：+4攻 +4防 +10血上限
                 // 队友全死光（只剩自己）→ 自己那份翻倍：+8攻 +8防 +20血上限
@@ -74,12 +76,12 @@ export const kongXingClawHandler = {
                 }
                 for (const t of blessTargets) {
                     const mul = (t.uid === self.uid) ? selfMul : 1;
-                    addMod(t, 'atk', { source: '以武会友', value: SELF_ATK * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'def', { source: '以武会友', value: SELF_DEF * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'maxHp', { source: '以武会友', value: SELF_HP * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'atk', { source: '以武会友', value: P.selfAtk * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'def', { source: '以武会友', value: P.selfDef * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'maxHp', { source: '以武会友', value: P.selfHp * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
                     const hpBefore = t.hp;
                     refreshMaxHp(t, null, '以武会友');
-                    pushMaxHpHeal(data.log, t, hpBefore, SELF_ATK * mul, SELF_DEF * mul, SELF_HP * mul);
+                    pushMaxHpHeal(data.log, t, hpBefore, P.selfAtk * mul, P.selfDef * mul, P.selfHp * mul);
                 }
 
                 // 汇总行已删（2026-12-01）：三条 HEAL 各自 customText 已写全名字/攻防/血量，不再重复一条
