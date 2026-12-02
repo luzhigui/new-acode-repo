@@ -1,0 +1,4113 @@
+{
+  "ver": "tests/mechanism-coverage.mjs V1.1.0",
+  "generatedAt": "2026-12-02T14:01:53.542Z",
+  "mode": "full",
+  "seedMode": "both",
+  "probe": true,
+  "stages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "sample": {
+    "battles": 7237,
+    "rounds": 89421,
+    "attacks": 513769,
+    "variants": {
+      "v2": 637,
+      "v1": 600
+    }
+  },
+  "zero": [
+    {
+      "name": "link:bloodthirst",
+      "layer": "生效",
+      "count": 0,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null,
+      "breakAt": "选了没生效"
+    },
+    {
+      "name": "link:xiaoZhaoDoubleMiss",
+      "layer": "生效",
+      "count": 0,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null,
+      "breakAt": "选了没生效"
+    }
+  ],
+  "low": [
+    {
+      "name": "skill:业火·二十重",
+      "layer": "生效",
+      "count": 17,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null,
+      "rate": 0.0023490396573165677
+    },
+    {
+      "name": "modSource:红血·转战士",
+      "layer": "生效",
+      "count": 48,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null,
+      "rate": 0.006632582561835015
+    }
+  ],
+  "lowThreshold": {
+    "mode": "rate",
+    "desc": "触发率 < 1% 且触发次数 > 0（样本 >= 200 局）",
+    "cutoffBattles": 200
+  },
+  "buffFactCounts": {
+    "摄魂": 86304,
+    "流星赶月": 6524,
+    "乘风突袭": 2235,
+    "热血奋战": 24734,
+    "圣火令": 43537,
+    "嗜血狂刀": 9575,
+    "众志成城": 65038,
+    "背水一战": 16200
+  },
+  "distribution": [
+    {
+      "name": "mechanic:monkFixedBuff",
+      "layer": "选到",
+      "count": 268263,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "modSource:空列光环",
+      "layer": "生效",
+      "count": 228281,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:坚盾",
+      "layer": "生效",
+      "count": 226862,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:被吸星",
+      "layer": "生效",
+      "count": 184445,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "mechanic:dotTick",
+      "layer": "选到",
+      "count": 178842,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:linkAttack",
+      "layer": "选到",
+      "count": 178842,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:doubleFace",
+      "layer": "选到",
+      "count": 178321,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:woodenDummy",
+      "layer": "选到",
+      "count": 178254,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:fanYaoLurk",
+      "layer": "选到",
+      "count": 178169,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:duanChui",
+      "layer": "选到",
+      "count": 178131,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:lengQianRebound",
+      "layer": "选到",
+      "count": 177434,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:crazy",
+      "layer": "选到",
+      "count": 177404,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:bagTrap",
+      "layer": "选到",
+      "count": 175613,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:damageReflect",
+      "layer": "选到",
+      "count": 174789,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:antiPoison",
+      "layer": "选到",
+      "count": 172220,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:desperate",
+      "layer": "选到",
+      "count": 170728,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:huQingNiuField",
+      "layer": "选到",
+      "count": 167957,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:summonBengBeng",
+      "layer": "选到",
+      "count": 167899,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "modSource:破防",
+      "layer": "生效",
+      "count": 134476,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:远程成长",
+      "layer": "生效",
+      "count": 112985,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:生生不息",
+      "layer": "生效",
+      "count": 93924,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "mechanic:phantomDisguise",
+      "layer": "选到",
+      "count": 93574,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:chainClaw",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:kuLian",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:xinHun",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:xingFen",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:followAttack",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:statAbsorb",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:healAllyOnHit",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:yuanzhenReveal",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:wuChi",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:stealSkill",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:blazeLionKing",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:demonXiexun",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:kongWenFire",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:banShuXianPoison",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:kongXingClaw",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:taijiPush",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:kongtongQiShang",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "mechanic:emeiSwordIntent",
+      "layer": "选到",
+      "count": 89421,
+      "caliber": "每回合类",
+      "expected": "_rounds",
+      "note": null
+    },
+    {
+      "name": "buffFact:摄魂",
+      "layer": "生效",
+      "count": 86304,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:摄魂",
+      "layer": "生效",
+      "count": 86304,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:残血光环",
+      "layer": "生效",
+      "count": 80330,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:癫",
+      "layer": "生效",
+      "count": 75826,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:苦练",
+      "layer": "生效",
+      "count": 75210,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:妒心奇毒",
+      "layer": "生效",
+      "count": 72609,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:严阵以待",
+      "layer": "生效",
+      "count": 71000,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:众志成城",
+      "layer": "生效",
+      "count": 65038,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:见死不救",
+      "layer": "生效",
+      "count": 64818,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:众志成城",
+      "layer": "生效",
+      "count": 64284,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:振奋",
+      "layer": "生效",
+      "count": 63200,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:以武会友",
+      "layer": "生效",
+      "count": 61653,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:妒心奇毒",
+      "layer": "生效",
+      "count": 56777,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:heal",
+      "layer": "结算",
+      "count": 56356,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:箭靶标记",
+      "layer": "生效",
+      "count": 49638,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:乾坤衍生",
+      "layer": "生效",
+      "count": 48636,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:张无忌光环",
+      "layer": "生效",
+      "count": 47152,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:rebound",
+      "layer": "结算",
+      "count": 44559,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:圣火令",
+      "layer": "生效",
+      "count": 43537,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:圣火令",
+      "layer": "生效",
+      "count": 43013,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:leech",
+      "layer": "结算",
+      "count": 38645,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蝶变附身",
+      "layer": "生效",
+      "count": 37290,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:布袋",
+      "layer": "生效",
+      "count": 36293,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:carry",
+      "layer": "生效",
+      "count": 34028,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:众志成城",
+      "layer": "生效",
+      "count": 32520,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:武痴",
+      "layer": "生效",
+      "count": 31878,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:魔化",
+      "layer": "生效",
+      "count": 29569,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:roundStatGrant",
+      "layer": "结算",
+      "count": 29218,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:金刚不坏",
+      "layer": "生效",
+      "count": 27390,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:冷面寒铁",
+      "layer": "生效",
+      "count": 25205,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:热血奋战",
+      "layer": "生效",
+      "count": 24734,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:背水一战·战士",
+      "layer": "生效",
+      "count": 23685,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:吸星大法",
+      "layer": "生效",
+      "count": 23407,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:吸血上限提升",
+      "layer": "生效",
+      "count": 22529,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:癫·周颠狂性",
+      "layer": "生效",
+      "count": 19269,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:妹妹精通",
+      "layer": "生效",
+      "count": 19005,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:蹦蹦寒气",
+      "layer": "生效",
+      "count": 18480,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:蓄力",
+      "layer": "生效",
+      "count": 18240,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:飞行·猎杀",
+      "layer": "生效",
+      "count": 18216,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:金刚不坏",
+      "layer": "生效",
+      "count": 18204,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:拼命",
+      "layer": "生效",
+      "count": 17391,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:幼狮成长",
+      "layer": "生效",
+      "count": 17043,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:冷面寒铁",
+      "layer": "生效",
+      "count": 16814,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:智取",
+      "layer": "生效",
+      "count": 16784,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:背水一战",
+      "layer": "生效",
+      "count": 16200,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:吸星大法",
+      "layer": "生效",
+      "count": 15905,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:双面观音",
+      "layer": "生效",
+      "count": 15791,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:背水一战",
+      "layer": "生效",
+      "count": 15790,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:doubleStrike",
+      "layer": "生效",
+      "count": 15593,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:精通",
+      "layer": "生效",
+      "count": 15486,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:妙手回春",
+      "layer": "生效",
+      "count": 15367,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:execute",
+      "layer": "结算",
+      "count": 14991,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:太极归一",
+      "layer": "生效",
+      "count": 12496,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:武痴",
+      "layer": "生效",
+      "count": 11924,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:护盾吸收",
+      "layer": "生效",
+      "count": 11601,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:九阴白骨爪",
+      "layer": "生效",
+      "count": 11286,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:clawChain",
+      "layer": "结算",
+      "count": 11286,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:雄狮振奋",
+      "layer": "生效",
+      "count": 11049,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:峨眉剑意",
+      "layer": "生效",
+      "count": 10176,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蛛变·飞行",
+      "layer": "生效",
+      "count": 9666,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:嗜血狂刀",
+      "layer": "生效",
+      "count": 9575,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:11门绝技",
+      "layer": "生效",
+      "count": 9489,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蛛变·防战",
+      "layer": "生效",
+      "count": 9426,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蛛变·战士",
+      "layer": "生效",
+      "count": 9330,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蛛变·远程",
+      "layer": "生效",
+      "count": 9315,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:业火轮回",
+      "layer": "生效",
+      "count": 9279,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:韦一笑吸血",
+      "layer": "生效",
+      "count": 9230,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:严阵以待",
+      "layer": "生效",
+      "count": 9223,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:飞行·猎杀",
+      "layer": "生效",
+      "count": 9108,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:寒毒",
+      "layer": "生效",
+      "count": 8883,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:冲刺·转战士",
+      "layer": "生效",
+      "count": 8712,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:莽撞",
+      "layer": "生效",
+      "count": 8431,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:莽撞",
+      "layer": "生效",
+      "count": 8431,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:老当益壮",
+      "layer": "生效",
+      "count": 8196,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:鹰王威压",
+      "layer": "生效",
+      "count": 8193,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:背水一战",
+      "layer": "生效",
+      "count": 8100,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:流云身法",
+      "layer": "生效",
+      "count": 7904,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:七伤拳",
+      "layer": "生效",
+      "count": 7819,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:左拳·九阳",
+      "layer": "生效",
+      "count": 7525,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:xuanmingLink",
+      "layer": "生效",
+      "count": 7503,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:counterAttack",
+      "layer": "生效",
+      "count": 7481,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:性奋代价",
+      "layer": "生效",
+      "count": 7328,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:右拳·寒冰",
+      "layer": "生效",
+      "count": 7251,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:炎爆",
+      "layer": "生效",
+      "count": 7109,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:弹指神通",
+      "layer": "生效",
+      "count": 6971,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:bonusDmg",
+      "layer": "结算",
+      "count": 6951,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:妙手回春·溢甲",
+      "layer": "生效",
+      "count": 6589,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buffFact:流星赶月",
+      "layer": "生效",
+      "count": 6524,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:妹妹精通",
+      "layer": "生效",
+      "count": 6335,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:lionFollow",
+      "layer": "生效",
+      "count": 6118,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:两仪互换·远程",
+      "layer": "生效",
+      "count": 6006,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:流星溅射",
+      "layer": "生效",
+      "count": 5832,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:八卦阵",
+      "layer": "生效",
+      "count": 5739,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:八卦阵",
+      "layer": "生效",
+      "count": 5739,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "effect:splash",
+      "layer": "结算",
+      "count": 5137,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:两仪互换·战士",
+      "layer": "生效",
+      "count": 4803,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:金刚伏魔阵",
+      "layer": "生效",
+      "count": 4689,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:雄鹰",
+      "layer": "生效",
+      "count": 4574,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:先机",
+      "layer": "生效",
+      "count": 4496,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:智取",
+      "layer": "生效",
+      "count": 4447,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:carry",
+      "layer": "选到",
+      "count": 4200,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:蓄意轰拳",
+      "layer": "生效",
+      "count": 4084,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:蓄意轰拳·血上限转化",
+      "layer": "生效",
+      "count": 4038,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:followAttack",
+      "layer": "生效",
+      "count": 4029,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:hotBlood",
+      "layer": "选到",
+      "count": 3972,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:回春术",
+      "layer": "生效",
+      "count": 3924,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:doubleStrike",
+      "layer": "选到",
+      "count": 3917,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:horseFormation",
+      "layer": "选到",
+      "count": 3874,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:soulDrain",
+      "layer": "选到",
+      "count": 3868,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:cloudBody",
+      "layer": "选到",
+      "count": 3864,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "effect:statChange",
+      "layer": "结算",
+      "count": 3622,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:unity",
+      "layer": "选到",
+      "count": 3602,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:流星赶月",
+      "layer": "生效",
+      "count": 3544,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:holyFire",
+      "layer": "选到",
+      "count": 3504,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:正义国字脸",
+      "layer": "生效",
+      "count": 3424,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:正义国字脸",
+      "layer": "生效",
+      "count": 3424,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:峨眉剑意",
+      "layer": "生效",
+      "count": 3392,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:背水·战士成长",
+      "layer": "生效",
+      "count": 3360,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:圣火不熄",
+      "layer": "生效",
+      "count": 3011,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:fortify",
+      "layer": "选到",
+      "count": 3009,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:冲刺·七伤齐发",
+      "layer": "生效",
+      "count": 2904,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:bloodthirst",
+      "layer": "选到",
+      "count": 2835,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:枯禅轮回",
+      "layer": "生效",
+      "count": 2776,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:holyFlame",
+      "layer": "选到",
+      "count": 2769,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:鹰王威压",
+      "layer": "生效",
+      "count": 2732,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:lastStand",
+      "layer": "选到",
+      "count": 2699,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:两仪双修",
+      "layer": "生效",
+      "count": 2636,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:近战切换",
+      "layer": "生效",
+      "count": 2439,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:飞天落地回血",
+      "layer": "生效",
+      "count": 2314,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:金毛狮王谢逊",
+      "layer": "选到",
+      "count": 2272,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:mindControl",
+      "layer": "选到",
+      "count": 2248,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:寒离飒",
+      "layer": "选到",
+      "count": 2245,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:韦一笑",
+      "layer": "选到",
+      "count": 2238,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buffFact:乘风突袭",
+      "layer": "生效",
+      "count": 2235,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:年轻气盛",
+      "layer": "生效",
+      "count": 2214,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:红血加血",
+      "layer": "生效",
+      "count": 2093,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:血量均摊",
+      "layer": "生效",
+      "count": 1995,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:两仪互换",
+      "layer": "生效",
+      "count": 1995,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:windAssault",
+      "layer": "选到",
+      "count": 1927,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:逗你玩",
+      "layer": "生效",
+      "count": 1734,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:meteorShower",
+      "layer": "选到",
+      "count": 1725,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:宋青书",
+      "layer": "选到",
+      "count": 1541,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:首当其冲",
+      "layer": "生效",
+      "count": 1488,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:俞莲舟",
+      "layer": "选到",
+      "count": 1465,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:蜘蛛卵",
+      "layer": "生效",
+      "count": 1398,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:鹤笔翁",
+      "layer": "选到",
+      "count": 1290,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:鹿杖客",
+      "layer": "选到",
+      "count": 1290,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:同归于尽",
+      "layer": "生效",
+      "count": 1277,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:周芷若",
+      "layer": "选到",
+      "count": 1259,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:张松溪",
+      "layer": "选到",
+      "count": 1259,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:成昆",
+      "layer": "选到",
+      "count": 1251,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:灭绝师太",
+      "layer": "选到",
+      "count": 1248,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:张三丰",
+      "layer": "选到",
+      "count": 1236,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:毁容潜伏",
+      "layer": "生效",
+      "count": 1233,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:毁容潜伏",
+      "layer": "生效",
+      "count": 1233,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:chaseAttack",
+      "layer": "生效",
+      "count": 1213,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:两仪互换·防战",
+      "layer": "生效",
+      "count": 1161,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:小昭·姊",
+      "layer": "选到",
+      "count": 1154,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:小昭·妹",
+      "layer": "选到",
+      "count": 1153,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:背水·战士成长",
+      "layer": "生效",
+      "count": 1120,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:金刚降魔",
+      "layer": "生效",
+      "count": 1095,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:金刚降魔",
+      "layer": "生效",
+      "count": 1095,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:殷天正",
+      "layer": "选到",
+      "count": 1071,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:免疫斩杀",
+      "layer": "生效",
+      "count": 1070,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:杨逍",
+      "layer": "选到",
+      "count": 1002,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:双拳",
+      "layer": "生效",
+      "count": 983,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:三渡·战士加成",
+      "layer": "生效",
+      "count": 954,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:张无忌",
+      "layer": "选到",
+      "count": 825,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:业火九重",
+      "layer": "生效",
+      "count": 751,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:俞岱岩",
+      "layer": "选到",
+      "count": 712,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:突进",
+      "layer": "生效",
+      "count": 663,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:背水·精通转战士",
+      "layer": "生效",
+      "count": 642,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:渡劫",
+      "layer": "选到",
+      "count": 600,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:渡厄",
+      "layer": "选到",
+      "count": 600,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:渡难",
+      "layer": "选到",
+      "count": 600,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:胖远桥",
+      "layer": "选到",
+      "count": 561,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:weiExclusive",
+      "layer": "选到",
+      "count": 494,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:现原形",
+      "layer": "生效",
+      "count": 473,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:蜘蛛卵",
+      "layer": "生效",
+      "count": 466,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:背水一战·妹",
+      "layer": "生效",
+      "count": 428,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:业火·九重",
+      "layer": "生效",
+      "count": 421,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:九阳护盾",
+      "layer": "生效",
+      "count": 384,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:taijiUnity",
+      "layer": "选到",
+      "count": 382,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:太极归一",
+      "layer": "生效",
+      "count": 380,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:武学奇才",
+      "layer": "生效",
+      "count": 379,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:红血·战士",
+      "layer": "生效",
+      "count": 357,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "elite:殷梨亭",
+      "layer": "选到",
+      "count": 313,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:红血·远程",
+      "layer": "生效",
+      "count": 309,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:hlsPower1",
+      "layer": "选到",
+      "count": 307,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:炎魔狮王",
+      "layer": "选到",
+      "count": 300,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "elite:魔化谢逊",
+      "layer": "选到",
+      "count": 300,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:寒离飒强化",
+      "layer": "生效",
+      "count": 290,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:brotherLastStrike",
+      "layer": "生效",
+      "count": 269,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:红血·转远程",
+      "layer": "生效",
+      "count": 261,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:业火二十重",
+      "layer": "生效",
+      "count": 256,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:丧夫狂怒",
+      "layer": "生效",
+      "count": 251,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:丧夫狂怒",
+      "layer": "生效",
+      "count": 238,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:背水一战·妹",
+      "layer": "生效",
+      "count": 214,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:破障",
+      "layer": "生效",
+      "count": 214,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:蜘蛛孵化",
+      "layer": "生效",
+      "count": 192,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:武学奇才",
+      "layer": "生效",
+      "count": 189,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:流星赶月·飞箭雨",
+      "layer": "生效",
+      "count": 162,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:zhangProdigy",
+      "layer": "选到",
+      "count": 158,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "buff:zhangDestiny",
+      "layer": "选到",
+      "count": 138,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "modSource:流星溅射成长",
+      "layer": "生效",
+      "count": 134,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "buff:zhangRescue",
+      "layer": "选到",
+      "count": 130,
+      "caliber": "每局一次类",
+      "expected": "_battles",
+      "note": null
+    },
+    {
+      "name": "skill:红血",
+      "layer": "生效",
+      "count": 103,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "modSource:红血·转战士",
+      "layer": "生效",
+      "count": 48,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "skill:业火·二十重",
+      "layer": "生效",
+      "count": 17,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:bloodthirst",
+      "layer": "生效",
+      "count": 0,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    },
+    {
+      "name": "link:xiaoZhaoDoubleMiss",
+      "layer": "生效",
+      "count": 0,
+      "caliber": "每次出手类",
+      "expected": "_attacks",
+      "note": null
+    }
+  ],
+  "distributionByLayer": {
+    "选到": [
+      {
+        "name": "mechanic:monkFixedBuff",
+        "layer": "选到",
+        "count": 268263,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:dotTick",
+        "layer": "选到",
+        "count": 178842,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:linkAttack",
+        "layer": "选到",
+        "count": 178842,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:doubleFace",
+        "layer": "选到",
+        "count": 178321,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:woodenDummy",
+        "layer": "选到",
+        "count": 178254,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:fanYaoLurk",
+        "layer": "选到",
+        "count": 178169,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:duanChui",
+        "layer": "选到",
+        "count": 178131,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:lengQianRebound",
+        "layer": "选到",
+        "count": 177434,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:crazy",
+        "layer": "选到",
+        "count": 177404,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:bagTrap",
+        "layer": "选到",
+        "count": 175613,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:damageReflect",
+        "layer": "选到",
+        "count": 174789,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:antiPoison",
+        "layer": "选到",
+        "count": 172220,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:desperate",
+        "layer": "选到",
+        "count": 170728,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:huQingNiuField",
+        "layer": "选到",
+        "count": 167957,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:summonBengBeng",
+        "layer": "选到",
+        "count": 167899,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:phantomDisguise",
+        "layer": "选到",
+        "count": 93574,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:chainClaw",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:kuLian",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:xinHun",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:xingFen",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:followAttack",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:statAbsorb",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:healAllyOnHit",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:yuanzhenReveal",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:wuChi",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:stealSkill",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:blazeLionKing",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:demonXiexun",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:kongWenFire",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:banShuXianPoison",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:kongXingClaw",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:taijiPush",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:kongtongQiShang",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "mechanic:emeiSwordIntent",
+        "layer": "选到",
+        "count": 89421,
+        "caliber": "每回合类",
+        "expected": "_rounds",
+        "note": null
+      },
+      {
+        "name": "buff:carry",
+        "layer": "选到",
+        "count": 4200,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:hotBlood",
+        "layer": "选到",
+        "count": 3972,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:doubleStrike",
+        "layer": "选到",
+        "count": 3917,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:horseFormation",
+        "layer": "选到",
+        "count": 3874,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:soulDrain",
+        "layer": "选到",
+        "count": 3868,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:cloudBody",
+        "layer": "选到",
+        "count": 3864,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:unity",
+        "layer": "选到",
+        "count": 3602,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:holyFire",
+        "layer": "选到",
+        "count": 3504,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:fortify",
+        "layer": "选到",
+        "count": 3009,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:bloodthirst",
+        "layer": "选到",
+        "count": 2835,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:holyFlame",
+        "layer": "选到",
+        "count": 2769,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:lastStand",
+        "layer": "选到",
+        "count": 2699,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:金毛狮王谢逊",
+        "layer": "选到",
+        "count": 2272,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:mindControl",
+        "layer": "选到",
+        "count": 2248,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:寒离飒",
+        "layer": "选到",
+        "count": 2245,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:韦一笑",
+        "layer": "选到",
+        "count": 2238,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:windAssault",
+        "layer": "选到",
+        "count": 1927,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:meteorShower",
+        "layer": "选到",
+        "count": 1725,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:宋青书",
+        "layer": "选到",
+        "count": 1541,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:俞莲舟",
+        "layer": "选到",
+        "count": 1465,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:鹤笔翁",
+        "layer": "选到",
+        "count": 1290,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:鹿杖客",
+        "layer": "选到",
+        "count": 1290,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:周芷若",
+        "layer": "选到",
+        "count": 1259,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:张松溪",
+        "layer": "选到",
+        "count": 1259,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:成昆",
+        "layer": "选到",
+        "count": 1251,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:灭绝师太",
+        "layer": "选到",
+        "count": 1248,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:张三丰",
+        "layer": "选到",
+        "count": 1236,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:小昭·姊",
+        "layer": "选到",
+        "count": 1154,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:小昭·妹",
+        "layer": "选到",
+        "count": 1153,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:殷天正",
+        "layer": "选到",
+        "count": 1071,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:杨逍",
+        "layer": "选到",
+        "count": 1002,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:张无忌",
+        "layer": "选到",
+        "count": 825,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:俞岱岩",
+        "layer": "选到",
+        "count": 712,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:渡劫",
+        "layer": "选到",
+        "count": 600,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:渡厄",
+        "layer": "选到",
+        "count": 600,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:渡难",
+        "layer": "选到",
+        "count": 600,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:胖远桥",
+        "layer": "选到",
+        "count": 561,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:weiExclusive",
+        "layer": "选到",
+        "count": 494,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:taijiUnity",
+        "layer": "选到",
+        "count": 382,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:殷梨亭",
+        "layer": "选到",
+        "count": 313,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:hlsPower1",
+        "layer": "选到",
+        "count": 307,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:炎魔狮王",
+        "layer": "选到",
+        "count": 300,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "elite:魔化谢逊",
+        "layer": "选到",
+        "count": 300,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:zhangProdigy",
+        "layer": "选到",
+        "count": 158,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:zhangDestiny",
+        "layer": "选到",
+        "count": 138,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      },
+      {
+        "name": "buff:zhangRescue",
+        "layer": "选到",
+        "count": 130,
+        "caliber": "每局一次类",
+        "expected": "_battles",
+        "note": null
+      }
+    ],
+    "生效": [
+      {
+        "name": "modSource:空列光环",
+        "layer": "生效",
+        "count": 228281,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:坚盾",
+        "layer": "生效",
+        "count": 226862,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:被吸星",
+        "layer": "生效",
+        "count": 184445,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:破防",
+        "layer": "生效",
+        "count": 134476,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:远程成长",
+        "layer": "生效",
+        "count": 112985,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:生生不息",
+        "layer": "生效",
+        "count": 93924,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:摄魂",
+        "layer": "生效",
+        "count": 86304,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:摄魂",
+        "layer": "生效",
+        "count": 86304,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:残血光环",
+        "layer": "生效",
+        "count": 80330,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:癫",
+        "layer": "生效",
+        "count": 75826,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:苦练",
+        "layer": "生效",
+        "count": 75210,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:妒心奇毒",
+        "layer": "生效",
+        "count": 72609,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:严阵以待",
+        "layer": "生效",
+        "count": 71000,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:众志成城",
+        "layer": "生效",
+        "count": 65038,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:见死不救",
+        "layer": "生效",
+        "count": 64818,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:众志成城",
+        "layer": "生效",
+        "count": 64284,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:振奋",
+        "layer": "生效",
+        "count": 63200,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:以武会友",
+        "layer": "生效",
+        "count": 61653,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:妒心奇毒",
+        "layer": "生效",
+        "count": 56777,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:箭靶标记",
+        "layer": "生效",
+        "count": 49638,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:乾坤衍生",
+        "layer": "生效",
+        "count": 48636,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:张无忌光环",
+        "layer": "生效",
+        "count": 47152,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:圣火令",
+        "layer": "生效",
+        "count": 43537,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:圣火令",
+        "layer": "生效",
+        "count": 43013,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蝶变附身",
+        "layer": "生效",
+        "count": 37290,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:布袋",
+        "layer": "生效",
+        "count": 36293,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:carry",
+        "layer": "生效",
+        "count": 34028,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:众志成城",
+        "layer": "生效",
+        "count": 32520,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:武痴",
+        "layer": "生效",
+        "count": 31878,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:魔化",
+        "layer": "生效",
+        "count": 29569,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:金刚不坏",
+        "layer": "生效",
+        "count": 27390,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:冷面寒铁",
+        "layer": "生效",
+        "count": 25205,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:热血奋战",
+        "layer": "生效",
+        "count": 24734,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:背水一战·战士",
+        "layer": "生效",
+        "count": 23685,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:吸星大法",
+        "layer": "生效",
+        "count": 23407,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:吸血上限提升",
+        "layer": "生效",
+        "count": 22529,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:癫·周颠狂性",
+        "layer": "生效",
+        "count": 19269,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:妹妹精通",
+        "layer": "生效",
+        "count": 19005,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:蹦蹦寒气",
+        "layer": "生效",
+        "count": 18480,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:蓄力",
+        "layer": "生效",
+        "count": 18240,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:飞行·猎杀",
+        "layer": "生效",
+        "count": 18216,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:金刚不坏",
+        "layer": "生效",
+        "count": 18204,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:拼命",
+        "layer": "生效",
+        "count": 17391,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:幼狮成长",
+        "layer": "生效",
+        "count": 17043,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:冷面寒铁",
+        "layer": "生效",
+        "count": 16814,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:智取",
+        "layer": "生效",
+        "count": 16784,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:背水一战",
+        "layer": "生效",
+        "count": 16200,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:吸星大法",
+        "layer": "生效",
+        "count": 15905,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:双面观音",
+        "layer": "生效",
+        "count": 15791,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:背水一战",
+        "layer": "生效",
+        "count": 15790,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:doubleStrike",
+        "layer": "生效",
+        "count": 15593,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:精通",
+        "layer": "生效",
+        "count": 15486,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:妙手回春",
+        "layer": "生效",
+        "count": 15367,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:太极归一",
+        "layer": "生效",
+        "count": 12496,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:武痴",
+        "layer": "生效",
+        "count": 11924,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:护盾吸收",
+        "layer": "生效",
+        "count": 11601,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:九阴白骨爪",
+        "layer": "生效",
+        "count": 11286,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:雄狮振奋",
+        "layer": "生效",
+        "count": 11049,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:峨眉剑意",
+        "layer": "生效",
+        "count": 10176,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蛛变·飞行",
+        "layer": "生效",
+        "count": 9666,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:嗜血狂刀",
+        "layer": "生效",
+        "count": 9575,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:11门绝技",
+        "layer": "生效",
+        "count": 9489,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蛛变·防战",
+        "layer": "生效",
+        "count": 9426,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蛛变·战士",
+        "layer": "生效",
+        "count": 9330,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蛛变·远程",
+        "layer": "生效",
+        "count": 9315,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:业火轮回",
+        "layer": "生效",
+        "count": 9279,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:韦一笑吸血",
+        "layer": "生效",
+        "count": 9230,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:严阵以待",
+        "layer": "生效",
+        "count": 9223,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:飞行·猎杀",
+        "layer": "生效",
+        "count": 9108,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:寒毒",
+        "layer": "生效",
+        "count": 8883,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:冲刺·转战士",
+        "layer": "生效",
+        "count": 8712,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:莽撞",
+        "layer": "生效",
+        "count": 8431,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:莽撞",
+        "layer": "生效",
+        "count": 8431,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:老当益壮",
+        "layer": "生效",
+        "count": 8196,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:鹰王威压",
+        "layer": "生效",
+        "count": 8193,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:背水一战",
+        "layer": "生效",
+        "count": 8100,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:流云身法",
+        "layer": "生效",
+        "count": 7904,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:七伤拳",
+        "layer": "生效",
+        "count": 7819,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:左拳·九阳",
+        "layer": "生效",
+        "count": 7525,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:xuanmingLink",
+        "layer": "生效",
+        "count": 7503,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:counterAttack",
+        "layer": "生效",
+        "count": 7481,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:性奋代价",
+        "layer": "生效",
+        "count": 7328,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:右拳·寒冰",
+        "layer": "生效",
+        "count": 7251,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:炎爆",
+        "layer": "生效",
+        "count": 7109,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:弹指神通",
+        "layer": "生效",
+        "count": 6971,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:妙手回春·溢甲",
+        "layer": "生效",
+        "count": 6589,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:流星赶月",
+        "layer": "生效",
+        "count": 6524,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:妹妹精通",
+        "layer": "生效",
+        "count": 6335,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:lionFollow",
+        "layer": "生效",
+        "count": 6118,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:两仪互换·远程",
+        "layer": "生效",
+        "count": 6006,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:流星溅射",
+        "layer": "生效",
+        "count": 5832,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:八卦阵",
+        "layer": "生效",
+        "count": 5739,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:八卦阵",
+        "layer": "生效",
+        "count": 5739,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:两仪互换·战士",
+        "layer": "生效",
+        "count": 4803,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:金刚伏魔阵",
+        "layer": "生效",
+        "count": 4689,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:雄鹰",
+        "layer": "生效",
+        "count": 4574,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:先机",
+        "layer": "生效",
+        "count": 4496,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:智取",
+        "layer": "生效",
+        "count": 4447,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:蓄意轰拳",
+        "layer": "生效",
+        "count": 4084,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蓄意轰拳·血上限转化",
+        "layer": "生效",
+        "count": 4038,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:followAttack",
+        "layer": "生效",
+        "count": 4029,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:回春术",
+        "layer": "生效",
+        "count": 3924,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:流星赶月",
+        "layer": "生效",
+        "count": 3544,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:正义国字脸",
+        "layer": "生效",
+        "count": 3424,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:正义国字脸",
+        "layer": "生效",
+        "count": 3424,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:峨眉剑意",
+        "layer": "生效",
+        "count": 3392,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:背水·战士成长",
+        "layer": "生效",
+        "count": 3360,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:圣火不熄",
+        "layer": "生效",
+        "count": 3011,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:冲刺·七伤齐发",
+        "layer": "生效",
+        "count": 2904,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:枯禅轮回",
+        "layer": "生效",
+        "count": 2776,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:鹰王威压",
+        "layer": "生效",
+        "count": 2732,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:两仪双修",
+        "layer": "生效",
+        "count": 2636,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:近战切换",
+        "layer": "生效",
+        "count": 2439,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:飞天落地回血",
+        "layer": "生效",
+        "count": 2314,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "buffFact:乘风突袭",
+        "layer": "生效",
+        "count": 2235,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:年轻气盛",
+        "layer": "生效",
+        "count": 2214,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:红血加血",
+        "layer": "生效",
+        "count": 2093,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:血量均摊",
+        "layer": "生效",
+        "count": 1995,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:两仪互换",
+        "layer": "生效",
+        "count": 1995,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:逗你玩",
+        "layer": "生效",
+        "count": 1734,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:首当其冲",
+        "layer": "生效",
+        "count": 1488,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:蜘蛛卵",
+        "layer": "生效",
+        "count": 1398,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:同归于尽",
+        "layer": "生效",
+        "count": 1277,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:毁容潜伏",
+        "layer": "生效",
+        "count": 1233,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:毁容潜伏",
+        "layer": "生效",
+        "count": 1233,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:chaseAttack",
+        "layer": "生效",
+        "count": 1213,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:两仪互换·防战",
+        "layer": "生效",
+        "count": 1161,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:背水·战士成长",
+        "layer": "生效",
+        "count": 1120,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:金刚降魔",
+        "layer": "生效",
+        "count": 1095,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:金刚降魔",
+        "layer": "生效",
+        "count": 1095,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:免疫斩杀",
+        "layer": "生效",
+        "count": 1070,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:双拳",
+        "layer": "生效",
+        "count": 983,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:三渡·战士加成",
+        "layer": "生效",
+        "count": 954,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:业火九重",
+        "layer": "生效",
+        "count": 751,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:突进",
+        "layer": "生效",
+        "count": 663,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:背水·精通转战士",
+        "layer": "生效",
+        "count": 642,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:现原形",
+        "layer": "生效",
+        "count": 473,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:蜘蛛卵",
+        "layer": "生效",
+        "count": 466,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:背水一战·妹",
+        "layer": "生效",
+        "count": 428,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:业火·九重",
+        "layer": "生效",
+        "count": 421,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:九阳护盾",
+        "layer": "生效",
+        "count": 384,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:太极归一",
+        "layer": "生效",
+        "count": 380,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:武学奇才",
+        "layer": "生效",
+        "count": 379,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:红血·战士",
+        "layer": "生效",
+        "count": 357,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:红血·远程",
+        "layer": "生效",
+        "count": 309,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:寒离飒强化",
+        "layer": "生效",
+        "count": 290,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:brotherLastStrike",
+        "layer": "生效",
+        "count": 269,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:红血·转远程",
+        "layer": "生效",
+        "count": 261,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:业火二十重",
+        "layer": "生效",
+        "count": 256,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:丧夫狂怒",
+        "layer": "生效",
+        "count": 251,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:丧夫狂怒",
+        "layer": "生效",
+        "count": 238,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:背水一战·妹",
+        "layer": "生效",
+        "count": 214,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:破障",
+        "layer": "生效",
+        "count": 214,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:蜘蛛孵化",
+        "layer": "生效",
+        "count": 192,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:武学奇才",
+        "layer": "生效",
+        "count": 189,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:流星赶月·飞箭雨",
+        "layer": "生效",
+        "count": 162,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:流星溅射成长",
+        "layer": "生效",
+        "count": 134,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:红血",
+        "layer": "生效",
+        "count": 103,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "modSource:红血·转战士",
+        "layer": "生效",
+        "count": 48,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "skill:业火·二十重",
+        "layer": "生效",
+        "count": 17,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:bloodthirst",
+        "layer": "生效",
+        "count": 0,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "link:xiaoZhaoDoubleMiss",
+        "layer": "生效",
+        "count": 0,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      }
+    ],
+    "结算": [
+      {
+        "name": "effect:heal",
+        "layer": "结算",
+        "count": 56356,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:rebound",
+        "layer": "结算",
+        "count": 44559,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:leech",
+        "layer": "结算",
+        "count": 38645,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:roundStatGrant",
+        "layer": "结算",
+        "count": 29218,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:execute",
+        "layer": "结算",
+        "count": 14991,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:clawChain",
+        "layer": "结算",
+        "count": 11286,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:bonusDmg",
+        "layer": "结算",
+        "count": 6951,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:splash",
+        "layer": "结算",
+        "count": 5137,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      },
+      {
+        "name": "effect:statChange",
+        "layer": "结算",
+        "count": 3622,
+        "caliber": "每次出手类",
+        "expected": "_attacks",
+        "note": null
+      }
+    ]
+  },
+  "unobservable": [
+    "buff 生效次数：仅 BUFF_FACT_MAP 映射到专属 fact 的 buff 可反推；「buffFact」栏与「addMod source」栏并列，两账不混。",
+    "未映射到 fact 的 buff（继续无法观测，只走 BUFF_SUMMARY 或直接改属性，无专属可计数 fact）：严阵以待 / 流云身法 / 你就是carry / 概率连击 / 惑人心智 / 巨马阵 / 圣火不熄 / 寒离飒强化 / 韦一笑强化1 / 我命由我不由天 / 快来护驾 / 武学奇才 / 太极归一。",
+    "SKILL_ANNOUNCE 的技能名是运行期动态集合：未出现过的技能名无法枚举，不进零触发清单。",
+    "addMod source 同样是动态集合：只统计实际出现过的 source，未出现的无法判零。"
+  ]
+}
