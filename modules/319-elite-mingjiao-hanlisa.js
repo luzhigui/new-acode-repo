@@ -27,7 +27,10 @@
 // V2.4.13 | 2026-11-21 承伤转化 0.8→1（全量入桶）、目标格 1.2N→1.1N（tierDen.direct 0.9091）
 // V2.4.13 | 2026-11-21 承伤桶改HP_LOSS_APPLIED单监听(所有实扣伤害都进,强化真转化改实际伤害)
 // V2.4.15 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：c46e7a48 全屏轰预览按 alive 筛空致每格 −0，引擎去掉 N>0 闸改 cells.length 判空，40% 攻击力部分不再被吞。
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.15';
+// V2.4.16 | 2026-12-02 寒离飒蚊子腿加强：全屏攻击力加成拆前排/后排（rowAtkRatio 标量→{front:0.6,back:0.4}）、
+//   瞄准目标格 1.1N→1.2N（tierDen.direct 0.8333）、血上限转化 8%→12%（maxHpConvertPct 0.12）。
+// V2.4.17 | 2026-12-02 轰拳战报补「血上限 +N」；吸血为 0 时也明示（原来 vamp>0 才拼，满血封顶时整段消失）
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.17';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
@@ -375,14 +378,14 @@ export function createHanLiSaComponent() {
                             // 2026-11-18 老板拍板：按排两档——第一排 N/3 + 攻击力，第二排及以后 N/5 + 攻击力（2026-11-21 前排 4→3）；
                             //   行 = floor((pos-1)/3)（1-3/4-6/7-9），第一排 = 存活敌人最靠前的行（空排自动跳过）
                             if (!xl.rowDen) throw new Error('缺技能参数: 寒离飒.xuLi.rowDen');
-                            if (xl.rowAtkRatio == null) throw new Error('缺技能参数: 寒离飒.xuLi.rowAtkRatio');
+                            if (!xl.rowAtkRatio || xl.rowAtkRatio.front == null || xl.rowAtkRatio.back == null) throw new Error('缺技能参数: 寒离飒.xuLi.rowAtkRatio.front / .back');
                             const rd = xl.rowDen;
                             const hlsAtk = Math.floor(getStat(hls, 'atk'));
                             cells = [];
                             const frontRow = Math.min(...enemies.filter(e => e.alive).map(e => Math.floor((e.pos - 1) / 3)));
                             enemies.filter(e => e.alive).forEach(e => {
                                 const isFront = Math.floor((e.pos - 1) / 3) === frontRow;
-                                cells.push({ pos: e.pos, tier: isFront ? 'rowFront' : 'rowBack', den: isFront ? rd.front : rd.back, atkAdd: Math.floor(hlsAtk * xl.rowAtkRatio) });   // 全轰每格加 攻击力×rowAtkRatio（2026-11-20 老板拍板 0.3）
+                                cells.push({ pos: e.pos, tier: isFront ? 'rowFront' : 'rowBack', den: isFront ? rd.front : rd.back, atkAdd: Math.floor(hlsAtk * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back)) });   // 全轰每格加 攻击力×行系数（前排 0.6 / 后排 0.4，2026-12-02 老板拍板）
                             });
                         }
 
@@ -478,7 +481,7 @@ export function createHanLiSaComponent() {
                         const isFull = aim < 1 || aim > 9 || !Array.isArray(shapes[String(aim)]);
                         const aimLabel = isFull ? '【全屏】' : `【瞄准 ${aim} 号位】`;
                         const burstPayload = { seq: ++burstSeq, apexUid: hls.uid, aim, taken: N, hits, flight, bounces, vamp };
-                        pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}${vamp > 0 ? `；轰拳吸血 +${fmtNum(vamp)}` : ''}`, { hlsBurst: burstPayload });
+                        pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}；轰拳吸血 ${vamp > 0 ? '+' + fmtNum(vamp) : '0（满血封顶）'}${maxHpGain > 0 ? `；血上限 +${fmtNum(maxHpGain)}` : ''}`, { hlsBurst: burstPayload });
                         // 结算应用：声明统一走 core/16 应用器；击杀落阵亡行（core/12 边裁）——都在 ROUND_END fact 之前。
                         // 爆发视觉不再引擎直发：SKILL_ANNOUNCE 载 hlsBurst 载荷由 render/38→39 舞台动作补发（单机/回放/从机同一通道，时序与战报行对齐）
                         resolveRoundStatGrants(decls);

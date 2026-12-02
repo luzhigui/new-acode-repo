@@ -10,7 +10,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.55';   // V6.3.52 胜负判定收成唯一出口 judgeWinner（行为零变化）
+export const VER = 'core/210-battle-round.js V6.3.56';   // V6.3.56 回合开始声明式掉血后补 resolveDeaths（0血挂着不结算）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -290,6 +290,9 @@ function prepareSoulDrain(A, B, ctx) {
     const roundStatDeclarations = [];
     eventBus.emit(SIGNAL_TYPES.ON_ROUND_START, { A, B, log: ctx.log, declarations: roundStatDeclarations });
     resolveRoundStatGrants(roundStatDeclarations);
+    // 回合开始的声明式掉血（蹦蹦寒毒 / 玄冥寒毒等）要当场结算死亡：否则 hp 归零仍 alive，
+    //   整回合 0 血挂着、无死亡特效，要等本回合末尾才清（2026-12-02 老板报的「0血存在着」）。
+    resolveDeaths(A, B, ctx.log);
 }
 
 // 阶段7：计算每单位本回合闪避率。

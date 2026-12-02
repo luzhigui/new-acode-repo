@@ -5,7 +5,10 @@
 // V1.0.15 | 2026-12-02 | 断锤+30终版：门=背水在场且庄铮未触发过；断锤不再自发光战士加成，改 core/204 force 代触发整份背水包（同刀口径，36/36 不变）；背水提前触发过=纯不死保留 6
 // V1.0.10 | 2026-11-21 保命落血精确收到 keepHp：上限带加成（carry 等）时等比缩后血量可能 > keepHp，补血分支不触发
 // V1.0.9 | 2026-11-20 触发后单次上限 _dmgCap 丢失自愈（防「一次掉 4 点」）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.15';
+// V1.0.16 | 2026-12-02 修 V1.0.15 的致命错位：return lastStandPending 被插在 triggerDuanChui 中间，导致
+//   _duanChuiTriggered/_dmgCap/攻防减半/免疫/反击退避全部成死代码；return 移到函数末尾。
+//   同时战报/斩杀文案改读 _maxHpLock（有背水时为 36，原文案写死 6 与实际血量不符）。
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.16';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -78,7 +81,6 @@ export const duanChuiHandler = {
                 //   断锤 immune 行的 reason 文案补（见 BEFORE_DAMAGE_APPLY 调用点）。
                 applyLastStandBonus(self, selfTeam, selfTeam._activeBuffs, null, { force: true });
             }
-            return lastStandPending;
             self.state._duanChuiTriggered = true;
             self.state._dmgCap = cap;
             // 断锤形态整套免疫（2026-11-11 老板拍板，2026-11-18 调整）：
@@ -123,6 +125,7 @@ export const duanChuiHandler = {
             self.state._duanChuiHalveCue = (self.pos != null && n > 0)
                 ? { kind: SKILL_CUE_KINDS.ATK_HALVE, unit: { uid: self.uid, camp: self.camp, pos: self.pos }, amount: n }
                 : null;
+            return lastStandPending;
         };
 
         // ① 首击保命：先把血收到 keepHp，再挂 _dmgCap —— 顺序反了会把自己这一收截成只掉 cap 点。
@@ -174,7 +177,7 @@ export const duanChuiHandler = {
             triggerDuanChui();
             self.state._duanChuiHalveCue = null;   // 同上：不走 AFTER_ATTACK_IMMUNE，cue 不会被消费
             data.cancelled = true;
-            data.reason = `🔨 断锤三式：${self.name} 屹立不倒，保留 ${fmtNum(keepHp)} 点生命（攻击减半）`;
+            data.reason = `🔨 断锤三式：${self.name} 屹立不倒，保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命（攻击减半）`;
         });
 
         // ①-反击：只在免疫分支（保命那一下必然走这里），锁攻击者为目标直接出手一次。
@@ -189,7 +192,7 @@ export const duanChuiHandler = {
                 //   中间再插分隔符会显得「提示被切断」。
                 const halveCue = self.state._duanChuiHalveCue;
                 self.state._duanChuiHalveCue = null;
-                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(keepHp)} 点生命，攻击减半（N=${fmtNum(self.state._duanChuiN || 0)}）！`, { cue: halveCue });
+                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命，攻击减半（N=${fmtNum(self.state._duanChuiN || 0)}）！`, { cue: halveCue });
                 const attacker = data.unit;
                 if (!attacker.alive || attacker.state._pendingDeath) return;
                 // 设计内不可选中的攻击者（范遥潜伏 _untargetable / 附身 / 飞天）打完仍无法被锁定，
