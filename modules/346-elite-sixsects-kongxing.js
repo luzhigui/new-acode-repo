@@ -1,12 +1,13 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 定位：M100 六大派普通兵（战士）。每次命中：目标永久 +2攻+2防，空性自己永久 +4攻+4防。双方都无上限。
+// 定位：M100 六大派普通兵（战士）。每次命中：目标永久 +4攻+4防+10血上限，空性自己永久 +4攻+4防+10血上限。双方都无上限。
 //   目标成长 group 'kongXingFoe'、自身成长 group 'kongXingSelf'，分开记账方便体检对照。
 // V2.0.0 | 2026-11-30 重做：原擒拿眩晕方案作废，改为以武会友
 // V2.1.0 | 2026-11-30 目标加 5 血上限；自己+随机队友各 +4攻+4防+10血上限；队友全灭时自己那份 ×2（孤军·双倍）
 // V2.1.1 | 2026-12-01 技能播报去掉 line:false 让日志有「以武会友」行；抬血自己发 HEAL fact（label=以武会友），
 //   不再被 core/209 auditSilentHeals 兜底成「🩹 静默回复+N」
 // V2.1.2 | 2026-12-01 三行合并元素：每条 HEAL 带 customText 一行写全（名字+攻防+血上限+血量变化），删末尾汇总行
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.2';
+// V2.1.3 | 2026-12-02 目标加成 2/2/5 → 4/4/10，与自身同档（老板拍板）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.1.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -15,7 +16,7 @@ import { addMod, refreshMaxHp, getBattleRng, getStat } from '../core/214-battle-
 import { fmtHp } from '../infra/102-core-utils.js';
 
 const SELF_ATK = 4, SELF_DEF = 4, SELF_HP = 10;
-const FOE_ATK = 2, FOE_DEF = 2, FOE_HP = 5;
+const FOE_ATK = 4, FOE_DEF = 4, FOE_HP = 10;
 
 // 抬上限带来的血量提升必须自己发 HEAL fact（label 用技能名）。
 //   不发的话 core/209 的 auditSilentHeals 会把它补成「🩹 静默回复+N」，玩家看不出这波血来自以武会友
@@ -54,7 +55,7 @@ export const kongXingClawHandler = {
                 const target = data.target;
                 if (!target || !target.alive || !data.dmg || data.dmg <= 0) return;
 
-                // 目标：+2攻 +2防 +5血上限
+                // 目标：+4攻 +4防 +10血上限（2026-12-02 老板拍板与自身同档）
                 addMod(target, 'atk', { source: '以武会友', value: FOE_ATK, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 addMod(target, 'def', { source: '以武会友', value: FOE_DEF, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
                 addMod(target, 'maxHp', { source: '以武会友', value: FOE_HP, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
