@@ -1,5 +1,7 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.4.7 | 2026-10-30 预加载补 002-hex-enhance.json（小昭 hexEnhance 迁出 200 后，建队/姐妹强化都读它）。
+<!-- V6.4.10 | 2026-12-02 弱精英评测：默认关卡只勾 2~7（第 8 关不再默认勾）、每关默认场次 60 → 100；
+     新增 weak-elite-table 窄屏样式（11px + 收窄内边距），只作用于弱精英表，不动 113/114/115 共用表。
+     V6.4.7 | 2026-10-30 预加载补 002-hex-enhance.json（小昭 hexEnhance 迁出 200 后，建队/姐妹强化都读它）。
      V6.4.6 | 2026-10-30 页面级游戏数据预加载补 .catch：失败只 warn，不留未捕获 rejection（配 108 V6.6.8）。
      V6.4.5 | 2026-10-30 108 改带时间戳动态加载（穿手机浏览器 module 缓存，配 108 V6.6.6 脏榜自愈）。
      V6.4.9 | 2026-11-16 单次复制上限默认 160000 → 70000（老板拍板）：DeepSeek 网页端调低单条输入
@@ -226,6 +228,14 @@
         .elite-cell { padding: 6px 10px; text-align: center; line-height: 1.65; }
         .cell-rate { font-weight: bold; }
         .cell-sub { color: #aaa; font-size: 11px; }
+        /* 2026-12-02 弱精英评测表窄屏收窄：默认 2~7 关 6 列 + 单位 + 总Δ，手机上易溢出。
+           只作用于弱精英表（846 渲染时挂 weak-elite-table），不动 113/114/115 共用的 .elite-table */
+        table.weak-elite-table { font-size: 11px; }
+        .weak-elite-table th { padding: 5px 3px; }
+        .weak-elite-table td { padding: 4px 5px; }
+        .weak-elite-table .elite-cell { padding: 4px 6px; line-height: 1.4; }
+        .weak-elite-table .elite-stage { font-size: 11px; }
+        .weak-elite-table .cell-sub { font-size: 10px; }
         .elite-v-th { writing-mode: vertical-rl; text-orientation: upright; height: 70px; white-space: nowrap; vertical-align: bottom; }
         /* 2026-11-11 弱精英评测「候选单位」勾选区（M104/M100/M97 全档位具名单位，运行时收集）：
            标签样式沿用 .elite-stage-group label 的灰字小号，只是允许换行 */
@@ -540,7 +550,7 @@
         </p>
         <div class="elite-config">
             <label>每关场次：</label>
-            <input type="number" id="weakEliteRunsInput" value="60" min="10" max="5000" step="10">
+            <input type="number" id="weakEliteRunsInput" value="100" min="10" max="5000" step="10">
             <label style="color:#aaa; font-size:12px;">种子：</label>
             <input type="number" id="weakEliteSeedInput" placeholder="留空=自动" style="width:150px" title="填上次结果的 masterSeed 可按同样随机流重跑（每关每分片的所有候选共用同一 seed）">
             <label style="color:#4fc3f7; font-size:12px;" title="不勾 = 只有明教选海克斯（历史口径）；勾选 = 六大派也自动选一次，与主游戏「双海克斯」一致"><input type="checkbox" id="weakEliteEnemyHex" checked> 双海克斯（六大派也选）</label>
@@ -553,7 +563,7 @@
                 <label><input type="checkbox" class="weak-elite-stage-check" value="5" checked>5</label>
                 <label><input type="checkbox" class="weak-elite-stage-check" value="6" checked>6</label>
                 <label><input type="checkbox" class="weak-elite-stage-check" value="7" checked>7</label>
-                <label><input type="checkbox" class="weak-elite-stage-check" value="8" checked>8</label>
+                <label><input type="checkbox" class="weak-elite-stage-check" value="8">8</label>
             </div>
             <button id="weakEliteStartBtn">▶ 开始评测</button>
             <button id="weakEliteDropBtn" title="只删本页的弱精英快照（不会动「精英战力评测」的历史表和当前页面上的结果）">🗑 清空本页历史</button>

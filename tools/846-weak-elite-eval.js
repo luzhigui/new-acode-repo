@@ -1,6 +1,8 @@
 // tools/846-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/846-weak-elite-eval.js V1.2.2';
+export const VER = 'tools/846-weak-elite-eval.js V1.2.3';
+// V1.2.3 | 2026-12-02 ① 每关默认场次 60 → 100（802 输入框初始值与 JS 兜底同步）；
+//   ② 总Δ 列删掉 ±95% 噪声带，只留「N 场」；③ 表挂 weak-elite-table，字号/内边距收窄，防手机横向溢出。
 // V1.2.2 | 2026-11-29 每关默认场次 100 → 60（802 输入框初始值与 JS 兜底同步）。
 // V1.2.1 | 2026-11-13 候选名单按 M 值分档（M104 / M100 / M97 各一组），每组带「全选 / 全不选」，
 //   默认全选；按钮只作用于本档，方便单独测某一档。标签去掉重复的 M 值（档位已在组标题）。
@@ -218,7 +220,7 @@ async function runWeakEval() {
     const units = cands.filter(c => checked.has(c.name));
     if (!units.length) { alert('请至少勾选一个候选单位'); return; }
 
-    const RUNS = parseInt(runsInput && runsInput.value, 10) || 60;
+    const RUNS = parseInt(runsInput && runsInput.value, 10) || 100;
     const enemyHex = enemyHexOn();
     const startT = performance.now();
     const masterSeed = readSeed();
@@ -274,8 +276,7 @@ async function runWeakEval() {
 }
 
 // ============ 结果渲染：明教侧 / 六大派侧两张子表，DOM 与样式沿用 elite-table 系列 ============
-// 单元格式（同 839 语义）：单关 = Δ + 换入胜率；总行 = Δ + 噪声带/配对场
-const marginOf = e => e.runs ? 2 * Math.sqrt(e.flipWin + e.flipLose) / e.runs * 100 : 0;
+// 单元格式（同 839 语义）：单关 = Δ；总行 = Δ + 配对场次
 // 着色只按「对明教胜率」的方向：Δ>0 = 换入后明教更容易赢（绿），Δ<0 = 明教更难赢（红）。
 // 不再按己方阵营反转，也不再让噪声带把所有格子染灰。
 const deltaColor = (d) => (d > 0 ? '#4caf50' : '#ff5252');
@@ -284,7 +285,7 @@ function deltaOf(stAgg, name) {
     const e = stAgg && stAgg[name];
     if (!e || !e.runs) return null;
     const d = (e.forceWins - e.natWins) / e.runs * 100;
-    return { d, wr: e.forceWins / e.runs * 100, runs: e.runs, flipWin: e.flipWin, flipLose: e.flipLose, margin: marginOf(e) };
+    return { d, wr: e.forceWins / e.runs * 100, runs: e.runs, flipWin: e.flipWin, flipLose: e.flipLose };
 }
 
 function renderWeakResults(byStage, units, stages, meta) {
@@ -311,7 +312,7 @@ function renderWeakResults(byStage, units, stages, meta) {
         const rows = rowsOf(list);
         const span = stages.length + 2;
 
-        html += '<table class="elite-table"><tr><th class="elite-th" style="text-align:left">单位</th>';
+        html += '<table class="elite-table weak-elite-table"><tr><th class="elite-th" style="text-align:left">单位</th>';
         for (const st of stages) html += `<th class="elite-th">第${st}关</th>`;
         html += '<th class="elite-th">总Δ</th></tr>';
 
@@ -320,7 +321,6 @@ function renderWeakResults(byStage, units, stages, meta) {
             if (!tierRows.length) continue;
             html += `<tr><td colspan="${span}" style="text-align:left;color:#7fb3ff;background:#1e2a45;font-weight:bold;padding:5px 8px">M${mTier}</td></tr>`;
             for (const { u, cells, t, totD } of tierRows) {
-                const m = marginOf(t);
                 html += `<tr><td class="elite-stage" style="text-align:left">${u.name}</td>`;
                 for (const c of cells) {
                     html += c
@@ -329,7 +329,7 @@ function renderWeakResults(byStage, units, stages, meta) {
                 }
                 const totStyle = totD == null ? 'color:#888' : `color:${deltaColor(totD)}`;
                 html += `<td class="elite-cell"><span style="${totStyle};font-weight:bold">${totD == null ? '—' : fmtD(totD)}</span>`
-                    + `<div class="cell-sub">±${m.toFixed(1)} · ${t.runs} 场</div></td></tr>`;
+                    + `<div class="cell-sub">${t.runs} 场</div></td></tr>`;
             }
         }
         html += '</table>';
@@ -341,7 +341,7 @@ function renderWeakResults(byStage, units, stages, meta) {
     const enemy = units.filter(u => u.side === 'enemy');
     let html = metaLine(meta);
     html += sideBlock(`🐦 明教侧带技能单位（M${M_TIERS.join('/M')}，选 ${ally.length} 个）`, ally,
-        'Δ = 换入局明教胜率 − 自然局胜率（同种子逐场配对，单位 %）。这里换掉的是明教无名的凑数成员。绿 = 换入后明教更容易赢，红 = 更难赢。末列「±」= 95% 噪声带，|Δ| 小于它说明差异还在随机波动里。');
+        'Δ = 换入局明教胜率 − 自然局胜率（同种子逐场配对，单位 %）。这里换掉的是明教无名的凑数成员。绿 = 换入后明教更容易赢，红 = 更难赢。');
     html += sideBlock(`🗡 六大派侧带技能单位（M${M_TIERS.join('/M')}，选 ${enemy.length} 个）`, enemy,
         '这里换掉的是六大派无名的凑数成员，Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教。');
     html += `<div style="font-size:11px;color:#999;margin-top:8px;">seed=${meta.seed} · ${meta.enemyHex ? '双' : '单'}海克斯 · 每关目标 ${meta.runs == null ? '?' : meta.runs} 场（见各表「场」）。单关列噪声大，跨关结论看总Δ。</div>`;
