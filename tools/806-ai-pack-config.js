@@ -1,3 +1,5 @@
+// V6.0.78 | 2026-12-02 参数实验台 820-param-lab.html 下线（人工入口并入 831 消融实验室）；
+//   清单删 820 一条，822 核心 / 821 CLI / 823 worker / 824 说明表全部保留（AI 调参 + 835 参数扫描仍在用）。
 // V6.0.76 | 2026-11-30 引擎组按调用频率拆分：「引擎·高频」= T0 常驻包 43 个（exact），
 //           「引擎·中频」= 其余 modules/render/content。点「高频 → 全选组」即得 T0 包，无需额外按钮。
 // V6.0.75 | 2026-11-16 低频再分一层 + 发包只发高频：
@@ -33,7 +35,7 @@
 //   三渡独立成第8关后主代码新增 6 个模块文件，清单漏登会让文件复制器与 AI 复制包整段发不出去。
 // V6.0.77 | 2026-11-29 清僵尸条目：删 ui/726-rewind-panel.js、ui/727-rewind-core.js 与 archive/ 四条
 //   （archive 目录已不在仓库，git ls-files archive 为空；726/727 仓库与磁盘均无）→ 清单 478 → 472 条。
-export const VER = 'tools/806-ai-pack-config.js V6.0.77';
+export const VER = 'tools/806-ai-pack-config.js V6.0.78';
 
 // AI 复制包踢除清单（803-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -431,6 +433,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/enum-contract-check.mjs',
     // 2026-11-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-rules/330-log-push-guard.js', '../tests/health-rules/331-state-key-tag-guard.js', '../tests/health-rules/332-damage-response-guard.js',
+    // 2026-12-02 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
     // tools（开发工具箱）
     '../tools/802-toolkit.html', '../tools/803-toolkit.js',
     '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/806b-server.js',
@@ -438,7 +442,7 @@ export const ALL_PROJECT_FILES = [
     '../tools/809-role-balance.js', '../tools/816-role-balance-worker.js', '../tools/817-shared-worker-runner.js', '../tools/810-role-balance-random.html',
     '../tools/812-elite-eval.js', '../tools/813-stats-check.js',
     '../tools/814-baseline-compare.js', '../tools/815-lineup-search.js',
-    '../tools/820-param-lab.html', '../tools/822-param-lab-core.js', '../tools/823-param-lab-worker.js', '../tools/824-param-lab-glossary.js',
+    '../tools/822-param-lab-core.js', '../tools/823-param-lab-worker.js', '../tools/824-param-lab-glossary.js',
     // 2026-11-14 移出复制包（本机 node CLI，网页端与网页 AI 都跑不到，只留页面件）：
     //   818-import-export-check.mjs / 819-auto-tuner.mjs / 821-param-lab.mjs
     // 2026-10-18 补登记 126：工具箱「🚨 平衡告警」按钮的实现（102 V6.1.3 挂 module 脚本）

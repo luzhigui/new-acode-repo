@@ -83,7 +83,7 @@
 - `813-stats-check.js`：承伤/治疗对账（承伤=来袭全额含减免溢出，治疗=产出侧记账）。自伤、附身搬血、`record=false` 的单位标 `unrec*` 跳过，判红是假红。
 - `814-baseline-compare.js`：同 seed 两套精英配置 A/B 逐关对照。
 - `815-lineup-search.js`：阵容分布搜索（`masterSeed + run*7919 + stage*131`）。
-- `820-param-lab.html` + `824-param-lab-glossary.js`：参数实验室 UI 与「参数中文说明表」。
+- `820-param-lab.html`（已下线，2026-12-02）：人工调参 UI 并入 831 消融实验室；底层 `822-param-lab-core.js` + `821-param-lab.mjs`（`--patch` 改参数）+ `823-param-lab-worker.js` + `824-param-lab-glossary.js` 全部保留，AI 仍可用 821 跑任意数值。
   **新增 mechanics type / 新 CONFIG 字段要补 824**，否则页面退化成显示原文，且 `tests/param-read-guard.mjs` 会报引擎真读字段漂移。
 - `826-balance-alert.js`：把既有工具的落盘结果（808 榜、812 快照）自动判读成告警清单，**自己不重跑批**；要看新数据得先去 808/812 跑。
 - `831-ablation-lab.html`：消融实验室（姊三因素归因：关姐姐海克斯 / 关乾坤衍生 / 关附身）。
