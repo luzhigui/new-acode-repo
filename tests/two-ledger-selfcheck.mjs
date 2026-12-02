@@ -40,11 +40,17 @@ const isTwoLedger = (s) => PATTERNS.some(r => r.test(s));
 
 // 从 msg 里抠差值（形如 15vs16 / 2.5vs2 / heal=2 但 maxHpDelta=3 / 明细积=1.5 / 总量=1）
 function diffOf(s) {
-    const m = s.match(/(-?\d+(?:\.\d+)?)\s*vs\s*(-?\d+(?:\.\d+)?)/i);
-    if (m) return Number(m[2]) - Number(m[1]);
+    const out = [];
+    // 一条 msg 里可能有多组「声明N vs 账本M」(乾坤一次报多个 uid)，全抠出来
+    const re = /(-?\d+(?:\.\d+)?)\s*vs\s*[^\d\n]{0,6}(-?\d+(?:\.\d+)?)/gi;
+    let m;
+    while ((m = re.exec(s)) !== null) out.push(Number(m[2]) - Number(m[1]));
     const m2 = s.match(/明细积=(-?\d+(?:\.\d+)?)\s*\/\s*总量=(-?\d+(?:\.\d+)?)/);
-    if (m2) return Number(m2[2]) - Number(m2[1]);
-    return null; // 差值抠不出来就如实说，不猜
+    if (m2) out.push(Number(m2[2]) - Number(m2[1]));
+    // 「+2.5）...应+2」这种无 vs 的，抠「（+数字）」与「应+数字」
+    const m3 = s.match(/（\+(\d+(?:\.\d+)?)）.*?应\s*\+(\d+(?:\.\d+)?)/);
+    if (m3) out.push(Number(m3[1]) - Number(m3[2]));
+    return out.length ? out : null; // 抠不出来就如实说，不猜
 }
 
 const groups = new Map(); // key: 规则名 -> {count, diffs:[]}
@@ -58,7 +64,7 @@ for (const [name, a] of Object.entries(data.agg)) {
     for (const m of msgs) {
         g.count++;
         const d = diffOf(m);
-        if (d != null) g.diffs.push(d);
+        if (d != null) g.diffs.push(...d);
         if (g.samples.length < 2) g.samples.push(String(m).slice(0, 140));
     }
     groups.set(name, g);
