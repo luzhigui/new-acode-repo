@@ -1,4 +1,5 @@
 // V6.16.3 | 2026-11-23 第47轮：末行 RESULT 加 ❌/✅ 前缀（红结论行显式协议，纯呈现，判据/退码同源）。
+// V6.16.6 | 2026-12-02 第82轮 #126：红项规则名清单加四类人话打标（已知口径/元规则假红/未分类待诊断；已转交单列）。纯呈现，红集合/退码/判据不动。
 // V6.16.5 | 2026-11-30 第72轮 #113：RESULT 前补红项规则名清单（纯呈现，红集合/退码/判据不动）；顺手把 #114 注释从循环体内移回文件头日志区。
 // V6.16.4 | 2026-11-30 第70轮 #114：结果汇总加「恒失败=疑似元规则/环境错位」标注（呈现层，红集合/退码/判据全不动）；解决6条元规则在回放里恒fail被误读为业务红。
 // V6.15.1 | 2026-11-21 第35轮：补版本日志行（VER 已抬 V6.15.1，此前日志停在 V6.15.0）。
@@ -70,7 +71,7 @@ console.error = function (...args) {
 //   回放器此前只解构 allyTeam/enemyTeam ⇒ 286「关卡变体抽签真值与阵容互证」拿到的
 //   ctx.encounterVariant 恒为 undefined，156 场全部走 skip（结构性假绿）。本轮把两字段原样接入
 //   ctx，规则自身与判据一字未改；全库仅 286 消费这两个字段，其它规则口径零变化。
-export const VER = 'tests/rules-replay.mjs V6.16.5';
+export const VER = 'tests/rules-replay.mjs V6.16.6';
 // V6.11.0 | 2026-11-01 夜间第 172 轮：FORCE_KEYS / forcesOfEntry / resetForces 三件套收口至
 //   tests/_lib/forced-case-normalize.mjs 唯一来源。★ 本文件原白名单缺 forceXieXun（其在主代码
 //   29battle-init L141 / L152 真实存在），此前想喂谢逊系规则会当场抛错而看不出原因；
@@ -701,6 +702,9 @@ const KNOWN_TRANSFERS = (() => {
 })();
 let fails = 0, dead = 0, transferred = 0;
 const redNames = []; // V6.16.5 #113：红项规则名清单（纯呈现，不改计数/退码）
+// V6.16.6 #126：加载已知判据口径清单（纯呈现分类，不改判据/退码）。
+let KNOWN_GAPS = [];
+try { KNOWN_GAPS = (JSON.parse(readFileSync(fileURLToPath(new URL('./_registry/KNOWN_CRITERIA_GAPS.json', import.meta.url)), 'utf8')).gaps) || []; } catch (e) { /* 清单坏了不影响回放 */ }
 for (const name of Object.keys(agg)) {
     const a = agg[name];
     const isTransfer = a.fail > 0 && KNOWN_TRANSFERS.has(name);
@@ -727,8 +731,16 @@ const invFail = invIssues.size + (invUnmappedCount ? 1 : 0) + factContractWarns.
 // 第47轮：红结论行显式协议——replayRed 与退出码同源（文件末 (fails===0 && invFail===0) 取反）。
 // V6.16.5 #113：RESULT 前补「红项规则名清单」，不用再从全文逐行翻。
 if (redNames.length) {
-    console.log('=== 红项规则名清单（fail>0，不含已转交）===');
-    for (const n of redNames) console.log('  · ' + n);
+    console.log('=== 红项规则名清单（fail>0，不含已转交；四类人话打标）===');
+    for (const n of redNames) {
+        const gap = KNOWN_GAPS.find(g => (g.name && n.includes(g.name)) || (g.rule && n.includes(g.rule.replace(/\.js$/, ''))));
+        const a = agg[n] || {};
+        const meta = a.fail > 0 && a.pass === 0 && a.skip === 0;
+        const label = gap ? '【已知口径 ' + gap.id + '·别改主代码，改规则判据】'
+            : meta ? '【元规则/环境错位·非业务红】'
+            : '【未分类·待诊断，可能是真缺陷】';
+        console.log('  · ' + n + '  ' + label);
+    }
 }
 const replayRed = !(fails === 0 && invFail === 0);
 console.log(`${replayRed ? '❌ ' : '✅ '}RESULT: ${fails === 0 ? '无失败规则' : fails + ' 条规则报失败'}${transferred ? `；转交中 ${transferred} 条（⚠️ 不计退出码，见 tests/known-transfers.md）` : ''}；恒 skip(空转)规则 ${dead} 条` +
