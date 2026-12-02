@@ -12,7 +12,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.17';
+export const VER = 'render/420-actions-defs.js V1.7.18';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -883,3 +883,26 @@ export const STAGE_ACTION_DEFS = {
         }
     }
 };
+
+// ── 步末等待时长（老板 2026-12-02：动画没播完，不许下一个攻击组上来）──
+//   只登记「fx 发完信号就返回、不自己 await」的长动作；普攻/闪避/横幅/换位/击退/重型 cue
+//   已经在各自的 fx 里 await 播完，不在这里重复，避免叠加拖慢。
+const STAGE_HOLD_MS = {
+    [STAGE_ACTION_TYPES.HANLISA_BURST]: 1200,
+    [STAGE_ACTION_TYPES.TRANSFORM]: 800,
+    [STAGE_ACTION_TYPES.SUMMON]: 600,
+    [STAGE_ACTION_TYPES.DESTROY]: 600,
+    [STAGE_ACTION_TYPES.POS_SWAP]: 600,
+    [STAGE_ACTION_TYPES.MIND_SWAP]: 600,
+    [STAGE_ACTION_TYPES.JAVELIN_MOVE]: 600,
+    [STAGE_ACTION_TYPES.SPLASH]: 500,
+    [STAGE_ACTION_TYPES.SPIDER_STRIKE]: 500,
+    [STAGE_ACTION_TYPES.HP_PCT_DANMAKU]: 700,
+    [STAGE_ACTION_TYPES.EXECUTE]: 600,
+    [STAGE_ACTION_TYPES.DEATH]: 400,
+    [STAGE_ACTION_TYPES.IMMUNE]: 400,
+    [STAGE_ACTION_TYPES.BURN_FIELD]: 1450
+};
+for (const [kind, ms] of Object.entries(STAGE_HOLD_MS)) {
+    if (STAGE_ACTION_DEFS[kind]) STAGE_ACTION_DEFS[kind].holdMs = ms;
+}

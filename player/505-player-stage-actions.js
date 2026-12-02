@@ -2,7 +2,7 @@
 //   prepareLogEntry / getActionTiming / getActionFx / hasStageWork /
 //   applyStageActionTo{Store,FX,StoreAfter} 整块迁入。
 //   playStepInterleaved 是唯一消费方（504-player-play-step.js）。
-export const VER = 'player/505-player-stage-actions.js V1.0.0';
+export const VER = 'player/505-player-stage-actions.js V1.0.1';
 
 import { renderLog } from '../render/401-fact-renderer.js';
 import { STAGE_ACTION_DEFS } from '../render/402-stage-actions.js';
@@ -28,6 +28,12 @@ export function getActionTiming(action) {
 export function getActionFx(action) {
     const def = STAGE_ACTION_DEFS[action && action.kind];
     return def && def.fx ? 'has' : 'none';
+}
+
+// 动作自报的步末等待时长（0 = 不等，交给 300ms 默认步间隔）
+export function getStageHoldMs(kind) {
+    const def = STAGE_ACTION_DEFS[kind];
+    return (def && def.holdMs) || 0;
 }
 
 // 执行门槛修正：此前过滤器只认「有 fx 的 action」，无 fx 但有 store 回调的 action（全表唯一=ROUND_START 回合清场）
