@@ -1,0 +1,231 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-02",
+  "note": "注册面判据表（机器读）。硬=不满足退出码1；软=只警告。R01 为冲突检测，其余 16 条为覆盖检测。",
+  "sourceRoots": ["core", "modules", "render", "ui", "player", "fx", "infra"],
+  "scanRoots": ["core", "modules", "render", "ui", "player", "fx", "infra"],
+  "excludeRoots": ["tests", "node_modules", ".git", "_tmp", ".tmp", "文件汇总20260730", "nightly", "tools"],
+  "rules": [
+    {
+      "id": "R01",
+      "登记处": "registerSettlementHook",
+      "定义位置": "infra/101-event-bus.js:222",
+      "触发特征": {
+        "machine": "registerSettlementHook({when, priority, key}) 同一 when + 同一 priority + 同一 key 出现 >=2 次",
+        "text": "仅做同信号同优先级同 key 的冲突检测。『该挂却没挂』没有任何静态判据，不在本条职责内——漏挂只能靠机制行为/体检发现。"
+      },
+      "检查类型": "冲突检测",
+      "检查方式": "软",
+      "缺失表现": "同优先级同 key 的第二条被 eventBus.on 直接丢弃（不是覆盖），机制静默不生效"
+    },
+    {
+      "id": "R02",
+      "登记处": "registerFactRenderer",
+      "定义位置": "render/406-fact-registry.js:38",
+      "触发特征": {
+        "machine": "FACT_SPECS 中 renderFn !== null 的 factType 集合 ⊆ 全仓 registerFactRenderer(FACT_TYPES.X) 的 X 集合",
+        "text": "58 声明了要渲染，就必须有人在 34-37 注册渲染器"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "renderLog 抛『未知渲染类型』，整页渲染链路中断"
+    },
+    {
+      "id": "R03",
+      "登记处": "registerCalcModifier",
+      "定义位置": "core/222-registry-calc.js:8",
+      "触发特征": {
+        "machine": "CALC_MODIFIER_CONTRACTS 的键集合（解析为 EFFECT_TYPES 值） ⊆ 全仓 registerCalcModifier 的 type 集合",
+        "text": "core/217 声明了契约的类型，必须有计算修饰器消费"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "core/212 取不到 handler → continue，伤害修饰静默丢失"
+    },
+    {
+      "id": "R04",
+      "登记处": "registerTargetStrategy",
+      "定义位置": "core/207-target-strategies.js:22",
+      "触发特征": {
+        "machine": "无可靠静态特征（选敌语义）",
+        "text": "角色需要特殊选敌顺序时才登记；登记后按序跑，全 null 走默认"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "角色退化为默认选敌，无报错"
+    },
+    {
+      "id": "R05",
+      "登记处": "registerTargetPoolFilter",
+      "定义位置": "core/207-target-strategies.js:33",
+      "触发特征": {
+        "machine": "无可靠静态特征（候选池语义）",
+        "text": "需要收缩候选池时才登记；返回 null/空数组即不干预"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "候选池不收缩，角色按全量池出手"
+    },
+    {
+      "id": "R06",
+      "登记处": "registerTargetFilter",
+      "定义位置": "core/207-target-strategies.js:47",
+      "触发特征": {
+        "machine": "registerTargetFilter(...) 调用点位于模块顶层（不在组件 register()/每回合钩子内）",
+        "text": "该表每回合被 clearTargetFilters 清空，必须由模块在 register() 里用固定 id 重挂"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "第 2 回合起过滤器消失且无报错（顶层注册＝静默失效）",
+      "备注": "_strategies / _poolFilters 无 clear，重复注册会累积（关联 R04/R05）"
+    },
+    {
+      "id": "R07",
+      "登记处": "registerMechanicHandler",
+      "定义位置": "core/219-mechanic-registry.js:8",
+      "触发特征": {
+        "machine": "characters[*].mechanics[*].type（非空）集合 ⊆ 全仓 registerMechanicHandler(MECHANIC_TYPES.X) 解析为 infra/106 值后的集合",
+        "text": "content 声明了机制类型，就必须有 install 实现"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "installMechanicByType 返回 false，该机制整局不存在"
+    },
+    {
+      "id": "R08",
+      "登记处": "registerEffectHandler",
+      "定义位置": "core/217-effect-handlers.js:15",
+      "触发特征": {
+        "machine": "effectHandler族 清单中每个值都出现在 registerEffectHandler(EFFECT_TYPES.X) 的解析值集合中",
+        "text": "EFFECT_TYPES 按三族分：effectHandler 族走本表；calc 族走 R03；STUN/WEI_HEAL 由 core/212 特判"
+      },
+      "check清单来源": "显式清单，脚本不猜",
+      "effectHandler族": [
+        "bonusDmg",
+        "leech",
+        "heal",
+        "splash",
+        "rebound",
+        "statChange",
+        "execute",
+        "clawChain",
+        "roundStatGrant"
+      ],
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "getEffectHandler 返回 null + console.warn，声明不结算"
+    },
+    {
+      "id": "R09",
+      "登记处": "registerDodgeRule",
+      "定义位置": "core/221-registry-dodge.js:14",
+      "触发特征": {
+        "machine": "无可靠静态特征（闪避语义）",
+        "text": "角色有额外闪避来源时登记；210 每回合 clearEliteDodgeRules 后重装"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "闪避率少算，无报错"
+    },
+    {
+      "id": "R10",
+      "登记处": "registerElite",
+      "定义位置": "core/208-registry-elite.js:11",
+      "触发特征": {
+        "machine": "characters[*] 中 tier ∈ {boss,strong} 的键或其形态名（多形态映射）任一命中 registerElite 第一参字面量集合",
+        "text": "强档角色必须有组件工厂；多形态角色（小昭）按形态名注册"
+      },
+      "多形态映射": {
+        "小昭": ["小昭·姊", "小昭·妹"]
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "精英组件不实例化，专属技能全部不生效",
+      "备注": "反向多注册（注册了但 content 无此键，如「雄鹰」）只警告不判红"
+    },
+    {
+      "id": "R11",
+      "登记处": "registerRoundComponent",
+      "定义位置": "core/208-registry-elite.js:24",
+      "触发特征": {
+        "machine": "无可靠静态特征（回合组件语义）",
+        "text": "需要每回合实例化并参与相位调度的组件（小昭·姊/妹）"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "组件不进回合调度，专属回合行为不执行"
+    },
+    {
+      "id": "R12",
+      "登记处": "registerBuffRoundTransformer",
+      "定义位置": "core/208-registry-elite.js:31",
+      "触发特征": {
+        "machine": "content.buffs[*].effects 含需每回合重画的值（如 hexEnhance 系）",
+        "text": "buff 每回合要按场况重算行列/数值时才登记"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "buff 保留上回合旧值，无报错"
+    },
+    {
+      "id": "R13",
+      "登记处": "registerLinkPartners",
+      "定义位置": "core/208-registry-elite.js:38",
+      "触发特征": {
+        "machine": "无可靠静态特征（双人联动语义）",
+        "text": "两名角色同场需要互写 _linkedPartnerUid 时登记"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "联动不生效（如玄冥二老不互连）"
+    },
+    {
+      "id": "R14",
+      "登记处": "registerHolyFlameEnhancer",
+      "定义位置": "core/208-registry-elite.js:45",
+      "触发特征": {
+        "machine": "无可靠静态特征（圣火令增强判定语义）",
+        "text": "角色在场会改变『圣火令是否被增强』的判定时登记"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "圣火令一直按未增强结算"
+    },
+    {
+      "id": "R15",
+      "登记处": "registerStateTransition",
+      "定义位置": "core/208-registry-elite.js:53",
+      "触发特征": {
+        "machine": "characters[*].mechanics 中 type ∈ {butterflyAttach,butterflyReturn,spiderFly,spiderDescend} 等迁移类",
+        "text": "状态迁移声明需要 deferred/即时分发时才登记"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "迁移声明无人消费，状态卡住"
+    },
+    {
+      "id": "R16",
+      "登记处": "registerRoundHook",
+      "定义位置": "core/208-registry-elite.js:59",
+      "触发特征": {
+        "machine": "模块顶层直接调用 eventBus.on / registerSettlementHook（而非 registerRoundHook）",
+        "text": "模块级全局钩子必须走 roundHook 才能熬过每回合 clearAll"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "软",
+      "缺失表现": "第 2 回合起钩子被清掉，机制静默失效"
+    },
+    {
+      "id": "R17",
+      "登记处": "registerQuery",
+      "定义位置": "core/214-battle-shared.js:479",
+      "触发特征": {
+        "machine": "全仓源码 query('x') / query(\"x\") 字面量名集合 ⊆ registerQuery('x') 定义集合",
+        "text": "查名字符串必须有人注册，否则 query 返回 undefined"
+      },
+      "检查类型": "覆盖检测",
+      "检查方式": "硬",
+      "缺失表现": "query 返回 undefined，调用方若未容错直接报错/静默走空"
+    }
+  ]
+}
