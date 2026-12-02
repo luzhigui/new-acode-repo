@@ -4,7 +4,8 @@
 //   ④ 同归于尽（阵亡反噬击杀者）
 // V7.1.9 | 2026-11-20 | 七伤拳报幕「临危加成」改成只在 lowHpExtra>0 时才喊（content 已归零，低血档不再额外加成）
 // V7.1.10 | 2026-12-01 补战斗掉血飘字数字：冲刺·七伤齐发 ⚡ → ⚡-N、同归于尽 💥 → 💥-N
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.1.10';
+// V7.2.0 | 2026-12-02 回春术叠层/结算抽到 modules/305 共用（崆峒弟子复用同一份），本文件行为不变
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.2.0';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -13,7 +14,7 @@ import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-atta
 import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag } from '../core/203-battle-utils.js';
 import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
+import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
 import { eventBus, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 
@@ -37,43 +38,6 @@ export function createTangWenLiangComponent() {
             // 换职业 + 广播（HP_CHANGE 让 UI 重画攻防，ROLE_CHANGED 走 59 状态变更通道）
             function switchRole(unit, role, label, outLog) {
                 switchRoleOnly(unit, role, label, outLog);
-            }
-            // 叠层：只累加 _hcStacks（remaining 起始 = hc.rounds），不立即回血。
-            //   回血统一由 tickHuiChun 在「行动完那一刻」（ON_UNIT_ACTED / 冲刺后赠送攻击完）结算。
-            function addHuiChunStack(unit, outLog) {
-                const stacks = [...(unit.state._hcStacks || []), hc.rounds];
-                unit.state._hcStacks = stacks.filter(r => r > 0);
-                if (outLog) pushSkillAnnounce(outLog, unit, '回春术',
-                    `🌿 ${unit.name} 回春术 +1 层（${stacks.length} 层）`,
-                    { floatText: '🌿', floatUid: unit.uid });
-            }
-
-            // 回春结算：逐层按当前已损血比回一次，每层 remaining-1，归零移除。
-            //   每层按「回血前」的当前血量比计算（血越空回得越多），逐层推进。
-            function tickHuiChun(unit, outLog) {
-                if (!unit || !unit.alive) return;
-                const stacks = unit.state._hcStacks || [];
-                if (stacks.length === 0) return;
-                let vhp = unit.hp;
-                let total = 0;
-                const next = [];
-                for (const remain of stacks) {
-                    const ratio = vhp < unit.maxHp * hc.lowHpThreshold ? hc.lostHpPctLow : hc.lostHpPct;
-                    const healed = Math.floor((unit.maxHp - vhp) * ratio);
-                    if (healed > 0) { total += healed; vhp = Math.min(unit.maxHp, vhp + healed); }
-                    if (remain - 1 > 0) next.push(remain - 1);
-                }
-                unit.state._hcStacks = next;
-                if (total <= 0) return;
-                const hpBefore = Math.floor(unit.hp);
-                const actualTotal = previewHeal(unit, total);
-                applyStatChange(unit, 'hp', total, null, '回春术');
-                recordHpAudit(unit, 'huiChun', actualTotal, '回春术');
-                if (outLog) outLog.push({ factType: FACT_TYPES.HEAL, data: {
-                    unitName: unit.name, unitUid: unit.uid, heal: actualTotal, maxHp: unit.maxHp, stacks: stacks.length,
-                    hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpBefore + actualTotal),
-                    icon: '🌿', label: '回春术', mode: 'plusTrail'
-                } });
             }
             // ③ 冲刺·七伤齐发：冲到「目标同列」的己方前排位（1/2/3），落点被占不换人——
             //    沿 PUSH_PATH（本列自上而下，满了往邻列顺延）把挡路队友整列前推到空位
@@ -306,7 +270,7 @@ export function createTangWenLiangComponent() {
                 switchRole(tw, ROLE_TYPES.WARRIOR, '冲刺·转战士', outLog);
                 // 回春当场叠一层：原先挂 _pendingDashHeal 等「冲刺后那一拳」结算完再叠，
                 //   被动冲刺那一拳被跳过时四条钩子都不发，一层都叠不上；现在冲刺本身即叠层。
-                if (outLog) addHuiChunStack(tw, outLog);
+                if (outLog) addHuiChunStack(tw, hc.rounds, outLog);
                 tw.state._isDashStrikeFx = true; // 标记本击跳过物理攻击动画
                 if (outLog) {
                     const moves = [...(enemyRes.ok ? enemyRes.moved : []), ...(allyRes.ok ? allyRes.moved : [])]
@@ -357,7 +321,7 @@ export function createTangWenLiangComponent() {
                 if (idx === dash.cycle && data.target) {
                     doDash(data.target, data.log);
                 } else if (getBattleRng().nextInt(1, 100) <= Math.round(hc.chance * 100)) {
-                    addHuiChunStack(tw, data.log);   // 每次出手 4% 概率叠 1 层（只叠层，回血由行动完 ON_UNIT_ACTED 的 tickHuiChun 结算）
+                    addHuiChunStack(tw, hc.rounds, data.log);   // 每次出手 4% 概率叠 1 层（只叠层，回血由行动完 ON_UNIT_ACTED 的 tickHuiChun 结算）
                 }
             });
 
@@ -428,7 +392,7 @@ export function createTangWenLiangComponent() {
 
                 // 未满 7：独立 4% 叠回春（这是「被击触发回春」的真实位置）
                 if (getBattleRng().nextInt(1, 100) <= Math.round(hc.chance * 100)) {
-                    addHuiChunStack(tw, data.log);
+                    addHuiChunStack(tw, hc.rounds, data.log);
                 }
             });
 
@@ -468,7 +432,7 @@ export function createTangWenLiangComponent() {
                 if (tw.state._pendingDeath) return;
                 if (tw.state._hcTickedThisTurn) return;
                 if (!Array.isArray(tw.state._hcStacks) || tw.state._hcStacks.length === 0) return;
-                tickHuiChun(tw, data.log);
+                tickHuiChun(tw, hc, data.log);
                 tw.state._hcTickedThisTurn = true;
             });
 

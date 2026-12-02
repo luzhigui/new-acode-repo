@@ -145,6 +145,7 @@ export const EXECUTION_LAYER = {
         RANGED_GROWTH: 20,
         SHIELD_DEFEND: 30,
         REBOUND: 35,
+        KONGTONG_QI_SHANG: 36,  // 崆峒弟子·七伤拳被击叠层（排在反弹之后，读得到本击实扣）
         DISGUISE: 40,
         XINGFEN: 40,
         LEECH: 40,

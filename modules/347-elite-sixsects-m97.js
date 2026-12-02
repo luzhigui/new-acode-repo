@@ -1,18 +1,20 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 //   武当弟子·太极推手（被攻击 50% 反击 ×0.8，近战/远程均可，反击时自身回 3% 最大生命）
-//   崆峒弟子·七伤拳（出手前自损 5% 最大生命，本次伤害×1.5）
+//   崆峒弟子·七伤拳（出手自损当前生命 3% 并叠层，满 7 层伤害×1.69，满层一次性给 1 层回春）
 //   峨眉弟子·峨眉剑意（命中自身 攻+1/防+1/闪避+1%/血上限+2.5，无上限）
 // V1.1.0 | 2026-11-30 三个 M97 弟子加强：崆峒 3%→5%/×1.3→×1.5；峨眉 +1→+2 攻；武当 30%→50%/×0.6→×0.8 + 反击成功回 3% 血
 // V1.2.0 | 2026-12-02 ① 武当改为任意攻击都可反击（去掉近战限制）；② 峨眉改为命中成长四属性
 //   （攻+1/防+1/闪避+1%/血上限+2.5），闪避走 221 闪避规则表；三个弟子职业全部改随机（content 去职业 tag）。
-export const VER = 'modules/347-elite-sixsects-m97.js V1.2.0';
+// V1.3.0 | 2026-12-02 崆峒七伤拳重做：自损改当前生命 3%、伤害×1.3；出手/被击各叠 1 层（上限 7、满层保持），
+//   满 7 层再 ×1.3（合计 ×1.69）；满层一次性给 1 层回春术（复用 305 共用结算）；被击额外损失当前生命 3%。
+export const VER = 'modules/347-elite-sixsects-m97.js V1.3.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
 
 // ── 1. 武当弟子：太极推手（被近战攻击后 50% 反击 ×0.8，反击时自身回 3% 血）──
 export const taijiPushHandler = {
@@ -62,7 +64,7 @@ export const taijiPushHandler = {
     }
 };
 
-// ── 2. 崆峒弟子：七伤拳（出手前自损 5% 最大生命，本次伤害×1.5）──
+// ── 2. 崆峒弟子：七伤拳（出手自损当前生命 3% + 叠层；被击叠层并额外掉血；满 7 层 ×1.69 + 回春）──
 export const kongtongQiShangHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -72,36 +74,91 @@ export const kongtongQiShangHandler = {
         const params = requireSkillParams(decl.name, 'qiShang');
         const selfHpPct = params.selfHpPct;
         const dmgBonus = params.dmgBonus;
+        const maxStacks = params.maxStacks != null ? params.maxStacks : 7;
+        const fullStacksMult = params.fullStacksMult != null ? params.fullStacksMult : 1.3;
+        // 回春复用唐文亮同一份参数与结算（305 共用），崆峒自己不再写一套
+        const hc = requireSkillParams('唐文亮', 'huiChunShu');
 
-        // 出手前自损：留 1 血不死（BEFORE_ATTACK 对每个出手者都会发，必须按 data.unit 过滤）
+        // 自损：按「扣血前」当前生命算，最少 1 点、留 1 血不死
+        const loseSelfHp = (pct, label, outLog) => {
+            if (!self.alive || self.hp <= 1) return;
+            const want = Math.max(1, Math.floor(self.hp * pct));
+            const loss = Math.min(want, Math.floor(self.hp) - 1);
+            if (loss <= 0) return;
+            applyStatChange(self, 'hp', -loss, null, label, false, true, false, false, DAMAGE_TYPES.SELF);
+            emitHpChange(self);
+        };
+
+        // 叠层（上限 7，满层保持不清零）；首次满 7 层给 1 层回春（整场只给一次）
+        const addStack = (outLog) => {
+            const before = self.state._ktStacks || 0;
+            if (before >= maxStacks) return;
+            const now = before + 1;
+            self.state._ktStacks = now;
+            if (now >= maxStacks && !self.state._ktHcGiven) {
+                self.state._ktHcGiven = true;
+                addHuiChunStack(self, hc.rounds, outLog);
+            }
+        };
+
+        // 出手前：自损当前生命 3% + 叠 1 层（BEFORE_ATTACK 对每个出手者都会发，必须按 data.unit 过滤）
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_ATTACK,
             priority: 50,   // L.BEFORE_ATTACK 为空对象，无常量可用
             handler: (data) => {
-                if (!data || data.unit !== self) return;
-                if (!self.alive || self.hp <= 1) return;
-                const selfDmg = Math.max(1, Math.floor(self.maxHp * selfHpPct));
-                const loss = Math.min(selfDmg, self.hp - 1);
-                if (loss > 0) {
-                    applyStatChange(self, 'hp', -loss, null, '七伤拳·自损', false, true, false, false, DAMAGE_TYPES.SELF);
-                    emitHpChange(self);
-                }
+                if (!data || data.unit !== self || !self.alive) return;
+                const outLog = data.log || null;
+                loseSelfHp(selfHpPct, '七伤拳·自损', outLog);
+                addStack(outLog);
             }
         });
 
-        // 本次伤害 ×(1+dmgBonus)
+        // 本次伤害：未满层 ×(1+dmgBonus)；满 7 层再 ×fullStacksMult（合计 1.69）
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
             priority: L.BEFORE_DAMAGE_CALC.QISHANG + 1,   // 排在唐文亮七伤拳之后，同门不同人
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
+                const full = (self.state._ktStacks || 0) >= maxStacks;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({
                     type: EFFECT_TYPES.DMG_MULTIPLIER,
-                    value: 1 + dmgBonus,
+                    value: (1 + dmgBonus) * (full ? fullStacksMult : 1),
                     source: self,
                     label: '七伤拳'
                 });
+            }
+        });
+
+        // 被击中：叠 1 层 + 额外损失当前生命 3%（闪避/未命中不发本信号，天然不计；自损/反伤按 data.unit 排除）
+        registerSettlementHook({
+            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+            priority: L.AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG,
+            handler: (data) => {
+                if (!data || data.target !== self || !self.alive) return;
+                if (data.unit === self) return;
+                const outLog = data.log || null;
+                addStack(outLog);
+                loseSelfHp(selfHpPct, '七伤拳·被击反噬', outLog);
+            }
+        });
+
+        // 回春：行动完那一刻结算一次（与本回合已 tick 防双回血）
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_ROUND_START,
+            priority: 33,
+            handler: () => { self.state._hcTickedThisTurn = false; }
+        });
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_UNIT_ACTED,
+            priority: 55,
+            handler: (data) => {
+                if (!data || data.unit !== self || !self.alive) return;
+                if (self.state._pendingDeath) return;
+                if (self.state._hcTickedThisTurn) return;
+                if (!Array.isArray(self.state._hcStacks) || self.state._hcStacks.length === 0) return;
+                tickHuiChun(self, hc, data.log || null);
+                self.state._hcTickedThisTurn = true;
             }
         });
     }

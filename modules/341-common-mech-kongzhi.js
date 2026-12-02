@@ -10,7 +10,8 @@
 // V1.0.8 | 2026-11-22 回合开始触发的武痴播报带 needsSeparator，自成一段（不再被并进下一个单位攻击组→"延后触发"观感）
 // V1.1.1 | 2026-11-23 武痴加回闪避/命中两项（老板拍板，每次+1%）：闪避接 221 规则表、命中接 203 未命中率，共 8 种
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
-export const VER = 'modules/341-common-mech-kongzhi.js V1.1.2';
+// V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
+export const VER = 'modules/341-common-mech-kongzhi.js V1.2.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
@@ -147,70 +148,76 @@ export const wuChiHandler = {
     }
 };
 
-// ---------- 11门绝技：每回合从敌方 mechanic 声明池偷一种装上（下回合 clearAll 自动清掉） ----------
+// ---------- 11门绝技：每回合安装期从敌方 mechanic 声明池偷一种装上（本回合全程生效） ----------
+// 2026-12-02 修「偷学不生效」两层根因：
+//   ① 原实现装在 ON_ROUND_START 钩子里，而 eventBus.emit 先 listeners.slice() 拍快照 →
+//      被偷机制自带的 ON_ROUND_START 钩子当回合收不到信号；改到 install()（installFromGameData 阶段，
+//      早于 prepareSoulDrain 的 ON_ROUND_START 广播）安装，钩子当回合就能吃到全部信号。
+//   ② 原实现用整场级 _stolenTypes 去重，而钩子每回合 clearAll → 同一 type 只在第一次被偷那回合装一次，
+//      之后重抽到直接跳过、钩子却已清空 = 白抽。install 每回合只跑一次，去重已无意义，整段删除。
 export const stealSkillHandler = {
     fields: {},
-    install({ decl }) {
-        registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 15,     // 稍晚于常规初始化
-            handler: (data) => {
-                if (!data || !data.log) return;
-                const all = allOf(data);
-                const self = all.find(u => u.name === decl.name);
-                if (!self || !self.alive) return;
-                const enemy = teamOf(data, decl.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
-                const gd = getGameData();
-                const pool = [];
-                enemy.forEach(u => {
-                    if (!u.alive) return;
-                    const cfg = gd && gd.characters && gd.characters[u.name];
-                    if (!cfg || !Array.isArray(cfg.mechanics)) return;
-                    cfg.mechanics.forEach(m => {
-                        if (!m || !m.type) return;
-                        // 不偷同类机制，防无限套娃
-                        if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
-                        pool.push({ name: u.name, ...m });
+    install({ A, B, log, decl }) {
+        const all = allOf({ A, B });
+        const self = all.find(u => u && u.name === decl.name);
+        if (!self || !self.alive) return;
+        const enemy = teamOf({ A, B }, decl.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
+        const gd = getGameData();
+        const pool = [];
+        enemy.forEach(u => {
+            if (!u.alive) return;
+            const cfg = gd && gd.characters && gd.characters[u.name];
+            if (!cfg || !Array.isArray(cfg.mechanics)) return;
+            cfg.mechanics.forEach(m => {
+                if (!m || !m.type) return;
+                // 不偷同类机制，防无限套娃
+                if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
+                pool.push({ name: u.name, ...m });
+            });
+        });
+        if (pool.length === 0) return;
+        const picked = pool[getBattleRng().nextInt(0, pool.length - 1)];
+        // 2026-11-21 老板拍板「偷学试试吧有问题优化」：机制安装按偷学者名字读参
+        //   （getSkillParams/getMechanicField 都查 characters[空智]），空智自己没那些参数 = 白偷
+        //   （探针实锤：偷到彭莹玉 doubleFace 当场缺参失败）。修法=把原主的 skills[type] 与
+        //   mechanics 同 type 项**临时**嫁接进偷学者配置，install 读完立刻还原——
+        //   不能像旧版那样永久写入，否则下一回合 buildMechanicDeclarations 会把偷过的机制
+        //   当成空智自己的机制再装一遍，跨回合无限累积。
+        const originCfg = gd && gd.characters && gd.characters[picked.name];
+        const selfCfg = gd && gd.characters && gd.characters[self.name];
+        const undoGraft = [];
+        if (originCfg && selfCfg) {
+            if (originCfg.skills && originCfg.skills[picked.type]) {
+                selfCfg.skills = selfCfg.skills || {};
+                const had = Object.prototype.hasOwnProperty.call(selfCfg.skills, picked.type);
+                const prev = selfCfg.skills[picked.type];
+                selfCfg.skills[picked.type] = originCfg.skills[picked.type];
+                undoGraft.push(() => { if (had) selfCfg.skills[picked.type] = prev; else delete selfCfg.skills[picked.type]; });
+            }
+            if (Array.isArray(originCfg.mechanics)) {
+                const entry = originCfg.mechanics.find(m => m && m.type === picked.type);
+                if (entry) {
+                    selfCfg.mechanics = selfCfg.mechanics || [];
+                    const i = selfCfg.mechanics.findIndex(m => m && m.type === picked.type);
+                    const prev = i >= 0 ? selfCfg.mechanics[i] : null;
+                    if (i >= 0) selfCfg.mechanics[i] = entry; else selfCfg.mechanics.push(entry);
+                    undoGraft.push(() => {
+                        if (i >= 0) { selfCfg.mechanics[i] = prev; return; }
+                        const j = selfCfg.mechanics.findIndex(m => m && m.type === picked.type);
+                        if (j >= 0) selfCfg.mechanics.splice(j, 1);
                     });
-                });
-                if (pool.length === 0) return;
-                const picked = pool[getBattleRng().nextInt(0, pool.length - 1)];
-                // 2026-11-21 老板拍板「偷学试试吧有问题优化」：机制安装按偷学者名字读参
-                //   （getSkillParams/getMechanicField 都查 characters[空智]），空智自己没那些参数 = 白偷
-                //   （探针实锤：偷到彭莹玉 doubleFace 当场缺参失败）。修法=把原主的 skills[type] 与
-                //   mechanics 同 type 项嫁接进偷学者的运行时配置（同 type 幂等覆盖，配置是内存对象）。
-                const originCfg = gd && gd.characters && gd.characters[picked.name];
-                const selfCfg = gd && gd.characters && gd.characters[self.name];
-                if (originCfg && selfCfg) {
-                    if (originCfg.skills && originCfg.skills[picked.type]) {
-                        selfCfg.skills = selfCfg.skills || {};
-                        selfCfg.skills[picked.type] = originCfg.skills[picked.type];
-                    }
-                    if (Array.isArray(originCfg.mechanics)) {
-                        const entry = originCfg.mechanics.find(m => m && m.type === picked.type);
-                        if (entry) {
-                            selfCfg.mechanics = selfCfg.mechanics || [];
-                            const i = selfCfg.mechanics.findIndex(m => m && m.type === picked.type);
-                            if (i >= 0) selfCfg.mechanics[i] = entry; else selfCfg.mechanics.push(entry);
-                        }
-                    }
-                }
-                try {
-                    // 同一技能只装一次：偷学每回合都跑，重复 install 会让钩子叠加，同一事件被处理多次（袋满连刷多条）
-                    self.state._stolenTypes = self.state._stolenTypes || {};
-                    if (!self.state._stolenTypes[picked.type]) {
-                        self.state._stolenTypes[picked.type] = true;
-                        installMechanicByType(eventBus, picked.type, data.A, data.B, data.log, { ...picked, name: self.name, camp: decl.camp, stolenBy: self.name });
-                    }
-                    // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
-                    const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
-                    const skillLabel = (skillCfg && skillCfg.name) || '敌方秘技';
-                    pushSkillAnnounce(data.log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
-                } catch (e) {
-                    console.warn('[341] 空智偷学技能失败:', e);
                 }
             }
-        });
+        }
+        try {
+            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: decl.camp, stolenBy: self.name });
+        } finally {
+            for (const undo of undoGraft.reverse()) undo();
+        }
+        // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
+        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
+        const skillLabel = (skillCfg && skillCfg.name) || '敌方秘技';
+        pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
     }
 };
 

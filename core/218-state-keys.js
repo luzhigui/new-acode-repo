@@ -132,6 +132,10 @@ export const BATTLE_STATE_SCHEMA = {
     //   减 1 回合、归零即移除。本回合是否已 tick 由 _hcTickedThisTurn 防双回血（冲刺后赠送攻击 vs 正常行动）
     _hcStacks:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     _hcTickedThisTurn:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 崆峒弟子·七伤拳层数（整场累计 0~7，满层保持不清零；出手/被击各 +1，modules/347 写）
+    _ktStacks:               { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 崆峒弟子·满层回春是否已发放（整场只给一次，modules/347 写）
+    _ktHcGiven:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 唐文亮·七伤拳「本击展示三件套」（仅本击有效：BEFORE_DAMAGE_CALC 写 → AFTER_DAMAGE_APPLIED
     //   搬进**本击自己的攻击组** → 立即清零）：_qiShangDmg 自损量→组 data.qiShangSelfDmg（render/38 飘 💥-N）、
     //   _qiShangNote 报幕文本→组 entries 开头 info 行、_qiShangBanner 满 7 横幅→组 data.qiShangBanner（BANNER 演出）
@@ -368,8 +372,6 @@ export const BATTLE_STATE_SCHEMA = {
     _inBag:                  { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 说不得·布袋：本回合是否已报过「袋中已有人」（一次攻击多笔结算，只提示一次）
     _bagWarned:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 空智·偷学：已安装过的机制 type 表（防每回合重复 install 叠加钩子）
-    _stolenTypes:            { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 周颠·癫：多来源共存（周颠自带一份、空智偷学一份…），state._crazySources 记 { 来源键: 显示名 }；
     //   _isCrazy 由来源表非空派生，只读不直接写。传染时目标已带癫 → 互斥不覆盖
     _isCrazy:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]

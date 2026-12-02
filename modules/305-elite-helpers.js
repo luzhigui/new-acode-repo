@@ -1,9 +1,9 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { addMod, refreshMaxHp, emitHpChange, getStat } from '../core/214-battle-shared.js';
+import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
 // pushFact 实作已下移 infra/102（V6.1.6）：core 层也要推 fact，放 modules 层底层够不到。
-import { pushFact } from '../infra/102-core-utils.js';
+import { pushFact, fmtHp } from '../infra/102-core-utils.js';
 // UNIT_EVENT_TYPES 随 emitHpChange 下移 core/214 一并移除（本文件不再直接发事件）
 import { STATE_CHANGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 // 战报归组作用域（113 规范）：回合开始/收尾段第一条播报自动独立成段
@@ -14,7 +14,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.0.3';
+export const VER = 'modules/305-elite-helpers.js V2.1.0';
 
 // 往本击攻击组（ATTACK fact 的 data）里追加一行文本。
 //   攻击组不存在（技能在组外触发）时静默跳过——行为与抽离前 5 份内联实现一致。
@@ -148,4 +148,42 @@ export function pushSkillAnnounce(log, unit, skillName, note, extra) {
         }];
     }
     log.push(item);
+}
+
+// ---------- 回春术（唐文亮 / 崆峒弟子共用一套，禁止各写一份） ----------
+// 叠层：只累加 _hcStacks（remaining 起始 = rounds），不立即回血。
+//   回血统一由 tickHuiChun 在「行动完那一刻」（ON_UNIT_ACTED）结算。
+export function addHuiChunStack(unit, rounds, outLog) {
+    const stacks = [...(unit.state._hcStacks || []), rounds];
+    unit.state._hcStacks = stacks.filter(r => r > 0);
+    if (outLog) pushSkillAnnounce(outLog, unit, '回春术',
+        `🌿 ${unit.name} 回春术 +1 层（${stacks.length} 层）`,
+        { floatText: '🌿', floatUid: unit.uid });
+}
+
+// 结算：逐层按「回血前」的已损血比回一次，每层 remaining-1，归零移除。
+export function tickHuiChun(unit, hc, outLog) {
+    if (!unit || !unit.alive) return;
+    const stacks = unit.state._hcStacks || [];
+    if (stacks.length === 0) return;
+    let vhp = unit.hp;
+    let total = 0;
+    const next = [];
+    for (const remain of stacks) {
+        const ratio = vhp < unit.maxHp * hc.lowHpThreshold ? hc.lostHpPctLow : hc.lostHpPct;
+        const healed = Math.floor((unit.maxHp - vhp) * ratio);
+        if (healed > 0) { total += healed; vhp = Math.min(unit.maxHp, vhp + healed); }
+        if (remain - 1 > 0) next.push(remain - 1);
+    }
+    unit.state._hcStacks = next;
+    if (total <= 0) return;
+    const hpBefore = Math.floor(unit.hp);
+    const actualTotal = previewHeal(unit, total);
+    applyStatChange(unit, 'hp', total, null, '回春术');
+    recordHpAudit(unit, 'huiChun', actualTotal, '回春术');
+    if (outLog) outLog.push({ factType: FACT_TYPES.HEAL, data: {
+        unitName: unit.name, unitUid: unit.uid, heal: actualTotal, maxHp: unit.maxHp, stacks: stacks.length,
+        hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpBefore + actualTotal),
+        icon: '🌿', label: '回春术', mode: 'plusTrail'
+    } });
 }

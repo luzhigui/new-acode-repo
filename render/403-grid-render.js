@@ -393,7 +393,7 @@ export function renderGrid(id, camp) {
         if (unit.state._duJiPoison && unit.state._duJiPoison.rounds > 0) eliteSkillIcon += ' 🦠';
         // 唐文亮·回春术层标记（老板需求）：🌿——不然看不出他攒着回血；层数不再显示（格子放不下），
         //   具体几层看战报行「回春术+N」
-        if (unit.isTangWenLiang && Array.isArray(unit.state._hcStacks) && unit.state._hcStacks.length > 0) {
+        if ((unit.isTangWenLiang || unit.isKongtongDisciple) && Array.isArray(unit.state._hcStacks) && unit.state._hcStacks.length > 0) {
             eliteSkillIcon += ' 🌿';
         }
 
