@@ -10,11 +10,12 @@
 // V1.4.0 | 2026-11-29 新增「破障」：张无忌的攻击（近战/远程）命中前清空目标全部护盾池，
 //   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
 // V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.1';
+// V1.4.2 | 2026-12-02 武学奇才：掉血 0 也触发九阳回血；回血封顶缺口、溢出转九阳护盾；回血/转盾/反伤全部进战报
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.2';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
-import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup } from '../core/214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { StateMachine } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -227,14 +228,41 @@ export function createZhangWujiComponent() {
             // ═══════════════════════════════════════════════════════════
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.JIUYANG + 5, (data) => {
                 if (data.target !== zhang || !zhang.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 被攻击就触发：掉血 0（被盾全额吸掉）也算挨打（2026-12-02 老板）
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === zhang) return;
-                // ① 九阳回血
+                // ① 九阳回血：回血不超过血量缺口；缺口外的那部分转成九阳护盾（满血时整笔转盾）。
+                //    12% 上限按 maxHp 算，盾进 _permShield —— 格子盾条、九阳援护都读这个池。
                 const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.12);
-                const capped = Math.min(rawHeal, Math.max(0, getStat(zhang, 'maxHp') - zhang.hp));
-                if (capped > 0) applyStatChange(zhang, 'hp', capped, null, '九阳神功·武学奇才');
+                const gap = Math.max(0, getStat(zhang, 'maxHp') - zhang.hp);
+                const healed = Math.min(rawHeal, gap);
+                const toShield = rawHeal - healed;
+                const hpBefore = zhang.hp;
+                if (healed > 0) applyStatChange(zhang, 'hp', healed, null, '九阳神功·武学奇才');
+                if (toShield > 0) {
+                    zhang.state._permShield = (zhang.state._permShield || 0) + toShield;
+                    emitHpChange(zhang);
+                }
+                // 日志/UI 显性化：回血走 HEAL fact（否则会被 core/209 auditSilentHeals 兜成「🩹 静默回复+N」），
+                //   转盾单独一行，玩家能看出这口血/盾来自武学奇才。
+                if (data.log && healed > 0) {
+                    pushFact(data.log, FACT_TYPES.HEAL, {
+                        unitName: zhang.name, unitUid: zhang.uid,
+                        heal: Math.round(healed), hpBefore, hpAfter: zhang.hp,
+                        maxHp: getStat(zhang, 'maxHp'), stacks: 1,
+                        icon: '⚡', label: '武学奇才', mode: 'plusTrail', anchorVerb: '回复',
+                        customText: `⚡ 武学奇才：九阳回血 +${Math.round(healed)}` +
+                            (toShield > 0 ? `，满溢转九阳护盾 +${Math.round(toShield)}` : '')
+                    });
+                } else if (data.log && toShield > 0) {
+                    pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                        unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                        skillName: '武学奇才',
+                        note: `⚡ 武学奇才：九阳满溢，转为护盾 +${Math.round(toShield)}`,
+                        line: true, floatText: `🛡+${Math.round(toShield)}`, floatUid: zhang.uid
+                    });
+                }
                 // ②/③ 融会分支
                 if (zhang.state._zhangSwitched) {
                     const extra = calcRonghuiExtra(attacker);
@@ -247,7 +275,7 @@ export function createZhangWujiComponent() {
                         pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                             unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                             skillName: '武学奇才', note: `⚡ 武学奇才：${zhang.name} 融会贯通反伤 ${attacker.name} ${fmtNum(extra)} 点`,
-                            line: false, floatText: `⚡-${extra}`, floatUid: attacker.uid
+                            line: true, floatText: `⚡-${extra}`, floatUid: attacker.uid
                         });
                     }
                 } else {
