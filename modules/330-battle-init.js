@@ -23,7 +23,7 @@
 // V7.11.0 | 2026-11-29 老板口径：Boss（张无忌）局搭档强精英概率 25%→55%，补 Boss 局队友强度（不改张无忌本人数值，RNG 消耗序列不变）。
 // V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
 // V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
-export const VER = 'modules/330-battle-init.js V7.11.2';
+export const VER = 'modules/330-battle-init.js V7.11.3';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -83,6 +83,12 @@ export function initBattleTeams(currentStage, _rng) {
     const ENEMY_POOL_TIER = CONFIG.ENEMY_POOL_TIER;  // 池表整场不变，先取一次，别在 filter 里逐角色读 getter
     const _rand = (min, max) => _rng.nextInt(min, max);
 
+    // 明教侧职业解析唯一入口（2026-12-02 固定死）：role 字段 > 职业 tag（含标枪）> 随机四选一。
+    //   明教弱精英 / 技能兵 / dev 强制兵 / 精英配置一律走这里，禁止再写 `if (!role) throw`。
+    //   背景：胡青牛改随机后 pushWeakElite 硬抛「明教弱精英缺职业」，整组 worker 作废。
+    const resolveAllyRole = (ch) =>
+        ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t) || t === ROLE_TYPES.JAVELIN) || C.ROLES[_rand(0, 3)];
+
     // 具名兵职业解析（主建队与凑数池两条路径同口径）：
     //   content `role` 字段（标枪等非 CONFIG.ROLES 职业）> tags 命中 CONFIG.ROLES 或标枪 > 随机四选一。
     //   何太冲双修：远程/战士 50/50 摇，走 _rng 保联机同步。
@@ -134,13 +140,11 @@ export function initBattleTeams(currentStage, _rng) {
         throw new Error('缺配置: characters 派生的 eliteConfigs 为空（camp=明教 && tier∈{boss,strong} 至少 1 条）');
     }
     const toEliteConfig = (c) => {
-        if (!c || !c.name || !c.m || !c.role || !c.flag || !c.tier) {
-            throw new Error(`缺字段: characters 派生精英项 ${JSON.stringify(c)}（须含 name/m/role/flag/tier）`);
+        if (!c || !c.name || !c.m || !c.flag || !c.tier) {
+            throw new Error(`缺字段: characters 派生精英项 ${JSON.stringify(c)}（须含 name/m/flag/tier）`);
         }
-        if (!Object.values(ROLE_TYPES).includes(c.role)) {
-            throw new Error(`非法 role: characters 派生精英项 ${c.name} 的 role='${c.role}'（须为 ROLE_TYPES 之一）`);
-        }
-        return { name: c.name, m: c.m, role: c.role, [c.flag]: true };
+        // role 缺失/非法不再抛错：统一走 resolveAllyRole（role > tag > 随机四选一）
+        return { name: c.name, m: c.m, role: resolveAllyRole(c), [c.flag]: true };
     };
     const bossConfigs = allEliteConfigs.filter(c => c.tier === 'boss').map(toEliteConfig);
     if (bossConfigs.length !== 1) {
@@ -255,7 +259,7 @@ export function initBattleTeams(currentStage, _rng) {
         const chWeak = getGameData()?.characters?.[w.name];
         // 2026-12-02：职业标签允许删掉改随机——与 pushMingSpecial / resolveEnemyRole 同口径，
         //   缺标签时四选一，不再抛错（胡青牛/庄铮改随机后这里曾炸）。
-        const tagRole = chWeak?.role || (chWeak?.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[_rand(0, 3)];
+        const tagRole = resolveAllyRole(chWeak);
         const unit = new Unit(w.name, w.m, tagRole, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;
@@ -275,8 +279,7 @@ export function initBattleTeams(currentStage, _rng) {
         const ch = getGameData()?.characters?.[name];
         const m = C.MING_M[name];
         if (m == null) throw new Error(`缺 MING_M: ${name}`);
-        const tagRole = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t));
-        const role = tagRole || C.ROLES[_rand(0, 3)];
+        const role = resolveAllyRole(ch);
         const unit = new Unit(name, m, role, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;
@@ -289,8 +292,7 @@ export function initBattleTeams(currentStage, _rng) {
     const pushForcedMingUnit = (name, slotUnit = null) => {
         if (!name || allyTeam.some(u => u.name === name)) return;
         const ch = getGameData()?.characters?.[name];
-        const tagRole = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t));
-        const role = tagRole || C.ROLES[_rand(0, 3)];
+        const role = resolveAllyRole(ch);
         const unit = new Unit(name, C.MING_M[name] || 100, role, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;

@@ -88,7 +88,7 @@ import { runBattle } from '../core/206-battle-runner.js';
 import { setBattleRng } from '../core/214-battle-shared.js';
 import { createBuffObject, buffsOfCamp, filterAvailableBuffs } from '../modules/329-buff-tools.js';
 import { addPermanentBuff } from '../modules/302-elite-skills.js';
-import { initBattleTeams } from '../modules/330-battle-init.js';
+import { initBattleTeams } from '../modules/330-battle-init.js?v=V1_24_8';
 import '../infra/104-global-store.js';
 import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/27/30），V1.3.1 的 dotTick 漏装教训收口于此
 import { CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
