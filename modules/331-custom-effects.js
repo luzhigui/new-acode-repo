@@ -1,10 +1,12 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-export const VER = 'modules/331-custom-effects.js V1.1.2';
+// V1.2.0 | 2026-12-02 反伤附加削弱：反弹命中同时给攻击者挂抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）
+export const VER = 'modules/331-custom-effects.js V1.2.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
-import { recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
+import { recordHpAudit, poisonBlockedByHook, addMod } from '../core/214-battle-shared.js';
+import { CONFIG } from '../core/201-config-5v5-test.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // 机制注册表已下沉 core/18，本文件只负责注册具体机制
@@ -72,7 +74,7 @@ registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {
 // 数据源：gameData.characters["反伤弟子"].mechanics
 // 反伤弟子受击后反弹 30% 给攻击者
 registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
-    fields: { reflectRatio: 'number' },
+    fields: { reflectRatio: 'number', defDown: 'number', jinMaiRounds: 'number' },
     install({ eventBus, decl }) {
         // 反弹率唯一来源：内容表 characters.反伤弟子.mechanics.damageReflect.reflectRatio（1 = 100%）
         const ratio = decl && decl.reflectRatio;
@@ -88,6 +90,21 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                 if (!dmg || dmg <= 0) return;
                 const value = Math.floor(dmg * ratio);
                 if (value <= 0) return;
+                // 2026-12-02 老板拍板：反伤同时削弱攻击者——抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）
+                const defDown = typeof decl.defDown === 'number' ? decl.defDown : 4;
+                const jinRounds = typeof decl.jinMaiRounds === 'number' ? decl.jinMaiRounds : 2;
+                const sideEffects = [];
+                if (unit && defDown > 0) {
+                    addMod(unit, 'def', { source: '反伤弟子', value: -defDown, ttl: 'permanent', group: 'reflectDefDown', op: 'add' });
+                    sideEffects.push(`防御-${defDown}`);
+                }
+                if (unit && unit.state && jinRounds > 0) {
+                    // 独立字段（不与杨逍截脉共用 _jinMai）：剩余回合取较大值刷新，不叠加
+                    const cur = unit.state._reflectJinMai;
+                    const curR = cur && cur.rounds > 0 ? cur.rounds : 0;
+                    unit.state._reflectJinMai = { rounds: Math.max(curR, jinRounds), ratio: CONFIG.HEAL_REDUCE_MULT };
+                    sideEffects.push(`抑疗${Math.round((1 - CONFIG.HEAL_REDUCE_MULT) * 100)}%`);
+                }
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({
                     type: EFFECT_TYPES.REBOUND,
@@ -97,7 +114,22 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                     // 2026-11-04 补弹幕：factType 驱动 416 翻译 → REBOUND 舞台（飘字落攻击者头上）
                     factType: FACT_TYPES.DISCIPLE_REBOUND,
                     factData: { unitName: unit ? unit.name : '攻击者', sourceName: target.name, unitUid: unit ? unit.uid : null, rebound: value },
-                    logText: `⚡ 反伤护盾：${target.name}反弹 ${fmtNum(value)} 点伤害给 ${unit ? unit.name : '攻击者'}`
+                    logText: `⚡ 反伤护盾：${target.name}反弹 ${fmtNum(value)} 点伤害给 ${unit ? unit.name : '攻击者'}${sideEffects.length ? `，并使其${sideEffects.join('、')}` : ''}`
+                });
+            }
+        });
+        // 反伤抑疗递减：只减本机制自己的字段；每单位每回合只减一次（防多个反伤弟子各减一遍）
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_ROUND_START,
+            priority: L.ROUND_START.XUANMING_POISON,
+            handler: (data) => {
+                [...(data.A || []), ...(data.B || [])].forEach(u => {
+                    if (!u || !u.alive || !u.state) return;
+                    if (u.state._reflectJinMaiTicked) return;
+                    u.state._reflectJinMaiTicked = true;
+                    const jm = u.state._reflectJinMai;
+                    if (!jm || !(jm.rounds > 0)) return;
+                    u.state._reflectJinMai = jm.rounds - 1 > 0 ? { ...jm, rounds: jm.rounds - 1 } : null;
                 });
             }
         });

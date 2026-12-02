@@ -2,7 +2,7 @@
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
 // V6.4.20 | 2026-12-02 新增 absorbNineYangShield：张无忌用九阳 _permShield 替 2/4/6/8 号位队友挡剩余伤害
-export const VER = 'core/214-battle-shared.js V6.4.20';
+export const VER = 'core/214-battle-shared.js V6.4.21';
 // V6.4.19 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
 //   整场累计版待 clone 支持保留字段后再开，本批无调用方。
@@ -234,6 +234,8 @@ function previewHeal(target, raw, rawOnly = false) {
     let applied = raw;
     const st = target.state;
     if (st && st._jinMai && st._jinMai.rounds > 0) applied = Math.round(applied * st._jinMai.ratio);
+    // 反伤弟子抑疗（独立字段，由 modules/331 挂/递减，见 core/218 _reflectJinMai）
+    if (st && st._reflectJinMai && st._reflectJinMai.rounds > 0) applied = Math.round(applied * st._reflectJinMai.ratio);
     if (st) {
         const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;
         const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
@@ -311,6 +313,10 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
         if (!ignoreHealReduce) {
             if (target.state && target.state._jinMai && target.state._jinMai.rounds > 0) {
                 applied = applied * target.state._jinMai.ratio;
+            }
+            // 反伤弟子抑疗（独立字段，与截脉互不影响）
+            if (target.state && target.state._reflectJinMai && target.state._reflectJinMai.rounds > 0) {
+                applied = applied * target.state._reflectJinMai.ratio;
             }
             if (target.state) {
                 const xp = target.state._xuanmingPoison;

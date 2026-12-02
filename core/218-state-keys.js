@@ -29,7 +29,7 @@
 // V2.13.9 | 2026-11-30 空性·少林龙爪手擒拿冷却 _clawCd（临时）
 // V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
 // V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
-export const VER = 'core/218-state-keys.js V2.13.11';
+export const VER = 'core/218-state-keys.js V2.13.12';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -71,6 +71,8 @@ export const STATE_TAGS = Object.freeze({
 // 回合级状态：回合开始统一重置为 default
 export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）
+    _reflectJinMaiTicked:    { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _stunned:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC] },   // [FLAG]
     _resting:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _blocked:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -304,6 +306,9 @@ export const BATTLE_STATE_SCHEMA = {
     //   ratio 由 components 侧从 content 写入（单一数据源，core/13 不在热路径上查表）；
     //   只读不就地改——OBJECT 字段在 state 拷贝（copyBattleStateFields）里是浅拷贝，改内容会漏到 UI 镜像，递减时整对象换新
     _jinMai:                 { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    // 反伤弟子：反伤挂上的抑疗（与截脉同乘数）。独立字段——截脉只由 327 递减，
+    //   共用会让反伤挂的永不递减，或与杨逍双递减。
+    _reflectJinMai:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 不可闪避：仅一次攻击内有效，由 core/10 额外攻击循环置/清
     _ignoreDodge:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 被动出手伤害系数（反击×0.8/跟随×0.6）：仅一次攻击内有效，由 core/10 额外攻击循环置/清，

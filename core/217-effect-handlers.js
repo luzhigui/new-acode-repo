@@ -2,7 +2,7 @@
 // V6.3.5 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；SPLASH 补扣盾
 // V6.3.4 | 2026-11-22 HEAL handler 智取抢血改走 core/214 stealHealByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
 // V6.3.3 | 2026-11-19 | fact 出口收口（T-EP-1）：免疫斩杀两条 SKILL_ANNOUNCE 裸 ctx.log.push → pushFact
-export const VER = 'core/217-effect-handlers.js V6.3.6';
+export const VER = 'core/217-effect-handlers.js V6.3.7';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield } from './214-battle-shared.js';
@@ -225,6 +225,11 @@ export function healModReasons(unit) {
     if (st._jinMai && st._jinMai.rounds > 0) {
         const pct = Math.round((1 - (st._jinMai.ratio ?? 1)) * 100);
         mods.push(`点穴截脉（回复-${pct}%）`);
+    }
+    // 反伤弟子抑疗（独立字段，见 core/218 _reflectJinMai）
+    if (st._reflectJinMai && st._reflectJinMai.rounds > 0) {
+        const pct = Math.round((1 - (st._reflectJinMai.ratio ?? 1)) * 100);
+        mods.push(`反伤抑疗（回复-${pct}%）`);
     }
     const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;
     if (st._zhiQuNote) mods.push(st._zhiQuNote);   // 智取抢血后缀（341 写入，本函数消费）
