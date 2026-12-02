@@ -12,7 +12,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.16';
+export const VER = 'render/420-actions-defs.js V1.7.17';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -741,10 +741,12 @@ export const STAGE_ACTION_DEFS = {
         //   ① 不吃格子重绘（resetCell 每帧 className='cell' 会抹掉挂在格子上的 class）
         //   ② 不逐条走舞台队列（初版卡顿根因）：全员同帧一起画、一起冒（老板 2026-12-01：要「全图一起」不要快慢）
         grid: 'none', log: 'sync', timing: 'beforeText',
-        fx: (c, action) => {
+        fx: async (c, action) => {
             if (GlobalStore.get('fastForwardActive')) return;
             const uids = Array.isArray(action.burnUids) ? action.burnUids : [];
             if (!uids.length) return;
+            // 与同一具尸体触发的护盾 +N 错开：先让护盾飘字出来，再放火浪（老板 2026-12-02）
+            await clock.wait(400);
             const layer = ensureBurnLayer();
             const bf = document.getElementById('battlefield');
             if (!layer || !bf) return;

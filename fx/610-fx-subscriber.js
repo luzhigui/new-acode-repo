@@ -1,4 +1,4 @@
-export const VER = 'fx/610-fx-subscriber.js V6.1.7';   // V6.1.7 飘字统一闸门：快进时所有 *FLOAT 一律不发（原仅 HEAL/SKILL 判）
+export const VER = 'fx/610-fx-subscriber.js V6.1.8';   // V6.1.8 SKILL_FLOAT 透传 small（护盾 +N 小字）；V6.1.7 飘字统一闸门：快进时所有 *FLOAT 一律不发（原仅 HEAL/SKILL 判）
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -98,7 +98,7 @@ eventBus.on(FX_SIGNALS.PANG_CLUMSY, P, (d) => {
 //   复用「灭绝计数」的任意文本飘字通道 showMiejueCountFloat（头顶放大上浮消散），不另造字形（快进跳过）
 eventBus.on(FX_SIGNALS.SKILL_FLOAT, P, (d) => {
     if (inFastForward()) return;
-    return showMiejueCountFloat(d.unit, d.text);
+    return showMiejueCountFloat(d.unit, d.text, d.small);
 });
 // 寒离飒·蓄力轰拳爆发：扇形冲击波 + 真伤碎冰 + 半伤冲击（快进跳过）
 eventBus.on(FX_SIGNALS.HANLISA_BURST, P, (d) => {

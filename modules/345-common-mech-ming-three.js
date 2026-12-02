@@ -20,7 +20,7 @@
 //   咬伤改为施法者最大生命 5% 真伤（DAMAGE_TYPES.TRUE）；每咬一次三选一成长（攻+1/防+1/血上限+2.5，永久不封顶）。
 // V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
 // V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
-export const VER = 'modules/345-common-mech-ming-three.js V1.0.7';
+export const VER = 'modules/345-common-mech-ming-three.js V1.0.8';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -240,7 +240,7 @@ export const huQingNiuFieldHandler = {
                 // 每人头上再飘一个 +N（只飘字不占日志行，2026-11-29 老板点名要数值）
                 for (const u of targets) {
                     const gain = perUid.get(u.uid) || 0;
-                    if (gain > 0) pushSkillAnnounce(data.log, self, '见死不救', '', { line: false, floatText: `+${gain}`, floatUid: u.uid });
+                    if (gain > 0) pushSkillAnnounce(data.log, self, '见死不救', '', { line: false, floatText: `+${gain}`, floatUid: u.uid, floatSmall: true });
                 }
             }
         });

@@ -1,7 +1,7 @@
 //   闪避气泡读 bubbleLife，均按当前 speed 档位取（core/23perf-params）
 // V6.3.21 | 2026-11-20 乘风突袭爪痕改「爪子挥击」：三道固定平行斜爪 + 两头尖 clip-path + 0.28s 快闪（原随机短线像毛笔刷）
 // V6.3.22 | 2026-11-21 闪避反击大横幅字号下界 1.6rem→2.4rem（9vw）：11-20 两次手机适配把下界压到 1.6rem，窄屏 25px 过小
-export const VER = 'fx/601-fx-common-5v5-test.js V6.3.22';
+export const VER = 'fx/601-fx-common-5v5-test.js V6.3.23';
 
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { snapshotUnitCell, snapshotUnitCellRobust, snapshotCellByPos } from './611-fx-ref-manager.js';
@@ -302,7 +302,7 @@ export function showAtkBuffFloat(unit, atk) {
 
 // 灭绝师太出手计数：头顶正中飘出大写数字（壹/貳/參 轮换），放大后上浮消散。
 //   不走对象池——一次性元素用完即删，与 fx/91 的「吼」字同套路；快进判断由 emit 侧（fx/89）拦。
-export function showMiejueCountFloat(unit, text) {
+export function showMiejueCountFloat(unit, text, small) {
     const rect = snapshotUnitCell(unit);
     if (!rect || !text) return;
     const el = document.createElement('div');
@@ -313,7 +313,7 @@ export function showMiejueCountFloat(unit, text) {
         position:fixed; left:${cx}px; top:${rect.top + 2}px;
         transform:translate(-50%,-50%) scale(0.6);
         font-family:"KaiTi","STKaiti","Songti SC",serif;
-        font-size:22px; font-weight:900; color:#ffe89a;
+        font-size:${small ? 13 : 22}px; font-weight:900; color:#ffe89a;
         text-shadow:0 0 10px rgba(255,170,0,0.95), 0 0 22px rgba(200,0,0,0.6), 0 2px 3px rgba(0,0,0,0.85);
         z-index:10012; pointer-events:none; opacity:0; white-space:nowrap;
     `;

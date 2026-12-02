@@ -1,6 +1,6 @@
 // render/419-actions-translate-stat.js — fact → stageAction 翻译器·属性召唤族（38 拆分）
 import { STAGE_ACTION_TYPES, FACT_TYPES, BUFF_EFFECT_TYPES } from '../infra/106-battle-enums.js';
-export const VER = 'render/419-actions-translate-stat.js V1.1.5';
+export const VER = 'render/419-actions-translate-stat.js V1.1.6';
 
 // 属性召唤族翻译器表（键=factType）
 export const STAT_TRANSLATORS = {
@@ -299,6 +299,7 @@ function translateSkillAnnounce(data, index) {
         kind: STAGE_ACTION_TYPES.SKILL_FLOAT,
         targetUid: data.floatUid,
         text: data.floatText,
+        small: !!data.floatSmall,
         factIndex: index,
         timing: 'afterText'
     };
