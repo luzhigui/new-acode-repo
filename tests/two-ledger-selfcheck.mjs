@@ -10,7 +10,7 @@
 //   node tests/two-ledger-selfcheck.mjs <同一path>          # 再喂给本件
 //   无文件时退 2「不可判」（没产物，不是没病）。
 // 判据：只做只读汇总，不改任何规则/阈值/基线/退码；不新增红项。
-export const VER = 'tests/two-ledger-selfcheck.mjs V1.0.0';
+export const VER = 'tests/two-ledger-selfcheck.mjs V1.1.0';
 
 import { readFileSync } from 'node:fs';
 
@@ -21,6 +21,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const DEFAULT_FILE = path.join(path.dirname(ROOT), '_仓库外产物', 'rule-stats.json');
 const file = process.argv[2] || DEFAULT_FILE;
+
+// 已知口径问题清单：命中规则就标 G 编号，让人一眼分出「已诊断口径」vs「新问题」。
+const GAPS_FILE = path.join(HERE, '_registry', 'KNOWN_CRITERIA_GAPS.json');
+let gaps = [];
+try { gaps = (JSON.parse(readFileSync(GAPS_FILE, 'utf8')).gaps) || []; } catch (e) { /* 清单坏了不影响汇总 */ }
+const gapTag = (ruleName) => {
+    const hit = gaps.filter(g => g.rule && ruleName.includes(g.rule.replace(/\.js$/, '')));
+    return hit.length ? '  [已知口径 ' + hit.map(g => g.id).join(',') + ']' : '';
+};
 let data;
 try {
     data = JSON.parse(readFileSync(file, 'utf8'));
@@ -83,7 +92,7 @@ for (const [name, g] of [...groups.entries()].sort((x, y) => y[1].count - x[1].c
     const diffText = g.diffs.length
         ? '差值集合=[' + [...new Set(g.diffs)].join(',') + ']'
         : '差值=未解析(见样本)';
-    console.log('  · ' + name + '  命中' + g.count + '条  ' + diffText);
+    console.log('  · ' + name + '  命中' + g.count + '条  ' + diffText + gapTag(name));
     for (const s of g.samples) console.log('      ' + s);
 }
 console.log('RESULT: 汇总完成 —— ' + groups.size + ' 条规则命中两本账特征（只呈现，不改判据/退码）');
