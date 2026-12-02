@@ -5,11 +5,14 @@
 // 红线：只读跑现有测试，不改任何判据/阈值/基线/主代码；本报告纯呈现，不参与任何判定。
 // V1.1.2 | 2026-11-26 第193轮：递归断链——调 run-all 时下发 HEALTH_ONECLICK_DEPTH=1（让嵌套的翻译自检
 //   跳过动态段，不再二次 spawn 本脚本）；同时本脚本见到该变量直接早退，防任何路径上被套娃拉起建树。
+// V1.3.0 | 2026-12-02 第84轮 #127：bugCandidates无数据时显式说「未产出」而非静默不显示。
+//   根因：coverage-report 的 ❌ 已是「触发率0」语义，不再是「规则fail」，parseBugCandidates 旧格式前提失效；
+//   不能改正则把"没跑到"误报成bug。纯呈现，判据/退码不动。
 // V1.2.0 | 2026-12-01 第77轮 #119：selfcheck 4证→6证，补 HTML 大标题分母/红数呈现契约（防 #116 式误判）。
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.2.0';
+export const VER = 'tests/one-click-health.mjs V1.3.0';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -205,7 +208,12 @@ ${bugCandidates.length ? `
   <div class="lead">这些是<div style="display:inline">规则回放</div>里真正判fail的问题——之前挂在「覆盖率」这个名字下、只显形不计红，容易被当成"覆盖不够"放过。<b>它们才可能是你记得的那一茬茬 bug。</b></div>
   ${bugCandidates.map(b => `<div class="item"><b>${esc(b.name)}</b> <span class="n">${b.fail} 个失败</span>（通过 ${b.pass} / 跳过 ${b.skip}）</div>`).join('')}
   <div class="hint">注意：判 fail 不等于确认是 bug——也可能是规则判据没跟上新机制。需要逐条定性（看回放明细里每个 seed/stage 的具体数字），不要直接当成主代码缺陷改，也不要直接放宽规则放过。</div>
-</div>` : ''}
+</div>` : `
+<div class="bugs">
+  <h2>逐规则 bug 候选：本轮未产出</h2>
+  <div class="lead">这一段<b>不是"没有问题"</b>，而是本次 run-all 输出里没有「pass/fail/skip ❌ 规则名」这种逐规则失败明细——覆盖率报告现已改用「触发率」口径，它的 ❌ 表示"全程没跑到"，跟"规则判失败"不是一回事，<b>不能拿来冒充 bug 候选</b>。</div>
+  <div class="hint">要看规则级失败请直接跑 <b>node tests/rules-replay.mjs</b>，读它的红项规则名清单（已按已知口径/元规则假红/待诊断四类打标）。"这段没数据"≠"规则全绿"。</div>
+</div>`}
 ${rows}
 ${STALE_WORKTREES.length ? `
 <div class="bugs">

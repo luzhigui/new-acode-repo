@@ -215,7 +215,7 @@
 
 | 126 | 规则回放红项分组呈现：区分真缺陷/口径问题/元规则假红/已转交 | #112/#114/#122/#124累计：28条红里只有少数真缺陷，多数是判据口径(8条)、元规则假红(6条)、已转交(4条)，但RESULT只报一个总数，人看不出哪些要管。验收：rules-replay红项清单按四类打标(读KNOWN_CRITERIA_GAPS.json+KNOWN_TRANSFERS+恒fail检测)，纯呈现不改判据/退码。  ★ 第82轮闭环：rules-replay V6.16.5→V6.16.6，红项规则名清单加四类人话打标(已知口径Gx/元规则假红/未分类待诊断；已转交单列)，读KNOWN_CRITERIA_GAPS.json。证据：node --check OK；干净worktree跑单场 → G1/G6/G5/G3/G9五条正确标「已知口径」，其余标「未分类待诊断」。★ 首版用path.join(HERE,..)而HERE是URL对象→被try/catch吞成空转，端到端逮到改用fileURLToPath；G2名称按实际显示名修正(幻影治疗)。纯呈现，红集合/退码/判据不动。 | done | 体检守门员/第82轮 | 2026-12-02 |
 
-| 127 | 报告层四类打标受阻：bugCandidates数据源已断，先诊断coverage输出格式 | | 第83轮实跑取证：给HTML bugCandidates加G标记后端到端验证→标记数0，查明「真实bug候选」段根本不显示——run-all当前不输出 parseBugCandidates 依赖的 `pass/fail/skip ❌ 规则名` coverage 行（单测造行能解析，真实输出无）。★ 按"让工具诚实"回滚了空转改造(one-click已还原HEAD,selfcheck 6/6)。验收：查run-all输出格式何时断的、该不该恢复coverage行；若恢复会改判据呈现须拍板；或报告显式打印「本轮无逐规则统计」而非静默不显示。| open | - | - |
+| 127 | 报告层四类打标→改诚实呈现：bug候选段无数据时显式说未产出 | | ★ 第84轮闭环（先空转回滚再找真根因）：第83轮给bugCandidates加G标记→端到端标记数0（段根本不显示），回滚空转改造。第84轮追根因：coverage-report输出格式是 `pass/fail/skip 规则名 ❌`，且 ❌ 语义已变成「触发率0=没跑到」，跟 parseBugCandidates 期待的 `pass/fail/skip ❌ 规则名`(规则判fail)次序相反且语义不同——改正则会把"没跑到"误报成bug，按红线不改。正解：one-click V1.2.0→V1.3.0，bugCandidates为空时HTML显式显示「逐规则bug候选：本轮未产出，不是没问题；要看失败请跑rules-replay读四类打标清单」。证据：node --check OK、selfcheck 6/6、端到端跑one-click诚实提示出现。纯呈现，判据/退码未动。| done | 体检守门员/第84轮 | 2026-12-02 | - |
 
 | 128 | 元规则假红6条从回归红集合剥离(单列观察,不改业务) | #112/#114：6条pass=0/fail=17恒fail元规则(回看静默期/自检红出口/硬判据反向样本/倒针×3)是环境错位假红，现仍混在28条红里报数。本条只登记"应从规则红数中剥离到观察项"的清单与理由，改退码口径须拍板故不落地。 | open | - | - |
 
