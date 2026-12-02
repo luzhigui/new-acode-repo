@@ -1,3 +1,4 @@
+// V1.64.1 | 2026-12-02 第80轮 #121：挂两本账口径自检到 OBSERVES（无产物退2不可判，有产物只读汇总）。
 // V1.64.0 | 2026-12-01 第76轮 #118：收尾加仓库内临时产物残留扫描（只读显形，不改退码/判据）。
 //   背景：第73轮我把 _tmp_wt115.log 落在仓库内没删，让两个守门假脏树拒答。
 // V1.63.1 | 2026-11-29 第66轮：回滚 #97（V1.63.0 的 undecidable 改造空转）——#104 端到端证实：变异锚点绊线挂在 OBSERVES（只显形不计 failed），其退码2本就不算 CHECKS 红；#97 的 verdictOf 只在 CHECKS 分支生效，而 CHECKS 无任何条目声明 undecidable，故整段空转。恢复 V1.62.0 逻辑，仅留 VER 抬升与日志痕迹。
@@ -292,7 +293,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.0';
+export const VER = 'tests/run-all.mjs V1.64.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -628,6 +629,10 @@ const OBSERVES = [
     //   纯子进程 0.1s + 一个纯判定函数；不重复实现锚点匹配，只把 --verify 的结论每轮摊出来。
     // hard: true = 锚点失效/生产者零输出是体检域确定性缺陷，非「待主代码转交」的研判灰度。
     { name: '变异锚点有效性绊线', script: 'tests/mutation-anchor-tripwire.mjs', args: [], hard: true },
+    // V1.64.1 第80轮 #121：两本账口径自检接进调用链（此前是孤儿）。
+    //   无产物退2不可判(诚实)，有产物时读约定路径 `_仓库外产物/rule-stats.json` 汇总成像。
+    //   产物由 `RULE_STATS_OUT=<该路径> node tests/rules-replay.mjs` 显式落盘——不改 rules-replay 源码。
+    { name: '两本账口径自检(需回放产物)', script: 'tests/two-ledger-selfcheck.mjs', args: [] },
     // V1.44.0 | 2026-11-07：并行接力漂移守门（详见头顶 V1.44.0 日志行）。
     //   纯只读 + 一次 git status；冲突残留/未解决冲突是确定性缺陷，故 hard: true。
     { name: '并行接力漂移守门', script: 'tests/relay-drift-guard.mjs', args: [], hard: true },

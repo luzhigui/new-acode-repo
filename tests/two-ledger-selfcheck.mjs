@@ -14,11 +14,13 @@ export const VER = 'tests/two-ledger-selfcheck.mjs V1.0.0';
 
 import { readFileSync } from 'node:fs';
 
-const file = process.argv[2];
-if (!file) {
-    console.log('RESULT: 不可判 —— 未给回放产物路径（用法：node tests/two-ledger-selfcheck.mjs <RULE_STATS_OUT文件>）');
-    process.exit(2);
-}
+// 无参数时用约定路径（仓库外，不污染主仓）：run-all 挂 OBSERVES 后无参调用即可。
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const DEFAULT_FILE = path.join(path.dirname(ROOT), '_仓库外产物', 'rule-stats.json');
+const file = process.argv[2] || DEFAULT_FILE;
 let data;
 try {
     data = JSON.parse(readFileSync(file, 'utf8'));
