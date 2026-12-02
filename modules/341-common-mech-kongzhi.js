@@ -161,7 +161,7 @@ export const stealSkillHandler = {
         const all = allOf({ A, B });
         const self = all.find(u => u && u.name === decl.name);
         if (!self || !self.alive) return;
-        const enemy = teamOf({ A, B }, decl.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
+        const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
         const pool = [];
         enemy.forEach(u => {
@@ -210,7 +210,7 @@ export const stealSkillHandler = {
             }
         }
         try {
-            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: decl.camp, stolenBy: self.name });
+            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name });
         } finally {
             for (const undo of undoGraft.reverse()) undo();
         }
