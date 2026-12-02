@@ -9,6 +9,7 @@
 //   node tools/818-cli-bench.mjs elite --runs 100                  # 主表·自然出场（六名精英谁在场记给谁）
 //   node tools/818-cli-bench.mjs none  --runs 100                  # 无精英基线（明教胜率）
 //   node tools/818-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
+//   node tools/818-cli-bench.mjs balance --runs 400                 # 四职业平衡（16 格 × N 场，与 809 同口径，无海克斯）
 //
 // 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）
 //
@@ -20,6 +21,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fork } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -100,7 +102,7 @@ async function runChild() {
 // ================================ 父进程 ================================
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
-if (!['weak', 'solo', 'elite', 'none', 'variant'].includes(cmd)) {
+if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance'].includes(cmd)) {
     console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 20).join('\n'));
     process.exit(cmd ? 1 : 0);
 }
@@ -129,7 +131,28 @@ const t0 = Date.now();
 
 // 先把所有 job 摊平，再按进程数轮转切片：单关也能吃满全部进程（之前按关切片，只跑一关就只有 1 个进程）
 const allJobs = [];
-for (const stage of STAGES) {
+if (cmd === 'balance') {
+    // 四职业平衡（与 809 同口径）：只取四基础职业（不含 标枪/蝴蝶/蜘蛛/炎魔 等身份职业）
+    const BAL_ROLES = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const positions = {};
+    for (const r of BAL_ROLES) positions[r] = [3, 4, 6, 8];
+    for (let ai = 0; ai < BAL_ROLES.length; ai++) {
+        for (let ei = 0; ei < BAL_ROLES.length; ei++) {
+            for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+                const rounds = Math.min(CHUNK, RUNS - c * CHUNK);
+                if (rounds <= 0) continue;
+                allJobs.push({
+                    key: `${ai}_${ei}`, stage: 0,
+                    msg: {
+                        jobId: 0, kind: 'balance',
+                        ai, ei, allyRole: BAL_ROLES[ai], enemyRole: BAL_ROLES[ei], rounds,
+                        positions, hexEnabled: false, enemyHex: ENEMY_HEX, masterSeed: SEED, pairedSeed: true
+                    }
+                });
+            }
+        }
+    }
+} else for (const stage of STAGES) {
     if (cmd === 'weak') {
         for (let u = 0; u < weakUnits.length; u++) {
             const unit = weakUnits[u];
@@ -265,7 +288,51 @@ function sumVariants(result) {
     return out;
 }
 
+function wilson(wins, n) {
+    const p = wins / n, z = 1.96;
+    const d = 1 + z * z / n;
+    const c = p + z * z / (2 * n);
+    const m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+    return [(c - m) / d, (c + m) / d];
+}
+
+// 四职业平衡输出（口径同 809：矩阵 + 双向净强度 + Wilson 95%）
+function printBalance(results) {
+    const roles = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const errs = results.filter(r => r.error);
+    if (errs.length) console.log(`! ${errs.length} 片出错（已重试仍失败），结果可能偏低`);
+    const cell = new Map();
+    for (const r of results) {
+        if (r.error) continue;
+        cell.set(r.key, (cell.get(r.key) || 0) + ((r.result && r.result.wins) || 0));
+    }
+    const win = (ai, ei) => cell.get(`${ai}_${ei}`) || 0;
+    const n = 4 * RUNS;
+
+    console.log('\n## 4×4 对阵矩阵（明教视角胜率，每格 ' + RUNS + ' 场）');
+    console.log('明教 \\ 六大派 | ' + roles.join(' | '));
+    for (let ai = 0; ai < roles.length; ai++) {
+        console.log(roles[ai] + ' | ' + roles.map((_, ei) => (win(ai, ei) / RUNS * 100).toFixed(1) + '%').join(' | '));
+    }
+
+    const rows = roles.map((role, i) => {
+        const allyW = roles.reduce((s, _, ei) => s + win(i, ei), 0);
+        const enemyW = roles.reduce((s, _, ai) => s + win(ai, i), 0);
+        const allyRate = allyW / n, enemyRate = enemyW / n;
+        const net = (allyRate + (1 - enemyRate)) / 2;
+        const ci = wilson(n * net, n);
+        return { role, allyRate, enemyRate, net, ci, ok: ci[0] <= 0.5 && 0.5 <= ci[1] };
+    }).sort((a, b) => b.net - a.net);
+
+    console.log('\n## 净强度（我方第6格 + 敌方第6格 双向平均，每职业 ' + n + ' 场）');
+    console.log('排名 | 职业 | 我方胜率 | 敌方式胜率 | 净强度 | 95%区间 | 判定');
+    rows.forEach((x, idx) => {
+        console.log(`#${idx + 1} | ${x.role} | ${(x.allyRate * 100).toFixed(1)}% | ${(x.enemyRate * 100).toFixed(1)}% | ${(x.net * 100).toFixed(1)}% | ${(x.ci[0] * 100).toFixed(1)}–${(x.ci[1] * 100).toFixed(1)}% | ${x.ok ? '噪声内' : '显著偏离 50%'}`);
+    });
+}
+
 function printTable(cmd, results) {
+    if (cmd === 'balance') { printBalance(results); return; }
     const errs = results.filter(r => r.error);
     for (const e of errs.slice(0, 5)) console.log(`! ${e.key}·第${e.stage}关 出错：${e.error}`);
 
