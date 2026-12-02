@@ -1,6 +1,7 @@
 // fx/616-tangwenliang-dash.js — 唐文亮「冲刺·七伤齐发」多人推挤演出
 // V3.0.0 视觉整体对齐 demo（2026-11-02）：位置/缩放分离、克隆体自绘、标枪收尾、血条防剧透
-export const VER = 'fx/616-tangwenliang-dash.js V3.0.7';
+// V3.0.8 | 2026-12-02 慢速档外壳 try/catch/finally：异常时清临时 DOM/克隆体 + 清诊断标记，不再拖死整局播放
+export const VER = 'fx/616-tangwenliang-dash.js V3.0.8';
 
 // ── 冲刺演出诊断钩子（2026-11-20 老板要求：卡住时自动反馈，不用手敲命令）──
 //   演出每推进一步就记一笔；超过 8 秒没推进 → 自动把播放器状态写进 window.__DASH_DIAG__.stuck
@@ -34,7 +35,7 @@ function ensureDashWatchdog() {
             waits: arrLen(clock._waits), realWaits: arrLen(clock._realWaits),
             at: new Date().toISOString()
         };
-        console.warn('[dash] 冲刺演出停滞（>8s），诊断：window.__DASH_DIAG__', d.stuck);
+        console.warn('[dash] 冲刺演出停滞（>8s），诊断：window.__DASH_DIAG__', JSON.stringify(d.stuck));
     }, 3000);
 }
 // 强推挤压版：单目标双克隆 → moves 多人克隆 + 金线对拉 + 冲击环/火花/屏震。
@@ -184,6 +185,9 @@ let maskEl = null;
 let chainEl = null;
 let chainHead = null;
 let activeGhosts = [];
+// 慢速档异常清理用：记录本轮造出的临时 DOM / 克隆体，抛错时统一摘掉，避免黑幕残留
+let _slowCreated = [];
+let _slowGhosts = [];
 
 function guardTick() {
     const store = GlobalStore.get('battleStore');
@@ -393,7 +397,7 @@ async function performFinishingPunch(twEl, targetEl, T = (v) => v) {
 //   与快版共用 makeGhost / freezeGhosts / performFinishingPunch；慢版自己造粗锁链与高 z 环/火花
 //   （快版 createBeam 的 z 写死 10/11/12、impactRing/sparkBurstAt 的 z 写死 20/35，都会被遮罩盖住）。
 //   返回 ghosts 交 render/39 storeAfter 淡出（交棒顺序与快版一致：先清 fly 显真格，再淡出克隆体）。
-async function showTangWenLiangDashSlow(dash) {
+async function _dashSlowImpl(dash) {
     if (!dash || isFxSkipped()) return [];
     ensureDashWatchdog();
     dashDiag('slow-enter');
@@ -413,6 +417,8 @@ async function showTangWenLiangDashSlow(dash) {
     let skipped = false;
     const created = [];
     const ghosts = [];
+    _slowCreated = created;
+    _slowGhosts = ghosts;
     let clearHl = () => {};
     let staticCell = null;
     let slowFinished = false;   // 本段演出是否已收尾（rAF 延迟隐藏真格的安全判据）
@@ -718,6 +724,25 @@ async function showTangWenLiangDashSlow(dash) {
     dashDiag('slow-done');
     dashDiagDone();
     return ghosts;
+}
+
+// 慢速档外壳：无论正常返回、跳过还是抛错，都保证诊断标记被清掉、临时 DOM 不残留。
+//   2026-12-02 实机卡死：演出中途抛错 → dashDiagDone 没执行 → 8s 后看门狗报警，
+//   而播放器对该 fx 的 await 没有 catch，整局停在冲刺这一步。这里吞掉异常并清理，交回空克隆体。
+async function showTangWenLiangDashSlow(dash) {
+    try {
+        return await _dashSlowImpl(dash);
+    } catch (e) {
+        console.error('[dash] 慢速冲刺演出异常，已清理并跳过', e);
+        for (const el of _slowCreated) if (el && el.parentNode) el.remove();
+        for (const gh of _slowGhosts) if (gh && gh.g && gh.g.el && gh.g.el.parentNode) gh.g.el.remove();
+        activeGhosts = [];
+        return [];
+    } finally {
+        _slowCreated = [];
+        _slowGhosts = [];
+        dashDiagDone();
+    }
 }
 
 // ============================== 快版（主路径） ==============================

@@ -1,6 +1,7 @@
 // infra/103-clock.js
 // 消费方只调 wait()/animate()，不再自己判 fastForwardActive、不再传 getPausedFn、不再各自开 rAF
-export const VER = 'infra/103-clock.js V1.2.1';
+// V1.2.2 | 2026-12-02 reset 先 resolve 等待队列再清空：只清数组会让 wait()/waitReal() 永久挂起
+export const VER = 'infra/103-clock.js V1.2.2';
 
 // 逻辑时间基准：调用方传入的 ms 一律是"1x 基准时长"，实际流逝由 timescale 缩放
 class Clock {
@@ -39,6 +40,10 @@ class Clock {
     //   清场前先让挂起的逐帧动画走完最后一帧并 resolve：否则各 fx 的 .then(() => el.remove())
     //   永远不会执行，一次性特效 DOM（data-fx="temporary"，如护罩碎裂闪光/碎片）以终态残留，越换关越叠。
     reset() {
+        // 等待队列同样必须先 resolve 再清空：只清数组会让 await wait()/waitReal() 永久挂起
+        //   （2026-12-02 冲刺演出卡死：重开一局时有人正等 waitReal，整条播放链停在原地）。
+        for (const w of this._waits) { try { w.resolve(); } catch (e) {} }
+        for (const w of this._realWaits) { try { w.resolve(); } catch (e) {} }
         for (const t of this._tweens) { try { t.onFrame(1); } catch (e) {} try { t.resolve(); } catch (e) {} }
         for (const t of this._realTweens) { try { t.onFrame(1); } catch (e) {} try { t.resolve(); } catch (e) {} }
         this.now = 0;
