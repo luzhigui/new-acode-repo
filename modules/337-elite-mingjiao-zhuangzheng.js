@@ -9,7 +9,8 @@ export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.14';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { hasBuff } from '../core/204-buff-system.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -55,13 +56,18 @@ export const duanChuiHandler = {
             refreshMaxHp(self, null, '断锤三式·锁血');
             // 保命落血：上限带加成（carry 等）时等比缩后血量可能 > keepHp，必须双向收到 keepHp，否则违背「保留 keepHp 点生命」
             if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
-            // 2026-12-01 老板拍板「不死 + 背水」combo：保命落地后立刻叠加一次战士加成（+3攻 +3防 +30血上限），
-            //   keepHp(6) → 36。上限是绝对值锁，必须同步把锁值抬到 keepHp+30，否则 refreshMaxHp 仍按 6 算。
-            const wb = getRoleBonus(ROLE_TYPES.WARRIOR);
-            addMod(self, 'atk', { source: '断锤·战士', value: wb.atk, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
-            addMod(self, 'def', { source: '断锤·战士', value: wb.def, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
-            self.state._maxHpLock = keepHp + wb.maxHp;
-            refreshMaxHp(self, null, '断锤·不死+背水');
+            // 2026-12-02 老板拍板纠偏：+30 战士加成本是背水一战自己的触发效果（core/204 lastStandWarrior 组），
+            //   12-01 并行笔把它无条件复制进断锤=没背水也白送 30（庄铮单独触发应保留 keepHp=6，只有
+            //   机缘巧合「背水一战中」+不死同局叠加才 6→36）。这里加背水门；背水自身那笔 +30 落账后
+            //   被绝对值锁压住，面板仍显示 36，不会双计。
+            const lastStandActive = Array.isArray(selfTeam?._activeBuffs) && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND);
+            if (lastStandActive) {
+                const wb = getRoleBonus(ROLE_TYPES.WARRIOR);
+                addMod(self, 'atk', { source: '断锤·战士', value: wb.atk, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
+                addMod(self, 'def', { source: '断锤·战士', value: wb.def, ttl: 'permanent', group: 'duanChuiWarrior', op: 'add' });
+                self.state._maxHpLock = keepHp + wb.maxHp;
+                refreshMaxHp(self, null, '断锤·不死+背水');
+            }
             self.state._duanChuiTriggered = true;
             self.state._dmgCap = cap;
             // 断锤形态整套免疫（2026-11-11 老板拍板，2026-11-18 调整）：
