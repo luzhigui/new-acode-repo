@@ -23,7 +23,8 @@
 // V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
 // V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
 // V1.1.1 | 2026-12-02 冷面寒铁反噬图标恢复 💢（❄️ 是寒冰专属，不是冷谦的 logo；7c9528f9 曾改 💢，aca3f240 重做时被带回 ❄️）
-export const VER = 'modules/345-common-mech-ming-three.js V1.1.1';
+// V1.2.0 | 2026-12-02 范遥/冷谦/胡青牛数值收口到 content params，代码不再写死
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -31,15 +32,21 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_SOURCES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 
 // ── 数值唯一来源（改数值只改这里）──
-const FAN_YAO_FEUD_REVEAL = 3;          // 血仇叠满 3 层现身
-const FAN_YAO_REVEAL_ATK = 1.0;         // 现身后攻击 +100%
-const FAN_YAO_REVEAL_STRIKES = 3;       // 现身后立刻对敌方连打 3 次
-const LENG_QIAN_BITE_RATE = 0.08;       // 反噬：咬施法者最大生命 8%（真伤）
-const HU_QING_NIU_SHIELD_RATE = 0.10;   // 护盾：阵亡者最大生命 10%（2026-11-29 老板下调 20%→10%）
-const HU_QING_NIU_SHIELD_ROUNDS = 2;    // 护盾持续 2 回合
+// 数值统一由 content skills.* 的 params 在 install 时注入（不再代码写死）
+let FAN_YAO_FEUD_REVEAL;
+let FAN_YAO_REVEAL_ATK;
+let FAN_YAO_REVEAL_STRIKES;
+let LENG_QIAN_BITE_RATE;
+let LENG_QIAN_GROW_PICKS;
+let LENG_QIAN_GROW_ATK;
+let LENG_QIAN_GROW_DEF;
+let LENG_QIAN_GROW_HP;
+let LENG_QIAN_GROW_DODGE;
+let HU_QING_NIU_SHIELD_RATE;
+let HU_QING_NIU_SHIELD_ROUNDS;
 
 // 永久词条防重：按 addMod 的 group 查（install 每回合重跑，state 标记会丢）
 function hasModGroup(unit, stat, group) {
@@ -58,6 +65,10 @@ export const fanYaoLurkHandler = {
         const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const FAN_YAO = requireSkillParams(decl.name, 'huiRongQianFu');
+        FAN_YAO_FEUD_REVEAL = FAN_YAO.feudReveal;
+        FAN_YAO_REVEAL_ATK = FAN_YAO.revealAtk;
+        FAN_YAO_REVEAL_STRIKES = FAN_YAO.revealStrikes;
 
         // 潜伏重挂：每回合刷新（_lurking / _untargetable 都是整场字段，需显式维持）
         const hang = () => {
@@ -135,6 +146,13 @@ export const lengQianReboundHandler = {
         const selfTeam = pickTeam(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const LENG_QIAN = requireSkillParams(decl.name, 'lengMianHanTie');
+        LENG_QIAN_BITE_RATE = LENG_QIAN.biteRate;
+        LENG_QIAN_GROW_PICKS = LENG_QIAN.growPicks;
+        LENG_QIAN_GROW_ATK = LENG_QIAN.growAtk;
+        LENG_QIAN_GROW_DEF = LENG_QIAN.growDef;
+        LENG_QIAN_GROW_HP = LENG_QIAN.growHp;
+        LENG_QIAN_GROW_DODGE = LENG_QIAN.growDodge;
 
         // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
         registerDodgeRule((target) => (target && target.alive && target.state && target.state._lengQianDodge) || 0);
@@ -171,17 +189,17 @@ export const lengQianReboundHandler = {
                 emitHpChange(unit);
 
                 // 成长：每咬一次 4 选 2（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%），抽两次、可重复，永久不封顶
-                for (let k = 0; k < 2; k++) {
+                for (let k = 0; k < LENG_QIAN_GROW_PICKS; k++) {
                     const roll = getBattleRng().nextInt(0, 3);
                     if (roll === 0) {
-                        addMod(self, 'atk', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'atk', { source: '冷面寒铁', value: LENG_QIAN_GROW_ATK, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
                     } else if (roll === 1) {
-                        addMod(self, 'def', { source: '冷面寒铁', value: 1, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'def', { source: '冷面寒铁', value: LENG_QIAN_GROW_DEF, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
                     } else if (roll === 2) {
-                        addMod(self, 'maxHp', { source: '冷面寒铁', value: 2.5, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN_GROW_HP, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
                         refreshMaxHp(self, null, '冷面寒铁');
                     } else {
-                        self.state._lengQianDodge = (self.state._lengQianDodge || 0) + 0.01;
+                        self.state._lengQianDodge = (self.state._lengQianDodge || 0) + LENG_QIAN_GROW_DODGE;
                     }
                 }
                 emitHpChange(self);
@@ -201,6 +219,9 @@ export const huQingNiuFieldHandler = {
         const selfTeam = pickTeam(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const HU_QING_NIU = requireSkillParams(decl.name, 'jianSiBuJiu');
+        HU_QING_NIU_SHIELD_RATE = HU_QING_NIU.shieldRate;
+        HU_QING_NIU_SHIELD_ROUNDS = HU_QING_NIU.shieldRounds;
         const all = [...(A || []), ...(B || [])];
 
         // 全场减疗：每回合先把所有人标记清掉，胡青牛活着再全场重挂（死后 aura 自然消失）

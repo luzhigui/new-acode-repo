@@ -110,7 +110,8 @@
 //   三渡与首当其冲不再本地写数值，统一读 defBonus/hpBonus/reboundRatio；全局海克斯同步 20%/20%/50%。
 // V2.7.29 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行（补版本日志行，无逻辑改动）
 // V2.7.30 | 2026-12-01 补战斗掉血飘字数字：炎魔狮王炎爆 🔥 → 🔥-N、魔化·枯禅真伤 💀 → 💀-N
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.30';
+// V2.7.31 | 2026-12-02 渡劫连击/渡难流云数值收口到 content params（monkDoubleAttack/monkLiuYun）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.31';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -119,7 +120,7 @@ import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitP
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
-import { pushSkillAnnounce, applyRoleBonusMods } from './305-elite-helpers.js';
+import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 
 // 本回合在场的自己（decl.camp 指明站在哪一方；三渡/谢逊只会出现在敌方 B 队）
@@ -141,13 +142,11 @@ function syncSanDuFortifyConsts() {
     SAN_DU_HP_BONUS = f.hpBonus || 0;
     SAN_DU_FORTIFY_REBOUND = f.reboundRatio || 0;
 } // 受击反弹 50%
-const SAN_DU_LIUYUN_RATE = 0.25;       // 流云身法闪避 +25%
-const SAN_DU_DOUBLE_STRIKE_RATE = 0.8; // 概率连击：80%
+// 流云/连击数值读 content monkLiuYun / monkDoubleAttack 的 params，不在此写死
 
 // ── 枯禅轮回阵（第6关倒三角变体）数值唯一来源 ──
 const SAN_DU_NAME_SET = new Set(['渡厄', '渡劫', '渡难']); // 三渡名单（枯禅轮回/8号位回血识别用）
 const SAN_DU_KUCHAN_HEAL_RATE = 0.2;   // 8 号位枯禅回血：20% 最大生命（V2.7.10 老板下调：40% 几乎回满，太强）
-const SAN_DU_LIUYUN_EXTRA = 0.20;      // 渡难追加闪避：流云 25% 之外再 +20%（V2.7.8 老板口径 → 合计 45%）
 // 渡厄/渡劫 的追加加成统一走 content roles 的职业加成表（V2.7.12 老板口径），不再本地写死数值
 const DEMON_BURST_DMG = 18;            // 魔化谢逊每发：28 点（打敌方=真伤 / 落自家=回血），V2.5.0 老板改回 28
 const DEMON_SHOTS_PER_VOLLEY = 1;      // 每次「开轰」一发（V2.5.0 老板：轰两下太夸张，改回一发）
@@ -280,13 +279,14 @@ export const monkFixedBuffHandler = {
             // 渡劫·概率连击：命中/闪避后 80% 概率追加一次（每回合只掷一次骰，不 100% 必发）
             // 格子 ⚡：连击不是轮盘抽的，step.doubleStrikeUid 里没有他 → 用常驻旗给格子补 logo
             self.state._sanDuDoubleStrike = true;
+            const DOUBLE_RATE = requireSkillParams(decl.name, 'monkDoubleAttack').prob;
             const submitSecond = (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
                 if (self.state._doubleStrikeRolled) return;
                 self.state._doubleStrikeRolled = true;
                 if (self.state._doubleStriked) return;
                 // 概率掷骰走全仓惯例 nextInt(1,100)（205 同款）；nextFloat 不是本仓 RNG 的 API（EventBus 会吞 TypeError，症状=连击静默死）
-                if (getBattleRng().nextInt(1, 100) > SAN_DU_DOUBLE_STRIKE_RATE * 100) return;
+                if (getBattleRng().nextInt(1, 100) > DOUBLE_RATE * 100) return;
                 self.state._doubleStriked = true;
                 const fact = {
                     factType: FACT_TYPES.DOUBLE_STRIKE,
@@ -315,7 +315,8 @@ export const monkFixedBuffHandler = {
         } else if (decl.buffType === 'dodge') {
             // 渡难·流云身法：闪避 +25%，V2.7.8 再追加 20%（合计 45%，仅倒三角枯禅轮回阵生效）
             self.state._sanDuLiuYun = true;
-            const dodgeTotal = SAN_DU_LIUYUN_RATE + (kuchanActive ? SAN_DU_LIUYUN_EXTRA : 0);
+            const LIU_YUN = requireSkillParams(decl.name, 'monkLiuYun');
+            const dodgeTotal = LIU_YUN.dodgeRate + (kuchanActive ? LIU_YUN.extraDodge : 0);
             registerDodgeRule((target) => (target && target.uid === self.uid && target.alive ? dodgeTotal : 0));
             registerSettlementHook({
                 when: SIGNAL_TYPES.ON_ROUND_START,

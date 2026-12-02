@@ -24,7 +24,8 @@
 // V1.1.3 | 2026-11-30 空闻新增业火九重（≥9 次，出手前 +20 防）/ 二十重（≥20 次，出手前 +20 攻 +20 血上限）
 // V1.1.4 | 2026-12-01 业火载荷加 burnHits（每人实际掉血），供 render 浮层飘伤害数字
 // V1.1.5 | 2026-12-02 业火统计口径：同阵营（含空闻自己）只记承伤，不算空闻的输出伤害（source 置空）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.1.5';
+// V1.2.0 | 2026-12-02 空闻/班淑娴数值收口到 content params（yeHuo/duJi），代码不再写死
+export const VER = 'modules/344-common-mech-poison-monk.js V1.2.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -35,15 +36,16 @@ import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
 // ── 数值唯一来源（改数值只改这里）──
-const KONG_WEN_FIRE_RATE = 0.10;       // 业火：当前生命 10%
-const KONG_WEN_AWAKEN_COUNT = 3;       // 引爆 3 次觉醒
-const KONG_WEN_AWAKEN_ATK = 0.5;       // 觉醒攻击 +50%
-const KONG_WEN_BREAK_DEF = 20;         // 觉醒后每刀破防 20
-const DU_JI_LAYER_KEEP = 0.85;         // 妒心奇毒（2026-12-01 老板拍板）：每层保留 85%（85%^n 叠乘，永不到零）
+// 数值统一由 content skills.yeHuo / duJi 的 params 在 install 时注入（不再代码写死）
+let KONG_WEN_FIRE_RATE;
+let KONG_WEN_AWAKEN_COUNT;
+let KONG_WEN_AWAKEN_ATK;
+let KONG_WEN_BREAK_DEF;
+let DU_JI_LAYER_KEEP;
 function duJiMul(layers) { return -(1 - Math.pow(DU_JI_LAYER_KEEP, layers)); }   // n 层合成单条 mul 词条
-const DU_JI_DOT_RATE = 0.04;           // 毒发：每层每回合 4% 最大生命
-const DU_JI_ROUNDS = 2;                // 毒持续 2 回合（2026-12-01 老板拍板：3→2 配合叠乘削强）
-const DU_JI_RAGE_ATK = 0.5;            // 丧夫狂怒：攻击 +50%
+let DU_JI_DOT_RATE;
+let DU_JI_ROUNDS;
+let DU_JI_RAGE_ATK;
 const DU_JI_KIND = { DEF: 'defDown', ATK: 'atkDown' };   // 攻击最高 → 减防御；防御最高 → 减攻击
 
 // 永久词条防重：按 addMod 的 group 查（不许用 state 标记，clone 会丢）
@@ -58,6 +60,11 @@ export const kongWenFireHandler = {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const YE_HUO = requireSkillParams(decl.name, 'yeHuo');
+        KONG_WEN_FIRE_RATE = YE_HUO.fireRate;
+        KONG_WEN_AWAKEN_COUNT = YE_HUO.awakenCount;
+        KONG_WEN_AWAKEN_ATK = YE_HUO.awakenAtk;
+        KONG_WEN_BREAK_DEF = YE_HUO.breakDef;
 
         // 妹妹精通：参数与上限都直接读小昭（老板 2026-11-29：不许另立一套数值）
         const mastery = requireSkillParams('小昭', 'mastery');
@@ -194,6 +201,11 @@ export const banShuXianPoisonHandler = {
         const enemyTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        const DU_JI = requireSkillParams(decl.name, 'duJi');
+        DU_JI_LAYER_KEEP = DU_JI.layerKeep;
+        DU_JI_DOT_RATE = DU_JI.dotRate;
+        DU_JI_ROUNDS = DU_JI.rounds;
+        DU_JI_RAGE_ATK = DU_JI.rageAtk;
 
         // _duJiPoison 形如 { defDown: {layers, rounds}, atkDown: {layers, rounds} }
         const readDuJi = (u) => {
