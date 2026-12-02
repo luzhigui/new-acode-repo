@@ -293,7 +293,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.1';
+export const VER = 'tests/run-all.mjs V1.64.2';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -633,6 +633,9 @@ const OBSERVES = [
     //   无产物退2不可判(诚实)，有产物时读约定路径 `_仓库外产物/rule-stats.json` 汇总成像。
     //   产物由 `RULE_STATS_OUT=<该路径> node tests/rules-replay.mjs` 显式落盘——不改 rules-replay 源码。
     { name: '两本账口径自检(需回放产物)', script: 'tests/two-ledger-selfcheck.mjs', args: [] },
+    // V1.64.2 第86轮 #129：体检报告解析自证接进调用链（此前 selftestHealthReportParse 全仓零调用=孤儿假绿）。
+    //   8 条断言：红行提取/前缀剥离/bug候选/字段值/负路径/边界/真实格式不误报。纯 node 只读秒级。
+    { name: '体检报告解析自证', script: 'tests/health-report-parse-selftest.mjs', args: [], hard: true },
     // V1.44.0 | 2026-11-07：并行接力漂移守门（详见头顶 V1.44.0 日志行）。
     //   纯只读 + 一次 git status；冲突残留/未解决冲突是确定性缺陷，故 hard: true。
     { name: '并行接力漂移守门', script: 'tests/relay-drift-guard.mjs', args: [], hard: true },
