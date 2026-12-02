@@ -1,3 +1,5 @@
+// V1.24.5 | 2026-12-02 弱精英评测改「评测期整形」零丢弃：该侧固定留一个同档同职无技能普通兵替身位，
+//   候选自然在场原位重建；替身 M 跟随候选（M104/100/97），两臂同种子同规则。有效场次从 ~20% 提到 100%。
 // V1.24.3 | 2026-11-24 三渡分桶拆成「三渡·正三角 / 三渡·倒三角」（含魔化谢逊=倒三角）；新增 kind:'variant'（明教自然满编 vs 各变体整场胜率，818 variant 模式）
 // V1.24.4 | 2026-11-28 替换测试排除三渡：unitAB / weakContrib 遇到任一方含渡厄/渡劫/渡难直接整场丢弃。
 //   起因：空闻/班淑娴第6关 Δ 出现 +20~26pp 假信号——替掉的是三渡阵型的坑位，测的是拆阵不是单位强度。
@@ -510,7 +512,43 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
         const ch = chars[u.name] || chars[baseNameOf(u.name)];
         return !!(ch && ch.named === true);
     };
-    const isFront = u => u.role === ROLE_TYPES.DEFENDER || u.role === ROLE_TYPES.WARRIOR;
+    // 评测期整形（2026-12-02 老板口径）：该侧固定留一个「同档同职无技能普通兵」替身位，零丢弃。
+    //   ① 候选自然在场上 → 原位重建成普通兵（替代原「整场作废」）；
+    //   ② 有非具名位 → 挑同职业优先、M 最接近的，重建成普通兵；
+    //   ③ 全具名 → 挑 M 最低的重建成普通兵（固定规则，不逐场随机）。
+    //   t1 / t2 是同种子建队，规则确定性 → 两臂整形结果一致，Δ 只剩「候选 vs 同档普通兵」。
+    const mTable = side === 'ally' ? CONFIG.MING_M : CONFIG.ENEMY_M;
+    const ch = chars[elite] || chars[baseNameOf(elite)];
+    const declaredRole = ch?.role || (ch?.tags || []).find(t => CONFIG.ROLES.includes(t));
+    const mVal = (mTable && (mTable[elite] ?? mTable[baseNameOf(elite)])) || 100;
+    const camp = side === 'ally' ? CAMP_TYPES.ALLY : CAMP_TYPES.ENEMY;
+    const shapeTeam = (team, s) => {
+        let idx = team.findIndex(u => u.name === elite);
+        if (idx < 0) {
+            const plain = team.map((u, i) => ({ u, i })).filter(x => !isNamed(x.u));
+            if (plain.length) {
+                plain.sort((a, b) => {
+                    const ra = a.u.role === declaredRole ? 0 : 1;
+                    const rb = b.u.role === declaredRole ? 0 : 1;
+                    if (ra !== rb) return ra - rb;
+                    return Math.abs((a.u.m || 0) - mVal) - Math.abs((b.u.m || 0) - mVal);
+                });
+                idx = plain[0].i;
+            } else {
+                const any = team.map((u, i) => ({ u, i })).sort((a, b) => (a.u.m || 0) - (b.u.m || 0));
+                if (!any.length) return null;
+                idx = any[0].i;
+            }
+        }
+        const victim = team[idx];
+        const role = declaredRole || victim.role;
+        const plain = new Unit('评测替身', mVal, role, camp);
+        plain.pos = victim.pos;
+        plain.init(new SeededRNG(s + 7));
+        plain.applyBonus();
+        team[idx] = plain;
+        return { idx, pos: victim.pos, role };
+    };
     for (let i = 0; i < runs; i++) {
         const s = seed + (startIndex + i) * 7919;
         clearBattleGlobals();
@@ -520,43 +558,19 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
         //   明教侧（side='ally'）换的是自己的普通兵，对完整三渡阵作战，没有拆阵问题，必须放行
         //   （否则第8关明教列全是「—」）。
         if (side !== 'ally' && [...t1.allyTeam, ...t1.enemyTeam].some(u => u && SAN_DU_NAMES.includes(u.name))) continue;
-        const side1 = side === 'ally' ? t1.allyTeam : t1.enemyTeam;
-        if (side1.some(u => u.name === elite)) continue;   // ② 候选自然在场：两臂同弃，避免重复效应污染
+        const shaped1 = shapeTeam(side === 'ally' ? t1.allyTeam : t1.enemyTeam, s);
+        if (!shaped1) continue;
         const r1 = runWholeBattle(t1.allyTeam.map(u => u.clone()), t1.enemyTeam, s, true, enemyHex ? { enemyHex } : null);
         clearBattleGlobals();
         const t2 = initBattleTeams(stage, new SeededRNG(s));
         const team = side === 'ally' ? t2.allyTeam : t2.enemyTeam;
-        // victim 优先级：同职业 > 同站位类（前排/后排）> 任意非具名（都不分职业时等同旧口径）。
-        //   为什么要有降级：普通弟子的职业是建队时随机四选一（330:57-64），像「素问」数据里 role 为空、
-        //   「唐文亮」是标枪（普通池没有），严格同职业会直接把样本筛成 0 场。降级到同站位类，
-        //   至少把「治疗换坦克」这种改变前排结构的最强混淆变量挡在外面。
-        //   唯一前排保护不变；候选自然在场的场次已在上面整场剔除。
-        const ch = chars[elite] || chars[baseNameOf(elite)];
-        const resolvedRole = ch?.role || (ch?.tags || []).find(t => CONFIG.ROLES.includes(t));
-        const frontCount = team.filter(u => isFront(u) && !isNamed(u)).length;
-        // 2026-12-01 老板口径：替身必须是「无技能普通兵」——反伤/木桩/拼命/防化/新三弟子这类带技能的
-        //   不进替身池（技能换技能测不出强度差）。无技能同职业替身不足时宁可整场丢弃，不降级凑数。
-        const hasSkill = u => {
-            const c = chars[u.name] || chars[baseNameOf(u.name)];
-            return !!(c && c.skills && Object.keys(c.skills).length > 0);
-        };
-        const base = team.filter(u => !isNamed(u) && !hasSkill(u) && !(isFront(u) && frontCount <= 1));
-        if (!base.length) continue;                  // 无合格替身：两臂同弃（逐场对应）
-        const byPos = list => list.slice().sort((a, b) => a.pos - b.pos);
-        let cands = resolvedRole ? base.filter(u => u.role === resolvedRole) : [];
-        if (!cands.length && resolvedRole) {
-            const wantFront = resolvedRole === ROLE_TYPES.DEFENDER || resolvedRole === ROLE_TYPES.WARRIOR;
-            cands = base.filter(u => isFront(u) === wantFront);
-        }
-        if (!cands.length) cands = base;             // 最后兜底：不筛职业
-        const victim = byPos(cands)[0];
-        const role = resolvedRole || victim.role;    // 候选无职业数据时沿用被换者的职业（纯单位互换）
-        const mTable = side === 'ally' ? CONFIG.MING_M : CONFIG.ENEMY_M;
-        const unit = new Unit(elite, (mTable && (mTable[elite] ?? mTable[baseNameOf(elite)])) || 100, role, side === 'ally' ? CAMP_TYPES.ALLY : CAMP_TYPES.ENEMY);
-        unit.pos = victim.pos;
+        const shaped2 = shapeTeam(team, s);
+        if (!shaped2) continue;
+        const unit = new Unit(elite, mVal, shaped2.role, camp);
+        unit.pos = shaped2.pos;
         unit.init(new SeededRNG(s + 7));             // 独立 rng：不扰动建队流后续
         unit.applyBonus();
-        team[team.indexOf(victim)] = unit;
+        team[shaped2.idx] = unit;
         const r2 = runWholeBattle(t2.allyTeam, t2.enemyTeam, s, true, enemyHex ? { enemyHex } : null);
         const meInit = unitBy(team, u => u.name === elite);
         const me = meInit ? finalUnitOf(side === 'ally' ? r2.ally : r2.enemy, meInit.uid) : null;

@@ -1,6 +1,8 @@
 // tools/846-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/846-weak-elite-eval.js V1.2.3';
+export const VER = 'tools/846-weak-elite-eval.js V1.2.4';
+// V1.2.4 | 2026-12-02 替换口径改为「评测期整形」：该侧固定留一个同档同职无技能普通兵替身位，
+//   候选自然在场也原位重建，不再整场丢弃（配 816 V1.24.5，有效场次 120/120）。
 // V1.2.3 | 2026-12-02 ① 每关默认场次 60 → 100（802 输入框初始值与 JS 兜底同步）；
 //   ② 总Δ 列删掉 ±95% 噪声带，只留「N 场」；③ 表挂 weak-elite-table，字号/内边距收窄，防手机横向溢出。
 // V1.2.2 | 2026-11-29 每关默认场次 100 → 60（802 输入框初始值与 JS 兜底同步）。
@@ -341,9 +343,9 @@ function renderWeakResults(byStage, units, stages, meta) {
     const enemy = units.filter(u => u.side === 'enemy');
     let html = metaLine(meta);
     html += sideBlock(`🐦 明教侧带技能单位（M${M_TIERS.join('/M')}，选 ${ally.length} 个）`, ally,
-        'Δ = 换入局明教胜率 − 自然局胜率（同种子逐场配对，单位 %）。这里换掉的是明教无名的凑数成员。绿 = 换入后明教更容易赢，红 = 更难赢。');
+        'Δ = 换入局明教胜率 − 自然局胜率（同种子逐场配对，单位 %）。评测期该侧固定留一个「同档同职无技能普通兵」替身位，换入局把它换成候选。绿 = 换入后明教更容易赢，红 = 更难赢。');
     html += sideBlock(`🗡 六大派侧带技能单位（M${M_TIERS.join('/M')}，选 ${enemy.length} 个）`, enemy,
-        '这里换掉的是六大派无名的凑数成员，Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教。');
+        '评测期该侧固定留一个「同档同职无技能普通兵」替身位，换入局把它换成候选；Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教。');
     html += `<div style="font-size:11px;color:#999;margin-top:8px;">seed=${meta.seed} · ${meta.enemyHex ? '双' : '单'}海克斯 · 每关目标 ${meta.runs == null ? '?' : meta.runs} 场（见各表「场」）。单关列噪声大，跨关结论看总Δ。</div>`;
     resultEl.innerHTML = html;
     attachCopyBtn(resultEl);
