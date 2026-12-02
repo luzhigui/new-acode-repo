@@ -9,14 +9,14 @@
 //   统一过 core/203 的 getMeleeLegalTargetSet/isMeleeLegalTarget，手动拖拽再也选不到后排。
 //   声明层（BEFORE_SELECT_TARGET 指定 targetResult）与 core/209 锁定目标/换目标旁路不在本次范围：
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
-export const VER = 'core/212-battle-attack-chain.js V1.0.22';
+export const VER = 'core/212-battle-attack-chain.js V1.0.23';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure } from './203-battle-utils.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
@@ -410,6 +410,12 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         target.state._permShield = permLeft - a;
         shieldAbsorbed += a;
         hpLoss -= a;
+    }
+    // 九阳援护（张无忌，2026-12-02 老板）：2/4/6/8 号位队友自己的盾扣完后，剩余伤害由张无忌的九阳护盾代挡
+    if (hpLoss > 0) {
+        const jy = absorbNineYangShield(target, hpLoss, allySide, enemySide, ctx && ctx.log);
+        shieldAbsorbed += jy;
+        hpLoss -= jy;
     }
     target.state._shieldAbsorbed = shieldAbsorbed;
     // shieldAbsorbed 同时随 applyAttackResult 返回（→ fact.data.dmgResult）：render/407 在伤害行动态补
