@@ -5,6 +5,12 @@
 // 红线：只读跑现有测试，不改任何判据/阈值/基线/主代码；本报告纯呈现，不参与任何判定。
 // V1.1.2 | 2026-11-26 第193轮：递归断链——调 run-all 时下发 HEALTH_ONECLICK_DEPTH=1（让嵌套的翻译自检
 //   跳过动态段，不再二次 spawn 本脚本）；同时本脚本见到该变量直接早退，防任何路径上被套娃拉起建树。
+// V1.3.6 | 2026-12-03 #136：纠正 #130 的半边判断——coverage-report 有两种 ❌：
+//   :43「没解析到任何规则结果」=数据链断/工具没活；:69「全程未触发N条」=真0触发空转。
+//   第91轮实跑恰好命中前者，证明旧文案把它误讲成"0触发"、旧 S8 断言还把"数据链断"当禁词钉死。
+//   修文案+S8(两种语义都要写清)+kindOf加"工具没活·数据链断"标签；#134 顺带补本轮唯一翻"其他"的对照器守卫自检。
+// V1.3.5 | 2026-12-03 #135：报告卡给三类"非业务红"加显眼标签（故意反向样本/取证前提失效/不可判），
+//   raw 特征识别、纯呈现——仍是红卡仍计退码，不改"这条算不算红"。selfcheck 10证→12证补 S11(标签在报告里)/S12(多key抢占禁令)。
 // V1.3.4 | 2026-12-03 #132续：本轮 run-all --quick 实跑 15 条真实红里 14 条仍翻「其他」——按真实红逐条补 MEANING，
 //   文案点出"工具没活/取证前提失效/不可判(退2)"与真业务红的区别；S10 MUST_HAVE 6→20 条。纯呈现，判据/阈值/退码未动。
 // V1.3.3 | 2026-12-03 #132：高频红项补人话——历史报告 4 条翻「其他」的真实红项(主代码陈旧引用/规则绑定键漂移/D12规则自检/D12扫描器定向用例)
@@ -23,7 +29,7 @@
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.3.4';
+export const VER = 'tests/one-click-health.mjs V1.3.6';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -61,7 +67,7 @@ const MEANING = {
     '精英注册一致性': { q: '核对精英单位在体检侧和主代码两侧登记是否一致', why: '登记缺失=体检漏查这类精英', act: '要管：体检侧补登记' },
     '恒空转自检': { q: '检查规则有没有变成"永远跳过"的死规则', why: '恒空转=规则看着在跑其实啥也不判', act: '要管：要么补样本要么撤规则' },
     '牙口证据链': { q: '核对变异测试的"牙齿"是否真能咬住问题', why: '证据链断了=变异测试白跑', act: '要管：补证据链' },
-    '覆盖率/空转红线': { q: '逐条看规则在回放里到底被触发了几次，有没有哪条从头到尾一次都没跑到', why: '某条规则全程触发0次=它一次都没判过，等于白挂着（真·空转）；这里的❌是"规则没被触发"，不是"没解析到数据"', act: '要管：要么给这条规则补能触发的样本，要么确认它已作废该撤' },
+    '覆盖率/空转红线': { q: '逐条看规则在回放里到底被触发了几次，有没有哪条从头到尾一次都没跑到', why: '两种❌含义完全不同，看原始输出第一行：写"没解析到任何规则结果"=回放器崩了或输出格式变了，数据链断、工具没活，结论不作数；写"全程未触发N条"=规则真的0次触发，等于白挂着（真·空转）', act: '先分辨：数据链断就修回放输出格式、别当业务红；真0触发才补样本或撤规则' },
     // 第89轮 #132：历史报告里真实翻成"其他"的红项 + 每轮固定红项，逐条补人话（语义读自对应脚本头部）。
     '主代码陈旧引用扫描': { q: '扫主代码里"还引用着已删编号文件"的陈旧注释/引用，存量有棘轮不许悄悄洗大', why: '扫描发现基线外新增的陈旧引用——注释指向的目标文件已不存在，照着查会扑空', act: '要管：修掉这些陈旧引用；别用 --update 把新增的洗成存量' },
     '规则绑定键漂移自检': { q: '查规则认领战报用的字面量键，在主代码里是否还在', why: '规则靠某个字面量认领战报，主代码文案改名/撤除后该键零命中 ⇒ 那条判据恒不触发（假绿）', act: '要管：把判据键跟主代码现用文案对齐' },
@@ -84,6 +90,8 @@ const MEANING = {
     'fact 覆盖交叉自检': { q: '查引擎发射的每种事实，体检侧是不是都有对应的消费规则', why: '有发射没消费=这类事实没人判，是永久盲区；脏树上结论作废', act: '要管：干净树重跑确认；真缺口则补消费规则' },
     '蛛袭死目标定向取证': { q: '用定向样本验蛛袭打已死目标这条收尾帧竞态分支', why: '静态自证没通过=取证前提失效，这条分支的结论暂不可信', act: '要管：前提失效先修取证，别当业务回归' },
     '两本账口径自检': { q: '把回放落的规则和账本产物两本账按同一口径对账', why: '读不出回放产物=不可判（退2），不是业务红；读出来对不上才是真缺口', act: '先补回放产物再判；不可判别当红' },
+    // 第91轮 #134：本轮 run-all 实跑 15 条红里唯一翻「其他」的一条，按真实红补文案。
+    '对照器守卫自检': { q: '用合成源码验对照器的契约行解析判据本身，防列名一改就解析出0条、脏契约变恒绿', why: '干净树上报"契约命中>0"=对照器自己检出脏契约，属真红；若来自脏树则结论作废', act: '要管：干净树重跑确认，再按报出的契约键查' },
 };
 
 function humanLine(raw) {
@@ -92,6 +100,19 @@ function humanLine(raw) {
         if (line.includes(key)) return { key, ...m, raw: line };
     }
     return { key: '其他', q: '这项守门在查一个问题', why: '详见原始输出', act: '看原始输出判断', raw: line };
+}
+
+// #135：exit=1 的三种语义在报告卡上分开标注 —— 纯呈现，不碰退码/判定口径。
+//   它仍然是一张红卡、仍计入 reds（"这条算不算红"由各脚本自己决定，这里不改），
+//   只是多一枚标签：让人一眼分清"真业务红 / 工具没活 / 故意反向样本 / 不可判"。
+//   判据：只认 raw 里的特征字样，不凭 key 猜——同一脚本换样本可能落不同语义。
+function kindOf(x) {
+    const raw = String(x.raw || '');
+    if (/没解析到任何规则结果|回放器输出格式可能变了/.test(raw)) return { label: '工具没活·数据链断', cls: 'kind-tool' };
+    if (/守卫前提失效|acorn 缺失/.test(raw)) return { label: '故意反向样本', cls: 'kind-sample' };
+    if (/不可判|读不出回放产物|exit\s*=\s*2/.test(raw)) return { label: '不可判·非业务红', cls: 'kind-tool' };
+    if (/脏树|结论作废|工具没活|前提失效/.test(raw)) return { label: '取证前提失效', cls: 'kind-tool' };
+    return null;  // 没特征 = 真业务红，不加标签（原样呈现）
 }
 
 // ★ 必须在干净树上跑：共享主树常年有并行会话 WIP，规则回放会崩/失真，
@@ -148,10 +169,11 @@ if (process.argv.includes('--selfcheck')) {
     //   （第71轮我 grep 错格式就以为报告缺分母，实则一直在；这里把呈现契约钉死）。
     if (!/class="big"[^>]*>\$\{passCount/.test(src)) errs.push('S7 HTML 大标题缺分母 passCount');
     if (!/\$\{reds\.length\} 项红/.test(src)) errs.push('S7 HTML 大标题缺红数 reds.length');
-    // S8 #130：MEANING 表「覆盖率/空转红线」的人话解释必须对齐 coverage-report 真实语义
-    //   （❌ = 全程触发0次=恒空转；不是"没解析到规则结果/数据链断了"）——防翻译层语义漂移回潮。
-    if (!/全程触发0次/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 why 缺"全程触发0次"真实语义');
-    if (/数据链断|没解析到规则结果/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 旧错语义"数据链断/没解析到"回潮');
+    // S8 #130 立、#136 纠正：coverage-report 实际有两种 ❌（源码 :43 解析失败 / :69 全程未触发）。
+    //   #130 只看到"0触发"一种，还把"数据链断"写成禁词钉死——第91轮实跑恰好命中解析失败那种，
+    //   证明旧断言把正确语义判成回潮。改为两种语义都必须写清，防再次只说一半。
+    if (!/没解析到任何规则结果/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 why 缺"数据链断/工具没活"语义');
+    if (!/全程未触发/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 why 缺"0触发空转"语义');
     // S9 #131：MEANING 表不许有"死 key"——每个 key 必须至少命中一条 run-all 的 CHECK/OBSERVE 名，
     //   否则 humanLine 永远走不到它，是白维护的翻译项（#28 首版就埋了「版本漂移」「静态快检」两条死 key）。
     const raSrc = fs.readFileSync(path.join(HERE, 'run-all.mjs'), 'utf8');
@@ -164,12 +186,26 @@ if (process.argv.includes('--selfcheck')) {
     const MUST_HAVE = ['主代码陈旧引用扫描', '规则绑定键漂移自检', 'D12规则自检', 'D12扫描器定向用例', '分层依赖方向', '翻译层golden对照',
         '沙箱易碎地基普查', '第二份快照普查', '提交声称vs落盘对账', '守门人的守门人', '输出标签耦合守门', '清单新鲜度自检',
         '编排器自身完整性守门', '机制装配收口守门', '夜间成果合入守门', '入口路径强制', '转交块交付守门', 'fact 覆盖交叉自检',
-        '蛛袭死目标定向取证', '两本账口径自检'];
+        '蛛袭死目标定向取证', '两本账口径自检', '对照器守卫自检'];
     for (const k of MUST_HAVE) {
         if (!MEANING[k]) errs.push('S10 高频红项「' + k + '」缺 MEANING 文案，会翻成"其他"');
     }
+    // S11 #135：三类"非业务红"的显眼标签必须真在报告里——只管呈现，不改"这条算不算红"。
+    if (!/function kindOf\(/.test(src)) errs.push('S11 缺 kindOf 语义分类器');
+    if (!/\$\{kind \?/.test(src)) errs.push('S11 HTML 卡片缺 kind 标签插值');
+    if (!/\.kind-tool\{/.test(src) || !/\.kind-sample\{/.test(src)) errs.push('S11 缺 kind 标签 CSS');
+    // 只查 kindOf 函数体，不查全文件——否则把标签写进本断言的数组里就能骗过自己（同 #129「自检零调用」教训）。
+    const kindBody = (src.match(/function kindOf\(x\) \{[\s\S]*?\n\}/) || [''])[0];
+    for (const lbl of ['故意反向样本', '取证前提失效', '不可判·非业务红', '工具没活·数据链断']) {
+        if (!kindBody.includes(lbl)) errs.push('S11 kindOf 缺语义标签「' + lbl + '」');
+    }
+    // S12 #135续：humanLine 按表顺序取首个命中 key——一条检查名若命中多个 key，后面那些永远走不到（抢占）。
+    for (const n of checkNames) {
+        const hits = Object.keys(MEANING).filter(k => n.includes(k));
+        if (hits.length > 1) errs.push('S12 检查名「' + n + '」同时命中 ' + hits.length + ' 个 key [' + hits.join(' | ') + ']，后者被抢占');
+    }
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 10/10（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 12/12（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证）');
     process.exit(0);
 }
 
@@ -213,17 +249,19 @@ const bugCandidates = parseBugCandidates(redLines);
 
 // 生成人话 HTML 报告（纯呈现）
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const rows = reds.length ? reds.map((x, i) => `
+const rows = reds.length ? reds.map((x, i) => {
+  const kind = kindOf(x);
+  return `
   <div class="card">
     <div class="num">${i + 1}</div>
     <div class="body">
-      <div class="title">${esc(x.key)} <span class="badge">${esc(x.act.split('：')[0])}</span></div>
+      <div class="title">${esc(x.key)} <span class="badge">${esc(x.act.split('：')[0])}</span>${kind ? `<span class="kind ${kind.cls}">${esc(kind.label)}</span>` : ''}</div>
       <div class="q">这项在查什么：${esc(x.q)}</div>
       <div class="why">红了大概意味：${esc(x.why)}</div>
       <div class="act">${esc(x.act)}</div>
       <div class="raw">原始：${esc(x.raw.slice(0, 160))}</div>
     </div>
-  </div>`).join('') : '<div class="allgreen">这次全套守门没有报红。<br><span>注意：这不等于"主代码没毛病"，只等于"这些检查项这次没抓到"。</span></div>';
+  </div>`; }).join('') : '<div class="allgreen">这次全套守门没有报红。<br><span>注意：这不等于"主代码没毛病"，只等于"这些检查项这次没抓到"。</span></div>';
 
 const html = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>深度体检报告</title>
 <style>
@@ -236,6 +274,9 @@ h1{font-size:20px;margin:0 0 6px;} .meta{color:#666;font-size:13px;margin-bottom
 .num{flex:0 0 28px;height:28px;border-radius:50%;background:#d85a30;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;}
 .body{flex:1;font-size:13px;line-height:1.7;} .title{font-size:14px;font-weight:600;margin-bottom:4px;}
 .badge{font-size:12px;color:#993c1d;background:#faece7;border-radius:6px;padding:1px 8px;font-weight:400;}
+.kind{font-size:11px;border-radius:6px;padding:1px 7px;font-weight:400;margin-left:6px;border:1px solid;}
+.kind-tool{color:#0f6e56;background:#e1f5ee;border-color:#9fe1cb;}
+.kind-sample{color:#185fa5;background:#e6f1fb;border-color:#b5d4f4;}
 .q,.why,.act{color:#333;} .act{color:#993c1d;} .raw{color:#999;font-size:11px;margin-top:6px;word-break:break-all;}
 .allgreen{background:#e1f5ee;border:1px solid #9fe1cb;border-radius:10px;padding:24px;font-size:15px;}
 .allgreen span{font-size:13px;color:#0f6e56;}
