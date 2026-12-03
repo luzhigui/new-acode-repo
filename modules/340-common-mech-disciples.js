@@ -11,7 +11,8 @@
 // V1.3.2 | 2026-12-02 防化拦毒/解毒回奶 10% → 8%（老板削弱）；庄铮 keepHp 6→5 在 content 侧
 // V1.3.3 | 2026-12-02 防化拦毒/解毒回奶 8% → 7%（老板二削）
 // V1.3.4 | 2026-12-02 三弟子数值收口到 content basicStrike.params（不再代码写死）
-export const VER = 'modules/340-common-mech-disciples.js V1.3.4';
+// V1.3.5 | 2026-12-02 防化回奶 5%→4%（content 侧），注释去硬编码改读 params.healPct
+export const VER = 'modules/340-common-mech-disciples.js V1.3.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -94,13 +95,13 @@ export const woodenDummyHandler = {
 
 // ---------- 防化弟子：全场毒素无效化 + 敌方毒素转化为己方治疗 ----------
 //   方案 A（2026-11-29 老板拍板）：每回合开始把【敌方】全部毒清空，每清掉一个中毒单位，
-//   明教全体各回 7% 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
+//   明教全体各回 params.healPct 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
 const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJiPoison'];
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
-        // 明教全体各回 7% 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
+        // 明教全体各回 params.healPct 最大生命（含日志行）。己方拦毒 / 敌方解毒 共用这一份。
         const healOwnTeam = (ctx, self, label, mult) => {
             self.state._antiPoisonPulse = Date.now();          // render/403 挂 🧪 1 秒
             // 2026-12-01：被奶的每人也闪 🧪（原来只有防化弟子自己闪，用户报「没有图标显示」）
@@ -172,11 +173,11 @@ export const antiPoisonHandler = {
         };
         registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 3, handler: cashoutBlocked });
 
-        // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 7% 最大生命
+        // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 params.healPct 最大生命
         //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT
         //   （core/217 resolveRoundStatGrants 会把 HEAL 声明过滤掉），走声明等于回血不生效、日志飘字全无。
         // 2026-12-01 老板口径：拦毒回奶统一改到回合开始结算——拦毒瞬间只记次数，
-        //   回合开始按次数一次性回奶（总量不变：每次拦毒 = 全体各回 7% 最大生命）
+        //   回合开始按次数一次性回奶（总量不变：每次拦毒 = 全体各回 params.healPct 最大生命）
         setPoisonBlockedHook((victim, ctx) => {
             if (!ctx || !ctx.A || !ctx.B) return;
             const self = allOf(ctx).find(u => u.name === decl.name);
