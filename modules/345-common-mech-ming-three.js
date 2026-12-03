@@ -24,7 +24,7 @@
 // V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
 // V1.1.1 | 2026-12-02 冷面寒铁反噬图标恢复 💢（❄️ 是寒冰专属，不是冷谦的 logo；7c9528f9 曾改 💢，aca3f240 重做时被带回 ❄️）
 // V1.2.0 | 2026-12-02 范遥/冷谦/胡青牛数值收口到 content params，代码不再写死
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.1';   // V1.2.1 见死不救声明 stealable:false（阵营绑定光环不可偷学）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.2';   // V1.2.2 现身播报用实际触发者名字（空智偷学后不再写死范遥）
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -94,7 +94,8 @@ export const fanYaoLurkHandler = {
             self.state._ignoreDodge = true;
             if (decl.stolenFrom) self.state._stolenFanYaoActive = true;   // 偷学现身的爆发词条同属本回合，登记待清
             pushSkillAnnounce(data && data.log, self, '毁容潜伏',
-                `🎭 范遥现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避`,
+                // 名字不能用写死的「范遥」：空智偷学后真正触发的是空智（2026-12-03 老板抓日志名不对）
+                `🎭 ${self.name}现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避${decl.stolenFrom ? `（${decl.stolenBy || self.name}·偷学自${decl.stolenFrom}）` : ''}`,
                 { floatText: '🎭', floatUid: self.uid, needsSeparator: true });
 
             // 现身即爆发：立刻对敌方连打 3 次（每次重新选敌；必中/无视闪避已在上面生效）。
