@@ -75,6 +75,7 @@ export const fanYaoLurkHandler = {
             if (!self.alive || self.state._fanYaoRevealed) return;
             self.state._lurking = true;
             self.state._untargetable = true;
+            if (decl.stolenFrom) self.state._stolenFanYaoActive = true;   // 偷学登记：下回合开头由 341 统一清（偷学=本回合生效，2026-12-03 老板抓）
         };
         hang();   // install 时先挂一次（早于首回合 ON_ROUND_START 的选敌）
 
@@ -91,6 +92,7 @@ export const fanYaoLurkHandler = {
             }
             self.state._neverMiss = true;
             self.state._ignoreDodge = true;
+            if (decl.stolenFrom) self.state._stolenFanYaoActive = true;   // 偷学现身的爆发词条同属本回合，登记待清
             pushSkillAnnounce(data && data.log, self, '毁容潜伏',
                 `🎭 范遥现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避`,
                 { floatText: '🎭', floatUid: self.uid, needsSeparator: true });

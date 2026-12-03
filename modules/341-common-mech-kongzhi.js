@@ -17,7 +17,7 @@ export const VER = 'modules/341-common-mech-kongzhi.js V1.3.0';
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat } from '../core/214-battle-shared.js';
+import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -163,6 +163,19 @@ export const stealSkillHandler = {
         const all = allOf({ A, B });
         const self = all.find(u => u && u.name === decl.name);
         if (!self || !self.alive) return;
+        // 偷学残留清理（2026-12-03 老板抓：偷学的潜伏/现身爆发跨回合残留）：偷学语义=本回合全程生效，
+        //   上回合偷学范遥现身挂的整场旗（_lurking/_untargetable/永久词条）在本回合开头摘掉。
+        //   不走 ROUND_SCHEMA 清理表——_untargetable 是装袋(325)跨回合关押的共享字段，全局清会改坏装袋。
+        if (self.state._stolenFanYaoActive) {
+            self.state._lurking = false;
+            self.state._untargetable = false;
+            self.state._neverMiss = false;
+            self.state._ignoreDodge = false;
+            self.state._fanYaoRevealed = false;
+            self.state._fanYaoFeudCount = 0;
+            removeModsByGroup(self, 'fanYaoReveal');
+            self.state._stolenFanYaoActive = false;
+        }
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
         const pool = [];
