@@ -14,7 +14,7 @@
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
-export const VER = 'core/204-buff-system.js V6.9.20';
+export const VER = 'core/204-buff-system.js V6.9.21';   // V6.9.21 众志成城补员补打英雄旗（胖远桥等召唤精英技能全开）
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -23,7 +23,7 @@ import {
     applyMindControl_Normal, applyMindControl_Sister
 } from './215-buff-effects.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
-import { getRoleBonus } from './202-unit.js';
+import { getRoleBonus, applyHeroFlags } from './202-unit.js';
 import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
@@ -333,7 +333,7 @@ export function spawnUnityRecruits(team, log, camp) {
 }
 
 // 众志成城·单次补员（团队补员与妹永久召唤共用）：随机空位 + 池内随机 + 精英技能全开 + 属性下限钳制。
-//   召唤走 core/05 spawnUnit（自动 isSummon + applyHeroFlags → 精英技能全开）；属性下限：攻 <1 补到 1、
+//   召唤走 core/05 spawnUnit（自动 isSummon；英雄旗由本函数 applyHeroFlags 补打 → 精英技能全开）；属性下限：攻 <1 补到 1、
 //   防 <5 补到 5、生命上限 <25 补到 25。攻击力下限（老板定案 2026-11-09）：防战吃 -8 职业攻后，m=15 的补员
 //   基础攻可能为负 → getStat 显示 0，任何百分比加成（背水/众志）乘 0 仍是 0；改成攻 <1 补到 1。
 //   口径同 spawnHorse/spawnUnit(stats)：建人阶段直接写基础值并同步 state._base* / _init*（getStat 只认 _base*，
@@ -355,6 +355,9 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     if (landPos == null) return null;   // 9 格全被活人占：放弃本次落位
     const pick = pool[rng.nextInt(0, pool.length - 1)];
     const recruit = spawnUnit(team, pick.name, m, pick.role, landPos, null, sideCamp);
+    // 英雄旗：spawnUnit 不打旗，补员只有自带 flag 的小昭能认出形态；胖远桥等靠 content flag 的精英
+    //   没旗 → 组件 findAlive 找不到自己 → 召唤出来是个没技能的空壳（2026-12-03 老板抓）
+    applyHeroFlags(recruit);
     // 形态旗：池条目带 flag（小昭·姊 isXiaoZhaoSister / 小昭·妹 isXiaoZhaoBrother）→ 落身份标记，
     //   组件工厂才认得出，不会召出一个无技能的空壳「小昭」
     if (pick.flag) recruit[pick.flag] = true;
