@@ -111,7 +111,7 @@
 // V2.7.29 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行（补版本日志行，无逻辑改动）
 // V2.7.30 | 2026-12-01 补战斗掉血飘字数字：炎魔狮王炎爆 🔥 → 🔥-N、魔化·枯禅真伤 💀 → 💀-N
 // V2.7.31 | 2026-12-02 渡劫连击/渡难流云数值收口到 content params（monkDoubleAttack/monkLiuYun）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.31';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.32';   // V2.7.32 2号位严阵以待/反弹只认三渡本尊（修队友被换位白拿）
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -158,6 +158,11 @@ const DEMON_SHIELD_PCT = 0.06;         // 每释放一次叠 2% 最大生命护�
 //   本文件只负责引擎侧效果（队伍 _activeBuffs 复活名额），避免两处各写一份 activeBuffs 互相覆盖（2026-11-27）。
 
 // ── 三大高僧的固定被动 ──
+// 三渡本尊名单：阵位技（2 号位严阵以待 / 受击反弹）只认三渡本人，
+//   不能给站到 2 号位的任何队友——众志成城补员池会把只写 mechanics 的渡厄算成"有技能"召出来，
+//   一旦队友被惑人心智换到 2 号位就会白拿严阵以待（2026-12-03 老板抓：峨眉弟子为什么有严阵以待）
+const SAN_DU_NAMES = new Set(['渡厄', '渡劫', '渡难']);
+
 export const monkFixedBuffHandler = {
     fields: { buffType: 'string' },
     install({ A, B, decl }) {
@@ -223,7 +228,7 @@ export const monkFixedBuffHandler = {
                     let fortifyUnit = null;
                     team.forEach(u => {
                         if (!u || !u.state) return;
-                        const atTwo = u.alive && u.pos === 2;
+                        const atTwo = u.alive && u.pos === 2 && SAN_DU_NAMES.has(u.name);
                         u.state._sanDuFortify = atTwo;
                         if (!atTwo) {
                             // 上回合的 round 上限词条已被 core/210 清掉，但 maxHp 是存值：不在 2 号位时把存量收回来
@@ -251,6 +256,7 @@ export const monkFixedBuffHandler = {
                 handler: (data) => {
                     const { unit, target, dmg } = data || {};
                     if (!unit || !target || !target.alive || !target.state || !target.state._sanDuFortify) return;
+                    if (!SAN_DU_NAMES.has(target.name)) return;   // 反弹同属阵位技，只认三渡本人
                     // V2.7.8：倒三角里渡厄的个人「严阵以待」也置同一个旗，反弹口径一致
                     // V2.7.13：倒三角内不认站位（三渡站 1/3/8）；其它阵（正三角）仍只认 2 号位
                     if (!kuchanActive && target.pos !== 2) return;
