@@ -5,7 +5,7 @@
 // V7.1.9 | 2026-11-20 | 七伤拳报幕「临危加成」改成只在 lowHpExtra>0 时才喊（content 已归零，低血档不再额外加成）
 // V7.1.10 | 2026-12-01 补战斗掉血飘字数字：冲刺·七伤齐发 ⚡ → ⚡-N、同归于尽 💥 → 💥-N
 // V7.2.0 | 2026-12-02 回春术叠层/结算抽到 modules/305 共用（崆峒弟子复用同一份），本文件行为不变
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.2.0';
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.2.1';   // V7.2.1 同归于尽反噬的说明行提到攻击行之前（不再像0血诈尸）
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -459,10 +459,11 @@ export function createTangWenLiangComponent() {
                 const missChance = getMissBreakdown(dead, deadSide, victimSide).total;
                 if (missChance > 0 && rng.nextInt(1, 100) <= missChance) {
                     if (data.log) {
+                        // 先亮明这是「同归于尽·阵亡反噬」，再播攻击行：否则日志里只有「唐文亮(血0) → 范遥」，像死人诈尸
+                        pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮·同归于尽：阵亡反噬 ${victim.name} → 打空了`, { floatText: '💥', floatUid: dead.uid });
                         const missFact = { type: 'miss', attacker: snapshotUnitForFact(dead), target: snapshotUnitForFact(victim), fxSnapshot: makeFXSnapshot(dead, victim) };
                         missFact.events = flushBattleEvents();
                         data.log.push({ factType: FACT_TYPES.MISS, data: missFact });
-                        pushSkillAnnounce(data.log, dead, '同归于尽', `💨 唐文亮同归于尽反噬 ${victim.name}：打空了`, { floatText: '💨', floatUid: victim.uid });
                     }
                     return;
                 }
@@ -471,13 +472,14 @@ export function createTangWenLiangComponent() {
                 victim.state._dodgeChance = Math.round(dodgeChance * 100);
                 if (dodgeChance > 0 && rng.nextInt(1, 100) <= dodgeChance * 100) {
                     if (data.log) {
+                        // 同上：反噬说明放攻击行之前，避免「血0 的唐文亮 → 范遥」被误读成诈尸
+                        pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮·同归于尽：阵亡反噬 ${victim.name} → 被闪避了`, { floatText: '💥', floatUid: dead.uid });
                         const dodgeFact = { type: 'dodge', attacker: snapshotUnitForFact(dead), dodger: snapshotUnitForFact(victim),
                             reboundDmg: 0, attackerHpBefore: 0, attackerHpAfter: 0, attackerAlive: false,
                             attackerAtk: Math.floor(getStat(dead, 'atk')), dodgerDef: Math.floor(getStat(victim, 'def')),
                             dodgerHp: Math.floor(victim.hp), weiHeal: null, fxSnapshot: makeFXSnapshot(victim, dead) };
                         dodgeFact.events = flushBattleEvents();
                         data.log.push({ factType: FACT_TYPES.DODGE, data: dodgeFact });
-                        pushSkillAnnounce(data.log, dead, '同归于尽', `🌀 唐文亮同归于尽反噬 ${victim.name}：被闪避了`, { floatText: '🌀', floatUid: victim.uid });
                     }
                     return;
                 }
