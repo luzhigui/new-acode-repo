@@ -11,8 +11,8 @@
 //   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
 // V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
 // V1.4.2 | 2026-12-02 武学奇才：掉血 0 也触发九阳回血；回血封顶缺口、溢出转九阳护盾；回血/转盾/反伤全部进战报
-// V1.5.0 | 2026-12-03 武学奇才改版：被攻击触发 → 攻击命中后随机取一项（融会渐悟/战士加成/80%连击/额外九阳回血；满3层换额外融会伤害），持续 3→4 回合
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.5.0';
+// V1.6.0 | 2026-12-03 融会伤害改为攒满后每击常驻：远程由监听器补、近战走原路径，随机池满层后只余 3 项
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.0';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -226,7 +226,8 @@ export function createZhangWujiComponent() {
             //     · 战士加成（恒在池）：攻+3/防+3/血+30，无上限
             //     · 80% 连击（恒在池）：中则追加一次攻击（连击不触发九阳/融会，靠 _isLinkAttack 拦截）
             //     · 额外九阳回血（恒在池）：回 12% 最大生命，溢出转九阳护盾
-            //     · 额外融会伤害（nearAtkCount >= 3 时在池）：走 BONUS_DMG 声明，和原融会同一条结算链
+            //   融会层攒满后：「融会渐悟」退出随机池，且每击自动追加融会伤害——
+            //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
             //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
             // ═══════════════════════════════════════════════════════════
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.JIUYANG + 5, (data) => {
@@ -238,14 +239,34 @@ export function createZhangWujiComponent() {
                 const target = data.target;
                 if (!target || !target.alive) return;
 
-                // 动态池：融会渐悟 <3 时在，满了换成额外融会伤害；其余三项恒在
-                const pool = [];
-                if ((zhang.nearAtkCount || 0) < CONFIG.ZHANG_NEAR_ATK_LIMIT) pool.push('ronghuiStack');
-                else pool.push('ronghuiDamage');
-                pool.push('warriorBonus', 'doubleStrike', 'jiuyangHeal');
+                // 攒满后远程形态每击自动追加融会伤害。
+                //   近战形态由原路径 submitZhangJiuYangDeclaration 每击打，本监听器不重复（rangedForm=false 时跳过）。
+                //   远程形态原路径不走（FSM 非 near/ronghui），由本监听器补。
+                if (zhang.rangedForm && (zhang.nearAtkCount || 0) >= CONFIG.ZHANG_NEAR_ATK_LIMIT) {
+                    const extra = calcRonghuiExtra(target);
+                    if (extra > 0) {
+                        if (data.declarations) {
+                            data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: extra, target, logText: null });
+                        } else {
+                            applyStatChange(target, 'hp', -extra, zhang, '融会贯通·武学奇才');
+                        }
+                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                            skillName: '武学奇才',
+                            note: `⚡ 武学奇才：融会贯通追加 ${fmtNum(extra)} 点`,
+                            line: true, floatText: `⚡-${extra}`, floatUid: target.uid
+                        });
+                    }
+                }
+
+                // 动态池：没满 4 项（含融会渐悟），满了 3 项（融会渐悟退出，融会伤害已常驻）
+                const pool = (zhang.nearAtkCount || 0) < CONFIG.ZHANG_NEAR_ATK_LIMIT
+                    ? ['ronghuiStack', 'warriorBonus', 'doubleStrike', 'jiuyangHeal']
+                    : ['warriorBonus', 'doubleStrike', 'jiuyangHeal'];
                 const pick = pool[getBattleRng().nextInt(0, pool.length - 1)];
 
                 if (pick === 'ronghuiStack') {
+                    // 近战双算保留（用户口径 2026-12-03）：近战原路径每击 +1，本监听器抽到也 +1
                     zhang.nearAtkCount = (zhang.nearAtkCount || 0) + 1;
                     pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                         unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
@@ -304,21 +325,6 @@ export function createZhangWujiComponent() {
                         note: `☀ 武学奇才：额外九阳回血 +${Math.round(healed)}` + (toShield > 0 ? `，溢出转盾 +${Math.round(toShield)}` : ''),
                         line: true, floatText: `☀+${Math.round(healed)}`, floatUid: zhang.uid
                     });
-                } else if (pick === 'ronghuiDamage') {
-                    const extra = calcRonghuiExtra(target);
-                    if (extra > 0) {
-                        if (data.declarations) {
-                            data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: extra, target, logText: null });
-                        } else {
-                            applyStatChange(target, 'hp', -extra, zhang, '融会贯通·武学奇才');
-                        }
-                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
-                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
-                            skillName: '武学奇才',
-                            note: `⚡ 武学奇才：融会贯通追加 ${fmtNum(extra)} 点`,
-                            line: true, floatText: `⚡-${extra}`, floatUid: target.uid
-                        });
-                    }
                 }
             });
         },
