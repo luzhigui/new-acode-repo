@@ -8,7 +8,7 @@ import { FACT_TYPES, CAMP_TYPES, DROP_TYPES } from '../infra/106-battle-enums.js
 import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } from './406-fact-registry.js';
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
-export const VER = 'render/407-facts-attack.js V1.5.20';   // V1.5.20 同归于尽闪避不再补写「已无余力，攻击失败」（由💥说明行统一交代）
+export const VER = 'render/407-facts-attack.js V1.5.19';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -79,13 +79,9 @@ export function renderDodgeFact(fact) {
         //   他不是被这次反击打死的，写「被反击击杀」会读成「0 血还能被反杀」。
         //   fact.attackerHpBefore 是闪避判定那一刻的血量，用它区分「本来就没血」与「反击致死」。
         const wasAlreadyDown = typeof fact.attackerHpBefore === 'number' && fact.attackerHpBefore <= 0;
-        // 同归于尽反噬（tongGui）：💥 说明行已经写清「阵亡反噬→被闪避」，这里再补一句
-        //   「已无余力，攻击失败」等于同一件事两种说法（2026-12-03 老板抓）
-        if (!fact.tongGui) {
-            dodgeGroup.entries.push({type:'info', text: wasAlreadyDown
-                ? `<span class="gray">${unit.name} 已无余力，反击未及落下便已倒下</span>`
-                : `${unit.name}被反击击杀！`});
-        }
+        dodgeGroup.entries.push({type:'info', text: wasAlreadyDown
+            ? `<span class="gray">${unit.name} 已无余力，反击未及落下便已倒下</span>`
+            : `${unit.name}被反击击杀！`});
     } else if (fact.stunned === false) {
         // 控制免疫（寒离飒）实际没被眩晕，不再写「本回合无法行动」的假账
         dodgeGroup.entries.push({type:'info', text:`<span class="gray">${unit.name} 被反击（免疫眩晕，可正常行动）</span>`});
