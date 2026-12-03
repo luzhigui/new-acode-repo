@@ -12,7 +12,7 @@
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.3.3';   // V1.3.3 偷学按机制自身 stealable:false 过滤（不用类型黑名单）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.3.4';   // V1.3.4 偷学潜伏残留清理不再依赖 _stolenFanYaoActive（修空智整局潜伏）
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -165,11 +165,13 @@ export const stealSkillHandler = {
     install({ A, B, log, decl }) {
         const all = allOf({ A, B });
         const self = all.find(u => u && u.name === decl.name);
-        if (!self || !self.alive) return;
+        if (!self) return;
         // 偷学残留清理（2026-12-03 老板抓：偷学的潜伏/现身爆发跨回合残留）：偷学语义=本回合全程生效，
         //   上回合偷学范遥现身挂的整场旗（_lurking/_untargetable/永久词条）在本回合开头摘掉。
         //   不走 ROUND_SCHEMA 清理表——_untargetable 是装袋(325)跨回合关押的共享字段，全局清会改坏装袋。
-        if (self.state._stolenFanYaoActive) {
+        //   2026-12-03 二次修：不能只信 _stolenFanYaoActive——该标记一旦漏写（历史路径/提前 return），
+        //   _lurking 就再没人清，空智会整局潜伏；改为「标记为真 或 当前仍在潜伏」都清。
+        if (self.state._stolenFanYaoActive || self.state._lurking) {
             self.state._lurking = false;
             self.state._untargetable = false;
             self.state._neverMiss = false;
@@ -179,6 +181,7 @@ export const stealSkillHandler = {
             removeModsByGroup(self, 'fanYaoReveal');
             self.state._stolenFanYaoActive = false;
         }
+        if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
         const pool = [];
