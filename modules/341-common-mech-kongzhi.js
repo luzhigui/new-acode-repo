@@ -12,10 +12,10 @@
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.3.1';   // V1.3.1 偷学黑名单（阵营绑定被动）+ 武痴在 ON_UNIT_ACTED 组末结算
+export const VER = 'modules/341-common-mech-kongzhi.js V1.3.3';   // V1.3.3 偷学按机制自身 stealable:false 过滤（不用类型黑名单）
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
@@ -24,13 +24,6 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
-
-// 偷学黑名单：阵营绑定被动（按偷学者阵营绑队，偷来会把效果发给敌方）
-const NON_STEALABLE_TYPES = new Set([
-    MECHANIC_TYPES.HU_QING_NIU_FIELD,
-    MECHANIC_TYPES.FAN_YAO_LURK,
-    MECHANIC_TYPES.LENG_QIAN_REBOUND
-]);
 
 // ---------- 武痴：场上其他单位攻防单次变化 ≥2 时，30% 概率随机顿悟一种效果 ----------
 // 只认「永久」攻防变化（老板 2026-11-23 拍板）：临时加成（圣火令/严阵以待/正义国字脸/流云…）
@@ -195,10 +188,13 @@ export const stealSkillHandler = {
             if (!cfg || !Array.isArray(cfg.mechanics)) return;
             cfg.mechanics.forEach(m => {
                 if (!m || !m.type) return;
-                // 不偷同类机制，防无限套娃；阵营绑定被动不偷——
-                //   偷来后 install 用偷学者阵营绑队，见死不救会给对面全体加盾（2026-12-03 老板抓）
+                // 不偷同类机制，防无限套娃
                 if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
-                if (NON_STEALABLE_TYPES.has(m.type)) return;
+                // 机制自己在处理器上声明不可被偷（stealable:false）——如胡青牛·见死不救这类
+                //   阵营绑定光环：偷来会按偷学者阵营绑队，把护盾发给对面（2026-12-03 老板抓）。
+                //   不用类型黑名单：由机制自己声明能力，新光环在各自处理器上标一行即可。
+                const mechanic = getMechanicHandler(m.type);
+                if (mechanic && mechanic.stealable === false) return;
                 pool.push({ name: u.name, ...m });
             });
         });
