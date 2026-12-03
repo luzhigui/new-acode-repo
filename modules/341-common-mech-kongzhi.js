@@ -12,7 +12,7 @@
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.3.0';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.3.1';   // V1.3.1 偷学黑名单（阵营绑定被动）+ 武痴在 ON_UNIT_ACTED 组末结算
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
@@ -24,6 +24,13 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
+
+// 偷学黑名单：阵营绑定被动（按偷学者阵营绑队，偷来会把效果发给敌方）
+const NON_STEALABLE_TYPES = new Set([
+    MECHANIC_TYPES.HU_QING_NIU_FIELD,
+    MECHANIC_TYPES.FAN_YAO_LURK,
+    MECHANIC_TYPES.LENG_QIAN_REBOUND
+]);
 
 // ---------- 武痴：场上其他单位攻防单次变化 ≥2 时，30% 概率随机顿悟一种效果 ----------
 // 只认「永久」攻防变化（老板 2026-11-23 拍板）：临时加成（圣火令/严阵以待/正义国字脸/流云…）
@@ -137,6 +144,9 @@ export const wuChiHandler = {
         registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: check });
         // 回合开始的群体加成（吸星/生生不息/严阵以待等）结算完立刻判定，不再积压到"下一刀"才被当成本次变化
         registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: 900, handler: (data) => check(data, true) });
+        // 行动者自己回合里造成的群体属性变化（如张三丰·生生不息转属性）在行动组末就结算；
+        //   否则会积压到下一名攻击者的 afterDamageApplied，播报被并进别人的攻击组（2026-12-03 老板抓）
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_UNIT_ACTED, priority: 900, handler: (data) => check(data, false) });
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_ROUND_START,
             priority: 10,
@@ -185,8 +195,10 @@ export const stealSkillHandler = {
             if (!cfg || !Array.isArray(cfg.mechanics)) return;
             cfg.mechanics.forEach(m => {
                 if (!m || !m.type) return;
-                // 不偷同类机制，防无限套娃
+                // 不偷同类机制，防无限套娃；阵营绑定被动不偷——
+                //   偷来后 install 用偷学者阵营绑队，见死不救会给对面全体加盾（2026-12-03 老板抓）
                 if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
+                if (NON_STEALABLE_TYPES.has(m.type)) return;
                 pool.push({ name: u.name, ...m });
             });
         });

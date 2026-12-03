@@ -10,7 +10,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.56';   // V6.3.56 回合开始声明式掉血后补 resolveDeaths（0血挂着不结算）
+export const VER = 'core/210-battle-round.js V6.3.57';   // V6.3.57 ON_UNIT_ACTED 载荷补 A/B（武痴在行动者组末结算）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -650,8 +650,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
             passFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.PASS, data: passFact });
-            // 行动完成广播（休息/遮挡/生生不息都算一次行动）
-            eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, allySide: currentTeam, enemySide: unit.camp === CAMP_TYPES.ALLY ? B : A, log });
+            // 行动完成广播（休息/遮挡/生生不息都算一次行动）；带 A/B 供武痴在本组末结算群体属性变化
+            eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide: currentTeam, enemySide: unit.camp === CAMP_TYPES.ALLY ? B : A, log });
 
             // 张三丰（endlessBreath 单位）行动后触发惑人心智（2026-11-14 老板拍板）：
             //   PASS 分支（不攻击）不广播 AFTER_ATTACK，原惑心挂 AFTER_ATTACK 不触发；
@@ -699,8 +699,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUids?.[0] ?? null);
         if (unit.state && unit.state._manualTargetUid) delete unit.state._manualTargetUid;
         resolveDeaths(A, B, log);
-        // 行动完成广播（攻击成功/未命中/被闪避都算走完一次）
-        eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, allySide, enemySide, log });
+        // 行动完成广播（攻击成功/未命中/被闪避都算走完一次）；带 A/B 供武痴在本组末结算群体属性变化
+        eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide, enemySide, log });
 
         if (!isPriorityAction) {
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;

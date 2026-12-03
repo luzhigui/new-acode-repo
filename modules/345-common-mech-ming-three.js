@@ -24,7 +24,7 @@
 // V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
 // V1.1.1 | 2026-12-02 冷面寒铁反噬图标恢复 💢（❄️ 是寒冰专属，不是冷谦的 logo；7c9528f9 曾改 💢，aca3f240 重做时被带回 ❄️）
 // V1.2.0 | 2026-12-02 范遥/冷谦/胡青牛数值收口到 content params，代码不再写死
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.0';
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.1';   // V1.2.1 拒绝偷学声明的见死不救（stolenBy 直接 return）
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -221,6 +221,8 @@ export const huQingNiuFieldHandler = {
         const selfTeam = pickTeam(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
+        // 空智偷学来的不生效：见死不救是明教阵营光环，偷走后按偷学者阵营绑队会把护盾发给六大派（2026-12-03 老板抓）
+        if (decl.stolenBy) return;
         const HU_QING_NIU = requireSkillParams(decl.stolenFrom || decl.name, 'jianSiBuJiu');
         HU_QING_NIU_SHIELD_RATE = HU_QING_NIU.shieldRate;
         HU_QING_NIU_SHIELD_ROUNDS = HU_QING_NIU.shieldRounds;
