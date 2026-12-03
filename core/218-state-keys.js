@@ -4,6 +4,7 @@
 //           （主游戏 + 816/808/809/811/812 全部跑批）在第 2 轮 stepper clone 时全炸。
 // V2.11.4 | 2026-11-20 | 补登记 _zhiQuNote（341 写入/204·210·217 读取后清，漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered）
 // V2.11.5 | 2026-11-22 补登记 _sanDuHotBlood(三渡阵位热血奋战旗)
+// V2.11.7 | 2026-12-03 补登记 _stolenFanYaoActive（空智偷学范遥残留登记旗，828门禁逮）
 // V2.11.6 | 2026-11-22 补登记 _bagWarned(布袋袋满一回合只报一次)、_stolenTypes(空智偷学防重复 install)
 // V2.11.7 | 2026-11-22 补登记 342 三渡写而未登的三个字段：_doubleStrikeRolled（渡劫每回合只掷一次连击骰）、
 //           _sanDuFortify（2 号位严阵以待旗）、_sanDuLiuYun（渡难流云身法已授予）。
@@ -359,6 +360,9 @@ export const BATTLE_STATE_SCHEMA = {
     _desperateStacks:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 武痴（空智）：走火入魔后本回合失效（回合开始由 modules/341 清回 false）
     _wuChiDisabled:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 空智·偷学范遥现身（2026-12-03）：偷学挂的潜伏/现身爆发残留登记旗，下回合偷学 install 开头统一摘
+    //   （不能进 ROUND_SCHEMA：_lurking/_untargetable 是装袋 325 跨回合关押的共享字段）
+    _stolenFanYaoActive:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 武痴（空智）：顿悟累计闪避加成（0~1 比例，跨回合累计；modules/341 写、闪避规则表读）
     _wuChiDodgeBonus:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 武痴（空智）：顿悟累计命中加成（百分点，跨回合累计；modules/341 写、core/203 未命中率抵扣）
