@@ -73,6 +73,19 @@
     <div id="errBox" class="err"></div>
 </div>
 
+<div class="card">
+    <b>参数臂 · 全角色参数消融</b>　<button id="btnKnob" class="ghost" style="padding:4px 10px">⚙ 选参数生成臂</button>
+    <div id="paramArms" class="row" style="margin-top:8px"></div>
+    <div id="knobPanel" hidden style="margin-top:8px">
+        <div class="row">
+            <input id="knobSearch" type="text" placeholder="搜索：角色名 / 字段 / 路径" style="flex:1;min-width:200px;background:#14161c;color:#dfe3ea;border:1px solid #3a4150;border-radius:6px;padding:5px 8px;font-size:13px">
+        </div>
+        <div class="warn" style="margin:4px 0">勾选参数 → 每个参数独立一臂（默认按原值 ×1.2，可改）→ 与基线同种子配对。改多大自己定，例：护盾率 0.10→0.15。</div>
+        <div id="knobTree" style="max-height:320px;overflow-y:auto;font-size:12px"></div>
+        <div class="row"><button id="btnAddParamArms" class="ghost" style="padding:5px 12px">✚ 把勾选参数各生成一臂</button><button id="btnKnobClose" class="ghost" style="padding:5px 12px">收起</button></div>
+    </div>
+</div>
+
 <div class="card" id="result" hidden>
     <table id="tbl"></table>
     <div id="attr" style="margin-top:10px"></div>
@@ -80,10 +93,11 @@
 </div>
 
 <script type="module">
+import { ensureGameData, listNumericKnobs } from './822-param-lab-core.js';   // 参数臂：全量旋钮扫描（835 同源，浏览器兼容已证）
 const $ = id => document.getElementById(id);
-const WORKER_URL = new URL('./816-role-balance-worker.js?v=V1_24_8', import.meta.url);   // 带版本参：worker 改版后手机缓存强制刷新（V1.24.8，与 817/809 三处同步）
+const WORKER_URL = new URL('./816-role-balance-worker.js?v=V1_24_9', import.meta.url);   // 带版本参：worker 改版后手机缓存强制刷新
 const STORE_KEY = 'ming_ablation_result';
-const TOOL_VER = '831 V1.0.5';   // V1.0.5 双海克斯默认勾选（2026-11-11 老板定：双海克斯为标准口径）   // V1.0.4 乾坤衍生消融子开关三臂（只关减伤/只关回血/只关加攻），flags 透传 816
+const TOOL_VER = '831 V1.1.0';   // V1.1.0 参数臂（2026-12-03 老板拍板方案A）：全角色参数旋钮树→每参数一臂，与机制开关臂同表编排   // V1.0.5 双海克斯默认勾选（2026-11-11 老板定：双海克斯为标准口径）
 
 const ARMS = [
     { id: 'base', label: '全开（基线）', flags: {} },
@@ -98,7 +112,9 @@ const ARMS = [
 const STAGE_ROWS = s => s === 3 ? ['胖远桥', '宋青书'] : ['标准'];
 
 let running = false, stopFlag = false;
-let lastRun = null;          // { masterSeed, runs, enemyHex, arms:{id:{stage:{variant:{runs,wins,draws,surv}}}} }
+let lastRun = null;          // { masterSeed, runs, enemyHex, armMeta:[{id,label}], arms:{id:{stage:{variant:{...}}}} }
+let paramArms = [];          // 用户添加的参数臂 {id,label,flags:{},patches:[{path,value}]}
+let selectedKnobs = new Map();   // path -> {knob, newVal}
 let workers = [], poolSize = Math.min(4, (navigator.hardwareConcurrency || 4));
 
 function setErr(msg) { $('errBox').textContent = msg || ''; }
@@ -143,13 +159,14 @@ async function runAll() {
     if (!stages.length) { setErr('至少勾一个关卡'); return; }
     const runs = Math.max(20, +$('runs').value || 200);
     const enemyHex = $('enemyHex').checked;
-    const arms = ARMS.filter(a => a.id === 'base' ||
+    const arms = [...ARMS.filter(a => a.id === 'base' ||
         (a.id === 'hex' && $('armHex').checked) ||
         (a.id === 'qk' && $('armQk').checked) ||
         (a.id === 'qkR' && $('armQkR').checked) ||
         (a.id === 'qkH' && $('armQkH').checked) ||
         (a.id === 'qkA' && $('armQkA').checked) ||
-        (a.id === 'att' && $('armAtt').checked));
+        (a.id === 'att' && $('armAtt').checked)), ...paramArms];
+    if (arms.length === 1) { setErr('机制开关全没勾且没有参数臂——至少留基线以外一臂，否则测个寂寞'); return; }
 
     running = true; stopFlag = false;
     $('btnRun').disabled = true; $('btnStop').disabled = false; $('btnSave').disabled = true;
@@ -162,7 +179,7 @@ async function runAll() {
         for (let s = 0, i = 0; s * shardRuns < runs; s++) {
             const n = Math.min(shardRuns, runs - s * shardRuns);
             jobs.push({ jobId: 'j' + (jobs.length), kind: 'ablation', stage: st, seed: masterSeed,
-                runs: n, flags: arm.flags, startIndex: i, enemyHex, _arm: arm.id, _stage: st });
+                runs: n, flags: arm.flags, patches: arm.patches || null, startIndex: i, enemyHex, _arm: arm.id, _stage: st });
             i += n;
         }
     }
@@ -193,7 +210,7 @@ async function runAll() {
         await Promise.all(workers.map(pump));
         if (stopFlag) { setProg('已停止（已完成 ' + done + ' / ' + total + '）'); return; }
         setProg('完成：' + total + ' 场', total, total);
-        lastRun = { ts: Date.now(), masterSeed, runs, enemyHex, arms: acc };
+        lastRun = { ts: Date.now(), masterSeed, runs, enemyHex, armMeta: arms.map(a => ({ id: a.id, label: a.label })), arms: acc };
         render(lastRun);
         $('btnSave').disabled = false;
         $('btnCopy').disabled = false;
@@ -209,8 +226,12 @@ async function runAll() {
 const wr = x => x.runs ? (100 * x.wins / x.runs).toFixed(1) + '%' : '—';
 const cellSub = x => x.runs ? x.runs + ' 场' + (x.runs < 100 ? '（样本少）' : '') : '—';
 
+function armsOf(run) {
+    // V1.1.0：参数臂 id 不在静态 ARMS 注册表——结果自带 armMeta；旧存档无 armMeta 回落 ARMS
+    return ((run && run.armMeta) || ARMS).filter(a => run.arms[a.id]);
+}
 function render(run) {
-    const arms = ARMS.filter(a => run.arms[a.id]);
+    const arms = armsOf(run);
     const stages = Object.keys(run.arms[arms[0].id]).map(Number).sort((a, b) => a - b);
     const rows = [];
     for (const st of stages) for (const v of STAGE_ROWS(st)) rows.push([st, v]);
@@ -284,7 +305,7 @@ $('btnLoad').addEventListener('click', () => {
 
 // V1.0.3 📋 复制结果：markdown 表格 + 归因行 + 种子戳（可直接贴聊天/文档）
 function buildCopyText(run) {
-    const arms = ARMS.filter(a => run.arms[a.id]);
+    const arms = armsOf(run);
     const stages = Object.keys(run.arms[arms[0].id]).map(Number).sort((a, b) => a - b);
     const rows = [];
     for (const st of stages) for (const v of STAGE_ROWS(st)) rows.push([st, v]);
@@ -340,6 +361,122 @@ $('btnCopy').addEventListener('click', async () => {
         } catch (e2) { setErr('复制失败：' + (e2 && e2.name || e2) + '（' + (e2 && e2.message || e && e.message || '') + '）——长按结果区域手动复制'); }
     }
 });
+// ═══════════ V1.1.0 参数臂：全角色参数旋钮树 → 每参数独立臂 ═══════════
+// 数据源 = 822 listNumericKnobs（与参数实验室 835 同源：角色技能表/全局常量/数据表四层全扫，
+// 全部列出不替用户过滤）。UI 层代码是全自动跑批盲区（11-18 esc 雷），所有 innerHTML 插值一律过 esc()。
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+let knobPool = [];      // listNumericKnobs 结果缓存
+let knobLoaded = false;
+
+async function openKnobPanel() {
+    document.title = 'OPENFN';
+    $('knobPanel').hidden = false;
+    if (knobLoaded) return;
+    setProg('加载全量参数旋钮…');
+    try {
+        const root = await ensureGameData();
+        knobPool = listNumericKnobs(root);
+        knobLoaded = true;
+        renderKnobTree('');
+        setProg('待命（worker 池 ' + poolSize + '）· 旋钮 ' + knobPool.length + ' 个');
+    } catch (e) { setErr('旋钮加载失败：' + (e && e.message || e)); }
+}
+function knobShort(k) {
+    // label 形如「胡青牛 · skills.jianSiBuJiu.params[0]」——树里显示 owner + skill + 末段字段
+    const parts = k.path.split('.');
+    const field = (() => { let i = parts.length - 1; while (i >= 0 && /^\\d+$/.test(parts[i])) i--; return i >= 0 ? parts[i] : '?'; })();
+    return (k.skill ? k.skill + ' · ' : '') + field;
+}
+function renderKnobTree(q) {
+    const kw = (q || '').trim().toLowerCase();
+    const byOwner = new Map();
+    for (const k of knobPool) {
+        if (kw && !((k.path + ' ' + k.label + ' ' + (k.skill || '')).toLowerCase().includes(kw))) continue;
+        if (!byOwner.has(k.owner)) byOwner.set(k.owner, []);
+        byOwner.get(k.owner).push(k);
+    }
+    const html = [];
+    for (const [owner, list] of byOwner) {
+        const sel = list.filter(k => selectedKnobs.has(k.path)).length;
+        html.push('<details ' + (kw || sel ? 'open' : '') + ' style="margin:3px 0"><summary style="cursor:pointer;color:#c9cfdb">' +
+            esc(owner) + '（' + list.length + '）' + (sel ? ' <span style="color:#d4a24c">已勾' + sel + '</span>' : '') + '</summary>');
+        for (const k of list) {
+            const checked = selectedKnobs.has(k.path);
+            const nv = checked ? selectedKnobs.get(k.path).newVal : '';
+            html.push('<div style="display:flex;gap:6px;align-items:center;padding:2px 0 2px 18px">' +
+                '<label style="display:flex;gap:4px;align-items:center;flex:1;min-width:0;cursor:pointer">' +
+                '<input type="checkbox" class="knobChk" data-path="' + esc(k.path) + '" ' + (checked ? 'checked' : '') + '>' +
+                '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(k.path) + '">' + esc(knobShort(k)) + '</span>' +
+                '<span class="stamp">=' + esc(String(k.value)) + '</span></label>' +
+                '<input type="number" class="knobVal" data-path="' + esc(k.path) + '" value="' + esc(nv) + '" placeholder="×1.2" ' +
+                'style="width:84px;background:#14161c;color:#dfe3ea;border:1px solid #3a4150;border-radius:6px;padding:2px 5px;font-size:12px" ' + (checked ? '' : 'disabled') + '>');
+        }
+        html.push('</details>');
+    }
+    $('knobTree').innerHTML = html.length ? html.join('') : '<div class="stamp">没有匹配的旋钮</div>';
+}
+function collectTreeSelection() {
+    // 树是 innerHTML 重渲染的——每次渲染后把 selectedKnobs 的状态写回 DOM 由 render 完成；
+    // 用户交互（勾选/改值）实时更新 selectedKnobs（事件委托，树根监听）
+    $('knobTree').addEventListener('change', e => {
+        const path = e.target && e.target.dataset && e.target.dataset.path;
+        if (!path) return;
+        if (e.target.classList.contains('knobChk')) {
+            const knob = knobPool.find(k => k.path === path);
+            if (!knob) return;
+            if (e.target.checked) {
+                const dv = typeof knob.value === 'number' && knob.value !== 0 ? +(knob.value * 1.2).toFixed(4) : (typeof knob.value === 'number' ? knob.value + 1 : knob.value);
+                selectedKnobs.set(path, { knob, newVal: dv });
+                e.target.closest('div').querySelector('.knobVal').disabled = false;
+                e.target.closest('div').querySelector('.knobVal').value = dv;
+            } else {
+                selectedKnobs.delete(path);
+                e.target.closest('div').querySelector('.knobVal').disabled = true;
+            }
+            renderKnobTree($('knobSearch').value);   // 刷新分组计数
+        }
+    });
+    $('knobTree').addEventListener('input', e => {
+        const path = e.target && e.target.dataset && e.target.dataset.path;
+        if (!path || !e.target.classList.contains('knobVal')) return;
+        const rec = selectedKnobs.get(path);
+        if (rec) rec.newVal = parseFloat(e.target.value);
+    });
+}
+function renderParamArms() {
+    const html = paramArms.length
+        ? paramArms.map((a, i) => '<span class="chk" style="gap:8px"><b>' + esc(a.label) + '</b>' +
+            '<button class="ghost" data-del="' + i + '" style="padding:1px 7px;font-size:11px">✕</button></span>').join('')
+        : '<span class="stamp">还没有参数臂——点「选参数生成臂」添加</span>';
+    $('paramArms').innerHTML = html;
+    $('paramArms').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+        paramArms.splice(+b.dataset.del, 1); renderParamArms();
+    }));
+}
+$('btnKnob').addEventListener('click', openKnobPanel);
+document.title = 'BOUND:' + typeof openKnobPanel;
+$('btnKnobClose').addEventListener('click', () => { $('knobPanel').hidden = true; });
+$('knobSearch').addEventListener('input', () => renderKnobTree($('knobSearch').value));
+$('btnAddParamArms').addEventListener('click', () => {
+    if (!selectedKnobs.size) { setErr('先在旋钮树里勾选至少一个参数'); return; }
+    let seq = paramArms.length;
+    const added = [];
+    for (const [path, rec] of selectedKnobs) {
+        const nv = rec.newVal;
+        if (typeof nv !== 'number' || Number.isNaN(nv)) { setErr('「' + rec.knob.label + '」的新值不是数字'); renderParamArms(); return; }
+        const oldS = String(rec.knob.value);
+        paramArms.push({ id: 'p' + (seq++), label: rec.knob.owner + '·' + knobShort(rec.knob) + ' ' + oldS + '→' + nv,
+            flags: {}, patches: [{ path, value: nv }] });
+        added.push(rec.knob.owner + '·' + knobShort(rec.knob));
+    }
+    selectedKnobs.clear();
+    renderKnobTree($('knobSearch').value);
+    renderParamArms();
+    setProg('已添加 ' + added.length + ' 个参数臂（每参数独立一臂）');
+    $('knobPanel').hidden = true;
+});
+collectTreeSelection();
+renderParamArms();
 setProg('待命（worker 池 ' + poolSize + '）');
 </script>
 </body>

@@ -35,6 +35,7 @@
 //   V1.23.1 无头复验后修语义：候选自然已在该侧登场的场次两臂同弃，Δ 纯测「普通 M100 → 候选」替换增益，
 //   消除常客单位（杨逍自然登场率 41%）「再带一个」重复效应造成的假负值。
 // V1.22.1 | 2026-11-10 ablation 分桶收窄：仅第3关拆双桶（第4关也带宋青书旗标，拆了 831 页面侧没格子直接崩）
+// V1.24.9 | 2026-12-03 ablation 支持 patches 参数臂（831 参数消融）：apply→跑→restore；restore 自管快照（822 的 _pristine 在 816 未初始化，不能依赖）
 // V1.22.0 | 2026-11-10 新增 kind:'ablation'（tools/831 消融实验室）——固定小昭·姊在场的自然队，按 globalThis.MING_ABLATION 三开关（关姐姐海克斯/关乾坤衍生/关附身）跑消融臂；开关只改「是否应用」，不改种子公式
 // V1.21.0/1 | 2026-11-08 统计口径修正（体检转交）：
 //   ③ V1.21.1 同款死守卫清出批处理 job：elite / soloElite / boss / noElite / weakElite / weakContrib / AB 配对
@@ -81,6 +82,7 @@ if (typeof localStorage === 'undefined') {
     };
 }
 import { CONFIG, loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5-test.js';
+import { applyPatchOps } from './822-param-lab-core.js';   // 参数臂补丁（823 同款：worker 兼容已证）
 import { Unit, applyHeroFlags } from '../core/202-unit.js';
 import { NATURAL_ELITES, SOLO_FORCE_KEY, WEAK_UNIT_FLAG, ELITE_UNIT_META } from './827-tool-registry.js';
 import { SeededRNG, flushBattleEvents, onBattleEvents } from '../infra/102-core-utils.js';
@@ -1269,8 +1271,53 @@ try {
 // 831 消融实验室：固定「小昭·姊在场」的自然队跑一个消融臂。flags 三开关由主线程编排（互斥臂各自下单），
 //   战斗谓词实时读 globalThis.MING_ABLATION —— 开关只改「是否应用」，不改种子公式（runSoloEliteJob 同款）。
 //   同 (stage, startIndex+i) 种子跨臂复用 = 同起点配对；机制分叉后各自演化（机制消融固有性质）。
-function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = false) {
+// 参数臂补丁（2026-12-03 消融实验室参数化）：gameData 与 CONFIG 双轨，照 823-param-lab-worker 分流。
+//   换臂纪律 = 先还原再打补丁（822 restoreGameData 建立的 pristine 是 worker 数据加载后的原始态，
+//   816 其余 job 不打补丁，pristine 恒干净）；跑完 finally 再还原，防补丁串进下一个 job。
+const _cfgOrig = new Map();
+function restoreConfig() {
+    for (const [k, v] of _cfgOrig) CONFIG[k] = structuredClone(v);
+    _cfgOrig.clear();
+}
+function applyAblationOps(ops) {
+    const root = getGameData();
+    const gameOps = [], cfgOps = [];
+    for (const op of ops) {
+        const head = op.path.split('.')[0];
+        if (root && head in root) gameOps.push(op);
+        else if (head in CONFIG) cfgOps.push(op);
+        else throw new Error(`参数臂补丁路径不存在：${op.path}`);
+    }
+    if (gameOps.length) applyPatchOps(root, gameOps);
+    for (const op of cfgOps) {
+        const parts = op.path.split('.');
+        if (!(parts[0] in CONFIG)) throw new Error(`参数臂补丁路径不存在：${op.path}`);
+        if (!_cfgOrig.has(parts[0])) _cfgOrig.set(parts[0], structuredClone(CONFIG[parts[0]]));
+        let cur = CONFIG;
+        for (let i = 0; i < parts.length - 1; i++) {
+            if (cur == null || !(parts[i] in cur)) throw new Error(`参数臂补丁路径不存在：${op.path}`);
+            cur = cur[parts[i]];
+        }
+        if (!(parts[parts.length - 1] in cur)) throw new Error(`参数臂补丁路径不存在：${op.path}`);
+        cur[parts[parts.length - 1]] = op.value;
+    }
+}
+let _gdPristine = null;   // 参数臂原始快照：首次打补丁前建立（816 worker 其余 job 不打补丁，恒干净态）
+function restoreAblationData() {
+    const gd = getGameData();
+    if (!_gdPristine) _gdPristine = structuredClone(gd);
+    for (const k of Object.keys(gd)) if (!(k in _gdPristine)) delete gd[k];
+    Object.assign(gd, structuredClone(_gdPristine));
+    restoreConfig();
+}
+function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = false, patches = null) {
     globalThis.MING_ABLATION = { ...flags };
+    const patched = Array.isArray(patches) && patches.length > 0;
+    if (patched) {
+        const gd = getGameData();
+        if (!_gdPristine) _gdPristine = structuredClone(gd);   // 打补丁前快照干净态
+        applyAblationOps(patches);
+    }
     const newAgg = () => ({ runs: 0, wins: 0, draws: 0, sumSurv: 0 });
     const variants = makeVariantBuckets(newAgg);
     try {
@@ -1297,6 +1344,7 @@ function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = fal
         }
     } finally {
         globalThis.MING_ABLATION = null;   // 臂间隔离，不泄漏进其他 job
+        if (patched) restoreAblationData();   // 参数臂还原，防串进下一个 job
     }
     const out = {};
     for (const [v, a] of Object.entries(variants)) if (a.runs > 0) out[v] = a;
@@ -1369,8 +1417,8 @@ self.onmessage = (e) => {
             const { size, seed, startIndex, runs, hexEnabled, enemyHex } = e.data;
             result = runPairedJob(size, seed, startIndex || 0, runs, !!hexEnabled, !!enemyHex);
         } else if (kind === 'ablation') {
-            const { stage, seed, runs, flags, startIndex, enemyHex } = e.data;
-            result = runAblationJob(stage, seed, runs, flags || {}, startIndex || 0, !!enemyHex);
+            const { stage, seed, runs, flags, startIndex, enemyHex, patches } = e.data;
+            result = runAblationJob(stage, seed, runs, flags || {}, startIndex || 0, !!enemyHex, patches || null);
         } else if (kind === 'baseline') {
             const { stage, seed, runs, cfgA, cfgB, hexEnabled, enemyHex } = e.data;
             result = runBaselineStageJob(stage, seed, runs, cfgA, cfgB, !!hexEnabled, !!enemyHex);
