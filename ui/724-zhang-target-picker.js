@@ -17,7 +17,9 @@
 //   现把马纳入可选；另在「无地面前排（全飞天/附体）」时如实提示只能随机。
 // V1.1.3 | 2026-11-23 修「有前排也不亮、拖了照样随机」：① 敌方归属改按队伍数组判（不再看 camp 字段，
 //   该字段可被复制/叛变/召唤改写）；② 判定集算空时 UI 全亮 + 引擎 212 放行手动目标，两边口径一致。
-export const VER = 'ui/724-zhang-target-picker.js V1.1.3';
+// V1.1.4 | 2026-12-03 修「又全是灰的」：高亮改为可重刷（只追加/剥离本窗口标记串），开窗期间订阅
+//   battleStore，每次网格重绘后 rAF 重刷；原先一次性写内联样式会被 resetCell 清掉，只剩压暗层。
+export const VER = 'ui/724-zhang-target-picker.js V1.1.4';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getMeleeLegalTargetSet } from '../core/203-battle-utils.js';
@@ -44,7 +46,9 @@ export function showZhangTargetPicker(c, step, resolve) {
     //   战场归属只认「他在不在敌方队伍数组里」。含马：拒马是引擎认定的一列前排，能打。
     const enemyUids = new Set(enemySide.filter(u => u && u.alive).map(u => u.uid));
 
-    // 高亮底账：每个格子记原 style，收尾精确还原
+    // 高亮：不再缓存「开窗瞬间的 base」——battleStore 每次变化都会重画网格（render/403 订阅 → resetCell
+    //   清空内联 style），缓存值必过时。改为每格只追加/剥离本窗口的标记串，任何时刻都能重刷。
+    //   2026-12-03 老板报「明明有对手可选却全是灰的」：清尸等定时事件触发重绘 → 高亮被抹掉，只剩压暗层。
     //   touch-action:none 跟着高亮一起挂（2026-11-19）：手机上拖拽会被浏览器当成滚动 → 触发 pointercancel
     //   → 选目标窗当场 resolve(null)（「还没拖到人就没了」）。挂 none 后手势交给我们的 pointer 事件。
     const GLOW_ZHANG = ';box-shadow:0 0 24px rgba(255,215,0,0.95);position:relative;z-index:10011;touch-action:none;';
@@ -52,18 +56,41 @@ export function showZhangTargetPicker(c, step, resolve) {
     const GLOW_ILLEGAL = ';box-shadow:0 0 10px rgba(130,130,130,0.5);filter:grayscale(0.85) brightness(0.72);position:relative;z-index:10011;touch-action:none;';
     const GLOW_HOVER_OK = ';box-shadow:0 0 36px rgba(255,215,0,1),0 0 14px rgba(255,215,0,0.9) inset;filter:none;';
     const GLOW_HOVER_BAD = ';box-shadow:0 0 22px rgba(170,170,170,0.95);filter:grayscale(1) brightness(0.6);';
-    const baseZhang = zhangCell.getAttribute('style') || '';
-    zhangCell.setAttribute('style', baseZhang + GLOW_ZHANG);
-    const baseCells = new Map();
+    const GLOW_ANIM = ';animation:zhangPickerPulse .9s ease-in-out infinite;';
+    const OUR_MARKS = [GLOW_ZHANG, GLOW_LEGAL, GLOW_ILLEGAL, GLOW_HOVER_OK, GLOW_HOVER_BAD, GLOW_ANIM];
+    const stripOurStyle = (styleText) => {
+        let s = styleText || '';
+        for (const mark of OUR_MARKS) {
+            let i;
+            while ((i = s.indexOf(mark)) >= 0) s = s.slice(0, i) + s.slice(i + mark.length);
+        }
+        return s;
+    };
+    const paintCell = (cell, mark) => {
+        if (!cell) return;
+        cell.setAttribute('style', stripOurStyle(cell.getAttribute('style')) + mark);
+    };
     const enemyCells = new Map();
     enemyUids.forEach(uid => {
         const cell = document.querySelector(`[data-uid="${uid}"]`);
-        if (!cell) return;
-        const base = cell.getAttribute('style') || '';
-        baseCells.set(uid, base);
-        enemyCells.set(uid, cell);
-        cell.setAttribute('style', base + (isLegalUid(uid) ? GLOW_LEGAL : GLOW_ILLEGAL));
+        if (cell) enemyCells.set(uid, cell);
     });
+    // dragging / hoverUid 在下方声明，paintAll 在它们就绪后才首次调用
+    const paintAll = () => {
+        if (closed) return;   // 已收窗：排队中的 rAF 不得再往格子写高亮
+        paintCell(zhangCell, GLOW_ZHANG + (dragging ? GLOW_ANIM : ''));
+        enemyCells.forEach((cell, uid) => {
+            const legal = isLegalUid(uid);
+            const hoverExtra = (hoverUid === uid) ? (legal ? GLOW_HOVER_OK : GLOW_HOVER_BAD) : '';
+            paintCell(cell, (legal ? GLOW_LEGAL : GLOW_ILLEGAL) + hoverExtra);
+        });
+    };
+    // 开窗期间订阅 store：每次网格重绘后（同一帧 rAF 里）把高亮补回去
+    const pickerStore = GlobalStore.get('battleStore');
+    let unsubscribeStore = null;
+    if (pickerStore && typeof pickerStore.subscribe === 'function') {
+        unsubscribeStore = pickerStore.subscribe(() => { requestAnimationFrame(paintAll); });
+    }
 
     // ── 运行时样式（keyframes 注入 <style>，不落盘 index.html，零撞车）──
     const styleTag = document.createElement('style');
@@ -124,7 +151,9 @@ export function showZhangTargetPicker(c, step, resolve) {
 
     let dragging = false;
     let hoverUid = null;
+    let closed = false;
     let start = { x: 0, y: 0 };
+    paintAll();   // 首次上色（此时 dragging/hoverUid 已就绪）
 
     const refreshStart = () => {
         const r = zhangCell.getBoundingClientRect();
@@ -180,15 +209,8 @@ export function showZhangTargetPicker(c, step, resolve) {
     const setHover = (uid, px, py) => {
         const legal = uid ? isLegalUid(uid) : false;
         if (hoverUid !== uid) {
-            if (hoverUid) {
-                const old = enemyCells.get(hoverUid);
-                if (old) old.setAttribute('style', baseCells.get(hoverUid) + (isLegalUid(hoverUid) ? GLOW_LEGAL : GLOW_ILLEGAL));
-            }
             hoverUid = uid;
-            if (hoverUid) {
-                const cell = enemyCells.get(hoverUid);
-                if (cell) cell.setAttribute('style', baseCells.get(hoverUid) + (isLegalUid(hoverUid) ? GLOW_LEGAL : GLOW_ILLEGAL) + (legal ? GLOW_HOVER_OK : GLOW_HOVER_BAD));
-            }
+            paintAll();   // 统一重刷：旧悬停格回到普通高亮，新悬停格叠加 hover 描边
         }
         if (uid) {
             const u = allUnits.find(x => x && x.uid === uid);
@@ -205,15 +227,17 @@ export function showZhangTargetPicker(c, step, resolve) {
     };
 
     const cleanup = () => {
+        closed = true;
         stopFlowDots();
+        if (unsubscribeStore) { unsubscribeStore(); unsubscribeStore = null; }
         ghost.remove();
         svg.remove();
         hoverTip.remove();
         styleTag.remove();
         overlay.remove();
-        zhangCell.setAttribute('style', baseZhang);
+        paintCell(zhangCell, '');
         zhangCell.removeEventListener('pointerdown', onDown);
-        enemyCells.forEach((cell, uid) => cell.setAttribute('style', baseCells.get(uid)));
+        enemyCells.forEach(cell => paintCell(cell, ''));
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
         document.removeEventListener('pointercancel', onUp);
@@ -248,7 +272,7 @@ export function showZhangTargetPicker(c, step, resolve) {
         if (e.preventDefault) e.preventDefault();
         refreshStart();
         dragging = true;
-        zhangCell.setAttribute('style', baseZhang + GLOW_ZHANG + ';animation:zhangPickerPulse .9s ease-in-out infinite;');
+        paintAll();   // 张无忌格挂脉冲动画（顺带把可能被重绘抹掉的高亮补回）
         ghost.style.left = e.clientX + 'px';
         ghost.style.top = e.clientY + 'px';
         ghost.style.opacity = '1';
