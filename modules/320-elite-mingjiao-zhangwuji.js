@@ -11,11 +11,12 @@
 //   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
 // V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
 // V1.4.2 | 2026-12-02 武学奇才：掉血 0 也触发九阳回血；回血封顶缺口、溢出转九阳护盾；回血/转盾/反伤全部进战报
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.4.2';
+// V1.5.0 | 2026-12-03 武学奇才改版：被攻击触发 → 攻击命中后随机取一项（融会渐悟/战士加成/80%连击/额外九阳回血；满3层换额外融会伤害），持续 3→4 回合
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.5.0';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
-import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange } from '../core/214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange, getBattleRng } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { StateMachine } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -218,68 +219,41 @@ export function createZhangWujiComponent() {
             });
 
             // ═══════════════════════════════════════════════════════════
-            // 张无忌专属 · 武学奇才（2026-11-13）：被攻击触发九阳回血 + 融会分支。
-            //   ① 九阳回血 12%（不看是否满血）
-            //   ② 已学会融会（_zhangSwitched）：对攻击者追融会伤害——公式与主动融会同源
-            //      calcRonghuiExtra：|目标攻 − 目标防| × CONFIG.ZHANG_RONGHUI_RATIO，
-            //      走 BONUS_DMG declaration（飘字/落账与现有融会一致）
-            //   ③ 未学会：被挨打也算练武——nearAtkCount +1（加速学融会）+ 叠 1 层战士加成
-            //   持续 3 回合由 buff remaining 控制，buff 不在场不触发。
+            // 张无忌专属 · 武学奇才（2026-12-03 改版）：从「被打触发」改成「攻击命中后随机取一项」。
+            //   每次命中后从动态池必取 1 项：
+            //     · 融会渐悟（nearAtkCount < 3 时在池）：层数 +1；形态切换仍由 submitZhangJiuYangDeclaration
+            //       走 near→ronghui，本监听器不碰 fsm（ranged 态没有 →ronghui 的合法边，硬转会炸）
+            //     · 战士加成（恒在池）：攻+3/防+3/血+30，无上限
+            //     · 80% 连击（恒在池）：中则追加一次攻击（连击不触发九阳/融会，靠 _isLinkAttack 拦截）
+            //     · 额外九阳回血（恒在池）：回 12% 最大生命，溢出转九阳护盾
+            //     · 额外融会伤害（nearAtkCount >= 3 时在池）：走 BONUS_DMG 声明，和原融会同一条结算链
+            //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
             // ═══════════════════════════════════════════════════════════
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.JIUYANG + 5, (data) => {
-                if (data.target !== zhang || !zhang.alive) return;
-                // 被攻击就触发：掉血 0（被盾全额吸掉）也算挨打（2026-12-02 老板）
+                if (data.unit !== zhang || !zhang.alive) return;
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
-                const attacker = data.unit;
-                if (!attacker || !attacker.alive || attacker === zhang) return;
-                // ① 九阳回血：回血不超过血量缺口；缺口外的那部分转成九阳护盾（满血时整笔转盾）。
-                //    12% 上限按 maxHp 算，盾进 _permShield —— 格子盾条、九阳援护都读这个池。
-                const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.12);
-                const gap = Math.max(0, getStat(zhang, 'maxHp') - zhang.hp);
-                const healed = Math.min(rawHeal, gap);
-                const toShield = rawHeal - healed;
-                const hpBefore = zhang.hp;
-                if (healed > 0) applyStatChange(zhang, 'hp', healed, null, '九阳神功·武学奇才');
-                if (toShield > 0) {
-                    zhang.state._permShield = (zhang.state._permShield || 0) + toShield;
-                    emitHpChange(zhang);
-                }
-                // 日志/UI 显性化：回血走 HEAL fact（否则会被 core/209 auditSilentHeals 兜成「🩹 静默回复+N」），
-                //   转盾单独一行，玩家能看出这口血/盾来自武学奇才。
-                if (data.log && healed > 0) {
-                    pushFact(data.log, FACT_TYPES.HEAL, {
-                        unitName: zhang.name, unitUid: zhang.uid,
-                        heal: Math.round(healed), hpBefore, hpAfter: zhang.hp,
-                        maxHp: getStat(zhang, 'maxHp'), stacks: 1,
-                        icon: '⚡', label: '武学奇才', mode: 'plusTrail', anchorVerb: '回复',
-                        customText: `⚡ 武学奇才：九阳回血 +${Math.round(healed)}` +
-                            (toShield > 0 ? `，满溢转九阳护盾 +${Math.round(toShield)}` : '')
-                    });
-                } else if (data.log && toShield > 0) {
+                // 连击等被动出手不再触发武学奇才（连击不触发九阳和任何融会）
+                if (zhang.state._isLinkAttack) return;
+                if (!data.dmg || data.dmg <= 0) return;
+                const target = data.target;
+                if (!target || !target.alive) return;
+
+                // 动态池：融会渐悟 <3 时在，满了换成额外融会伤害；其余三项恒在
+                const pool = [];
+                if ((zhang.nearAtkCount || 0) < CONFIG.ZHANG_NEAR_ATK_LIMIT) pool.push('ronghuiStack');
+                else pool.push('ronghuiDamage');
+                pool.push('warriorBonus', 'doubleStrike', 'jiuyangHeal');
+                const pick = pool[getBattleRng().nextInt(0, pool.length - 1)];
+
+                if (pick === 'ronghuiStack') {
+                    zhang.nearAtkCount = (zhang.nearAtkCount || 0) + 1;
                     pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                         unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                         skillName: '武学奇才',
-                        note: `⚡ 武学奇才：九阳满溢，转为护盾 +${Math.round(toShield)}`,
-                        line: true, floatText: `🛡+${Math.round(toShield)}`, floatUid: zhang.uid
+                        note: `⚡ 武学奇才：融会渐悟 ${zhang.nearAtkCount}/${CONFIG.ZHANG_NEAR_ATK_LIMIT}`,
+                        line: true, floatText: `⚡${zhang.nearAtkCount}`, floatUid: zhang.uid
                     });
-                }
-                // ②/③ 融会分支
-                if (zhang.state._zhangSwitched) {
-                    const extra = calcRonghuiExtra(attacker);
-                    if (extra > 0) {
-                        if (data.declarations) {
-                            data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: extra, target: attacker, logText: null });
-                        } else {
-                            applyStatChange(attacker, 'hp', -extra, zhang, '融会贯通·反击');
-                        }
-                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
-                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
-                            skillName: '武学奇才', note: `⚡ 武学奇才：${zhang.name} 融会贯通反伤 ${attacker.name} ${fmtNum(extra)} 点`,
-                            line: true, floatText: `⚡-${extra}`, floatUid: attacker.uid
-                        });
-                    }
-                } else {
-                    zhang.nearAtkCount = (zhang.nearAtkCount || 0) + 1;
+                } else if (pick === 'warriorBonus') {
                     const warriorBonus = getRoleBonus(ROLE_TYPES.WARRIOR);
                     addMod(zhang, 'atk', { source: '武学奇才', value: warriorBonus.atk, ttl: 'permanent', group: 'zhangProdigy', op: 'add' });
                     addMod(zhang, 'def', { source: '武学奇才', value: warriorBonus.def, ttl: 'permanent', group: 'zhangProdigy', op: 'add' });
@@ -287,9 +261,64 @@ export function createZhangWujiComponent() {
                     refreshMaxHp(zhang, null, '武学奇才');
                     pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                         unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
-                        skillName: '武学奇才', note: `⚡ 武学奇才：${zhang.name} 被打不慌，融会渐悟 +1 层，战士加成 +1 层（攻+3/防+3/血+30）`,
-                        line: true, floatText: '⚡', floatUid: zhang.uid
+                        skillName: '武学奇才',
+                        note: `⚔ 武学奇才：战士加成 +1 层（攻+${warriorBonus.atk}/防+${warriorBonus.def}/血+${warriorBonus.maxHp}）`,
+                        line: true, floatText: '⚔', floatUid: zhang.uid
                     });
+                } else if (pick === 'doubleStrike') {
+                    if (getBattleRng().next() < 0.8) {
+                        if (!data.extraRequests) data.extraRequests = [];
+                        data.extraRequests.push({
+                            unit: zhang,
+                            targetUid: target.uid,
+                            reason: 'zhangProdigyStrike',
+                            priority: 50
+                        });
+                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                            skillName: '武学奇才',
+                            note: `⚡ 武学奇才：连击触发！`,
+                            line: true, floatText: '⚡连击', floatUid: zhang.uid
+                        });
+                    } else {
+                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                            skillName: '武学奇才',
+                            note: `⚡ 武学奇才：连击未中`,
+                            line: false
+                        });
+                    }
+                } else if (pick === 'jiuyangHeal') {
+                    const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.12);
+                    const gap = Math.max(0, getStat(zhang, 'maxHp') - zhang.hp);
+                    const healed = Math.min(rawHeal, gap);
+                    const toShield = rawHeal - healed;
+                    if (healed > 0) applyStatChange(zhang, 'hp', healed, null, '九阳神功·武学奇才');
+                    if (toShield > 0) {
+                        zhang.state._permShield = (zhang.state._permShield || 0) + toShield;
+                        emitHpChange(zhang);
+                    }
+                    pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                        unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                        skillName: '武学奇才',
+                        note: `☀ 武学奇才：额外九阳回血 +${Math.round(healed)}` + (toShield > 0 ? `，溢出转盾 +${Math.round(toShield)}` : ''),
+                        line: true, floatText: `☀+${Math.round(healed)}`, floatUid: zhang.uid
+                    });
+                } else if (pick === 'ronghuiDamage') {
+                    const extra = calcRonghuiExtra(target);
+                    if (extra > 0) {
+                        if (data.declarations) {
+                            data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: extra, target, logText: null });
+                        } else {
+                            applyStatChange(target, 'hp', -extra, zhang, '融会贯通·武学奇才');
+                        }
+                        pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
+                            skillName: '武学奇才',
+                            note: `⚡ 武学奇才：融会贯通追加 ${fmtNum(extra)} 点`,
+                            line: true, floatText: `⚡-${extra}`, floatUid: target.uid
+                        });
+                    }
                 }
             });
         },
