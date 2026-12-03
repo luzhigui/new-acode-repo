@@ -9,14 +9,15 @@
 //   统一过 core/203 的 getMeleeLegalTargetSet/isMeleeLegalTarget，手动拖拽再也选不到后排。
 //   声明层（BEFORE_SELECT_TARGET 指定 targetResult）与 core/209 锁定目标/换目标旁路不在本次范围：
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
-export const VER = 'core/212-battle-attack-chain.js V1.0.23';
+// V1.0.24 | 2026-12-03 闪避反击吸血补齐「等量回血」并回写 healActual/maxHpDelta/oldMaxHp，与命中吸血同口径
+export const VER = 'core/212-battle-attack-chain.js V1.0.24';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure } from './203-battle-utils.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
@@ -652,9 +653,11 @@ export function resolveDodgeEffects(declarations, unit, target, log) {
             // 词条化：27 传的 newMaxHp 已是"当前 maxHp+heal"的绝对值（不封顶），这里只算增量
             // 不再 Math.floor 基准：floor 把上限的小数尾巴抹掉，delta 会比 heal 多出零点几（体检 164 判「+2 但
             //   delta=2.325」）。newMaxHp = 当前上限 + heal（modules/321 声明），减实数基准即严格等于 heal。
-            const delta = Math.max(0, newMaxHp - getStat(target, 'maxHp'));
+            const oldMaxHp = getStat(target, 'maxHp');
+            const delta = Math.max(0, newMaxHp - oldMaxHp);
             // 体检对照增量字段：decl.data 随后按引用挂到 dodgeFact.weiHeal（见上方闪避 fact 组装）
             decl.data.maxHpDelta = delta;
+            decl.data.oldMaxHp = oldMaxHp;
             // 独立数值声明 fact（演出仍走 dodgeFact.weiHeal：34 日志行 + 39 飘字，此 fact 不进画面）
             log.push({ factType: FACT_TYPES.WEI_DODGE_LEECH, data: { unitName: target.name, unitUid: target.uid, heal, newMaxHp, maxHpDelta: delta } });
             if (delta > 0) {
@@ -663,8 +666,19 @@ export function resolveDodgeEffects(declarations, unit, target, log) {
                 // 审计账本：hp 抬升与 refreshMaxHp 同源（delta），记进 unit._audit.hp，零行为副作用
                 recordHpAudit(target, 'weiDodgeHeal', delta, '韦一笑吸血');
             }
+            // 与命中吸血同口径：先抬上限、再按新缺口回血（内容表「等量提升生命上限和当前血量」）；
+            //   旧实现只抬上限不回血，满血时战报写「吸血+2」但血条不动（2026-12-03 老板点名）。
+            const hpBefore = target.hp;
+            const gap = Math.max(0, getStat(target, 'maxHp') - target.hp);
+            const hpHeal = Math.min(heal, gap);
+            if (hpHeal > 0) {
+                applyStatChange(target, 'hp', hpHeal, null, '韦一笑吸血');
+                emitHpChange(target);
+            }
+            decl.data.healActual = Math.max(0, Math.round(target.hp - hpBefore));
+            decl.data.newMaxHp = getStat(target, 'maxHp');
             recordCombatStat(target, target, 'leech', {
-                actualAmount: heal
+                actualAmount: decl.data.healActual
             });
         }
     }

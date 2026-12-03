@@ -4,7 +4,7 @@
 //   ③ 锚点逐字对齐（SKILL-飘字血泪：「回复+N」≠「回复 N 点」，子串匹配不上=飘字哑火）——anchorVerb 显式传参，
 //     模板产物与手写版逐字节一致，golden 探针保障
 //   ④ 加攻/加防族预留位：现无手写同款（飘字走 render/38 STAT_CHANGE 通道），出现第三遍再进工厂
-export const VER = 'render/413-generic-renderers.js V1.2.1';
+export const VER = 'render/413-generic-renderers.js V1.2.2';
 
 import { fmtNum, fmtHpText } from '../infra/102-core-utils.js';
 
@@ -44,7 +44,11 @@ export function makeHealRenderer({ icon, label, mode, anchorVerb = null, isHealE
             return { type: 'info', text: `<span class="green">${icon} ${label}+${heal}${note}，${fmtHpText(fact.hpBefore)}→${fmtHpText(fact.hpAfter)}</span>`, fx: [{ kind: 'heal', amount: healNum }], isHealEntry: true, healAmount: healNum, healUnitUid: fact.unitUid };
         }
         if (mode === 'plusMaxHp') {
-            return { type: 'info', text: `<span class="green">${icon} ${label}+${heal}${note}，上限→${fmtNum(fact.newMaxHp)}</span>`, fx: [{ kind: 'heal', amount: healNum }], isHealEntry: true, healAmount: healNum, healUnitUid: fact.unitUid };
+            // 上限变化必须显式给增量：满血时 heal=0 是实落血量，但上限仍在涨，
+            //   只印「上限→145」看不出涨没涨（2026-12-03 老板报「吸血+0，上限不动」）。
+            const capDelta = (typeof fact.maxHpDelta === 'number' && fact.maxHpDelta > 0) ? fact.maxHpDelta : 0;
+            const capText = capDelta > 0 ? `上限+${fmtNum(capDelta)}→${fmtNum(fact.newMaxHp)}` : `上限→${fmtNum(fact.newMaxHp)}`;
+            return { type: 'info', text: `<span class="green">${icon} ${label}+${heal}${note}，${capText}</span>`, fx: [{ kind: 'heal', amount: healNum }], isHealEntry: true, healAmount: healNum, healUnitUid: fact.unitUid };
         }
         // colonPlain：效果由 fx 数据字段驱动（不再靠文字锚点匹配）
         const tail = suffix ? suffix(fact) : '';

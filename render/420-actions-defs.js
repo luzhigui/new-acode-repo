@@ -12,7 +12,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.18';
+export const VER = 'render/420-actions-defs.js V1.7.19';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -228,8 +228,10 @@ export const STAGE_ACTION_DEFS = {
                 clock.wait(1600).then(emitReboundFloat);
             }
             // 韦一笑闪避反击吸血：补吸血弹幕。华丽模式的子弹时间飘字会被黑幕盖住，所以放在整段演出之后发
-            if (dodger && action.weiHeal && action.weiHeal.heal > 0) {
-                eventBus.emit(FX_SIGNALS.HEAL_FLOAT, { unit: dodger, amount: action.weiHeal.heal });
+            //   飘字用实落血量（满血 0 不飘），与战报「吸血+N」同源
+            const weiHealShown = action.weiHeal ? (typeof action.weiHeal.healActual === 'number' ? action.weiHeal.healActual : action.weiHeal.heal) : 0;
+            if (dodger && weiHealShown > 0) {
+                eventBus.emit(FX_SIGNALS.HEAL_FLOAT, { unit: dodger, amount: weiHealShown });
             }
         }
     },

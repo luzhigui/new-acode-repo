@@ -1,11 +1,12 @@
 // modules/321-elite-mingjiao-weiyixiao.js — 明教精英「韦一笑」：组件工厂（青翼蝠王·吸血/轻功）
-export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.1.1';
+// V1.1.2 | 2026-12-03 闪避反击吸血上限增量改走 previewHeal(rawOnly=true)，与命中吸血同口径（不夹血量缺口）
+export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.1.2';
 import { getMechanicField } from '../core/201-config-5v5-test.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 import { selfOrFindAlive } from './305-elite-helpers.js';
 import { setAllDamageLeechHook } from '../core/217-effect-handlers.js';
-import { applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
+import { applyStatChange, emitHpChange, previewHeal } from '../core/214-battle-shared.js';
 export function createWeiYixiaoComponent() {
     return {
         name: '韦一笑',
@@ -30,7 +31,10 @@ export function createWeiYixiaoComponent() {
                 }
                 const lostPct = (target.maxHp - target.hp) / target.maxHp;
                 const leechRate = leechMin + (leechMax - leechMin) * lostPct;
-                const heal = Math.max(1, Math.floor(reboundDmg * leechRate));
+                const rawHeal = Math.max(1, Math.floor(reboundDmg * leechRate));
+                // 与命中吸血同口径（core/216 L265）：上限增量只吃减疗、不夹当前血量缺口，
+                //   否则满血/带见死不救时会把增量算成 0（2026-12-03 老板报「吸血+0、上限不涨」）。
+                const heal = previewHeal(target, rawHeal, true);
                 const wasFullHp = (target.hp >= target.maxHp);
                 const oldMaxHp = target.maxHp;
                 const newMaxHp = target.maxHp + heal;

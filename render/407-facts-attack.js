@@ -8,7 +8,7 @@ import { FACT_TYPES, CAMP_TYPES, DROP_TYPES } from '../infra/106-battle-enums.js
 import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } from './406-fact-registry.js';
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
-export const VER = 'render/407-facts-attack.js V1.5.18';
+export const VER = 'render/407-facts-attack.js V1.5.19';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -63,10 +63,14 @@ export function renderDodgeFact(fact) {
     dodgeGroup.entries.push({type:'damage-text', deadFlag: dodgeGroup.isDead, text:`<span class="red">🦅 ${target.name}闪避并反击 → ${unit.name} 造成 ${fmtNum(fact.reboundDmg)} 真实伤害（${fmtHpText(fact.attackerHpBefore)} → ${fmtHpText(fact.attackerHpAfter)}）</span>`});
 
     if (fact.weiHeal) {
-        const healText = fact.weiHeal.oldMaxHp !== undefined
-            ? `<span class="green">🦇 青翼蝠王·闪避反击吸血+${fmtNum(fact.weiHeal.heal)}，上限${fmtNum(fact.weiHeal.oldMaxHp)}→${fmtNum(fact.weiHeal.newMaxHp)}</span>`
-            : `<span class="green">🦇 青翼蝠王·闪避反击吸血+${fmtNum(fact.weiHeal.heal)}，上限→${fmtNum(fact.weiHeal.newMaxHp)}</span>`;
-        dodgeGroup.entries.push({type:'info', text:healText, isHealEntry:true, healAmount:fact.weiHeal.heal, healUnitUid:target.uid});
+        // 吸血显示实落血量（满血可为 0），上限必须单独给增量：只印「上限→145」看不出涨没涨
+        const healShown = (typeof fact.weiHeal.healActual === 'number') ? fact.weiHeal.healActual : fact.weiHeal.heal;
+        const capDelta = (typeof fact.weiHeal.maxHpDelta === 'number' && fact.weiHeal.maxHpDelta > 0) ? fact.weiHeal.maxHpDelta : 0;
+        const capText = capDelta > 0
+            ? `上限+${fmtNum(capDelta)}→${fmtNum(fact.weiHeal.newMaxHp)}`
+            : `上限→${fmtNum(fact.weiHeal.newMaxHp)}`;
+        const healText = `<span class="green">🦇 青翼蝠王·闪避反击吸血+${fmtNum(healShown)}，${capText}</span>`;
+        dodgeGroup.entries.push({type:'info', text:healText, isHealEntry:true, healAmount:healShown, healUnitUid:target.uid});
     }
 
     if (dodgeGroup.isDead) {
