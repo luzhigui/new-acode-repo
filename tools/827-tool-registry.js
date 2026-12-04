@@ -116,5 +116,9 @@ export const HEX_NAMES = {
     zhangRescue: '快来护驾',
     zhangProdigy: '武学奇才',
     // 2026-11-19 张三丰专属（六大派抽取）：太极归一
-    taijiUnity: '太极归一'
+    taijiUnity: '太极归一',
+    // 2026-12-04 补三个专属海克斯（828门禁逮：108表头/826告警/852报告会退化成英文 key）
+    chengKunSummon: '召唤谢逊',
+    miejueGuard: '峨眉守望',
+    sisterShadow: '姊影'
 };
