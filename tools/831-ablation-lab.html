@@ -74,15 +74,15 @@
 </div>
 
 <div class="card">
-    <b>参数臂 · 全角色参数消融</b>　<button id="btnKnob" class="ghost" style="padding:4px 10px">⚙ 选参数生成臂</button>
+    <b>全角色消融臂 · 机制关停 + 参数修改</b>　<button id="btnKnob" class="ghost" style="padding:4px 10px">⚙ 选角色生成臂</button>
     <div id="paramArms" class="row" style="margin-top:8px"></div>
     <div id="knobPanel" hidden style="margin-top:8px">
         <div class="row">
             <input id="knobSearch" type="text" placeholder="搜索：角色名 / 字段 / 路径" style="flex:1;min-width:200px;background:#14161c;color:#dfe3ea;border:1px solid #3a4150;border-radius:6px;padding:5px 8px;font-size:13px">
         </div>
-        <div class="warn" style="margin:4px 0">勾选参数 → 每个参数独立一臂（默认按原值 ×1.2，可改）→ 与基线同种子配对。改多大自己定，例：护盾率 0.10→0.15。</div>
+        <div class="warn" style="margin:4px 0">选角色展开：勾「机制」= 生成关停臂（该角色这些机制整个消失，敌方精英也能关）；勾「参数」= 每参数独立臂（默认 ×1.2 可改）。与基线同种子配对，关前关后直接对比。</div>
         <div id="knobTree" style="max-height:320px;overflow-y:auto;font-size:12px"></div>
-        <div class="row"><button id="btnAddParamArms" class="ghost" style="padding:5px 12px">✚ 把勾选参数各生成一臂</button><button id="btnKnobClose" class="ghost" style="padding:5px 12px">收起</button></div>
+        <div class="row"><button id="btnAddMechArms" class="ghost" style="padding:5px 12px">🔧 勾选机制生成关停臂（每角色一臂）</button><button id="btnAddParamArms" class="ghost" style="padding:5px 12px">✚ 把勾选参数各生成一臂</button><button id="btnKnobClose" class="ghost" style="padding:5px 12px">收起</button></div>
     </div>
 </div>
 
@@ -93,11 +93,12 @@
 </div>
 
 <script type="module">
-import { ensureGameData, listNumericKnobs } from './822-param-lab-core.js';   // 参数臂：全量旋钮扫描（835 同源，浏览器兼容已证）
+import { ensureGameData, listNumericKnobs } from './822-param-lab-core.js';
+import { TYPE_GLOSSARY } from './824-param-lab-glossary.js';   // 机制 type→中文名   // 参数臂：全量旋钮扫描（835 同源，浏览器兼容已证）
 const $ = id => document.getElementById(id);
 const WORKER_URL = new URL('./816-role-balance-worker.js?v=V1_24_9', import.meta.url);   // 带版本参：worker 改版后手机缓存强制刷新
 const STORE_KEY = 'ming_ablation_result';
-const TOOL_VER = '831 V1.1.0';   // V1.1.0 参数臂（2026-12-03 老板拍板方案A）：全角色参数旋钮树→每参数一臂，与机制开关臂同表编排   // V1.0.5 双海克斯默认勾选（2026-11-11 老板定：双海克斯为标准口径）
+const TOOL_VER = '831 V1.2.0';   // V1.2.0 机制关停臂（2026-12-04 老板定形态）：选角色勾机制→mechanics 数组整组下发关停，敌方精英也能关   // V1.1.0 参数臂（2026-12-03 老板拍板方案A）：全角色参数旋钮树→每参数一臂，与机制开关臂同表编排   // V1.0.5 双海克斯默认勾选（2026-11-11 老板定：双海克斯为标准口径）
 
 const ARMS = [
     { id: 'base', label: '全开（基线）', flags: {} },
@@ -115,6 +116,7 @@ let running = false, stopFlag = false;
 let lastRun = null;          // { masterSeed, runs, enemyHex, armMeta:[{id,label}], arms:{id:{stage:{variant:{...}}}} }
 let paramArms = [];          // 用户添加的参数臂 {id,label,flags:{},patches:[{path,value}]}
 let selectedKnobs = new Map();   // path -> {knob, newVal}
+let selectedMechs = new Map();   // '角色名|下标' -> {name, idx, mech} 机制关停勾选
 let workers = [], poolSize = Math.min(4, (navigator.hardwareConcurrency || 4));
 
 function setErr(msg) { $('errBox').textContent = msg || ''; }
@@ -366,6 +368,7 @@ $('btnCopy').addEventListener('click', async () => {
 // 全部列出不替用户过滤）。UI 层代码是全自动跑批盲区（11-18 esc 雷），所有 innerHTML 插值一律过 esc()。
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 let knobPool = [];      // listNumericKnobs 结果缓存
+let knobRoot = null;    // gameData 根缓存（机制列表数据源）
 let knobLoaded = false;
 
 async function openKnobPanel() {
@@ -375,6 +378,7 @@ async function openKnobPanel() {
     setProg('加载全量参数旋钮…');
     try {
         const root = await ensureGameData();
+        knobRoot = root;
         knobPool = listNumericKnobs(root);
         knobLoaded = true;
         renderKnobTree('');
@@ -398,8 +402,27 @@ function renderKnobTree(q) {
     const html = [];
     for (const [owner, list] of byOwner) {
         const sel = list.filter(k => selectedKnobs.has(k.path)).length;
-        html.push('<details ' + (kw || sel ? 'open' : '') + ' style="margin:3px 0"><summary style="cursor:pointer;color:#c9cfdb">' +
-            esc(owner) + '（' + list.length + '）' + (sel ? ' <span style="color:#d4a24c">已勾' + sel + '</span>' : '') + '</summary>');
+        const mechs = (knobRoot && knobRoot.characters && knobRoot.characters[owner] && knobRoot.characters[owner].mechanics) || [];
+        const mechSel = mechs.filter((m, i) => selectedMechs.has(owner + '|' + i)).length;
+        html.push('<details ' + (kw || sel || mechSel ? 'open' : '') + ' style="margin:3px 0"><summary style="cursor:pointer;color:#c9cfdb">' +
+            esc(owner) + '（机制 ' + mechs.length + ' · 参数 ' + list.length + '）' +
+            (mechSel ? ' <span style="color:#e08b8b">已勾关' + mechSel + '</span>' : '') +
+            (sel ? ' <span style="color:#d4a24c">已勾参' + sel + '</span>' : '') + '</summary>');
+        if (mechs.length) {
+            html.push('<div style="padding:2px 0 2px 18px;color:#e0b56b;font-size:11px">机制（勾选 = 关停，整条消失）：</div>');
+            mechs.forEach((m, i) => {
+                const checked = selectedMechs.has(owner + '|' + i);
+                const cname = (TYPE_GLOSSARY[m.type] && TYPE_GLOSSARY[m.type].name) || m.type || '?';
+                const extra = Object.entries(m || {}).filter(([k]) => k !== 'type' && k !== 'camp')
+                    .map(([k, v]) => k + '=' + v).join(', ');
+                html.push('<div style="display:flex;gap:6px;align-items:center;padding:1px 0 1px 18px">' +
+                    '<label style="display:flex;gap:4px;align-items:center;flex:1;min-width:0;cursor:pointer">' +
+                    '<input type="checkbox" class="mechChk" data-mech="' + esc(owner) + '|' + i + '" ' + (checked ? 'checked' : '') + '>' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🔧 ' + esc(cname) +
+                    ' <span class="stamp">[' + esc(m.camp || '?') + '] ' + esc(extra || m.type || '') + '</span></span></label></div>');
+            });
+            if (list.length) html.push('<div style="padding:4px 0 0 18px;color:#8b93a3;font-size:11px">参数（勾选+设值 = 生成参数臂）：</div>');
+        }
         for (const k of list) {
             const checked = selectedKnobs.has(k.path);
             const nv = checked ? selectedKnobs.get(k.path).newVal : '';
@@ -419,6 +442,17 @@ function collectTreeSelection() {
     // 树是 innerHTML 重渲染的——每次渲染后把 selectedKnobs 的状态写回 DOM 由 render 完成；
     // 用户交互（勾选/改值）实时更新 selectedKnobs（事件委托，树根监听）
     $('knobTree').addEventListener('change', e => {
+        const mt = e.target && e.target.dataset && e.target.dataset.mech;
+        if (mt) {
+            // 机制关停勾选（'角色名|下标'）
+            const [name, idxStr] = mt.split('|');
+            const idx = +idxStr;
+            const mech = knobRoot.characters[name].mechanics[idx];
+            if (e.target.checked) selectedMechs.set(mt, { name, idx, mech });
+            else selectedMechs.delete(mt);
+            renderKnobTree($('knobSearch').value);
+            return;
+        }
         const path = e.target && e.target.dataset && e.target.dataset.path;
         if (!path) return;
         if (e.target.classList.contains('knobChk')) {
@@ -457,6 +491,28 @@ $('btnKnob').addEventListener('click', openKnobPanel);
 document.title = 'BOUND:' + typeof openKnobPanel;
 $('btnKnobClose').addEventListener('click', () => { $('knobPanel').hidden = true; });
 $('knobSearch').addEventListener('input', () => renderKnobTree($('knobSearch').value));
+$('btnAddMechArms').addEventListener('click', () => {
+    if (!selectedMechs.size) { setErr('先在旋钮树里勾选要关停的机制'); return; }
+    // 按角色分组：同一角色勾的 N 条机制合并为一臂（mechanics 数组整组下发，下标都基于原始数组）
+    const byChar = new Map();
+    for (const [, rec] of selectedMechs) {
+        if (!byChar.has(rec.name)) byChar.set(rec.name, []);
+        byChar.get(rec.name).push(rec.idx);
+    }
+    let seq = paramArms.length;
+    for (const [name, idxs] of byChar) {
+        const orig = knobRoot.characters[name].mechanics || [];
+        const keep = orig.filter((_, i) => !idxs.includes(i));
+        const cname = (TYPE_GLOSSARY[orig[idxs[0]].type] && TYPE_GLOSSARY[orig[idxs[0]].type].name) || orig[idxs[0]].type;
+        const label = idxs.length === 1 ? ('关' + name + '·' + cname) : ('关' + name + '（' + idxs.length + '个机制）');
+        paramArms.push({ id: 'm' + (seq++), label, flags: {}, patches: [{ path: 'characters.' + name + '.mechanics', value: keep }] });
+    }
+    selectedMechs.clear();
+    renderKnobTree($('knobSearch').value);
+    renderParamArms();
+    setProg('已添加 ' + byChar.size + ' 个机制关停臂（每角色一臂）');
+    $('knobPanel').hidden = true;
+});
 $('btnAddParamArms').addEventListener('click', () => {
     if (!selectedKnobs.size) { setErr('先在旋钮树里勾选至少一个参数'); return; }
     let seq = paramArms.length;
