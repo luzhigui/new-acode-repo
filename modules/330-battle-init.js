@@ -23,8 +23,8 @@
 // V7.11.0 | 2026-11-29 老板口径：Boss（张无忌）局搭档强精英概率 25%→55%，补 Boss 局队友强度（不改张无忌本人数值，RNG 消耗序列不变）。
 // V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
 // V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
-// V7.12.0 | 2026-12-03 第三关武当五侠：名字锁死、职业每场四选一、站位写死在阵容条目（pos）、不走模板（noRoleTemplate）；五侠加入 M100 混入池；RNG 契约升 v5。
-export const VER = 'modules/330-battle-init.js V7.13.0';
+// V7.14.0 | 2026-12-04 老板指令：第三关阵容回退到 12-03 之前——撤销五侠特殊处理（写死站位 / 职业随机 / 洗牌 / 胖远桥锁 3），恢复原站位模板；RNG 契约回 v4。
+export const VER = 'modules/330-battle-init.js V7.14.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -39,15 +39,13 @@ export const VER = 'modules/330-battle-init.js V7.13.0';
 //   之后是随分支/人数变化的补齐抽签（候选池洗牌、普通兵填充、站位洗牌、何太冲职业摇）——同属契约。
 //   v2：第6关「三渡正三角」变体额外消耗 2 次洗位骰（仅该变体分支，Bubble 排序 3 位 = 2 次）。
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
-//   v4：第三关武当五侠变体改「职业随机 + 站位写死 + noRoleTemplate」：不再走模板分支，
-//       该变体少掉模板内的二次 init/applyBonus 与模板改职，抽签次数变化。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v7';
+export const RNG_CONTRACT_VERSION = 'rng-contract-v4';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
     M107: ['张三丰', '宋青书', '周芷若', '胖远桥', '灭绝师太'],
     M104: ['何太冲', '唐文亮', '空见', '班淑娴'],
-    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智', '张松溪', '俞岱岩', '殷梨亭']
+    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智']
 });
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
@@ -513,7 +511,6 @@ export function initBattleTeams(currentStage, _rng) {
     // 变体升级为 { squad, posTemplate? }：阵容与站位成套下发；posTemplate 缺省才回落关卡级 ENEMY_POS_TEMPLATES
     const squadVariants = C.ENCOUNTER_VARIANTS[currentStage];
     let variantPosTemplate = null;
-    let variantNoRoleTemplate = false;
     // 抽中的变体 id（v1/v2…）落成返回值，跑批/体检直接读，不再按阵容反推；无变体的关卡为 null
     let encounterVariant = null;
     if (squadVariants && squadVariants.length > 0) {
@@ -538,7 +535,6 @@ export function initBattleTeams(currentStage, _rng) {
         }
         enemySquad = variant.squad;
         variantPosTemplate = variant.posTemplate || null;
-        variantNoRoleTemplate = !!(variant && variant.noRoleTemplate);
         encounterVariant = `v${squadVariants.indexOf(variant) + 1}`;
     }
     let enemyUnits = [];
@@ -686,14 +682,8 @@ export function initBattleTeams(currentStage, _rng) {
         for (let item of enemySquad) {
             if (typeof item === 'object' && item.name) {
                 const sanDuRole = sanDuLayout ? (sanDuLayout.get(item.name) || {}).role : null;
-                // 变体成员可不写 role（职业每场四选一）：走 resolveEnemyRole 兜底
-                const itemRole = sanDuRole || item.role || resolveEnemyRole(item.name);
-                let unit = new Unit(item.name, item.m, itemRole, CAMP_TYPES.ENEMY);
+                let unit = new Unit(item.name, item.m, sanDuRole || item.role, CAMP_TYPES.ENEMY);
                 unit.pos = null; unit.init(_rng); unit.applyBonus();
-                // 变体成员可写死站位（第三关武当五侠：职业随机、站位固定）
-                if (typeof item.pos === 'number' && !enemyPosSet.has(item.pos)) {
-                    unit.pos = item.pos; unit.state._originalPos = item.pos; enemyPosSet.add(item.pos);
-                }
                 enemyUnits.push(unit);
                 usedEnemyNames.push(item.name);
                 if (unit.isLuZhangKe || unit.isHeBiWeng) xuanmingPairCount++;
@@ -809,8 +799,7 @@ export function initBattleTeams(currentStage, _rng) {
             const demonXiexun = allUnits.find(u => u.name === '魔化谢逊');
             if (demonXiexun) { demonXiexun.pos = 5; demonXiexun.state._originalPos = 5; enemyPosSet.add(5); }
         }
-        // noRoleTemplate：该变体职业全随机，禁止回落关卡模板（模板会按职业改职/重排）
-        let template = variantNoRoleTemplate ? null : (variantPosTemplate || (C.ENEMY_POS_TEMPLATES && C.ENEMY_POS_TEMPLATES[currentStage] ? C.ENEMY_POS_TEMPLATES[currentStage] : null));
+        let template = variantPosTemplate || (C.ENEMY_POS_TEMPLATES && C.ENEMY_POS_TEMPLATES[currentStage] ? C.ENEMY_POS_TEMPLATES[currentStage] : null);
         // 空对象模板归一成 null：{} 是 truthy，会让下面「模板分支」再跑一次 init/applyBonus（三渡阵就吃过这个）
         if (template && Object.keys(template).length === 0) template = null;
         let eliteUnits = allUnits.filter(u => C.ELITE_POOL && C.ELITE_POOL[currentStage] && C.ELITE_POOL[currentStage].some(e => e.name === u.name));
@@ -823,22 +812,6 @@ export function initBattleTeams(currentStage, _rng) {
             zhangSanfeng.pos = 1;
             zhangSanfeng.state._originalPos = 1;
             enemyPosSet.add(1);
-        }
-        // 武当五侠变体（2026-12-04 老板口径）：位置与职业对应关系固定（1防战/3战士/7·8远程），
-        //   但「谁站哪个位置」每局随机；胖远桥恒 3 号位。实现=先洗牌 normalUnits，再交给下面的模板排位。
-        const wuDangFive = variantPosTemplate && allUnits.some(u => u.name === '胖远桥') && allUnits.some(u => u.name === '殷梨亭');
-        if (wuDangFive) {
-            const pyq = allUnits.find(u => u.name === '胖远桥');
-            if (pyq) {
-                pyq.pos = 3; pyq.state._originalPos = 3; pyq.role = ROLE_TYPES.WARRIOR;
-                enemyPosSet.add(3);
-                eliteUnits = eliteUnits.filter(u => u !== pyq);
-                normalUnits = allUnits.filter(u => !eliteUnits.includes(u));
-            }
-            for (let i = normalUnits.length - 1; i > 0; i--) {
-                const j = _rng.nextInt(0, i);
-                const t = normalUnits[i]; normalUnits[i] = normalUnits[j]; normalUnits[j] = t;
-            }
         }
         if (template) {
             let roleCounts = { [ROLE_TYPES.WARRIOR]: 0, [ROLE_TYPES.DEFENDER]: 0, [ROLE_TYPES.RANGED]: 0, [ROLE_TYPES.FLYER]: 0 };
