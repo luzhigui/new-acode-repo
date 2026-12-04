@@ -1,11 +1,12 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.28.2';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.0';
+// V6.29.0 | 2026-12-04 新增灭绝专属海克斯「峨眉守望」：队友被攻击时 60% 概率反击攻击者（buff 生效期间不设次数上限）
+import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
-import { pushInfo, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
+import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { pushInfo, pushSkillAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
@@ -95,6 +96,34 @@ export function createMieJueShiTaiComponent() {
                     //   不再插进攻击者的组；入队即死被守卫作废时提示行也不会出现（同殷天正反击口径）
                     infoText: `<span class="gold">🗡 灭绝师太反击 ${attacker.name}！（伤害×${counter.dmgRatio}）</span>`
                 });
+            });
+
+            // 峨眉守望（2026-12-04 专属海克斯）：队友被攻击时，60% 概率反击攻击者。
+            //   仅当灭绝所属阵营 _activeBuffs 里有 miejueGuard 时生效；自己挨打仍走上面的 counterAttack，
+            //   两者互斥（本处 target !== miejue），不会重复。反击走 extraRequests 过完整伤害管线。
+            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_COUNTER, (data) => {
+                if (!miejue.alive || miejue.state._pendingDeath) return;
+                const guard = CONFIG.BUFFS[BUFF_TYPES.MIEJUE_GUARD];
+                if (!guard) return;
+                const buffs = myTeam._activeBuffs || [];
+                if (!buffs.some(b => b && b.key === BUFF_TYPES.MIEJUE_GUARD)) return;
+                const attacker = data.unit;
+                const target = data.target;
+                if (!attacker || !attacker.alive || attacker === miejue) return;
+                if (!target || target.camp !== miejue.camp || target.uid === miejue.uid) return;
+                if (!data.dmg || data.dmg <= 0) return;
+                if (getBattleRng().next() >= (guard.guardChance ?? 0)) return;
+                if (!data.extraRequests) data.extraRequests = [];
+                data.extraRequests.push({
+                    unit: miejue,
+                    targetUid: attacker.uid,
+                    reason: 'miejueGuardCounter',
+                    dmgRatio: 0.8,
+                    actedMode: 'restore',
+                    actedSnapshot: miejue.state._acted,
+                    priority: 30
+                });
+                pushSkillAnnounce(log, miejue, '峨眉守望', `⚔️ 峨眉守望：${miejue.name} 反击 ${attacker.name}（伤害×0.8）`, { floatText: '⚔️', floatUid: miejue.uid });
             });
 
             // 技能1b 追击：她每次打中（普攻/反击/跟随/追击本身）后 prob 概率对同一目标再打一手，

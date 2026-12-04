@@ -116,7 +116,9 @@ export const BUFF_TYPES = Object.freeze({
     ZHANG_RESCUE: 'zhangRescue',     // 快来护驾：一次性召唤明教带技能角色
     ZHANG_PRODIGY: 'zhangProdigy',   // 武学奇才：3 回合，被攻击触发九阳回血+融会
     // 张三丰专属（2026-11-19）：太极归一——全场生命均摊一次 + 期间受疗者攻防拉平（攻防差归零，克制张无忌融会）
-    TAIJI_UNITY: 'taijiUnity'
+    TAIJI_UNITY: 'taijiUnity',
+    // 灭绝师太专属（2026-12-04）：峨眉守望——队友被攻击时她概率反击
+    MIEJUE_GUARD: 'miejueGuard'
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */

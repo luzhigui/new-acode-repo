@@ -52,6 +52,7 @@ const PASSIVE_ATTACK_POLICY = {
     xuanmingLink:       { label: '玄冥联动',     policy: '引擎防' },   // 鹿杖客↔鹤笔翁
     brotherLastStrike:  { label: '妹背水连击',   policy: '引擎防' },   // 小昭·妹背水掷骰连击刀
     zhangProdigyStrike: { label: '武学奇才连击', policy: '引擎防' },   // 张无忌武学奇才随机连击（靠 _isLinkAttack 防循环触发）
+    miejueGuardCounter: { label: '峨眉守望反击', policy: '引擎防' },   // 队友被打触发的灭绝反击（专属海克斯，防连锁）
 
     // ── 允许链式：概率触发，靠概率收敛，设计上允许自己触发自己 ──
     chaseAttack:        { label: '灭绝追击',     policy: '允许链式' }, // 10% 概率，链式概率指数衰减
