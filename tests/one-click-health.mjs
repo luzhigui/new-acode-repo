@@ -1,3 +1,4 @@
+// V1.4.0 | 2026-12-04 第95轮 #140：报告加「观察项（供研判，不计退码）」单列区——#139 把观察项❌剔出红卡后它们彻底隐身（第94轮实跑18项失败一个都看不到）。改用公共件 extractObserveFails 读 run-all 末尾汇总段，纯呈现不改退码/判据；selfcheck 13→14 证（S14 真调解析器+钉住HTML插值/CSS）。
 // one-click-health.mjs V1.0.0 | 2026-11-17 第25轮
 // 傻瓜式深度体检：跑 node 侧全套守门，把机器输出翻成"人话报告"并写成 HTML，双击 bat 后自动打开。
 // 为什么需要它：浏览器"全能体检"只查战中当场出错；账本对账/判据空转/基线回归这类问题
@@ -31,7 +32,7 @@
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.3.7';
+export const VER = 'tests/one-click-health.mjs V1.4.0';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -43,7 +44,7 @@ if (process.env.HEALTH_ONECLICK_DEPTH) {
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractRedLines, parseBugCandidates } from './_lib/health-report-parse.mjs';
+import { extractRedLines, parseBugCandidates, extractObserveFails } from './_lib/health-report-parse.mjs';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -217,8 +218,20 @@ if (process.argv.includes('--selfcheck')) {
         const got = kindOf({ raw })?.label || null;
         if (got !== want) errs.push('S13 coverage 语义标签错配：期望「' + want + '」实得「' + got + '」← ' + raw.slice(0, 30));
     }
+    // S14 #140：观察项单列区不能"写了没接上"——真调解析器 + 钉住主流程调用与 HTML 插值/CSS。
+    const obsRaw = [
+        '结果：13/28 通过',
+        '⚠ 观察项 1 项退出非 0（按现行 OBSERVES 口径不计退码，待人工研判）：',
+        '   · [确定型守门·建议升 CHECKS 开红] 清单新鲜度自检  exit=1  RESULT: 指纹过期',
+    ].join('\n');
+    const parsedObs = extractObserveFails(obsRaw);
+    if (parsedObs.length !== 1 || parsedObs[0].name !== '清单新鲜度自检' || parsedObs[0].hard !== true)
+        errs.push('S14 extractObserveFails 真调用失败（汇总段没解出观察项）');
+    if (!/const observeFails = extractObserveFails\(out\)/.test(src)) errs.push('S14 主流程没真调 extractObserveFails');
+    if (!/const observeRows = /.test(src) || !/\$\{observeRows\}/.test(src)) errs.push('S14 观察项区块没接进 HTML 模板');
+    if (!/\.observes\{/.test(src)) errs.push('S14 缺观察项区块 CSS');
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 13/13（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 14/14（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证）');
     process.exit(0);
 }
 
@@ -262,6 +275,12 @@ const bugCandidates = parseBugCandidates(redLines);
 
 // 生成人话 HTML 报告（纯呈现）
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// #140：观察项单列——#139 把它们从 CHECKS 红卡剔出去后必须另给一块地方呈现，否则 18 项失败全隐身。
+//   只呈现 run-all 已经报出来的退出非0项，不改它们的退码口径、不进"X 项红"分母。
+const observeFails = extractObserveFails(out);
+const observeRows = observeFails.length
+  ? observeFails.map(f => `<div class="item">${f.hard ? '<span class="hard">确定型守门·建议升 CHECKS</span> ' : ''}<b>${esc(f.name)}</b> <span class="code">exit=${f.code}</span> · ${esc(f.key || '（无关键行）')}</div>`).join('')
+  : '<div class="item">本轮观察项全部退出 0。<span class="note">（这不等于没问题——只说明这些探针这次没报出东西。）</span></div>';
 const rows = reds.length ? reds.map((x, i) => {
   const kind = kindOf(x);
   return `
@@ -299,6 +318,14 @@ h1{font-size:20px;margin:0 0 6px;} .meta{color:#666;font-size:13px;margin-bottom
 .bugs .item{font-size:13px;padding:7px 0;border-top:1px solid #f5c4b3;line-height:1.6;}
 .bugs .item b{color:#993c1d;} .bugs .item .n{color:#d85a30;font-weight:600;}
 .bugs .hint{font-size:12px;color:#712b13;margin-top:10px;}
+.observes{background:#f7f9fc;border:1px solid #cdd8e8;border-radius:10px;padding:16px 18px;margin-bottom:16px;}
+.observes h2{font-size:15px;margin:0 0 6px;color:#185fa5;}
+.observes .lead{font-size:12px;color:#455a75;line-height:1.7;margin-bottom:10px;}
+.observes .item{font-size:13px;padding:7px 0;border-top:1px solid #dde5f1;line-height:1.6;}
+.observes .item b{color:#185fa5;} .observes .item .code{color:#993c1d;font-weight:600;}
+.observes .item .note{color:#666;font-size:12px;}
+.observes .hard{color:#712b13;background:#faece7;border-radius:6px;padding:1px 7px;font-size:11px;}
+.observes .hint{font-size:12px;color:#666;margin-top:10px;}
 .foot{color:#888;font-size:12px;margin-top:20px;line-height:1.7;}
 </style></head><body><div class="wrap">
 <h1>深度体检报告</h1>
@@ -321,6 +348,12 @@ ${bugCandidates.length ? `
   <div class="hint">要看规则级失败请直接跑 <b>node tests/rules-replay.mjs</b>，读它的红项规则名清单（已按已知口径/元规则假红/待诊断四类打标）。"这段没数据"≠"规则全绿"。</div>
 </div>`}
 ${rows}
+<div class="observes">
+  <h2>观察项（供研判，不计退码）：${observeFails.length} 项退出非 0</h2>
+  <div class="lead">这些是取证类探针——它们退出非 0 <b>不改变上面的通过数/红数，也不改退出码</b>，但值得人工看一眼。此前观察项被剔出红卡后彻底隐身（第94轮实测 18 项失败一个都看不到），现在单列在这里。</div>
+  ${observeRows}
+  <div class="hint">别把这里的退出非 0 直接当业务红：不少是"故意反向样本""取证前提失效"或待拍板的确定型守门（已标记）。要动判据得先拍板。</div>
+</div>
 ${STALE_WORKTREES.length ? `
 <div class="bugs">
   <h2>⚠ 陈旧 worktree 注册 ${STALE_WORKTREES.length} 条（不影响本次结果，但会越积越多）</h2>
