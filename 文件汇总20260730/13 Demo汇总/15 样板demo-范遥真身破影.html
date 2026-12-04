@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>范遥·真身破影 V5（往返飞撞三下）</title>
+<style>
+  :root{ --c-parchment:#f5f0e0; --c-tan:#c8b896; --c-danger:#c0392b; }
+  html,body{background:#0d0f13;margin:0;padding:0;}
+  .wrap{max-width:880px;margin:0 auto;padding:16px 18px 48px;font-family:'Segoe UI',monospace;color:#ddd;}
+  h1{font-size:17px;margin:0 0 4px;color:#eee;}
+  .tip{font-size:12px;color:#8b93a5;margin:0 0 16px;line-height:1.75;}
+  .tip b{color:#ffd700;}
+
+  .panel{background:#1a1d24;border:1px solid #2b3140;border-radius:12px;padding:12px 14px 14px;margin-bottom:16px;}
+  .ph{display:flex;align-items:baseline;gap:9px;margin-bottom:2px;}
+  .ph h2{font-size:14px;margin:0;color:#e9edf5;}
+  .tag{font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid;}
+  .t0{background:#2a2230;color:#c9a0ff;border-color:#4a3760;}
+  .t1{background:#3a2c0e;color:#ffd700;border-color:#6b5416;}
+  .pd{font-size:12px;color:#8b93a5;margin:4px 0 10px;line-height:1.65;}
+
+  /* ===== 真实战场：六大派在上、明教在下 ===== */
+  .battlefield{position:relative;background:var(--c-parchment);padding:8px 10px;border-radius:8px;border:2px solid var(--c-tan);}
+  .team-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;}
+  .camp-side{width:38px;flex-shrink:0;padding-top:6px;}
+  .team-label{font-size:10px;font-weight:bold;padding:2px 3px;border-radius:4px;text-align:center;display:block;}
+  .team-label.orange{color:#fff;background:#d2691e;}
+  .team-label.blue{color:#fff;background:#1e6bb8;}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#d9d0b5;padding:3px;border-radius:6px;position:relative;z-index:1;}
+  .cell{background:#e8e6e0;border:2px solid #bbb;border-radius:5px;padding:2px 4px;
+        display:flex;align-items:center;gap:4px;height:46px;position:relative;
+        transition:background .2s,border-color .2s,box-shadow .2s,opacity .2s;box-sizing:border-box;}
+  .cell.empty{background:#e2ded2;border-style:dashed;border-color:#cfc7b3;}
+  .cell-icon{font-size:15px;width:16px;text-align:center;flex-shrink:0;}
+  .cell-info{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden;}
+  .cell-name{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;}
+  .name-blue{color:#2e6fb7;} .name-orange{color:#c2610f;}
+  .cell-stats{font-size:8.5px;color:#555;display:flex;gap:3px;margin-top:1px;white-space:nowrap;}
+  .hp-bar-wrap{width:7px;background:#ccc;border-radius:3px;flex-shrink:0;align-self:stretch;position:relative;overflow:hidden;}
+  .hp-bar-inner{position:absolute;bottom:0;width:100%;border-radius:3px;background:#4caf50;}
+  .cell.flyaway{opacity:.18;}
+
+  /* 旧版小飘字 */
+  .mini-float{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;opacity:0;pointer-events:none;z-index:6;}
+  .cell.mini-show .mini-float{animation:miniUp .8s ease-out;}
+  @keyframes miniUp{
+    0%{opacity:0;transform:translate(-50%,-30%) scale(.6);}
+    30%{opacity:1;transform:translate(-50%,-80%) scale(1.1);}
+    100%{opacity:0;transform:translate(-50%,-150%) scale(.9);}
+  }
+  .cell.hit{animation:hitJolt .3s ease-out;border-color:#c0392b;background:#f3dcd4;}
+  @keyframes hitJolt{
+    0%{transform:translate(0,0);}25%{transform:translate(3px,-2px);}
+    50%{transform:translate(-3px,2px);}75%{transform:translate(2px,-1px);}100%{transform:translate(0,0);}
+  }
+  .logbox{margin-top:9px;font-size:12px;color:#c9d1e0;background:#11141a;border:1px solid #2b3140;border-radius:7px;padding:7px 10px;line-height:1.75;min-height:18px;}
+  .logbox .lg{opacity:0;transition:opacity .18s;}
+  .logbox .lg.on{opacity:1;}
+
+  /* 飞撞卡片（朴素） */
+  .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:visible;}
+  .fx-layer > *{position:absolute;}
+  .ghost{left:0;top:0;width:76px;height:40px;background:#eef3fb;border:2px solid #2e6fb7;border-radius:6px;
+         display:flex;align-items:center;gap:4px;padding:2px 5px;box-sizing:border-box;
+         box-shadow:0 2px 8px rgba(0,0,0,.28);opacity:0;z-index:10;}
+  .ghost .g-name{font-size:10.5px;font-weight:800;color:#1a3a5c;white-space:nowrap;}
+  .ghost .g-stats{font-size:8px;color:#4a6580;white-space:nowrap;}
+  .pnum{left:0;top:0;margin-left:-12px;margin-top:-8px;font-size:15px;font-weight:800;color:#ff5a1a;
+        text-shadow:0 0 6px rgba(255,255,255,.95),0 1px 2px #000;opacity:0;z-index:11;}
+  .fx-layer.play .pnum{animation:pnumUp .75s ease-out forwards;}
+  @keyframes pnumUp{
+    0%{opacity:0;transform:translateY(0) scale(.7);}
+    20%{opacity:1;transform:translateY(-20px) scale(1.1);}
+    100%{opacity:0;transform:translateY(-42px) scale(1);}
+  }
+
+  /* 新版现身特效（只保留黑雾 + 金圈 + 震屏 + 横幅） */
+  .veil{left:0;top:0;width:66px;height:66px;margin-left:-33px;margin-top:-33px;border-radius:50%;
+        background:radial-gradient(circle,rgba(10,6,20,.96),rgba(20,12,40,.85) 45%,rgba(20,12,40,0) 72%);opacity:0;}
+  .fx-layer.play .veil{animation:veilBurst .7s ease-out forwards;}
+  @keyframes veilBurst{
+    0%{opacity:.2;transform:translate(var(--tx,0),var(--ty,0)) scale(.5);}
+    30%{opacity:1;transform:translate(var(--tx,0),var(--ty,0)) scale(1.05);}
+    100%{opacity:0;transform:translate(var(--tx,0),var(--ty,0)) scale(3.4);}
+  }
+  .ring{left:0;top:0;width:70px;height:70px;margin-left:-35px;margin-top:-35px;border-radius:50%;
+        border:3px solid rgba(255,215,0,.95);box-shadow:0 0 18px rgba(255,200,0,.85);opacity:0;}
+  .fx-layer.play .ring{animation:ringWave 1s cubic-bezier(.16,.84,.3,1) forwards;}
+  @keyframes ringWave{
+    0%{opacity:0;transform:translate(var(--tx,0),var(--ty,0)) scale(.2);}
+    12%{opacity:1;transform:translate(var(--tx,0),var(--ty,0)) scale(.55);}
+    100%{opacity:0;transform:translate(var(--tx,0),var(--ty,0)) scale(3.1);}
+  }
+  .battlefield.shake{animation:shakeIt .36s cubic-bezier(.36,.07,.19,.97);}
+  @keyframes shakeIt{
+    0%,100%{transform:translate(0,0);}15%{transform:translate(-4px,2px);}30%{transform:translate(5px,-3px);}
+    45%{transform:translate(-6px,1px);}60%{transform:translate(4px,3px);}75%{transform:translate(-3px,-2px);}90%{transform:translate(2px,1px);}
+  }
+  .banner{left:50%;top:46%;transform:translate(-50%,-50%);z-index:9;text-align:center;opacity:0;pointer-events:none;white-space:nowrap;}
+  .fx-layer.play .banner{animation:bannerDrop 1.9s cubic-bezier(.2,.9,.25,1) forwards;animation-delay:.15s;}
+  @keyframes bannerDrop{
+    0%{opacity:0;transform:translate(-50%,-20%) scale(.55);}
+    12%{opacity:1;transform:translate(-50%,-50%) scale(1.1);}
+    20%{transform:translate(-50%,-50%) scale(1);}
+    78%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-60%) scale(1.02);}
+  }
+  .banner-title{font-size:24px;font-weight:900;letter-spacing:3px;
+    background:linear-gradient(180deg,#fffbe0,#ffd700 45%,#c9930a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 16px rgba(255,200,0,.5);}
+  .banner-sub{margin-top:4px;font-size:11px;color:#ffeab0;text-shadow:0 1px 3px #000;}
+
+  .ctl{display:flex;gap:9px;align-items:center;margin-top:10px;}
+  button{background:#2c3346;color:#dfe5f2;border:1px solid #3c4458;padding:6px 16px;border-radius:7px;
+         font-size:12px;cursor:pointer;font-family:inherit;}
+  button:hover{background:#37405a;}
+  .note{font-size:11.5px;color:#79839a;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>范遥·真身破影 V5 · 往返飞撞三下</h1>
+  <p class="tip">
+    六大派在上、明教在下，两片 3×3，职业图标（防战🛡️ / 远程🏹 / 飞行🦅），范遥是飞行 → 🦅。<br>
+    <b>旧版</b>：飘字 → 飞撞第 1 人 → 飞回原位 → 飞撞第 2 人 → 飞回 → 飞撞第 3 人 → 飞回。<br>
+    <b>新版</b>：同样的往返飞撞，只在开头多一个<b>现身特效 + 横幅</b>，没有别的花哨。
+  </p>
+
+  <div class="panel">
+    <div class="ph"><h2>① 旧版（线上现在）</h2><span class="tag t0">飘字 + 往返飞撞三下</span></div>
+    <p class="pd">范遥格飘一下 🎭，然后每次飞过去撞一个人、再飞回原位，往返 3 次。</p>
+    <div class="battlefield" id="bf0"></div>
+    <div class="logbox" id="log0"><div class="lg">（等待重播…）</div></div>
+    <div class="ctl"><button onclick="playOld()">重播</button><span class="note">约 3.0 秒</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><h2>② 新版（现身特效 + 横幅 + 同样飞撞）</h2><span class="tag t1">约 3.6 秒</span></div>
+    <p class="pd">开场多一个黑雾破壳 + 金圈 + 震屏 + 横幅，之后和旧版完全一样的往返飞撞三下。</p>
+    <div class="battlefield" id="bf1"></div>
+    <div class="logbox" id="log1"><div class="lg">（等待重播…）</div></div>
+    <div class="ctl"><button onclick="playNew()">重播</button><span class="note">约 3.6 秒</span></div>
+  </div>
+</div>
+
+<script>
+/* 真实阵容（2026-12-03 实测日志）｜icon = 真实职业图标 */
+const MING = [
+  {pos:2, n:'木桩弟子', icon:'🛡️', atk:'9.5',  def:25.5, hp:185, max:185},
+  {pos:5, n:'张无忌',   icon:'🏹', atk:'42.8', def:20.3, hp:92,  max:100},
+  {pos:6, n:'张中',     icon:'🏹', atk:'30.3', def:15.7, hp:120, max:120},
+  {pos:7, n:'颜垣',     icon:'🏹', atk:'26.5', def:18.5, hp:112, max:112},
+  {pos:8, n:'范遥',     icon:'🦅', atk:'73',   def:17.5, hp:115, max:115, hero:true},
+];
+const SECT = [
+  {pos:1, n:'张三丰', icon:'🛡️', atk:'23',   def:35,   hp:152, max:152},
+  {pos:3, n:'清风',   icon:'🛡️', atk:'16',   def:52,   hp:102, max:145},
+  {pos:5, n:'班淑娴', icon:'🏹', atk:'34',   def:27,   hp:147, max:152},
+  {pos:6, n:'张松溪', icon:'🛡️', atk:'10.2', def:38.8, hp:157, max:157},
+  {pos:7, n:'俞岱岩', icon:'🏹', atk:'31.9', def:14.1, hp:120, max:120},
+];
+const ALLY_ORDER  = [1,2,3,4,5,6,7,8,9];
+const ENEMY_ORDER = [7,8,9,4,5,6,1,2,3];
+
+function cellHTML(u, side, orderPos, prefix){
+  const blue = side === 'ming';
+  if (!u) return `<div class="cell empty"></div>`;
+  const pct = Math.max(6, Math.round(u.hp / u.max * 100));
+  return `<div class="cell${u.hero ? ' hero' : ''}" id="${prefix}${u.pos}"
+      style="grid-area:${Math.floor((orderPos-1)/3)+1} / ${((orderPos-1)%3)+1}">
+      <span class="cell-icon">${u.icon}</span>
+      <div class="cell-info">
+        <span class="cell-name ${blue ? 'name-blue' : 'name-orange'}">${u.n}</span>
+        <span class="cell-stats">攻${u.atk} 防${u.def} 血${u.hp}</span>
+      </div>
+      <div class="hp-bar-wrap"><div class="hp-bar-inner" style="height:${pct}%"></div></div>
+    </div>`;
+}
+function build(bfId, prefix, withMini){
+  const bf = document.getElementById(bfId);
+  const cells = (list, side, order) =>
+    order.map((pos, i) => cellHTML(list.find(u => u.pos === pos) || null, side, i + 1, prefix)).join('');
+  bf.innerHTML = `
+    <div class="team-row">
+      <div class="camp-side"><span class="team-label orange">六大派</span></div>
+      <div class="grid">${cells(SECT, 'sect', ENEMY_ORDER)}</div>
+    </div>
+    <div class="team-row" style="margin-bottom:0">
+      <div class="camp-side"><span class="team-label blue">明 教</span></div>
+      <div class="grid">${cells(MING, 'ming', ALLY_ORDER)}</div>
+    </div>`;
+  if (withMini){
+    const f = document.createElement('div');
+    f.className = 'mini-float'; f.textContent = '🎭';
+    const hero = bf.querySelector('#' + prefix + '8');
+    if (hero) hero.appendChild(f);
+  }
+}
+build('bf0', 'old', true);
+build('bf1', 'new', false);
+
+function center(id, bf){
+  const cell = document.getElementById(id);
+  const br = bf.getBoundingClientRect();
+  const cr = cell.getBoundingClientRect();
+  return { x: cr.left - br.left + cr.width / 2, y: cr.top - br.top + cr.height / 2 };
+}
+function ensureLines(box, n){
+  if (box.querySelectorAll('.lg').length >= n) return;
+  box.innerHTML = Array.from({ length: n }, () => '<div class="lg"></div>').join('');
+}
+function appendLine(box, idx, text){
+  const el = box.querySelectorAll('.lg')[idx];
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('on');
+}
+function resetBox(box, n){
+  box.innerHTML = Array.from({ length: n }, () => '<div class="lg"></div>').join('');
+}
+
+/* 往返飞撞三下：原位→目标→原位，重复 3 次 */
+const OUT = 300, HOLD = 160, BACK = 280, CYCLE = OUT + HOLD + BACK;
+function flyTriple(bf, fx, prefix, targets, baseAt, onHit, onDone){
+  fx.classList.add('play');
+  const hero = center(prefix + '8', bf);
+  const heroCell = document.getElementById(prefix + '8');
+
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost';
+  ghost.innerHTML = `<span style="font-size:13px">🦅</span><div><div class="g-name">范遥</div><div class="g-stats">攻73 防17.5</div></div>`;
+  fx.appendChild(ghost);
+
+  const at = (p) => `translate(${p.x - 38}px, ${p.y - 20}px)`;
+
+  targets.forEach((t, i) => {
+    const cyc = baseAt + i * CYCLE;
+    const to = center(t.id, bf);
+
+    // 起飞（本尊格变淡）
+    setTimeout(() => {
+      ghost.style.opacity = '1';
+      heroCell.classList.add('flyaway');
+      ghost.animate([{ transform: at(hero) }, { transform: at(to) }],
+        { duration: OUT, easing: 'ease-in', fill: 'forwards' });
+    }, cyc);
+
+    // 撞击
+    setTimeout(() => {
+      const cell = document.getElementById(t.id);
+      cell.classList.remove('hit'); void cell.offsetWidth; cell.classList.add('hit');
+      const pn = document.createElement('div');
+      pn.className = 'pnum';
+      pn.style.cssText = `left:${to.x}px;top:${to.y}px`;
+      pn.textContent = '-' + t.dmg;
+      fx.appendChild(pn);
+      setTimeout(() => cell.classList.remove('hit'), 320);
+      if (onHit) onHit(i, t);
+    }, cyc + OUT);
+
+    // 飞回原位
+    setTimeout(() => {
+      ghost.animate([{ transform: at(to) }, { transform: at(hero) }],
+        { duration: BACK, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(() => heroCell.classList.remove('flyaway'), BACK);
+    }, cyc + OUT + HOLD);
+  });
+
+  setTimeout(() => {
+    ghost.style.opacity = '0';
+    ghost.remove();
+    heroCell.classList.remove('flyaway');
+    if (onDone) onDone();
+  }, baseAt + targets.length * CYCLE + 120);
+}
+
+const TARGETS = [
+  { id:'3', dmg:46, name:'清风' },
+  { id:'6', dmg:41, name:'张松溪' },
+  { id:'5', dmg:38, name:'班淑娴' },
+];
+
+/* ===== ① 旧版 ===== */
+let oldTimers = [];
+function playOld(){
+  oldTimers.forEach(t => clearTimeout(t)); oldTimers = [];
+  const bf = document.getElementById('bf0');
+  const hero = document.getElementById('old8');
+  const box = document.getElementById('log0');
+  bf.querySelectorAll('.cell').forEach(c => c.classList.remove('hit','mini-show','flyaway'));
+  resetBox(box, 4);
+
+  hero.classList.add('mini-show');
+  oldTimers.push(setTimeout(() => hero.classList.remove('mini-show'), 850));
+  appendLine(box, 0, '🎭 范遥现出真身！血仇积满 3 层，攻击力永久 +100%，此后攻击必中且无视闪避');
+
+  const targets = TARGETS.map(t => ({ ...t, id: 'old' + t.id }));
+  flyTriple(bf, ensureFx(bf), 'old', targets, 260,
+    (i, t) => appendLine(box, i + 1, `明教 范遥 → 六大派 ${t.name}，造成 ${t.dmg} 伤害`));
+}
+
+/* ===== ② 新版 ===== */
+let newTimers = [];
+function ensureFx(bf){
+  let fx = bf.querySelector('.fx-layer');
+  if (!fx){ fx = document.createElement('div'); fx.className = 'fx-layer'; bf.appendChild(fx); }
+  return fx;
+}
+function playNew(){
+  newTimers.forEach(t => clearTimeout(t)); newTimers = [];
+  const bf = document.getElementById('bf1');
+  const box = document.getElementById('log1');
+  bf.querySelectorAll('.cell').forEach(c => c.classList.remove('hit','flyaway'));
+  bf.classList.remove('shake');
+
+  // 清掉上一轮的浮层，重建
+  const oldFx = bf.querySelector('.fx-layer');
+  if (oldFx) oldFx.remove();
+  const fx = ensureFx(bf);
+  resetBox(box, 4);
+
+  const hero = center('new8', bf);
+  fx.innerHTML = `
+    <div class="veil" style="--tx:${hero.x}px;--ty:${hero.y}px"></div>
+    <div class="ring" style="--tx:${hero.x}px;--ty:${hero.y}px"></div>
+    <div class="ring" style="--tx:${hero.x}px;--ty:${hero.y}px;animation-delay:.1s"></div>
+    <div class="ring" style="--tx:${hero.x}px;--ty:${hero.y}px;animation-delay:.2s"></div>
+    <div class="banner">
+      <div class="banner-title">🎭 范遥 · 现出真身</div>
+      <div class="banner-sub">血仇积满 3 层 · 攻击力永久 +100% · 此后攻击必中且无视闪避</div>
+    </div>`;
+  void fx.offsetWidth;
+  fx.classList.add('play');
+
+  appendLine(box, 0, '🎭 范遥现出真身！血仇积满 3 层，攻击力永久 +100%，此后攻击必中且无视闪避');
+  newTimers.push(setTimeout(() => bf.classList.add('shake'), 200));
+  newTimers.push(setTimeout(() => bf.classList.remove('shake'), 620));
+
+  const targets = TARGETS.map(t => ({ ...t, id: 'new' + t.id }));
+  flyTriple(bf, fx, 'new', targets, 560,
+    (i, t) => appendLine(box, i + 1, `明教 范遥 → 六大派 ${t.name}，造成 ${t.dmg} 伤害`));
+}
+</script>
+</body>
+</html>
