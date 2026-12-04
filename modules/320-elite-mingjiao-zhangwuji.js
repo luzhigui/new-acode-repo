@@ -14,6 +14,7 @@
 // V1.6.0 | 2026-12-03 融会伤害改为攒满后每击常驻：远程由监听器补、近战走原路径，随机池满层后只余 3 项
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.0';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange, getBattleRng } from '../core/214-battle-shared.js';
@@ -44,6 +45,7 @@ function getZhangAuraParams() {
 }
 function applyZhangAura(zhang, A) {
     if (!zhang || !zhang.alive) return;
+    if (isSkillAblated(zhang, 'zhangAura')) return;   // 831 消融：关『四邻光环』
     const AURA = getZhangAuraParams();
     const row = Math.floor((zhang.pos - 1) / 3);
     for (const c of A) {
@@ -66,6 +68,7 @@ function checkZhangSwitch(zhang, A, log) {
     // 多实例化（老板拍板「完全真技能」）：由调用方传自己的单位实例，不再全场 find 第一个——
     //   双张无忌时 find 会误切「非触发者」（A 未满足切换条件也被切、触发者反而只转了形态没加攻防）
     if (!zhang || !zhang.alive || zhang.state._zhangSwitched) return;
+    if (isSkillAblated(zhang, 'nearSwitch')) return;   // 831 消融：关『近战切换』
     // 口径同 27 组件 watcher：他成为所在列最靠前的存活单位才切（同列无 pos 更小的存活非马队友）
     const hasFrontAlly = A.some(c => c.alive && !c.isHorse && !c.isLionCub && c.uid !== zhang.uid
         && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
@@ -175,6 +178,7 @@ export function createZhangWujiComponent() {
             //   挂在 BEFORE_DAMAGE_CALC（盾吸收发生在之后的 applyDamage），所以这一击按满伤落到血上。
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
                 if (!data || !data.unit || data.unit.uid !== zhang.uid) return;
+                if (isSkillAblated(zhang, 'poZhang')) return;   // 831 消融：关『破障』
                 const target = data.target;
                 if (!target || !target.alive) return;
                 const shield = (target.state._shield || 0) + (target.state._shieldExtra || 0) + (target.state._permShield || 0);

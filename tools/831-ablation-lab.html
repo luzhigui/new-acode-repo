@@ -96,10 +96,17 @@ import { TYPE_GLOSSARY } from './824-param-lab-glossary.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const WORKER_URL = new URL('./816-role-balance-worker.js?v=V1_24_9', import.meta.url);
+const WORKER_URL = new URL('./816-role-balance-worker.js?v=V1_24_10', import.meta.url);
 const STORE_KEY = 'ming_ablation_result';
-const TOOL_VER = '831 V1.3.0';   // V1.3.0 界面大改（2026-12-04 老板定）：91角色直接铺开、姊专属开关区删除并进姊角色卡、点角色出机制开关、勾选即臂
+const TOOL_VER = '831 V1.4.0';   // V1.4.0（2026-12-04）：过滤 null 假机制；角色 panels 增列 skills——数值技能=params 置零臂，组件技能=引擎门控臂
+                                 // V1.3.0 界面大改（2026-12-04 老板定）：91角色直接铺开、姊专属开关区删除并进姊角色卡、点角色出机制开关、勾选即臂
                                  // V1.2.0 机制关停臂；V1.1.0 参数臂；V1.0.5 双海克斯默认
+
+// 已接引擎门控的组件式技能（skillKey 白名单）：只有这里列出的才能生成可跑的「关技能」臂，
+//   其余组件技能在界面显示「未接门控」且不可勾，避免出现「勾了没区别」的假臂。
+const GATED_SKILLS = {
+    '张无忌': ['zhangAura', 'nearSwitch', 'poZhang'],
+};
 
 // 姊的硬编码机制开关（引擎现成门控旗；其他角色的硬编码机制待逐个接入引擎门控后进这张表）
 const FLAGS_BY_CHAR = {
@@ -118,6 +125,7 @@ let knobRoot = null;
 // 姊妹运行时由 周芷若/小昭 + flag 派生，001 没有这两个键——网格手工注入
 const VIRTUAL_CHARS = ['小昭·姊'];
 const mechSel = new Map();    // '角色名|idx' -> {name, idx, mech} 数据机制勾选（勾=关停）
+const skillSel = new Set();   // '角色名|skillKey' 技能勾选（勾=关停）
 const flagSel = new Set();    // 姊 flags 开关勾选 id（勾=关停）
 let openChar = null;          // 当前展开的角色名（手风琴单开）
 let running = false, stopFlag = false;
@@ -137,8 +145,15 @@ async function initCharArea() {
         renderCharGrid();
     } catch (e) { $('charArea').innerHTML = '<div class="err">角色加载失败：' + esc(e && e.message || e) + '</div>'; }
 }
+function realMechs(name) {
+    // 过滤 null / 非对象占位（content 里张无忌、韦一笑的 mechanics 是 [null]）
+    return ((knobRoot.characters[name] || {}).mechanics || [])
+        .map((m, i) => ({ m, i }))
+        .filter(x => x.m && typeof x.m === 'object' && x.m.type);
+}
 function charHasMech(name) {
-    return ((knobRoot.characters[name] || {}).mechanics || []).length > 0 || (FLAGS_BY_CHAR[name] || []).length > 0;
+    const sk = (knobRoot.characters[name] || {}).skills;
+    return realMechs(name).length > 0 || (sk && Object.keys(sk).length > 0) || (FLAGS_BY_CHAR[name] || []).length > 0;
 }
 function renderCharGrid() {
     // 虚拟角色：姊妹运行时由 周芷若/小昭 + flag 派生，001 里没有'小昭·姊/妹'键——手工注入网格
@@ -169,20 +184,32 @@ function renderCharGrid() {
 }
 function charPanelHtml(name) {
     const mechs = (knobRoot.characters[name] || {}).mechanics || [];
-    const flags = FLAGS_BY_CHAR[name] || [];
-    const rows = [];
+    const flags = FLAGS_BY_CHAR[name] || [];    const rows = [];
     for (const f of flags) {
         rows.push('<div class="mechRow"><input type="checkbox" class="flagChk" data-flag="' + esc(f.id) + '" ' +
             (flagSel.has(f.id) ? 'checked' : '') + '><span class="mechName">' + esc(f.label) + '</span>' +
             '<span class="mechInfo">引擎门控 · 勾选=关停</span></div>');
     }
-    for (let i = 0; i < mechs.length; i++) {
-        const m = mechs[i];
+    for (const { m, i } of realMechs(name)) {
         const cname = (TYPE_GLOSSARY[m.type] && TYPE_GLOSSARY[m.type].name) || m.type || '?';
         const extra = Object.entries(m || {}).filter(([k]) => k !== 'type' && k !== 'camp').map(([k, v]) => k + '=' + v).join(', ');
         rows.push('<div class="mechRow"><input type="checkbox" class="mechChk" data-mech="' + esc(name) + '|' + i + '" ' +
             (mechSel.has(name + '|' + i) ? 'checked' : '') + '><span class="mechName">' + esc(cname) + '</span>' +
             '<span class="mechInfo">[' + esc(m.camp || '?') + '] ' + esc(extra) + '</span></div>');
+    }
+    // 技能清单（V1.4.0）：数值型 → params 置零臂；组件型 → 仅 GATED_SKILLS 白名单可勾，其余标「未接门控」
+    const sk = (knobRoot.characters[name] || {}).skills || {};
+    for (const key of Object.keys(sk)) {
+        const s = sk[key] || {};
+        const cname = s.name || key;
+        const nums = Object.keys(s.params || {}).filter(k => typeof s.params[k] === 'number');
+        const gated = (GATED_SKILLS[name] || []).includes(key);
+        const runnable = nums.length > 0 || gated;
+        const mode = nums.length ? '数值·置零' : (gated ? '组件·门控' : '未接门控');
+        rows.push('<div class="mechRow"><input type="checkbox" class="skillChk" data-skill="' + esc(name) + '|' + esc(key) + '" ' +
+            (skillSel.has(name + '|' + key) ? 'checked' : '') + (runnable ? '' : ' disabled') + '>' +
+            '<span class="mechName">' + esc(cname) + '</span>' +
+            '<span class="mechInfo">' + mode + (nums.length ? ' · ' + esc(nums.join(',')) : '') + '</span></div>');
     }
     return '<div class="charPanel">' + (rows.length ? rows.join('') : '<div class="mechNone">该角色暂无可在此关停的机制</div>') + '</div>';
 }
@@ -192,6 +219,11 @@ $('charArea').addEventListener('change', e => {
         const [name, idxStr] = mechKey.split('|');
         if (e.target.checked) mechSel.set(mechKey, { name, idx: +idxStr, mech: knobRoot.characters[name].mechanics[+idxStr] });
         else mechSel.delete(mechKey);
+        rebuildArms(); return;
+    }
+    const skillKey = e.target && e.target.dataset && e.target.dataset.skill;
+    if (skillKey) {
+        if (e.target.checked) skillSel.add(skillKey); else skillSel.delete(skillKey);
         rebuildArms(); return;
     }
     const flagId = e.target && e.target.dataset && e.target.dataset.flag;
@@ -223,6 +255,19 @@ function rebuildArms() {
         const label = idxs.length === 1 ? ('关' + name + '·' + cname) : ('关' + name + '（' + idxs.length + '个机制）');
         arms.push({ id: 'm:' + name, label, flags: {}, patches: [{ path: 'characters.' + name + '.mechanics', value: keep }] });
     }
+    // 技能臂：数值型 = params 全置 0；组件型 = gates（引擎门控，仅白名单）
+    for (const key of skillSel) {
+        const [name, skill] = key.split('|');
+        const s = ((knobRoot.characters[name] || {}).skills || {})[skill] || {};
+        const label = '关' + name + '·' + (s.name || skill);
+        const nums = Object.keys(s.params || {}).filter(k => typeof s.params[k] === 'number');
+        if (nums.length) {
+            const zero = {}; for (const k of nums) zero[k] = 0;
+            arms.push({ id: 's:' + key, label, flags: {}, patches: [{ path: 'characters.' + name + '.skills.' + skill + '.params', value: zero }], gates: null });
+        } else if ((GATED_SKILLS[name] || []).includes(skill)) {
+            arms.push({ id: 's:' + key, label, flags: {}, patches: null, gates: { [name + '.' + skill]: true } });
+        }
+    }
     paramArms = arms;
     renderArmChips();
 }
@@ -236,6 +281,7 @@ function renderArmChips() {
     area.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
         const a = paramArms[+b.dataset.del];
         if (a.flags && Object.keys(a.flags).length) flagSel.delete(a.id.slice(2));
+        else if (a.id && a.id.startsWith('s:')) skillSel.delete(a.id.slice(2));
         else if (a.patches) {
             const name = a.patches[0].path.replace('characters.', '').replace('.mechanics', '');
             for (const key of [...mechSel.keys()]) if (key.startsWith(name + '|')) mechSel.delete(key);
@@ -295,7 +341,7 @@ async function runAll() {
         for (let s = 0, i = 0; s * shardRuns < runs; s++) {
             const n = Math.min(shardRuns, runs - s * shardRuns);
             jobs.push({ jobId: 'j' + (jobs.length), kind: 'ablation', stage: st, seed: masterSeed,
-                runs: n, flags: arm.flags, patches: arm.patches || null, startIndex: i, enemyHex, _arm: arm.id, _stage: st });
+                runs: n, flags: arm.flags, patches: arm.patches || null, gates: arm.gates || null, startIndex: i, enemyHex, _arm: arm.id, _stage: st });
             i += n;
         }
     }

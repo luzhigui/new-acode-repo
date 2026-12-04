@@ -1,5 +1,5 @@
 // infra/102-core-utils.js — 无业务依赖的纯函数工具（状态机、RNG、事件缓冲、战斗数学、显示取整）
-export const VER = 'infra/102-core-utils.js V6.1.6';
+export const VER = 'infra/102-core-utils.js V6.1.7';
 
 import { CAMP_TYPES, ROLE_TYPES } from './106-battle-enums.js';
 import { validateStoreValue } from './112-store-schema.js';
@@ -246,4 +246,13 @@ export function getAuraBonuses(unit, mySide, oppSide) {
     // 残血光环：飞行专属；全场每个 <40% 存活单位 +2 攻
     const bloodAura = unit.role === ROLE_TYPES.FLYER ? getBloodAuraBonus(mySide.concat(oppSide)) : 0;
     return { emptyCol, bloodAura };
+}
+
+// 技能级消融门（831 消融实验室）：globalThis.SKILL_ABLATION = { '角色名.技能key': true }
+//   组件式技能在实现入口调用本函数即可单独关停；数值型技能走 params 置零，不需要本门。
+export function isSkillAblated(unitOrName, skillKey) {
+    const abl = globalThis.SKILL_ABLATION;
+    if (!abl) return false;
+    const name = typeof unitOrName === 'string' ? unitOrName : (unitOrName && unitOrName.name);
+    return !!abl[name + '.' + skillKey];
 }

@@ -35,6 +35,7 @@
 //   V1.23.1 无头复验后修语义：候选自然已在该侧登场的场次两臂同弃，Δ 纯测「普通 M100 → 候选」替换增益，
 //   消除常客单位（杨逍自然登场率 41%）「再带一个」重复效应造成的假负值。
 // V1.22.1 | 2026-11-10 ablation 分桶收窄：仅第3关拆双桶（第4关也带宋青书旗标，拆了 831 页面侧没格子直接崩）
+// V1.24.10 | 2026-12-04 ablation 支持 gates 技能级消融：job.gates → globalThis.SKILL_ABLATION（infra/102 isSkillAblated 读取），跑完清空
 // V1.24.9 | 2026-12-03 ablation 支持 patches 参数臂（831 参数消融）：apply→跑→restore；restore 自管快照（822 的 _pristine 在 816 未初始化，不能依赖）
 // V1.22.0 | 2026-11-10 新增 kind:'ablation'（tools/831 消融实验室）——固定小昭·姊在场的自然队，按 globalThis.MING_ABLATION 三开关（关姐姐海克斯/关乾坤衍生/关附身）跑消融臂；开关只改「是否应用」，不改种子公式
 // V1.21.0/1 | 2026-11-08 统计口径修正（体检转交）：
@@ -1310,8 +1311,9 @@ function restoreAblationData() {
     Object.assign(gd, structuredClone(_gdPristine));
     restoreConfig();
 }
-function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = false, patches = null) {
+function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = false, patches = null, gates = null) {
     globalThis.MING_ABLATION = { ...flags };
+    globalThis.SKILL_ABLATION = gates || null;   // 技能级消融门（组件式技能读 infra/102 isSkillAblated）
     const patched = Array.isArray(patches) && patches.length > 0;
     if (patched) {
         const gd = getGameData();
@@ -1344,6 +1346,7 @@ function runAblationJob(stage, seed, runs, flags, startIndex = 0, enemyHex = fal
         }
     } finally {
         globalThis.MING_ABLATION = null;   // 臂间隔离，不泄漏进其他 job
+        globalThis.SKILL_ABLATION = null;
         if (patched) restoreAblationData();   // 参数臂还原，防串进下一个 job
     }
     const out = {};
@@ -1418,7 +1421,7 @@ self.onmessage = (e) => {
             result = runPairedJob(size, seed, startIndex || 0, runs, !!hexEnabled, !!enemyHex);
         } else if (kind === 'ablation') {
             const { stage, seed, runs, flags, startIndex, enemyHex, patches } = e.data;
-            result = runAblationJob(stage, seed, runs, flags || {}, startIndex || 0, !!enemyHex, patches || null);
+            result = runAblationJob(stage, seed, runs, flags || {}, startIndex || 0, !!enemyHex, patches || null, e.data.gates || null);
         } else if (kind === 'baseline') {
             const { stage, seed, runs, cfgA, cfgB, hexEnabled, enemyHex } = e.data;
             result = runBaselineStageJob(stage, seed, runs, cfgA, cfgB, !!hexEnabled, !!enemyHex);
