@@ -278,18 +278,13 @@ function submitOnHitEffects(data, onHitDecls) {
                 const nominal = previewHeal(unit, rawNominal, true);
                 // 实回按 core/16 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
                 const heal = previewHeal(unit, Math.min(rawNominal, Math.max(0, unit.maxHp - unit.hp)));
-                const shieldGain = Math.max(0, nominal - heal);
-                if (heal > 0) {
-                    if (!data.declarations) data.declarations = [];
-                    // 账本不在声明期记：auditGroup/auditSource 只是「账本归属」载荷，真正记账在 core/217 HEAL
-                    //   结算 handler 里按「applyStatChange 前后 hp 差（应用后实落量）」写同一 group——
-                    //   声明期只有 previewHeal 预演，同帧前序回血/伤害会让预演≠落地 ⇒ 账本与 fact.heal 分叉。
-                    data.declarations.push({ type: EFFECT_TYPES.HEAL, value: rawNominal, source: unit, factType: FACT_TYPES.HEAL, auditGroup: 'nineYangHeal', auditSource: '九阳神功治疗', factData: { unitName: unit.name, heal, hpBefore: fmtHp(unit.hp), hpAfter: fmtHp(unit.hp + heal), unitUid: unit.uid, maxHp: unit.maxHp, stacks: 1, icon: '☀️', label: '九阳神功回复', mode: 'plusTrail', anchorVerb: '回复' } });
-                }
-                if (shieldGain > 0) {
-                    // core 不反向 import modules：341 自注册 stealShieldByHook，未注册时原样返回
-                    unit.state._permShield = (unit.state._permShield || 0) + stealShieldByHook(unit, shieldGain, data.A, data.B, data.log);
-                }
+                // 回血声明恒发（含满血 heal=0）：溢出转盾交给 core/217 结算期按实回算。
+                //   旧版满血时 heal=0 直接跳过声明，九阳护盾永远发不出来（2026-12-03 老板报）。
+                if (!data.declarations) data.declarations = [];
+                // 账本不在声明期记：auditGroup/auditSource 只是「账本归属」载荷，真正记账在 core/217 HEAL
+                //   结算 handler 里按「applyStatChange 前后 hp 差（应用后实落量）」写同一 group——
+                //   声明期只有 previewHeal 预演，同帧前序回血/伤害会让预演≠落地 ⇒ 账本与 fact.heal 分叉。
+                data.declarations.push({ type: EFFECT_TYPES.HEAL, value: rawNominal, source: unit, factType: FACT_TYPES.HEAL, auditGroup: 'nineYangHeal', auditSource: '九阳神功治疗', overflowToShield: true, overflowValue: nominal, overflowLabel: '九阳神功', overflowIcon: '☀️', factData: { unitName: unit.name, heal, hpBefore: fmtHp(unit.hp), hpAfter: fmtHp(unit.hp + heal), unitUid: unit.uid, maxHp: unit.maxHp, stacks: 1, icon: '☀️', label: '九阳神功回复', mode: 'plusTrail', anchorVerb: '回复' } });
             } else if (eff.type === MECHANIC_EFFECT_TYPES.ON_HIT.POISON) {
                 // 免疫毒素（庄铮·断锤形态 / 防化弟子）：完全不上毒，格子不挂 ❄️。
                 //   必须回调 core/214 拦毒钩子并落一行提示——否则鹿杖客打免疫目标时战报完全静默，

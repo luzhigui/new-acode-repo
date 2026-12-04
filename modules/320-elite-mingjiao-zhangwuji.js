@@ -314,20 +314,16 @@ export function createZhangWujiComponent() {
                         });
                     }
                 } else if (pick === 'jiuyangHeal') {
+                    // 额外九阳改走声明（2026-12-03 老板定序：吸血 → 正常九阳 → 额外九阳）：
+                    //   旧版当场 applyStatChange 会抢在九阳声明结算前把血回满，导致正常九阳/嗜血全变 +0、
+                    //   溢出只剩 1 点转盾。改为 push 声明后，结算顺序自动排在九阳之后，溢出由 core/217 按实回算。
+                    if (!data.declarations) data.declarations = [];
                     const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.12);
-                    const gap = Math.max(0, getStat(zhang, 'maxHp') - zhang.hp);
-                    const healed = Math.min(rawHeal, gap);
-                    const toShield = rawHeal - healed;
-                    if (healed > 0) applyStatChange(zhang, 'hp', healed, null, '九阳神功·武学奇才');
-                    if (toShield > 0) {
-                        zhang.state._permShield = (zhang.state._permShield || 0) + toShield;
-                        emitHpChange(zhang);
-                    }
-                    pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
-                        unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
-                        skillName: '武学奇才',
-                        note: `☀ 武学奇才：额外九阳回血 +${Math.round(healed)}` + (toShield > 0 ? `，溢出转盾 +${Math.round(toShield)}` : ''),
-                        line: true, floatText: `☀+${Math.round(healed)}`, floatUid: zhang.uid
+                    data.declarations.push({
+                        type: EFFECT_TYPES.HEAL, value: rawHeal, source: zhang,
+                        factType: FACT_TYPES.HEAL, auditGroup: 'zhangProdigyJiuyang', auditSource: '武学奇才·额外九阳',
+                        overflowToShield: true, overflowValue: rawHeal, overflowLabel: '武学奇才', overflowIcon: '☀',
+                        factData: { unitName: zhang.name, unitUid: zhang.uid, heal: 0, maxHp: zhang.maxHp, stacks: 1, icon: '☀', label: '武学奇才·额外九阳回血', mode: 'plusTrail', anchorVerb: '回复' }
                     });
                 }
             });

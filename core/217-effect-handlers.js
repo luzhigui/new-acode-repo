@@ -5,7 +5,7 @@
 export const VER = 'core/217-effect-handlers.js V6.3.7';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield } from './214-battle-shared.js';
+import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
@@ -193,6 +193,25 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
         //   直接相减会留下 3.999999999999993 这类浮点残渣（落进账本后不会像战报那样被 fmtNum 洗掉）。
         //   ★ actual 必须算在 if (decl.factData) 之外：账本记账（下方 auditGroup）不依赖 factData 是否存在。
         const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
+        // 溢出转盾（2026-12-03）：声明带 overflowToShield 时，回血真正落地后按「应发 - 实回」转永久护盾。
+        //   必须在结算期算：声明期预演会被同帧前面的吸血/同名回血改变缺口（预演 +25、落地 +0 的分叉就出在这）。
+        //   overflowValue = 应发额度（已过减疗打折），有别于 decl.value（原始值）。
+        if (decl.overflowToShield) {
+            const nominal = Math.max(0, Math.round(decl.overflowValue != null ? decl.overflowValue : (decl.value || 0)));
+            const overflow = Math.max(0, nominal - actual);
+            if (overflow > 0) {
+                decl.source.state._permShield = (decl.source.state._permShield || 0) + overflow;
+                emitHpChange(decl.source);
+                if (ctx.log) {
+                    pushFact(ctx.log, FACT_TYPES.SKILL_ANNOUNCE, {
+                        unitName: decl.source.name, unitUid: decl.source.uid, camp: decl.source.camp,
+                        skillName: decl.overflowLabel || '溢出转盾',
+                        note: `${decl.overflowIcon || '☀️'} ${decl.overflowLabel || '溢出转盾'}：溢出转盾 +${overflow}`,
+                        line: true
+                    });
+                }
+            }
+        }
         if (decl.factData) {
             decl.factData.heal = actual;
             decl.factData.hpBefore = fmtHp(hpBefore);

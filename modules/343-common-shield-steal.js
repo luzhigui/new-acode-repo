@@ -124,14 +124,16 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     // 分配（2026-11-20 老板拍板）：抢来的两半各归一个人——张松溪固定先拿自己那一半，
     //   不再「队友吃满才轮到张松溪」（旧顺序会把回血全喂给没满血的队友，张松溪一点不剩）。
     const eaten = { mate: 0, thief: 0, maxHpUp: 0 };
+    let actualMate = 0, actualThief = 0;   // 实际落地值（减疗/上限夹取后），日志与账本都用它
     let toThief = share;
     if (mate) {
         eaten.mate = Math.min(share, Math.max(0, Math.floor(mate.maxHp - mate.hp)));
         if (eaten.mate > 0) {
             const before = mate.hp;
             applyStatChange(mate, 'hp', eaten.mate, thief, '智取抢血', true, true);   // 产出者=张松溪：抢来的血算张松溪的治疗产出（214 治疗记账口径）
-            recordHpAudit(mate, 'zhiQuHeal', eaten.mate, '智取抢血');
-            pushZhiQuHeal(ctx && ctx.log, mate, before, eaten.mate);
+            actualMate = Math.max(0, Math.round(mate.hp - before));
+            recordHpAudit(mate, 'zhiQuHeal', actualMate, '智取抢血');
+            pushZhiQuHeal(ctx && ctx.log, mate, before, actualMate);
         }
         toThief += share - eaten.mate;   // 队友满血吃不完的，转给张松溪
     } else {
@@ -141,8 +143,9 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     if (eaten.thief > 0) {
         const before = thief.hp;
         applyStatChange(thief, 'hp', eaten.thief, thief, '智取抢血', true, true);
-        recordHpAudit(thief, 'zhiQuHeal', eaten.thief, '智取抢血');
-        pushZhiQuHeal(ctx && ctx.log, thief, before, eaten.thief);
+        actualThief = Math.max(0, Math.round(thief.hp - before));
+        recordHpAudit(thief, 'zhiQuHeal', actualThief, '智取抢血');
+        pushZhiQuHeal(ctx && ctx.log, thief, before, actualThief);
     }
     const pool = toThief - eaten.thief;
     if (pool > 0) {
@@ -154,11 +157,15 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     }
     const stolen = share * 2;
     const parts = [];
-    if (mate && eaten.mate > 0) parts.push(`${mate.name} 回血 ${fmtNum(eaten.mate)}`);
-    if (eaten.thief > 0) parts.push(`张松溪 回血 ${fmtNum(eaten.thief)}`);
+    if (mate && actualMate > 0) parts.push(`${mate.name} 回血 ${fmtNum(actualMate)}`);
+    if (actualThief > 0) parts.push(`张松溪 回血 ${fmtNum(actualThief)}`);
     if (eaten.maxHpUp > 0) parts.push(`溢出 ${fmtNum(pool)} 转生命上限 +${fmtNum(eaten.maxHpUp)}`);
     // 战报行自动带「智取（…，原 N）」后缀：healModReasons 读该临时字段（core/217 消费后清除）
-    target.state._zhiQuNote = `智取（张松溪抢 ${fmtNum(stolen)}）`;
+    //   归因按实际分配写：各人抢到多少就写多少，不再把总额全挂在张松溪头上（老板 2026-12-03 报）
+    const noteParts = [];
+    if (actualThief > 0) noteParts.push(`张松溪抢 ${fmtNum(actualThief)}`);
+    if (mate && actualMate > 0) noteParts.push(`${mate.name}抢 ${fmtNum(actualMate)}`);
+    target.state._zhiQuNote = `智取（${noteParts.join('，') || `张松溪抢 ${fmtNum(stolen)}`}）`;
     announceZhiQu(ctx && ctx.log, thief, `抢取 ${target.name} 的回血 ${fmtNum(stolen)}（${parts.join('；') || '无人可吃'}）`);
     return { kept: nominal - stolen, stolen };
 }
