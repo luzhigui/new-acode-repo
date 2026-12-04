@@ -24,7 +24,7 @@
 // V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
 // V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
 // V7.12.0 | 2026-12-03 第三关武当五侠：名字锁死、职业每场四选一、站位写死在阵容条目（pos）、不走模板（noRoleTemplate）；五侠加入 M100 混入池；RNG 契约升 v5。
-export const VER = 'modules/330-battle-init.js V7.12.0';
+export const VER = 'modules/330-battle-init.js V7.13.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -41,7 +41,7 @@ export const VER = 'modules/330-battle-init.js V7.12.0';
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
 //   v4：第三关武当五侠变体改「职业随机 + 站位写死 + noRoleTemplate」：不再走模板分支，
 //       该变体少掉模板内的二次 init/applyBonus 与模板改职，抽签次数变化。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v6';
+export const RNG_CONTRACT_VERSION = 'rng-contract-v7';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
@@ -824,8 +824,23 @@ export function initBattleTeams(currentStage, _rng) {
             zhangSanfeng.state._originalPos = 1;
             enemyPosSet.add(1);
         }
+        // 武当五侠变体（2026-12-04 老板口径）：位置与职业对应关系固定（1防战/3战士/7·8远程），
+        //   但「谁站哪个位置」每局随机；胖远桥恒 3 号位。实现=先洗牌 normalUnits，再交给下面的模板排位。
+        const wuDangFive = variantPosTemplate && allUnits.some(u => u.name === '胖远桥') && allUnits.some(u => u.name === '殷梨亭');
+        if (wuDangFive) {
+            const pyq = allUnits.find(u => u.name === '胖远桥');
+            if (pyq) {
+                pyq.pos = 3; pyq.state._originalPos = 3; pyq.role = ROLE_TYPES.WARRIOR;
+                enemyPosSet.add(3);
+                eliteUnits = eliteUnits.filter(u => u !== pyq);
+                normalUnits = allUnits.filter(u => !eliteUnits.includes(u));
+            }
+            for (let i = normalUnits.length - 1; i > 0; i--) {
+                const j = _rng.nextInt(0, i);
+                const t = normalUnits[i]; normalUnits[i] = normalUnits[j]; normalUnits[j] = t;
+            }
+        }
         if (template) {
-            let roleCounts = { [ROLE_TYPES.WARRIOR]: 0, [ROLE_TYPES.DEFENDER]: 0, [ROLE_TYPES.RANGED]: 0, [ROLE_TYPES.FLYER]: 0 };
             normalUnits.forEach(u => { if (roleCounts[u.role] !== undefined) roleCounts[u.role]++; });
             let templateNeeds = {};
             for (let [role, poses] of Object.entries(template)) { if (role === 'random') continue; templateNeeds[role] = poses.length; }
