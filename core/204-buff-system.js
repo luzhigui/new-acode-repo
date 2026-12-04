@@ -14,7 +14,8 @@
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
-export const VER = 'core/204-buff-system.js V6.10.0';   // V6.10.0 姐姐强化判定统一走 isSisterHexEnhanced（含姊影）
+// V6.10.1 | 2026-12-03 | 青翼追魂追加伤害 10%→15%，改走 SKILL_ANNOUNCE 事实（补头顶飘字 🦇-N）
+export const VER = 'core/204-buff-system.js V6.10.1';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -1000,7 +1001,7 @@ function registerWeiExclusive(eventBus) {
         if (!allySide || !hasBuff(allySide._activeBuffs, BUFF_TYPES.WEI_EXCLUSIVE)) return;
         const lostHp = Math.max(0, target.maxHp - target.hp);
         if (lostHp <= 0) return;
-        const bonusDmg = Math.floor(lostHp * 0.10);
+        const bonusDmg = Math.floor(lostHp * 0.15);
         if (bonusDmg <= 0) return;
         if (!data.declarations) data.declarations = [];
         data.declarations.push({
@@ -1009,7 +1010,16 @@ function registerWeiExclusive(eventBus) {
             target,
             source: unit,
             label: '青翼追魂',
-            logText: `<span class="gold">🦇 青翼追魂：${unit.name} 对 ${target.name} 追加 ${fmtNum(bonusDmg)} 点真实伤害</span>`
+            // 走 SKILL_ANNOUNCE 事实：战报行 + 头顶飘字同源（旧版只有 logText，没有飘字，2026-12-03 老板报）
+            factType: FACT_TYPES.SKILL_ANNOUNCE,
+            factData: {
+                unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
+                skillName: '青翼追魂',
+                note: `🦇 青翼追魂：${unit.name} 对 ${target.name} 追加 ${fmtNum(bonusDmg)} 点真实伤害`,
+                line: true,
+                floatText: `🦇-${fmtNum(bonusDmg)}`,
+                floatUid: target.uid
+            }
         });
     });
 
