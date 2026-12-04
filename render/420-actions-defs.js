@@ -776,6 +776,51 @@ export const STAGE_ACTION_DEFS = {
             setTimeout(() => { if (token === _burnToken) layer.textContent = ''; }, 1050 + 300);
         }
     },
+    [STAGE_ACTION_TYPES.FAN_YAO_REVEAL]: {
+        // 范遥·毁容潜伏现真身：黑雾罩格 → 炸开 → 三道金圈 → 整屏轻震。
+        //   全部内联 DOM + Web Animations，画在 #battlefield 独立浮层（不碰格子 class，避免 resetCell 每帧抹掉）。
+        grid: 'none', log: 'sync', timing: 'beforeText',
+        fx: (c, action) => {
+            if (GlobalStore.get('fastForwardActive') || isFxSkipped()) return;
+            const bf = document.getElementById('battlefield');
+            const cell = document.querySelector(`#allyGrid [data-uid="${action.actorUid}"], #enemyGrid [data-uid="${action.actorUid}"]`);
+            if (!bf || !cell) return;
+            const bfRect = bf.getBoundingClientRect();
+            const r = cell.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) return;
+            const cx = r.left - bfRect.left + r.width / 2;
+            const cy = r.top - bfRect.top + r.height / 2;
+
+            const layer = document.createElement('div');
+            layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:8;overflow:visible';
+            bf.appendChild(layer);
+
+            const veil = document.createElement('div');
+            veil.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:70px;height:70px;margin-left:-35px;margin-top:-35px;border-radius:50%;` +
+                'background:radial-gradient(circle,rgba(10,6,20,.96),rgba(20,12,40,.85) 45%,rgba(20,12,40,0) 72%);opacity:0';
+            layer.appendChild(veil);
+            veil.animate([
+                { opacity: .2, transform: 'scale(.5)' },
+                { opacity: 1, transform: 'scale(1.05)', offset: .3 },
+                { opacity: 0, transform: 'scale(3.4)' }
+            ], { duration: 700, easing: 'ease-out', fill: 'forwards' });
+
+            [[0, 'rgba(255,215,0,.95)'], [100, 'rgba(255,238,150,.8)'], [200, 'rgba(255,255,220,.55)']].forEach(([delay, color]) => {
+                const ring = document.createElement('div');
+                ring.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:72px;height:72px;margin-left:-36px;margin-top:-36px;border-radius:50%;border:3px solid ${color};box-shadow:0 0 18px rgba(255,200,0,.8);opacity:0`;
+                layer.appendChild(ring);
+                ring.animate([
+                    { opacity: 0, transform: 'scale(.2)' },
+                    { opacity: 1, transform: 'scale(.55)', offset: .12 },
+                    { opacity: 0, transform: 'scale(3.1)' }
+                ], { duration: 1000, delay, easing: 'cubic-bezier(.16,.84,.3,1)', fill: 'forwards' });
+            });
+
+            document.body.classList.add('shake-screen');
+            setTimeout(() => document.body.classList.remove('shake-screen'), 320);
+            setTimeout(() => layer.remove(), 1300);
+        }
+    },
     [STAGE_ACTION_TYPES.SKILL_FLOAT]: {
         // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% 飘目标格 / 昆仑合击🎯×N 飘何太冲格）：
         //   fx/89 复用「灭绝计数」的任意文本头顶上飘通道（showMiejueCountFloat），不另造字形。
@@ -903,7 +948,8 @@ const STAGE_HOLD_MS = {
     [STAGE_ACTION_TYPES.EXECUTE]: 600,
     [STAGE_ACTION_TYPES.DEATH]: 400,
     [STAGE_ACTION_TYPES.IMMUNE]: 400,
-    [STAGE_ACTION_TYPES.BURN_FIELD]: 1450
+    [STAGE_ACTION_TYPES.BURN_FIELD]: 1450,
+    [STAGE_ACTION_TYPES.FAN_YAO_REVEAL]: 900
 };
 for (const [kind, ms] of Object.entries(STAGE_HOLD_MS)) {
     if (STAGE_ACTION_DEFS[kind]) STAGE_ACTION_DEFS[kind].holdMs = ms;

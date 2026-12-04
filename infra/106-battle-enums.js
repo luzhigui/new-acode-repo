@@ -141,6 +141,8 @@ export const STAGE_ACTION_TYPES = Object.freeze({
     HANLISA_BURST: 'hanlisaBurst',
     RESTORE_ACTED: 'restoreActed',
     DASH: 'dash',
+    // 范遥·毁容潜伏现真身：黑雾破壳 + 金圈 + 震屏（420 内联画浮层，不新建 fx 模块）
+    FAN_YAO_REVEAL: 'fanYaoReveal',
     // 惑心换位·三格原地闪换：不滑行、不两两互换，三格内容原地反复闪换后一次落到终态。
     //   原先走「冒泡拆成两两 POS_SWAP」降维路径，视觉上是连做两次两格互换，每次都是闪 3 下 + 瞬移来回 + 红锁。
     MIND_SWAP: 'mindSwap',

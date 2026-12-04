@@ -96,7 +96,15 @@ export const fanYaoLurkHandler = {
             pushSkillAnnounce(data && data.log, self, '毁容潜伏',
                 // 名字不能用写死的「范遥」：空智偷学后真正触发的是空智（2026-12-03 老板抓日志名不对）
                 `🎭 ${self.name}现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避${decl.stolenFrom ? `（${decl.stolenBy || self.name}·偷学自${decl.stolenFrom}）` : ''}`,
-                { floatText: '🎭', floatUid: self.uid, needsSeparator: true });
+                {
+                    floatText: '🎭', floatUid: self.uid, needsSeparator: true,
+                    // 现身演出：整屏横幅 + 全场金圈（419 bannerText 分支消费，goldGlow 恒开）
+                    bannerText: `🎭 ${self.name} · 现出真身`,
+                    bannerSubtitle: `${reason} · 攻击力永久 +100% · 此后攻击必中且无视闪避`,
+                    bannerWar: true,
+                    // 黑雾破壳 + 震屏（419 补 FAN_YAO_REVEAL 舞台动作 → fx/622）
+                    revealFx: self.uid
+                });
 
             // 现身即爆发：立刻对敌方连打 3 次（每次重新选敌；必中/无视闪避已在上面生效）。
             //   被动出手不占本回合行动权，打完还原 _acted（同 337 断锤反击口径）。
