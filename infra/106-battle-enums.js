@@ -119,6 +119,8 @@ export const BUFF_TYPES = Object.freeze({
     TAIJI_UNITY: 'taijiUnity',
     // 灭绝师太专属（2026-12-04）：峨眉守望——队友被攻击时她概率反击
     MIEJUE_GUARD: 'miejueGuard',
+    // 成昆专属（2026-12-04）：召唤谢逊——回合开头随机三选一召唤，5 回合后谢逊识破成昆并直扣其生命 50% 真伤
+    CHENG_KUN_SUMMON: 'chengKunSummon',
     // 小昭·妹专属（2026-12-04）：姊影——覆盖接下来 2 次选卡，团队海克斯按姐姐强化版生效
     SISTER_SHADOW: 'sisterShadow'
 });

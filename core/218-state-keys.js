@@ -30,7 +30,8 @@
 // V2.13.9 | 2026-11-30 空性·少林龙爪手擒拿冷却 _clawCd（临时）
 // V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
 // V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
-export const VER = 'core/218-state-keys.js V2.13.12';
+// V2.13.13 | 2026-12-04 补登记成昆专属「召唤谢逊」反噬三字段：_xieXunBetrayRounds / _xieXunBetraySummonUid / _xieXunBetrayHpSnapshot
+export const VER = 'core/218-state-keys.js V2.13.13';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -420,6 +421,10 @@ export const BATTLE_STATE_SCHEMA = {
     _huQingNiuAnnounced:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX]
     _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 成昆专属「召唤谢逊」（core/204 写、跨回合克隆保留）：反噬倒计时 / 召唤物 uid / 成昆出手那一刻生命快照
+    _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
+    _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX]
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

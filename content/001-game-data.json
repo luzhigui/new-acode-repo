@@ -1759,6 +1759,15 @@
       "effects": ["weiExclusive"]
     },
 
+    "chengKunSummon": {
+      "name": "召唤谢逊",
+      "desc": "成昆专属：回合开始随机三选一召唤谢逊形态（金毛狮王谢逊 / 炎魔狮王 / 魔化谢逊）到己方随机空位，持续5回合；第5回合结束时谢逊识破成昆是坏人，对其造成成昆出手那一刻当前生命值50%的真实伤害。",
+      "icon": "🦁",
+      "duration": 5,
+      "heroRequirement": "isChengKun",
+      "effects": ["chengKunSummon"]
+    },
+
     "zhangDestiny": {
       "name": "我命由我不由天",
       "desc": "张无忌专属·全局：华丽模式下，张无忌每次攻击前可拖动他指向任意敌方目标，松手后箭飞过去。自动/评测模式不出现此选项。",

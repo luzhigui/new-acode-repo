@@ -17,7 +17,7 @@ export const VER = 'core/210-battle-round.js V6.4.0';   // V6.4.0 摄魂/惑心�
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
 import { isMelee, isBlocked, hasBuff, getAuraBonuses, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
-import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts } from './204-buff-system.js';
+import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts } from './204-buff-system.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
@@ -198,6 +198,9 @@ function prepareRoundSpawns(A, B, state, ctx) {
     //   幂等由 buff._rescueSpawned 保证，一局只召一次。
     spawnZhangRescueIfNeeded(A, ctx.log);
     spawnZhangRescueIfNeeded(B, ctx.log);
+    // 成昆专属「召唤谢逊」（2026-12-04）：同样早于组件工厂循环，召出来的谢逊当回合就能挂上精英组件/机制。
+    spawnXieXunBetrayIfNeeded(A, ctx.log);
+    spawnXieXunBetrayIfNeeded(B, ctx.log);
 }
 
 // 阶段4：清裁判登记 → 注册本回合战斗机制 → 实例化回合组件 → 装声明技能/数据表。

@@ -15,7 +15,9 @@
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
 // V6.10.1 | 2026-12-03 | 青翼追魂追加伤害 10%→15%，改走 SKILL_ANNOUNCE 事实（补头顶飘字 🦇-N）
-export const VER = 'core/204-buff-system.js V6.10.1';
+// V6.11.0 | 2026-12-04 | 成昆专属「召唤谢逊」：回合开头随机三选一召唤（金毛狮王/炎魔狮王/魔化谢逊）到己方随机空位，
+//   第 5 回合结束谢逊识破成昆，直扣其出手时当前生命 50% 真伤（不走攻击链，护盾/乾坤/反弹/幻影均不改写）
+export const VER = 'core/204-buff-system.js V6.11.0';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -30,9 +32,9 @@ import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAli
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, resolvePushOrStun, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from './214-battle-shared.js';
-import { findFreePos, spawnUnit } from './205-battle-horse.js';
+import { findFreePos, pickFreePos, spawnUnit } from './205-battle-horse.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
-import { FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 const C = CONFIG;
@@ -900,7 +902,9 @@ export function installBuffMechanics(eventBus) {
         lastStandLeech: registerLastStandLeech,
         lastStandTrigger: registerLastStand,
         // 韦一笑专属（2026-11-13）：青翼追魂
-        weiExclusive: registerWeiExclusive
+        weiExclusive: registerWeiExclusive,
+        // 成昆专属（2026-12-04）：召唤谢逊
+        chengKunSummon: registerChengKunSummon
     };
     for (const buff of Object.values(gd.buffs)) {
         if (!buff.effects || !Array.isArray(buff.effects)) continue;
@@ -981,6 +985,46 @@ export function spawnZhangRescueIfNeeded(team, log = null) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// 成昆专属 · 召唤谢逊（2026-12-04）
+//   海克斯 heroRequirement:'isChengKun' → 只有成昆在场才进候选池。
+//   回合开头（core/210 prepareRoundSpawns 阶段，早于组件工厂循环）随机三选一召唤到己方随机空位：
+//     金毛狮王谢逊（modules/317 registerElite 按名字挂组件）/ 炎魔狮王 / 魔化谢逊
+//     （后两者由 content.characters.mechanics 声明按名字挂 342 的 blazeLionKing / demonXiexun handler）。
+//   召唤时在成昆 state 记 _xieXunBetrayRounds=5 + _xieXunBetraySummonUid，反噬倒计时见 registerChengKunSummon。
+//   幂等：buff 对象上的 _xieXunSpawned 跨回合有效，一局只召一次。
+// ═══════════════════════════════════════════════════════════════
+const XIE_XUN_FORM_NAMES = ['金毛狮王谢逊', '炎魔狮王', '魔化谢逊'];
+const ROLE_NAME_SET = new Set(Object.values(ROLE_TYPES));
+
+export function spawnXieXunBetrayIfNeeded(team, log = null) {
+    if (!team || !team.length) return null;
+    const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.CHENG_KUN_SUMMON);
+    if (!buff || buff._xieXunSpawned) return null;
+    const chengKun = team.find(u => u.alive && u.isChengKun);
+    if (!chengKun) return null;
+    const gd = getGameData();
+    const rng = getBattleRng();
+    const name = XIE_XUN_FORM_NAMES[rng.nextInt(0, XIE_XUN_FORM_NAMES.length - 1)];
+    const ch = gd && gd.characters && gd.characters[name];
+    if (!ch) return null;
+    const landPos = pickFreePos(team, rng);
+    if (landPos == null) return null;   // 9 格全被活人占：放弃本次落位（下回合再试）
+    const role = ch.role || (ch.tags || []).find(t => ROLE_NAME_SET.has(t)) || ROLE_TYPES.WARRIOR;
+    // 炎魔狮王 / 魔化谢逊的 content.fixedStats 是锁定数值（与 modules/330 建队同口径），不吃职业加成
+    const fixedStats = ch.fixedStats ? { ...ch.fixedStats, skipRoleBonus: true } : null;
+    const summon = spawnUnit(team, name, ch.m, role, landPos, fixedStats, chengKun.camp);
+    buff._xieXunSpawned = true;
+    chengKun.state._xieXunBetrayRounds = 5;
+    chengKun.state._xieXunBetraySummonUid = summon.uid;
+    chengKun.state._xieXunBetrayHpSnapshot = chengKun.hp;   // 初始快照：全程未出手时以召唤时血量为准
+    if (log) pushFact(log, FACT_TYPES.SUMMON_UNIT, {
+        summonName: summon.name, summonUid: summon.uid, pos: landPos,
+        byName: '成昆', byUid: chengKun.uid
+    });
+    return summon;
+}
+
+// ═══════════════════════════════════════════════════════════════
 // 韦一笑专属 · 青翼追魂（2026-11-13）
 //   效果1：每次命中 → 额外造成目标已损失生命 10% 真实伤害（BONUS_DMG）
 //   效果2：每次成功闪避后 → 立即发动一次追击（每回合 1 次、不消耗行动力）
@@ -1044,5 +1088,55 @@ function registerWeiExclusive(eventBus) {
             priority: 13,
             infoText: `<span class="gold">🦇 青翼追魂：${target.name} 闪避后追击 ${unit.name}</span>`
         });
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 成昆专属 · 召唤谢逊 · 反噬倒计时（2026-12-04）
+//   ① ON_UNIT_ACTED：成昆每次走完一次行动（攻击/休息/被遮挡）后，记下当下生命值作为
+//      「出手那一刻当前生命值」快照（_xieXunBetrayHpSnapshot）。
+//   ② ROUND_SETTLED：每回合收尾递减 _xieXunBetrayRounds；归零 = 第 5 回合结束 →
+//      谢逊识破成昆是坏人，直扣快照 50% 真伤。直扣走 applyStatChange，不进 processUnitAttack /
+//      攻击链，故不会被护盾、乾坤大挪移、严阵反弹、幻影伪装改写。
+// ═══════════════════════════════════════════════════════════════
+function registerChengKunSummon(eventBus) {
+    // 成昆出手那一刻的生命快照
+    eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 6, (data) => {
+        const unit = data && data.unit;
+        if (!unit || !unit.isChengKun) return;
+        if ((unit.state._xieXunBetrayRounds || 0) <= 0) return;
+        unit.state._xieXunBetrayHpSnapshot = unit.hp;
+    });
+
+    // 5 回合倒计时 + 第 5 回合结束反噬
+    eventBus.on(SIGNAL_TYPES.ROUND_SETTLED, 6, (data) => {
+        const { A, B, log } = data || {};
+        for (const team of [A, B]) {
+            for (const u of (team || [])) {
+                if (!u || !u.isChengKun) continue;
+                const rounds = u.state._xieXunBetrayRounds || 0;
+                if (rounds <= 0) continue;
+                const next = rounds - 1;
+                u.state._xieXunBetrayRounds = next;
+                if (next > 0) continue;
+                const summon = (team || []).find(x => x && x.uid === u.state._xieXunBetraySummonUid) || null;
+                const snapshot = u.state._xieXunBetrayHpSnapshot || u.hp;
+                u.state._xieXunBetraySummonUid = null;
+                u.state._xieXunBetrayHpSnapshot = 0;
+                const dmg = Math.floor(snapshot * 0.5);
+                if (!u.alive || dmg <= 0) continue;
+                applyStatChange(u, 'hp', -dmg, summon, '谢逊识破', true, false, false, false, DAMAGE_TYPES.TRUE);
+                if (log) pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
+                    unitName: summon ? summon.name : '谢逊',
+                    unitUid: summon ? summon.uid : null,
+                    camp: u.camp,
+                    skillName: '谢逊识破',
+                    note: `🦁 谢逊识破成昆真面目，对其造成 ${fmtNum(dmg)} 点真实伤害！`,
+                    line: true,
+                    floatText: `💥-${fmtNum(dmg)}`,
+                    floatUid: u.uid
+                });
+            }
+        }
     });
 }
