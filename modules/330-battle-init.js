@@ -24,7 +24,8 @@
 // V7.11.1 | 2026-11-29 明教站位锚点收进配置：张/韦/小昭/谢逊/寒离飒改读 content 的 stdPos，硬编码 5/6/4/7/2 删除。
 // V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
 // V7.14.0 | 2026-12-04 老板指令：第三关阵容回退到 12-03 之前——撤销五侠特殊处理（写死站位 / 职业随机 / 洗牌 / 胖远桥锁 3），恢复原站位模板；RNG 契约回 v4。
-export const VER = 'modules/330-battle-init.js V7.14.0';
+// V7.15.0 | 2026-12-04 老板口径：第三关武当五侠「位置与职业不变、人每局换位」——胖远桥恒 2 号位（战士），其余四人洗牌后落 1(防战)/3(战士)/7·8(远程)；RNG 契约升 v5。
+export const VER = 'modules/330-battle-init.js V7.15.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -39,7 +40,8 @@ export const VER = 'modules/330-battle-init.js V7.14.0';
 //   之后是随分支/人数变化的补齐抽签（候选池洗牌、普通兵填充、站位洗牌、何太冲职业摇）——同属契约。
 //   v2：第6关「三渡正三角」变体额外消耗 2 次洗位骰（仅该变体分支，Bubble 排序 3 位 = 2 次）。
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v4';
+//   v5：第三关武当五侠变体按「位置定职业、人每局洗牌」组队：该变体多 3 次洗人骰（4 人洗牌）。
+export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
@@ -537,6 +539,21 @@ export function initBattleTeams(currentStage, _rng) {
         variantPosTemplate = variant.posTemplate || null;
         encounterVariant = `v${squadVariants.indexOf(variant) + 1}`;
     }
+    // 武当五侠变体（2026-12-04 老板口径）：阵型与位置职业不变，人每局换位——
+    //   胖远桥恒 2 号位（战士）；其余四人洗牌后落 1(防战)/3(战士)/7(远程)/8(远程)，
+    //   站到哪个位置就按该位置的职业建单位（职业加成跟着位置走，不跟人走）。
+    let wuDangSlotByName = null;
+    if (variantPosTemplate && Array.isArray(enemySquad)
+        && enemySquad.some(it => it && it.name === '胖远桥') && enemySquad.some(it => it && it.name === '殷梨亭')) {
+        const others = enemySquad.filter(it => it && it.name && it.name !== '胖远桥').map(it => it.name);
+        for (let i = others.length - 1; i > 0; i--) {
+            const j = _rng.nextInt(0, i);
+            const t = others[i]; others[i] = others[j]; others[j] = t;
+        }
+        const slots = [[1, ROLE_TYPES.DEFENDER], [3, ROLE_TYPES.WARRIOR], [7, ROLE_TYPES.RANGED], [8, ROLE_TYPES.RANGED]];
+        wuDangSlotByName = new Map([['胖远桥', [2, ROLE_TYPES.WARRIOR]]]);
+        others.forEach((n, i) => { if (slots[i]) wuDangSlotByName.set(n, slots[i]); });
+    }
     let enemyUnits = [];
     const usedEnemyNames = [];
 
@@ -682,8 +699,13 @@ export function initBattleTeams(currentStage, _rng) {
         for (let item of enemySquad) {
             if (typeof item === 'object' && item.name) {
                 const sanDuRole = sanDuLayout ? (sanDuLayout.get(item.name) || {}).role : null;
-                let unit = new Unit(item.name, item.m, sanDuRole || item.role, CAMP_TYPES.ENEMY);
+                const wuDangSlot = wuDangSlotByName && wuDangSlotByName.get(item.name);
+                const itemRole = wuDangSlot ? wuDangSlot[1] : (sanDuRole || item.role || resolveEnemyRole(item.name));
+                let unit = new Unit(item.name, item.m, itemRole, CAMP_TYPES.ENEMY);
                 unit.pos = null; unit.init(_rng); unit.applyBonus();
+                if (wuDangSlot) {
+                    unit.pos = wuDangSlot[0]; unit.state._originalPos = wuDangSlot[0]; enemyPosSet.add(wuDangSlot[0]);
+                }
                 enemyUnits.push(unit);
                 usedEnemyNames.push(item.name);
                 if (unit.isLuZhangKe || unit.isHeBiWeng) xuanmingPairCount++;
