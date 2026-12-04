@@ -17,7 +17,8 @@
 // V6.10.1 | 2026-12-03 | 青翼追魂追加伤害 10%→15%，改走 SKILL_ANNOUNCE 事实（补头顶飘字 🦇-N）
 // V6.11.0 | 2026-12-04 | 成昆专属「召唤谢逊」：回合开头随机三选一召唤（金毛狮王/炎魔狮王/魔化谢逊）到己方随机空位，
 //   第 5 回合结束谢逊识破成昆，直扣其出手时当前生命 50% 真伤（不走攻击链，护盾/乾坤/反弹/幻影均不改写）
-export const VER = 'core/204-buff-system.js V6.11.0';
+// V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
+export const VER = 'core/204-buff-system.js V6.11.1';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -1123,6 +1124,8 @@ function registerChengKunSummon(eventBus) {
                 const snapshot = u.state._xieXunBetrayHpSnapshot || u.hp;
                 u.state._xieXunBetraySummonUid = null;
                 u.state._xieXunBetrayHpSnapshot = 0;
+                // 谢逊已阵亡 → 没人识破，反噬不发生（2026-12-04 老板拍板；字段照清，避免残留）
+                if (!summon || !summon.alive) continue;
                 const dmg = Math.floor(snapshot * 0.5);
                 if (!u.alive || dmg <= 0) continue;
                 applyStatChange(u, 'hp', -dmg, summon, '谢逊识破', true, false, false, false, DAMAGE_TYPES.TRUE);
