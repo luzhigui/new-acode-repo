@@ -10,14 +10,14 @@
 //   声明层（BEFORE_SELECT_TARGET 指定 targetResult）与 core/209 锁定目标/换目标旁路不在本次范围：
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
 // V1.0.24 | 2026-12-03 闪避反击吸血补齐「等量回血」并回写 healActual/maxHpDelta/oldMaxHp，与命中吸血同口径
-export const VER = 'core/212-battle-attack-chain.js V1.0.24';
+export const VER = 'core/212-battle-attack-chain.js V1.0.25';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure } from './203-battle-utils.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
@@ -522,7 +522,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         const reboundDmg = Math.floor((atkAct - Math.floor(atkAct * (atkAct / (atkAct + defAct)))) * fortifyRatio);
         if (reboundDmg > 0) {
             // 姊判定按「防御者阵营」取，与上面 allyBuffs_fortify / 下面 hasBrotherPermanent 同口径。
-            const hasSister = !!targetTeamForFortify && !(globalThis.MING_ABLATION?.noSisterHex) && targetTeamForFortify.some(u => u.isXiaoZhaoSister && u.alive);
+            const hasSister = !!targetTeamForFortify && isSisterHexEnhanced(targetTeamForFortify);
             // 姊强化回血开关读 002 sister.fortify.healOnRebound（此前写死「有姊就回血」，配置成为死数据）
             const fortifySisterCfg = hasSister ? getSkillParams('小昭', 'hexEnhance').fortify : null;
             if (hasSister && !fortifySisterCfg) throw new Error('002-hex-enhance.json 缺 sister.fortify');

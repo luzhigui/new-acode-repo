@@ -118,7 +118,9 @@ export const BUFF_TYPES = Object.freeze({
     // 张三丰专属（2026-11-19）：太极归一——全场生命均摊一次 + 期间受疗者攻防拉平（攻防差归零，克制张无忌融会）
     TAIJI_UNITY: 'taijiUnity',
     // 灭绝师太专属（2026-12-04）：峨眉守望——队友被攻击时她概率反击
-    MIEJUE_GUARD: 'miejueGuard'
+    MIEJUE_GUARD: 'miejueGuard',
+    // 小昭·妹专属（2026-12-04）：姊影——覆盖接下来 2 次选卡，团队海克斯按姐姐强化版生效
+    SISTER_SHADOW: 'sisterShadow'
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */

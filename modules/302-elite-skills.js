@@ -7,14 +7,14 @@
 // V6.4.5 | 2026-11-19 | fact 出口收口（T-EP-1）：姊强化未生效 SKILL_ANNOUNCE 裸 log.push → pushFact
 // V6.4.6 | 2026-11-29 击杀归属定稿：毒死/反伤死/自损死不触发飞行击杀成长（读 _lastDamageType 拦截）
 // V6.4.7 | 2026-12-01 玄冥中毒掉血补飘字（-N），原来只改血量不飘字
-export const VER = 'modules/302-elite-skills.js V6.4.7';
+export const VER = 'modules/302-elite-skills.js V6.4.8';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
 import { getRoleBonus, getHpDmgRatio } from '../core/202-unit.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
-import { emitEvent, applyStatChange, refreshMaxHp, registerQuery, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, registerQuery, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, eventBus } from '../infra/101-event-bus.js';
@@ -350,12 +350,11 @@ export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
         }
         return null;
     };
-    if (globalThis.MING_ABLATION?.noSisterHex) return fail('831 消融实验室关闭姊版海克斯');
-    // 判据放宽：存活，或正在附身（_butterflyHost 有值）。
+    // 判据放宽：统一入口（含姊影）或正在附身（_butterflyHost 有值）。
     //   附身中她仍在队伍、alive 正常；放宽是为覆盖「宿主/克隆边界下只剩附身标记、alive 已被置假」的瞬时态。
-    const xiaoZhao = findAlive(allyTeam, 'isXiaoZhaoSister')
-        || (allyTeam || []).find(u => u && u.isXiaoZhaoSister && u.state && u.state._butterflyHost);
-    if (!xiaoZhao) return fail('队伍里没有存活/附身中的小昭·姊');
+    const sisterEnhanced = isSisterHexEnhanced(allyTeam)
+        || (allyTeam || []).some(u => u && u.isXiaoZhaoSister && u.state && u.state._butterflyHost);
+    if (!sisterEnhanced) return fail('831 消融实验室关闭姊版海克斯 / 队伍里没有存活或附身中的小昭·姊');
     if (!hasBuff(activeBuffs, hexKey)) return fail(`团队没有生效中的 ${hexKey} buff`);
     const s = requireSkillParams('小昭', 'hexEnhance');
     if (!s[hexKey]) return fail('hexEnhance 数据缺该键');

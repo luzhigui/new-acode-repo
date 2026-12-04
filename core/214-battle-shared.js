@@ -1,8 +1,9 @@
-﻿﻿﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
+﻿﻿﻿﻿﻿﻿// core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
 // V6.4.20 | 2026-12-02 新增 absorbNineYangShield：张无忌用九阳 _permShield 替 2/4/6/8 号位队友挡剩余伤害
-export const VER = 'core/214-battle-shared.js V6.4.21';
+export const VER = 'core/214-battle-shared.js V6.5.0';
+// V6.5.0 | 2026-12-04 新增 isSisterHexEnhanced(team)：姐姐强化判定唯一入口（含小昭·妹姊影窗口，ablation 内置）
 // V6.4.19 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
 //   整场累计版待 clone 支持保留字段后再开，本批无调用方。
@@ -10,7 +11,7 @@ export const VER = 'core/214-battle-shared.js V6.4.21';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent, pushFact } from '../infra/102-core-utils.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, DAMAGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isAirborne } from './203-battle-utils.js';
@@ -485,6 +486,21 @@ function rebasePanel(target, tpl, ratio, reason) {
 const _queries = {};
 export function registerQuery(name, fn) { _queries[name] = fn; }
 export function query(name, ...args) { return _queries[name] ? _queries[name](...args) : undefined; }
+
+// 「姐姐强化」判定统一入口（2026-12-04）：
+//   语义 = 这支队伍当前享有小昭·姊级强化。两种来源：
+//     ① 队伍里有存活的小昭·姊；
+//     ② 队伍里有存活的小昭·妹，且该队的 _activeBuffs 里有姊影（她自己靠 buff 到期/阵亡自动失效）。
+//   ablation 放在入口内部：任何消费点走它即自动继承降级语义。
+//   必须按队伍判定，不能全局判断，否则跨阵营串味。
+//   注意：team 必须是 A/B 原数组（带 _activeBuffs）；filter 副本在妹妹分支会恒 false。
+export function isSisterHexEnhanced(team) {
+    if (globalThis.MING_ABLATION?.noSisterHex) return false;
+    if (!Array.isArray(team)) return false;
+    if (team.some(u => u && u.alive && u.isXiaoZhaoSister)) return true;
+    if (!team.some(u => u && u.alive && u.isXiaoZhaoBrother)) return false;
+    return (team._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
+}
 
 // ========== 属性词条系统 ==========
 // 属性只算不存：所有加成登记为词条，getStat 现算。

@@ -10,7 +10,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.3.57';   // V6.3.57 ON_UNIT_ACTED 载荷补 A/B（武痴在行动者组末结算）
+export const VER = 'core/210-battle-round.js V6.4.0';   // V6.4.0 摄魂/惑心姐姐判定改走 isSisterHexEnhanced（含姊影）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -30,7 +30,7 @@ import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getLinkPartnerPairs, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields } from './214-battle-shared.js';
+import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -325,7 +325,7 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     
     // 摄魂：普通版上限 4 人（2026-11-10 拍板：敌方不足 4 人则全员生效；原"随机 N-1"废止）；姊强化版影响敌方所有人
     const hasTeamSoulDrain = hasBuff(enemyBuffs, BUFF_TYPES.SOUL_DRAIN);
-    const hasSisterSoulDrain = hasTeamSoulDrain && enemy.some(u => u.isXiaoZhaoSister && u.alive);
+    const hasSisterSoulDrain = hasTeamSoulDrain && isSisterHexEnhanced(enemy);
     let soulDrainTargets = null;
     if (hasTeamSoulDrain) {
         const aliveTeam = team.filter(u => u.alive && !u.isHorse);
@@ -663,8 +663,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 const ebEnemySide = unit.camp === CAMP_TYPES.ALLY ? B : A;
                 const ebBuffs = currentTeam._activeBuffs || [];
                 if (hasBuff(ebBuffs, BUFF_TYPES.MIND_CONTROL)) {
-                    const hasSister = currentTeam.some(u => u.isXiaoZhaoSister && u.alive);
-                    if (hasSister && !globalThis.MING_ABLATION?.noSisterHex) applyMindControl_Sister(unit, currentTeam, ebEnemySide, log);
+                    const hasSister = isSisterHexEnhanced(currentTeam);
+                    if (hasSister) applyMindControl_Sister(unit, currentTeam, ebEnemySide, log);
                     else applyMindControl_Normal(unit, currentTeam, ebEnemySide, log);
                 }
             }

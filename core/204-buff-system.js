@@ -14,7 +14,7 @@
 // V6.9.15 | 2026-11-23 召唤阵营改由调用方显式传入（原 team.find(alive).camp 猜法会把池子翻面→六大派召出张中）
 // V6.9.17 | 2026-11-29 妹永久乘风突袭的日志标签 🦋 蝶翼 → 🕷️ 蛛风（蝶是姊，妹是蜘蛛）
 // V6.9.18 | 2026-11-29 众志补员支持形态条目：池内小昭展开为姊/妹，召唤时按 pick.flag 落身份旗（不再召出空壳小昭）
-export const VER = 'core/204-buff-system.js V6.9.21';   // V6.9.21 众志成城补员补打英雄旗（胖远桥等召唤精英技能全开）
+export const VER = 'core/204-buff-system.js V6.10.0';   // V6.10.0 姐姐强化判定统一走 isSisterHexEnhanced（含姊影）
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -28,7 +28,7 @@ import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAli
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, resolvePushOrStun, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, resolvePushOrStun, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from './214-battle-shared.js';
 import { findFreePos, spawnUnit } from './205-battle-horse.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
@@ -86,7 +86,7 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
     if (!hasTeam && !permanentHit) return;
     const cfg = CONFIG.BUFFS.soulDrain;
     // 姊增强接线：仅团队版生效（施法方小昭·姊存活在场 → 减攻 -30%→-45%、逆风每多 1 人 -5%→-10%，hexEnhance.soulDrain）
-    const enhance = (hasTeam && !(globalThis.MING_ABLATION?.noSisterHex) && ctx?.casterSide && ctx.casterSide.some(u => u.isXiaoZhaoSister && u.alive)) ? (getSkillParams('小昭', 'hexEnhance').soulDrain || null) : null;
+    const enhance = (hasTeam && ctx?.casterSide && isSisterHexEnhanced(ctx.casterSide)) ? (getSkillParams('小昭', 'hexEnhance').soulDrain || null) : null;
     const atkBase = enhance ? enhance.atkBonus : cfg.atkBonus;
     const perUnit = enhance ? enhance.perUnitBonus : cfg.perUnitBonus;
     const extra = ctx ? Math.max(0, ctx.targetAlive - ctx.casterAlive) : 0;
@@ -126,7 +126,7 @@ export function applyCarryBonus(unit, A, state, log) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const activeBuffs = A._activeBuffs || [];
     const hasCarryActive = hasBuff(activeBuffs, BUFF_TYPES.CARRY);
-    const sister = !(globalThis.MING_ABLATION?.noSisterHex) && A.some(a => a.isXiaoZhaoSister && a.alive);
+    const sister = isSisterHexEnhanced(A);
     // 姊版多目标位读 002 sister.carry.targetPositions（此前硬编码 [4,5,6]，改配置不生效）
     let carryPositions = [5];
     if (sister) {
@@ -186,7 +186,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
         && unit.state._permanentBuffs.some(b => b.key === BUFF_TYPES.LAST_STAND));
     if (!teamHas && !permOwned) return;
     
-    const enh = (teamHas && Array.isArray(team) && !(globalThis.MING_ABLATION?.noSisterHex) && team.some(u => u.isXiaoZhaoSister && u.alive))
+    const enh = (teamHas && Array.isArray(team) && isSisterHexEnhanced(team))
         ? (getSkillParams('小昭', 'hexEnhance').lastStand || null) : null;
     const teamThreshold = (enh && enh.hpThreshold != null) ? enh.hpThreshold : (cfg.hpThreshold ?? 0.35);
     // 妹永久背水触发阈值：只在 permOwned 为真时才读 201——
@@ -400,7 +400,7 @@ export function computeBuffStats(unit, activeBuffs, allyTeam) {
     }
     let dodgeBonus = 0;
     if (hasBuff(activeBuffs, BUFF_TYPES.CLOUD_BODY) && !unit.state._cloudBodySkip) {
-        if (allyTeam && !(globalThis.MING_ABLATION?.noSisterHex) && allyTeam.some(u => u.isXiaoZhaoSister && u.alive)) dodgeBonus = applyCloudBodyDodge_Sister();
+        if (allyTeam && isSisterHexEnhanced(allyTeam)) dodgeBonus = applyCloudBodyDodge_Sister();
         else dodgeBonus = applyCloudBodyDodge_Normal();
     } else if (unit.isXiaoZhaoBrother && query('xiaoPermanentActive', unit, activeBuffs, BUFF_TYPES.CLOUD_BODY)) {
         dodgeBonus = applyCloudBodyDodge_Brother();
@@ -425,12 +425,12 @@ export function submitBloodthirstDeclaration(data) {
     if (!unit.alive) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯（她有自己的背水掷骰吸血）
     const unitBuffs = allySide._activeBuffs || [];
-    const hasSister = allySide.some(u => u.isXiaoZhaoSister && u.alive);
+    const hasSister = isSisterHexEnhanced(allySide);
     const isBrother = unit.isXiaoZhaoBrother;
 
     if (hasBuff(unitBuffs, BUFF_TYPES.BLOODTHIRST) && unit.role === ROLE_TYPES.WARRIOR && dmg > 0) {
         // 姊强化：吸血率翻倍（普通 80% → 强化 160%，读 content hexEnhance.bloodthirst.leechRatio）
-        const enhanceBT = (hasSister && !globalThis.MING_ABLATION?.noSisterHex) ? getSkillParams('小昭', 'hexEnhance').bloodthirst : null;
+        const enhanceBT = hasSister ? getSkillParams('小昭', 'hexEnhance').bloodthirst : null;
         const leechRatio = (enhanceBT && enhanceBT.leechRatio != null) ? enhanceBT.leechRatio : C.BUFFS.bloodthirst.leechRatio;
         // 声明量必须填原值：core/16 LEECH handler 落账时还会再走一次截脉/寒毒打折，
         //   这里若直接填 preview 值会被打两次折（50% 变 25%）；preview 只用于飘字/审计「实际落地值」
@@ -471,7 +471,7 @@ export function submitHotBloodDeclaration(data) {
     if (!unit.alive || unit.hp >= unit.maxHp) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const unitBuffs = allySide._activeBuffs || [];
-    const hasSister = allySide.some(u => u.isXiaoZhaoSister && u.alive);
+    const hasSister = isSisterHexEnhanced(allySide);
     const isBrother = unit.isXiaoZhaoBrother;
     // 热血奋战仅在持有该 buff 或小昭·妹永久海克斯激活时触发
     // 2026-11-22 三渡阵位热血奋战：7/9 号位敌方单位挂 _sanDuHotBlood 旗（342 阵位授予），同享热血管线
@@ -686,9 +686,9 @@ export function registerMindControl(eventBus) {
             const { unit, allySide, enemySide, log } = data;
             if (!unit.alive) return;
             const buffs = allySide._activeBuffs || [];
-            const hasSister = allySide.some(u => u.isXiaoZhaoSister && u.alive);
+            const hasSister = isSisterHexEnhanced(allySide);
             if (hasBuff(buffs, BUFF_TYPES.MIND_CONTROL)) {
-                if (hasSister && !globalThis.MING_ABLATION?.noSisterHex) applyMindControl_Sister(unit, allySide, enemySide, log);
+                if (hasSister) applyMindControl_Sister(unit, allySide, enemySide, log);
                 else applyMindControl_Normal(unit, allySide, enemySide, log);
             }
         }
@@ -748,7 +748,7 @@ export function submitHolyFireRecord(data) {
     if (owner) {
         // 名额：普通版 1 次；姊强化 reviveCount 可到 2 次。按队伍求和（已用 + 待复活占用），
         //   _holyFireUses 记在阵亡者本人 state（跨回合存活），故同一人第二次阵亡也能累加。
-        const hfEnh = (!(globalThis.MING_ABLATION?.noSisterHex) && owner.some(u => u.isXiaoZhaoSister && u.alive)) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
+        const hfEnh = isSisterHexEnhanced(owner) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
         const reviveCount = (hfEnh && hfEnh.reviveCount != null) ? hfEnh.reviveCount : 1;
         const usedCount = owner.reduce((n, u) => n + (((u.state && u.state._holyFireUses) || 0) + (u.state && u.state._holyFire === 'pending' ? 1 : 0)), 0);
         const pendingExists = owner.some(u => u.state && u.state._holyFire === 'pending');
@@ -783,7 +783,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     u.state[mark] = 'used';
     const cfg = C.BUFFS.holyFire || {};
     // 姊增强接线：复活方小昭·姊存活在场 → 回血 40%→60%（hexEnhance.holyFire）
-    const enhance = (!(globalThis.MING_ABLATION?.noSisterHex) && team.some(x => x.isXiaoZhaoSister && x.alive)) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
+    const enhance = isSisterHexEnhanced(team) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
     // 妹永久名额（slot='self'）回血固定 30%（content.buffs.holyFire.brotherReviveRatio），
     //   不吃姊增强——与「永久版一律用团队基础值」的既定口径一致（圣火令/摄魂同款）
     // 妹独立名额（slot='self'）回血率唯一真源 = 201 brother.holyFire.reviveRatio（缺则炸）；

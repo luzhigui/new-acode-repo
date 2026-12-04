@@ -6,7 +6,7 @@
 // V6.5.1 | 2026-11-18 专属家族抽取套旧版专属弹窗皮肤（金字深蓝底+金卡，普通抽取不变）
 // V6.5.2 | 2026-11-18 修esc作用域雷(块外不可见,线上ReferenceError)
 // V6.5.3 | 2026-11-19 全自动/评测档专属家族默认只选「快来护驾」（我命由我/武学奇才自动档无意义）
-export const VER = 'ui/711-buff-dialog.js V6.5.3';
+export const VER = 'ui/711-buff-dialog.js V6.6.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -20,7 +20,7 @@ const stepBattleBuff = () => {};
 const CAMP_LABEL = { [CAMP_TYPES.ALLY]: '明教', [CAMP_TYPES.ENEMY]: '六大派' };
 
 // presetChoices：联网 PVP 阶段3 从机专用——选项由房主用引擎 RNG 统一下发，本机不再自算
-export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, isFullAuto = false, isBattle = true) {
+export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, isFullAuto = false, isBattle = true, sisterEnhanced = false) {
     return new Promise((resolve) => {
         if (isBattle) stepBattleBuff(); // 战前不弹新手提示
         if (GlobalStore.get('skipBuffPopup')) {
@@ -59,7 +59,7 @@ export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, i
             //   我命由我（要拖目标）、武学奇才（要人挑招）在自动档都没意义，选了等于白占名额。
             const pick = choices.find(k => k === BUFF_TYPES.ZHANG_RESCUE)
                 || choices[rng.nextInt(0, choices.length - 1)];
-            const newBuff = createBuffObject(pick, null, camp, team);
+            const newBuff = createBuffObject(pick, null, camp, team, sisterEnhanced);
             recordUsedBuffKey(pick);
             if (camp === CAMP_TYPES.ALLY) {
                 // 「快来护驾」的召唤**不在这里做**：引擎每回合用 state.ally.map(clone) 重建队伍，
@@ -125,7 +125,7 @@ export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, i
                 btn.textContent = b.text;
             }
             btn.addEventListener('click', () => {
-                const newBuff = createBuffObject(b.value, null, camp, team);
+                const newBuff = createBuffObject(b.value, null, camp, team, sisterEnhanced);
                 recordUsedBuffKey(b.value);
                 if (camp === CAMP_TYPES.ALLY) {
                     // 召唤同上：不在 UI 层做，由引擎 core/210 回合开头统一处理

@@ -2,29 +2,29 @@
 // V6.2.12 | 2026-11-17 专属海克斯改制（老板拍板）：① 新增 familyOf（读 content 的 xxxExclusive 家族标记）
 //   与 pickBuffChoices（家族折叠：抽中任一成员即整族一起进候选）；② recordUsedBuffKey 改整族登记，
 //   filterAvailableBuffs 改整族排除 ⇒ 选定一个专属后另两个终身不再出现；③ generateBuffChoices 改走家族折叠。
-export const VER = 'modules/329-buff-tools.js V6.2.12';
+export const VER = 'modules/329-buff-tools.js V6.3.0';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
-import { getBattleRng } from '../core/214-battle-shared.js';
+import { getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 
 // target 缺省为明教：单机路径行为不变；联网 PVP 下六大派传 CAMP_TYPES.ENEMY
 // team 用于动态计算部分海克斯的时长（如姐姐强化流星赶月）
-export function createBuffObject(key, duration = null, target = CAMP_TYPES.ALLY, team = []) {
+export function createBuffObject(key, duration = null, target = CAMP_TYPES.ALLY, team = [], sisterEnhanced = false) {
     const cfg = CONFIG.BUFFS[key] || {};
     
     // 时长收口：如果外部没传 duration，内部根据配置和当前队伍状态自行判定
     if (duration == null) {
         if (cfg.permanent) {
             duration = CONFIG.MAX_ROUND;
-        } else if (key === BUFF_TYPES.METEOR_SHOWER && team.some(u => u.isXiaoZhaoSister && u.alive)) {
+        } else if (key === BUFF_TYPES.METEOR_SHOWER && (sisterEnhanced === true || isSisterHexEnhanced(team))) {
             const meteorEnh = getSisterHexEnhance('meteorShower');
             if (!meteorEnh || meteorEnh.duration == null) {
                 throw new Error('002-hex-enhance.json 缺 sister.meteorShower.duration');
             }
             duration = meteorEnh.duration;
-        } else if ((key === BUFF_TYPES.HOT_BLOOD || key === BUFF_TYPES.WIND_ASSAULT || key === BUFF_TYPES.UNITY) && team.some(u => u.isXiaoZhaoSister && u.alive)) {
+        } else if ((key === BUFF_TYPES.HOT_BLOOD || key === BUFF_TYPES.WIND_ASSAULT || key === BUFF_TYPES.UNITY) && (sisterEnhanced === true || isSisterHexEnhanced(team))) {
             // 姊强化：热血奋战 / 乘风突袭 / 众志成城 持续 +N 回合（201 sister.extraDuration，缺则炸）
             const enhKey = key === BUFF_TYPES.HOT_BLOOD ? 'hotBlood'
                 : (key === BUFF_TYPES.WIND_ASSAULT ? 'windAssault' : 'unity');

@@ -2,7 +2,7 @@
 // 全自动选 buff 的候选门槛必须与 modules/28 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
 // permanent:true 的海克斯（背水/圣火）按 modules/329 createBuffObject 实现取 CONFIG.MAX_ROUND（35）：有限值、逐回合 -1，到期正好卡在 35 回合上限；显示文案为「整局」。
 // V6.4.8 | 2026-11-19 张无忌专属：5 号位他在场时 carry 额外持续一回合
-export const VER = 'player/512-battle-flow.js V6.4.8';
+export const VER = 'player/512-battle-flow.js V6.5.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
@@ -28,9 +28,11 @@ export async function handleBuffSelection(c, nextActiveBuffs, camp = CAMP_TYPES.
     
     let newBuff = null;
     const showBuffPopup = GlobalStore.getUIHandler('showBuffPopup');
+    // 姊影（2026-12-04）：本队是否处于「姐姐强化」窗口（buff 在列表里即生效，到期/妹阵亡自动失效）
+    const sisterPrev = buffsOfCamp(nextActiveBuffs, camp).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
     if (typeof showBuffPopup === 'function') {
         // 统一走弹窗（战中），根据 isFullAuto 决定是否静默抽取
-        newBuff = await showBuffPopup(c, camp, null, isFullAuto, true);
+        newBuff = await showBuffPopup(c, camp, null, isFullAuto, true, sisterPrev);
     }
     
     if (isFullAuto) {
@@ -46,6 +48,15 @@ export async function handleBuffSelection(c, nextActiveBuffs, camp = CAMP_TYPES.
         nextActiveBuffs = [...(nextActiveBuffs || []), newBuff];
         recordUsedBuffKey(newBuff.key);
         appendLogHTML(`<span class="gold">✨ ${label}方获得Buff：${newBuff.name}（${newBuff.permanent ? '整局' : '持续' + newBuff.remaining + '回合'}）</span><br>`);
+        // 姊影（2026-12-04）：选到后立刻补选一次，补的这张同样按姐姐强化版算
+        if (camp === CAMP_TYPES.ALLY && newBuff.key === BUFF_TYPES.SISTER_SHADOW) {
+            const second = await showBuffPopup(c, camp, null, isFullAuto, true, true);
+            if (second) {
+                nextActiveBuffs.push(second);
+                recordUsedBuffKey(second.key);
+                appendLogHTML(`<span class="gold">✨ 姊影补选：${second.name}（${second.permanent ? '整局' : '持续' + second.remaining + '回合'}）</span><br>`);
+            }
+        }
         // 妹永久海克斯写入：记进 GlobalStore 独立账本（回合末由 503 playBattle 覆盖进引擎）。
         //   不再直接写 store 里妹的 state——那会被 syncStoreFromStep 整份覆盖；
         //   也不写 activeBuffs——remaining 归零即删，双海克斯模式下还会混进六大派 buff。
@@ -78,8 +89,10 @@ export async function handlePvpBuffSelection(c, nextActiveBuffs) {
 
     c.isPaused = true;
     const showBuffPopup = GlobalStore.getUIHandler('showBuffPopup');
+    // 姊影（2026-12-04）：PVP 明教侧同样按 buff 存在与否判定强化窗口
+    const sisterPrevPvp = buffsOfCamp(nextActiveBuffs, CAMP_TYPES.ALLY).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
     const [allyBuff, pickMsg] = await Promise.all([
-        typeof showBuffPopup === 'function' ? showBuffPopup(c, CAMP_TYPES.ALLY) : Promise.resolve(null),
+        typeof showBuffPopup === 'function' ? showBuffPopup(c, CAMP_TYPES.ALLY, null, false, true, sisterPrevPvp) : Promise.resolve(null),
         net.waitForMsg('buffPick')
     ]);
     c.isPaused = false;
@@ -89,6 +102,15 @@ export async function handlePvpBuffSelection(c, nextActiveBuffs) {
         merged = [...merged, allyBuff];
         recordUsedBuffKey(allyBuff.key);
         appendLogHTML(`<span class="gold">✨ ${CAMP_LABEL[CAMP_TYPES.ALLY]}方获得Buff：${allyBuff.name}（${allyBuff.permanent ? '整局' : '持续' + allyBuff.remaining + '回合'}）</span><br>`);
+        // 姊影（2026-12-04）：PVP 选到后本地补选一次（只影响明教侧，不改已下发的六大派选项）
+        if (allyBuff.key === BUFF_TYPES.SISTER_SHADOW) {
+            const second = await showBuffPopup(c, CAMP_TYPES.ALLY, null, false, true, true);
+            if (second) {
+                merged = [...merged, second];
+                recordUsedBuffKey(second.key);
+                appendLogHTML(`<span class="gold">✨ 姊影补选：${second.name}（${second.permanent ? '整局' : '持续' + second.remaining + '回合'}）</span><br>`);
+            }
+        }
     }
     const pickKey = pickMsg && pickMsg.key;
     if (pickKey && CONFIG.BUFFS[pickKey]) {

@@ -2,9 +2,10 @@
 // 编号 27 = 「明教精英」模块族，不是单文件序号；族内拆文件共享父号、用语义后缀区分。
 // 本文件只做集中注册（registerElite × 9 + targetPoolFilter + roundComponent × 2 + holyFlameEnhancer
 //   + buffRoundTransformer + stateTransition × 4），不写具体逻辑。
-export const VER = 'modules/317-elite-mingjiao.js V7.3.5';
+export const VER = 'modules/317-elite-mingjiao.js V7.4.0';
 
 import { registerElite, registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
+import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 
 import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
 import { createEagleComponent } from './318-elite-mingjiao-eagle.js';
@@ -48,13 +49,13 @@ registerRoundComponent('小昭·妹', CAMP_TYPES.ALLY);
 
 // 圣火令增强判定（数值加成消费，applyHolyFlameBonus 第三参）：姊在场即增强——
 //   原 core/11 hasSisterForHolyFlame 变量的泛化，与下行行列重画同一语义
-registerHolyFlameEnhancer(A => !(globalThis.MING_ABLATION?.noSisterHex) && A.some(u => u.isXiaoZhaoSister && u.alive));
+registerHolyFlameEnhancer(A => isSisterHexEnhanced(A));
 
 // 圣火令增强：姊在场时每回合重画覆盖行列（原 core/11 hexEnhance 内联版逐字迁移；
 // 同位置同条件画 rng，序不变——140 基线二分保障）
 registerBuffRoundTransformer(BUFF_TYPES.HOLY_FLAME, (buff, rng, A, B) => {
     if (!(buff.target === CAMP_TYPES.ALLY || !buff.target)) return buff;
-    const hasSisterForHolyFlame = !(globalThis.MING_ABLATION?.noSisterHex) && A.some(u => u.isXiaoZhaoSister && u.alive);
+    const hasSisterForHolyFlame = isSisterHexEnhanced(A);
     const hexEnhanceParams = requireSkillParams('小昭', 'hexEnhance');
     const holyFlameEnhance = hasSisterForHolyFlame ? hexEnhanceParams.holyFlame : null;
     if (hasSisterForHolyFlame && !holyFlameEnhance) throw new Error('002-hex-enhance.json 缺 sister.holyFlame');
