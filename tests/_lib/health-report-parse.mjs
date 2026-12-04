@@ -1,3 +1,4 @@
+// tests/_lib/health-report-parse.mjs | V1.2.0 | 2026-12-04（第94轮 #137续）：extractRedLines 只扫结果行前的 CHECKS 段——OBSERVES 观察项的 ❌ 行不再混进红卡（否则「通过数/红数」口径打架）；自证 8→11 条加 3 牙。
 // health-report-parse.mjs V1.0.0 | 2026-11-18 第28轮
 // 一键体检报告的纯解析函数（无副作用，可离线自证）。
 // 背景：#40 把"真实 bug 候选"从 run-all 输出里抓出来给用户看，但解析一直没端到端验证成功
@@ -10,14 +11,21 @@
 //   同时新建 health-report-parse-selftest.mjs 把本自证接进 run-all（此前零调用=孤儿假绿）。
 //   `覆盖率/空转红线  99317ms  exit=1  156  100.0% 70/86/0  ❌ 伤害印数与血条实落同源`
 
-// 从 run-all 完整输出抓汇总表红行，剥掉 "  ❌ " 前缀
+// 从 run-all 完整输出抓 CHECKS 汇总表红行，剥掉 "  ❌ " 前缀。
+// ★ V1.2.0 | 2026-12-04 第94轮 #137续：只取「结果：」行**之前**的部分。
+//   根因：run-all 的 CHECKS 汇总表红行(  ❌ name)与 OBSERVES 观察项失败行(  ❌ exit=N name)都是 `^  ❌` 开头，
+//   旧版全量扫把"不计退码、供人工研判"的观察项也当 CHECKS 红塞进报告 → 大标题出现「13/28通过·17项红」自相矛盾。
+//   结构：结果行在 CHECKS 汇总表之后、OBSERVES 段之前（run-all.mjs 打印顺序）。异常无结果行时回退全量，不丢红项。
+// V1.1.0 | 2026-12-02 第86轮 #129：真实格式(❌在规则名后=触发率0)不得误报为 bug 候选。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/_lib/health-report-parse.mjs V1.1.0';
+export const VER = 'tests/_lib/health-report-parse.mjs V1.2.0';
 
 export function extractRedLines(output) {
-    return String(output || '').split(/\r?\n/)
-        .filter(l => /^  ❌/.test(l))
-        .map(l => l.replace(/^  ❌\s*/, ''));
+    const all = String(output || '').split(/\r?\n/);
+    const ri = all.findIndex(l => /^结果：/.test(l));
+    // 有结果行→只扫它之前的 CHECKS 段；没有→回退全量（异常退出也要保住红项）
+    const scope = ri >= 0 ? all.slice(0, ri) : all;
+    return scope.filter(l => /^  ❌/.test(l)).map(l => l.replace(/^  ❌\s*/, ''));
 }
 
 // 从红行里抓 coverage 的 "pass/fail/skip ❌ 规则名"，只留 fail>0（真实 bug 候选）
@@ -61,10 +69,24 @@ export function selftestHealthReportParse() {
     //   ❌ 语义已变成「触发率0=全程没跑到」，跟「规则判失败」不是一回事。
     //   这种行绝不能当成 bug 候选——否则「没跑到」会被误报成「有 bug」，比不报还糟。
     eq(parseBugCandidates(['名 156 100.0% 70/86/0        伤害印数与血条实落同源 ❌']), [], '⑧ 真实格式(❌在名后=未触发)不得误报');
+    // 第94轮 #137续：OBSERVES 观察项失败行也是 `  ❌ exit=N name`，但它在「结果：」行之后、不计退码，
+    //   绝不能混进 CHECKS 红卡（否则大标题「通过数/红数」口径打架）。只扫结果行之前的段。
+    const withObs = [
+        '  ❌ 规则回放              1730ms  exit=1  规则回放自检：156 场',
+        '结果：13/28 通过，耗时 22.1s，X 15 项红（见上方对应行）',
+        '观察项（取证类探针，结果供人工研判、不计退码）：',
+        '  ❌ exit=1 清单新鲜度自检      241ms  · 指纹过期',
+        '  ❌ exit=3 变异树新鲜度绊线     275ms  RESULT: TRIP',
+    ].join('\n');
+    const scoped = extractRedLines(withObs);
+    eq(scoped.length, 1, '⑨ 结果行后的观察项❌不得混入CHECKS红行');
+    // 只认观察项的名字特征，不能用 exit=N——CHECKS 真红行也带 exit=1，那样会冤枉真红。
+    if (scoped.some(l => /清单新鲜度|变异树/.test(l))) fails.push('⑩ 观察项混入红卡');
+    eq(extractRedLines('  ❌ 规则回放  exit=1\n  ❌ 胜负基线  exit=1').length, 2, '⑪ 无结果行时回退全量不丢红项');
     if (fails.length) {
         console.error('❌ 体检报告解析自证失败：\n  ' + fails.join('\n  '));
         return false;
     }
-    console.log('✅ 体检报告解析自证 8/8（红行提取/前缀剥离/bug候选/字段值/负路径/边界/真实格式不误报）');
+    console.log('✅ 体检报告解析自证 11/11（红行提取/前缀剥离/bug候选/字段值/负路径/边界/真实格式不误报/观察项不混入/无结果行回退）');
     return true;
 }
