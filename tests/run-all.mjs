@@ -1,3 +1,4 @@
+// V1.64.6 | 2026-12-04 第96轮 #144：修回归——pickKeyLine 两处结论正则补回 ⛔，与 orphan-selftest-sweep.mjs 逐字一致（orphan V1.3.1 日志证明 run-all V1.63.0 曾同步过，V1.63.1 回滚时带回旧版）；output-label-coupling-guard 段二该条转绿。只改挑证据行，退码/判据/CHECKS分母不动。
 // V1.64.5 | 2026-12-04 第93轮 #137续：修并发池输出交错——原「先 write 预告无换行、后 log 结论」在 --jobs>1
 //          下多 worker 行粘连 ⇒ A 的预告配 B 的结论（实测覆盖率语义自检显示了别项的输出）。改一次 log 整行原子输出。
 //          纯呈现：done Map 归属/退码口径/汇总表一律不变；one-click 解析的是汇总表 key line，不受影响。
@@ -301,7 +302,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.5';
+export const VER = 'tests/run-all.mjs V1.64.6';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -700,11 +701,11 @@ const OBSERVES = [
 function pickKeyLine(out, failed) {
     const lines = out.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const hit = lines.filter(l =>
-        /RESULT|MATCH|✅|❌|通过|无失败|issue|偏差|未覆盖|未触发|全过|失败|Error|exit/i.test(l));
+        /RESULT|MATCH|✅|❌|⛔|通过|无失败|issue|偏差|未覆盖|未触发|全过|失败|Error|exit/i.test(l));
     let chosen = hit[hit.length - 1] || lines[lines.length - 1] || '';
     if (failed === true) {
         const neg = hit.filter(l =>
-            /❌|\bFAIL\b|Error|异常|致命|偏差|未覆盖|未触发|未通过|不一致|漂移|断链|红项|失败/i.test(l)
+            /❌|⛔|\bFAIL\b|Error|异常|致命|偏差|未覆盖|未触发|未通过|不一致|漂移|断链|红项|失败/i.test(l)
             && !/无失败|零失败/.test(l));
         if (neg.length) chosen = neg[neg.length - 1];
     }
