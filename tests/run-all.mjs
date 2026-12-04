@@ -1,4 +1,9 @@
-// V1.64.3 | 2026-12-04 第92轮 #136：挂 one-click 的 12 证 selfcheck 到 OBSERVES——此前它全仓零调用，
+// V1.64.5 | 2026-12-04 第93轮 #137续：修并发池输出交错——原「先 write 预告无换行、后 log 结论」在 --jobs>1
+//          下多 worker 行粘连 ⇒ A 的预告配 B 的结论（实测覆盖率语义自检显示了别项的输出）。改一次 log 整行原子输出。
+//          纯呈现：done Map 归属/退码口径/汇总表一律不变；one-click 解析的是汇总表 key line，不受影响。
+// V1.64.4 | 2026-12-04 第93轮 #137：挂 coverage 两类❌语义自证到 OBSERVES（--selfcheck 早退，不建树）。
+//          挂载由翻译自检守卫钉住；不改 CHECKS 分母/退码口径。
+// V1.64.3 | 2026-12-04 第92轮 #136：挂 one-click 的 selfcheck 到 OBSERVES——此前它全仓零调用，
 //          只有脚本自己测自己、体检通道从不触发（#129 同款）。--selfcheck 早退不建树；挂载由翻译自检里的守卫钉住。
 //          不改 CHECKS 分母、不改退码口径。
 // V1.64.1 | 2026-12-02 第80轮 #121：挂两本账口径自检到 OBSERVES（无产物退2不可判，有产物只读汇总）。
@@ -296,7 +301,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.3';
+export const VER = 'tests/run-all.mjs V1.64.5';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -681,7 +686,10 @@ const OBSERVES = [
     //   体检通道根本不会触发它（同 #129「自检函数零调用」/ 第66轮「验的函数不在调用链上」）。
     //   挂 OBSERVES（不改 CHECKS 分母、不改退码口径）；--selfcheck 走早退分支不建树，秒级。
     //   挂载本身由翻译自检里的守卫断言钉住，防将来又被摘掉变回孤儿。
-    { name: '一键报告selfcheck12证', script: 'tests/one-click-health.mjs', args: ['--selfcheck'] },
+    { name: '一键报告selfcheck', script: 'tests/one-click-health.mjs', args: ['--selfcheck'] },
+    // 第93轮 #137：coverage-report 的 --selfcheck 早退自证（两类❌语义标签 + 退码口径 + 与 one-click 文案对齐）。
+    //   挂 OBSERVES 不改 CHECKS 分母/退码；--selfcheck 不 import 回放器、不建树，秒级。挂载由翻译自检守卫钉住。
+    { name: '覆盖率语义自检', script: 'tests/coverage-report.mjs', args: ['--selfcheck'] },
     // 2026-11-24 #82：夜间263移植的上游落地预演（默认 quick 档，纯取证；判可落须手工 --full）。
     { name: '上游落地预演', script: 'tests/upstream-landing-rehearsal.mjs', args: [] }
 ];
@@ -741,14 +749,16 @@ async function runList(list, isObserve) {
         workers.push((async () => {
             let c;
             while ((c = queue.shift()) !== undefined) {
-                process.stdout.write('▶ ' + c.name + ' ... ');
+                // 第93轮 #137续：原写法先 write('▶ 名 ... ') 无换行预告、完成后 console.log 补结论行；
+                //   --jobs>1 并发下多 worker 的预告/结论会交错 ⇒ 「A 的预告配 B 的结论」，误导读报告的人。
+                //   改成一次 console.log 整行原子输出（名字并入结论行）——纯呈现，done Map 归属与退码口径不变。
                 const t0 = Date.now();
                 const r = await runChild(c.script, c.args || []);
                 const ms = Date.now() - t0;
                 const key = pickKeyLine(r.out + '\n' + r.err, r.code !== 0);
                 done.set(c, { ms, code: r.code, key });
                 if (!isObserve && r.code !== 0) failed++;
-                console.log((r.code === 0 ? (isObserve ? '🔎' : '✅') : '❌' + (isObserve ? ' exit=' + r.code : '')) + ' (' + ms + 'ms)  ' + key);
+                console.log('▶ ' + c.name + ' ... ' + (r.code === 0 ? (isObserve ? '🔎' : '✅') : '❌' + (isObserve ? ' exit=' + r.code : '')) + ' (' + ms + 'ms)  ' + key);
             }
         })());
     }
@@ -773,7 +783,7 @@ let failed = 0;
 const tStart = Date.now();
 if (JOBS === 1) {
     for (const c of activeChecks) {
-        process.stdout.write('▶ ' + c.name + ' ... ');
+        // 第93轮 #137续：与并发池同款整行原子输出，保持 --jobs 1/N 格式一致（防将来改并发时复发交错）。
         const t0 = Date.now();
         let r;
         try {
@@ -788,7 +798,7 @@ if (JOBS === 1) {
         if (!ok) failed++;
         const key = pickKeyLine((r.stdout || '') + '\n' + (r.stderr || ''), !ok);
         rows.push({ ok, name: c.name, ms, code, key });
-        console.log((ok ? '✅' : '❌') + ' (' + ms + 'ms)  ' + key);
+        console.log('▶ ' + c.name + ' ... ' + (ok ? '✅' : '❌') + ' (' + ms + 'ms)  ' + key);
     }
 } else {
     await runList(activeChecks, false);

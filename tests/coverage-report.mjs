@@ -11,13 +11,38 @@
 //   那等价"恒 skip"，是真正的空转，不该静默。
 // 运行：node tests/coverage-report.mjs
 //      SEEDS=1,2,3 STAGES=2,4 node tests/coverage-report.mjs   （环境变量同样作用于回放器）
+// V1.1.1 | 2026-12-04 第93轮 #137：两种 ❌ 在本脚本 stdout 里加显眼语义标签（此前只在 one-click 翻译层区分）。
+//        | 「工具没活/数据链断」=回放器输出格式变了或回放失败、结论不作数，别当规则空转；
+//        | 「真0触发/空转」=规则真的一次都没判到，白挂着。标签词与 one-click MEANING 对齐。
+//        | 加 --selfcheck 早退自证（挂 run-all OBSERVES，防 #136 零调用）；退码口径不变（3 种情形仍退1），
+//        | WARN_RATE 与全部判据一字未动——纯呈现 + 自证。
 // V1.1.0 | 2026-11-20 第31轮（移植夜间第242轮成果）：空结果/异常时打「证据块」——把被吞掉的真因点名出来，
 //        | 而不是只说「格式可能变了」。走 tests/_lib/stderr-evidence.mjs 公共件（V1.1.0 补 EventBus 回退口径）。
 //        | 只改呈现：退码口径不变（触发=0 仍 1、异常仍 1），WARN_RATE 与全部判据一字未动。
 // V1.0.0 | 取证结论：低覆盖规则不是判据坏了 —— 放大样本后触发数按比例增长。
-export const VER = 'tests/coverage-report.mjs V1.1.0';
+export const VER = 'tests/coverage-report.mjs V1.1.1';
 
+import { readFileSync } from 'node:fs';
 import { evidenceBlock } from './_lib/stderr-evidence.mjs';
+
+// #137 --selfcheck：早退，不 import 回放器、不建树。核对两类 ❌ 标签在源码里、措辞不同、
+//   退码口径未变，且与 one-click「覆盖率/空转红线」文案对齐（防翻译层与脚本层任一侧漂移）。
+if (process.argv.includes('--selfcheck')) {
+    const src = readFileSync(new URL(import.meta.url), 'utf8');
+    const oc = readFileSync(new URL('./one-click-health.mjs', import.meta.url), 'utf8');
+    const errs = [];
+    if (!/工具没活\/数据链断/.test(src)) errs.push('S1 缺「工具没活/数据链断」标签（无规则结果分支）');
+    if (!/真0触发\/空转/.test(src)) errs.push('S2 缺「真0触发/空转」标签（zero 分支）');
+    if (!/回放器抛出异常/.test(src)) errs.push('S3 缺异常分支标签');
+    const exit1 = (src.match(/process\.exitCode\s*=\s*1/g) || []).length;
+    if (exit1 < 3) errs.push('S4 退码口径漂移：exitCode=1 仅 ' + exit1 + ' 处（应 3：无结果/0触发/异常）');
+    const ocLine = (oc.match(/'覆盖率\/空转红线':\s*\{[^\n]*/) || [''])[0];
+    if (!/没解析到任何规则结果/.test(ocLine)) errs.push('S5 one-click 文案缺「数据链断」语义');
+    if (!/全程未触发/.test(ocLine)) errs.push('S6 one-click 文案缺「0触发空转」语义');
+    if (errs.length) { errs.forEach(e => console.error('❌ ' + e)); process.exit(1); }
+    console.log('RESULT: PASS —— coverage 语义自证 6/6（3标签 + 退码口径 + one-click 文案对齐2证）');
+    process.exit(0);
+}
 
 const WARN_RATE = 0.10; // 触发率低于 10% 列为「覆盖偏薄」
 
@@ -43,7 +68,7 @@ function buildReport() {
     if (!rows.length) {
         // 第31轮：真因就在手边的 lines 里（回放器的 console.error / 栈帧被进程内 import 一起收进来了），
         // 旧版只说「格式可能变了」把它扔掉，汇总层读成「工具坏了」。改成点名真因 + 证据块，仍退 1、不放行。
-        console.error('[coverage] 没解析到任何规则结果 —— 回放器输出格式可能变了，或回放本身失败');
+        console.error('[coverage] ❌ [语义:工具没活/数据链断] 没解析到任何规则结果 —— 回放器输出格式变了或回放本身失败；结论不作数（不是业务红，别当规则空转）');
         console.error(evidenceBlock(out, { n: 8, label: '回放' }));
         process.exitCode = 1;
         return;
@@ -67,7 +92,7 @@ function buildReport() {
         for (const x of thin) console.log('   · ' + x.name + '（' + x.trig + '/' + total + '）');
     }
     if (zero.length) {
-        console.log(`\n❌ 全程未触发 ${zero.length} 条（等价恒 skip，是空转）：`);
+        console.log(`\n❌ [语义:真0触发/空转] 全程未触发 ${zero.length} 条（等价恒 skip，规则白挂着）：`);
         for (const x of zero) console.log('   · ' + x.name);
         process.exitCode = 1;
     }
@@ -81,7 +106,7 @@ try {
     await import('./rules-replay.mjs');
 } catch (e) {
     console.log = origLog;
-    console.error('[coverage] 回放器抛出异常：', e && e.message);
+    console.error('[coverage] ❌ [语义:工具没活/回放器异常] 回放器抛出异常：', e && e.message, '—— 结论不作数（不是业务红）');
     process.exitCode = 1;
 }
 buildReport();

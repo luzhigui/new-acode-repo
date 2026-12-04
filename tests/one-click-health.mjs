@@ -5,6 +5,8 @@
 // 红线：只读跑现有测试，不改任何判据/阈值/基线/主代码；本报告纯呈现，不参与任何判定。
 // V1.1.2 | 2026-11-26 第193轮：递归断链——调 run-all 时下发 HEALTH_ONECLICK_DEPTH=1（让嵌套的翻译自检
 //   跳过动态段，不再二次 spawn 本脚本）；同时本脚本见到该变量直接早退，防任何路径上被套娃拉起建树。
+// V1.3.7 | 2026-12-04 第93轮 #137续：kindOf 补认「回放器抛出异常」→工具没活·数据链断（此前错落"取证前提失效"）；
+//        | 加 S13 真调 kindOf 验证 coverage 三类输出分类正确。纯呈现，不改退码/判据。
 // V1.3.6 | 2026-12-03 #136：纠正 #130 的半边判断——coverage-report 有两种 ❌：
 //   :43「没解析到任何规则结果」=数据链断/工具没活；:69「全程未触发N条」=真0触发空转。
 //   第91轮实跑恰好命中前者，证明旧文案把它误讲成"0触发"、旧 S8 断言还把"数据链断"当禁词钉死。
@@ -29,7 +31,7 @@
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.3.6';
+export const VER = 'tests/one-click-health.mjs V1.3.7';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -108,7 +110,7 @@ function humanLine(raw) {
 //   判据：只认 raw 里的特征字样，不凭 key 猜——同一脚本换样本可能落不同语义。
 function kindOf(x) {
     const raw = String(x.raw || '');
-    if (/没解析到任何规则结果|回放器输出格式可能变了/.test(raw)) return { label: '工具没活·数据链断', cls: 'kind-tool' };
+    if (/没解析到任何规则结果|回放器输出格式可能变了|回放器抛出异常/.test(raw)) return { label: '工具没活·数据链断', cls: 'kind-tool' };
     if (/守卫前提失效|acorn 缺失/.test(raw)) return { label: '故意反向样本', cls: 'kind-sample' };
     if (/不可判|读不出回放产物|exit\s*=\s*2/.test(raw)) return { label: '不可判·非业务红', cls: 'kind-tool' };
     if (/脏树|结论作废|工具没活|前提失效/.test(raw)) return { label: '取证前提失效', cls: 'kind-tool' };
@@ -204,8 +206,19 @@ if (process.argv.includes('--selfcheck')) {
         const hits = Object.keys(MEANING).filter(k => n.includes(k));
         if (hits.length > 1) errs.push('S12 检查名「' + n + '」同时命中 ' + hits.length + ' 个 key [' + hits.join(' | ') + ']，后者被抢占');
     }
+    // S13 #137：coverage 三类输出的语义标签必须真分类正确（真调 kindOf，不是查字符串）。
+    //   第93轮踩坑：脚本加了「回放器抛出异常」标签，但 kindOf 没认→落到"取证前提失效"关键词，两层语义打架。
+    const covCases = [
+        ['覆盖率/空转红线 ❌ [语义:工具没活/数据链断] 没解析到任何规则结果', '工具没活·数据链断'],
+        ['覆盖率/空转红线 ❌ [语义:工具没活/回放器异常] 回放器抛出异常', '工具没活·数据链断'],
+        ['覆盖率/空转红线 ❌ [语义:真0触发/空转] 全程未触发 3 条', null],
+    ];
+    for (const [raw, want] of covCases) {
+        const got = kindOf({ raw })?.label || null;
+        if (got !== want) errs.push('S13 coverage 语义标签错配：期望「' + want + '」实得「' + got + '」← ' + raw.slice(0, 30));
+    }
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 12/12（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 13/13（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证）');
     process.exit(0);
 }
 
