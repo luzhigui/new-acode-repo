@@ -1,3 +1,6 @@
+// V1.64.3 | 2026-12-04 第92轮 #136：挂 one-click 的 12 证 selfcheck 到 OBSERVES——此前它全仓零调用，
+//          只有脚本自己测自己、体检通道从不触发（#129 同款）。--selfcheck 早退不建树；挂载由翻译自检里的守卫钉住。
+//          不改 CHECKS 分母、不改退码口径。
 // V1.64.1 | 2026-12-02 第80轮 #121：挂两本账口径自检到 OBSERVES（无产物退2不可判，有产物只读汇总）。
 // V1.64.0 | 2026-12-01 第76轮 #118：收尾加仓库内临时产物残留扫描（只读显形，不改退码/判据）。
 //   背景：第73轮我把 _tmp_wt115.log 落在仓库内没删，让两个守门假脏树拒答。
@@ -293,7 +296,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.2';
+export const VER = 'tests/run-all.mjs V1.64.3';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -674,6 +677,11 @@ const OBSERVES = [
     //   静态交叉核对 run-all 条目 vs MEANING keys（按子串匹配，指出会翻成"其他"的条目），
     //   动态段真跑一次统计报告"其他"标题数（>0 exit 1）。纯呈现自检，挂观察项不计退码。
     { name: '一键报告翻译覆盖度自检', script: 'tests/one-click-health-translation-selfcheck.mjs', args: [] },
+    // 第92轮 #136：one-click 的 12 证 selfcheck 此前全仓零调用——只有脚本自己测自己，我每轮手动跑，
+    //   体检通道根本不会触发它（同 #129「自检函数零调用」/ 第66轮「验的函数不在调用链上」）。
+    //   挂 OBSERVES（不改 CHECKS 分母、不改退码口径）；--selfcheck 走早退分支不建树，秒级。
+    //   挂载本身由翻译自检里的守卫断言钉住，防将来又被摘掉变回孤儿。
+    { name: '一键报告selfcheck12证', script: 'tests/one-click-health.mjs', args: ['--selfcheck'] },
     // 2026-11-24 #82：夜间263移植的上游落地预演（默认 quick 档，纯取证；判可落须手工 --full）。
     { name: '上游落地预演', script: 'tests/upstream-landing-rehearsal.mjs', args: [] }
 ];

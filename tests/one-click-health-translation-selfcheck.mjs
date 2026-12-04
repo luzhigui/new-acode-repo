@@ -1,4 +1,6 @@
-// one-click-health-translation-selfcheck.mjs V1.2.0 | 2026-11-26 (#30 → #94 收口)
+// tests/one-click-health-translation-selfcheck.mjs | V1.3.0 | 2026-12-04（第92轮 #136）：加挂载守卫——本自检每轮都跑，
+//   盯住 one-click 的 12 证 selfcheck 在 run-all OBSERVES 里的挂载不被摘掉（防 #129/#136 零调用复发）。
+// V1.2.0 | 2026-11-26 (#30 → #94 收口)
 // 一键报告人话翻译覆盖度自检：防 one-click-health.mjs 的 MEANING 表（人工维护）在新增检查项后
 //   把红项翻成“其他”而无人察觉。
 //   ① 静态预检：交叉核对 run-all 的 CHECKS/OBSERVES 条目名 vs MEANING 表 keys（按 humanLine
@@ -11,7 +13,7 @@
 //   ⇒ 本自检再 spawn 一次 one-click ⇒ 每层再建一棵 worktree。2026-11-26 实测跑成 6 层嵌套、约 4.0 GB
 //   垃圾目录、进程越滚越多（与第40轮"5 层嵌套"同源复发，那次只挪了目录没断链）。修法：one-click 调 run-all
 //   时下发 HEALTH_ONECLICK_DEPTH=1，本自检见到该变量就只做静态预检、跳过动态段。
-export const VER = 'tests/one-click-health-translation-selfcheck.mjs V1.2.0';
+export const VER = 'tests/one-click-health-translation-selfcheck.mjs V1.3.0';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +30,14 @@ const och = fs.readFileSync(OCH, 'utf8');
 // 提取所有条目名（CHECKS + OBSERVES 的 name: '...'）
 const entryNames = [];
 for (const m of runall.matchAll(/\{\s*name:\s*'([^']+)'/g)) entryNames.push(m[1]);
+
+// 第92轮 #136 挂载守卫：one-click 的 12 证 selfcheck 曾全仓零调用（只有脚本自己测自己，
+//   体检通道从不触发）。本自检每轮都挂在 OBSERVES 上，由它盯住那条挂载不被摘掉——
+//   否则守卫本身也会变成新的孤儿。只显形不改退码（与 OBSERVES 口径一致）。
+const selfcheckMounted = /\{\s*name:\s*'一键报告selfcheck12证',\s*script:\s*'tests\/one-click-health\.mjs',\s*args:\s*\['--selfcheck'\]/.test(runall);
+if (!selfcheckMounted) {
+    console.error('❌ 挂载守卫：run-all 未挂「一键报告selfcheck12证」——one-click 的 12 条自检会变成零调用的孤儿（#136 同款复发）');
+}
 
 // 提取 MEANING keys（'xxx': { ... }，保持文件声明顺序 = humanLine 优先级）
 const meaningKeys = [];
