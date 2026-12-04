@@ -41,7 +41,7 @@ export const VER = 'modules/330-battle-init.js V7.12.0';
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
 //   v4：第三关武当五侠变体改「职业随机 + 站位写死 + noRoleTemplate」：不再走模板分支，
 //       该变体少掉模板内的二次 init/applyBonus 与模板改职，抽签次数变化。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
+export const RNG_CONTRACT_VERSION = 'rng-contract-v6';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
@@ -754,6 +754,7 @@ export function initBattleTeams(currentStage, _rng) {
             const m = ch?.m;
             if (m == null) throw new Error(`六大派额外混入缺 characters.${en}.m`);
             const targetIdx = enemyUnits.findIndex(u => !fixedEnemyEliteNames.has(u.name)
+                && !enemySquad.some(it => it && it.name === u.name)   // 变体写死的名字（武当五侠等）不许被额外混入顶替：它们 named 仍是 false，会被当无名杂兵换掉（2026-12-03 老板报第三关俞岱岩变空闻、站位全乱）
                 && (getGameData()?.characters?.[u.name] || getGameData()?.characters?.[baseHeroName(u.name)])?.named !== true);
             if (targetIdx < 0) continue;                           // 全被固定精英/具名填满 → 放弃，不 append
             const role = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[0];
