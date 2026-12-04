@@ -1,3 +1,4 @@
+// V1.4.3 | 2026-12-04 第95轮 #143：观察项渲染前把 hard:true（确定型守门·建议升 CHECKS）置顶，组内保持原序——20 条里 7 条最该看的散在中间。纯呈现，selfcheck 16→17（S17 真调排序）。退码/判据不动。
 // V1.4.2 | 2026-12-04 第95轮 #142：观察项明细复用 humanLine(name) 的"这项在查什么" + kindOf({raw:key}) 语义标签——#140 只是让 20 条机器输出现形，用户仍看不懂。纯呈现，selfcheck 15→16（S16 真调两函数）。退码/判据不动。
 // V1.4.1 | 2026-12-04 第95轮 #141：观察项区区分「有段且零失败」与「压根没段」——后者不得说"全部退出0"（没数据≠全绿，同 #130 教训）。加 hasObserveSection 真判定，selfcheck 14→15 证（S15 真调用三态）。纯呈现，退码/判据不动。
 // V1.4.0 | 2026-12-04 第95轮 #140：报告加「观察项（供研判，不计退码）」单列区——#139 把观察项❌剔出红卡后它们彻底隐身（第94轮实跑18项失败一个都看不到）。改用公共件 extractObserveFails 读 run-all 末尾汇总段，纯呈现不改退码/判据；selfcheck 13→14 证（S14 真调解析器+钉住HTML插值/CSS）。
@@ -34,7 +35,7 @@
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.4.2';
+export const VER = 'tests/one-click-health.mjs V1.4.3';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -104,6 +105,11 @@ const MEANING = {
 //   都会让 extractObserveFails 返回空数组，但空数组 ≠ 全绿。
 function hasObserveSection(output) {
     return /观察项（取证类探针|⚠ 观察项 \d+ 项退出非 0/.test(String(output || ''));
+}
+
+// #143：确定型守门（hard:true）置顶，稳定排序保持组内原序——用户第一眼该看到"建议升 CHECKS"的项。
+function sortObserveFails(list) {
+    return [...list].sort((a, b) => Number(!!b.hard) - Number(!!a.hard));
 }
 
 function humanLine(raw) {
@@ -258,8 +264,15 @@ if (process.argv.includes('--selfcheck')) {
     if (!obsKind || obsKind.label !== '故意反向样本') errs.push('S16 kindOf 没给观察项 key 打语义标签');
     if (!/const m = humanLine\(f\.name\)/.test(src) || !/kindOf\(\{ raw: f\.key \}\)/.test(src)) errs.push('S16 观察项渲染没真调 humanLine/kindOf');
     if (!/\$\{esc\(m\.q\)\}/.test(src) || !/\$\{esc\(kind\.label\)\}/.test(src)) errs.push('S16 观察项 HTML 没接人话/标签');
+    // S17 #143：确定型守门置顶要真调排序函数，且组内保持原序（不许连带把非 hard 打乱）。
+    const ordered = sortObserveFails([
+        { name: 'A', hard: false }, { name: 'B', hard: true },
+        { name: 'C', hard: false }, { name: 'D', hard: true },
+    ]);
+    if (ordered.map(x => x.name).join(',') !== 'B,D,A,C') errs.push('S17 hard项未置顶或组内乱序：' + ordered.map(x => x.name).join(','));
+    if (!/sortObserveFails\(observeFails\)/.test(src)) errs.push('S17 主流程没真调 sortObserveFails');
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 16/16（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证 + 观察项段三态1证 + 观察项人话/语义真调用1证）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 17/17（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证 + 观察项段三态1证 + 观察项人话/语义真调用1证 + 确定型守门置顶1证）');
     process.exit(0);
 }
 
@@ -311,7 +324,7 @@ const observeTitle = !observeSection ? '数据缺失，不可判（不是全绿�
 const observeRows = !observeSection
   ? '<div class="item">本轮输出里没有观察项段，<b>结论不可判</b>。<span class="note">（脚本可能中途退出或版本过旧——这不是"全部通过"。）</span></div>'
   : (observeFails.length
-    ? observeFails.map(f => {
+    ? sortObserveFails(observeFails).map(f => {
       const m = humanLine(f.name);
       const kind = kindOf({ raw: f.key });
       return `<div class="item">${f.hard ? '<span class="hard">确定型守门·建议升 CHECKS</span> ' : ''}<b>${esc(f.name)}</b>${kind ? `<span class="kind ${kind.cls}">${esc(kind.label)}</span>` : ''} <span class="code">exit=${f.code}</span><div class="q">这项在查什么：${esc(m.q)}</div><div class="raw">原始：${esc(String(f.key || '').slice(0, 160))}</div></div>`;
