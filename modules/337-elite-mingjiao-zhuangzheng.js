@@ -8,7 +8,8 @@
 // V1.0.16 | 2026-12-02 修 V1.0.15 的致命错位：return lastStandPending 被插在 triggerDuanChui 中间，导致
 //   _duanChuiTriggered/_dmgCap/攻防减半/免疫/反击退避全部成死代码；return 移到函数末尾。
 //   同时战报/斩杀文案改读 _maxHpLock（有背水时为 36，原文案写死 6 与实际血量不符）。
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.16';
+// V1.0.17 | 2026-12-03 | 删 install 期误挂的 _ctrlImmune：霸体归断锤形态（triggerDuanChui），未触发不再免疫嘲讽/控制
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.17';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -33,9 +34,8 @@ export const duanChuiHandler = {
         //   断锤三式的斩杀免疫必须开场就挂（原来只在 triggerDuanChui 里挂，第一次斩杀已经判死才补，来不及）；
         //   提前挂后 core/203 getExecuteBlockReason 直接拦下，日志改走「无视了斩杀」，不再出现阵亡文案。
         self.state._immuneExecute = true;
-        // 控制位移免疫（2026-11-15 老板拍板）：不死时与寒离飒同款——击退/撞晕/换位/拽位只掉血不动窝；
-        //   死亡单位本就不是位移目标，「不死时」由 alive 语义天然保证
-        self.state._ctrlImmune = true;
+        // 霸体（_ctrlImmune）不在这里挂：它属于「断锤形态整套免疫」，由 triggerDuanChui 触发时 Object.assign 挂（见下方）。
+        //   2026-12-03 老板报：48 血未触发断锤却免疫嘲讽/控制——V1.0.16 提前挂 _immuneExecute 时顺手带了 _ctrlImmune，已删回。
 
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'duanChui');
         const keepHp = params.keepHp;
