@@ -1,6 +1,7 @@
 // render/419-actions-translate-stat.js — fact → stageAction 翻译器·属性召唤族（38 拆分）
+// V1.1.7（2026-12-05）：SKILL_ANNOUNCE 支持 xieBetrayFx → 补一条 XIE_XUN_BETRAY（谢逊反噬演出）。
 import { STAGE_ACTION_TYPES, FACT_TYPES, BUFF_EFFECT_TYPES } from '../infra/106-battle-enums.js';
-export const VER = 'render/419-actions-translate-stat.js V1.1.6';
+export const VER = 'render/419-actions-translate-stat.js V1.1.7';
 
 // 属性召唤族翻译器表（键=factType）
 export const STAT_TRANSLATORS = {
@@ -188,6 +189,23 @@ function translateSkillAnnounce(data, index) {
             oldPosA: data.swap.posA,
             oldPosB: data.swap.posB,
             connectLine: true,
+            factIndex: index,
+            timing: 'beforeText'
+        }];
+        if (data.floatText && data.floatUid != null) {
+            acts.push({ kind: STAGE_ACTION_TYPES.SKILL_FLOAT, targetUid: data.floatUid, text: data.floatText, factIndex: index, timing: 'afterText' });
+        }
+        return acts;
+    }
+    // 谢逊反噬：播报载荷带 xieBetrayFx → 补一条 XIE_XUN_BETRAY 舞台动作（狮影扑击 + 爪痕 + 红闪 + 震屏）。
+    //   dmg 只用于演出圈内部读数，成昆扣血仍由引擎正常流程负责。
+    if (data.xieBetrayFx && data.xieBetrayFx.fromUid != null && data.xieBetrayFx.toUid != null) {
+        const acts = [{
+            kind: STAGE_ACTION_TYPES.XIE_XUN_BETRAY,
+            actorUid: data.xieBetrayFx.fromUid,
+            fromUid: data.xieBetrayFx.fromUid,
+            toUid: data.xieBetrayFx.toUid,
+            dmg: data.xieBetrayFx.dmg,
             factIndex: index,
             timing: 'beforeText'
         }];

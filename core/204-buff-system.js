@@ -1141,7 +1141,9 @@ function registerChengKunSummon(eventBus) {
                     note: `🦁 谢逊识破成昆真面目，对其造成 ${fmtNum(dmg)} 点真实伤害！`,
                     line: true,
                     floatText: `💥-${fmtNum(dmg)}`,
-                    floatUid: u.uid
+                    floatUid: u.uid,
+                    // 谢逊反噬演出载荷（只给演出用，不改伤害）：fromUid=谢逊（狮影起点）→ toUid=成昆（命中落点）
+                    xieBetrayFx: { fromUid: summon.uid, toUid: u.uid, dmg }
                 });
             }
         }

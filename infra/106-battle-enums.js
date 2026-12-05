@@ -1,5 +1,6 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-export const VER = 'infra/106-battle-enums.js V1.12.0';
+// V1.12.1（2026-12-05）：新增 STAGE_ACTION_TYPES.XIE_XUN_BETRAY（谢逊反噬：狮影扑击 + 爪痕 + 红闪 + 震屏）。
+export const VER = 'infra/106-battle-enums.js V1.12.1';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -149,6 +150,8 @@ export const STAGE_ACTION_TYPES = Object.freeze({
     DASH: 'dash',
     // 范遥·毁容潜伏现真身：黑雾破壳 + 金圈 + 震屏（420 内联画浮层，不新建 fx 模块）
     FAN_YAO_REVEAL: 'fanYaoReveal',
+    // 谢逊反噬：狮影从谢逊格扑向成昆格 + 三道爪痕 + 整屏红闪 + 棋盘震屏（420 内联画浮层）
+    XIE_XUN_BETRAY: 'xieXunBetray',
     // 惑心换位·三格原地闪换：不滑行、不两两互换，三格内容原地反复闪换后一次落到终态。
     //   原先走「冒泡拆成两两 POS_SWAP」降维路径，视觉上是连做两次两格互换，每次都是闪 3 下 + 瞬移来回 + 红锁。
     MIND_SWAP: 'mindSwap',

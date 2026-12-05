@@ -2,6 +2,7 @@
 //
 // 加新 stageAction：在本文件 STAGE_ACTION_DEFS 加一条（键=STAGE_ACTION_TYPES.xxx），
 // 并在 infra/56 的 STAGE_ACTION_TYPES 登记。
+// V1.7.20（2026-12-05）：新增 XIE_XUN_BETRAY（谢逊反噬：狮影扑击 + 爪痕 + 红闪 + 震屏，约 1.6s）。
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -12,7 +13,7 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-export const VER = 'render/420-actions-defs.js V1.7.19';
+export const VER = 'render/420-actions-defs.js V1.7.20';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -821,6 +822,99 @@ export const STAGE_ACTION_DEFS = {
             setTimeout(() => layer.remove(), 1300);
         }
     },
+    [STAGE_ACTION_TYPES.XIE_XUN_BETRAY]: {
+        // 谢逊反噬（第 5 回合结束）：狮影从谢逊格浮现 → 后仰蓄力 → 弧线扑向成昆格 → 三道爪痕 + 整屏红闪 + 震屏。
+        //   全部内联 DOM + Web Animations，画在 #battlefield 独立浮层（不碰格子 class，避免 resetCell 每帧抹掉）。
+        //   狮头全程不旋转：位移/缩放只走 transform translate/scale，不带 rotate（老板 2026-12-05 拍板）。
+        //   扣血由引擎正常流程负责，这里只演出、不改血量。
+        grid: 'none', log: 'sync', timing: 'beforeText',
+        fx: (c, action) => {
+            if (GlobalStore.get('fastForwardActive') || isFxSkipped()) return;
+            const bf = document.getElementById('battlefield');
+            const fromCell = document.querySelector(`#allyGrid [data-uid="${action.fromUid}"], #enemyGrid [data-uid="${action.fromUid}"]`);
+            const toCell = document.querySelector(`#allyGrid [data-uid="${action.toUid}"], #enemyGrid [data-uid="${action.toUid}"]`);
+            if (!bf || !fromCell || !toCell) return;
+            const bfRect = bf.getBoundingClientRect();
+            const r0 = fromCell.getBoundingClientRect();
+            const r1 = toCell.getBoundingClientRect();
+            if (r0.width <= 0 || r0.height <= 0 || r1.width <= 0 || r1.height <= 0) return;
+            const x0 = r0.left - bfRect.left + r0.width / 2;
+            const y0 = r0.top - bfRect.top + r0.height / 2;
+            const x1 = r1.left - bfRect.left + r1.width / 2;
+            const y1 = r1.top - bfRect.top + r1.height / 2;
+            const dx = x1 - x0;
+            const dy = y1 - y0;
+
+            const layer = document.createElement('div');
+            layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:9;overflow:visible';
+            bf.appendChild(layer);
+
+            // 1) 狮影浮现（0.4 → 1.35 倍，480ms）+ 谢逊格轻微一震
+            const lion = document.createElement('div');
+            lion.textContent = '🦁';
+            lion.style.cssText = `position:absolute;left:${x0}px;top:${y0}px;font-size:42px;line-height:1;margin:-21px 0 0 -21px;opacity:0;` +
+                'filter:drop-shadow(0 0 10px rgba(255,190,60,.9))';
+            layer.appendChild(lion);
+            lion.animate([
+                { opacity: 0, transform: 'scale(.4) translateY(8px)' },
+                { opacity: 1, transform: 'scale(1.35) translateY(0)', offset: .7 },
+                { opacity: 1, transform: 'scale(1.2) translateY(3px)' }
+            ], { duration: 480, easing: 'ease-out', fill: 'forwards' });
+            fromCell.animate([
+                { transform: 'scale(1)' }, { transform: 'scale(1.05) translateY(-2px)' }, { transform: 'scale(1)' }
+            ], { duration: 320, easing: 'ease-out' });
+
+            // 2) 后仰蓄力（150ms）→ 弧线扑击（380ms，中点抬高 30px、放大到 1.55 倍；不带 rotate）
+            setTimeout(() => {
+                lion.animate([
+                    { transform: 'scale(1.2) translateY(3px)' },
+                    { transform: `scale(1.02) translate(${(-dx * .06).toFixed(1)}px,${(-dy * .06).toFixed(1)}px)` }
+                ], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+                setTimeout(() => {
+                    lion.animate([
+                        { transform: 'translate(0,0) scale(1.05)', opacity: 1 },
+                        { transform: `translate(${(dx * .45).toFixed(1)}px,${(dy * .45 - 30).toFixed(1)}px) scale(1.55)`, opacity: 1, offset: .45 },
+                        { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(.95)`, opacity: 1 }
+                    ], { duration: 380, easing: 'cubic-bezier(.5,.02,.25,1)', fill: 'forwards' });
+                    // 3) 命中：狮影消失 + 三道爪痕（-20/0/20 度）+ 整屏红闪 + 棋盘震屏
+                    setTimeout(() => {
+                        lion.remove();
+                        const claw = document.createElement('div');
+                        claw.style.cssText = `position:absolute;left:${x1}px;top:${y1}px;width:58px;height:58px;margin:-29px 0 0 -29px;opacity:0`;
+                        for (let i = 0; i < 3; i++) {
+                            const s = document.createElement('i');
+                            s.style.cssText = 'position:absolute;left:50%;top:0;width:3px;height:100%;' +
+                                'background:linear-gradient(#fff,#ffb3b3);border-radius:2px;box-shadow:0 0 7px rgba(255,255,255,.95);' +
+                                `transform-origin:top center;transform:rotate(${-20 + i * 20}deg)`;
+                            claw.appendChild(s);
+                        }
+                        layer.appendChild(claw);
+                        claw.animate([
+                            { opacity: 0, transform: 'scale(.6)' },
+                            { opacity: 1, transform: 'scale(1)', offset: .3 },
+                            { opacity: 0, transform: 'scale(1.15)' }
+                        ], { duration: 620, easing: 'ease-out', fill: 'forwards' });
+
+                        // 整屏红闪：0 → 0.55 → 0（全屏覆盖层，300ms，独立于棋盘浮层）
+                        const flash = document.createElement('div');
+                        flash.style.cssText = 'position:fixed;inset:0;background:#ff3b30;pointer-events:none;z-index:9000;opacity:0';
+                        document.body.appendChild(flash);
+                        flash.animate([{ opacity: 0 }, { opacity: .55 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+                        setTimeout(() => flash.remove(), 320);
+
+                        // 棋盘震屏：只抖战斗舞台容器，不动整页
+                        bf.animate([
+                            { transform: 'translate(0,0)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(6px,-3px)' },
+                            { transform: 'translate(-3px,-2px)' }, { transform: 'translate(0,0)' }
+                        ], { duration: 340, easing: 'ease-out' });
+                    }, 380);
+                }, 150);
+            }, 480);
+
+            // 约 1.6s 收尾：清掉本动作创建的浮层（狮影已自删，爪痕随层走）
+            setTimeout(() => layer.remove(), 1680);
+        }
+    },
     [STAGE_ACTION_TYPES.SKILL_FLOAT]: {
         // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% 飘目标格 / 昆仑合击🎯×N 飘何太冲格）：
         //   fx/89 复用「灭绝计数」的任意文本头顶上飘通道（showMiejueCountFloat），不另造字形。
@@ -949,7 +1043,8 @@ const STAGE_HOLD_MS = {
     [STAGE_ACTION_TYPES.DEATH]: 400,
     [STAGE_ACTION_TYPES.IMMUNE]: 400,
     [STAGE_ACTION_TYPES.BURN_FIELD]: 1450,
-    [STAGE_ACTION_TYPES.FAN_YAO_REVEAL]: 900
+    [STAGE_ACTION_TYPES.FAN_YAO_REVEAL]: 900,
+    [STAGE_ACTION_TYPES.XIE_XUN_BETRAY]: 1650
 };
 for (const [kind, ms] of Object.entries(STAGE_HOLD_MS)) {
     if (STAGE_ACTION_DEFS[kind]) STAGE_ACTION_DEFS[kind].holdMs = ms;
