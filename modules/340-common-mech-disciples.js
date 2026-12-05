@@ -12,7 +12,8 @@
 // V1.3.3 | 2026-12-02 防化拦毒/解毒回奶 8% → 7%（老板二削）
 // V1.3.4 | 2026-12-02 三弟子数值收口到 content basicStrike.params（不再代码写死）
 // V1.3.5 | 2026-12-02 防化回奶 5%→4%（content 侧），注释去硬编码改读 params.healPct
-export const VER = 'modules/340-common-mech-disciples.js V1.3.5';
+// V1.3.6 | 2026-12-05 木桩代受可见化：选目标过滤器把被替换的同列队友名写入 _woodShareFor，core/212 据此出「挡在 X 身前」提示
+export const VER = 'modules/340-common-mech-disciples.js V1.3.6';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -88,6 +89,11 @@ export const woodenDummyHandler = {
             const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
             if (sameCol.length === 0) return null;
             //   改走 core/07 过滤注册面：同列队友的候选位原地换成木桩，策略选中谁就打谁——选中同列=打木桩。
+            //   被替换的队友名写进木桩 state，core/212 命中时据此出「挡在 X 身前」提示（命中后即清空）。
+            const replaced = sameCol.filter(c => c && pool.includes(c));
+            if (replaced.length > 0) {
+                self.state._woodShareFor = replaced.map(c => c.name).join('、');
+            }
             return pool.map(c => sameCol.includes(c) ? self : c);
         });
     }

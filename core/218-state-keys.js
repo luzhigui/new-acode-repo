@@ -31,7 +31,8 @@
 // V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
 // V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
 // V2.13.13 | 2026-12-04 补登记成昆专属「召唤谢逊」反噬三字段：_xieXunBetrayRounds / _xieXunBetraySummonUid / _xieXunBetrayHpSnapshot
-export const VER = 'core/218-state-keys.js V2.13.13';
+// V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
+export const VER = 'core/218-state-keys.js V2.13.14';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -425,6 +426,8 @@ export const BATTLE_STATE_SCHEMA = {
     _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX]
+    // 木桩代受（modules/340 选目标过滤器写「被替队友名」字符串，core/212 命中木桩时消费并清空）
+    _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

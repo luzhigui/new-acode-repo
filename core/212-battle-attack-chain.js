@@ -10,7 +10,8 @@
 //   声明层（BEFORE_SELECT_TARGET 指定 targetResult）与 core/209 锁定目标/换目标旁路不在本次范围：
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
 // V1.0.24 | 2026-12-03 闪避反击吸血补齐「等量回血」并回写 healActual/maxHpDelta/oldMaxHp，与命中吸血同口径
-export const VER = 'core/212-battle-attack-chain.js V1.0.25';
+// V1.0.26 | 2026-12-05 木桩代受可见化：buildAttackGroup 消费 _woodShareFor，在攻击组首补一行提示 + 头顶 🪵（直接打木桩不提示）
+export const VER = 'core/212-battle-attack-chain.js V1.0.26';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -574,6 +575,27 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
     if (Array.isArray(bonusEntries) && bonusEntries.length > 0) {
         bonusEntries.forEach(e => pendingEntries.push(e));
     }
+
+    // 木桩代受提示（modules/340 woodenDummyShare 过滤器写入 _woodShareFor）：
+    //   本次目标正是木桩且带标记 → 组首补一行「挡在 X 身前」+ 木桩头顶飘 🪵（render/407 会把 SKILL_ANNOUNCE 提到攻击头行之前）；
+    //   其余情况（目标不是木桩 / 标记为空）一律清掉残留标记，避免上一次选目标残留导致下次误报。木桩被直接选中时不提示。
+    let woodShareEntry = null;
+    for (const u of [...((ctx && ctx.A) || []), ...((ctx && ctx.B) || [])]) {
+        if (!u || !u.state || !u.state._woodShareFor) continue;
+        if (u === target) {
+            woodShareEntry = {
+                factType: FACT_TYPES.SKILL_ANNOUNCE,
+                data: {
+                    unitName: u.name, unitUid: u.uid, camp: u.camp,
+                    skillName: '木桩代受',
+                    note: `🪵 ${u.name} 挡在 ${u.state._woodShareFor} 身前，替他承受这一击`,
+                    floatText: '🪵', floatUid: u.uid
+                }
+            };
+        }
+        u.state._woodShareFor = null;   // 消费 / 清理：只在带标记这一击提示一次
+    }
+    if (woodShareEntry) pendingEntries.unshift(woodShareEntry);
 
     // 伤害行右值取「本击扣血落定当刻」（hpAfterHit），同帧回血（背水抬上限等）由独立回血行承担，
     //   否则会出现「造成 27 伤害，53 → 56」自相矛盾。
