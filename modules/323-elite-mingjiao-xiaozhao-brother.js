@@ -1,5 +1,8 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.6';
+// V1.2.7：同名的众志成城/永久众志复制体（isUnityRecruit/isSummon）不再参与组件注册与本体定位——
+//   此前复制体让同一回合组件被 register 两次，两个 FSM 先后写 unit._fsm，飞天档被先建的吃掉、留存者停在 normal，
+//   本体飞天永不落地（日志 205→205）。
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.7';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -11,6 +14,19 @@ import { StateMachine, fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
+// 本体定位：众志成城/妹永久众志补员会召出同名同旗的小昭·妹复制体（spawnOneUnityRecruit 打 isUnityRecruit，
+//   spawnUnit 打 isSummon），工厂循环会按同名把它们也当成「小昭·妹」再 register 一次。
+//   状态机/飞天/落地只许作用本体：首次取到记 uid（A 整场同一个克隆数组），uid 失效再按标记排除召唤体。
+function findBrotherBody(A) {
+    if (!A) return null;
+    if (A._brotherBodyUid) {
+        const cached = A.find(u => u && u.uid === A._brotherBodyUid && u.alive);
+        if (cached) return cached;
+    }
+    const body = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon);
+    if (body) A._brotherBodyUid = body.uid;
+    return body;
+}
 const SPIDER_TIER_REASON = { '70': '血量即将低于70%', '40': '血量即将低于40%', 'death': '即将阵亡', hatch: '蜘蛛孵化' };
 function decideSpiderTier(state, maxHp, hpBefore, hpAfter, fp) {
     if (!state._spiderTriggeredDeath && hpBefore > 0 && hpAfter <= 0) return 'death';
@@ -143,7 +159,12 @@ export function createXiaoZhaoBrotherComponent() {
             return fsm;
         },
         register(eventBus, A, B, log) {
-            const brother = findAlive(A, 'isXiaoZhaoBrother');
+            // 同名复制体会让工厂循环对同一回合组件再调一次 register：两次各建一个 FSM 并先后写 unit._fsm，
+            //   飞天档被先建的 FSM 消耗、留存的 FSM 停在 normal ⇒ 本体飞天后再等不到 descending。
+            //   每回合只认首次注册。
+            if (this._registered) return;
+            this._registered = true;
+            const brother = findBrotherBody(A);
             if (!brother) return;
             const fsm = this._buildFsm(brother, A, B, log);
             brother._fsm = fsm;
@@ -168,8 +189,9 @@ export function createXiaoZhaoBrotherComponent() {
                 submitSpiderFlyDeclaration(data);
             });
             // 飞天/蜘蛛卵状态跳过行动（卵不可行动，老板定稿）
+            //   只判本体：fsm 是本体的状态机，同名复制体不该因为本体飞天而跟着跳过。
             function submitSpiderSkipDeclaration(data) {
-                if (!data.unit.isXiaoZhaoBrother || !data.unit.alive) return;
+                if (data.unit !== brother || !data.unit.alive) return;
                 if (fsm.is('flying') || fsm.is('dead') || data.unit.state._spiderEgg) {
                     data.declaration.skip = true;
                 }
@@ -194,7 +216,7 @@ export function createXiaoZhaoBrotherComponent() {
             }
             // 蛛落：回合结束从天而降并攻击
             function submitSpiderDescendDeclaration(data) {
-                const bro = findAlive(A, 'isXiaoZhaoBrother', u => u.state._spiderFlying);
+                const bro = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon && u.state._spiderFlying);
                 if (bro && bro._fsm && bro._fsm.is('flying')) {
                     if (!data.declarations) data.declarations = [];
                     data.declarations.push({ type: 'spiderDescend', unit: bro, A, B, log: data.log });
@@ -203,7 +225,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 蛛变：每回合随机变职业并结算永久海克斯（蜘蛛卵期间冻结：不蛛变不召唤）
             function submitSpiderTransformDeclaration(data) {
                 const { A, B, log } = data;
-                const bro = findAlive(A, 'isXiaoZhaoBrother');
+                const bro = findBrotherBody(A);
                 if (!bro) return;
                 // 结茧冻结也要滚动/掷骰（回合对齐不断档）：死亡桶 r2←r1←cur←0；
                 //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（core/14 _Brother 读此命中判）
@@ -313,6 +335,8 @@ export function createXiaoZhaoBrotherComponent() {
             eventBus.on(SIGNAL_TYPES.ON_BEFORE_DEATH, L.ON_BEFORE_DEATH.SPIDER_EGG, (data) => {
                 for (const u of data.units) {
                     if (!u.isXiaoZhaoBrother || !u.alive) continue;
+                    // 召唤复制体不结茧：卵/孵化/飞天是本体专属流程，复制体按普通单位死亡
+                    if (u.isUnityRecruit || u.isSummon) continue;
                     // 妹永久背水触发后本局永久禁变卵（modules/31 置 _noFlyNoEgg）
                     if (u.state._noFlyNoEgg) continue;
                     if (u.state._spiderEgg || u.state._spiderEggUsed || u.state._spiderTriggeredDeath) continue;
@@ -324,7 +348,7 @@ export function createXiaoZhaoBrotherComponent() {
             //   每回合恰一次）——结茧当回合末 +1、下一回合末 +2 → 先于蛛落（SPIDER_RETURN:10）孵化
             eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_EGG, (data) => {
                 if (!data.forced) return;
-                const bro = findAlive(A, 'isXiaoZhaoBrother', u => u.state._spiderEgg);
+                const bro = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon && u.state._spiderEgg);
                 if (!bro) return;
                 bro.state._spiderEggRounds = (bro.state._spiderEggRounds || 0) + 1;
                 if (bro.state._spiderEggRounds >= 2) hatchSpiderEgg(bro, data.log || log);
@@ -341,7 +365,7 @@ export function createXiaoZhaoBrotherComponent() {
             //   挂这里与其它钩子同一时机、同一签名（registerSettlementHook 内部即 eventBus.on），
             //   register() 每回合唯一一次，不累积监听。
             registerSettlementHook({ when: SIGNAL_TYPES.ON_UNIT_DEATH, priority: L.ON_UNIT_DEATH.XIAO_CARRY_COUNT, handler: (data) => {
-                const bro = findAlive(data.allySide || [], 'isXiaoZhaoBrother');
+                const bro = findBrotherBody(data.allySide || []);
                 if (!bro) return;
                 const deaths = (data.deadUnits || []).filter(u => u.camp === CAMP_TYPES.ALLY).length;
                 if (deaths <= 0) return;
