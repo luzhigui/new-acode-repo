@@ -1,4 +1,4 @@
-﻿// core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
+﻿﻿// core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
 // V6.9.5 | 2026-11-17 张无忌专属「快来护驾」召唤迁入本文件（原 modules/302-summonZhangRescue）：专属改走普通池后
 //   任何回合都可能选中，召唤必须由引擎回合开头执行；core 不许反向 import modules（层方向铁律），故归 buff 机制地。
 //   新增 export spawnZhangRescueIfNeeded（幂等：buff._rescueSpawned 一局只召一次；张无忌阵亡则不召）。
@@ -17,8 +17,9 @@
 // V6.10.1 | 2026-12-03 | 青翼追魂追加伤害 10%→15%，改走 SKILL_ANNOUNCE 事实（补头顶飘字 🦇-N）
 // V6.11.0 | 2026-12-04 | 成昆专属「召唤谢逊」：回合开头随机三选一召唤（金毛狮王/炎魔狮王/魔化谢逊）到己方随机空位，
 //   第 5 回合结束谢逊识破成昆，直扣其出手时当前生命 50% 真伤（不走攻击链，护盾/乾坤/反弹/幻影均不改写）
+// V6.11.2 | 2026-12-05 成昆不在六大派侧时兜底改召金毛狮王（炎魔/魔化声明写死 enemy，召出来会白板）
 // V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
-export const VER = 'core/204-buff-system.js V6.11.1';
+export const VER = 'core/204-buff-system.js V6.11.2';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -1005,7 +1006,10 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
     if (!chengKun) return null;
     const gd = getGameData();
     const rng = getBattleRng();
-    const name = XIE_XUN_FORM_NAMES[rng.nextInt(0, XIE_XUN_FORM_NAMES.length - 1)];
+    let name = XIE_XUN_FORM_NAMES[rng.nextInt(0, XIE_XUN_FORM_NAMES.length - 1)];
+    // 炎魔/魔化的 mechanics 声明在 content 里写死 camp:'enemy'，按名字读取无法按实例改；
+    // 成昆若不在六大派侧，召这两个形态会是白板 → 兜底改召金毛狮王（按名字挂组件，camp 自适应）
+    if (chengKun.camp !== CAMP_TYPES.ENEMY && name !== '金毛狮王谢逊') name = '金毛狮王谢逊';
     const ch = gd && gd.characters && gd.characters[name];
     if (!ch) return null;
     const landPos = pickFreePos(team, rng);
