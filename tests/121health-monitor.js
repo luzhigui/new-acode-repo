@@ -1075,7 +1075,8 @@ function runSettleChecks(ctx, doc) {
 
     checkSwapStability(ctx, doc, allyTeam, enemyTeam);
 
-    for (const msg of checkDeathFxRetention(allUnits, doc)) recordIssue(ctx, null, '死亡特效', msg, 'UI');
+    // 终局复核只补「应死未死/赖场」；血条回落判定归采样循环独占，避免两处共享 _barPrev 造出假「残留」。
+    for (const msg of checkDeathFxRetention(allUnits, doc, { skipHpBar: true })) recordIssue(ctx, null, '死亡特效', msg, 'UI');
     for (const msg of checkMeleeFxState(ctx, doc, teams.ally, teams.enemy)) recordIssue(ctx, null, '攻击特效', msg, 'UI');
     for (const msg of checkBuffIcons(ctx, doc, teams.ally)) recordIssue(ctx, null, 'Buff图标', msg, 'UI');
 }

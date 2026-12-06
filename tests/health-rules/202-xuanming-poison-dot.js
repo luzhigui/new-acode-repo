@@ -15,7 +15,10 @@
 // 观测缺口（需求清单，不造假规则）：XUAN_MING_DOT 不带 maxHp，毒量无法做
 //   floor(maxHp×pct×stacks) 真值对账 —— fact 补 maxHp 后才能精确判「毒量对不对」。
 // 误报规避：本场无两种玄冥 fact → skip；中毒目标改名/召唤物照常按 fact 的 targetName 计。
-export const VER = 'tests/health-rules/202-xuanming-poison-dot.js V1.0.0';
+// V1.1.0 | 2026-12-06：本场只有 XUAN_MING_DOT、没有 XUAN_MING_POISONED 施加 fact（seed=17 s1/4、seed=8 s4 回放实证）。
+//   旧版把「首次 DOT 的 stacks」当成「最近中毒 stacks」基线，随后合法叠层 1→2 被判「脱钩」假红。
+//   改为：无施加 fact 的目标只记观察、不做施加端对账；有施加 fact 时原判据一字未动。
+export const VER = 'tests/health-rules/202-xuanming-poison-dot.js V1.1.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { getGameData } from '../../core/201-config-5v5-test.js';
 
@@ -48,6 +51,8 @@ export const rule202 = {
 
         var samples = 0;
         var lastStacks = {};        // targetName → 上一次中毒时的 stacks
+        var hasApply = {};          // targetName → 本场是否见过施加端 fact（没有就不能对账，只能观察）
+        var noApplyNames = [];
         var poisonHits = {};        // targetName → 中毒命中次数
         var dotTicks = {};          // targetName → DOT 触发次数
 
@@ -83,6 +88,7 @@ export const rule202 = {
                     return { fail: true, msg: '复发：玄冥毒叠层跳变 — ' + tName + ' stacks 从 ' + prevStacks + ' 跳到 ' + stacks + '（应 +1 或到期重挂为 1；叠层语义被写死）' };
                 }
                 lastStacks[tName] = stacks;
+                hasApply[tName] = true;
                 poisonHits[tName] = (poisonHits[tName] || 0) + 1;
                 continue;
             }
@@ -99,6 +105,13 @@ export const rule202 = {
                 if (typeof st2 !== 'number' || st2 < 1) {
                     return { fail: true, msg: '复发：玄冥毒 DOT stacks=' + st2 + '（应 ≥1，与施加端口径脱钩）' };
                 }
+                // 无施加端 fact：本场拿不到「最近中毒 stacks」真值，合法叠层 1→2 不能当脱钩判红。
+                //   只记观察（报告仍看得见这个取证缺口），不静默吞；有施加 fact 时下面判据原样执行。
+                if (!hasApply[dName]) {
+                    if (noApplyNames.indexOf(dName) < 0) noApplyNames.push(dName);
+                    dotTicks[dName] = (dotTicks[dName] || 0) + 1;
+                    continue;
+                }
                 if (lastStacks[dName] == null) {
                     lastStacks[dName] = st2;   // 开战即带毒（无施加记录）→ 只记录，不判口径
                 } else if (st2 !== lastStacks[dName]) {
@@ -112,6 +125,9 @@ export const rule202 = {
             }
         }
         if (samples === 0) return 'skip';
-        return { fail: false };
+        var observe = noApplyNames.length
+            ? '玄冥毒只有 DOT、无施加端 fact：' + noApplyNames.slice(0, 3).join('、') + ' 共 ' + noApplyNames.length + ' 名（无法对账，登记观察不染红）'
+            : null;
+        return { fail: false, observe };
     }
 };

@@ -3,10 +3,13 @@
 // 复发信号：战报出现"流云身法"且末年仍挂在我方，但面板函数返回的 sources 里没有「流云身法」
 //          → 闪避面板（含韦一笑详情面板）不显示流云加成，也不计入合计
 // 对应已报 Bug：韦一笑闪避面板没有考虑流云，有了流云也不显示不加
-export const VER = 'tests/health-rules/140-wei-dodge-cloud.js V6.1.2';
+// V6.1.3 | 2026-12-06：getSkillParams('小昭','hexEnhance') 改读独立 fetch 的 002-hex-enhance.json，
+//   数据未就绪时有意抛「不允许回落」，被本规则 catch 吞成「面板函数异常」假红。
+//   两处就绪防御补 getHexEnhanceData()，判据语义不变。
+export const VER = 'tests/health-rules/140-wei-dodge-cloud.js V6.1.3';
 
 import { getDodgeBreakdown } from '../../render/403-grid-render.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5-test.js';
 
 export const rule87 = {
     group: '面板数据回归',
@@ -38,7 +41,10 @@ export const rule87 = {
         //    的实打实回归守卫（面板若不再读 cloudBody，合成后 sources 依然没有该行 → 照样报红），
         //    且不再受 buff 生命周期影响，恒能取证。
         if (!hasCloudBuff) {
-            if (!getGameData()) return 'skip';
+            // 海克斯强化是独立 fetch 的另一份配置：只查 getGameData() 仍可能在 hex 未就绪时
+            //   调面板函数触发 getSkillParams('小昭','hexEnhance') 的「不允许回落」throw，
+            //   被 catch 吞成「面板函数异常」假红。两份数据都就绪才判，否则 skip（宁漏勿误）。
+            if (!getGameData() || !getHexEnhanceData()) return 'skip';
             var anyAlive = (afterA || []).filter(function (x) { return x && x.alive; });
             if (anyAlive.length === 0) return 'skip';
             var synthBuff = [{ key: 'cloudBody', target: 'ally', remaining: 1 }];

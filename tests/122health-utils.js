@@ -210,9 +210,13 @@ export function checkFxOrphans(doc) {
  * 3. 阴魂不散：单位已阵亡超过4秒，死亡特效还未正确清除
  * 4. 血条残留：单位已阵亡，但血条高度不为0
  */
-export function checkDeathFxRetention(allUnits, doc) {
+// V1.1.0 | 2026-12-06：121 的采样检查（runUIChecks）与终局检查（runSettleChecks）都会调本函数，
+//   两者共享 _barPrev ⇒ 同一帧被连续「取样」两次，动画中的血条被当成「两帧都不降」误报残留。
+//   终局那次传 skipHpBar:true，只做「应死未死/赖场」判定；连续回落判定仍由采样循环独占，真卡死照样报。
+export function checkDeathFxRetention(allUnits, doc, opts) {
     const issues = [];
     const now = Date.now();
+    const skipHpBar = !!(opts && opts.skipHpBar);
 
     for (const u of allUnits) {
         // 按 uid 精确定位该死者自己的格子（render/32 L418 写死 data-uid），不用 pos 反查：
@@ -243,7 +247,7 @@ export function checkDeathFxRetention(allUnits, doc) {
         //    死者血条走 updateHpDisplay→tickHpAnim 平滑回落到 0（render/32 L222 死者目标 hpPct=0），动画约 0.7s。
         //    原判据见 barPct>0 即报，会把动画途中一帧（如 61.4125% = 72.25−0.15×72.25）误判为"残留"。
         //    改为追踪连续两次取样高度：仍下降=动画中跳过；不再下降且 >0=真·卡死才报（保留真实缺陷捕获）。
-        if (!u.alive && u.hp <= 0 && cell) {
+        if (!skipHpBar && !u.alive && u.hp <= 0 && cell) {
             const bar = cell.querySelector('.hp-bar-inner');
             const barPct = bar ? (parseFloat(bar.style.height) || 0) : 0;
             if (barPct > 0) {
