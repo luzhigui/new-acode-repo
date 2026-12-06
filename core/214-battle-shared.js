@@ -579,6 +579,7 @@ export function absorbNineYangShield(target, hpLoss, allySide, enemySide, log) {
     if (!target || !(hpLoss > 0)) return 0;
     if (!NINE_YANG_GUARD_POSITIONS.includes(target.pos)) return 0;
     const side = (Array.isArray(allySide) && allySide.some(u => u && u.uid === target.uid)) ? allySide : enemySide;
+    // 身份定位：九阳护体找张无忌本人
     const zhang = (side || []).find(u => u && u.alive && u.isZhang && u.uid !== target.uid);
     if (!zhang || !zhang.state) return 0;
     const pool = zhang.state._permShield || 0;

@@ -615,7 +615,7 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
         attackerMaxHp: Math.floor(unit.maxHp),
         attackerM: unit.m,
         attackerRole: unit.role,
-        attackerIsZhangNear: !!(unit.isZhang && !unit.rangedForm),
+        attackerIsZhangNear: !!(unit.nearTaunt && !unit.rangedForm),
         attackerNearAtkCount: unit.nearAtkCount,
         isKuLianAttack: !!(unit.isSongQingshu && unit.state._kuLianActive),
         isLinkAttack: !!unit.state._isLinkAttack,

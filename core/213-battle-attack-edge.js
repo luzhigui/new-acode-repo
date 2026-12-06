@@ -43,6 +43,7 @@ export function snapshotUnitForFact(unit) {
         hp: fmtHp(unit.hp),
         maxHp: fmtHp(unit.maxHp),
         alive: unit.alive,
+        // 表现层身份标记，引擎不消费
         isZhang: unit.isZhang || false,
         isWei: unit.isWei || false,
         isHorse: unit.isHorse || false,

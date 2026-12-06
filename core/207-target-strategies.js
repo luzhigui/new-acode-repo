@@ -125,7 +125,8 @@ registerTargetStrategy((unit, validTargets, ctx) => {
     //   ② 未行动 && 点穴可用（至少控住）
     //   ③ 已行动 && 没被截脉（控不住人，就补禁疗）
     //   ④ 其余按飞行通用（低血 → 前排 → 随机）
-    if (unit.isYangXiao) {
+    // 能力判定：鹰眼选敌分层（数据旗，任何有鹰眼的单位适用；2026-12-06 去 isYangXiao）
+    if (unit.hasEagleEye) {
         const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
         const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
         // ① 未行动 + 点穴可用 + 没被截脉：一刀同时点住并挂禁疗（收益最高）

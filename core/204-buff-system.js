@@ -984,6 +984,7 @@ export function summonZhangRescue(team, log) {
     if (finalName === '小昭·姊' && team._flyDirection == null) team._flyDirection = 'right';
     pushFact(log, FACT_TYPES.SUMMON_UNIT, {
         summonName: finalName, summonUid: unit.uid, pos: landPos,
+        // 身份定位：快来护驾必找张无忌本人
         byName: '张无忌', byUid: (team.find(u => u.isZhang) || {}).uid || null
     });
     return unit;
@@ -996,6 +997,7 @@ export function spawnZhangRescueIfNeeded(team, log = null) {
     if (!team || !team.length) return null;
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.ZHANG_RESCUE);
     if (!buff || buff._rescueSpawned) return null;
+    // 身份定位：护驾机制绑定张无忌本人
     if (!team.some(u => u.alive && u.isZhang)) return null;
     buff._rescueSpawned = true;
     return summonZhangRescue(team, log);
@@ -1017,6 +1019,7 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
     if (!team || !team.length) return null;
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.CHENG_KUN_SUMMON);
     if (!buff || buff._xieXunSpawned) return null;
+    // 身份定位：成昆召唤谢逊，必须找成昆本人
     const chengKun = team.find(u => u.alive && u.isChengKun);
     if (!chengKun) return null;
     const gd = getGameData();
@@ -1058,6 +1061,7 @@ function registerWeiExclusive(eventBus) {
     //   追加伤害落地后目标血量更低，斩杀判定更容易进阈值
     eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 4, (data) => {
         const { unit, target, dmg } = data;
+        // 身份定位：韦一笑专属 buff 注册
         if (!unit || !unit.isWei || !unit.alive) return;
         if (!target || !target.alive) return;
         if (!dmg || dmg <= 0) return;
@@ -1123,6 +1127,7 @@ function registerChengKunSummon(eventBus) {
     // 成昆出手那一刻的生命快照
     eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 6, (data) => {
         const unit = data && data.unit;
+        // 身份定位：成昆专属反噬分支
         if (!unit || !unit.isChengKun) return;
         if ((unit.state._xieXunBetrayRounds || 0) <= 0) return;
         unit.state._xieXunBetrayHpSnapshot = unit.hp;

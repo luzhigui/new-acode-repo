@@ -725,6 +725,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         //   播放层（player/503）弹拖拽，把 _manualTargetUid 写进 step 单位（与 generator A/B 同引用），
         //   随后的 processUnitAttack → selectAttackTarget 优先读手动目标；出手后清理。
         //   headless（ui=false）不 yield；快进/全自动在播放层门控放行（512）。
+        // 身份定位：张无忌手动选目标窗口（交互身份）
         if (ui && unit.isZhang && unit.camp === CAMP_TYPES.ALLY
             && hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_DESTINY)) {
             const pickStep = makeStep([], []);
@@ -740,6 +741,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 杨逍·左使令牌（2026-12-06）：出手后若身上有令牌且团队 buff 在场 → yield 拖拽窗口。
         //   窗口结果由播放层（player/512）写回 unit.state._tokenTargetUid，这里读出后立即消费。
         //   未行动队友 _extraActions+1（不动 _acted）；已行动队友只恢复 _acted，不叠配额。
+        // 身份定位：左使令牌只有杨逍本人能发
         if (ui && unit.isYangXiao && (unit.state._tokenCount || 0) > 0
             && (allySide._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
             const tokenStep = makeStep([], []);
