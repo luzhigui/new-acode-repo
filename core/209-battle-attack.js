@@ -3,7 +3,10 @@
 // V6.4.19 | 2026-11-22 静默回血基线预置为 hpAfterHit（本击扣血当刻），回血行与伤害行数字同源
 // V6.4.18 | 2026-11-19 | fact 出口收口（T-EP-1）：IMMUNE 事实裸 log.push → pushFact
 // V6.4.21 | 2026-12-06 selectAttackTarget 两处调用补传 log（癫报幕丢失修复，见 core/212 V1.0.27）
-export const VER = 'core/209-battle-attack.js V6.4.21';
+// V6.4.22 | 2026-12-06 老板拍板（方案A）：反击（reason=counterAttack）不再在「本击伤害后」立即出，
+//   统一延后到整次攻击（含白骨爪等 AFTER_ATTACK 后置连击/额外攻击）全部结算完再执行；
+//   执行前过 _pendingDeath/hp<=0 守卫——被连击打死则整条反击（含提示行）不出现。
+export const VER = 'core/209-battle-attack.js V6.4.22';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -670,7 +673,11 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // 打中后触发的被动出手（灭绝反击、母狮随动）：reason 表自动置 _isLinkAttack（不吃行动权+防乒乓），
     //   灭绝跨阵营反击自动换边；被动出手照样计入她的「每第三次攻击」次数（modules/26 只认本信号）。
-    runExtraAttackRequests(afterDamageExtraRequests, { log, A, B, state, allySide, enemySide, target, group });
+    // 反击延后（2026-12-06 方案A）：counterAttack 不在本击伤害后立即出，先只跑非反击的额外攻击；
+    //   反击等 AFTER_ATTACK 的白骨爪等后置连击全部落地后再执行，死了就不再反击。
+    const deferredCounterRequests = afterDamageExtraRequests.filter(r => r.reason === 'counterAttack');
+    const immediateExtraRequests = afterDamageExtraRequests.filter(r => r.reason !== 'counterAttack');
+    runExtraAttackRequests(immediateExtraRequests, { log, A, B, state, allySide, enemySide, target, group });
 
     if (!unit.state._isLinkAttack) unit.state._acted = true;
 
@@ -733,6 +740,11 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
     // 打完后的连锁（双击、玄冥联动、跟随攻击）：双击判遮挡；forceUnact 保留旧账——请求者出手前先清行动权
     runExtraAttackRequests(extraRequests, { log, A, B, state, allySide, enemySide, target, group, checkBlock: true, forceUnact: true });
+    // 反击最后执行（2026-12-06 方案A）：主攻击 + 白骨爪连击 + AFTER_ATTACK 额外攻击全部落地之后才轮到反击。
+    //   执行器开头照旧用 _pendingDeath/hp<=0 守卫——被连击打死的人不会再有反击组、也不会有反击提示行。
+    if (deferredCounterRequests.length > 0) {
+        runExtraAttackRequests(deferredCounterRequests, { log, A, B, state, allySide, enemySide, target, group });
+    }
 
     // 死亡登记：毒/反伤/自伤/斩杀致死时，死亡发生在「补刀/自伤/反伤」之后而非这一刀命中时，
     //   只靠 dmgResult.dead 会漏账。结算前把「本帧是否已经归零/待死」记进 attack fact，供死亡登记通道统一认领；
