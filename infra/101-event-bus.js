@@ -151,6 +151,7 @@ export const EXECUTION_LAYER = {
         LEECH: 40,
         JIUYANG: 40,
         PANG_CLUMSY_LOG: 42,
+        LION_VOW_SHARE: 55,     // 谢逊·群狮血誓：三狮受伤由谢逊分担 1/2（2026-12-06，排在冷面寒铁反噬之前）
         LENG_QIAN_COUNTER: 60   // 冷谦·冷面寒铁反噬（排在嗜血/热血/流星之后，读得到它们 push 的 dmgCalc）
     },
     AFTER_ATTACK: {

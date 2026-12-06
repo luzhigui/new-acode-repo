@@ -6,7 +6,7 @@ import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { pushInfo, pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 export function createXieXunComponent() {
@@ -144,6 +144,53 @@ export function createXieXunComponent() {
                     });
                 }
                 pushInfo(data, `<span class="gold">🦁 母狮长啸！${mates.map(m => m.name).join('、')} 随动出击！</span>`);
+            });
+
+            // ── 群狮血誓（2026-12-06）────────────────────────────────
+            //   ① 触发当回合补狮：雄狮/母狮/幼狮缺哪个补哪个（三个都在则不补）
+            //   ② 持续期间：三狮所受伤害由谢逊分担 1/2
+            const _vowTeam = () => (xiexun.camp === CAMP_TYPES.ALLY ? A : B);
+            const _hasVow = (team) => (team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LION_VOW);
+
+            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 1, (data) => {
+                if (!xiexun.alive) return;
+                const team = _vowTeam();
+                if (!_hasVow(team)) return;
+                const vowBuff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.LION_VOW);
+                if (!vowBuff || vowBuff._vowSpawned) return;
+                vowBuff._vowSpawned = true;
+                const hasMale = team.some(u => u.alive && u.isLionMale);
+                const hasLioness = team.some(u => u.alive && u.isLioness);
+                const hasCub = team.some(u => u.alive && u.isLionCub);
+                const spawnList = [];
+                if (!hasMale) spawnList.push({ name: '雄狮', role: ROLE_TYPES.WARRIOR, atk: 18, def: 12, maxHp: 50 });
+                if (!hasLioness) spawnList.push({ name: '母狮', role: ROLE_TYPES.RANGED, atk: 20, def: 16, maxHp: 85 });
+                if (!hasCub) spawnList.push({ name: '幼狮', role: ROLE_TYPES.DEFENDER, atk: 0, def: 4, maxHp: 40, skipRoleBonus: true });
+                const rng = getBattleRng();
+                for (const spec of spawnList) {
+                    const free = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(p => !team.some(u => u.alive && u.pos === p));
+                    if (free.length === 0) break;
+                    const pos = free[rng.nextInt(0, free.length - 1)];
+                    const lion = spawnUnit(team, spec.name, 50, spec.role, pos, spec, xiexun.camp);
+                    if (spec.name === '幼狮') lion.isLionCub = true;
+                    else if (spec.name === '雄狮') lion.isLionMale = true;
+                    else lion.isLioness = true;
+                    lion.state._lionOwnerUid = xiexun.uid;
+                    if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！`, { floatText: '🦁', floatUid: xiexun.uid });
+                    else pushInfo(data, `<span class="gold">🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！</span>`);
+                }
+            });
+
+            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE, (data) => {
+                if (!xiexun.alive) return;
+                const target = data.target;
+                if (!target || !target.alive) return;
+                if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
+                if (!_hasVow(_vowTeam())) return;
+                const share = Math.floor((data.dmg || 0) * 0.5);
+                if (share <= 0) return;
+                applyStatChange(xiexun, 'hp', -share, xiexun, '群狮血誓·分担');
+                if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 替 ${target.name} 分担 ${share} 点伤害`, { floatText: `🦁-${share}`, floatUid: xiexun.uid });
             });
         }
     };
