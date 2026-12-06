@@ -1,8 +1,9 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// V1.2.7：同名的众志成城/永久众志复制体（isUnityRecruit/isSummon）不再参与组件注册与本体定位——
-//   此前复制体让同一回合组件被 register 两次，两个 FSM 先后写 unit._fsm，飞天档被先建的吃掉、留存者停在 normal，
-//   本体飞天永不落地（日志 205→205）。
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.7';
+// V1.2.8：飞天/结卵改成每个妹妹各自独立——本体 + 众志成城/永久众志召唤体各建一套 FSM，次数/档位全按单位
+//   state 各算各的、互不占用。此前 V1.2.7 为修复制体重复注册，把召唤体从飞天/结卵整条排除，导致召唤出来的
+//   妹妹只会当普通兵被打死（12-05 老板报「召唤出来的妹妹不能飞天、也不能变卵」）。
+//   团队机制（蛛变/永久海克斯/死亡计数/惑心）仍只挂本体，召唤体只补飞天/结卵/蛛落。
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.8';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -14,9 +15,9 @@ import { StateMachine, fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-// 本体定位：众志成城/妹永久众志补员会召出同名同旗的小昭·妹复制体（spawnOneUnityRecruit 打 isUnityRecruit，
-//   spawnUnit 打 isSummon），工厂循环会按同名把它们也当成「小昭·妹」再 register 一次。
-//   状态机/飞天/落地只许作用本体：首次取到记 uid（A 整场同一个克隆数组），uid 失效再按标记排除召唤体。
+// 本体定位（只服务团队机制：蛛变/永久海克斯/死亡计数/惑心）：众志成城/永久众志补员会召出同名同旗的复制体
+//   （spawnOneUnityRecruit 打 isUnityRecruit，spawnUnit 打 isSummon），排除它们，团队机制只算真本体。
+//   飞天/结卵 V1.2.8 起不再走这里——register 里按 uid 给每个妹妹各建一套 FSM。
 function findBrotherBody(A) {
     if (!A) return null;
     if (A._brotherBodyUid) {
@@ -159,40 +160,42 @@ export function createXiaoZhaoBrotherComponent() {
             return fsm;
         },
         register(eventBus, A, B, log) {
-            // 同名复制体会让工厂循环对同一回合组件再调一次 register：两次各建一个 FSM 并先后写 unit._fsm，
-            //   飞天档被先建的 FSM 消耗、留存的 FSM 停在 normal ⇒ 本体飞天后再等不到 descending。
-            //   每回合只认首次注册。
+            // 每回合只认首次注册；首次注册时把本回合所有妹妹（本体+召唤体）的 FSM 一次建齐，
+            //   之后工厂循环对同名复制体的重复 register 直接跳过，不会互相覆盖 _fsm。
             if (this._registered) return;
             this._registered = true;
             const brother = findBrotherBody(A);
-            if (!brother) return;
-            const fsm = this._buildFsm(brother, A, B, log);
-            brother._fsm = fsm;
+            for (const u of A) {
+                if (u && u.alive && u.isXiaoZhaoBrother) u._fsm = this._buildFsm(u, A, B, log);
+            }
             // 蛛化飞天免疫：落点判据三档（顺延见 decideSpiderTier 注释），免疫本次伤害
             function submitSpiderFlyDeclaration(data) {
-                if (data.target.uid !== brother.uid || !data.A) return;
+                const u = data.target;
+                if (!u || !u.isXiaoZhaoBrother || !data.A) return;
                 // 妹永久背水触发后本局永久禁飞天（modules/31 置 _noFlyNoEgg）
-                if (brother.state._noFlyNoEgg) return;
-                if (fsm.is('flying') || fsm.is('dead')) return;
-                if (brother.state._spiderEgg) return;
+                if (u.state._noFlyNoEgg) return;
+                const ufsm = u._fsm;
+                if (!ufsm || ufsm.is('flying') || ufsm.is('dead')) return;
+                if (u.state._spiderEgg) return;
                 const fp = requireSkillParams('小昭', 'spiderFly');
-                const hpAfter = Math.max(0, brother.hp - (data.dmg || 0));
-                const tier = decideSpiderTier(brother.state, brother.maxHp, brother.hp, hpAfter, fp);
+                const hpAfter = Math.max(0, u.hp - (data.dmg || 0));
+                const tier = decideSpiderTier(u.state, u.maxHp, u.hp, hpAfter, fp);
                 if (tier) {
                     if (!data.declarations) data.declarations = [];
                     const flyData = { tier, reason: SPIDER_TIER_REASON[tier], incomingDmg: data.dmg, log: data.log || log };
-                    fsm.transition('flying', flyData);
+                    ufsm.transition('flying', flyData);
                     data.declarations.push({ immune: true, flyData: flyData._flyFactData || null, reason: flyData._flyFactData ? null : '🕷️ 飞天：免疫本次伤害' });
                 }
             }
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE, (data) => {
                 submitSpiderFlyDeclaration(data);
             });
-            // 飞天/蜘蛛卵状态跳过行动（卵不可行动，老板定稿）
-            //   只判本体：fsm 是本体的状态机，同名复制体不该因为本体飞天而跟着跳过。
+            // 飞天/蜘蛛卵状态跳过行动（卵不可行动，老板定稿）：按单位各自的 FSM 判，各跳各的
             function submitSpiderSkipDeclaration(data) {
-                if (data.unit !== brother || !data.unit.alive) return;
-                if (fsm.is('flying') || fsm.is('dead') || data.unit.state._spiderEgg) {
+                const u = data.unit;
+                if (!u || !u.isXiaoZhaoBrother || !u.alive) return;
+                const ufsm = u._fsm;
+                if ((ufsm && (ufsm.is('flying') || ufsm.is('dead'))) || u.state._spiderEgg) {
                     data.declaration.skip = true;
                 }
             }
@@ -214,12 +217,13 @@ export function createXiaoZhaoBrotherComponent() {
                     }
                 }
             }
-            // 蛛落：回合结束从天而降并攻击
+            // 蛛落：回合结束从天而降并攻击（每个在飞的妹妹各落各的，召唤体同样参与）
             function submitSpiderDescendDeclaration(data) {
-                const bro = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon && u.state._spiderFlying);
-                if (bro && bro._fsm && bro._fsm.is('flying')) {
+                for (const u of A) {
+                    if (!u || !u.alive || !u.isXiaoZhaoBrother || !u.state._spiderFlying) continue;
+                    if (!u._fsm || !u._fsm.is('flying')) continue;
                     if (!data.declarations) data.declarations = [];
-                    data.declarations.push({ type: 'spiderDescend', unit: bro, A, B, log: data.log });
+                    data.declarations.push({ type: 'spiderDescend', unit: u, A, B, log: data.log });
                 }
             }
             // 蛛变：每回合随机变职业并结算永久海克斯（蜘蛛卵期间冻结：不蛛变不召唤）
@@ -335,8 +339,7 @@ export function createXiaoZhaoBrotherComponent() {
             eventBus.on(SIGNAL_TYPES.ON_BEFORE_DEATH, L.ON_BEFORE_DEATH.SPIDER_EGG, (data) => {
                 for (const u of data.units) {
                     if (!u.isXiaoZhaoBrother || !u.alive) continue;
-                    // 召唤复制体不结茧：卵/孵化/飞天是本体专属流程，复制体按普通单位死亡
-                    if (u.isUnityRecruit || u.isSummon) continue;
+                    // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
                     // 妹永久背水触发后本局永久禁变卵（modules/31 置 _noFlyNoEgg）
                     if (u.state._noFlyNoEgg) continue;
                     if (u.state._spiderEgg || u.state._spiderEggUsed || u.state._spiderTriggeredDeath) continue;
@@ -348,10 +351,12 @@ export function createXiaoZhaoBrotherComponent() {
             //   每回合恰一次）——结茧当回合末 +1、下一回合末 +2 → 先于蛛落（SPIDER_RETURN:10）孵化
             eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_EGG, (data) => {
                 if (!data.forced) return;
-                const bro = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon && u.state._spiderEgg);
-                if (!bro) return;
-                bro.state._spiderEggRounds = (bro.state._spiderEggRounds || 0) + 1;
-                if (bro.state._spiderEggRounds >= 2) hatchSpiderEgg(bro, data.log || log);
+                // 每个卵各计时各孵化（召唤体的卵同样算，V1.2.8 起）
+                for (const u of A) {
+                    if (!u || !u.isXiaoZhaoBrother || !u.state._spiderEgg) continue;
+                    u.state._spiderEggRounds = (u.state._spiderEggRounds || 0) + 1;
+                    if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log);
+                }
             });
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.SPIDER_TRANSFORM, (data) => {
                 submitSpiderTransformDeclaration(data);
