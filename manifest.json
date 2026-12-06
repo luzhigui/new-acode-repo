@@ -1,11 +1,11 @@
 {
- "ver": "b35f2645077f8e345851b8db8ca2e120889180f3ff60e8d3ca74b7f9f8f3d571",
+ "ver": "59d0c1c140a3a75f7e2596d15f02a9d033f983cdae824314276d8cec27752f6a",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
   [
    "content/001-game-data.json",
-   "a40d6ff6973fbc32bfb93e6d6f9c0df22a8d42c08095b5cbdb619fcfb3b04b0f"
+   "10584c9893bf49bbff1699ee82fcfb684a080874a7ff30d99609723f32f3c8fa"
   ],
   [
    "content/002-hex-enhance.json",
@@ -81,11 +81,11 @@
   ],
   [
    "core/217-effect-handlers.js",
-   "e649c73d610592c953eb3c8e4adec948fc15f679b4a8dcac067b7d2250cf6786"
+   "1efa8c8b240541300b7a64d2975e2ef40e5c798eeb8dd0a3bd60fe888ffa8dbb"
   ],
   [
    "core/218-state-keys.js",
-   "b3d4b95333dacbda1065ce7431eb7c38dfdbf0ec95255a607edf0163aedf3f2b"
+   "8949ab4a827f105664da57730529b765495401fb4fb8dca0e318e49d562bf777"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -197,7 +197,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "6e487a27d0dc0b70f2eeb0451a943c96f1ad3440e27e19ee860365e4b40d3f7c"
+   "101ba87ca8e55909585e2a9f4e1c3e8d05038be8bdbb6d380e798d9c167e8ae1"
   ],
   [
    "infra/102-core-utils.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "62971fb1e54ec3dcb40ffda6e85f95a73fa108625ec42d805e75741d0f38959a"
+   "819afa9521b268de9b431e659f7b3b038d40888ab0e3192c98b50e2f01dc9ad4"
   ],
   [
    "infra/107-fact-contract.js",
@@ -281,11 +281,11 @@
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
-   "e234e2864d86bfa45f143ada48add997dded7f7a8a5d415001f6cbda61e30abc"
+   "bfc4292676942a9bc798c006c894f4a2e0993fcbb2a252c2e3266867f183574c"
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "482de3d27de5a57edaaeacd5d1713cfa68ab9c2d8eb87fd39108f2c0e064a924"
+   "7d54e7f540d589f12ba8a9b6b55d5d312073126f646960974070203d61373959"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",

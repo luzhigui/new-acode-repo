@@ -10,6 +10,8 @@ import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
+import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { fmtHp } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
@@ -106,7 +108,11 @@ export const chainClawHandler = {
             const zhangAlive = enemySide && enemySide.some(u => u.isZhang && u.alive);
             // 嫉妒档（2026-11-20）：1 = 张无忌在场（原嫉妒）；2 = 小昭·姊/妹在场（嫉妒2，数值暂同嫉妒1，后续再分化）
             const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) && u.alive);
-            const jealousTier = zhangAlive ? 1 : (xiaoZhaoAlive ? 2 : 0);
+            // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
+            //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
+            const zhouSide = unit.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+            const zhouPuppet = zhouSide && zhouSide._activeBuffs && hasBuff(zhouSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET);
+            const jealousTier = zhouPuppet ? 1 : (zhangAlive ? 1 : (xiaoZhaoAlive ? 2 : 0));
             const s = jealousTier === 2 ? { ...decl, ...(decl.jealous2 || decl.jealous || {}) }
                 : jealousTier === 1 ? { ...decl, ...(decl.jealous || {}) } : decl;
             const baseHit = s.baseDmg;

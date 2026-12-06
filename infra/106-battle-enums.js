@@ -132,7 +132,9 @@ export const BUFF_TYPES = Object.freeze({
     // 金毛狮王谢逊专属（2026-12-06）：群狮血誓
     LION_VOW: 'lionVow',
     // 杨逍专属（2026-12-06）：左使令牌
-    YANGXIAO_TOKEN: 'yangxiaoToken'
+    YANGXIAO_TOKEN: 'yangxiaoToken',
+    // 周芷若专属（2026-12-06）：掌门傀儡——白骨爪无条件嫉妒档 + 斩杀策反
+    ZHOU_PUPPET: 'zhouZhiRuoPuppet'
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */

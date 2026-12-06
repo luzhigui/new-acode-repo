@@ -1824,6 +1824,15 @@
       "duration": 3,
       "heroRequirement": "isYangXiao"
     },
+    "zhouZhiRuoPuppet": {
+      "name": "掌门傀儡",
+      "desc": "周芷若专属：白骨爪永久按嫉妒强化档结算（不依赖张无忌在场）；斩杀时 80% 概率不杀死，目标转为六大派傀儡 3 回合，属性原样保留、可正常行动与释放技能，3 回合后直接消散不演死亡。",
+      "icon": "🪆",
+      "permanent": true,
+      "heroRequirement": "isZhouZhiruo",
+      "puppetChance": 0.8,
+      "puppetRounds": 3
+    },
     "taijiUnity": {
       "name": "太极归一",
       "desc": "张三丰专属·持续4回合：获得后的下一回合开始，全场真英雄（不含拒马/召唤物）生命值均摊到同一水平，各自按自身上限封顶、装不下的量作废；此后张三丰的回复量翻倍，且每次被张三丰收疗（含生生不息溢出），其攻防拉平成（攻+防）/2 —— 攻防差归零，张无忌的融会贯通打不动。",

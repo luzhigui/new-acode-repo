@@ -401,7 +401,7 @@ registerEffectHandler(EFFECT_TYPES.EXECUTE, (ctx) => {
         if (!decl.target || !decl.target.alive) continue;
         // 落地前广播（2026-11-18）：斩杀不是伤害、不经 BEFORE_DAMAGE_APPLY，庄铮·断锤三式若尚未触发
         //   会被直接带走（实机：34→5.8 后紧跟战士斩杀，技能一次没触发）。监听方可把本次拦截下来。
-        const execPayload = { target: decl.target, source: decl.source, cancelled: false, reason: '' };
+        const execPayload = { target: decl.target, source: decl.source, cancelled: false, reason: '', allySide: ctx.allySide, enemySide: ctx.enemySide };   // 补侧数组：掌门傀儡策反需要挪数组（2026-12-06）
         eventBus.emit(SIGNAL_TYPES.EXECUTE_APPLIED, execPayload);
         if (execPayload.cancelled) {
             if (execPayload.reason) {
@@ -495,7 +495,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
         if (decl.execute && chainTarget.alive && !chainTarget._pendingDeath && chainTarget.hp > 0) {
             // 斩杀落地前广播（与 EXECUTE handler 同信号）：庄铮·断锤三式对白骨爪斩杀同样要能拦——
             //   2026-11-17 实机：庄铮 55 血被 5 段爪打到快 0，第 6 段「斩杀」直接带走，断锤一次没触发。
-            const execGuard = { target: chainTarget, source: chainSource, cancelled: false, reason: '' };
+            const execGuard = { target: chainTarget, source: chainSource, cancelled: false, reason: '', allySide: ctx.allySide, enemySide: ctx.enemySide };   // 补侧数组：掌门傀儡策反需要挪数组（2026-12-06）
             eventBus.emit(SIGNAL_TYPES.EXECUTE_APPLIED, execGuard);
             if (execGuard.cancelled) {
                 if (execGuard.reason) {

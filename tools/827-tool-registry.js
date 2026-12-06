@@ -123,5 +123,6 @@ export const HEX_NAMES = {
     sisterShadow: '姊影',
     // 2026-12-06 补两个专属海克斯（828门禁逮）
     lionVow: '群狮血誓',
-    yangxiaoToken: '左使令牌'
+    yangxiaoToken: '左使令牌',
+    zhouZhiRuoPuppet: '掌门傀儡'
 };
