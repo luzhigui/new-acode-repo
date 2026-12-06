@@ -5,8 +5,12 @@
 //   2. 破防行的攻击者/目标与所在攻击组不一致（破防信息挂错攻击组）
 //   3. 破防行游离在攻击组之外
 //   4. 破防量 -X 不在合法区间 (0, 4]（V6.1.3 分档回归：reduce 归零/越界 = 破防逻辑回退）
-export const VER = 'tests/health-rules/135-break-def-pos.js V6.1.5';
+export const VER = 'tests/health-rules/135-break-def-pos.js V6.1.6';
 
+// V6.1.6 | 2026-12-06：归属核对不再盲取 entries[0]。木桩代受提示（「🪵 X 挡在 Y 身前」）
+//   会占攻击组首条，破防行自身仍是合法的同组条目，旧取法把 8 例合法破防误判为「挂错组」。
+//   改认组内真正的攻击行（「X(攻…) → Y(防…)」）；「波动：攻35→40 …」是拆出的明细行不能当 head。
+//   破防与攻击同条 entry 时破防行自身即攻击行；仍找不到则不判归属，避免纯播报组造红。
 // V6.1.5 | 2026-11-08 第 194 轮：破防量允许小数（正则改 (\d+(?:\.\d+)?)）。
 //   core/203 L219 `defReduced = Math.min(defReduced, getStat(target,'def'))` 会把整数档夹成小数
 //   （实测 0.8）——旧正则 `防御 -(\d+)` 把 -0.8 截成 0，再撞整数白名单被判非法（seed=20 stage=1 误报）。
@@ -39,7 +43,18 @@ export const rule82 = {
             var plain = (brk.text || '').replace(/<[^>]+>/g, '');
             var ma = plain.match(/🗡️\s*(\S+)\s*破防：(\S+)\s*防御/);
             if (ma) {
-                var head = (e.entries[0] && e.entries[0].text || '').replace(/<[^>]+>/g, '');
+                // 攻击组首条可能是「🪵 木桩弟子 挡在 X 身前，替他承受这一击」（木桩代受新文案），
+                //   不是攻击行；盲取首条会把同组合法破防行误判为归属错误。改认真正的攻击行。
+                var head = '';
+                for (var hj = 0; hj < e.entries.length; hj++) {
+                    var ht = (e.entries[hj] && e.entries[hj].text || '').replace(/<[^>]+>/g, '');
+                    if (ht.indexOf('破防：') !== -1) continue;   // 破防行自身不能当 head（会自证通过）
+                    // 攻击行形如「明教 X(攻35 血…) → 六大派 Y(防20 血…)」；
+                    // 「波动：攻35→40 防20→23」是拆出的数字明细行，不含双方名字，不能当 head
+                    if (ht.indexOf('→') !== -1 && ht.indexOf('(攻') !== -1) { head = ht; break; }
+                }
+                // 破防与攻击写在同一条 entry 时没有独立攻击行，破防行自身即攻击行（自带双方，天然同组）
+                if (!head) head = plain;
                 if (head.indexOf(ma[1]) === -1 || head.indexOf(ma[2]) === -1) misplace++;
             }
             var mr = plain.match(/防御\s*-(\d+(?:\.\d+)?)/);
