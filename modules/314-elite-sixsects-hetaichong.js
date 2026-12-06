@@ -5,7 +5,8 @@
 // V6.27.4 | 2026-11-27 两仪连接搭档严格限定「战士系 ↔ 远程系」：原实现只排同系，
 //   飞行（宋青书）会被当成远程侧与战士系何太冲结对，互换后出现「飞行变战士/远程」的荒谬结果。
 // V6.27.5 | 2026-12-06 箭靶标记播报改走 pushGroupTailAnnounce，挂命中那一击的组末尾
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.5';
+// V6.27.6 | 2026-12-06 两仪互换分支末尾给双方各回复 10% 最大生命（老板口径，content redBlood.swapHealPct）
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.6';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -193,6 +194,22 @@ export function createHeTaichongComponent() {
                     if (outLog) pushSkillAnnounce(outLog, subject, '两仪互换', posSwapped
                         ? `☯ 两仪互换：${subject.name} ⇄ ${partner.name}（互换职业与位置，血量均摊至 ${Math.floor((targetHp1 + targetHp2) / 2)}）`
                         : `☯ 两仪互换：${subject.name} ⇄ ${partner.name}（职业已互换，位置被免疫挡下，血量均摊至 ${Math.floor((targetHp1 + targetHp2) / 2)}）`, { floatText: '☯', floatUid: subject.uid, swap: posSwapped ? { aUid: subject.uid, bUid: partner.uid, posA: myPos, posB: hisPos } : null, grants: pendingGrants });
+
+                    // 互换分支最末尾：双方各回复 10% 最大生命（2026-12-06 老板口径）
+                    const swapHealPct = red.swapHealPct != null ? red.swapHealPct : 0.10;
+                    const swapHealLog = [];
+                    for (const u of [subject, partner]) {
+                        if (!u || !u.alive || u.hp >= u.maxHp) continue;
+                        const heal = Math.floor(u.maxHp * swapHealPct);
+                        if (heal <= 0) continue;
+                        const before = u.hp;
+                        applyStatChange(u, 'hp', heal, null, '两仪互换·回气', false, true);
+                        const real = u.hp - before;
+                        if (real > 0) swapHealLog.push(`${u.name} +${fmtNum(real)}`);
+                    }
+                    if (outLog && swapHealLog.length) {
+                        pushSkillAnnounce(outLog, subject, '两仪回气', `🩸 两仪回气：${swapHealLog.join('，')}（各回复 10% 最大生命）`, { floatText: '🩸', floatUid: subject.uid });
+                    }
                 } else if (subject.uid === he.uid) {
                     // ② 两人同时红血 / ③ 无连接 → 何太冲走单人红血规则
                     soloRedBlood(he, outLog);

@@ -1,5 +1,5 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-//   武当弟子·太极推手（被攻击 60% 反击 ×1.0，近战/远程均可，反击命中按该次伤害 30% 回血）
+//   武当弟子·太极推手（被攻击 60% 反击 ×0.85，近战/远程均可，反击命中按该次伤害 30% 回血）
 //   崆峒弟子·七伤拳（出手自损当前生命 3% 并叠层，满 7 层伤害×1.69，满层一次性给 1 层回春）
 //   峨眉弟子·峨眉剑意（命中自身 攻+1/防+1/闪避+1%/血上限+2.5，无上限）
 // V1.1.0 | 2026-11-30 三个 M97 弟子加强：崆峒 3%→5%/×1.3→×1.5；峨眉 +1→+2 攻；武当 30%→50%/×0.6→×0.8 + 反击成功回 3% 血
@@ -7,18 +7,19 @@
 //   （攻+1/防+1/闪避+1%/血上限+2.5），闪避走 221 闪避规则表；三个弟子职业全部改随机（content 去职业 tag）。
 // V1.3.0 | 2026-12-02 崆峒七伤拳重做：自损改当前生命 3%、伤害×1.3；出手/被击各叠 1 层（上限 7、满层保持），
 //   满 7 层再 ×1.3（合计 ×1.69）；满层一次性给 1 层回春术（复用 305 共用结算）；被击额外损失当前生命 3%。
-// V1.4.0 | 2026-12-06 武当弟子加强（老板口径）：反击伤害 ×0.85→×1.0；回血由「最大生命 3%」改为「该次反击实际伤害的 30%」，
-//   因此回血改挂反击命中后的 AFTER_DAMAGE_APPLIED（_linkReason==='counterAttack'），被闪避不回。
-export const VER = 'modules/347-elite-sixsects-m97.js V1.4.0';
+// V1.4.1 | 2026-12-06 武当弟子：回血由「最大生命 3%」改为「该次反击实际伤害的 30%」（老板口径，反击系数 ×0.85 不动）；
+//   回血挂反击命中后的 AFTER_DAMAGE_APPLIED（_linkReason==='counterAttack'），被闪避不回；
+//   另补 TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL 两条 fact，供体检统计触发与回血（此前零 fact）。
+export const VER = 'modules/347-elite-sixsects-m97.js V1.4.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
 
-// ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×1.0，反击命中按该次伤害 30% 回血）──
+// ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 30% 回血）──
 export const taijiPushHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -53,6 +54,13 @@ export const taijiPushHandler = {
                     priority: 12,
                     infoText: `<span class="gold">☯ 武当弟子太极推手反击 ${attacker.name}！（伤害×${dmgRatio}）</span>`
                 });
+                // 体检 fact：太极推手反击触发（此前零 fact，覆盖率/触发量统计不到）
+                if (data.log) {
+                    data.log.push({
+                        factType: FACT_TYPES.TAIJI_PUSH_COUNTER,
+                        data: { unitName: self.name, targetName: attacker.name, dmgRatio }
+                    });
+                }
             }
         });
 
@@ -71,6 +79,12 @@ export const taijiPushHandler = {
                 if (heal <= 0) return;
                 applyStatChange(self, 'hp', heal, self, '太极推手·回气', false, true);
                 emitHpChange(self);
+                if (data.log) {
+                    data.log.push({
+                        factType: FACT_TYPES.TAIJI_PUSH_HEAL,
+                        data: { unitName: self.name, heal, dmg: data.dmg }
+                    });
+                }
                 if (data.log) pushSkillAnnounce(data.log, self, '太极推手', `☯ 太极推手回气：${self.name} +${heal} 生命`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
             }
         });

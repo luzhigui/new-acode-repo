@@ -1,6 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
+// V1.12.2（2026-12-06）：新增 FACT_TYPES.TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL（武当弟子太极推手触发与回血账本，此前无 fact 体检统计不到）。
 // V1.12.1（2026-12-05）：新增 STAGE_ACTION_TYPES.XIE_XUN_BETRAY（谢逊反噬：狮影扑击 + 爪痕 + 红闪 + 震屏）。
-export const VER = 'infra/106-battle-enums.js V1.12.1';
+export const VER = 'infra/106-battle-enums.js V1.12.2';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -94,7 +95,11 @@ export const FACT_TYPES = Object.freeze({
     ABSORB_SUMMARY: 'absorbSummary',
     // 圣火令主动使用（2026-11-13）：一局一次，己方回血 / 敌方真伤+斩杀
     HEX_ACTIVE_HEAL: 'hexActiveHeal',
-    HEX_ACTIVE_DMG: 'hexActiveDmg'
+    HEX_ACTIVE_DMG: 'hexActiveDmg',
+    // 武当弟子·太极推手（modules/347）：每次反击触发 1 条 { unitName, targetName, dmgRatio }；
+    //   反击命中回血另发 1 条 { unitName, heal, dmg }。两条只进 step.log 供体检统计，不进画面。
+    TAIJI_PUSH_COUNTER: 'taijiPushCounter',
+    TAIJI_PUSH_HEAL: 'taijiPushHeal'
 });
 
 /** Buff 类型：buff.key 唯一来源（与 CONFIG.BUFFS / XIAO_ZHAO_PERMANENT_BUFFS 13 项对应） */
