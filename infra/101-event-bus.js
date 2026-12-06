@@ -1,4 +1,5 @@
-export const VER = 'infra/101-event-bus.js V6.9.11';
+// V6.9.12 | 2026-12-06 新增 ON_UNIT_ACTED.YANGXIAO_TOKEN(20)、AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG(36) / LION_VOW_SHARE(55)
+export const VER = 'infra/101-event-bus.js V6.9.12';
 
 
 

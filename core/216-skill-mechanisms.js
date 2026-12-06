@@ -8,7 +8,8 @@
 //   既不给提示也不触发防化弟子「拦毒回明教全体 10% 最大生命」，与 319/331/339 三个消费点口径不一致。
 // V6.8.12 | 2026-11-30 韦一笑普通命中吸血：上限增量改用 previewHeal(rawOnly=true)，只吃减疗、不夹当前血量缺口。
 //   满血时缺口=0 会把上限增量也算成 0（战报「吸血+0，上限→85」），与 content「等量提升生命上限和当前血量，无上限」冲突。
-export const VER = 'core/216-skill-mechanisms.js V6.8.12';
+// V6.8.13 | 2026-12-06 HEAL_MAX_HP_PCT 分支改为「回血声明恒发 + overflowToShield」：超出上限的部分转护盾，不再静默丢弃
+export const VER = 'core/216-skill-mechanisms.js V6.8.13';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';

@@ -1,5 +1,6 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
-export const VER = 'core/202-unit.js V6.4.1';
+// V6.4.2 | 2026-12-06 applyHeroFlags 新增 nearTaunt 数据旗（content tool.nearTaunt），供 core/212 近战台词去角色化
+export const VER = 'core/202-unit.js V6.4.2';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 
