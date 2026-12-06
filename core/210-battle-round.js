@@ -1,4 +1,7 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
+// V6.4.2 | 2026-12-06 修「最后一人被毒死/炎爆打死仍进下一回合且弹选 Buff」：回合末收尾顺序改为
+//   ROUND_SETTLED（毒发/炎爆）→ resolveDeaths（死亡落地）→ finalizeRoundEnd（判胜负），
+//   根因是旧顺序里 ROUND_SETTLED 的 DOT 只挂 _pendingDeath、alive 仍为 true，而判胜负只看 alive。
 // V6.4.1 | 2026-12-06 PASS 休息回血：智取副作用（抢血公告/受益回血）延后到 PASS 行之后，修「💡 智取 掉进上一家攻击组尾」
 // V6.3.54 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；stat-guard 台账改模块级跨局
 // V6.3.53 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
@@ -11,7 +14,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.4.1';   // V6.4.1 PASS 休息回血的智取副作用延后到动作播报之后
+export const VER = 'core/210-battle-round.js V6.4.2';   // V6.4.2 回合末伤害先落地再判胜负（毒死最后一人立即判负）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -781,12 +784,18 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     // 圣火令主动（2026-11-19 老板拍板）：暂停中提交的动作必须在「回合结束」之前结算。
     //   旧版只在 makeStep 开头消费，回合最后一手之后才提交的令会被塞进回合结束之后，看起来像「用了令反而先结束回合」。
     consumeHexActions(A, B, log);
-    resolveDeaths(A, B, log);
     drainLastStandFacts(log);
 
     // 整回合收尾广播（每回合仅一次）：所有单位行动完、回合结束结算之前。
     //   「回合结束前」类机制（炎魔狮王·炎爆）挂这里；ON_ROUND_END 是每次出手后广播，不能用于每回合一次的效果。
     eventBus.emit(SIGNAL_TYPES.ROUND_SETTLED, { A, B, log });
+
+    // 回合末伤害必须先落地再判胜负（V6.4.2，2026-12-06 报「毒死最后一人仍进下一回合并弹选 Buff」）：
+    //   ROUND_SETTLED 里的毒发/炎爆打到 0 血时，applyStatChange 只挂 state._pendingDeath，alive 仍是 true；
+    //   而判胜负（finalizeRoundEnd → judgeWinner → teamAliveOrPending）看的正是 alive。
+    //   旧顺序 resolveDeaths 在 ROUND_SETTLED 之前 → 毒死的最后一人没被算死，判出「无人获胜」继续下一回合。
+    //   因此统一为：ROUND_SETTLED → resolveDeaths → 判胜负 → finalizeRoundEnd。
+    resolveDeaths(A, B, log);
 
     const { winner, done, endEvents } = finalizeRoundEnd(A, B, { log, round });
     yield makeStep(log, endEvents, winner, done);
