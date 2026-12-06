@@ -6,7 +6,9 @@
 // V6.4.22 | 2026-12-06 老板拍板（方案A）：反击（reason=counterAttack）不再在「本击伤害后」立即出，
 //   统一延后到整次攻击（含白骨爪等 AFTER_ATTACK 后置连击/额外攻击）全部结算完再执行；
 //   执行前过 _pendingDeath/hp<=0 守卫——被连击打死则整条反击（含提示行）不出现。
-export const VER = 'core/209-battle-attack.js V6.4.22';
+// V6.4.23 | 2026-12-06 乾坤衍生声明兜底：免疫分支在 buildAttackGroup 前 return，改在顶层 log 补
+//   QIAN_KUN_DERIVED（HEALTH_BOARD #155 / 规则239「账本多1条」；常规路径仍走组内 entries，不重复）
+export const VER = 'core/209-battle-attack.js V6.4.23';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -545,6 +547,20 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 events: []
             };
             log.push(immuneBreakGroup);
+        }
+        // 乾坤衍生声明兜底（HEALTH_BOARD #155 / 规则239「账本多1条」）：本分支在 buildAttackGroup 之前 return，
+        //   dmgCalc.derivedEntries（modules/322 在 BEFORE_DAMAGE_CALC 写入）无人消费 —— 加攻/治疗账本有、
+        //   声明侧少一条。常规路径已由下方 derivedEntries → group.data.entries 收口，本块只在免疫分支执行，不重复。
+        //   顶层裸 fact 经 504 prepareLogEntry → renderLog 渲染成带 text 的 info 行（renderQianKunDerivedFact），
+        //   不经 509 handleAttackGroup 的 entry.entries，不会在 playLogLine(entry2.text) 处崩。
+        //   刻意不按 uid 去重：去重键会跨上一次攻击误命中「同 uid + 同 atkGain + 同 targetName」的新条目，
+        //   反而把本条要补的声明吞掉（转交块的 already Set 即此病）。
+        if (dmgCalc && Array.isArray(dmgCalc.derivedEntries)) {
+            for (const entry of dmgCalc.derivedEntries) {
+                if (entry && entry.factType === FACT_TYPES.QIAN_KUN_DERIVED && entry.data) {
+                    log.push(entry);
+                }
+            }
         }
         return true;
     }
