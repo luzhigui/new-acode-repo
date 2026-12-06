@@ -12,7 +12,8 @@
 // V3.5.12 | 2026-11-21 预览 N 与引擎对齐：窗口读 recentRounds（原写死 3）、补 _hlsExtraBonus
 // V3.5.11 | 2026-11-20 全轰预览的攻击力加成改读 rowAtkRatio（原写死 /2，实战已按 0.3 算 ⇒ 预览高估）；缺参数 throw 不兜底
 // V3.5.13 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：c46e7a48 全屏轰预览修 alive 筛空（player/512 传的敌人对象不带 alive，原 filter 恒空致每格 −0），改 e.alive !== false。
-export const VER = 'ui/720-hanlisa-aim.js V3.5.13';
+// V3.5.14 | 2026-12-02 全轰预览跟 content 新口径：rowAtkRatio 拆 {front:0.6, back:0.4}（前排/后排分别取）。
+export const VER = 'ui/720-hanlisa-aim.js V3.5.14';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
@@ -217,7 +218,7 @@ function dmgMapFor(aim, N, xl, enemies, hls) {
         // V2.4.0 按列穿深（老板 2026-11-17 拍板）：与 modules/319 引擎同口径——每列最前排 N/3、列内第二人 N/4、其余敌人 N/5
         // 2026-11-18 老板拍板：按排两档，与 modules/319 引擎同口径——第一排 N/4+攻、第二排及以后 N/5+攻
         if (!xl.rowDen) throw new Error('缺技能参数: 寒离飒.xuLi.rowDen');
-        if (xl.rowAtkRatio == null) throw new Error('缺技能参数: 寒离飒.xuLi.rowAtkRatio');
+        if (!xl.rowAtkRatio || xl.rowAtkRatio.front == null || xl.rowAtkRatio.back == null) throw new Error('缺技能参数: 寒离飒.xuLi.rowAtkRatio.front / .back');
         const rd = xl.rowDen;
         const hlsAtk = Math.floor(getStat(hls, 'atk'));
         // player/512 传入的敌人对象不带 alive（只带 pos/hp/maxHp/name/atk/def）——
@@ -226,7 +227,7 @@ function dmgMapFor(aim, N, xl, enemies, hls) {
         const frontRow = Math.min(...aliveEnemies.map(e => Math.floor((e.pos - 1) / 3)));
         aliveEnemies.forEach(e => {
             const isFront = Math.floor((e.pos - 1) / 3) === frontRow;
-            map[e.pos] = { dmg: Math.floor(N / (isFront ? rd.front : rd.back)) + Math.floor(hlsAtk * xl.rowAtkRatio), tier: isFront ? 'rowFront' : 'rowBack' };
+            map[e.pos] = { dmg: Math.floor(N / (isFront ? rd.front : rd.back)) + Math.floor(hlsAtk * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back)), tier: isFront ? 'rowFront' : 'rowBack' };
         });
     }
     return map;
