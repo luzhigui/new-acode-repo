@@ -19,7 +19,7 @@ import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure } from './203-battle-utils.js';
+import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
@@ -143,7 +143,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
 
     const allyBuffs = (target.camp === CAMP_TYPES.ALLY && ctx.A ? ctx.A._activeBuffs : (target.camp === CAMP_TYPES.ENEMY && ctx.B ? ctx.B._activeBuffs : []));
     if (isControlled(target)) return { skipped: false };
-    const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || ((target.isXiaoZhaoSister || target.isXiaoZhaoBrother) && target.state._permanentBuffs && target.state._permanentBuffs.some(b => b.key === BUFF_TYPES.CLOUD_BODY));
+    const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || isBrotherHerselfWithPermanent(target, BUFF_TYPES.CLOUD_BODY);
     // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/10 额外攻击循环）
     // _canAlwaysDodge 替代 isWei 硬编码：行动过仍可闪避由组件声明
     if (!unit.state._ignoreDodge && target.alive && (target.state._canAlwaysDodge || hasCloudBody || !target.state._acted)) {
@@ -459,7 +459,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         //   _permanentBuffs「本局不过期」语义天然满足「拥有圣火令后、这一局内」
         let luck = getSkillParams(baseHeroName(unit.name), 'holyTokenLuck');
         if (luck && luck.requiresHolyFlame &&
-            !(unit.isXiaoZhaoBrother && unit.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HOLY_FLAME))) luck = null;
+            !isBrotherHerselfWithPermanent(unit, BUFF_TYPES.HOLY_FLAME)) luck = null;
         const dropRate = Math.min(1, (C.TOKEN_DROP_RATES[stage] || 0) / 100 * (luck && luck.multiplier ? luck.multiplier : 1));
         // 张无忌专属·武学奇才（2026-11-13）：期间击杀必定掉落圣火令。
         //   rng.next() 无条件消耗一次（保证同种子 RNG 序与旧版一致），判定改成「必掉 OR 随机率」。

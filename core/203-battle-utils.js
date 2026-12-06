@@ -262,6 +262,20 @@ export function getZhangNearTaunt(nearAtkCount) {
 
 export function hasBuff(buffs, buffKey) { return buffs.some(b => b.key === buffKey); }
 
+// 妹妹永久海克斯的两个唯一入口（2026-12-06 收口散落判定）：
+//   全队共享类（嗜血/热血/乘风/流星/严阵/众志）→ hasBrotherPermanent(team, key)
+//   妹妹本人持有类（背水/云身/摄魂点名/圣火令好运）→ isBrotherHerselfWithPermanent(unit, key)
+export function hasBrotherPermanent(team, buffKey) {
+    if (!Array.isArray(team)) return false;
+    return team.some(u => u.isXiaoZhaoBrother && u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
+}
+
+export function isBrotherHerselfWithPermanent(unit, buffKey) {
+    return !!(unit && unit.isXiaoZhaoBrother
+        && Array.isArray(unit.state?._permanentBuffs)
+        && unit.state._permanentBuffs.some(b => b.key === buffKey));
+}
+
 // 职业能力判据：默认「本职业才具备」，
 //   被授予 _dualSchools 的单位额外获得对应职业能力（连接搭档由 modules/26 打标）。
 //   core 只读字段、不 import 英雄模块 —— 链路仍单向。

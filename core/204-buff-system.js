@@ -31,7 +31,7 @@ import {
 } from './215-buff-effects.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from './202-unit.js';
-import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive } from './203-battle-utils.js';
+import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
@@ -48,6 +48,8 @@ export function applyHolyFlameBonus(unit, activeBuffs, ctx) {
     const holyFlameBuff = activeBuffs.find(b => b.key === BUFF_TYPES.HOLY_FLAME);
     if (!holyFlameBuff) {
         // 团队圣火令过期后，小昭·妹自己续上（永久海克斯）。别删此分支：
+        //   ⚠ 此处是妹妹「独享」圣火令，故意不走 hasBrotherPermanent(team, ...)；
+        //   改成全队共享会让所有队友都永久续圣火令。后续别顺手收口。
         //   applyHolyFlame_Brother 曾导出后全仓零调用，导致「妹妹永久继承」只记账不生效。
         if (unit.isXiaoZhaoBrother && query('xiaoPermanentActive', unit, activeBuffs, BUFF_TYPES.HOLY_FLAME)) {
             applyHolyFlame_Brother(unit, null, activeBuffs, ctx.log);
@@ -65,17 +67,8 @@ export function isTeamHexExcluded(unit) {
     return !!(unit && unit.isXiaoZhaoBrother && unit.state && unit.state._brotherLastStandTriggered);
 }
 
-export function hasBrotherPermanent(team, buffKey) {
-    if (!Array.isArray(team)) return false;
-    return team.some(u => u.isXiaoZhaoBrother && u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
-}
-
-// 妹妹本人持有某永久海克斯（只判她这张卡，不带全队）——背水/云身这类「妹妹自己吃」的判定统一走这里。
-export function isBrotherHerselfWithPermanent(unit, buffKey) {
-    return !!(unit && unit.isXiaoZhaoBrother
-        && Array.isArray(unit.state?._permanentBuffs)
-        && unit.state._permanentBuffs.some(b => b.key === buffKey));
-}
+// 两个入口真身已下沉 core/203（212/210 可直接 import，避免 204↔212 层依赖）；此处仅转出保持旧路径兼容。
+export { hasBrotherPermanent, isBrotherHerselfWithPermanent };
 
 export function applyFortifyBonus(unit, activeBuffs, team) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
@@ -121,7 +114,7 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
 export function preparePermanentSoulDrain(casterSide, targetSide, ctx) {
     if (!casterSide || !targetSide) return;
     if (hasBuff(casterSide._activeBuffs || [], BUFF_TYPES.SOUL_DRAIN)) return;
-    const hasBrother = casterSide.some(u => u.isXiaoZhaoBrother && query('xiaoPermanentActive', u, casterSide._activeBuffs || [], BUFF_TYPES.SOUL_DRAIN));
+    const hasBrother = hasBrotherPermanent(casterSide, BUFF_TYPES.SOUL_DRAIN);
     if (!hasBrother) return;
     // 妹永久摄魂点名概率 / 持续回合：唯一真源 201 brother.soulDrain（缺则炸）
     const enh = getBrotherHexEnhance('soulDrain');
