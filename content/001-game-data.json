@@ -652,7 +652,7 @@
     "张无忌": {
       "named": true,
       "tags": ["明教", "远程", "精英"],
-      "eliteOrder": 0, "recruitOrder": 0, "m": 115, "poolTier": 115, "flag": "isZhang", "tier": "boss", "camp": "明教", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 0, "mingAll": true, "tool": {"natural":1,"boss":true,"tag":"张","stdPos":5,"role":"远程"},
+      "eliteOrder": 0, "recruitOrder": 0, "m": 115, "poolTier": 115, "flag": "isZhang", "tier": "boss", "camp": "明教", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 0, "mingAll": true, "tool": {"natural":1,"boss":true,"tag":"张","stdPos":5,"role":"远程","nearTaunt":true},
       "mechanics": [
         {
           "camp": "ally",

@@ -284,7 +284,7 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
         waveTaunt = defTaunts[rng.nextInt(0, defTaunts.length - 1)];
         waveUnit = target;
     }
-    if (unit.isZhang && !unit.rangedForm && unit.nearAtkCount < 3) {
+    if (unit.nearTaunt && !unit.rangedForm && unit.nearAtkCount < 3) {
         let zt = getZhangNearTaunt(unit.nearAtkCount + 1);
         if (zt) { waveTaunt = zt; waveUnit = unit; }
     }
@@ -464,7 +464,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         // 张无忌专属·武学奇才（2026-11-13）：期间击杀必定掉落圣火令。
         //   rng.next() 无条件消耗一次（保证同种子 RNG 序与旧版一致），判定改成「必掉 OR 随机率」。
         const zhangProdigyBuffs = (unit.camp === CAMP_TYPES.ALLY ? ctx.A._activeBuffs : ctx.B._activeBuffs) || [];
-        const guaranteedToken = unit.isZhang && zhangProdigyBuffs.some(b => b.key === BUFF_TYPES.ZHANG_PRODIGY);
+        const guaranteedToken = zhangProdigyBuffs.some(b => b.key === BUFF_TYPES.ZHANG_PRODIGY);
         // 2026-11-17 老板拍板：holyTokenLuck.firstKillToken——该英雄每局首次击杀必掉一枚（张无忌）。
         //   数据驱动不硬编码精英身份；首杀标记记在击杀者 unit.state（战斗级，重开局自动清）
         const firstKillToken = !!(luck && luck.firstKillToken) && !unit.state._firstTokenDone;

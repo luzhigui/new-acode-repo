@@ -53,6 +53,9 @@ export function applyHeroFlags(unit) {
     if (flag) unit[flag] = true;
     // 形态/额外标记统一来自 characters[name].unitFlags（小昭 isXiaoZhao、三狮形态、反伤弟子）
     for (const f of (getGameData()?.characters?.[name]?.unitFlags || [])) unit[f] = true;
+    // 近战台词数据旗：content 声明 tool.nearTaunt 的英雄自动获得（张无忌），
+    //   近战台词判定改读本旗，core/212 不再认 isZhang（2026-12-06 去角色化）
+    if (getGameData().characters?.[name]?.tool?.nearTaunt) unit.nearTaunt = true;
     // 不争数据旗：content 声明了 noContend 技能的英雄自动获得；
     //   回合末「敌方仅剩一人且不争 → 对方胜」的判定不再认识具体英雄（core/11 特判收口）
     if (getGameData().characters?.[name]?.skills?.noContend) unit.noContend = true;
