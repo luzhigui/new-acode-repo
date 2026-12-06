@@ -1,7 +1,8 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
+// V1.0.15 | 2026-12-06 白骨爪乾坤衍生加攻补 STAT_CHANGE_APPLY 声明（走 derivedEntries，对齐常规通道 L126-130）
 // V1.0.14 | 2026-11-29 FSM 转换表放行 normal → attached：attaching.onEnter 内的二次转换偶发同帧竞态，
 //   原表只允许 attaching → attached，被拒后 attached.onEnter（_acted/_untargetable）不执行 → 附身相位卡 normal。
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.14';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.15';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -190,6 +191,14 @@ export function createXiaoZhaoSisterComponent() {
                 if (!abl.noQianKunAtk) {
                     atkGain = Math.max(1, Math.floor(getStat(atkTarget, 'def') * s.defToAtk));     // V1.0.6 乘法口径：defToAtk 即加攻比例
                     addMod(atkTarget, 'atk', { source: '乾坤衍生', value: atkGain, ttl: 'permanent', group: 'qianKunDerived', op: 'add' });
+                    // 白骨爪路线补 STAT_CHANGE_APPLY 声明（与常规通道 L126-130 同口径）：
+                    //   走 derivedEntries（payload 无 log 字段，不能 data.log.push）；
+                    //   由 core/209 把本条随爪击条目落进攻击组 entries，规则238 从 facts 读得到。
+                    //   derivedEntries 初始化在本块之后，此处先就地兜底初始化再 push。
+                    (data.derivedEntries || (data.derivedEntries = [])).push({ factType: FACT_TYPES.STAT_CHANGE_APPLY, data: {
+                        unitName: atkTarget.name, unitUid: atkTarget.uid, camp: atkTarget.camp,
+                        field: 'atk', delta: atkGain, group: 'qianKunDerived'
+                    } });
                     emitHpChange(atkTarget);
                 }
                 if (!data.derivedEntries) data.derivedEntries = [];
