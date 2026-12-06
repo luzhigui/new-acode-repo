@@ -27,6 +27,7 @@ import { playBattle, playLineText, clearAllEffects, VER as BP_VER } from '../pla
 import { showModal, showAlert, updateCoverVersion, copyLogToClipboard, initDevFlags } from './701-main-utils.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import './724-zhang-target-picker.js';
+import './725-yangxiao-token-picker.js';
 
 // 拆分模块
 import { getPlayerContext, getState, setState } from '../ui/704-main-state.js';

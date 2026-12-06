@@ -74,6 +74,8 @@ export const STATE_TAGS = Object.freeze({
 // 回合级状态：回合开始统一重置为 default
 export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 杨逍·左使令牌（2026-12-06）：本回合剩余额外行动配额（未行动队友收到令牌 +1）
+    _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）
     _reflectJinMaiTicked:    { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _stunned:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC] },   // [FLAG]
@@ -110,6 +112,10 @@ export const BATTLE_STATE_SCHEMA = {
     // 谢逊幼狮归属（多实例化）：召唤时写召唤者 uid，成长/振奋/随动按此认主——整场级，跨回合克隆保留
     // scope:'create' = 创建期字段（跨局复用时保留，不归零）
     _lionOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null, scope: 'create' },   // [STATE]
+    // 杨逍·左使令牌（2026-12-06）：未分配令牌数（跨回合累计，无 buff 时回合开始清零）
+    _tokenCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 杨逍·左使令牌（2026-12-06）：拖拽窗口回写目标 uid（用完即删）
+    _tokenTargetUid:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _isDead:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _phantomTarget:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 显示名覆盖（圆真现原形→成昆）：内部 name 仍按机制声明克隆用，渲染层只读这一层

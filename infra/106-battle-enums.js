@@ -125,7 +125,9 @@ export const BUFF_TYPES = Object.freeze({
     // 小昭·妹专属（2026-12-04）：姊影——覆盖接下来 2 次选卡，团队海克斯按姐姐强化版生效
     SISTER_SHADOW: 'sisterShadow',
     // 金毛狮王谢逊专属（2026-12-06）：群狮血誓
-    LION_VOW: 'lionVow'
+    LION_VOW: 'lionVow',
+    // 杨逍专属（2026-12-06）：左使令牌
+    YANGXIAO_TOKEN: 'yangxiaoToken'
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */

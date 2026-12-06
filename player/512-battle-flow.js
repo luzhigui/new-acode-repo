@@ -219,6 +219,33 @@ export async function handleZhangTargetPicker(c, step) {
     }
 }
 
+// 杨逍专属·左使令牌（2026-12-06）：出手后拖拽令牌给一名队友。
+//   手动/半自动：弹拖拽窗，把目标 uid 写回杨逍 state._tokenTargetUid（core/210 消费后删）。
+//   自动/快进/UI 未挂：随机给一名存活队友（排除自己），同样写回。
+export async function handleYangxiaoTokenWindow(c, step) {
+    try {
+        if (!step || !step.yangxiaoTokenWindow) return;
+        const pool = [...(step.ally || []), ...(step.enemy || [])];
+        const yx = pool.find(u => u && u.isYangXiao && u.alive && u.uid === step.yangxiaoTokenWindow.yangxiaoUid);
+        if (!yx) return;
+        const interactive = yx.camp === CAMP_TYPES.ALLY
+            && !GlobalStore.get('fastForwardActive')
+            && c.autoLevel !== 'full-auto'
+            && GlobalStore.get('autoLevel') !== 'full-auto';
+        if (!interactive) {
+            const mates = (step.ally || []).filter(u => u && u.alive && u.uid !== yx.uid);
+            if (mates.length) yx.state._tokenTargetUid = mates[Math.floor(Math.random() * mates.length)].uid;
+            return;
+        }
+        const showPicker = GlobalStore.getUIHandler('showYangxiaoTokenPicker');
+        if (typeof showPicker !== 'function') return;
+        const uid = await new Promise(resolve => { showPicker(c, step, resolve); });
+        if (uid) yx.state._tokenTargetUid = uid;
+    } catch (e) {
+        console.warn('[杨逍] 令牌窗口异常，本次跳过', e);
+    }
+}
+
 export async function handleHanlisaAimWindow(c, step) {
     try {
         if (!step || !step.hanlisaAimWindow) return;

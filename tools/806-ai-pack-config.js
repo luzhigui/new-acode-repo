@@ -435,6 +435,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/330-log-push-guard.js', '../tests/health-rules/331-state-key-tag-guard.js', '../tests/health-rules/332-damage-response-guard.js',
     // 2026-12-02 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
+    // 2026-12-04 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/one-click-health.mjs',
     // tools（开发工具箱）
     '../tools/802-toolkit.html', '../tools/803-toolkit.js',
     '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/806b-server.js',
@@ -490,7 +492,7 @@ export const ALL_PROJECT_FILES = [
     //   verify:tools 已切严格模式，没登记会直接报红。
     // 2026-11-29 删 ui/726-rewind-panel.js、ui/727-rewind-core.js：两文件在仓库与磁盘均已不存在（僵尸条目）
     // 2026-11-14 补登记：check-manifest --strict 报出的两个 UI 新文件（海克斯生效态 / 张无忌目标选择器）
-    '../ui/723-hex-active.js', '../ui/724-zhang-target-picker.js',
+    '../ui/723-hex-active.js', '../ui/724-zhang-target-picker.js', '../ui/725-yangxiao-token-picker.js',
     '../modules/336-elite-sixsects-yuanzhen.js', '../modules/337-elite-mingjiao-zhuangzheng.js',
     '../modules/338-elite-mingjiao-pengyingyu.js', '../modules/339-elite-mingjiao-zhangzhong.js',
     '../fx/618-fx-timeline.js', '../fx/619-skill-cues.js', '../fx/620-sword-rain.js', '../fx/621-bagua-unity.js',

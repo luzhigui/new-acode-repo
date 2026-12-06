@@ -22,7 +22,7 @@ import { clock } from '../infra/103-clock.js';
 import { getNoTableScale } from '../core/223-perf-params.js';
 import { translateFactsToStageActions } from '../render/402-stage-actions.js';
 import { buildBattleReportData, computeVoteResult, grantClearRewards } from './511-battle-report.js';
-import { handleBuffSelection, handlePvpBuffSelection, handleEnemyAutoBuffSelection, handleFlyDirection, handleHanlisaAimWindow, handleZhangTargetPicker } from './512-battle-flow.js';
+import { handleBuffSelection, handlePvpBuffSelection, handleEnemyAutoBuffSelection, handleFlyDirection, handleHanlisaAimWindow, handleZhangTargetPicker, handleYangxiaoTokenWindow } from './512-battle-flow.js';
 import * as net from '../infra/109-net-pvp.js';
 import { startBattleRecording, feedBattleStep, finishBattleRecording } from './513-battle-export.js';
 import { summarizeRoundStep, buildCareerRecord, appendCareerRecord } from '../modules/332-career-log.js';
@@ -189,6 +189,8 @@ export async function playBattle() {
             if (step.hanlisaAimWindow) { await handleHanlisaAimWindow(c, step); continue; }
             // 张无忌专属·我命由我（2026-11-13）：出手前拖拽选目标窗口——不播不录不发从机，收完 continue
             if (step.zhangTargetPickerWindow) { await handleZhangTargetPicker(c, step); continue; }
+            // 杨逍专属·左使令牌（2026-12-06）：出手后拖拽给队友——不播不录不发从机，收完 continue
+            if (step.yangxiaoTokenWindow) { await handleYangxiaoTokenWindow(c, step); continue; }
             if (battleState.activeBuffs) {
                 // 引擎账 → 显示账：本步引擎可能刚给队伍挂上整局海克斯（342 圣火不熄等），先并入再回写 UI
                 const _beforeCount = battleState.activeBuffs.length;

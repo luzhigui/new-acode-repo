@@ -3,7 +3,7 @@ export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.1';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
@@ -42,7 +42,7 @@ export function createYangXiaoComponent() {
                 data.declaration.jumpConsume = true;
                 // 插队公告暂存到 state，由 core/209 buildAttackGroup 之后 unshift 到本击攻击组开头（跟本击一起播）。
                 //   旧路径在攻击组外直接 log.push：报幕卡在「上一击尾巴」与「本击分隔符」之间，读起来像上一击触发的先机。
-                u.state._pendingAnnounce = { skillName: '先机', note: `👟 ${u.name}·先机：抢先出手（${ahead[0].name} 顺延，行动权不丢）` };
+                u.state._pendingAnnounce = { skillName: '先机', note: `👟 ${u.name}·先机：抢先出手（${ahead[0].name} 顺延，行动权不丢）`, extra: { floatText: '👟', floatUid: u.uid } };
             });
 
             // ① 命中后点穴/截脉判定（V1.2.0 老板拍板拆两骰）：点穴 dian.prob（60%）→ 眩晕+冷却；
@@ -129,6 +129,29 @@ export function createYangXiaoComponent() {
                     note: `👟 ${yangxiao.name}·先机：本次出手未消耗行动力，本回合仍可出手`,
                     extra: { floatText: '👟', floatUid: yangxiao.uid }
                 };
+            });
+
+            // ── 左使令牌（2026-12-06）────────────────────────────────
+            //   出手后生成一枚令牌（海克斯在场时才生成）；拖拽由 core/210 + player/512 处理
+            eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, L.ON_UNIT_ACTED.YANGXIAO_TOKEN, (data) => {
+                const u = data.unit;
+                if (!u || !u.isYangXiao || !u.alive) return;
+                if (u.uid !== yangxiao.uid) return;
+                const team = u.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const buffs = (team && team._activeBuffs) || [];
+                if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) return;
+                u.state._tokenCount = (u.state._tokenCount || 0) + 1;
+                if (data.log) pushSkillAnnounce(data.log, u, '左使令牌', `👟 左使令牌：${u.name} 生成令牌（剩余 ${u.state._tokenCount} 枚）`, { floatText: '👟', floatUid: u.uid });
+            });
+
+            // 令牌过期清零：回合开始队伍没有 YANGXIAO_TOKEN buff → 未分配令牌作废
+            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 2, (data) => {
+                if (!yangxiao.alive) return;
+                const team = yangxiao.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const buffs = (team && team._activeBuffs) || [];
+                if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
+                    yangxiao.state._tokenCount = 0;
+                }
             });
         }
     };

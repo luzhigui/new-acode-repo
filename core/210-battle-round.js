@@ -737,6 +737,30 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 行动完成广播（攻击成功/未命中/被闪避都算走完一次）；带 A/B 供武痴在本组末结算群体属性变化
         eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide, enemySide, log });
 
+        // 杨逍·左使令牌（2026-12-06）：出手后若身上有令牌且团队 buff 在场 → yield 拖拽窗口。
+        //   窗口结果由播放层（player/512）写回 unit.state._tokenTargetUid，这里读出后立即消费。
+        //   未行动队友 _extraActions+1（不动 _acted）；已行动队友只恢复 _acted，不叠配额。
+        if (ui && unit.isYangXiao && (unit.state._tokenCount || 0) > 0
+            && (allySide._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
+            const tokenStep = makeStep([], []);
+            tokenStep.yangxiaoTokenWindow = { yangxiaoUid: unit.uid };
+            yield tokenStep;
+            const tid = unit.state._tokenTargetUid;
+            if (unit.state) delete unit.state._tokenTargetUid;
+            const mate = tid ? allySide.find(u => u && u.uid === tid && u.alive) : null;
+            if (mate) {
+                unit.state._tokenCount = Math.max(0, (unit.state._tokenCount || 0) - 1);
+                if (mate.state._acted) mate.state._acted = false;
+                else mate.state._extraActions = (mate.state._extraActions || 0) + 1;
+            }
+        }
+
+        // 额外行动配额：本次行动消耗一次，恢复行动力（本轮不再行动，下轮同阵营再出手）
+        if ((unit.state._extraActions || 0) > 0) {
+            unit.state._extraActions--;
+            unit.state._acted = false;
+        }
+
         if (!isPriorityAction) {
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
         }
