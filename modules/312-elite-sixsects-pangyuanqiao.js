@@ -1,7 +1,8 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // V6.29.14 | 2026-11-20 嘲讽放行 targetRuleApplied（韦一笑/宋青书自带选敌规则）与杨逍（优先未行动）
 // V6.29.15 | 2026-11-29 霸体免疫嘲讽：PANG_TAUNT_FORCE 开头加 isCCImmune 拦截（老板拍板）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.15';
+// V6.29.16 | 2026-12-06 莽撞播报改走 pushGroupTailAnnounce，挂本击攻击组末尾（原并进上一个单位组）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.16';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -10,7 +11,7 @@ import { isCCImmune } from '../core/218-state-keys.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { pushSkillAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
+import { pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
 // 胖远桥（六大派·武当·战士）：莽撞 / 正义国字脸 / 年轻气盛
 // 新增；改版：嘲讽与打歪合并为「每次攻击前二选一」——
 //   血越高越容易发动正义国字脸（全体敌人本回合后续只能打他，且自身防御永久+40、无上限叠加），
@@ -51,7 +52,7 @@ export function createPangYuanQiaoComponent() {
                         data: { unitName: pang.name, atkDelta: rage.atkPerHit }
                     });
                 }
-                pushSkillAnnounce(data.log, pang, '莽撞', `💢 莽撞：胖远桥挨了打，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`);
+                pushGroupTailAnnounce(data.group, pang, '莽撞', `💢 莽撞：胖远桥挨了打，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`, undefined, data.log);
             });
 
             // 技能1 补充：流星赶月/乘风突袭的溅射（二次伤害）同样算「挨打」，与主目标口径一致。

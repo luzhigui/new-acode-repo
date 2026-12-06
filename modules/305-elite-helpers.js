@@ -1,4 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
+// V2.1.1 | 2026-12-06 新增 pushGroupTailAnnounce：结果类播报进攻击组末尾（tailEntry 标记，不再被 render/407 提到组首）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -14,7 +15,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.0';
+export const VER = 'modules/305-elite-helpers.js V2.1.1';
 
 // 往本击攻击组（ATTACK fact 的 data）里追加一行文本。
 //   攻击组不存在（技能在组外触发）时静默跳过——行为与抽离前 5 份内联实现一致。
@@ -148,6 +149,42 @@ export function pushSkillAnnounce(log, unit, skillName, note, extra) {
         }];
     }
     log.push(item);
+}
+
+// 把「结果类」技能播报追加到本次动作的攻击组末尾。
+//   背景：render/407 把攻击组 entries 里的 SKILL_ANNOUNCE 当「报幕」提到组首（leadEntries），
+//   只适合「出手开场白」；而「挨打加攻 / 箭靶标记 / 峨眉守望」是本次结算的结果，必须排在伤害行之后。
+//   所以这里给条目打 tailEntry 标记，render/407 见到它就不再提到组首，保持 entries 原顺序（组尾）。
+//   为什么是 push 不是 unshift：报幕才进组首，结果类必须进组尾。
+//   拿不到组（如智取拦截的是别人的动作、无 data.group）→ 退回普通 pushSkillAnnounce，保持旧行为。
+export function pushGroupTailAnnounce(group, unit, skillName, note, extra = {}, log = null) {
+    if (group && group.data && Array.isArray(group.data.entries)) {
+        const item = {
+            factType: FACT_TYPES.SKILL_ANNOUNCE,
+            data: {
+                unitName: unit.name,
+                unitUid: unit.uid,
+                camp: unit.camp,
+                skillName,
+                label: SKILL_LABELS[skillName] || skillName,
+                note,
+                ...(extra || {}),
+                needsSeparator: false
+            },
+            tailEntry: true
+        };
+        // 与 pushSkillAnnounce 同口径：挂时刻快照，UI 播到本行即时同步攻防血
+        if (unit.uid) {
+            item._entryFrozen = [{
+                uid: unit.uid,
+                atk: getStat(unit, 'atk'), def: getStat(unit, 'def'),
+                maxHp: getStat(unit, 'maxHp'), hp: unit.hp, alive: unit.alive
+            }];
+        }
+        group.data.entries.push(item);
+        return;
+    }
+    pushSkillAnnounce(log, unit, skillName, note, extra);
 }
 
 // ---------- 回春术（唐文亮 / 崆峒弟子共用一套，禁止各写一份） ----------

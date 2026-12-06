@@ -1,12 +1,13 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.0';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.1';
+// V6.29.1 | 2026-12-06 峨眉守望播报改走 pushGroupTailAnnounce，挂被攻击那一击的组末尾
 // V6.29.0 | 2026-12-04 新增灭绝专属海克斯「峨眉守望」：队友被攻击时 60% 概率反击攻击者（buff 生效期间不设次数上限）
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
@@ -123,7 +124,7 @@ export function createMieJueShiTaiComponent() {
                     actedSnapshot: miejue.state._acted,
                     priority: 30
                 });
-                pushSkillAnnounce(log, miejue, '峨眉守望', `⚔️ 峨眉守望：${miejue.name} 反击 ${attacker.name}（伤害×0.8）`, { floatText: '⚔️', floatUid: miejue.uid });
+                pushGroupTailAnnounce(data.group, miejue, '峨眉守望', `⚔️ 峨眉守望：${miejue.name} 反击 ${attacker.name}（伤害×0.8）`, { floatText: '⚔️', floatUid: miejue.uid }, data.log);
             });
 
             // 技能1b 追击：她每次打中（普攻/反击/跟随/追击本身）后 prob 概率对同一目标再打一手，

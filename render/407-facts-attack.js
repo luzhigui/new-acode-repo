@@ -6,10 +6,11 @@ import { makeFXSnapshot, fmtHp, fmtHpText, fmt1, fmtNum, fmtAtk } from '../infra
 import { getStat } from '../core/214-battle-shared.js';
 import { FACT_TYPES, CAMP_TYPES, DROP_TYPES } from '../infra/106-battle-enums.js';
 import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } from './406-fact-registry.js';
+// V1.5.21 | 2026-12-06 pushGroupTailAnnounce 结果类播报带 tailEntry → 不提到组首，留在组尾
 // V1.5.20 | 2026-12-05 乘数明细格式化：×1.6900000000000002 → ×1.69（七伤拳满层叠乘浮点尾巴）
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
-export const VER = 'render/407-facts-attack.js V1.5.20';
+export const VER = 'render/407-facts-attack.js V1.5.21';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -247,7 +248,8 @@ export function renderAttackFact(fact) {
             if (e && e.factType) {
                 const _re = projectFactEntry(e);
                 if (!_re) continue;
-                if (e.factType === FACT_TYPES.SKILL_ANNOUNCE) leadEntries.push(_re);
+                // tailEntry（pushGroupTailAnnounce）：结果类播报必须留在组尾，不能当报幕提到组首
+                if (e.factType === FACT_TYPES.SKILL_ANNOUNCE && !e.tailEntry) leadEntries.push(_re);
                 else group.entries.push(_re);
             }
             else group.entries.push(e);

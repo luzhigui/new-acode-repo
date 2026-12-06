@@ -4,12 +4,13 @@
 //   何太冲 role 非精确『远程』时连自身远程成长一起丢）；搭档候选改按「系」配对（战士系 ↔ 远程系）。
 // V6.27.4 | 2026-11-27 两仪连接搭档严格限定「战士系 ↔ 远程系」：原实现只排同系，
 //   飞行（宋青书）会被当成远程侧与战士系何太冲结对，互换后出现「飞行变战士/远程」的荒谬结果。
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.4';
+// V6.27.5 | 2026-12-06 箭靶标记播报改走 pushGroupTailAnnounce，挂命中那一击的组末尾
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.5';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
+import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -119,9 +120,9 @@ export function createHeTaichongComponent() {
                 t.state._heMarkRounds = mark.rounds;
                 if (consumed) {
                     // 补回日志行（老板：被攻击者的 🎯 log 不能缺）：消耗→重挂 = 命中帧碎裂（markBurst 演出）+ 一行「重新标记」文本
-                    if (data.log) pushSkillAnnounce(data.log, unit, '箭靶标记', `🎯 ${unit.name} 重新标记 ${t.name}`, { camp: he.camp });
+                    if (data.log) pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 重新标记 ${t.name}`, { camp: he.camp }, data.log);
                 } else if (data.log) {
-                    pushSkillAnnounce(data.log, unit, '箭靶标记', `🎯 ${unit.name} 标记 ${t.name}`, { camp: he.camp, floatText: '🎯', floatUid: t.uid });
+                    pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 标记 ${t.name}`, { camp: he.camp, floatText: '🎯', floatUid: t.uid }, data.log);
                 }
             });
 
