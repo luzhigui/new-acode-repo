@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-06 第100轮（#151）：离场受益者「声明X vs 账本0」是终局账本不可见，不是不同源；与 267 的 presentUids 口径统一，只记 observe 不造红；在册单位判据零放宽。
 // tests/health-rules/239-qiankun-decl-vs-ledger.js
 // 体检规则：小昭·姊「乾坤衍生」的声明加攻 == 账本 qianKunDerived 实际落地加攻
 //
@@ -14,7 +15,7 @@
 // 本规则只判「声明 == 落地」，不判断数值是否合理；上限/衰减/清理点归主代码待定夺（见 240 观测）。
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
-export const VER = 'tests/health-rules/239-qiankun-decl-vs-ledger.js V1.0.0';
+export const VER = 'tests/health-rules/239-qiankun-decl-vs-ledger.js V1.1.0';
 
 export const rule239 = {
     group: '属性与加成账本',
@@ -23,6 +24,10 @@ export const rule239 = {
         const fs = facts || (ctx && ctx.facts) || [];
         const units = [...(afterA || []), ...(afterE || [])];
         if (!units.some(u => u && u._mods)) return 'skip';
+        // V1.1.0：终局名册 = 可对账范围。受益者中途离场（召唤物消散/被 splice 出队）时，
+        //   声明留在全程 facts、账本随单位消失 ⇒ 「声明X vs 账本0」是取数不可见，不是不同源。
+        //   与 267 的 presentUids 口径统一：离场只记 observe，在册单位差异照旧判红（强度不降）。
+        const presentUids = new Set(units.filter(u => u && u.uid != null).map(u => String(u.uid)));
 
         const decl = new Map(); // 受益 uid -> 声明加攻合计
         let count = 0;
@@ -45,13 +50,19 @@ export const rule239 = {
 
         if (!count && !led.size) return 'skip';
         const bad = [];
+        let offRoster = 0;
         for (const k of new Set([...decl.keys(), ...led.keys()])) {
             const d = decl.get(k) || 0, l = led.get(k) || 0;
+            // 只豁免「声明有、账本无、且受益者不在终局名册」这一种不可判形态。
+            //   反向（账本有、声明无）照旧判红——那是引擎只落账不报，真缺陷，绝不放过。
+            if (!presentUids.has(k) && decl.has(k) && !led.has(k)) { offRoster++; continue; }
             if (Math.abs(d - l) > 1e-6) bad.push(k + ' 声明' + d + ' vs 账本' + l);
         }
         if (bad.length) {
             return { fail: true, msg: '乾坤衍生声明与账本不同源：' + bad.slice(0, 3).join('；') + (bad.length > 3 ? '（共 ' + bad.length + ' 条）' : '') };
         }
-        return { fail: false, msg: '乾坤衍生声明与账本同源：' + count + ' 次触发、' + decl.size + ' 名受益者，0 差异' };
+        const observe = offRoster ? '离场受益者声明 ' + offRoster + ' 条：终局账本不可见，不判同源' : null;
+        return { fail: false, observe, msg: '乾坤衍生声明与账本同源：' + count + ' 次触发、' + decl.size + ' 名受益者，0 差异'
+            + (offRoster ? '；离场 ' + offRoster + ' 名不判' : '') };
     }
 };
