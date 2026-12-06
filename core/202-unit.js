@@ -57,8 +57,11 @@ export function applyHeroFlags(unit) {
     // 近战台词数据旗：content 声明 tool.nearTaunt 的英雄自动获得（张无忌），
     //   近战台词判定改读本旗，core/212 不再认 isZhang（2026-12-06 去角色化）
     if (getGameData().characters?.[name]?.tool?.nearTaunt) unit.nearTaunt = true;
-    // 鹰眼数据旗：content 声明 tool.hasEagleEye 的英雄（杨逍）自动获得，core/203 不再认 isYangXiao
-    if (getGameData().characters?.[name]?.tool?.hasEagleEye) unit.hasEagleEye = true;
+    // 鹰眼数据旗：content 声明 tool.hasEagleEye 的英雄（杨逍）自动获得。
+    //   tool.hasEagleEye 是数值（0.12 = 减 12 个百分点未命中），不是布尔；
+    //   core/203 直接读该数值，不再按角色名查 skills.eagleEye.params。
+    const eagleEye = getGameData().characters?.[name]?.tool?.hasEagleEye;
+    if (typeof eagleEye === 'number' && eagleEye > 0) unit.hasEagleEye = eagleEye;
     // 不争数据旗：content 声明了 noContend 技能的英雄自动获得；
     //   回合末「敌方仅剩一人且不争 → 对方胜」的判定不再认识具体英雄（core/11 特判收口）
     if (getGameData().characters?.[name]?.skills?.noContend) unit.noContend = true;

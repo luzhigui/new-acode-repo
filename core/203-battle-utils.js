@@ -7,7 +7,7 @@
 // V6.5.6 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：跨 2 级，中间 V6.5.5 无逻辑改动。
 export const VER = 'core/203-battle-utils.js V6.5.6';
 
-import { CONFIG, getGameData, getSkillParams } from './201-config-5v5-test.js';
+import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
 import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -201,14 +201,12 @@ export function getMissBreakdown(unit, mySide, oppSide) {
         total += v;
         sources.push({ label: '空列×' + emptyCols, value: v });
     }
-    // 鹰眼被动（数据旗：能力判定，不再认 isYangXiao）
-    if (unit.hasEagleEye) {
-        const ee = getSkillParams('杨逍', 'eagleEye');
-        if (ee && ee.missReduce) {
-            const v = -ee.missReduce * PCT;
-            total += v;
-            sources.push({ label: '鹰眼', value: v });
-        }
+    // 鹰眼被动（数据旗：202 → tool.hasEagleEye 数值直接写进 unit.hasEagleEye，core 不认角色名）
+    const eagleEyeReduce = unit.hasEagleEye;
+    if (typeof eagleEyeReduce === 'number' && eagleEyeReduce > 0) {
+        const v = -eagleEyeReduce * PCT;
+        total += v;
+        sources.push({ label: '鹰眼', value: v });
     }
     // 武痴（空智）顿悟：命中 +N 个百分点，直接抵扣未命中率（地面单位基础为 0，抵扣后仍被 clamp 回 0）
     const wuChiHit = (unit.state && unit.state._wuChiHitBonus) || 0;

@@ -732,7 +732,7 @@
     "杨逍": {
       "named": true,
       "tags": ["明教", "飞行", "精英"],
-      "recruitOrder": 2, "m": 104, "poolTier": 104, "flag": "isYangXiao", "tier": "weak", "camp": "明教", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 4, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":1,"hasEagleEye":true},
+      "recruitOrder": 2, "m": 104, "poolTier": 104, "flag": "isYangXiao", "tier": "weak", "camp": "明教", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 4, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":1,"hasEagleEye":0.12},
       "skills": {
         "dianXueShenTong": {
           "name": "弹指神通",

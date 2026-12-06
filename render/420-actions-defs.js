@@ -745,7 +745,7 @@ export const STAGE_ACTION_DEFS = {
         grid: 'none', log: 'none', timing: 'afterText',
         fx: (c, action) => {
             if (isFxSkipped()) return;
-            markGridShake();
+            markGridShake(action.targetUid, 300);
             if (action.dmg) {
                 const u = findUnitByUidLocal(c, action.targetUid);
                 if (u) eventBus.emit(FX_SIGNALS.SKILL_FLOAT, { unit: u, text: `🦁-${Math.round(action.dmg)}` });
