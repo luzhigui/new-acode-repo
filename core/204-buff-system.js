@@ -19,7 +19,9 @@
 //   第 5 回合结束谢逊识破成昆，直扣其出手时当前生命 50% 真伤（不走攻击链，护盾/乾坤/反弹/幻影均不改写）
 // V6.11.2 | 2026-12-05 成昆不在六大派侧时兜底改召金毛狮王（炎魔/魔化声明写死 enemy，召出来会白板）
 // V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
-export const VER = 'core/204-buff-system.js V6.11.2';
+// V6.11.3 | 2026-12-06 飞行再生「先动作、后被动结果」：抢血 fact 暂存、等 🕊️ 飞行再生行落地后再并回
+//   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
+export const VER = 'core/204-buff-system.js V6.11.3';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -715,7 +717,13 @@ export function onUnitDeathFlyerRegen(data, A, B, log) {
         // 智取抢血（2026-11-19 老板拍板：飞行再生/休息回血也属回血，可被抢）：
         //   按缺口夹取后再过 341 注册的前置钩子，返回实落值；钩子内部自带「敌方/我方」与满血判定。
         const want = Math.min(gain, Math.max(0, u.maxHp - u.hp));
+        const stealLogStart = log ? log.length : 0;
         const kept = stealHealByHook(u, want, A, B, log);
+        // 动作播报优先（2026-12-06）：343 抢血瞬间会 push「💡 智取」与受益者回血行，先摘下暂存，
+        //   等本动作的「🕊️ 飞行再生」行落地后再并回——保证「先动作、后被动结果」；否则被动结果
+        //   会排到回血行前面（与 core/210 木桩休息回血的 deferredHealFacts 同款做法，只调顺序）。
+        let deferredHealFacts = null;
+        if (log && log.length > stealLogStart) deferredHealFacts = log.splice(stealLogStart);
         applyStatChange(u, 'hp', kept, null, '飞行再生');
         if (log && u.hp > before) {
             // 回血出口保实数：hp 是 0.1 精度（applyStatChange 落 step 到 0.1），差值的浮点尾巴（73.7-63.7 =
@@ -735,6 +743,8 @@ export function onUnitDeathFlyerRegen(data, A, B, log) {
         } else if (u.state && u.state._zhiQuNote) {
             delete u.state._zhiQuNote;   // 没落账（满血/被免疗）时清掉，防后缀残留到下一次回血行
         }
+        // 动作行（飞行再生）已落地，再补智取副作用；没落动作行时也要并回，抢走的血不能凭空消失
+        if (deferredHealFacts) log.push(...deferredHealFacts);
     }
 }
 
