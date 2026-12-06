@@ -6,7 +6,9 @@ import { VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
 // V3.15.2 | 2026-11-26 默认场次下调：每关总场次 1800 → 1200，控制变量场数 300 → 200（无精英基线同步 600 → 400，恒 2× 不变）。
 // V3.15.3 | 2026-11-29 三渡独立成第8关：拆行改为第3关（胖远桥/宋青书）+ 第8关（三渡·正三角/三渡·倒三角），
 //   第6关只剩成昆单阵容、单行也写出守关精英名；「每变体各跑 RUNS 场」的派活口径不变。
-export const VER = 'tools/812-elite-eval.js V3.15.3';
+// V3.15.4 | 2026-12-06 实战评分配色改为按名次分档：1~2 名绿 / 3~5 名黄 / 末名红，去掉第一名金色
+//   （原「第1金、中间绿、末名红」与同表胜率色（≥50绿/25~50黄/<25红）两套语气并存，读起来自相矛盾）。
+export const VER = 'tools/812-elite-eval.js V3.15.4';
 // V3.15.1 | 2026-11-22 第6关两行写清变体名：原来「第6关 / 三渡」和一行光秃秃「第6关」（其实是成昆常规阵），
 //   改成「第6关 成昆」在上、「第6关 三渡」在下。以后凡拆变体的关都必须带变体名，不许只写「第N关」。
 // V3.15.0 | 2026-11-21 第3/6关拆变体且样本不减半：第3关拆「胖远桥 / 宋青书」、第6关拆「三渡 / 标准」，
@@ -598,7 +600,7 @@ function renderResults(byStage, stages) {
     html += `<tr><td class="elite-stage">实战评分<div class="cell-sub">均值 ${isNaN(avgScore) ? '-' : avgScore.toFixed(1)}</div></td>`;
     for (const s of scored) {
         if (isNaN(s.score)) { html += '<td class="elite-cell">N/A</td>'; continue; }
-        const color = s.rank === 1 ? '#ffd700' : (s.rank === ranked.length ? '#ff5252' : '#4caf50');
+        const color = s.rank === ranked.length ? '#ff5252' : (s.rank <= 2 ? '#4caf50' : '#ffd700');
         html += `<td class="elite-cell">
         <div class="cell-rate" style="color:${color}">${s.score.toFixed(1)} 分</div>
         <div class="cell-sub">第 ${s.rank} / ${ranked.length} 名</div>
