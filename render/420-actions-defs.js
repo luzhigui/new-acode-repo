@@ -739,6 +739,19 @@ export const STAGE_ACTION_DEFS = {
             }
         }
     },
+    // 谢逊反噬（成昆召唤的狮影倒戈）：震屏 + 目标头顶飘「🦁-N」。
+    //   不挂格子 class（resetCell 每帧清 className，挂上会被抹掉，见 17 复盘），只走浮层飘字。
+    [STAGE_ACTION_TYPES.XIE_XUN_BETRAY]: {
+        grid: 'none', log: 'none', timing: 'afterText',
+        fx: (c, action) => {
+            if (isFxSkipped()) return;
+            markGridShake();
+            if (action.dmg) {
+                const u = findUnitByUidLocal(c, action.targetUid);
+                if (u) eventBus.emit(FX_SIGNALS.SKILL_FLOAT, { unit: u, text: `🦁-${Math.round(action.dmg)}` });
+            }
+        }
+    },
     [STAGE_ACTION_TYPES.BURN_FIELD]: {
         // 空闻·业火轮回：恢复初始版「每格飘 🔥+伤害」观感，但画在 #battlefield 独立浮层上——
         //   ① 不吃格子重绘（resetCell 每帧 className='cell' 会抹掉挂在格子上的 class）

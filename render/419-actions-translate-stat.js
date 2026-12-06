@@ -237,6 +237,17 @@ function translateSkillAnnounce(data, index) {
         if (data.floatText) acts.push({ kind: STAGE_ACTION_TYPES.SKILL_FLOAT, targetUid: data.floatUid, text: data.floatText, factIndex: index, timing: 'afterText' });
         return acts;
     }
+    // 谢逊反噬（成昆召唤的狮影倒戈）：SKILL_ANNOUNCE 载荷带 xieBetrayFx → 补一条 XIE_XUN_BETRAY 演出
+    if (data.xieBetrayFx && data.xieBetrayFx.fromUid != null && data.xieBetrayFx.toUid != null) {
+        return {
+            kind: STAGE_ACTION_TYPES.XIE_XUN_BETRAY,
+            actorUid: data.xieBetrayFx.fromUid,
+            targetUid: data.xieBetrayFx.toUid,
+            dmg: data.xieBetrayFx.dmg || 0,
+            factIndex: index,
+            timing: 'afterText'
+        };
+    }
     // 金刚不坏护罩被溅射打破：产出 IMMUNE 动作，splashBreak 标记让 render/39 只播碎裂不播飞撞
     if (data.shieldBreak && data.shieldTargetUid != null) {
         return {

@@ -201,8 +201,8 @@ export function getMissBreakdown(unit, mySide, oppSide) {
         total += v;
         sources.push({ label: '空列×' + emptyCols, value: v });
     }
-    // 杨逍·鹰眼被动
-    if (unit.isYangXiao) {
+    // 鹰眼被动（数据旗：能力判定，不再认 isYangXiao）
+    if (unit.hasEagleEye) {
         const ee = getSkillParams('杨逍', 'eagleEye');
         if (ee && ee.missReduce) {
             const v = -ee.missReduce * PCT;
