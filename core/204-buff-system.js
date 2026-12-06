@@ -951,17 +951,21 @@ export function summonZhangRescue(team, log) {
     if (freePositions.length === 0) return null;
 
     const usedNames = new Set(team.filter(u => u.alive).map(u => u.name));
-    // 固定站位锚点（来自 modules/330 建队规则）：角色 → 必需位置
-    const FIXED_ANCHOR = { '寒离飒': 2, '小昭·姊': 4, '小昭·妹': 4, '韦一笑': 6, '金毛狮王谢逊': 7, '张无忌': 5 };
     const gd = getGameData();
+    // 固定站位锚点：直接读 content 的 tool.stdPos（唯一真源；小昭两形态在 forms 里），不再抄第二份
+    const stdPosOf = (n, form) => {
+        const ch = gd.characters && gd.characters[n];
+        if (!ch) return null;
+        if (form && ch.forms && ch.forms[form] && ch.forms[form].stdPos != null) return ch.forms[form].stdPos;
+        return (ch.tool && ch.tool.stdPos != null) ? ch.tool.stdPos : null;
+    };
     const ROLE_POOL = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER, ROLE_TYPES.JAVELIN, '蝴蝶'];
     const candidates = Object.keys(gd.characters || {}).filter(n => {
         const ch = gd.characters[n];
         if (!ch || ch.camp !== '明教' || !ch.skills) return false;
         if (usedNames.has(n)) return false;
-        // 姐姐/妹的基础名都是「小昭」，content key 是「小昭」，单独处理
-        if (n === '小昭') return freePositions.includes(FIXED_ANCHOR['小昭·姊']);
-        const anchor = FIXED_ANCHOR[n];
+        // 姐姐/妹的基础名都是「小昭」，content key 是「小昭」，读 forms.sister 的锚点
+        const anchor = n === '小昭' ? stdPosOf(n, 'sister') : stdPosOf(n);
         if (anchor != null) return freePositions.includes(anchor);
         return true;
     });
@@ -973,10 +977,11 @@ export function summonZhangRescue(team, log) {
     // content key 是「小昭」，实际建单位用「小昭·姊」
     const finalName = pickedName === '小昭' ? '小昭·姊' : pickedName;
     let landPos;
-    if (finalName === '小昭·姊' || finalName === '小昭·妹') {
-        landPos = 4;
-    } else if (FIXED_ANCHOR[finalName] != null && freePositions.includes(FIXED_ANCHOR[finalName])) {
-        landPos = FIXED_ANCHOR[finalName];
+    const anchorPos = finalName === '小昭·姊' ? stdPosOf('小昭', 'sister')
+        : finalName === '小昭·妹' ? stdPosOf('小昭', 'brother')
+        : stdPosOf(finalName);
+    if (anchorPos != null && freePositions.includes(anchorPos)) {
+        landPos = anchorPos;
     } else {
         landPos = freePositions[rng.nextInt(0, freePositions.length - 1)];
     }
