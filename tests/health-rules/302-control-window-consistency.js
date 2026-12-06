@@ -15,7 +15,11 @@
 //     ④ 当回合不出手：PUSH_STUN 之后到本回合结束，目标不得再有攻击事实；解除公告之后才放行
 //     ⑤ 宣称窗口不许越界：点穴「本回合无法行动」→ 之后回合不得再因它被跳过；布袋「回合末放出」→ 释放在下一回合开始前必须出现
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/health-rules/302-control-window-consistency.js V1.0.0';
+// V1.1.0 | 2026-12-06：① 装袋报幕 floatUid=被装袋者、unitName=施法者，旧版把施法者当受害人显示；
+//   ② modules/325 明确「下一回合末放出」是设计窗口，旧判据一律要求「下一回合开始前」⇒ 合法跨回合袋判红；
+//   ③ 多次装袋时旧版拿第一条放出公告套所有后续跳过 ⇒ 后续袋中跳过被误判「放出后仍被眩晕跳过」。
+//   只修窗口口径与配对归因；放出后无新控制源仍跳过的真红判据保留。
+export const VER = 'tests/health-rules/302-control-window-consistency.js V1.1.0';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
@@ -91,7 +95,12 @@ export const rule302 = {
           dianXue.push({ uid, name: nm, index, round });
           addSource(uid, nm, index, 'dianXue');
         } else if (/布袋/.test(d.skillName || '') && /装袋|保护/.test(note) && uid != null) {
-          bagPut.push({ uid, index, round, name: d.unitName });
+          // 报幕 floatUid = 被装袋者，unitName = 施法者（modules/325 putInBag）。
+          const vm = /把\s*(.+?)\s*装进布袋/.exec(note);
+          const victim = vm ? vm[1] : (d.floatName || d.unitName);
+          const tm = /本回合末放出|下一回合末放出/.exec(note);
+          bagPut.push({ uid, index, round, name: victim, caster: d.unitName, timing: tm ? tm[0] : '' });
+          addSource(uid, victim, index, 'bagPut');   // 装袋本身就是合法控制源（袋中跳过不该判「来源晚于跳过」）
         } else if (/布袋/.test(d.skillName || '') && RELEASE_WORDS.some(w => note.includes(w)) && uid != null) {
           releases.push({ index, round, uid, name: d.unitName });
         } else if ((/红血/.test(d.skillName || '') || /两仪互换/.test(d.skillName || '')) && uid != null) {
@@ -171,19 +180,34 @@ export const rule302 = {
       }
     }
 
-    // ⑤ 布袋「回合末放出」：释放在下一回合开始前必须出现，放出后不得再因布袋被跳过
+    // ⑤ 布袋放出窗口：以报幕自己声明的窗口为准（modules/325 putInBag 的 timing 文案是真值）：
+    //    「本回合末放出」→ 下一回合开始前必须见到放出；
+    //    「下一回合末放出」→ 下一回合末才放是设计，不许按旧口径判「越过回合末」。
+    //  多次装袋按「本次装袋 → 下一次同 uid 装袋前」配对，不用全局第一条放出公告套所有跳过。
     for (const bp of bagPut) {
-      const nextRoundStart = fs.findIndex((f, i) => i > bp.index && f && f.factType === FACT_TYPES.ROUND_START);
       const rel = releases.find(r => r.uid === bp.uid && r.index > bp.index);
       if (!rel) {
         msgs.push(`布袋入袋后未见放出公告：${bp.name || bp.uid}（第 ${bp.round} 回合）`);
         continue;
       }
-      if (nextRoundStart >= 0 && rel.index > nextRoundStart) {
-        msgs.push(`布袋放出越过回合末：${bp.name || bp.uid} 第 ${bp.round} 回合入袋，下一回合开始后才放出`);
+      const roundStartAt = (from) => fs.findIndex((f, i) => i > from && f && f.factType === FACT_TYPES.ROUND_START);
+      if (bp.timing !== '下一回合末放出') {
+        const nextRoundStart = roundStartAt(bp.index);
+        if (nextRoundStart >= 0 && rel.index > nextRoundStart) {
+          msgs.push(`布袋放出越过回合末：${bp.name || bp.uid} 第 ${bp.round} 回合入袋，下一回合开始后才放出`);
+        }
+      } else {
+        const first = roundStartAt(bp.index);
+        const second = first >= 0 ? roundStartAt(first) : -1;
+        if (second >= 0 && rel.index > second) {
+          msgs.push(`布袋放出越过声明窗口：${bp.name || bp.uid} 第 ${bp.round} 回合声明下一回合末放出，第二回合开始后才放出`);
+        }
       }
+      // 放出后的跳过只扫到「下一次同 uid 装袋」之前；再入袋是新的合法控制源，不算放出后残留。
+      const nextPut = bagPut.find(p => p.uid === bp.uid && p.index > rel.index);
+      const until = nextPut ? nextPut.index : fs.length;
       for (const s of skips) {
-        if (s.index <= rel.index) continue;
+        if (s.index <= rel.index || s.index >= until) continue;
         if (s.uid === bp.uid || (s.uid == null && s.name === bp.name)) {
           const newer = (sources.get(bp.uid) || []).some(x => x.index > rel.index && x.index < s.index);
           if (!newer) {

@@ -17,10 +17,15 @@
 //   modules/307（幻影伪装）、modules/323（蝶舞迷心）、modules/333（癫随机选敌）。
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
-export const VER = 'tests/health-rules/291-control-trace-on-edge.js V1.0.0';
+export const VER = 'tests/health-rules/291-control-trace-on-edge.js V1.1.0';
 
+// V1.1.0 | 2026-12-06：癫报幕改成「癫·周颠」带标签写法（190 早在 V1.2.0 兼容，291 漏跟），
+//   旧正则只认纯「癫」⇒ 癫持有者出手不被豁免，同阵营一击被误报「没留痕」。
+//   另补：snap.linkReason=counterAttack 等事件指定目标出手不走改目标选靶，不该要求留痕
+//   （取证 seed=9/stage=6：庄铮对被癫的木桩弟子反击被判「没留痕」）。只放宽文案与指定目标两处，
+//   配对判据、挂点自洽、免疫 observe 口径一字未动。
 const TARGET_EVENTS = [FACT_TYPES.ATTACK, FACT_TYPES.MISS, FACT_TYPES.DODGE, FACT_TYPES.IMMUNE];
-const RE_CRAZY_OPEN = /🤪 (.+?) 受到「癫」的影响/;
+const RE_CRAZY_OPEN = /🤪 (.+?) 受到「癫(?:·[^」]*)?」的影响/;
 
 function stripTags(s) {
     return String(s || '').replace(/<[^>]+>/g, '');
@@ -94,6 +99,9 @@ export const rule291 = {
             }
 
             if (a.camp !== t.camp) continue; // 只盯同阵营误伤
+            // 事件指定目标（反击 counterAttack / 跟随 / 联动）不是「选中谁」的改目标链，
+            //   主代码不会也不该给它挂 phantomConfuse；与 245 选靶规则的 linkReason 豁免同口径。
+            if (d.snap && d.snap.linkReason) continue;
             sameCampN++;
             if (confPairs.has(pair)) continue;
             if (crazySet.has(r + '|' + a.name)) continue; // 癫随机选敌，报幕归 292
