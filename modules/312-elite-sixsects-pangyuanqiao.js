@@ -5,6 +5,7 @@
 // V6.29.17 | 2026-12-06 攻击回血战报文案：标签「蓄力回复」→「攻击回血」，带标称值 20（healRaw），实回不足时由结算期写原因（减疗/接近满血）
 export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.17';
 import { CONFIG } from '../core/201-config-5v5-test.js';
+import { getGameData } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -12,6 +13,8 @@ import { isCCImmune } from '../core/218-state-keys.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
 // 胖远桥（六大派·武当·战士）：莽撞 / 正义国字脸 / 年轻气盛
 // 新增；改版：嘲讽与打歪合并为「每次攻击前二选一」——
@@ -23,6 +26,19 @@ export function createPangYuanQiaoComponent() {
     return {
         name: '胖远桥',
         register(eventBus, A, B, log) {
+            // 专属海克斯「偷攻莽撞」（2026-12-07 老板拍板）：队伍挂 PANG_STEAL 时，每次被攻击（含溅射）
+            //   反偷攻击者 stealAtk 点攻击力（最低 0）。抽公共函数防两条路径口径分叉。
+            const stealAtkFrom = (atker, logRef, groupRef) => {
+                if (!atker || !atker.alive || atker === pang) return;
+                const pangSide = pang.camp === CAMP_TYPES.ALLY ? A : B;
+                if (!pangSide || !pangSide._activeBuffs || !hasBuff(pangSide._activeBuffs, BUFF_TYPES.PANG_STEAL)) return;
+                const stealDef = (getGameData().buffs || {}).pangSteal || {};
+                const stealAtk = stealDef.stealAtk != null ? stealDef.stealAtk : 3;
+                const stolen = -Math.min(stealAtk, Math.max(0, getStat(atker, 'atk')));
+                if (stolen >= 0) return;   // 攻击者已是 0 攻：无从偷起
+                addMod(atker, 'atk', { source: '偷攻莽撞', value: stolen, ttl: 'permanent', group: 'pangSteal', op: 'add' });
+                pushGroupTailAnnounce(groupRef, atker, '偷攻莽撞', `👊 偷攻莽撞：${pang.name} 反偷 ${atker.name} ${Math.abs(stolen)} 点攻击力`, undefined, logRef);
+            };
             // 不写死阵营：core/11 固定传（A=明教 / B=六大派），这里按身份标记在两侧找，
             // 胖远桥将来换边也照样生效
             const pang = findAlive([A, B], 'isPangYuanQiao');
@@ -54,6 +70,7 @@ export function createPangYuanQiaoComponent() {
                     });
                 }
                 pushGroupTailAnnounce(data.group, pang, '莽撞', `💢 莽撞：胖远桥挨了打，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`, undefined, data.log);
+                stealAtkFrom(data.unit, data.log, data.group);   // 主路径：data.unit=攻击者（209:651 载荷）
             });
 
             // 技能1 补充：流星赶月/乘风突袭的溅射（二次伤害）同样算「挨打」，与主目标口径一致。
@@ -71,6 +88,7 @@ export function createPangYuanQiaoComponent() {
                 }
                 // 谁的日志归谁：溅射莽撞台词不再挂攻击者组内的溅射 fact 行尾，改独立播报行
                 pushSkillAnnounce(data.log, pang, '莽撞', `💢 莽撞：胖远桥吃了溅射，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`);
+                stealAtkFrom(data.attacker, data.log, null);   // 溅射路径：data.attacker=攻击者（217:334 载荷）
                 // 飘字通道不动：溅射 fact 仍在攻击者组 entries 里，render/38 扫到按 uid/加攻量飘「⚔+N」
                 if (data.factData) {
                     data.factData.pangAtkUid = pang.uid;

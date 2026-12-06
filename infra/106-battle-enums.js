@@ -134,7 +134,11 @@ export const BUFF_TYPES = Object.freeze({
     // 杨逍专属（2026-12-06）：左使令牌
     YANGXIAO_TOKEN: 'yangxiaoToken',
     // 周芷若专属（2026-12-06）：掌门傀儡——白骨爪无条件嫉妒档 + 斩杀策反
-    ZHOU_PUPPET: 'zhouZhiRuoPuppet'
+    ZHOU_PUPPET: 'zhouZhiRuoPuppet',
+    // 宋青书专属（2026-12-07）：苦练成痴——每回合扣 8% 换额外行动
+    SONG_TRAIN: 'songQingShuTrain',
+    // 胖远桥专属（2026-12-07）：偷攻莽撞——被攻击时反偷攻击者攻击力
+    PANG_STEAL: 'pangSteal'
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */

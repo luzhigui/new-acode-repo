@@ -1,11 +1,11 @@
 {
- "ver": "59d0c1c140a3a75f7e2596d15f02a9d033f983cdae824314276d8cec27752f6a",
+ "ver": "d56fe89a18cf9b92d1b2cf305ba3d5bb0ae86d770b254a404fd3386a9bc86fb1",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
   [
    "content/001-game-data.json",
-   "10584c9893bf49bbff1699ee82fcfb684a080874a7ff30d99609723f32f3c8fa"
+   "70991e0fb6c264a98955c9b5e32ca13e6e2c8bca003c7add5625d865e79ae9c7"
   ],
   [
    "content/002-hex-enhance.json",
@@ -21,15 +21,15 @@
   ],
   [
    "core/202-unit.js",
-   "0610dcfa5c02dc6cf1671dff131a716b0f4f3b1f4513390dc22efe2d9d6a70d2"
+   "21f21a17d81366d6c4571e62b9d27b573a50726a27275c37e7a186c54b755f3b"
   ],
   [
    "core/203-battle-utils.js",
-   "ad8c813478bcf2f5cf75758f210491b4271efa585c090fffa50247ebe51e370f"
+   "dccdb10582bb08aa2271b0be09919e5e9c5e542378abdb79119451065d048906"
   ],
   [
    "core/204-buff-system.js",
-   "f0ab9179ede7543cade684382f636a3463b7763e712cc5fe047a5b1940d54df0"
+   "f5bec55aa681504ef0f39e9e03ba2773a3747c3d4d807faa303e7ed6a6034e19"
   ],
   [
    "core/205-battle-horse.js",
@@ -41,7 +41,7 @@
   ],
   [
    "core/207-target-strategies.js",
-   "c58b8ddbb6f88f4a776f96dc9cdf123f4925840172ad2cb97b65db6b67351a97"
+   "a6780d2034f77c78b60052823728333683a1f82181742640918cadf17f7ad56c"
   ],
   [
    "core/208-registry-elite.js",
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "c0d759dd1afbfaf3ad336acb105f4943fd54d9b92b76ffc892e101c5e3fbab65"
+   "addd6be811dfc7bad896c6e1734058e8cfd291885fab7610c7e720d98260f936"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -61,15 +61,15 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "04ce322b87f70c74ab1e902770d7c4e5166992f91dccb1f08bc4af5701193426"
+   "8770aaf5c955a206f84bb00414775159b6176ec45561d95fe420d9f5e7dbf558"
   ],
   [
    "core/213-battle-attack-edge.js",
-   "444eefe315dd46435a2d80d76f0fa5cd8fd9e1a4787626665f299b2ee4b04fd0"
+   "3ee913cce297f5264d29ae0fe20fde8bbb8edfed8b14c6012ad9d3aedeef67de"
   ],
   [
    "core/214-battle-shared.js",
-   "1b4bf18a8708083fb3c4de3472a26f9388ac8f209c6c290b375877de609a32bb"
+   "f33fd59548c8fd547c97c7f853561cc7eb08271bf1ce56e3ca2fbba3c8f4f423"
   ],
   [
    "core/215-buff-effects.js",
@@ -197,7 +197,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "101ba87ca8e55909585e2a9f4e1c3e8d05038be8bdbb6d380e798d9c167e8ae1"
+   "f6e7126376a870881c39884b5873ab400db8832c49683b9e251394263d3beac0"
   ],
   [
    "infra/102-core-utils.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "819afa9521b268de9b431e659f7b3b038d40888ab0e3192c98b50e2f01dc9ad4"
+   "852a2ac56573b64724fdf802bbb62564c181e9d7a89e256f250ef372fba42c7e"
   ],
   [
    "infra/107-fact-contract.js",
@@ -285,7 +285,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "7d54e7f540d589f12ba8a9b6b55d5d312073126f646960974070203d61373959"
+   "f3244fe81521d16787b9a7e2c1120c8f2c751dfe595ede21a81f582d41817b17"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -293,7 +293,7 @@
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
-   "2267a984f3b48f14c3edbba073089838b894cf8f6fdac41f38d8ed954409e998"
+   "63e75f30800dbe49efd19a94f7ed32d6ae0632949ce338ad2f3ef7e82dd96f5f"
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
@@ -433,7 +433,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "9c195465b70299a9c2aa0c00c8d804ec635b6097a8bfc7ee75ded9208cc24a50"
+   "44b9e273fd88c640ddf1016bc274cfbd23aa9525bd2ed6c710d62564e86340f5"
   ],
   [
    "player/501-player-text.js",
@@ -565,7 +565,7 @@
   ],
   [
    "render/420-actions-defs.js",
-   "8e50c0b62473378f24011975018f9cda0245247d7ab4397a8471ab64c44f9b50"
+   "274f486a03c608592fb70b7629c1371a272c09ffeffb1a60a31344ae3491a11d"
   ],
   [
    "ui/701-main-utils.js",

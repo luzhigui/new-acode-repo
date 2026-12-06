@@ -5,21 +5,45 @@
 //   张无忌优先（两者同时在场仍走嫉妒1）。战报 【嫉妒】/【嫉妒2】 分档
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.28.5';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
-import { applyStatChange, addMod, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
+import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
-import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
-import { fmtHp } from '../infra/102-core-utils.js';
+import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
 // 宋青书
 export function createSongQingshuComponent() {
     return {
         name: '宋青书',
-        register(eventBus, A, B, log) {}
+        register(eventBus, A, B, log) {
+            // 专属海克斯「苦练成痴」（2026-12-07 老板拍板）：每回合开始扣 8% 最大生命，换本回合一次完整额外行动。
+            //   key 去重：组件 register 每回合重跑，eventBus.on 按函数引用判重会叠加，key 只挂一次。
+            //   队伍/buff 全从 data.A/data.B 取——A/B 每回合新克隆，闭包持 register 时的旧引用会判废。
+            registerSettlementHook({
+                when: SIGNAL_TYPES.ON_ROUND_START,
+                priority: L.ROUND_START.SONG_TRAIN,
+                key: 'songQingShuTrain',
+                handler: (data) => {
+                    const song = [...(data.A || []), ...(data.B || [])].find(u => u && u.isSongQingshu && u.alive);
+                    if (!song) return;
+                    const herSide = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.SONG_TRAIN)) return;
+                    const buffDef = (getGameData().buffs || {}).songQingShuTrain || {};
+                    const pct = buffDef.hpCostPct != null ? buffDef.hpCostPct : 0.08;
+                    const cost = Math.floor(getStat(song, 'maxHp') * pct);
+                    if (cost <= 0 || song.hp <= cost) return;   // 血量不足 8% 上限：不把自己练死
+                    applyStatChange(song, 'hp', -cost, null, '苦练成痴');
+                    song.state._extraActions = (song.state._extraActions || 0) + 1;   // core/210:761 行动循环消费（无阵营分支，六大派 NPC 同效）
+                    pushSkillAnnounce(data.log, song, '苦练成痴',
+                        `📖 苦练成痴：${song.name} 耗损 ${fmtNum(cost)} 生命苦练，本回合获得一次额外行动`,
+                        { floatText: '📖', floatUid: song.uid });
+                }
+            });
+        }
     };
 }
 // ========== 宋青书机制（从 core/15 搬出，走 registerMechanicHandler 注册） ==========

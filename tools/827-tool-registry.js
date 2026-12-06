@@ -124,5 +124,7 @@ export const HEX_NAMES = {
     // 2026-12-06 补两个专属海克斯（828门禁逮）
     lionVow: '群狮血誓',
     yangxiaoToken: '左使令牌',
-    zhouZhiRuoPuppet: '掌门傀儡'
+    zhouZhiRuoPuppet: '掌门傀儡',
+    songQingShuTrain: '苦练成痴',
+    pangSteal: '偷攻莽撞'
 };
