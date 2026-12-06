@@ -1,3 +1,4 @@
+// V3.18.1 | 2026-12-06 PANG_HIT_HEAL 识别标签同步：主代码回血文案「蓄力回复」→「攻击回血」（判据/阈值未动）。
 // V3.18.0 | 2026-11-17 第21轮：修 STAT_CHANGE 契约 extract 的口径错——把「背水战士」声明也算进来了。
 //   真凶：core/204:238-240 的战士声明发 STAT_CHANGE_APPLY(带 group:'lastStandWarrior')，但它的 addMod
 //   记在 group='lastStandWarrior'（core/204:219-221），不走 core/217 STAT_CHANGE handler 的 group='statChange'。
@@ -105,7 +106,7 @@
 //           → 不跑契约、也不退码 1，只逐步对全体单位的 atk/def/maxHp/hp 做 FNV-1a 指纹并输出 `FINGERPRINT <hex>`。
 //             供 `tests/mutation-teeth.mjs` 判定「属性类变异是否真的改变了战斗状态」（属性变了指纹必变；
 //             日志/TEXT 类变异只改显示、不改状态，指纹不变）。
-export const VER = 'tests/stat-decl-vs-actual-check.mjs V3.18.0';
+export const VER = 'tests/stat-decl-vs-actual-check.mjs V3.18.1';
 
 // ★ 第 164 轮新增：嵌套 fact 采集收口 —— 把「phantomFact 那一层」一并吐出来
 //   幻影类 fact 挂在 attackFact.data.phantomFact，与 data.entries **并列、不在 entries 里**；
@@ -1773,7 +1774,7 @@ const CONTRACTS = [
             const scan = (f) => {
                 if (!f || !f.data || f.factType !== FACT_TYPES.HEAL) return;
                 const d = f.data;
-                if (d.label !== '蓄力回复') return;
+                if (d.label !== '攻击回血') return;
                 if (typeof d.heal !== 'number' || d.heal <= 0) return;
                 if (d.unitUid == null) return;
                 out.push({ unit: null, uid: d.unitUid, stat: 'hp', amount: d.heal });

@@ -2,7 +2,8 @@
 // V6.29.14 | 2026-11-20 嘲讽放行 targetRuleApplied（韦一笑/宋青书自带选敌规则）与杨逍（优先未行动）
 // V6.29.15 | 2026-11-29 霸体免疫嘲讽：PANG_TAUNT_FORCE 开头加 isCCImmune 拦截（老板拍板）
 // V6.29.16 | 2026-12-06 莽撞播报改走 pushGroupTailAnnounce，挂本击攻击组末尾（原并进上一个单位组）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.16';
+// V6.29.17 | 2026-12-06 攻击回血战报文案：标签「蓄力回复」→「攻击回血」，带标称值 20（healRaw），实回不足时由结算期写原因（减疗/接近满血）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.17';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -170,7 +171,9 @@ export function createPangYuanQiaoComponent() {
                     type: EFFECT_TYPES.HEAL, value: rawHeal, source: pang,
                     factType: FACT_TYPES.HEAL,
                     auditGroup: 'pangHitHeal', auditSource: '蓄力回复',
-                    factData: { unitName: pang.name, heal: healed, hpBefore: fmtHp(pang.hp), hpAfter: fmtHp(pang.hp + healed), unitUid: pang.uid, maxHp: pang.maxHp, stacks: 1, icon: '💪', label: '蓄力回复', mode: 'plusTrail', anchorVerb: '回复' }
+                    // 展示名不用「蓄力回复」：这是每次攻击命中后自带回血，不是蓄力也不是额外技能。
+                    //   healRaw = 技能标称值（20），结算期据此在战报写「原20、实回9（原因）」。
+                    factData: { unitName: pang.name, heal: healed, healRaw: face.healPerAttack, hpBefore: fmtHp(pang.hp), hpAfter: fmtHp(pang.hp + healed), unitUid: pang.uid, maxHp: pang.maxHp, stacks: 1, icon: '💪', label: '攻击回血', mode: 'plusTrail', anchorVerb: '回复' }
                 });
             });
 

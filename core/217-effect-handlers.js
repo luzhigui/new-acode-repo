@@ -1,8 +1,9 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
+// V6.3.8 | 2026-12-06 HEAL fact 带 healRaw（标称值）时「原N」用标称值；实回不足且无减疗原因时补「接近满血」
 // V6.3.5 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；SPLASH 补扣盾
 // V6.3.4 | 2026-11-22 HEAL handler 智取抢血改走 core/214 stealHealByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
 // V6.3.3 | 2026-11-19 | fact 出口收口（T-EP-1）：免疫斩杀两条 SKILL_ANNOUNCE 裸 ctx.log.push → pushFact
-export const VER = 'core/217-effect-handlers.js V6.3.7';
+export const VER = 'core/217-effect-handlers.js V6.3.8';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
@@ -217,9 +218,14 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
             decl.factData.hpBefore = fmtHp(hpBefore);
             decl.factData.hpAfter = fmtHp(decl.source.hp);
             if (capped > 0) {
+                // 声明带 healRaw（技能标称值，如胖远桥攻击回血 20）时，「原 N」用标称值，
+                //   让战报能写清「应回20、实回9」；其它回血无 healRaw 仍用夹取后的 capped（行为不变）。
+                const nominal = (typeof decl.factData.healRaw === 'number') ? decl.factData.healRaw : capped;
                 decl.factData.healActual = actual;
-                decl.factData.healNominal = capped;
-                const mods = healModReasons(decl.source);
+                decl.factData.healNominal = nominal;
+                let mods = healModReasons(decl.source);
+                // 没有减疗原因但实落 < 标称值 = 只是快满血/上限空位不够，补一句原因，免得看着像凭空少了血。
+                if (mods.length === 0 && nominal > actual) mods = ['接近满血'];
                 if (mods.length > 0) decl.factData.healMods = mods;
             }
             delete decl.source.state._zhiQuNote;   // 智取后缀一次性，读后即清（防残留到下一次回血行）
