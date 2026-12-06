@@ -1,4 +1,10 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
+// 预估字节数：约 58 KB
+// V6.5.0 | 2026-12-06 每个 phase 收尾统一结算死亡：回合开始尾 / 状态迁移尾 / 附身相位 / PASS 分支尾
+//   各补一次 resolveDeaths，使 applyStatChange 打到 0 只挂的 _pendingDeath 当步落地。
+//   为什么必须每个 phase 收尾结算：resolveDeaths（core/213）是唯一死亡出口（killUnit + UNIT_DEATH），
+//   不结算则该 phase 内扣血致死的单位会 alive 仍为 true、无死亡事实/特效，要拖到下个边界才爆，
+//   死亡演出就与造成它的动作跨步（毒死/炎爆/魔化/同归于尽等非攻击来源尤其明显）。
 // V6.4.2 | 2026-12-06 修「最后一人被毒死/炎爆打死仍进下一回合且弹选 Buff」：回合末收尾顺序改为
 //   ROUND_SETTLED（毒发/炎爆）→ resolveDeaths（死亡落地）→ finalizeRoundEnd（判胜负），
 //   根因是旧顺序里 ROUND_SETTLED 的 DOT 只挂 _pendingDeath、alive 仍为 true，而判胜负只看 alive。
@@ -14,7 +20,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.4.2';   // V6.4.2 回合末伤害先落地再判胜负（毒死最后一人立即判负）
+export const VER = 'core/210-battle-round.js V6.5.0';   // V6.5.0 每个 phase 收尾统一结算死亡（死亡事实/特效不跨步）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -424,6 +430,11 @@ function prepareRoundStart(A, B, state, ctx) {
     logBuffSummary(A, { log: ctx.log, doubleStrikeUids: ds.unitUids || [] });
     logBuffSummary(B, { log: ctx.log, doubleStrikeUids: ds.enemyUids || [] });
 
+    // 回合开始 phase 收尾结算死亡（V6.5.0）：applyTeamRoundBuffs / 摄魂 / 流云等在本阶段直接扣血，
+    //   applyStatChange 打到 0 只挂 _pendingDeath。必须在 flushBattleEvents 之前落地，
+    //   死亡事实与死亡事件才和「回合开始」同步，而不是拖到本回合第一次行动那一步。
+    resolveDeaths(A, B, ctx.log);
+
     // 默认飞行方向由回合组件 register 设置（幂等）
 
     const roundStartEvents = flushBattleEvents();
@@ -521,6 +532,9 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             if (!A._pendingStateTransitions) A._pendingStateTransitions = [];
             A._pendingStateTransitions.push(...delayedDecls);
         }
+        // 状态迁移 phase 收尾结算死亡（V6.5.0）：魔化/同归于尽等迁移在 dispatch 里直接扣血，
+        //   只挂 _pendingDeath。本阶段 dispatch 全部执行完后立即落地，避免死亡事实跨到下一次行动步。
+        resolveDeaths(A, B, log);
     }
 
     function resolveActionOrder(candidates, log) {
@@ -614,6 +628,9 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             for (const comp of roundComps) {
                 if (typeof comp.onFirstAllyTurn !== 'function') continue;
                 if (comp.onFirstAllyTurn(A, B, log)) {
+                    // 附身相位收尾结算死亡（V6.5.0）：组件在 onFirstAllyTurn 里可能直接扣血致死，
+                    //   必须在本次 yield 前落地，死亡事实/事件才与本相位同一步（先结算再 flush）。
+                    resolveDeaths(A, B, log);
                     const attachEvents = flushBattleEvents();
                     yield makeStep(log, attachEvents);
                     log = [];
@@ -682,6 +699,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                     else applyMindControl_Normal(unit, currentTeam, ebEnemySide, log);
                 }
             }
+            // PASS 分支收尾结算死亡（V6.5.0）：本分支不经过攻击后的 resolveDeaths，
+            //   ON_UNIT_ACTED 监听（武痴/惑心等）在休息步里直接扣血致死会拖到下一次出手才爆；
+            //   本阶段尾统一落地，死亡事实/特效与这次休息同步。
+            resolveDeaths(A, B, log);
             continue;
         }
 
