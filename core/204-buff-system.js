@@ -70,6 +70,13 @@ export function hasBrotherPermanent(team, buffKey) {
     return team.some(u => u.isXiaoZhaoBrother && u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
 }
 
+// 妹妹本人持有某永久海克斯（只判她这张卡，不带全队）——背水/云身这类「妹妹自己吃」的判定统一走这里。
+export function isBrotherHerselfWithPermanent(unit, buffKey) {
+    return !!(unit && unit.isXiaoZhaoBrother
+        && Array.isArray(unit.state?._permanentBuffs)
+        && unit.state._permanentBuffs.some(b => b.key === buffKey));
+}
+
 export function applyFortifyBonus(unit, activeBuffs, team) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     // 支持分阵营：六大派持有严阵以待时同样生效
@@ -189,8 +196,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     }
 
     const teamHas = hasBuff(activeBuffs, BUFF_TYPES.LAST_STAND);
-    const permOwned = !!(unit.isXiaoZhaoBrother && Array.isArray(unit.state?._permanentBuffs)
-        && unit.state._permanentBuffs.some(b => b.key === BUFF_TYPES.LAST_STAND));
+    const permOwned = isBrotherHerselfWithPermanent(unit, BUFF_TYPES.LAST_STAND);
     if (!teamHas && !permOwned) return;
     
     const enh = (teamHas && Array.isArray(team) && isSisterHexEnhanced(team))
@@ -390,7 +396,7 @@ export function spawnBrotherPermanentUnityRecruit(team, log, camp) {
     if (hasBuff(team._activeBuffs || [], BUFF_TYPES.UNITY)) return;   // 团队版在场：走 spawnUnityRecruits
     const bro = team.find(u => u.isXiaoZhaoBrother && u.alive);
     if (!bro) return;
-    if (!bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.UNITY)) return;
+    if (!hasBrotherPermanent(team, BUFF_TYPES.UNITY)) return;
     const unEnh = getBrotherHexEnhance('unity');
     if (!unEnh || unEnh.summonChance == null) throw new Error('002-hex-enhance.json 缺 brother.unity.summonChance');
     if (unEnh.recruitM == null || unEnh.recruitM <= 0) throw new Error('002-hex-enhance.json 缺 brother.unity.recruitM');
@@ -409,7 +415,7 @@ export function computeBuffStats(unit, activeBuffs, allyTeam) {
     if (hasBuff(activeBuffs, BUFF_TYPES.CLOUD_BODY) && !unit.state._cloudBodySkip) {
         if (allyTeam && isSisterHexEnhanced(allyTeam)) dodgeBonus = applyCloudBodyDodge_Sister();
         else dodgeBonus = applyCloudBodyDodge_Normal();
-    } else if (unit.isXiaoZhaoBrother && query('xiaoPermanentActive', unit, activeBuffs, BUFF_TYPES.CLOUD_BODY)) {
+    } else if (isBrotherHerselfWithPermanent(unit, BUFF_TYPES.CLOUD_BODY)) {
         dodgeBonus = applyCloudBodyDodge_Brother();
     }
     return { atkBonus: 0, defBonus: 0, dodgeBonus, hpBonus: 0, carryAtkAbs: 0, carryDefAbs: 0, carryHpAbs: 0 };
@@ -483,7 +489,7 @@ export function submitHotBloodDeclaration(data) {
     // 热血奋战仅在持有该 buff 或小昭·妹永久海克斯激活时触发
     // 2026-11-22 三渡阵位热血奋战：7/9 号位敌方单位挂 _sanDuHotBlood 旗（342 阵位授予），同享热血管线
     const active = hasBuff(unitBuffs, BUFF_TYPES.HOT_BLOOD) || !!(unit.state && unit.state._sanDuHotBlood);
-    const brotherActive = isBrother && query('xiaoPermanentActive', unit, unitBuffs, BUFF_TYPES.HOT_BLOOD);
+    const brotherActive = hasBrotherPermanent(allySide, BUFF_TYPES.HOT_BLOOD);
     if (!active && !brotherActive) return;
     const enhanceHB = hasSister ? query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.HOT_BLOOD) : null;
     const leechPct = enhanceHB ? (enhanceHB.leechPct || C.BUFFS.hotBlood.leechRatio) : C.BUFFS.hotBlood.leechRatio;
