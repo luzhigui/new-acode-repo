@@ -120,5 +120,8 @@ export const HEX_NAMES = {
     // 2026-12-04 补三个专属海克斯（828门禁逮：108表头/826告警/852报告会退化成英文 key）
     chengKunSummon: '召唤谢逊',
     miejueGuard: '峨眉守望',
-    sisterShadow: '姊影'
+    sisterShadow: '姊影',
+    // 2026-12-06 补两个专属海克斯（828门禁逮）
+    lionVow: '群狮血誓',
+    yangxiaoToken: '左使令牌'
 };
