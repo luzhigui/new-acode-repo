@@ -25,7 +25,8 @@
 // V7.11.2 | 2026-11-30 空闻/空智 从 M104 弱精英池降到 M100（content m/poolTier 同步 100），空见仍留 M104。
 // V7.14.0 | 2026-12-04 老板指令：第三关阵容回退到 12-03 之前——撤销五侠特殊处理（写死站位 / 职业随机 / 洗牌 / 胖远桥锁 3），恢复原站位模板；RNG 契约回 v4。
 // V7.15.0 | 2026-12-04 老板口径：第三关武当五侠「位置与职业不变、人每局换位」——胖远桥恒 2 号位（战士），其余四人洗牌后落 1(防战)/3(战士)/7·8(远程)；RNG 契约升 v5。
-export const VER = 'modules/330-battle-init.js V7.15.0';
+// V7.15.1 | 2026-12-06 两仪剑阵校正补站位：换职业后若班淑娴(远程)在前排且何太冲(战士)在后排，互换站位（原只换职业不换位，导致远程站 3 号位）。
+export const VER = 'modules/330-battle-init.js V7.15.1';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -971,6 +972,16 @@ export function initBattleTeams(currentStage, _rng) {
             };
             forceRole(heTC, ROLE_TYPES.WARRIOR);
             forceRole(banSX, ROLE_TYPES.RANGED);
+            // 站位校正（2026-12-06）：换职业发生在站位分配之后，模板会先按旧职业把远程位(7)给何太冲、
+            //   前排位(3)给班淑娴，换完职业就成了「远程站前排、战士站后排」。这里只在这对恰好前后颠倒时
+            //   互换站位；不动模板、不动 RNG、不影响其他人。
+            const isFrontPos = (p) => typeof p === 'number' && p >= 1 && p <= 3;
+            const isBackPos = (p) => typeof p === 'number' && p >= 4 && p <= 9;
+            if (isFrontPos(banSX.pos) && isBackPos(heTC.pos)) {
+                const bPos = banSX.pos, hPos = heTC.pos;
+                banSX.pos = hPos; banSX.state._originalPos = hPos;
+                heTC.pos = bPos; heTC.state._originalPos = bPos;
+            }
         }
     }
 
