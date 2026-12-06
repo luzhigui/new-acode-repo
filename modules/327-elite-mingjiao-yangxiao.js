@@ -145,7 +145,7 @@ export function createYangXiaoComponent() {
             });
 
             // 令牌过期清零：回合开始队伍没有 YANGXIAO_TOKEN buff → 未分配令牌作废
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 2, (data) => {
+            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 3, (data) => {
                 if (!yangxiao.alive) return;
                 const team = yangxiao.camp === CAMP_TYPES.ALLY ? data.A : data.B;
                 const buffs = (team && team._activeBuffs) || [];
