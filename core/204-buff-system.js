@@ -777,7 +777,8 @@ export function submitHolyFireRecord(data) {
         if (!bro || bro.pos == null) continue;
         if (bro.state._holyFire === 'pending') continue;
         if (bro.state._holyFireSelf === 'pending' || bro.state._holyFireSelf === 'used') continue;
-        if (!(bro.state._permanentBuffs && bro.state._permanentBuffs.some(b => b.key === BUFF_TYPES.HOLY_FIRE))) continue;
+        // 用 isBrotherHerselfWithPermanent 而非 hasBrotherPermanent：bro 已阵亡（alive=false），后者恒 false 会废掉独立复活名额
+        if (!isBrotherHerselfWithPermanent(bro, BUFF_TYPES.HOLY_FIRE)) continue;
         bro.state._holyFireSelf = 'pending';
     }
 }
