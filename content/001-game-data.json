@@ -768,18 +768,18 @@
       "skills": {
         "yingZhuaGong": {
           "name": "鹰爪功",
-          "desc": "被攻击后 33% 概率反击攻击者，伤害×1.0，反击必中；每反击命中一次，概率再 +3%（老当益壮，封顶 75%）",
-          "params": { "counterProb": 0.33, "dmgRatio": 1.0 }
+          "desc": "被攻击后 35% 概率反击攻击者，伤害×1.0，反击必中；每反击命中一次，概率再 +3.5%（老当益壮，封顶 90%）",
+          "params": { "counterProb": 0.35, "dmgRatio": 1.0 }
         },
         "yingWangWeiYa": {
           "name": "鹰王威压",
-          "desc": "每次反击命中后永久削弱目标：攻击 −3、防御 −3、生命上限 −7.5（可无限叠加，越打越削，跨回合延续）",
-          "params": { "atkDown": 3, "defDown": 3, "maxHpDown": 7.5 }
+          "desc": "每次反击命中后永久削弱目标：攻击 −3.5、防御 −3.5、生命上限 −3.5（可无限叠加，越打越削，跨回合延续）",
+          "params": { "atkDown": 3.5, "defDown": 3.5, "maxHpDown": 3.5 }
         },
         "laoDangYiZhuang": {
           "name": "老当益壮",
-          "desc": "每次反击命中后自身永久成长：攻击 +3、防御 +3、生命上限 +7.5、反击概率 +3%（本局累计，越打越硬）",
-          "params": { "atkGain": 3, "defGain": 3, "maxHpGain": 7.5, "probGain": 0.03 }
+          "desc": "每次反击命中后自身永久成长：攻击 +3.5、防御 +3.5、生命上限 +3.5、反击概率 +3.5%（本局累计，越打越硬）",
+          "params": { "atkGain": 3.5, "defGain": 3.5, "maxHpGain": 3.5, "probGain": 0.035 }
         }
       },
       "taunts": {
@@ -1068,8 +1068,8 @@
       "skills": {
         "lengMianHanTie": {
           "name": "冷面寒铁",
-          "desc": "冷面如铁：敌方用技能或被动出手后，反噬该施法者其最大生命 8% 的真实伤害（普攻不触发，一次出手只反噬一口）；每次反噬让冷谦永久随机成长两项（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%，可重复），无上限。",
-          "params": { "biteRate": 0.08, "growPicks": 2, "growAtk": 1, "growDef": 1, "growHp": 2.5, "growDodge": 0.01 }
+          "desc": "冷面如铁：敌方用技能或被动出手后，反噬该施法者其最大生命 6% 的真实伤害（普攻不触发，一次出手只反噬一口）；每次反噬让冷谦永久随机成长两项（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%，可重复），无上限。",
+          "params": { "biteRate": 0.06, "growPicks": 2, "growAtk": 1, "growDef": 1, "growHp": 2.5, "growDodge": 0.01 }
         }
       },
 
@@ -1616,8 +1616,8 @@
       "skills": {
         "taijiPush": {
           "name": "太极推手",
-          "desc": "被攻击后 60% 概率反击攻击者（近战/远程均可），伤害×0.85，可被闪避；反击命中后自身回复 3% 最大生命。",
-          "params": { "prob": 0.60, "dmgRatio": 0.85, "selfHealPct": 0.03 }
+          "desc": "被攻击后 60% 概率反击攻击者（近战/远程均可），伤害×1.0，可被闪避；反击命中后回复该次伤害的 30% 生命。",
+          "params": { "prob": 0.60, "dmgRatio": 1.0, "selfHealPct": 0.30 }
         }
       },
       "taunts": {
