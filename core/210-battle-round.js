@@ -1,4 +1,5 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
+// V6.4.1 | 2026-12-06 PASS 休息回血：智取副作用（抢血公告/受益回血）延后到 PASS 行之后，修「💡 智取 掉进上一家攻击组尾」
 // V6.3.54 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；stat-guard 台账改模块级跨局
 // V6.3.53 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
 // V6.3.52 | 2026-11-29 胜负判定收成唯一出口 judgeWinner（行为零变化）
@@ -10,7 +11,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.4.0';   // V6.4.0 摄魂/惑心姐姐判定改走 isSisterHexEnhanced（含姊影）
+export const VER = 'core/210-battle-round.js V6.4.1';   // V6.4.1 PASS 休息回血的智取副作用延后到动作播报之后
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -635,15 +636,20 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             let hpAfter = hpBefore;
             let actualHeal = 0;
             let restWant = 0;
+            let deferredHealFacts = null;
             if (unit.alive && (reason === '被遮挡' || reason === '拒马休息' || reason === '幼狮休息' || reason === '无力攻击')) {
                 // 智取抢血（2026-11-19 老板拍板）：休息回血同属回血，敌方张松溪可抢三成×2。
                 //   先按缺口夹取再过 341 前置钩子，钩子返回实落值。
                 const want = Math.min(15, Math.max(0, unit.maxHp - unit.hp));
+                const stealLogStart = log.length;
                 const kept = stealHealByHook(unit, want, A, B, log);
                 applyStatChange(unit, 'hp', kept, null, '休息回复');
                 hpAfter = unit.hp;
                 actualHeal = hpAfter - hpBefore;
                 restWant = want;
+                // 智取副作用（抢血公告/受益回血）先摘下，等 PASS 动作播报落地后再并回——
+                //   否则 343 在抢血瞬间 push 的「💡 智取」会排在 PASS 行前面、掉进上一家攻击组尾。
+                if (log.length > stealLogStart) deferredHealFacts = log.splice(stealLogStart);
             }
             const passFact = { unit: { uid: unit.uid, name: unit.name, camp: unit.camp, pos: unit.pos, hp: unit.hp }, reason, hpBefore, hpAfter, actualHeal, events: [] };
             if (unit.state && unit.state._zhiQuNote) {
@@ -653,6 +659,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
             passFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.PASS, data: passFact });
+            // 动作播报（PASS 行）已落地，再补智取副作用，保证「先动作、后被动结果」
+            if (deferredHealFacts) log.push(...deferredHealFacts);
             // 行动完成广播（休息/遮挡/生生不息都算一次行动）；带 A/B 供武痴在本组末结算群体属性变化
             eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide: currentTeam, enemySide: unit.camp === CAMP_TYPES.ALLY ? B : A, log });
 
