@@ -1,3 +1,4 @@
+// V6.14.7 | 2026-12-06 第98轮 #147：事实级规则第7参 facts 改从 GlobalStore.battleFacts（原始 step.log）取，不再从渲染后的 battleLog 挖 —— 235/238 成片假红的取数根因；判据/阈值/退码/主代码零改。
 // V6.14.6 | 2026-11-24：报告按钮区上移——「返回游戏+复制报告」并排一行、紧跟体检头（元数据）之下、正文之前（原在报告最底）
 // V6.14.5 | 2026-11-24：① 点 8x 期间临时摘掉 openPerfPanel（不再弹大面板挡画面/暂停游戏）；
 //   ② 一关都没开也判红（旧版仍给「异常0」的报告头）。
@@ -22,7 +23,7 @@
 //   （本文件不再 import 123static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
-export const VER = 'tests/121health-monitor.js V6.14.6';
+export const VER = 'tests/121health-monitor.js V6.14.7';
 // V6.12.1 | 2026-11-09 白天合入：保留夜间第 196 轮的表驱动逐条容错骨架，把白天新增的 39 条规则补回 RULE_MODULES 表与 allRules（两边都动过 121，直接取任一边都会让规则掉出执行面）。
 // V6.12.0 | 2026-11-08 夜间第 196 轮：规则装载从 123 条**静态 import** 改为 RULE_MODULES 表 + 动态 import 逐条容错。
 //   动因：249~252 四个规则文件上游从未提交，静态 import 让整个模块解析失败 —— 浏览器侧 120test-runner.html
@@ -952,13 +953,19 @@ function runRuleChecks(ctx, doc) {
     lastSampledStage = stage; lastRuleGen = battleGen;
 
     let battleLog = ctx._enhancedBattleLog || [];
+    const wgs = getWin();
     if (battleLog.length === 0) {
-        const wgs = getWin();
         const gsLog2 = wgs && wgs.GlobalStore ? wgs.GlobalStore.get('battleLog') : null;
         if (Array.isArray(gsLog2)) battleLog = gsLog2;
     }
-    // 浏览器侧事实流（与 node rules-replay Step 0 同口径）：喂给规则第 7 参 facts，消除事实级规则静默降级
-    const facts = collectFacts(battleLog, []);
+    // 浏览器侧事实流（与 node rules-replay Step 0 严格同口径）：喂给规则第 7 参 facts。
+    // ★ 第98轮 #147 根因：player/504 把【原始 step.log】逐条 push 进 GlobalStore.battleFacts，
+    //   而 battleLog 里是 prepareLogEntry 的【渲染结果】。旧版从渲染结果 collectFacts，
+    //   渲染条目没有 factType/data ⇒ facts 恒空 ⇒ 235「无死亡事实」/238「声明0 vs 账本N」成片假红。
+    //   现在优先读原始事实账本；老版本没有该通道时回退 battleLog，保持兼容、不放宽任何判据。
+    const gsFacts = wgs && wgs.GlobalStore ? wgs.GlobalStore.get('battleFacts') : null;
+    const factSource = Array.isArray(gsFacts) && gsFacts.length ? gsFacts : battleLog;
+    const facts = collectFacts(factSource, []);
     // ⚠ 第 50 轮修复：本数组曾长期停在 rule99 —— 153/154/155 三条规则 import 了却从未进数组，
     //   等于浏览器侧体检**根本没跑它们**（node 侧 rules-replay 是自动扫目录，故一直没暴露），
     //   156 则连 import 都没有。加新规则必须**同时**补 import 与本数组两处（registration-check
@@ -994,7 +1001,7 @@ function runRuleChecks(ctx, doc) {
         recordIssue(ctx, null, '规则装载', '本次规则执行数组为 0 条（RULE_MODULES ' + RULE_MODULES.length + ' 条）⇒ 规则层没装进来', '系统');
         return;
     }
-    console.log('[121-rule] stage=' + stage + ' gen=' + battleGen + ' log=' + battleLog.length + ' rules=' + rules.length);
+    console.log('[121-rule] stage=' + stage + ' gen=' + battleGen + ' log=' + battleLog.length + ' facts=' + facts.length + ' factSrc=' + (factSource === battleLog ? 'battleLog(回退)' : 'battleFacts') + ' rules=' + rules.length);
 
     // 空日志防线：规则靠日志才有意义，GAMEOVER 时仍为空 = 数据链断，显式报红防假绿
     if (battleLog.length === 0) {
