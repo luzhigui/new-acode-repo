@@ -11,7 +11,9 @@
 //   癫选敌 priority 1→20，排在 216 的 lowestHp/highestHpPct 之后，且不覆盖已定 targetResult。
 // V1.2.2 | 2026-11-25 传染不再排除免疫控制者（撤 V1.1.5 的 isCCImmune 拦截）：谁都会被传染，只是免疫/自选机制者行为不受影响。
 // V1.3.0 | 2026-11-25 老板新增：任何带「癫」的单位出手后，在场的周颠随机 +1 攻 / +1 防（永久累加，无上限）。
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.1';
+// V1.3.2 | 2026-12-06 修「不分敌友」开场白丢失：core/212 的 BEFORE_SELECT_TARGET 载荷补 log，本文件 L153
+//   的 data.log 判断恢复生效（12-01 起该信号不带 log ⇒ 开场白整条不播）。
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';

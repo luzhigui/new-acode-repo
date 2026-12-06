@@ -2,7 +2,8 @@
 // V6.4.20 | 2026-11-26 免疫破防组补 uidA/uidD（此前只有嵌套 attacker/target，体检判「未知攻方」）
 // V6.4.19 | 2026-11-22 静默回血基线预置为 hpAfterHit（本击扣血当刻），回血行与伤害行数字同源
 // V6.4.18 | 2026-11-19 | fact 出口收口（T-EP-1）：IMMUNE 事实裸 log.push → pushFact
-export const VER = 'core/209-battle-attack.js V6.4.20';
+// V6.4.21 | 2026-12-06 selectAttackTarget 两处调用补传 log（癫报幕丢失修复，见 core/212 V1.0.27）
+export const VER = 'core/209-battle-attack.js V6.4.21';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -295,7 +296,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         phantomFact = null;
         if (!target && friendlyFallback === 'enemy') {
             // 被模仿/被迷心的那个人已经倒下 → 误导随之失效，第二下改打正常敌人
-            const r = selectAttackTarget(unit, enemySide, allySide);
+            const r = selectAttackTarget(unit, enemySide, allySide, log);
             target = r.target;
             phantomFact = r.phantomFact;
         }
@@ -333,7 +334,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             return false;
         }
     } else {
-        let targetResult = selectAttackTarget(unit, enemySide, allySide);
+        let targetResult = selectAttackTarget(unit, enemySide, allySide, log);
         target = targetResult.target;
         phantomFact = targetResult.phantomFact;
     }

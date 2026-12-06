@@ -11,7 +11,9 @@
 //   实测在 emit 后追加 isMeleeLegalTarget 会破坏同种子双跑复现性（seed=5 stage=3），故不在此处加闸。
 // V1.0.24 | 2026-12-03 闪避反击吸血补齐「等量回血」并回写 healActual/maxHpDelta/oldMaxHp，与命中吸血同口径
 // V1.0.26 | 2026-12-05 木桩代受可见化：buildAttackGroup 消费 _woodShareFor，在攻击组首补一行提示 + 头顶 🪵（直接打木桩不提示）
-export const VER = 'core/212-battle-attack-chain.js V1.0.26';
+// V1.0.27 | 2026-12-06 selectAttackTarget 增 log 参数并随 BEFORE_SELECT_TARGET 载荷下发：
+//   修 12-01「癫报幕提前到选目标」后 data.log 恒空、带癫单位出手的「不分敌友」开场白整条不播
+export const VER = 'core/212-battle-attack-chain.js V1.0.27';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -34,7 +36,7 @@ import { isControlled, isCCImmune } from './218-state-keys.js';
 const C = CONFIG;
 
 // 步骤1：选择攻击目标
-export function selectAttackTarget(unit, enemySide, allySide) {
+export function selectAttackTarget(unit, enemySide, allySide, log = null) {
     // 近战打前排 = 硬规则（FIX-2026-1117-11）：合法目标集合单一真源在 core/203 getFronts。
     //   手动 / 候选池 / 声明三路共用同一套判据，杜绝「手动能打后排、自动不能」的双标。
     const meleeLegal = getMeleeLegalTargetSet(unit, enemySide);
@@ -58,7 +60,7 @@ export function selectAttackTarget(unit, enemySide, allySide) {
     if (validTargets.length === 0) return { target: null, phantomFact: null };
 
     const declaration = { targetResult: null };
-    eventBus.emit(SIGNAL_TYPES.BEFORE_SELECT_TARGET, { unit, enemySide, allySide, validTargets, declaration });
+    eventBus.emit(SIGNAL_TYPES.BEFORE_SELECT_TARGET, { unit, enemySide, allySide, validTargets, declaration, log });
 
     let target = null;
     let phantomFact = null;

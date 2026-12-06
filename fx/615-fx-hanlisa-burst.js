@@ -13,7 +13,6 @@
 //   seq 去重防「引擎直发 + SKILL_ANNOUNCE 桥」双放。
 // 演出归属（V2.4.0）：ui/79 黑幕本轮已完整演过（标记 hlsAimPlayedThisTurn=true）⇒ 93 直接 return，0 演出；
 //   玩家中途跳过 / 回放 / 从机 / 自动不弹 79，标记为 false，93 演全套。一次爆发只有一个演出者。
-// V2.4.0 | 2026-10-19 出记录-更改履历时的版本标识（保留只读）
 // V2.4.1 | 2026-12-06 全屏档 rowFront/rowBack 补进分档表：rowFront=最重档（碎冰+大号数字）、
 //   rowBack=中档（红棕凹痕），此前两者都不在名单、全屏每格被当最低档（far）出小字。
 export const VER = 'fx/615-fx-hanlisa-burst.js V2.4.1';
