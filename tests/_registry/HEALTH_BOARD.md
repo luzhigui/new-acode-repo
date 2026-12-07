@@ -258,6 +258,19 @@
 
 | 159 | 体检自产物弄脏工作树 + 版本抬升空转收口 | 夜检325-329吸收后定点修4件：①xinhun-death-targeted-case V1.0.4 默认写 tests/.mut，显式 --write-baseline 才动版本化基线（定点吸收夜检227，不整段搬）；②pack-manifest-check V1.2.0 修版本正则 106→806、头注释与常量取大、写完复查相等，旧行为咬牙4处断言红 EXIT=1；③mechanism-coverage V1.1.1 默认 JSON 落 tests/.mut，显式 --json-out tests/_out 才回旧路径，咬牙证明旧路径确实写未跟踪文件；④补 two-ledger-selfcheck 头注释 V1.1.0。证据：干净树 b224edd9 实跑 `node tests/run-all.mjs --quick --jobs 4` → 结果：13/28 通过，耗时 75.5s，X 15 项红 EXIT=1（起点 12/28·16 红，零新增红；版本号遗忘抬升绊线、上游落地预演、双海克斯效应哨兵三红转 PASS；跑后 git status 空）；`node tests/ver-bump-selftest.mjs` → 全部声明版本一致 EXIT=0；`node tests/pack-manifest-check.mjs` → 无漏登需补 EXIT=0、自证 EXIT=0。判据/阈值/基线/退码/主代码未动，只改 tests/ 与打包清单。 | done | 体检守门员/第330轮 | 2026-12-07 · b62182f4 / 0b8dfb1d / b224edd9 双推三端一致 |
 
+| 160 | 第331轮：第二份剥注释收口 + 轰拳真值分档化（四红→零新增） | ① registry-audit V1.0.1 删本地 stripComments 第二份，改 import 公共件；对拍证据：160 个主源码上注册面判据正则匹配集合零差异（104 文件字节差只在块注释留空格/删除，不影响 token）；咬牙恢复旧实现 → 第二份普查 5 项红 / 守门人 2 项红 / 编排完整性 2 处失守复现，还原后四处转绿。② hit-shapes-consistency V1.3.2 真值侧 rowAtkRatio 跟上主代码 V3.5.14 的 {front,back} 分档（结算侧/UI 侧早已分档，只有真值还按标量算 → 9 条 NaN 假红，且被公共件自证失败掩盖）；咬牙回标量 → 9 条红复现 EXIT=1，还原 → 三方一致 EXIT=0。判据/阈值/基线/退码/主代码未动：第二份棘轮上限仍 1（剩 123static-scan 浏览器双用豁免 + 逐字重复函数 12 组单独欠账）。证据：干净树 3f823701 逐项 EXIT 全 0（registry-audit --selftest / 守门人 / 编排完整性 / 轰拳口径）。 | done | 体检守门员/第331轮 | 2026-12-07 · c9f53e02 双推三端一致；全量快检 13/28·15红 → 14/28·14红，红项集合零新增，六项转绿（含 fact覆盖交叉自检/上游落地预演/提交声称vs落盘对账 由前提修复连带转绿） |
+
+| 161 | 第332轮体检报告11项分类：1项体检侧已修(结束符越位) + 6类主代码转交 | 报告时间 2026/12/7 20:51，版本 ui/702 V6.14.10 + cfg V6.9.16 与当前代码一致（非版本漂移）。逐条取证归类：
+  ①【体检侧·已修】结束符越位 4 处（关2/3/6）：core/210 finalizeRound 真实顺序是 L914 pushFact(ROUND_END)→L916 flushBattleEvents()，背水/成长词条经 eventBuffer 在 ROUND_END **之后**落 LAST_STAND_APPLY/STAT_CHANGE_APPLY/SKILL_ANNOUNCE。插桩实证 round@7 tail=lastStandApply,lastStandApply,statChangeApply×3,skillAnnounce。规则236 V1.1.0 注释「140场0例越位」是旧引擎顺序，已过时 → V1.2.0 把结算声明族纳入豁免、出手类(ATTACK/MISS/DODGE/IMMUNE/PASS)仍判越位。
+     证据：内存4样本全过（结算族尾随pass/出手尾随fail/正常pass/摘要pass）；干净树规则回放结束符红 4→0、总失败 49→48，其余红集合不变。
+  ②【主代码·转交】飘字fx不同源（关2 以武会友）：modules/346 pushMaxHpHeal 发 HEAL fact heal=实际回血(221→233=12)，但 customText 只写「+10血上限」，无「12」⇒ fx.amount=12 在正文零命中。规则158判据正确（飘字数值必须正文可见），不放宽。
+  ③【主代码·已知转交】小昭妹飞天被打（关3）：连击路径未排除 _spiderFlying，战报宣称伤害未落地。已在 known-transfers #121，不重复开块。
+  ④【主代码·转交】癫报幕错位 2 处（关5）：modules/333 crazyAttackNote 取 AFTER_SELECT_TARGET 的 data.target，实际出手目标在 core/212 攻击组，中间被叠加改写机制（年轻气盛/召唤物死亡传递等）改掉 ⇒ 报幕点名鹤笔翁/俞岱岩，实际打雌鹰/雄鹰。
+  ⑤【主代码·转交】挂标同阵营 3 处（关5）：modules/314 L108 只校验 unit.camp===he.camp（出手者），不校验 target.camp ⇒ 何太冲标记两仪搭档周芷若/鹿杖客等同阵营单位。插桩实证攻击者 crazy=undefined（非癫发作），是真缺陷。
+  ⑥【主代码·已知转交】标枪后排射程外（关5）：core/207 选靶绕过 rangeByRow，已在 known-transfers #192/245。
+  ⑦【证据不足·暂不动】UI Buff图标（关4 小昭·妹圣火令🔥持续1秒）：ICON_BUFFER_MS=1000ms 刚过线，圣火令按行列受益判定，单偶发且可能是真渲染延迟，改判据会放过真 bug，不动。
+  判据/阈值/基线/退码/主代码未动；仅规则236 一处体检侧修复。 | done | 体检守门员/第332轮 | 2026-12-07 · 待提交双推 |
+
 ## 状态约定
 - `open`：待领；`doing`：进行中（同一时刻建议仅 1 人占）；`blocked`：等外部（主代码落地 / 拍板）；`done`：已闭环（含验证结论）。
 - 真缺陷需主代码的，状态写 `blocked`，**同轮报告必须贴转交块**（见 SKILL.md §4.5），等主代码落地再 `done`。

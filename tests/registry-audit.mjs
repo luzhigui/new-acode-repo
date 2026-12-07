@@ -4,13 +4,15 @@
 // 用法：
 //   node tests/registry-audit.mjs              # 跑基线，有硬违规 exit 1
 //   node tests/registry-audit.mjs --selftest   # 基线 + 6 条硬判据逐一内存造红，全过 exit 0
-// 版本：V1.0.0 | 2026-12-02 首次实装（6 条硬判据 + R01 冲突检测 + 内存自测）
+// 版本：V1.0.1 | 2026-12-07 第331轮：删本地 stripComments 第二份，改用公共件唯一来源
+//   （两份实现在 160 个主源码上「注册面判据正则匹配集合」对拍零差异，判据结论不变）
 // 预估字节数：约 13 KB
-export const VER = 'tests/registry-audit.mjs V1.0.0';
+export const VER = 'tests/registry-audit.mjs V1.0.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from './_lib/static-truth-slice.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -32,36 +34,11 @@ function readRel(rel) {
 }
 function relOf(abs) { return path.relative(ROOT, abs).split(path.sep).join('/'); }
 
-// ── 注释剥离（保留换行，行号不漂）──
-function stripComments(src) {
-    let out = '';
-    let i = 0;
-    let q = null;
-    while (i < src.length) {
-        const c = src[i], n = src[i + 1];
-        if (q) {
-            out += c;
-            if (c === '\\') { out += src[i + 1] ?? ''; i += 2; continue; }
-            if (c === q) q = null;
-            i++; continue;
-        }
-        if (c === "'" || c === '"' || c === '`') { q = c; out += c; i++; continue; }
-        if (c === '/' && n === '/') {
-            while (i < src.length && src[i] !== '\n') i++;
-            continue;
-        }
-        if (c === '/' && n === '*') {
-            i += 2;
-            while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-                if (src[i] === '\n') out += '\n';
-                i++;
-            }
-            i += 2; continue;
-        }
-        out += c; i++;
-    }
-    return out;
-}
+// ── 注释剥离：改用公共件 tests/_lib/static-truth-slice.mjs 的 stripComments（唯一来源）──
+// 第331轮收口：本文件原有第二份手写实现，被「第二份快照普查 / 守门人的守门人 /
+// 编排器自身完整性 / 蓄意轰拳口径对账」四处同时点名。对拍证据：160 个主源码上
+// 两份实现的注册面判据正则匹配集合零差异（104 个文件字节不同仅在块注释留空格/删除，
+// 不影响本判据取到的 token）。删本地实现后由 auditStripCopies 守着不许再长回来。
 
 // ── 遍历源码 ──
 function walk(dir, out) {
