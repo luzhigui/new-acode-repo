@@ -1198,7 +1198,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 1, "titleOrder": 1,
+      "m": 100, "poolTier": 100, "flag": "isKongZhi", "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 1, "titleOrder": 1,
 
       "skills": {
         "wuChi": {
@@ -1874,6 +1874,29 @@
       "healPct": 0.2,
       "heroRequirement": "isBanShuXian",
       "heroRequirementAll": ["isBanShuXian", "isHeTaichong"]
+    },
+    "kongWenPassing": {
+      "name": "往生",
+      "desc": "空闻专属：整局生效。六大派每有 1 名单位阵亡，全体存活六大派回复空闻最大生命的 5%；空闻阵亡后光环失效。",
+      "icon": "🕯️",
+      "permanent": true,
+      "healPct": 0.05,
+      "heroRequirement": "isKongWen"
+    },
+    "kongZhiEnlighten": {
+      "name": "顿悟成佛",
+      "desc": "空智专属：持续 3 回合。空智每次顿悟时，改为全体六大派存活单位各获得一次随机顿悟（8 种全保留，含走火入魔，每人独立掷骰）。",
+      "icon": "🧘",
+      "duration": 3,
+      "heroRequirement": "isKongZhi"
+    },
+    "kongXingFury": {
+      "name": "金刚怒目",
+      "desc": "空性专属：持续 5 回合。空性每次命中后，对目标相邻格的每个敌人额外造成空性当前攻击力 50% 的真实伤害。",
+      "icon": "👁️",
+      "duration": 5,
+      "splashRatio": 0.5,
+      "heroRequirement": "isKongXing"
     },
     "luZhangKePoisonBurst": {
       "name": "毒爆",

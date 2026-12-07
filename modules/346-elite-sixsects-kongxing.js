@@ -9,14 +9,16 @@
 // V2.1.3 | 2026-12-02 目标加成 2/2/5 → 4/4/10，与自身同档（老板拍板）
 // V2.2.0 | 2026-12-02 数值收口到 content skills.kongXingClaw.params（不再代码写死常量）
 // V2.2.1 | 2026-12-07 以武会友正文补“回复N”：此前正文只有 +血上限 与血量区间，飘字却显示实际回血 N，玩家对不上号（转交块 1）。
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.2.1';
+// V2.3.0 | 2026-12-07 空性专属海克斯「金刚怒目」：命中后对目标相邻格每个敌人额外造成空性当前攻击 50% 真实伤害
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
-import { addMod, refreshMaxHp, getBattleRng, getStat } from '../core/214-battle-shared.js';
-import { fmtHp } from '../infra/102-core-utils.js';
-import { requireSkillParams } from './305-elite-helpers.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { addMod, refreshMaxHp, getBattleRng, getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
+import { fmtHp, getAdjacentPositions } from '../infra/102-core-utils.js';
+import { CONFIG } from '../core/201-config-5v5-test.js';
+import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
 
 const KONG_XING_SKILL = 'kongXingClaw';
 
@@ -86,6 +88,38 @@ export const kongXingClawHandler = {
                 }
 
                 // 汇总行已删（2026-12-01）：三条 HEAL 各自 customText 已写全名字/攻防/血量，不再重复一条
+            }
+        });
+
+        // ── 金刚怒目（空性专属海克斯，2026-12-07）──
+        //   命中后对「目标相邻格」的每个敌人额外造成 空性当前攻击 × splashRatio 真实伤害。
+        //   优先级 29（以武会友 27 之后、SHIELD_DEFEND 30 之前）；相邻格统一走 infra/102 getAdjacentPositions。
+        registerSettlementHook({
+            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+            priority: L.AFTER_DAMAGE_APPLIED.DIAN_XUE + 1,
+            handler: (data) => {
+                if (!self.alive) return;
+                if (data.unit !== self) return;
+                const target = data.target;
+                if (!target || !data.dmg || data.dmg <= 0) return;
+                if (!((selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_XING_FURY))) return;
+                const cfg = CONFIG.BUFFS[BUFF_TYPES.KONG_XING_FURY] || {};
+                const ratio = cfg.splashRatio;
+                if (!(ratio > 0)) throw new Error('content 缺 buffs.kongXingFury.splashRatio（空性·金刚怒目）');
+                const dmg = Math.floor(getStat(self, 'atk') * ratio);
+                if (dmg <= 0) return;
+                const adj = getAdjacentPositions(target.pos);
+                const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
+                const hitNames = [];
+                for (const u of foeTeam) {
+                    if (!u || !u.alive || !adj.includes(u.pos)) continue;
+                    applyStatChange(u, 'hp', -dmg, self, '金刚怒目', true, true, false, false, DAMAGE_TYPES.TRUE);
+                    emitHpChange(u);
+                    hitNames.push(u.name);
+                }
+                if (hitNames.length > 0 && data.log) {
+                    pushSkillAnnounce(data.log, self, '金刚怒目', `👁️ 金刚怒目：波及 ${hitNames.join('、')}，各 ${dmg} 点真实伤害`, { floatText: '👁️', floatUid: self.uid });
+                }
             }
         });
     }

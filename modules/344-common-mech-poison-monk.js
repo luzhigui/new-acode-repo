@@ -28,7 +28,8 @@
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
 // V1.3.1 | 2026-12-07 修 P0：banShuXianPoisonHandler.install 漏解构 log，触发「大度」召唤时 ReferenceError: log is not defined（双海克斯下整场中止）
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
-export const VER = 'modules/344-common-mech-poison-monk.js V1.3.1';
+// V1.4.0 | 2026-12-07 空闻专属海克斯「往生」：同阵营每阵亡 1 人，全体存活同门回复空闻最大生命 5%（空闻阵亡即失效）
+export const VER = 'modules/344-common-mech-poison-monk.js V1.4.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -156,6 +157,42 @@ export const kongWenFireHandler = {
                     }
                 } finally {
                     self.state._isYeHuoProcessing = false;
+                }
+            }
+        });
+
+        // ── 往生（空闻专属海克斯，2026-12-07）──
+        //   整局生效：六大派每有 1 名单位阵亡 → 全体存活六大派回复 空闻最大生命 × healPct；
+        //   空闻自己阵亡则光环失效（不触发、不奶）。与业火同一个 ON_UNIT_DEATH，
+        //   优先级 36（排在业火 35 之后：先结算业火掉血，再回血）。
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_UNIT_DEATH,
+            priority: 36,
+            handler: (data) => {
+                if (!self.alive) return;                       // 空闻阵亡 → 光环灭
+                if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING)) return;
+                const dead = ((data && data.deadUnits) || []).filter(u => u && u.camp === self.camp && u.uid !== self.uid);
+                if (dead.length === 0) return;
+                const cfg = CONFIG.BUFFS[BUFF_TYPES.KONG_WEN_PASSING] || {};
+                const pct = cfg.healPct;
+                if (!(pct > 0)) throw new Error('content 缺 buffs.kongWenPassing.healPct（空闻·往生）');
+                const per = Math.max(1, Math.floor(self.maxHp * pct));
+                const total = per * dead.length;               // 每阵亡 1 名各回一次
+                const targets = (selfTeam || []).filter(u => u && u.alive && u.camp === self.camp);
+                const parts = [];
+                for (const u of targets) {
+                    const before = Math.floor(u.hp);
+                    const actual = previewHeal(u, total);
+                    if (actual <= 0) continue;
+                    applyStatChange(u, 'hp', total, self, '往生');
+                    recordHpAudit(u, 'kongWenPassing', actual, '往生');
+                    emitHpChange(u);
+                    parts.push(`${u.name}（${before} → ${Math.round(u.hp)}）`);
+                }
+                if (parts.length > 0 && data.log) {
+                    pushSkillAnnounce(data.log, self, '往生',
+                        `🕯️ 往生：${dead.map(u => u.name).join('、')} 阵亡，存活同门各回复 ${total} 点生命（${parts.join('、')}）`,
+                        { floatText: '🕯️', floatUid: self.uid, tone: 'heal', needsSeparator: true });
                 }
             }
         });

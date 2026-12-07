@@ -146,6 +146,10 @@ export const BUFF_TYPES = Object.freeze({
     TANG_SELF_DAMAGE_SHIELD: 'tangSelfDamageShield',
     KONG_JIAN_SALVATION: 'kongJianSalvation',
     BAN_SHU_XIAN_GRACE: 'banShuXianGrace',
+    // 少林三专属海克斯（2026-12-07）：空闻·往生 / 空智·顿悟成佛 / 空性·金刚怒目
+    KONG_WEN_PASSING: 'kongWenPassing',
+    KONG_ZHI_ENLIGHTEN: 'kongZhiEnlighten',
+    KONG_XING_FURY: 'kongXingFury',
     // 周芷若专属（2026-12-06）：掌门傀儡——白骨爪无条件嫉妒档 + 斩杀策反
     ZHOU_PUPPET: 'zhouZhiRuoPuppet',
     // 宋青书专属（2026-12-07）：苦练成痴——每回合扣 8% 换额外行动

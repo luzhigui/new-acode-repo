@@ -12,11 +12,12 @@
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.3.5';   // V1.3.5 走火入魔后同轮剩余单位不再触发武痴；偷学换技时清双面观音女装计数残留
+// V1.4.0 | 2026-12-07 空智专属海克斯「顿悟成佛」：顿悟触发时改为全体同阵营存活单位各独立掷一次（8 种含走火入魔；新增 N-1 次 rng → 基线已过期）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.4.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
@@ -56,6 +57,44 @@ export const wuChiHandler = {
             if (u.alive) lastStats.set(u.uid, { atk: permanentStat(u, 'atk'), def: permanentStat(u, 'def') });
         });
 
+        // 掷一次顿悟（8 种：7 种顿悟 + 1 种走火入魔），对 unit 生效，返回效果短语（不含前缀/原因）。
+        //   「顿悟成佛」分支对每个同门各调一次本函数，保证每人独立掷骰（8 种全保留）。
+        const rollOnce = (unit) => {
+            const rng = getBattleRng();
+            const roll = rng.nextInt(0, 7);
+            switch (roll) {
+                case 0:
+                    addMod(unit, 'atk', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiAtk', op: 'add' });
+                    return '攻击+1';
+                case 1:
+                    addMod(unit, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
+                    return '防御+1';
+                case 2:
+                    addMod(unit, 'maxHp', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
+                    refreshMaxHp(unit, null, '武痴');
+                    return '生命上限+1';
+                case 3:
+                    applyStatChange(unit, 'hp', P.gain, null, '武痴');
+                    return '回复1点生命';
+                case 4:
+                    unit.state._acted = false;
+                    return '恢复行动力';
+                case 5:
+                    // 闪避加成接 221 规则表真正生效（0~1 比例，跨回合累计，封顶 75%）
+                    unit.state._wuChiDodgeBonus = Math.min(P.dodgeCap, (unit.state._wuChiDodgeBonus || 0) + P.dodgePer);
+                    return '闪避+1%';
+                case 6:
+                    // 命中加成在 203 getMissBreakdown 里抵扣未命中率（百分点，跨回合累计）
+                    unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + P.hitPer;
+                    return '命中+1%';
+                default:
+                    unit.state._stunned = true;
+                    // 只有空智自己有「本回合武痴失效」；同门吃了走火入魔只是眩晕
+                    if (unit === self) { unit.state._wuChiDisabled = true; return '走火入魔：眩晕且本回合武痴失效'; }
+                    return '走火入魔：眩晕';
+            }
+        };
+
         const check = (data, fromRoundStart) => {
             if (!data) return;
             const all = allOf(data);
@@ -81,59 +120,36 @@ export const wuChiHandler = {
                 if (Math.abs(dAtkSigned) >= P.triggerDelta) causeParts.push(`攻击${dAtkSigned > 0 ? '+' : ''}${dAtkSigned}`);
                 if (Math.abs(dDefSigned) >= P.triggerDelta) causeParts.push(`防御${dDefSigned > 0 ? '+' : ''}${dDefSigned}`);
                 const causeText = causeParts.length ? `（因 ${u.name} ${causeParts.join('、')}）` : '';
-                const rng = getBattleRng();
-                // 必定触发（老板 2026-11-23 澄清）：攻防单次变化≥2 就顿悟，没有概率闸；
-                //   随机性只体现在「接下来在 8 种效果里挑哪一种」。此前 30% 闸是误加。
-                const roll = rng.nextInt(0, 7);          // 8 种：7 种顿悟 + 1 种走火入魔
-                let text = '';
-                switch (roll) {
-                    case 0:
-                        addMod(self, 'atk', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiAtk', op: 'add' });
-                        text = '⚔️ 武痴顿悟：攻击+1';
-                        break;
-                    case 1:
-                        addMod(self, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
-                        text = '🛡️ 武痴顿悟：防御+1';
-                        break;
-                    case 2:
-                        addMod(self, 'maxHp', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
-                        refreshMaxHp(self, null, '武痴');
-                        text = '❤️ 武痴顿悟：生命上限+1';
-                        break;
-                    case 3:
-                        applyStatChange(self, 'hp', P.gain, null, '武痴');
-                        text = '💚 武痴顿悟：回复1点生命';
-                        break;
-                    case 4:
-                        self.state._acted = false;
-                        text = '💨 武痴顿悟：恢复行动力';
-                        break;
-                    case 5:
-                        // 闪避加成接 221 规则表真正生效（0~1 比例，跨回合累计，封顶 75%）
-                        self.state._wuChiDodgeBonus = Math.min(P.dodgeCap, (self.state._wuChiDodgeBonus || 0) + P.dodgePer);
-                        text = '👟 武痴顿悟：闪避+1%';
-                        break;
-                    case 6:
-                        // 命中加成在 203 getMissBreakdown 里抵扣未命中率（百分点，跨回合累计）
-                        self.state._wuChiHitBonus = (self.state._wuChiHitBonus || 0) + P.hitPer;
-                        text = '🎯 武痴顿悟：命中+1%';
-                        break;
-                    default:
-                        self.state._stunned = true;
-                        self.state._wuChiDisabled = true;
-                        text = '😵 走火入魔：眩晕且本回合武痴失效';
-                        break;
+                // 顿悟成佛（空智专属海克斯，2026-12-07）：buff 在场 → 全体同阵营存活单位每人独立掷一次
+                //   （8 种全保留、含走火入魔；每人各 1 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
+                const buffOn = (teamOf(data, self.camp)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_ZHI_ENLIGHTEN);
+                if (buffOn) {
+                    for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
+                        const effect = rollOnce(mate);
+                        pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
+                            floatText: '🧘',
+                            floatUid: mate.uid,
+                            needsSeparator: fromRoundStart === true || undefined,
+                            tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
+                            restoreActed: effect.indexOf('恢复行动力') >= 0
+                        });
+                        // 空智自己掷出走火入魔 → 本回合武痴失效，后续触发不再判定
+                        if (self.state._wuChiDisabled) return;
+                    }
+                    continue;
                 }
-                if (text) text += causeText;
+                // 常规：只有空智自己掷一次
+                const effect = rollOnce(self);
+                const text = (effect.indexOf('走火入魔') === 0 ? '😵 ' : '⚔️ 武痴顿悟：') + effect + causeText;
                 // 回复生命 / 恢复行动力 → 绿色（tone:'heal'）；恢复行动力另带 restoreActed，
                 //   由 render/419 产 RESTORE_ACTED 动作把格子从灰变回可行动绿（清 _renderActed 镜像）。
-                if (text) pushSkillAnnounce(log, self, '武痴', text, {
+                pushSkillAnnounce(log, self, '武痴', text, {
                     floatText: '📖',
                     floatUid: self.uid,
                     // 回合开始触发时自成一段：否则会被播放层并进下一个单位的攻击组，看着像"延后触发"（老板 2026-11-22 钉）
                     needsSeparator: fromRoundStart === true || undefined,
-                    tone: (text.indexOf('回复') >= 0 || text.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
-                    restoreActed: text.indexOf('恢复行动力') >= 0
+                    tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
+                    restoreActed: effect.indexOf('恢复行动力') >= 0
                 });
             }
         };
