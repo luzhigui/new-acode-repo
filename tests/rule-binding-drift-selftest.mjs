@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// V1.4.1 | 2026-12-07 第333轮 #128：B 类「规则自身文案」免检补收 bad.push / violations.push / issues.push
+//   三种常见收集器别名 —— 332 用 bad.push 拼报错提示「请改查 DAMAGE_RESPONSE_TABLE」，旧版只认
+//   problems.push/msg:/name:，把提示语当判据键去主代码语料找，报「零命中=规则恒失守」假红。
+//   补正负自证牙：报错文案必须免检；真判据键不得因别名匹配被放过。白名单/阈值/判据/退码一字未动。
 // V1.4.0 | 2026-11-11 合入夜间 204–208 后：给 E「内部过滤位」补双对端真身负路径。
 //   夜间 205/206 把绑定键 6 条归零，只配了 11 条**单一对端**合成自证；
 //   实证一个 key 既被 fails.filter 内部消费、又用 log.some 去主代码语料认领战报时，
@@ -42,7 +46,12 @@ import { stripCommentsMapped } from './_lib/static-truth-slice.mjs';
 import { readIfAbs } from './_lib/read-if-abs.mjs';
 import { isInternalFilterKey, detectInternalKey, isInternalParseKey, isInternalLoopVarKey, isPushTemplateKey } from './_lib/rule-internal-filter.mjs';
 
-export const VER = 'tests/rule-binding-drift-selftest.mjs V1.4.0';
+export const VER = 'tests/rule-binding-drift-selftest.mjs V1.4.1';
+
+// V1.4.1 #128：B 类免检的「规则自身文案」识别（上下文窗口 → 是否是收集报错的行）。
+//   扩的是收集器别名，不是放宽判据：只在「正则片段类」抽取上生效，比较位提取的键仍照旧全查。
+const SELF_REPORT_RE = /problems\.push|bad\.push|violations\.push|issues\.push|msg:|name:|fail:\s*true/;
+export function isSelfReportLine(ctx) { return SELF_REPORT_RE.test(ctx || ''); }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -295,6 +304,16 @@ function runInternalSelfProof() {
             "return { fail: false, t: t.length };"
         ].join('\n') }
     );
+    // V1.4.1 #128：B 类扩别名后的正负牙——正：报错拼装文案必须免检；负：真判据键不因别名而免检。
+    SELF.push(
+        { name: 'B 正 bad.push 拼报错提示须免检', fn: (_key, body) => isSelfReportLine(body), want: true, key: '请改查', body: [
+            "bad.push(`${d}/${f}:${i + 1}  伤害类型字面量硬编码 — 请改查 DAMAGE_RESPONSE_TABLE`);"
+        ].join('\n') },
+        { name: 'B 负 真判据键不得被 B 类别名放过', fn: (_key, body) => isSelfReportLine(body), want: false, key: '请改查', body: [
+            "const hit = records.some((x) => x.indexOf('请改查') >= 0);",
+            "if (hit) flags.missing = true;"
+        ].join('\n') }
+    );
     selfProof.total = SELF.length;
     selfProof.ok = 0;
     for (const c of SELF) {
@@ -345,7 +364,7 @@ for (const [key, meta] of [...seen.entries()].sort()) {
     }
     if (assembled) continue;
     // B 规则自身文案（只作用于正则片段类，比较位提取的键不受此免检）
-    if (meta.how === '正则片段' && /problems\.push|msg:|name:|fail:\s*true/.test(meta.win || '')) {
+    if (meta.how === '正则片段' && isSelfReportLine(meta.win || '')) {
         exempt.push(`B 规则自身文案「${key}」—— 抽取行上下是规则自己的报错/规则名（${where}），不是去主代码认领战报的判据键`);
         continue;
     }

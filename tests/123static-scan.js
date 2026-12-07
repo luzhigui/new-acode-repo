@@ -1,3 +1,8 @@
+// V1.6.6 | 2026-12-07 第333轮 #128：修 5 条体检侧假红（不放宽任何真实拦截）——① 枚举引用检查改在
+//   字符串掩码副本上跑：330 的 FACT_TYPES.X 只出现在注释与提示模板串里，不是代码引用，旧版把串内
+//   文字当真引用报「未 import/成员未定义」；② 独立 CLI 哨兵（process.argv[1]+import.meta.url+
+//   process.exit(1)+导出 scan*）不要求 test 函数——它们由 run-all 直接执行、有真退码，不进回放器，
+//   不可能被静默算 pass；330/331/332 三条误报消除。③ SCAN_FILES 补登回放规则 333/334。
 // V1.6.5 | 2026-11-30：登记 330/331/332 三个静态守卫到 SCAN_FILES（独立 Node 脚本，非回放规则，
 //   不进 121；此处登记只为让 123 扫到它们的语法/import 断裂）。
 // V1.6.4 | 2026-11-17 第25轮：新增第八类「体检登记的强制开关主代码没有」（scanForceSwitchDrift）。
@@ -30,7 +35,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/123static-scan.js V1.6.5';
+export const VER = 'tests/123static-scan.js V1.6.6';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -273,6 +278,7 @@ export const SCAN_FILES = [
     './health-rules/330-log-push-guard.js',
     './health-rules/331-state-key-tag-guard.js',
     './health-rules/332-damage-response-guard.js',
+    './health-rules/333-wipe-must-end.js', './health-rules/334-death-has-show.js',
     './health-rules/295-selfcheck-red-path.js', './health-rules/296-selfcheck-reverse-sample.js',
     './health-rules/315-rewind-gate-park-runtime.js', './health-rules/316-rewind-snapshot-restore-runtime.js',
     './health-rules/317-rewind-cue-interrupt-runtime.js', './health-rules/318-rewind-fastforward-cancel-runtime.js'
@@ -400,6 +406,18 @@ export function selfCheckForceSwitchDrift() {
 //   ① 对象字面量 `{ ... }`（含 {fail:true/false}）②状态词字符串 'skip' / 'pass'
 //   其余（普通失败文案字符串、数组 join、模板串、变量）一律报红。
 export const LEGAL_TEST_STATUS = ["'skip'", '"skip"', "'pass'", '"pass"'];
+
+// V1.6.6 #128：独立 CLI 哨兵识别——它不进回放器，由 run-all 直接执行、用 process.exit(1) 真退码，
+//   不可能被回放器"静默算 pass"（那条假绿通道的前提根本不存在）。四条件同时满足才放行，缺一仍报红：
+//   ① process.argv[1] 自执行守卫 ② import.meta.url 自比对 ③ process.exit(1) 真退码 ④ 导出 scan* 扫描函数。
+//   只放行"没有 test 函数"这一种形态；有 test 但返回形状错的照旧拦。
+export function isStandaloneCliGuard(code) {
+    const src = stripComments(code);
+    return /process\s*\.\s*argv\s*\[\s*1\s*\]/.test(src)
+        && /import\s*\.\s*meta\s*\.\s*url/.test(src)
+        && /process\s*\.\s*exit\s*\(\s*1\s*\)/.test(src)
+        && /export\s+(?:async\s+)?function\s+scan[A-Za-z0-9_]*\s*\(/.test(src);
+}
 
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
@@ -546,12 +564,15 @@ function collectImports(code) {
 // 检查 1：枚举 used-but-not-imported
 export function scanEnumImport(code) {
     const { imported, fromPaths } = collectImports(code);
+    // V1.6.6 #128：import 语句本身要保留原码（fromPaths 供断裂检查用），
+    //   但"是否使用枚举"必须在字符串掩码副本上判——提示文案里的 FACT_TYPES.X 不是代码引用。
+    const usageCode = maskStrings(code);
     const missing = [];
     for (const en of ENUM_NAMES) {
         if (imported.has(en)) continue;
         // 使用形式：ENUM.xxx / ENUM[xxx] / ENUM}（少见于解构结束时），不含裸提及
         const usageRe = new RegExp('\\b' + en + '\\s*[\\.\\[\\}]');
-        if (usageRe.test(code)) missing.push(en);
+        if (usageRe.test(usageCode)) missing.push(en);
     }
     return { missing, imported, fromPaths };
 }
@@ -921,7 +942,7 @@ export async function runStaticScan() {
         result.files++;
         // 三项检查统一跑在**剥掉注释**的副本上：注释里提一句枚举/符号不算"使用"（见 stripComments 注释）
         const scanCode = stripComments(code);
-        // 检查 1：枚举 import 缺失
+        // 检查 1：枚举 import 缺失（V1.6.6：函数内部已对 usage 做字符串掩码）
         const enumScan = scanEnumImport(scanCode);
         for (const en of enumScan.missing) {
             // 排除文件自身定义该常量（definitions 不算 usage）
@@ -937,11 +958,13 @@ export async function runStaticScan() {
         const broken = await scanImportRefs(scanCode, fileUrl);
         for (const b of broken) result.slots.importRef.issues.push(rel + ' → ' + b);
         // 检查 3：枚举成员引用完整性（ENUM.KEY 未在 infra/56 定义 ⇒ 恒 undefined 的静默死分支）
-        for (const bad of scanEnumMemberRefs(scanCode, enumMembers)) {
+        //   V1.6.6 #128：同样在掩码副本上跑，字符串里的 FACT_TYPES.X 不算引用。
+        const enumCode = maskStrings(scanCode);
+        for (const bad of scanEnumMemberRefs(enumCode, enumMembers)) {
             result.slots.enumMember.issues.push(rel + '：引用 ' + bad + '，但 infra/56 未定义该成员'
                 + '（运行时为 undefined，比较恒不等 ⇒ 分支静默失效）');
         }
-        result.enumRefCount += countEnumMemberRefs(scanCode, enumMembers);
+        result.enumRefCount += countEnumMemberRefs(enumCode, enumMembers);
         // 检查 5：运行时消息里的悬空文件编号（V1.6.0）
         //   为什么用原始 code 而非 scanCode：错误串就在字符串里，stripComments 会把它剥掉。
         for (const it of scanStaleRuntimeRefs(code, layerNums)) {
@@ -952,7 +975,9 @@ export async function runStaticScan() {
         //   失败返回普通字符串 ⇒ 回放器一律算 pass（229/227/228 假绿的根因），必须当场红。
         if (/\/health-rules\/[^/]+\.js$/.test(rel)) {
             const shape = scanRuleTestShape(code);
-            if (shape === null) {
+            if (shape === null && isStandaloneCliGuard(code)) {
+                // 独立 CLI 哨兵（330/331/332）：真退码通道，不经回放器，无需 test 函数
+            } else if (shape === null) {
                 result.slots.ruleTestShape.issues.push(rel + '：未找到 test 函数定义，静态守卫无法校验返回形状');
             } else {
                 for (const it of shape) {
