@@ -25,15 +25,17 @@
 // V1.1.4 | 2026-12-01 业火载荷加 burnHits（每人实际掉血），供 render 浮层飘伤害数字
 // V1.1.5 | 2026-12-02 业火统计口径：同阵营（含空闻自己）只记承伤，不算空闻的输出伤害（source 置空）
 // V1.2.0 | 2026-12-02 空闻/班淑娴数值收口到 content params（yeHuo/duJi），代码不再写死
-export const VER = 'modules/344-common-mech-poison-monk.js V1.2.0';
+// V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
+export const VER = 'modules/344-common-mech-poison-monk.js V1.3.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
-import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeModsByGroup } from '../core/214-battle-shared.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, BUFF_TYPES, FACT_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeModsByGroup, getBattleRng, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
+import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.yeHuo / duJi 的 params 在 install 时注入（不再代码写死）
@@ -47,6 +49,7 @@ let DU_JI_DOT_RATE;
 let DU_JI_ROUNDS;
 let DU_JI_RAGE_ATK;
 const DU_JI_KIND = { DEF: 'defDown', ATK: 'atkDown' };   // 攻击最高 → 减防御；防御最高 → 减攻击
+const DA_DU_DISCIPLE = '峨眉弟子';   // 班淑娴·大度召唤模板（M97，面板读 content characters）
 
 // 永久词条防重：按 addMod 的 group 查（不许用 state 标记，clone 会丢）
 function hasModGroup(unit, stat, group) {
@@ -320,6 +323,53 @@ export const banShuXianPoisonHandler = {
                 pushSkillAnnounce(data && data.log, self, '丧夫狂怒',
                     '💢 何太冲死了！班淑娴陷入狂怒：攻击 +50%，全场染毒！',
                     { floatText: '💢', floatUid: self.uid, needsSeparator: true });
+            }
+        });
+
+        // ── 大度（班淑娴专属海克斯，2026-12-07）──
+        //   ① 选到后第一个回合开始：随机空位召唤 1 名 M97 峨眉弟子（buff 自身挂 _daDuSummoned 防重复，弟子阵亡不补召）
+        //   ② 持续期间该弟子每次「攻击或休息」→ 何太冲回复 20% 最大生命。
+        //      休息信号：core/210 的 PASS 分支与攻击分支都发 ON_UNIT_ACTED（带 unit/A/B/log），无需给 core/210 加广播。
+        const daDuBuff = (selfTeam._activeBuffs || []).find(b => b && b.key === BUFF_TYPES.BAN_SHU_XIAN_GRACE);
+        if (daDuBuff && !daDuBuff._daDuSummoned) {
+            const pos = pickFreePos(selfTeam, getBattleRng());
+            if (pos != null) {
+                const tpl = getGameData().characters?.[DA_DU_DISCIPLE];
+                if (!tpl || typeof tpl.m !== 'number') {
+                    throw new Error(`缺角色面板: characters.${DA_DU_DISCIPLE}（班淑娴·大度召唤依赖）`);
+                }
+                const role = (tpl.tags || []).find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.WARRIOR;
+                const disciple = spawnUnit(selfTeam, DA_DU_DISCIPLE, tpl.m, role, pos, null, self.camp);
+                disciple.state._daDuOwnerUid = self.uid;
+                daDuBuff._daDuSummoned = true;
+                if (log) {
+                    log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: DA_DU_DISCIPLE, summonUid: disciple.uid, pos, byName: self.name, byUid: self.uid } });
+                    pushSkillAnnounce(log, self, '大度', `🌿 大度：${self.name} 召唤了 ${DA_DU_DISCIPLE}（${pos} 号位）`, { floatText: '🌿', floatUid: self.uid });
+                }
+            }
+        }
+
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_UNIT_ACTED,
+            priority: 56,
+            handler: (data) => {
+                const unit = data && data.unit;
+                if (!unit || !unit.alive) return;
+                if (unit.state._daDuOwnerUid !== self.uid) return;
+                if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.BAN_SHU_XIAN_GRACE)) return;
+                const he = (selfTeam || []).find(u => u && u.alive && u.isHeTaichong);
+                if (!he) return;   // 何太冲阵亡：没目标，回血停（海克斯本身不失效）
+                const cfg = CONFIG.BUFFS[BUFF_TYPES.BAN_SHU_XIAN_GRACE] || {};
+                const pct = cfg.healPct;
+                if (!(pct > 0)) throw new Error('content 缺 buffs.banShuXianGrace.healPct（班淑娴·大度）');
+                const amount = Math.max(1, Math.round(he.maxHp * pct));
+                const actual = previewHeal(he, amount);
+                if (actual <= 0) return;
+                const before = Math.floor(he.hp);
+                applyStatChange(he, 'hp', amount, self, '大度');
+                recordHpAudit(he, 'daDuHeal', actual, '大度');
+                emitHpChange(he);
+                if (data.log) pushSkillAnnounce(data.log, self, '大度', `🌿 大度：${unit.name} 出手，${he.name} 回复 ${actual} 点生命（${before} → ${Math.round(he.hp)}）`, { floatText: `🌿+${actual}`, floatUid: he.uid });
             }
         });
     }

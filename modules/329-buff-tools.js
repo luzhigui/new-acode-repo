@@ -180,6 +180,10 @@ export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
             } else if (usedKeys.includes(k)) return false;
             const hero = alive.find(u => u[heroReq]);
             if (!hero) return false;
+            // 双身份门槛（2026-12-07 班淑娴·大度）：heroRequirementAll 列出的标记必须全部在场
+            //   （heroRequirement 仍作单项唯一性登记用，家族锁/usedKeys 判定不变）
+            const reqAll = CONFIG.BUFFS[k].heroRequirementAll;
+            if (Array.isArray(reqAll) && !reqAll.every(f => alive.some(u => u[f]))) return false;
             if (CONFIG.BUFFS[k].requires === 'noCharge' && (hero.state?._hlsCharging || 0) !== 0) return false;
         }
         return true;

@@ -5,10 +5,11 @@
 // V7.1.9 | 2026-11-20 | 七伤拳报幕「临危加成」改成只在 lowHpExtra>0 时才喊（content 已归零，低血档不再额外加成）
 // V7.1.10 | 2026-12-01 补战斗掉血飘字数字：冲刺·七伤齐发 ⚡ → ⚡-N、同归于尽 💥 → 💥-N
 // V7.2.0 | 2026-12-02 回春术叠层/结算抽到 modules/305 共用（崆峒弟子复用同一份），本文件行为不变
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.2.3';   // V7.2.3 同归于尽落空/闪避不再走攻击事实（日志不再出现「唐文亮(血0) → 范遥」）
+// V7.3.0 | 2026-12-07 唐文亮专属海克斯「伤己养众」：回合开始把上回合自损总量（冲刺 45% + 七伤拳）转成全队等量护盾
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.0';   // V7.3.0 伤己养众（_selfDamageLastRound 累计 → 回合开始全队限时护盾）
 
 import { getRoleBonus } from '../core/202-unit.js';
-import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
+import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-attack-steps.js';
 import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag } from '../core/203-battle-utils.js';
@@ -16,7 +17,7 @@ import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
 import { eventBus, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, DAMAGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 
 export function createTangWenLiangComponent() {
     return {
@@ -261,7 +262,7 @@ export function createTangWenLiangComponent() {
                 const targetHpAfter = target.hp;
                 const twHpBefore = tw.hp;
                 const toSelf = Math.max(0, Math.min(Math.round(tw.hp * dash.selfDmgRatio), Math.floor(tw.hp) - 1));
-                if (toSelf > 0) applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false, true, false, false, DAMAGE_TYPES.SELF);
+                if (toSelf > 0) { applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false, true, false, false, DAMAGE_TYPES.SELF); tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + toSelf; }
                 const twHpAfter = tw.hp;
 
                 addRoleBonus(tw, ROLE_TYPES.WARRIOR, '冲刺·转战士');
@@ -341,6 +342,7 @@ export function createTangWenLiangComponent() {
                 let idxInCycle = 0;
                 if (real > 0) {
                     applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
+                    tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + real;
                     // 出手计数已在 AFTER_SELECT_TARGET 递增（本击命中路径必经过那里），此处只读来算档位
                     idxInCycle = ((tw.state._qiShangCount - 1) % dash.cycle) + 1;
                     tw.state._qiShangDmg = real;
@@ -423,6 +425,20 @@ export function createTangWenLiangComponent() {
                 // 冲刺拳头「跳过默认攻击动画」是一次性标记（消费在 core/212 建组处）：
                 //   万一那一拳没落地（被闪避/免疫/斩杀），回合开始兜一次，绝不跨回合残留。
                 tw.state._isDashStrikeFx = false;
+            });
+
+            // ⑤ 伤己养众（唐文亮专属海克斯，2026-12-07）：回合开始把上回合自损总量转成全队等量护盾（限时 1 回合），
+            //    然后清零。自损累计在 ①冲刺（L264）与 ②七伤拳（L343）两处写入 _selfDamageLastRound。
+            //    优先级 34：紧跟在 33 的回合重置之后，不与 5/10/11/12/15/16/20/25/35/40/45/46/55 冲突。
+            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 34, (data) => {
+                if (!tw.alive) return;
+                const team = tw.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.TANG_SELF_DAMAGE_SHIELD)) return;
+                const amt = Math.floor(tw.state._selfDamageLastRound || 0);
+                tw.state._selfDamageLastRound = 0;
+                if (amt <= 0) return;
+                for (const u of team.filter(x => x.alive)) grantTimedShield(u, amt, 1);
+                if (data.log) pushSkillAnnounce(data.log, tw, '伤己养众', `💉 伤己养众：${tw.name} 上回合自损 ${amt} 点，化为全队护盾 ${amt} 点（1 回合）`, { floatText: '💉', floatUid: tw.uid });
             });
 
             // ③ 行动完 tick：每次行动结束（攻击/休息/被遮挡）emit ON_UNIT_ACTED，此处触发回春回血。

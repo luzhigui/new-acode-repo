@@ -4,11 +4,11 @@
 // 触发时只入待发队列，AFTER_ATTACK（整组攻击含溅射/追击/双击全部打完）统一发出，避免被流星赶月二段打掉。
 // 空见自己阵亡也算「友方阵亡」条件，但立即发出（他的组件下回合不再注册）。
 
-import { getBattleRng, addMod } from '../core/214-battle-shared.js';
+import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.1.1';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.0';   // V1.2.0 空见专属海克斯「渡人渡己」：补齐护罩 + 即时加成 + 每回合叠加
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -139,6 +139,54 @@ export function createKongJianComponent() {
                 if (!kj.alive) return;
                 if (!kj.state._kongJianUpgraded) return;
                 grantOneShield(data.log, '大成');
+            });
+
+            // —— 渡人渡己（空见专属海克斯，2026-12-07）：选到那回合补齐护罩 + 即时加成；此后每回合叠加 ——
+            //   ① 选到时：按「选到时已给次数」锁存快照（_kongJianSalvationSnapshot），不足 5 次补齐到 5 次；
+            //      即时加成 = 旧次数 ×5 防御、同一数字 ×5×2.5 生命上限（一次性，按快照算不随后续次数变）。
+            //   ② 此后每回合叠加：已阵亡队友×2 攻击 + 存活队友×1 防御 + 存活敌人×5 生命上限，
+            //      全部 ttl:'permanent' + group:'kongJianSalvation'，体检可按 group 逐回合对照。
+            //   优先级 26（紧跟 25 的「大成」自动护罩之后）。
+            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 26, (data) => {
+                if (!kj.alive) return;
+                const team = kj.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.KONG_JIAN_SALVATION)) return;
+                const foeTeam = kj.camp === CAMP_TYPES.ALLY ? data.B : data.A;
+
+                // ① 选到那一回合：一次性（补齐护罩 + 即时加成 + 锁存快照），本回合不叠加
+                if (!kj.state._kongJianSalvationSnapshot) {
+                    const usesAtPick = kj.state._kongJianUsed || 0;
+                    kj.state._kongJianSalvationSnapshot = { uses: usesAtPick };
+                    let filled = 0;
+                    while ((kj.state._kongJianUsed || 0) < maxUses) {
+                        if (!grantOneShield(data.log, '渡人渡己补齐')) break;
+                        filled++;
+                    }
+                    if (filled > 0) checkUpgrade(data.log);
+                    const defBonus = usesAtPick * 5;
+                    const hpBonus = Math.round(usesAtPick * 5 * 2.5);
+                    if (defBonus > 0) addMod(kj, 'def', { source: '渡人渡己', value: defBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                    if (hpBonus > 0) {
+                        addMod(kj, 'maxHp', { source: '渡人渡己', value: hpBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                        refreshMaxHp(kj, null, '渡人渡己');
+                    }
+                    emitHpChange(kj);
+                    if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：选到时已发 ${usesAtPick} 次护罩 → 防御+${defBonus}、生命上限+${hpBonus}，护罩补齐至 ${maxUses} 次`, { floatText: '🪷', floatUid: kj.uid });
+                    return;
+                }
+
+                // ② 此后每回合叠加（不是刷新）
+                const deadAllies = team.filter(u => !u.alive).length;
+                const aliveAllies = team.filter(u => u.alive).length;
+                const aliveFoes = (foeTeam || []).filter(u => u.alive).length;
+                if (deadAllies > 0) addMod(kj, 'atk', { source: '渡人渡己', value: deadAllies * 2, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                if (aliveAllies > 0) addMod(kj, 'def', { source: '渡人渡己', value: aliveAllies, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                if (aliveFoes > 0) {
+                    addMod(kj, 'maxHp', { source: '渡人渡己', value: aliveFoes * 5, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                    refreshMaxHp(kj, null, '渡人渡己');
+                }
+                emitHpChange(kj);
+                if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：阵亡队友 ${deadAllies}→攻击+${deadAllies * 2}，存活队友 ${aliveAllies}→防御+${aliveAllies}，存活敌人 ${aliveFoes}→生命上限+${aliveFoes * 5}`, { floatText: '🪷', floatUid: kj.uid });
             });
 
             // —— 护罩消费：正规攻击（排在飞天之后；飞天接管时不消耗护罩） ——

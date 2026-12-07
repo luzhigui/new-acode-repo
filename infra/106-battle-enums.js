@@ -142,6 +142,10 @@ export const BUFF_TYPES = Object.freeze({
     LU_POISON_BURST: 'luZhangKePoisonBurst',
     HE_FEED_POISON: 'heBiWengFeedPoison',
     HE_LIANG_YI_LINK: 'heTaiChongLiangYiLink',
+    // 唐文亮 / 空见 / 班淑娴 专属海克斯（2026-12-07）
+    TANG_SELF_DAMAGE_SHIELD: 'tangSelfDamageShield',
+    KONG_JIAN_SALVATION: 'kongJianSalvation',
+    BAN_SHU_XIAN_GRACE: 'banShuXianGrace',
     // 周芷若专属（2026-12-06）：掌门傀儡——白骨爪无条件嫉妒档 + 斩杀策反
     ZHOU_PUPPET: 'zhouZhiRuoPuppet',
     // 宋青书专属（2026-12-07）：苦练成痴——每回合扣 8% 换额外行动

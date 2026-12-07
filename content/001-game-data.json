@@ -1852,6 +1852,29 @@
       "duration": 6,
       "heroRequirement": "isXiaoZhaoBrother"
     },
+    "tangSelfDamageShield": {
+      "name": "伤己养众",
+      "desc": "唐文亮专属：持续 3 回合。每回合开始，把他上回合自损的生命总量转成全队护盾（每人等量，1 回合）。冲刺自损同样计入。",
+      "icon": "💉",
+      "duration": 3,
+      "heroRequirement": "isTangWenLiang"
+    },
+    "kongJianSalvation": {
+      "name": "渡人渡己",
+      "desc": "空见专属：选到时金刚不坏不足 5 次补到 5 次，并按已给次数获得即时加成（防御 ×5、生命上限 ×5×2.5）；此后每回合叠加：已死亡队友数×2 攻击、存活队友数 防御、存活敌人数×5 生命上限。",
+      "icon": "🪷",
+      "permanent": true,
+      "heroRequirement": "isKongJian"
+    },
+    "banShuXianGrace": {
+      "name": "大度",
+      "desc": "班淑娴专属：仅班淑娴与何太冲同时在场时进候选。持续 3 回合，选到时召唤 1 名 M97 峨眉弟子；持续期间该弟子每次攻击或休息，何太冲回复 20% 最大生命。何太冲阵亡则回血停止，弟子阵亡不补召。",
+      "icon": "🌿",
+      "duration": 3,
+      "healPct": 0.2,
+      "heroRequirement": "isBanShuXian",
+      "heroRequirementAll": ["isBanShuXian", "isHeTaichong"]
+    },
     "luZhangKePoisonBurst": {
       "name": "毒爆",
       "desc": "鹿杖客专属：每次攻击命中带玄冥毒的目标时，引爆其身上全部毒层，造成（层数 × 最大生命 4% × 2）真实伤害，随后清空毒层。单独使用收益偏低，与鹤笔翁「喂毒」配合时毒层积累更快。",

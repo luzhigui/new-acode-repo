@@ -195,6 +195,12 @@ export const BATTLE_STATE_SCHEMA = {
     _immuneShield:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 空见：已发出护罩次数 / 待发数量 / 五条件标记（opening/allyHurt/allyDead/selfHurt/selfLow）/ 升级标记
     _kongJianUsed:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 唐文亮·伤己养众（2026-12-07）：上回合自损累计，回合开始时转护盾后清零
+    _selfDamageLastRound:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 空见·渡人渡己（2026-12-07）：选到时的次数快照（即时加成按它算，之后不再变）
+    _kongJianSalvationSnapshot: { type: STATE_FIELD_TYPES.OBJECT, default: null },   // [STATE]
+    // 班淑娴·大度（2026-12-07）：召唤的 M97 峨眉弟子归属 uid（只有它出手/休息才触发何太冲回血）
+    _daDuOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _kongJianPending:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
