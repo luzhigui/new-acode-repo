@@ -1852,6 +1852,29 @@
       "duration": 6,
       "heroRequirement": "isXiaoZhaoBrother"
     },
+    "luZhangKePoisonBurst": {
+      "name": "毒爆",
+      "desc": "鹿杖客专属：每次攻击命中带玄冥毒的目标时，引爆其身上全部毒层，造成（层数 × 最大生命 4% × 2）真实伤害，随后清空毒层。单独使用收益偏低，与鹤笔翁「喂毒」配合时毒层积累更快。",
+      "icon": "💥",
+      "permanent": true,
+      "heroRequirement": "isLuZhangKe",
+      "burstMult": 2
+    },
+    "heBiWengFeedPoison": {
+      "name": "喂毒",
+      "desc": "鹤笔翁专属：每次攻击命中额外给目标叠 1 层玄冥毒（与鹿杖客同款，可叠加），对中毒目标依然增伤。与鹿杖客「毒爆」配合时毒层积累更快。",
+      "icon": "🐍",
+      "permanent": true,
+      "heroRequirement": "isHeBiWeng",
+      "poisonPerHit": 1
+    },
+    "heTaiChongLiangYiLink": {
+      "name": "两仪同心",
+      "desc": "何太冲专属：持续 3 回合，与两仪搭档互相联动攻击——一方攻击后另一方追加一次攻击（同玄冥二老）。搭档阵亡即联动停止。",
+      "icon": "☯️",
+      "duration": 3,
+      "heroRequirement": "isHeTaichong"
+    },
     "lionVow": {
       "name": "群狮血誓",
       "desc": "金毛狮王谢逊专属：触发时雄狮/母狮/幼狮缺哪个补哪个（三个都在则不补）。持续 3 回合，期间谢逊替三只狮子各承担所受伤害的 1/2，三只同时挨打谢逊吃 150%（不设上限）。期间不再产生新狮子。",

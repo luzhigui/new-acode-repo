@@ -4,12 +4,12 @@ export const VER = 'modules/307-elite-imperial.js V6.1.5';
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { emitEvent, getBattleRng } from '../core/214-battle-shared.js';
+import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
-import { findAlive } from './305-elite-helpers.js';
+import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
 // 成昆
 export function createChengKunComponent() {
@@ -38,6 +38,50 @@ export function createHeBiWengComponent() {
         },
     };
 }
+
+// —— 毒爆（鹿杖客专属海克斯）：命中带玄冥毒目标 → 引爆全部层，真实伤害后清空 ——
+//   走 applyStatChange 直扣而非 BONUS_DMG：BONUS_DMG 的 label 含「毒」会被 _immunePoison 拦，
+//   而能叠上毒层的目标本就不免疫（216 上毒前已拦），此处直扣不存在矛盾。
+registerSettlementHook({
+    when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+    priority: L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE + 2,
+    key: 'luZhangKePoisonBurst',
+    handler: (data) => {
+        const unit = data.unit, target = data.target;
+        if (!unit || !unit.isLuZhangKe || !unit.alive || !data.dmg || data.dmg <= 0) return;
+        if (!target || !target.alive || target.camp === unit.camp) return;
+        const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LU_POISON_BURST)) return;
+        const p = target.state && target.state._xuanmingPoison;
+        if (!p || !(p.remaining > 0) || !(p.stacks > 0)) return;
+        const stacks = p.stacks;
+        const burst = Math.floor(stacks * getStat(target, 'maxHp') * 0.04 * 2);
+        if (burst <= 0) return;
+        applyStatChange(target, 'hp', -burst, unit, '毒爆·引爆', false, false);
+        target.state._xuanmingPoison = null;
+        pushSkillAnnounce(data.log, unit, '毒爆', `💥 毒爆：引爆 ${stacks} 层，造成 ${burst} 点真实伤害`, { floatText: `💥-${burst}`, floatUid: target.uid });
+    }
+});
+
+// —— 喂毒（鹤笔翁专属海克斯）：命中额外叠 1 层玄冥毒 ——
+//   优先级低于毒爆：同一击若两者都响应，先叠后爆（毒爆能吃到这一层）。
+registerSettlementHook({
+    when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+    priority: L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE + 1,
+    key: 'heBiWengFeedPoison',
+    handler: (data) => {
+        const unit = data.unit, target = data.target;
+        if (!unit || !unit.isHeBiWeng || !unit.alive || !data.dmg || data.dmg <= 0) return;
+        if (!target || !target.alive || target.camp === unit.camp) return;
+        if (target.state && target.state._immunePoison) return;   // 免疫毒不叠（与 216 上毒口径一致）
+        const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_FEED_POISON)) return;
+        const prev = target.state._xuanmingPoison;
+        const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
+        target.state._xuanmingPoison = { remaining: 2, dotPercents: (prev && prev.dotPercents) || [0.04], stacks };
+        pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid });
+    }
+});
 
 // —— 玄冥联动（linkAttack）：攻击命中后带动搭档补一击 ——
 // 声明挂在攻击者名下（partnerNames 指向搭档），搭档固定；「跟随者声明跟所有人」的相反方向见 followAttack。

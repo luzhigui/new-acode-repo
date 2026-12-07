@@ -19,7 +19,7 @@ export const VER = 'render/420-actions-defs.js V1.7.20';
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
 const LINK_FX_TEXT = {
     counterAttack: '⚔️反击！', followAttack: '👣跟随', lionFollow: '🦁随动',
-    xuanmingLink: '☯️联动', chaseAttack: '⚡追击',
+    xuanmingLink: '☯️联动', liangYiLink: '☯️两仪', chaseAttack: '⚡追击',
     doubleStrike: '⚡连击！', brotherLastStrike: '⚡连击！', bloodthirst: '🗡️嗜血！', xiaoZhaoDoubleMiss: '🕷️双击！'
 };
 

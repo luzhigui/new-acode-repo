@@ -150,7 +150,7 @@ export function renderAttackFact(fact) {
         isDashStrikeFx: fact.isDashStrikeFx
     };
     // 被动出手行内徽章：普攻无前缀，反击/跟随等带金色【标签】——不用翻日志也知道这一手是什么
-    const LINK_TAGS = { counterAttack: '反击', followAttack: '跟随', lionFollow: '随动', xuanmingLink: '联动', chaseAttack: '追击', doubleStrike: '连击', brotherLastStrike: '连击', bloodthirst: '嗜血', xiaoZhaoDoubleMiss: '双击' };
+    const LINK_TAGS = { counterAttack: '反击', followAttack: '跟随', lionFollow: '随动', xuanmingLink: '联动', liangYiLink: '两仪', chaseAttack: '追击', doubleStrike: '连击', brotherLastStrike: '连击', bloodthirst: '嗜血', xiaoZhaoDoubleMiss: '双击' };
     const linkTag = LINK_TAGS[linkReason] ? `<span class="gold">【${LINK_TAGS[linkReason]}】</span>` : '';
     // 混乱/魅惑（不忍下手 / 幻影伪装 / 蝶舞迷心）必须排在攻击行之前：
     //   先交代「这一击为什么打队友」，再出攻击数字，否则读起来像打完了才解释。

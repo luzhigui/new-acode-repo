@@ -14,7 +14,7 @@ import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUni
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // ========== 何太冲（六大派·昆仑·远程；「两仪双修」型弱精英） ==========
@@ -99,6 +99,27 @@ export function createHeTaichongComponent() {
                 const mult = isCarrier ? mark.carrierMult : mark.allyMult;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: mult, source: he, label: '箭靶标记' });
                 if (data.log) pushSkillAnnounce(data.log, he, '箭靶标记', `箭靶标记 ×${mult}`, { line: false, floatText: `🎯×${mult}`, floatUid: unit.uid });
+            });
+
+            // ── 机制③ 两仪同心（专属海克斯）：一方出手后搭档追加一击（同玄冥二老） ──
+            //   搭档是运行时由两仪双修写入的 _liangyiPartnerUid，不是固定名字对，
+            //   所以不复用 linkAttack（那个按 partnerNames 固定配对）。搭档阵亡即联动停。
+            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.HE_TAICHONG_MARK + 1, (data) => {
+                const unit = data.unit;
+                if (!unit || !he.alive || !data.dmg || data.dmg <= 0) return;
+                const p = partnerOf(he);
+                if (!p || !p.alive) return;
+                if (unit.uid !== he.uid && unit.uid !== p.uid) return;
+                const team = he.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_LIANG_YI_LINK)) return;
+                if (unit.state._isLinkAttack) return;
+                const partner = unit.uid === he.uid ? p : he;
+                if (!partner || !partner.alive || partner.state._linkTriggered) return;
+                const t = data.target;
+                if (!t || !t.alive) return;
+                Object.assign(partner.state, { _linkTriggered: true });
+                if (!data.extraRequests) data.extraRequests = [];
+                data.extraRequests.push({ unit: partner, targetUid: t.uid, reason: 'liangYiLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 41 });
             });
 
             // ── 机制② 箭靶标记（挂标 / 一次性消耗） ──
