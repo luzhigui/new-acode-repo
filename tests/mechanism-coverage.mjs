@@ -1,6 +1,10 @@
 // tests/mechanism-coverage.mjs
 // 预估字节数：约 18 KB
-// 版本：V1.1.0（2026-12-02）
+// 版本：V1.1.1（2026-12-07 第330轮）
+// V1.1.1：默认 JSON 产物改落 tests/.mut/（gitignored）。实证：run-all 的「孤儿自检普查」
+//   会代跑本脚本，旧行为把 tests/_out/mechanism-coverage-*.json 写成未跟踪文件，
+//   工作树在跑批中途变脏 ⇒ 上游落地预演 / 事实覆盖交叉自检 / 变异锚点绊线整批退 3。
+//   需要旧路径时显式 --json-out tests/_out；判据、样本、阈值、退码一字未动。
 //
 // 全量机制「实际触发频次」普查 × 零触发 / 低触发清单。
 // 引擎代码一行不改：统计靠无头跑批 + tests/_lib/mechanism-probe.mjs 的测试态 monkey-patch。
@@ -10,7 +14,8 @@
 //   node tests/mechanism-coverage.mjs --sample [--only 1] [--seed-mode both|fixed|random] [--no-probe]
 //   node tests/mechanism-coverage.mjs --full   [--seed-mode ...] [--no-probe]
 //
-// 输出：控制台三张表 + tests/_out/mechanism-coverage-<sample|full>-<seedmode>.json
+// 输出：控制台三张表 + tests/.mut/mechanism-coverage-<sample|full>-<seedmode>.json
+//       （显式 --json-out tests/_out 才写回旧目录；默认不污染工作树）
 //
 // 三维统计（每维独立计数）：
 //   选到层：buff 被选中次数 / 精英被抽出次数 / mechanic type 被 install 次数（注入器）
@@ -48,10 +53,12 @@ import { EFFECT_HANDLER_CONTRACTS } from '../core/217-effect-handlers.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { collectFacts } from './_lib/fact-collect.mjs';
 
-export const VER = 'tests/mechanism-coverage.mjs V1.1.0';
+export const VER = 'tests/mechanism-coverage.mjs V1.1.1';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(root, 'tests', '_out');
+const jsonOutIdx = process.argv.indexOf('--json-out');
+const JSON_OUT = jsonOutIdx >= 0 ? process.argv[jsonOutIdx + 1] : null;
+const OUT_DIR = JSON_OUT ? join(root, JSON_OUT) : join(root, 'tests', '.mut');
 
 const LINK_REASONS = [
     'counterAttack', 'followAttack', 'lionFollow', 'xuanmingLink', 'chaseAttack',
