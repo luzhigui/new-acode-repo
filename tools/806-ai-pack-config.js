@@ -35,7 +35,8 @@
 //   三渡独立成第8关后主代码新增 6 个模块文件，清单漏登会让文件复制器与 AI 复制包整段发不出去。
 // V6.0.77 | 2026-11-29 清僵尸条目：删 ui/726-rewind-panel.js、ui/727-rewind-core.js 与 archive/ 四条
 //   （archive 目录已不在仓库，git ls-files archive 为空；726/727 仓库与磁盘均无）→ 清单 478 → 472 条。
-export const VER = 'tools/806-ai-pack-config.js V6.0.78';
+// V6.0.79 | 2026-12-07 自动补全 3 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/806-ai-pack-config.js V6.0.79';
 
 // AI 复制包踢除清单（803-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -435,6 +436,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/330-log-push-guard.js', '../tests/health-rules/331-state-key-tag-guard.js', '../tests/health-rules/332-damage-response-guard.js',
     // 2026-12-02 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
+    // 2026-12-07 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/health-rules/333-wipe-must-end.js', '../tests/health-rules/334-death-has-show.js', '../tests/one-click-health.mjs',
     // tools（开发工具箱）
     '../tools/802-toolkit.html', '../tools/803-toolkit.js',
     '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/806b-server.js',

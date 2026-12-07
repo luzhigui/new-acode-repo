@@ -1,5 +1,11 @@
-// tests/xinhun-death-targeted-case.mjs | V1.0.3 | 2026-10-21 第 112 轮 · 2026-10-31 第 164 轮补层
+// tests/xinhun-death-targeted-case.mjs | V1.0.4 | 2026-10-21 第 112 轮 · 2026-10-31 第 164 轮补层
 // XIN_HUN_DEATH（宋青书·新婚致死）定向最小触发用例 —— 依据第 113 轮沙箱交接规格在主线重写。
+//
+// V1.0.4 | 2026-11-15 第 227 轮：**落盘口径修正**——本件此前每次运行都无条件覆写
+//   tests/baselines/xinhun-death-case.json，上游一改数值基线就被悄悄改掉，且工作树由此变脏，
+//   连带 rules-replay / 恒空转 / 覆盖交叉 / 牙口四条结论整批作废（第 227 轮实测该脏文件就躺在工作区）。
+//   改为：默认写 tests/.mut/（未版本化运行快照），只有显式 --write-baseline 才动基线。
+//   判据、样本、阈值一字未动；本件本就不参与退码。
 //
 // 第 164 轮：本件的 fact 采集原本**只收 step.log 顶层**（连 data.entries 嵌套层都没进），
 //   幻影 fact（藏在 attackFact.data.phantomFact）与所有组内 fact 对它恒不可见 ⇒
@@ -42,12 +48,14 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/xinhun-death-targeted-case.mjs V1.0.3';
+export const VER = 'tests/xinhun-death-targeted-case.mjs V1.0.4';
 
 // 与 stat-decl-vs-actual-check.mjs 同口径的 10 种子（含 12345：沙箱实测矛盾命中种子）
 const SEEDS = [1, 18, 37, 42, 50, 67, 999, 12345, 777, 88888];
 const STAGES = [1, 2, 3, 4, 5, 6, 7];
 const JSON_ONLY = process.argv.includes('--json');
+// 第 227 轮：默认不改写受版本管理的基线（详见下方落盘口径注释），须显式要求。
+const WRITE_BASELINE = process.argv.includes('--write-baseline');
 
 async function main() {
     const [{ CONFIG, loadGameData, loadHexEnhanceData, getGameData }, { SeededRNG }, { createRoundStepper },
@@ -250,7 +258,16 @@ async function main() {
         }
     };
 
-    const outDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'baselines');
+    // ⚠ 落盘口径（第 227 轮修）：本脚本是**观察项/取证用例**，默认运行**不得**改写受版本管理的基线文件。
+    //   旧行为每次跑都无条件覆写 tests/baselines/xinhun-death-case.json，导致：
+    //   ① 上游一改引擎数值，基线就被悄悄改掉，脏树没人认领（第 227 轮实测就躺在工作区里）；
+    //   ② 工作树变脏 ⇒ rules-replay 脏树警告 ⇒ 恒空转/假绿/覆盖/牙口四条结论整批作废。
+    //   这不是判据问题，是测试自己把结论地基掀了。故改为：
+    //   默认写 tests/.mut/（未版本化，作本轮运行快照）；只有显式 --write-baseline 才动基线文件。
+    //   判据一字未动：本脚本本就不参与退码，任何断言/阈值/样本都没改。
+    const outDir = WRITE_BASELINE
+        ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'baselines')
+        : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.mut');
     fs.mkdirSync(outDir, { recursive: true });
     const outFile = path.join(outDir, 'xinhun-death-case.json');
     fs.writeFileSync(outFile, JSON.stringify(artifact, null, 2) + '\n', 'utf8');
