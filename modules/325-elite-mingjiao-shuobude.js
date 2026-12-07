@@ -9,7 +9,10 @@
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
 // V1.2.0 | 2026-11-22 布袋对偷学者开放（白名单登记 decl.name，按携带者阵营取队友）；袋满提示一回合只报一次（_bagWarned）
 // V1.2.1 | 2026-12-01 补战斗掉血飘字数字：布袋·憋死 🛍️ → 🛍️-N（放生分支仍只飘 🛍️）
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.2.1';
+// V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
+//   （只加不清，跨回合/跨局残留；且整份 gameData 的声明会包含未出场角色，钩子照样安装）。
+//   改为 install 时在本局 A/B 里找真实携带者，命中钩子闭包绑死该单位；找不到就不装钩子。
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.0';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
@@ -94,14 +97,12 @@ function putInBag(caster, target, mode, log, readyImmediately = false) {
 //   保护：只装「残血 + 已行动」的己方（免得耽误出手），装完本回合末就放、回 10 血；
 //   抓敌：找敌方血量最高的，已行动 → 下回合末放（拖住下回合），未行动 → 本回合末放（只拖本回合）。
 //   保护/抓敌的「二选一」不再单独掷骰（原 protectBranchChance 废弃）：保护优先，保护不到才抓敌。
-// 布袋携带者白名单：说不得本人 + 偷学到布袋的单位（空智等）。
-//   老板 2026-11-22：偷学到的机制必须能真正使用（保护自己队友），不再按死名字排除偷学者。
-const BAG_TRAP_OWNERS = new Set(['说不得']);
+// 布袋携带者不再用全局名单（2026-12-07 删）：名单只加不清 → 跨回合/跨局残留，
+//   本局阵容里没有说不得也能触发装袋。现在 install 只认本局真实单位，见 install()。
 
 function onShuobudeHit(data) {
     const { unit, A, B, log } = data;
     if (!unit || !unit.alive) return;
-    if (!BAG_TRAP_OWNERS.has(unit.name)) return;
     if (!data.dmg || data.dmg <= 0) return;
     const rng = getBattleRng();
     const p = getBagTrapParams();
@@ -182,13 +183,19 @@ function releaseBag(data) {
 // 机制 handler：走 core/18 注册表（参数真源在 content/001 说不得.skills.bagTrap.params）
 export const bagTrapHandler = {
     fields: {},   // 参数由 getBagTrapParams() 从 skills.bagTrap.params 读取
-    install({ eventBus, decl }) {
-        // 登记携带者：说不得本人 + 偷学到布袋的人（341 偷学时以偷学者名字调用 install）
-        if (decl && decl.name) BAG_TRAP_OWNERS.add(decl.name);
+    install({ eventBus, A, B, decl }) {
+        // 2026-12-07 老板拍板：不再登记名字白名单，只认本局真实存在的携带者。
+        //   整份 gameData 构建声明时会包含未出场角色（说不得不在阵容里也会装到这儿），
+        //   所以必须按 A/B 实人过滤；找不到人就不装钩子（否则空智靠历史名单照样能装袋）。
+        const owner = [...(A || []), ...(B || [])].find(u => u && u.name === decl.name);
+        if (!owner) return;
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
             priority: L.AFTER_DAMAGE_APPLIED.LEECH + 3,
-            handler: (data) => onShuobudeHit(data)
+            handler: (data) => {
+                if (data.unit !== owner) return;   // 只认本次安装的携带者本人
+                onShuobudeHit(data);
+            }
         });
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_ROUND_END,

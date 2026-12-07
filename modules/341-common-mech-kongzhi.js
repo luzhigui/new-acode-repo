@@ -12,7 +12,7 @@
 // V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.3.4';   // V1.3.4 偷学潜伏残留清理不再依赖 _stolenFanYaoActive（修空智整局潜伏）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.3.5';   // V1.3.5 走火入魔后同轮剩余单位不再触发武痴；偷学换技时清双面观音女装计数残留
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -63,6 +63,9 @@ export const wuChiHandler = {
             if (!self || !self.alive || self.state._wuChiDisabled) return;
             const log = data.log;
             for (const u of all) {
+                // 2026-12-07 老板抓：走火入魔已把本回合武痴关掉，同一轮剩余单位不该再判定
+                //   （原来只在循环外判一次 → 后面单位照旧顿悟，甚至再掷出第二次走火入魔）
+                if (self.state._wuChiDisabled) return;
                 if (!u.alive || u.uid === self.uid) continue;      // 不监视自己
                 const atk = permanentStat(u, 'atk');
                 const def = permanentStat(u, 'def');
@@ -181,6 +184,11 @@ export const stealSkillHandler = {
             removeModsByGroup(self, 'fanYaoReveal');
             self.state._stolenFanYaoActive = false;
         }
+        // 偷学残留（2026-12-07 老板抓：换偷断锤三式后还能用双面观音女装）：
+        //   女装的剩余回合只在双面观音自己的回合钩子里递减，换偷后钩子没了、计数器停在 >0，
+        //   空智就永久女装。偷学只保一回合 → 换偷前先清零（没偷到女装时本来就是 0，无害）。
+        self.state._crossdressRounds = 0;
+        self.state._crossdressRolled = false;
         if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
