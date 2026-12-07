@@ -1618,13 +1618,18 @@
           "name": "太极推手",
           "desc": "被攻击后 60% 概率反击攻击者（近战/远程均可），伤害×0.85，可被闪避；反击命中后回复该次伤害的 50% 生命。",
           "params": { "prob": 0.60, "dmgRatio": 0.85, "selfHealPct": 0.50 }
+        },
+        "sectBond": {
+          "name": "同门同心",
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
+          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
         }
       },
       "taunts": {
         "attack": ["太极推手。", "借力打力。"],
         "kill": ["武当心法，绵绵不绝。"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "taijiPush" }]
+      "mechanics": [{ "camp": "enemy", "type": "taijiPush" }, { "camp": "enemy", "type": "sectBond" }]
 
     },
 
@@ -1641,13 +1646,18 @@
           "name": "峨眉剑意",
           "desc": "每次命中：自身攻击永久 +1、防御永久 +1、闪避几率永久 +1%、生命上限永久 +2.5，无上限。",
           "params": { "atkPerHit": 1, "defPerHit": 1, "dodgePerHit": 1, "maxHpPerHit": 2.5 }
+        },
+        "sectBond": {
+          "name": "同门同心",
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
+          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
         }
       },
       "taunts": {
         "attack": ["峨眉剑法。", "接剑！"],
         "kill": ["剑下无活口。"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "emeiSwordIntent" }]
+      "mechanics": [{ "camp": "enemy", "type": "emeiSwordIntent" }, { "camp": "enemy", "type": "sectBond" }]
 
     },
 
@@ -1674,13 +1684,18 @@
           "name": "七伤拳",
           "desc": "每次出手前自损当前生命 3%（最少 1 点，留 1 血不死）并叠 1 层，本次伤害×1.3；每次被击中再叠 1 层并额外损失当前生命 3%（闪避/未命中不计）；最多 7 层，满 7 层伤害×1.3×1.3（×1.69）；首次满层获得 1 层回春术（每回合回已损生命 15%，低于 30% 时 25%，持续 3 回合）。",
           "params": { "selfHpPct": 0.03, "dmgBonus": 0.3, "maxStacks": 7, "fullStacksMult": 1.3 }
+        },
+        "sectBond": {
+          "name": "同门同心",
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
+          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
         }
       },
       "taunts": {
         "attack": ["七伤拳！", "伤敌一千，自损八百！"],
         "kill": ["崆峒拳法，你挡不住！"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "kongtongQiShang" }]
+      "mechanics": [{ "camp": "enemy", "type": "kongtongQiShang" }, { "camp": "enemy", "type": "sectBond" }]
 
     },
 

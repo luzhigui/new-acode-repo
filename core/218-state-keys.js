@@ -31,8 +31,9 @@
 // V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
 // V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
 // V2.13.13 | 2026-12-04 补登记成昆专属「召唤谢逊」反噬三字段：_xieXunBetrayRounds / _xieXunBetraySummonUid / _xieXunBetrayHpSnapshot
+// V2.13.15 | 2026-12-07 补登记 M97 弟子「同门同心」两字段：_sectBondApplied（开局结算锁定旗）/ _sectBondStacks（加成层数）
 // V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
-export const VER = 'core/218-state-keys.js V2.13.14';
+export const VER = 'core/218-state-keys.js V2.13.15';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -377,6 +378,9 @@ export const BATTLE_STATE_SCHEMA = {
     _wuChiHitBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
     _emeiSwordDodge:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    // 同门同心（M97 弟子共用）：开局是否已结算 / 结算到的层数（modules/347 写，clone 需登记）
+    _sectBondApplied:        { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _sectBondStacks:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },       // [COEF]
     // 冷谦·冷面寒铁：反噬成长累计闪避加成（0~1 比例，跨回合累计；modules/345 写、221 闪避规则表读）
     _lengQianDodge:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 唐文亮·冲刺跳物理攻击动画标记（modules/26 置 true，结算完置 false）

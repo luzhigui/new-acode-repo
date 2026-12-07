@@ -1,6 +1,6 @@
 {
   "ver": "tests/xinhun-death-targeted-case.mjs V1.0.3",
-  "generatedAt": "2026-11-30T14:45:53.853Z",
+  "generatedAt": "2026-12-04T13:07:21.119Z",
   "config": {
     "seeds": [
       1,
@@ -31,13 +31,13 @@
     "battles": 70,
     "zhouPresent": 24,
     "songWithZhou": 10,
-    "songAttacks": 117,
-    "songAttacksAvg": 11.7,
-    "xinHunTriggers": 66,
+    "songAttacks": 136,
+    "songAttacksAvg": 13.6,
+    "xinHunTriggers": 64,
     "xinHunDeathHits": 0,
     "zhouMinHpOverall": 0,
     "zhouEverDeadByOtherDamage": true,
-    "xinHunMinZhouHpAfter": 84.914,
+    "xinHunMinZhouHpAfter": 31.100000000000016,
     "contradictions": 0
   },
   "targeted": {
@@ -45,14 +45,14 @@
       4
     ],
     "battles": 10,
-    "xinHunTriggers": 0,
-    "xinHunDeathHits": 0,
+    "xinHunTriggers": 4,
+    "xinHunDeathHits": 4,
     "contradictionSamples": [],
     "contradictions": 0
   },
   "conclusion": {
-    "rootCause": "新婚扣血 hpDeduct=1 恒定、周芷若满血 155，自然流需连扣 155 次才致死；宋青书场均出手 11.7 次 ⇒ 自然条件永远扣不死",
-    "emissionPointProven": false,
+    "rootCause": "新婚扣血 hpDeduct=1 恒定、周芷若满血 155，自然流需连扣 155 次才致死；宋青书场均出手 13.6 次 ⇒ 自然条件永远扣不死",
+    "emissionPointProven": true,
     "deadFieldDefect": false,
     "deadFieldDetail": "XIN_HUN fact 的 isDead 读顶层 unit._pendingDeath（modules/26 L235），真值在 unit.state._pendingDeath（core/13 L226 写、core/17 登记）⇒ 恒 false。已挂主代码待转交，体检侧不代改。"
   }

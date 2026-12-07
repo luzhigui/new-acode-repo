@@ -298,13 +298,14 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     const fullUi = ui.dmgMapFor(0, N, xl);
     let fullCompared = 0;
     const HLS_ATK = 20;
+    const atkAddOf = (isFront) => Math.floor(HLS_ATK * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back));
     const frontRow = Math.min(...FULL_ENEMIES.filter(e => e.alive).map(e => Math.floor((e.pos - 1) / 3)));
     for (const c of fullSettle) {
         fullCompared++;
         const s = Math.floor(N / c.den) + (c.atkAdd || 0), u = fullUi[c.pos] && fullUi[c.pos].dmg;
         const isFront = Math.floor((c.pos - 1) / 3) === frontRow;
         // 第331轮：真值按分档独立算，与结算侧 c.atkAdd / UI 侧 dmgMapFor 同口径
-        const atkAdd = Math.floor(HLS_ATK * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back));
+        const atkAdd = atkAddOf(isFront);
         const r = Math.floor(N / (isFront ? xl.rowDen.front : xl.rowDen.back)) + atkAdd;
         if (s !== r || u !== r) problems.push(`全轰 位${c.pos}（N=${N}）：结算侧 ${s} / UI 侧 ${u} / 真值参考 ${r} 不一致`);
     }
