@@ -178,7 +178,7 @@
 
 | 108 | 主代码版本债6条转交块跟踪(core210/212/214/217/218、modules341) | 第67轮实跑 ver-drift：除断言⑬(另见#107)，还有6条主代码VER领先(core/210 V6.3.54、core/212 V1.0.22、core/214 V6.4.19、core/217 V6.3.5、core/218 V2.13.5、modules/341 V1.1.2)——只抬常量没写日志。体检侧零触碰主代码，本条跟踪「转交块已发+落地后复跑由红转绿」。验收：发转交块(START/END含完整最终代码)贴对话；主代码落地后 ver-drift 断言②全消。  ★ 第68轮闭环（范围随现状调整）：原跟踪6条主代码VER债，实跑发现并行会话已清大半，只剩2条tests侧：330-log-push-guard补VER V1.1.0+日志行(断言⑩)、151-bloodthirst-leech补V6.1.23日志行(断言②)。证据：node --check×2 OK；`node tests/ver-drift-selftest.mjs` → 全绿(14项断言/443文件/0红)；行尾保持(330纯LF/151纯CRLF)、改动330+2行/151+1行。判据/阈值/基线未动，主代码零触碰。 | done | 体检守门员/第68轮 | 2026-11-30 |
 
-| 109 | ESLint 2 error 主代码全角空白转交块(core/210、core/214 首行) | 第67轮实跑 `npx eslint .` = 2 errors(305 problems)，均在首行「Irregular whitespace not allowed」：core/210-battle-round.js:1:1、core/214-battle-shared.js:1:1，属主代码全角空白。体检侧零触碰。验收：发转交块(START/END)给执行方；落地后 `npx eslint .` → 0 errors。 | open | - | - |
+| 109 | ESLint 2 error 主代码全角空白转交块(core/210、core/214 首行) | 第67轮实跑 `npx eslint .` = 2 errors(305 problems)，均在首行「Irregular whitespace not allowed」：core/210-battle-round.js:1:1、core/214-battle-shared.js:1:1，属主代码全角空白。体检侧零触碰。验收：发转交块(START/END)给执行方；落地后 `npx eslint .` → 0 errors。 | doing | 体检守门员/第330轮 | 2026-12-07 · 认领复核：干净树 f2dcbcfa 实测 core/210 已修，core/214 首行 6 个 U+FEFF 仍报 1 error，本轮据实补交剩余转交块 |
 
 | 110 | ESLint剩1个BOM error跟踪（执行方修了core/210或214之一，还剩1个） | 第68轮实跑 `npx eslint .` = 1 error(原2个，执行方已修1个)，首行 Irregular whitespace。确认剩余文件头BOM重复数后发转交块；落地后 eslint 0 errors。与#109同源，#109可在执行方全修后一并销。 ★ 第68轮作废：与#109同源(#109已跟踪ESLint块)，重复任务关单；core/214仍4个BOM待执行方落地。 | done | 体检守门员/第68轮 | 2026-11-30 |
 
