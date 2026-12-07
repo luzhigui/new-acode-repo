@@ -13,7 +13,8 @@
 // V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
 // V1.4.0 | 2026-12-07 空智专属海克斯「顿悟成佛」：顿悟触发时改为全体同阵营存活单位各独立掷一次（8 种含走火入魔；新增 N-1 次 rng → 基线已过期）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.4.0';
+// V1.4.1 | 2026-12-07 修：空智自己中途掷出走火入魔时不再 return，先让全队掷完再停后续触发（原写法会漏掷排在空智后面的队友）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.4.1';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -124,6 +125,7 @@ export const wuChiHandler = {
                 //   （8 种全保留、含走火入魔；每人各 1 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
                 const buffOn = (teamOf(data, self.camp)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_ZHI_ENLIGHTEN);
                 if (buffOn) {
+                    // 全体各掷一次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
                     for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
                         const effect = rollOnce(mate);
                         pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
@@ -133,9 +135,9 @@ export const wuChiHandler = {
                             tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
                             restoreActed: effect.indexOf('恢复行动力') >= 0
                         });
-                        // 空智自己掷出走火入魔 → 本回合武痴失效，后续触发不再判定
-                        if (self.state._wuChiDisabled) return;
                     }
+                    // 全部掷完才判「本回合武痴失效」：只停止后续触发，不影响本轮已掷过的同门
+                    if (self.state._wuChiDisabled) return;
                     continue;
                 }
                 // 常规：只有空智自己掷一次
