@@ -1866,7 +1866,9 @@
       "icon": "🐍",
       "permanent": true,
       "heroRequirement": "isHeBiWeng",
-      "poisonPerHit": 1
+      "poisonPerHit": 1,
+      "poisonDuration": 3,
+      "poisonDotPercents": [0.04]
     },
     "heTaiChongLiangYiLink": {
       "name": "两仪同心",

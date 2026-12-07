@@ -114,10 +114,10 @@ export function createHeTaichongComponent() {
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_LIANG_YI_LINK)) return;
                 if (unit.state._isLinkAttack) return;
                 const partner = unit.uid === he.uid ? p : he;
-                if (!partner || !partner.alive || partner.state._linkTriggered) return;
+                if (!partner || !partner.alive || partner.state._liangYiLinkTriggered) return;
                 const t = data.target;
                 if (!t || !t.alive) return;
-                Object.assign(partner.state, { _linkTriggered: true });
+                Object.assign(partner.state, { _liangYiLinkTriggered: true });
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({ unit: partner, targetUid: t.uid, reason: 'liangYiLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 41 });
             });

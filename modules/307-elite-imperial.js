@@ -10,6 +10,7 @@ import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
+import { getGameData } from '../core/201-config-5v5-test.js';
 
 // 成昆
 export function createChengKunComponent() {
@@ -57,7 +58,7 @@ registerSettlementHook({
         const stacks = p.stacks;
         const burst = Math.floor(stacks * getStat(target, 'maxHp') * 0.04 * 2);
         if (burst <= 0) return;
-        applyStatChange(target, 'hp', -burst, unit, '毒爆·引爆', false, false);
+        applyStatChange(target, 'hp', -burst, unit, '毒爆·引爆', true, true);
         target.state._xuanmingPoison = null;
         pushSkillAnnounce(data.log, unit, '毒爆', `💥 毒爆：引爆 ${stacks} 层，造成 ${burst} 点真实伤害`, { floatText: `💥-${burst}`, floatUid: target.uid });
     }
@@ -77,8 +78,10 @@ registerSettlementHook({
         const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_FEED_POISON)) return;
         const prev = target.state._xuanmingPoison;
+        // 时长/毒率从本 buff 自己的配置读（不耦合鹿杖客玄冥毒），2026-12-07 解耦
+        const cfg = getGameData().buffs?.heBiWengFeedPoison || {};
         const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-        target.state._xuanmingPoison = { remaining: 2, dotPercents: (prev && prev.dotPercents) || [0.04], stacks };
+        target.state._xuanmingPoison = { remaining: cfg.poisonDuration, dotPercents: (prev && prev.dotPercents) || cfg.poisonDotPercents, stacks };
         pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid });
     }
 });

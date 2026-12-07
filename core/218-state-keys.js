@@ -77,6 +77,8 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 杨逍·左使令牌（2026-12-06）：本回合剩余额外行动配额（未行动队友收到令牌 +1）
     _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 何太冲·两仪同心（2026-12-07）：本回合已被两仪联动带动过，独立于 _linkTriggered
+    _liangYiLinkTriggered:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）
     _reflectJinMaiTicked:    { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _stunned:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC] },   // [FLAG]
