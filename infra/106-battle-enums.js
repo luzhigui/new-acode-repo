@@ -546,5 +546,7 @@ export const UI_HANDLER_KEYS = Object.freeze({
     ON_HOLY_TOKEN_DROP: 'onHolyTokenDrop',
     ON_CONTINUE_FOR_HEX: 'onContinueForHex',
     // 张无忌专属（2026-11-13）：拖拽选目标
-    SHOW_ZHANG_TARGET_PICKER: 'showZhangTargetPicker'
+    SHOW_ZHANG_TARGET_PICKER: 'showZhangTargetPicker',
+    // 杨逍专属（2026-12-06）：左使令牌拖拽窗口（ui/725 注册，player/512 消费窗口里调）——12-07 补登记，批次漏
+    SHOW_YANGXIAO_TOKEN_PICKER: 'showYangxiaoTokenPicker'
 });

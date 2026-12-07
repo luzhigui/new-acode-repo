@@ -1,5 +1,5 @@
 {
- "ver": "d56fe89a18cf9b92d1b2cf305ba3d5bb0ae86d770b254a404fd3386a9bc86fb1",
+ "ver": "42ecea231fa87d9e63e04865aa14609a3966a7771f342a503b060745fe6f77f6",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "852a2ac56573b64724fdf802bbb62564c181e9d7a89e256f250ef372fba42c7e"
+   "8bafdf19a60353e23c216581a6379817e905f74c108284def4312423a3a9628a"
   ],
   [
    "infra/107-fact-contract.js",
