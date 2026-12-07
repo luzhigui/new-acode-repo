@@ -6,7 +6,8 @@
 //   飞行（宋青书）会被当成远程侧与战士系何太冲结对，互换后出现「飞行变战士/远程」的荒谬结果。
 // V6.27.5 | 2026-12-06 箭靶标记播报改走 pushGroupTailAnnounce，挂命中那一击的组末尾
 // V6.27.6 | 2026-12-06 两仪互换分支末尾给双方各回复 10% 最大生命（老板口径，content redBlood.swapHealPct）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.6';
+// V6.27.7 | 2026-12-07 挂标补目标阵营校验：此前只判出手方 camp===he.camp，癫/误伤打自己人时会把队友当箭靶挂标（转交块 2）。
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.7';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -109,6 +110,7 @@ export function createHeTaichongComponent() {
                 if (!data.dmg || data.dmg <= 0) return;
                 const t = data.target;
                 if (!t || !t.alive || !t.state) return;
+                if (t.camp === he.camp) return;   // 同阵营（癫误伤/自己人）不挂标：挂标语义只对敌方生效
                 const consumed = t.state._heMarkRounds > 0;
                 if (consumed) t.state._heMarkRounds = 0;
                 // 碎裂时机前移 + 扩围（老板拍板）：消费的「碎裂」原先落日志行 → 排在整组文本之后、永远最后出来，
