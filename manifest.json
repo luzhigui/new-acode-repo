@@ -1,11 +1,11 @@
 {
- "ver": "72b022b9340b45daecc4b39127ba9eba8a2b6578fcfc5ea945ea88e2dac85af7",
+ "ver": "b53e9aff08b4f5f19d799d242c1ddde8299214c74773f61af1bbaf4c4fa87066",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
   [
    "content/001-game-data.json",
-   "077ae8f969ae7db8b2f36293e556b53507ae6607be7959f26bc6003801e89b2f"
+   "92bbce58b451d601d1b2d97baf969e0ed481587550f300ad2a17314585153300"
   ],
   [
    "content/002-hex-enhance.json",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "689261014bb8fb4e2311df67feddc1688426c4876b87c59e24fb623cf8bdfe84"
+   "fda2cf83210365aa7bac63ac2950c8f219a38c78377527781428d4e252bd92b8"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "8dfefab6b2cfb9b5d29fe43fd5e1f0aad20fd898e72fb81d4c0c4497a8ed7679"
+   "8feb192a6bb2c43e67578d100895f3bef032a73d711190c2b76b71b1d09c85c7"
   ],
   [
    "infra/107-fact-contract.js",
@@ -305,11 +305,11 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "4d22411792ab310905930504fea12b75454c717aae0109e1e17f35fc96a86638"
+   "231b7e05212b835e88c56b9148cb9013a80ed88406f31099338424f23ed444fc"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
-   "fc85ad66dc47a564252156fcf7e590f155878b198d7a3f63d44a0f806ef5b56f"
+   "a4a8440768b6e61d727eadb50bde55c69f62ee1e6e02b25e21ea8bd2f272ff24"
   ],
   [
    "modules/317-elite-mingjiao.js",
@@ -361,7 +361,7 @@
   ],
   [
    "modules/329-buff-tools.js",
-   "681779625fb44f8701ea2bfa3d149f1a9faba2568c570c70599eb6fa9e74f4fc"
+   "1245d1f9a50823aa051a882333982976d4c76c2051a051fe7a8ee4314d17b3af"
   ],
   [
    "modules/330-battle-init.js",
@@ -409,7 +409,7 @@
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "8d24ce1a9b670329abb7b8094fe4ff70433e58ce924b4b466754153a2ca53a8c"
+   "d814b66832709699ad5e6797b63b9eff1864856c8cb172028a766dee99ec525d"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
@@ -421,7 +421,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "1d90d016315d38ac582586c65b380efd693ec75a5415f8da08affe2b78606a8a"
+   "3c28c800db4f7adc77a83db2171b39ef6b085ad2c95604c36cfa5c955c6a5748"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -429,7 +429,7 @@
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
-   "fafa01851ee93e7d14128e9ac4fcb5ce51b01d71b5c9d315142042600c49eb45"
+   "21c30579dc4e3e9427cddbfe197c3789effe5e219279cc4e404f07d8c3de63e0"
   ],
   [
    "modules/347-elite-sixsects-m97.js",

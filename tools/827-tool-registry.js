@@ -130,5 +130,12 @@ export const HEX_NAMES = {
     // 2026-12-07 晚批次三专属（828门禁逮）
     luZhangKePoisonBurst: '毒爆',
     heBiWengFeedPoison: '喂毒',
-    heTaiChongLiangYiLink: '两仪同心'
+    heTaiChongLiangYiLink: '两仪同心',
+    // 2026-12-07 深夜批次六专属（828门禁逮）
+    tangSelfDamageShield: '伤己养众',
+    kongJianSalvation: '渡人渡己',
+    banShuXianGrace: '大度',
+    kongWenPassing: '往生',
+    kongZhiEnlighten: '顿悟成佛',
+    kongXingFury: '金刚怒目'
 };
