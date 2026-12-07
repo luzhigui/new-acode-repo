@@ -26,7 +26,9 @@
 // V1.1.5 | 2026-12-02 业火统计口径：同阵营（含空闻自己）只记承伤，不算空闻的输出伤害（source 置空）
 // V1.2.0 | 2026-12-02 空闻/班淑娴数值收口到 content params（yeHuo/duJi），代码不再写死
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
-export const VER = 'modules/344-common-mech-poison-monk.js V1.3.0';
+// V1.3.1 | 2026-12-07 修 P0：banShuXianPoisonHandler.install 漏解构 log，触发「大度」召唤时 ReferenceError: log is not defined（双海克斯下整场中止）
+// V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
+export const VER = 'modules/344-common-mech-poison-monk.js V1.3.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -199,7 +201,7 @@ export const kongWenFireHandler = {
 // ── 班淑娴：妒心奇毒 ──
 export const banShuXianPoisonHandler = {
     fields: {},
-    install({ A, B, decl }) {
+    install({ A, B, log, decl }) {
         const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
         const enemyTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
