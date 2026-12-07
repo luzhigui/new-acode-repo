@@ -1,8 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
+// V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
-// V1.12.2（2026-12-06）：新增 FACT_TYPES.TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL（武当弟子太极推手触发与回血账本，此前无 fact 体检统计不到）。
-// V1.12.1（2026-12-05）：新增 STAGE_ACTION_TYPES.XIE_XUN_BETRAY（谢逊反噬：狮影扑击 + 爪痕 + 红闪 + 震屏）。
-export const VER = 'infra/106-battle-enums.js V1.12.3';
+export const VER = 'infra/106-battle-enums.js V1.12.4';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -102,7 +101,10 @@ export const FACT_TYPES = Object.freeze({
     TAIJI_PUSH_COUNTER: 'taijiPushCounter',
     TAIJI_PUSH_HEAL: 'taijiPushHeal',
     // M97 弟子·同门同心（modules/347）：开局锁定的同门派具名精英加成 { unitName, sect, stacks, allies }
-    SECT_BOND: 'sectBond'
+    SECT_BOND: 'sectBond',
+    // 少林弟子·易筋经洗髓（modules/347）：回合开始回血 { unitName, heal } / 受击成长 { unitName, defGain, maxHpGain }
+    SHAOLIN_YIJIN_HEAL: 'shaolinYijinHeal',
+    SHAOLIN_YIJIN_HARDEN: 'shaolinYijinHarden'
 });
 
 /** Buff 类型：buff.key 唯一来源（与 CONFIG.BUFFS / XIAO_ZHAO_PERMANENT_BUFFS 13 项对应） */
@@ -280,7 +282,8 @@ export const MECHANIC_TYPES = Object.freeze({
     TAIJI_PUSH: 'taijiPush',                 // 武当弟子·太极推手（M97 六大派机制弟子）
     KONGTONG_QI_SHANG: 'kongtongQiShang',    // 崆峒弟子·七伤拳（M97 六大派机制弟子）
     EMEI_SWORD_INTENT: 'emeiSwordIntent',    // 峨眉弟子·峨眉剑意（M97 六大派机制弟子）
-    SECT_BOND: 'sectBond'                    // M97 弟子·同门同心（同门派具名精英数量 → 弟子属性成长）
+    SECT_BOND: 'sectBond',                   // M97 弟子·同门同心（同门派具名精英数量 → 弟子属性成长）
+    SHAOLIN_YI_JIN: 'shaolinYiJin'           // 少林弟子·易筋经洗髓（回合回血 + 受击叠防/血上限）
 });
 
 /**

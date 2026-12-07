@@ -7,13 +7,14 @@
 //   （攻+1/防+1/闪避+1%/血上限+2.5），闪避走 221 闪避规则表；三个弟子职业全部改随机（content 去职业 tag）。
 // V1.3.0 | 2026-12-02 崆峒七伤拳重做：自损改当前生命 3%、伤害×1.3；出手/被击各叠 1 层（上限 7、满层保持），
 //   满 7 层再 ×1.3（合计 ×1.69）；满层一次性给 1 层回春术（复用 305 共用结算）；被击额外损失当前生命 3%。
+// V1.6.0 | 2026-12-07 新增少林弟子·易筋经·洗髓：回合开始回复已损生命 6%；每次被命中永久 +2 防 / +8 生命上限（无上限）。
 // V1.5.0 | 2026-12-06 新增「同门同心」（方案A）：三个 M97 弟子开局时同队每有 1 名同门派具名精英（named 且 poolTier≥100），
 //   自身 +3 攻/+3 防/+30 生命上限，最多 2 层；开局锁定、同门阵亡不撤销；不消耗随机数。
 // V1.4.2 | 2026-12-06 武当弟子回血 30%→50%（按反击实际伤害；content selfHealPct 同步）。
 // V1.4.1 | 2026-12-06 武当弟子：回血由「最大生命 3%」改为「该次反击实际伤害的 30%」（老板口径，反击系数 ×0.85 不动）；
 //   回血挂反击命中后的 AFTER_DAMAGE_APPLIED（_linkReason==='counterAttack'），被闪避不回；
 //   另补 TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL 两条 fact，供体检统计触发与回血（此前零 fact）。
-export const VER = 'modules/347-elite-sixsects-m97.js V1.5.0';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.6.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -278,7 +279,57 @@ export const sectBondHandler = {
     }
 };
 
+// ── 5. 少林弟子：易筋经·洗髓（回合开始回已损生命 6%；每次被命中 +2 防 / +8 生命上限，无上限）──
+export const shaolinYiJinHandler = {
+    fields: {},
+    install({ A, B, decl }) {
+        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
+        if (!self) return;
+        const p = requireSkillParams(decl.stolenFrom || decl.name, 'yiJinJing');
+        const healPct = p.healLostPct != null ? p.healLostPct : 0.06;
+        const defPerHit = p.defPerHit || 0;
+        const maxHpPerHit = p.maxHpPerHit || 0;
+
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ROUND_START,
+            priority: L.ROUND_START.JIN_MAI,   // 与金脉回血同层
+            handler: (data) => {
+                if (!self.alive || self.hp >= self.maxHp) return;
+                const heal = Math.floor((self.maxHp - self.hp) * healPct);
+                if (heal <= 0) return;
+                applyStatChange(self, 'hp', heal, self, '易筋经·洗髓', false, true);
+                emitHpChange(self);
+                if (data.log) {
+                    data.log.push({ factType: FACT_TYPES.SHAOLIN_YIJIN_HEAL, data: { unitName: self.name, heal } });
+                    pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 回复 ${heal} 生命（${Math.floor(self.hp)}/${Math.floor(self.maxHp)}）`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
+                }
+            }
+        });
+
+        registerSettlementHook({
+            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+            priority: L.AFTER_DAMAGE_APPLIED.RANGED_GROWTH,   // 与远程/峨眉成长同层
+            handler: (data) => {
+                if (data.target !== self || !self.alive) return;
+                if (!data.dmg || data.dmg <= 0) return;
+                if (defPerHit) addMod(self, 'def', { source: '易筋经·洗髓', value: defPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });
+                if (maxHpPerHit) {
+                    addMod(self, 'maxHp', { source: '易筋经·洗髓', value: maxHpPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });
+                    refreshMaxHp(self, null, '易筋经·洗髓');
+                    emitHpChange(self);
+                }
+                if (data.log) {
+                    data.log.push({ factType: FACT_TYPES.SHAOLIN_YIJIN_HARDEN, data: { unitName: self.name, defGain: defPerHit, maxHpGain: maxHpPerHit } });
+                    pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 受击淬体，防御+${defPerHit}、生命上限+${maxHpPerHit}（防 ${Math.round(getStat(self, 'def'))}）`, { line: false, floatText: '🧘', floatUid: self.uid });
+                }
+            }
+        });
+    }
+};
+
 registerMechanicHandler(MECHANIC_TYPES.TAIJI_PUSH, taijiPushHandler);
 registerMechanicHandler(MECHANIC_TYPES.KONGTONG_QI_SHANG, kongtongQiShangHandler);
 registerMechanicHandler(MECHANIC_TYPES.EMEI_SWORD_INTENT, emeiSwordIntentHandler);
 registerMechanicHandler(MECHANIC_TYPES.SECT_BOND, sectBondHandler);
+registerMechanicHandler(MECHANIC_TYPES.SHAOLIN_YI_JIN, shaolinYiJinHandler);

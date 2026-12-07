@@ -1699,6 +1699,34 @@
 
     },
 
+    "少林弟子": {
+
+      "named": true,
+
+      "tags": ["六大派", "少林", "普通"],
+
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 54, "titleOrder": 11, "unitFlags": ["isShaolinDisciple"],
+
+      "skills": {
+        "yiJinJing": {
+          "name": "易筋经·洗髓",
+          "desc": "每回合开始回复已损生命的 6%；每次被命中永久 +2 防御、+8 生命上限（无上限）。",
+          "params": { "healLostPct": 0.06, "defPerHit": 2, "maxHpPerHit": 8 }
+        },
+        "sectBond": {
+          "name": "同门同心",
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
+          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
+        }
+      },
+      "taunts": {
+        "attack": ["易筋经，洗髓伐骨。", "罗汉拳，接好了。"],
+        "kill": ["佛门慈悲，也有金刚怒目。"]
+      },
+      "mechanics": [{ "camp": "enemy", "type": "shaolinYiJin" }, { "camp": "enemy", "type": "sectBond" }]
+
+    },
+
     "殷梨亭": {
 
       "named": false,
