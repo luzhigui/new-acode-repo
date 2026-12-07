@@ -2,8 +2,12 @@
 // V1.1.0 | 2026-10-25 第 134 轮：上游把 ui/79 的九位九形**收口为唯一数据源**——删掉本地抄写的
 //        —— 直接求值引擎侧真实源码里的分档/伤害函数，不复刻实现（规则不许复制产品旧实现）。
 //   零触发守卫：真值/引擎源码任一读取失败、或对账格子数为 0 → 硬红（解析失效 = 空跑出绿，不许有）。
+// V1.3.2 | 2026-12-07 第331轮：真值参考跟上 content 的 rowAtkRatio 分档化
+//   （主代码 V3.5.14 把 rowAtkRatio 从标量拆成 {front,back}，结算侧/UI 侧都已分档，
+//    本脚本真值侧还按标量 floor(atk*ratio) 算 → NaN 假红 9 条，且被公共件自证失败掩盖。
+//    真值侧改按 isFront 取 front/back，与另两侧同口径；判据/阈值/基线/退码未动。）
 // 用法：node tests/hit-shapes-consistency.mjs
-export const VER = 'tests/hit-shapes-consistency.mjs V1.3.1';
+export const VER = 'tests/hit-shapes-consistency.mjs V1.3.2';
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -202,6 +206,11 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     for (const f of ['tierDen', 'eightDen', 'rowDen', 'rowAtkRatio', 'shieldPct', 'vampPct']) {
         if (xl[f] == null) problems.push(`真值 xuLi.params 缺字段 ${f}`);
     }
+    // 第331轮：rowAtkRatio 已分档化，标量形态（旧口径）也要能报清楚，不许静默 NaN
+    if (xl.rowAtkRatio != null && (typeof xl.rowAtkRatio !== 'object'
+        || !Number.isFinite(xl.rowAtkRatio.front) || !Number.isFinite(xl.rowAtkRatio.back))) {
+        problems.push('真值 xuLi.params.rowAtkRatio 应为 {front,back} 分档对象（主代码 V3.5.14 口径）');
+    }
     if (problems.length) return { problems, stats };
 
     // ---- ① 引擎结算侧求值 ----
@@ -289,12 +298,13 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     const fullUi = ui.dmgMapFor(0, N, xl);
     let fullCompared = 0;
     const HLS_ATK = 20;
-    const atkAdd = Math.floor(HLS_ATK * xl.rowAtkRatio);
     const frontRow = Math.min(...FULL_ENEMIES.filter(e => e.alive).map(e => Math.floor((e.pos - 1) / 3)));
     for (const c of fullSettle) {
         fullCompared++;
         const s = Math.floor(N / c.den) + (c.atkAdd || 0), u = fullUi[c.pos] && fullUi[c.pos].dmg;
         const isFront = Math.floor((c.pos - 1) / 3) === frontRow;
+        // 第331轮：真值按分档独立算，与结算侧 c.atkAdd / UI 侧 dmgMapFor 同口径
+        const atkAdd = Math.floor(HLS_ATK * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back));
         const r = Math.floor(N / (isFront ? xl.rowDen.front : xl.rowDen.back)) + atkAdd;
         if (s !== r || u !== r) problems.push(`全轰 位${c.pos}（N=${N}）：结算侧 ${s} / UI 侧 ${u} / 真值参考 ${r} 不一致`);
     }
