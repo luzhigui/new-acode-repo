@@ -1,5 +1,6 @@
 // ui/722-buff-tooltip.js — buff 槽点击弹窗（名称 / 剩余回合 / 效果说明；圣火令附带 3×3 命中示意）
-export const VER = 'ui/722-buff-tooltip.js V1.0.1';
+// 底部槽 tooltip 以「槽上 data-buffkey」为准：永久海克斯仅在其占用展示槽期间（ui/719 写入 key）可点。
+export const VER = 'ui/722-buff-tooltip.js V1.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
@@ -225,10 +226,17 @@ function bindSlotClicks() {
             const slot = e.target.closest('.buff-slot');
             if (!slot || slot.classList.contains('empty')) return;
             const camp = slot.dataset.camp === 'enemy' ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
-            const idx = parseInt(slot.dataset.slot, 10) || 0;
             const activeBuffs = GlobalStore.get('activeBuffs') || [];
-            const list = buffsOfCamp(activeBuffs, camp).filter(b => !b.permanent);
-            const buff = list[idx];
+            // 优先按槽上的 data-buffkey 反查（含永久海克斯：只有它真正占槽时 ui/719 才会写 key）
+            let buff = null;
+            if (slot.dataset.buffkey) {
+                buff = buffsOfCamp(activeBuffs, camp).find(b => b.key === slot.dataset.buffkey) || null;
+            } else {
+                // 旧槽无 key（历史 DOM）回落到轮换序号口径
+                const idx = parseInt(slot.dataset.slot, 10) || 0;
+                const list = buffsOfCamp(activeBuffs, camp).filter(b => !b.permanent);
+                buff = list[idx];
+            }
             if (buff) openTooltip(buff);
         });
     }

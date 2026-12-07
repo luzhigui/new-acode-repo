@@ -1,8 +1,8 @@
 // ui/719-button-state.js — 主界面按钮状态与 buff 槽刷新
-// 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy，不占底部 2 槽——
-//   轮换海克斯峰值本就 2 条，常驻项会把槽挤满导致最新那条看不见。
+// 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy。
+//   底部 2 槽：轮换海克斯永远优先，永久海克斯只在「入场 3 回合展示窗口」内补空槽（槽满不挤轮换项）。
 // 关卡共 8 关：GAMEOVER 主按钮判据 currentStage>=8（否则第 7 关结束就显示「重新开始」丢掉第 8 关）。
-export const VER = 'ui/719-button-state.js V1.3.1';
+export const VER = 'ui/719-button-state.js V1.4.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -51,6 +51,34 @@ const SLOT_IDS = {
 //   2026-11-27 起 player/503 已把引擎账（队伍 _activeBuffs 的 permanent 条目）合并进显示账，
 //   徽章与战报、联机同源。UI 只负责按 activeBuffs 画（单一数据源，不重复补）。
 
+// 永久海克斯入场 3 回合展示窗口：只在获得后 3 回合内允许占用底部空槽
+const PERMANENT_SLOT_WINDOW = 3;
+
+// 当前战斗回合号：唯一账本 battleStore（player/508 每回合开始 dispatch SET_ROUND）；
+//   非战斗态（战前选 buff / IDLE）返回 null，此时永久项照常展示但不开始计窗口。
+function currentBattleRound() {
+    const gs = getState.gs?.();
+    if (gs !== 'RUNNING' && gs !== 'PAUSED') return null;
+    const store = GlobalStore.get('battleStore');
+    const r = store && typeof store.getState === 'function' ? store.getState().round : 0;
+    return (typeof r === 'number' && r > 0) ? r : null;
+}
+
+// 底部槽展示列表：轮换 buff 永远优先（永久项绝不挤掉它），剩余空槽按顺序补「窗口内」永久海克斯。
+//   入场回合记在 buff._shownFromRound（首次渲染时写入；跨局回合号回退则重记）。
+function slotDisplayBuffs(activeBuffs, camp, round) {
+    const all = buffsOfCamp(activeBuffs, camp);
+    const rotating = all.filter(b => !b.permanent);
+    const permanents = [];
+    for (const b of all) {
+        if (!b.permanent) continue;
+        if (round == null) { permanents.push(b); continue; }
+        if (b._shownFromRound == null || b._shownFromRound > round) b._shownFromRound = round;
+        if (round - b._shownFromRound < PERMANENT_SLOT_WINDOW) permanents.push(b);
+    }
+    return rotating.concat(permanents);
+}
+
 function updateBuffSlots(activeBuffs, camp) {
     // 整局徽章：两个阵营各挂自己那侧
     for (const c of [CAMP_TYPES.ALLY, CAMP_TYPES.ENEMY]) {
@@ -63,9 +91,10 @@ function updateBuffSlots(activeBuffs, camp) {
             return `<span class="camp-badge${c === CAMP_TYPES.ENEMY ? ' enemy' : ''}" data-camp="${c}" data-buffkey="${b.key}" style="cursor:pointer;" title="${b.name}（整局，点击查看详情）">${icon}</span>`;
         }).join('');
     }
-    // 4 槽轮换 buff：各阵营 2 个
+    // 4 槽：各阵营 2 个；轮换 buff 优先，空槽再补窗口内永久海克斯
+    const round = currentBattleRound();
     for (const c of [CAMP_TYPES.ALLY, CAMP_TYPES.ENEMY]) {
-        const list = buffsOfCamp(activeBuffs, c).filter(b => !b.permanent);
+        const list = slotDisplayBuffs(activeBuffs, c, round);
         const ids = SLOT_IDS[c];
         for (let i = 0; i < 2; i++) {
             const slot = document.getElementById(ids[i]);
@@ -74,12 +103,16 @@ function updateBuffSlots(activeBuffs, camp) {
                 const buff = list[i];
                 // 优先用短名映射表（带图标），找不到则回落完整名字
                 const label = BUFF_DISPLAY[buff.key] || buff.name;
-                slot.textContent = `${label}/${buff.remaining}回`;
+                // 永久项不递减，角标写「整局」；轮换项写剩余回合
+                slot.textContent = buff.permanent ? `${label}/整局` : `${label}/${buff.remaining}回`;
+                // 槽上直接标注 buff key：tooltip 以「是否在槽里」为准放行（永久项也能点）
+                slot.dataset.buffkey = buff.key;
                 slot.classList.remove('empty');
                 slot.classList.add('glow');
             } else {
                 // 空槽保留占位文字（原来单方只有 2 槽时用 buff1/buff2，现在明教/六大派各 2 槽）
                 slot.textContent = c === CAMP_TYPES.ALLY ? `buff${i + 1}` : `敌buff${i + 1}`;
+                delete slot.dataset.buffkey;
                 slot.classList.add('empty');
                 slot.classList.remove('glow');
             }
