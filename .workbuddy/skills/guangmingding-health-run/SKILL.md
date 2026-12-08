@@ -58,7 +58,7 @@ D 盘 `new-acode-repo` 是多人/多会话**共享的一个工作树**。别的�
 ## 2. 体检怎么跑（三种入口）
 ### A. 浏览器整跑（最贴近真实，慢）
 ```
-"<你的 python>" tools/health_auto_check.py 600 7 100
+"<你的 python>" tools/health_auto_check.py 600 8 100
 ```
 - 系统 Edge 驱动跑第 2–7 关，约 4 分钟；报告打印终端，异常 = `issues` 数组。
 - 并发提速：分进程跑不同关段（如一人 `--stages 2-4`、另一人 `--stages 5-7`；若脚本不支持关段参数，就各跑全量不同 `SEEDS`）。资源开销大，按需。

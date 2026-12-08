@@ -4,8 +4,10 @@
 自动体检一键脚本（自动后台线）
 用法：
     python3 tools/health_auto_check.py [预算秒] [目标关] [速度值] [轮数]
-    python3 tools/health_auto_check.py 180 7 100 1
-    python3 tools/health_auto_check.py 600 7 100 3      # 扫 3 轮不同随机阵容，累计覆盖率
+    python3 tools/health_auto_check.py 180 8 100 1
+    python3 tools/health_auto_check.py 600 8 100 3      # 扫 3 轮不同随机阵容，累计覆盖率
+    说明：目标关默认 8（游戏共 8 关，第8关是三渡/炎魔狮王/魔化谢逊变体关，旧默认 7 会漏掉它）；
+          预算默认 600s（6 关 × 约 60s，旧 180s 常常只跑到第 4~5 关）
 
 功能：
     1. 自动起本地静态服务器（若 8000 端口未占用）
@@ -37,8 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8000          # 实际端口在 main() 里按空闲端口重选
 URL = f'http://localhost:{PORT}/tests/120test-runner.html'
 
-BUDGET = int(sys.argv[1]) if len(sys.argv) > 1 else 180   # 脚本最多等多久(秒)
-STAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 7      # 目标关
+BUDGET = int(sys.argv[1]) if len(sys.argv) > 1 else 600   # 脚本最多等多久(秒)；目标8关约需 480s+
+STAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 8     # 目标关（游戏共 8 关）
 SPEED = int(sys.argv[3]) if len(sys.argv) > 3 else 100     # 游戏速度 100=8x
 ROUNDS = int(sys.argv[4]) if len(sys.argv) > 4 else 1      # 轮数：每轮重载=新随机阵容
 

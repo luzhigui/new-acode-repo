@@ -13,7 +13,7 @@ This repo (`new-acode-repo`, a 5v5 battle simulator called 光明顶) ships a **
 2. **If you have no repo access yet**, ask the user for the repo path, or have them paste those two files to you. Do not guess. Once you have the path, run `git fetch` to see the latest board.
 3. **Claim a task**: open `tests/_registry/HEALTH_BOARD.md`. Find the smallest `#` whose status is `open`, set it to `doing`, fill `owner` (your name / session / agent id) + `更新时间` (timestamp). If none is `open`, add ≥3 tasks yourself, then take #1.
 4. **Keep ≥3 tasks `open`** at all times (do #1 → leave #2,#3,#4 open; do #2 → leave #3,#4,#5; …).
-5. **Execute** via one of the three entry points (see SKILL.md). Fastest: `node tests/run-all.mjs --jobs 4`. Most realistic: `python tools/health_auto_check.py 600 7 100`.
+5. **Execute** via one of the three entry points (see SKILL.md). Fastest: `node tests/run-all.mjs --jobs 4`. Most realistic: `python tools/health_auto_check.py 600 8 100`.
 6. **Report with evidence**: the exact command you ran + its actual output lines. Never just say "I ran it."
 7. **Red lines**: do NOT modify game source code — only `tests/` and pack manifests. Only `git add` specific files (never `git add -A` / `git add .`). Do not change thresholds, do not re-record baselines, do not relax assertions. For real bugs in game code, emit a **transfer block** (code wrapped in `===== START ... =====` / `===== END =====`) for a human to land.
 8. **Commit & push — DO IT IMMEDIATELY (highest priority)**: stage only the specific files you changed, commit, then push to BOTH `gh-ssh` and `gitee` remotes right away. NEVER leave work staged or committed-but-unpushed — this is a SHARED working tree and other sessions will wipe it. Do NOT stall over "remote has new commits from someone else": fetch, fast-forward or resolve, then push anyway and verify both tips. Never say "I won't push yet to avoid affecting others" — pushing protects the work; leaving it local loses it.
@@ -47,7 +47,7 @@ A self-contained copy-paste version of this protocol is at the bottom of this fi
 ### 第 3 步：按跑法执行并回填
 - 跑法见 skill `guangmingding-health-run`（三种入口 + 并发）。要点：
   - **最快全套守门**：`node tests/run-all.mjs --jobs 4`（默认 1=顺序；各脚本独立安全，可并发）
-  - **最真实（浏览器整跑）**：`"<你的 python>" tools/health_auto_check.py 600 7 100`（第 2–7 关，约 4min）
+  - **最真实（浏览器整跑）**：`"<你的 python>" tools/health_auto_check.py 600 8 100`（第 2–8 关，约 8min）
   - **手机/手动端**：打开 `tests/120test-runner.html` → 🏥 → 选模式
 - **报告必须带证据**：实际跑的命令 + 实际结论行（不是"我跑了"）。
 - **红线（动之前必看）**：
@@ -83,7 +83,7 @@ A self-contained copy-paste version of this protocol is at the bottom of this fi
 >    - **改一行、验一个判据** → 只跑那一个脚本（如 `node tests/transfer-block-guard.mjs`），单项 0.1~0.2 秒；
 >    - **改完一批 tests/** → `node tests/run-all.mjs --quick --jobs 4`（自动跳过 heavy：大样本 fuzz 300seed×7关、翻译 golden 等），这是日常迭代默认档；
 >    - **只有夜检 / 发版前回归** 才跑不带 `--quick` 的全量（十几分钟起）；变异牙重刷 49 树另算，不进日常迭代。
->    - 最真实浏览器入口 `python tools/health_auto_check.py 600 7 100`、手机端 `tests/120test-runner.html` → 🏥，按需。
+>    - 最真实浏览器入口 `python tools/health_auto_check.py 600 8 100`、手机端 `tests/120test-runner.html` → 🏥，按需。
 >    - 凡依赖引擎回放的结论必须在仓库外干净 detached worktree 跑（主树有并行 WIP 会被脏树守卫判结论作废）；worktree 里改过脚本要先 commit 再跑，node_modules 用目录联接指回主仓。
 >
 > 判断纪律（别把问题推给用户）：

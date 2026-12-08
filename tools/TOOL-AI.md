@@ -24,7 +24,7 @@
 | `821-param-lab.mjs` | 参数对照实验台（固定关×固定阵容×固定海克斯×配对 seed） | 先 `node tools/821-param-lab.mjs --sample --stage 3 --runs 1000` 出阵容清单，再 `--stage 3 --runs 100 [--patch 补丁.json --json]` | 逻辑在 `822-param-lab-core.js`（浏览器/node 共用），CLI 只是薄壳；补丁路径写错直接报错，防「补丁没生效」被读成「参数没影响」 |
 | `834-fetch-pool.mjs` | 创意摸奖外部词条池维护（写 `834-idea-pool-additions.json`） | `node tools/834-fetch-pool.mjs --keywords` / `--add "..." --dim effect` / `--promote` / `--archive` | 手动跑；新词条默认 `tag='待确认'`，人工过目再转正 |
 | `build-versioned-site.mjs` | 产出 `_site/` 版本化部署副本（给 import / script src / new URL 加 `?v=<sha>`） | `BUILD_V=<版本号> node tools/build-versioned-site.mjs` | 源码零改动；GitHub Pages 10 分钟缓存的解法，只在发布线用 |
-| `health_auto_check.py` | 自动体检一键（后台拉起、按预算秒/关卡/轮数扫覆盖率） | `python3 tools/health_auto_check.py 180 7 100 1` | 属体检线，判据与账本口径看 `tests/` 与 `体检条目.md`，不要拿它的数字当胜率 |
+| `health_auto_check.py` | 自动体检一键（后台拉起、按预算秒/关卡/轮数扫覆盖率） | `python3 tools/health_auto_check.py 600 8 100 1` | 属体检线，判据与账本口径看 `tests/` 与 `体检条目.md`，不要拿它的数字当胜率 |
 | `806b-server.js` | 工具链本地静态服务器（零依赖，端口 8765，起了才有 secure context） | `node tools/806b-server.js` 或双击 `启动工具箱.bat` | 浏览器工具页的本地宿主；`file://` 双击开会让 `showDirectoryPicker` 等 API 失效 |
 
 > **一键护栏**：`npm run verify:tools` = `828` → `829` → `818` → `check-manifest --strict` 四步串（**不再等于单独跑 828**）。

@@ -24,7 +24,7 @@
 //   （本文件不再 import 123static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
-export const VER = 'tests/121health-monitor.js V6.14.8';
+export const VER = 'tests/121health-monitor.js V6.15.0';
 // V6.12.1 | 2026-11-09 白天合入：保留夜间第 196 轮的表驱动逐条容错骨架，把白天新增的 39 条规则补回 RULE_MODULES 表与 allRules（两边都动过 121，直接取任一边都会让规则掉出执行面）。
 // V6.12.0 | 2026-11-08 夜间第 196 轮：规则装载从 123 条**静态 import** 改为 RULE_MODULES 表 + 动态 import 逐条容错。
 //   动因：249~252 四个规则文件上游从未提交，静态 import 让整个模块解析失败 —— 浏览器侧 120test-runner.html
@@ -354,8 +354,10 @@ let pendingIssueCounts = {};
 // 自动/无头后台模式参数 (?auto=1&budget=秒&stages=目标关&speed=速度值&start=起始关)
 // 与手动自检模式（120test-runner.html 交互）并行：auto=1 时无人值守自动跑完整关卡，
 // 结束（跑完目标关或超时）后在 window.__healthResult 暴露完整报告，供自动化工具快速读取
-// start=起始关：默认从第2关开始（第1关无精英无机制，跑了白跑；第2关起有内容），可用 start=1..7 覆盖
-let autoMode = false, autoBudgetMs = 240000, autoStageTarget = 7, autoSpeedVal = 50;
+// start=起始关：默认从第2关开始（第1关无精英无机制，跑了白跑；第2关起有内容），可用 start=1..8 覆盖
+// V6.15.0（2026-12-08）：目标关 7→8、预算 240s→600s —— 游戏共 8 关（ui/719 L4），旧默认在第7关
+//   GAMEOVER 后 3s 就收报告，第8关（三渡阵/炎魔狮王/魔化谢逊变体）从未被浏览器整跑覆盖。
+let autoMode = false, autoBudgetMs = 600000, autoStageTarget = 8, autoSpeedVal = 50;
 let autoStartStage = 2;
 let hexModeResolved = 'dual'; // 双海克斯体检默认开启（2026-11-04 起）；?hexMode=single 退回单海克斯
 let autoStartedAt = 0, autoTargetReached = false, autoDone = false, maxStageSeen = 0, autoTargetDoneAt = 0;
@@ -363,14 +365,16 @@ try {
     const _p = new URLSearchParams(window.location.search);
     autoMode = _p.get('auto') === '1' || _p.get('auto') === 'true';
     if (autoMode) {
-        autoBudgetMs = (parseInt(_p.get('budget'), 10) || 240) * 1000;
-        autoStageTarget = parseInt(_p.get('stages'), 10) || 7;
+        autoBudgetMs = (parseInt(_p.get('budget'), 10) || 600) * 1000;
+        autoStageTarget = parseInt(_p.get('stages'), 10) || 8;
         autoSpeedVal = parseInt(_p.get('speed'), 10) || 50; // 游戏 speed 值（ui/77 V1.1.1 全局×2）：50=8x, 150=4x, 300=原速(2x), 400=取消档
 // V6.14.1：默认 300(原速2x) 下 240s 只爬到第3关、目标7永远到不了 ⇒ 覆盖极低。
 //   默认改 50(8x)，同样预算能多打几关，规则才有足够场次可验。
+// V6.15.0：目标关改 8 后 6 关预算不够（实测单场可到 60s）⇒ 默认预算同步 240s→600s。
     }
-    // 起始关：手动体检与一键自动体检统一生效；默认第2关（2026-10-07 老板拍板 3→2），可用 start=1..7 覆盖
-    autoStartStage = Math.min(7, Math.max(1, parseInt(_p.get('start'), 10) || 2));
+    // 起始关：手动体检与一键自动体检统一生效；默认第2关（2026-10-07 老板拍板 3→2），可用 start=1..8 覆盖
+    //   （要连第1关一起跑就传 ?start=1；第1关是5个随机弱兵，无精英无机制）
+    autoStartStage = Math.min(8, Math.max(1, parseInt(_p.get('start'), 10) || 2));
     // 双海克斯体检（2026-11-04 起默认开启）：?hexMode=single / s 退回单海克斯；
     //   其余（dual/double/省略）一律双海克斯——开局点「六大派海克斯模式」按钮，六大派也自动选海克斯。
     const _hm = (_p.get('hexMode') || '').toLowerCase();

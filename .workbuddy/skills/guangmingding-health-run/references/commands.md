@@ -2,7 +2,7 @@
 
 ## 浏览器整跑（最真实，约 4min/7 关）
 ```
-"<python>" tools/health_auto_check.py 600 7 100
+"<python>" tools/health_auto_check.py 600 8 100
 ```
 - 用系统 Edge 驱动；报告打印终端，`issues` 数组即异常。
 - 并行：分进程跑不同关段（或不同 `SEEDS`）。
