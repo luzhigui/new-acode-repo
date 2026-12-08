@@ -10,7 +10,7 @@ import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/
 import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
-export const VER = 'render/414-role-cards.js V2.1.3';
+export const VER = 'render/414-role-cards.js V2.1.4';   // 预估约 9.5 KB
 
 // 显示名唯一出口（#16，老板 2026-11 定调）：数据名 / 机制键 / 归属判据一律不动，
 //   只把展示用的全名换算成短名 —— 金毛狮王谢逊 →「金毛狮王」（格子、幻影、战报/日志同源）。
@@ -139,7 +139,15 @@ const SKILL_ICONS = {
     blazeBurst: '🚀',
     normalAttack: '✋', counterAttack: '⚔️', thirdStrike: '🗡️', summonZhou: '👭',
     bagTrap: '🧳', damageReflect: '⚡',
-    monkDefense: '🛡️', monkDoubleAttack: '⚡', monkLiuYun: '💨', jinGangFuMo: '🧘'
+    monkDefense: '🛡️', monkDoubleAttack: '⚡', monkLiuYun: '💨', jinGangFuMo: '🧘',
+    // 2026-12-08 补齐新角色技能图标（原来一律回落 🔹）。同键多名角色可用「角色名.技能键」单独覆盖（优先于键名）。
+    chaseAttack: '🏹', demonBurst: '👹', yuanzhenReveal: '🎭', duanChui: '🔨',
+    doubleFace: '👗', summonBengBeng: '🐸', absorb: '🌀', healAlly: '🌿',
+    zhangAura: '🧿', poZhang: '💥', butterflyReturn: '🦋', spiderStrike: '🕷️',
+    '反伤弟子.basicStrike': '🪞', '木桩弟子.basicStrike': '🪵', '拼命弟子.basicStrike': '💢', '防化弟子.basicStrike': '🧪',
+    crazy: '🤪', huiRongQianFu: '🩹', lengMianHanTie: '🧊', jianSiBuJiu: '💊',
+    yeHuo: '🔥', wuChi: '🧠', stealSkill: '📖', kongXingClaw: '🤝', duJi: '🦠', steal: '🧲',
+    yiJinJing: '📜', sectBond: '🏯', taijiPush: '☯', swordIntent: '🗡️', qiShang: '💢'
 };
 
 // 某些角色需要额外追加的固定排版（比如联动机制不是技能，是常驻被动）
@@ -193,7 +201,7 @@ export function getRoleSkills(u) {
                 continue;
             }
 
-            const icon = SKILL_ICONS[key] || '🔹';
+            const icon = SKILL_ICONS[`${charName}.${key}`] || SKILL_ICONS[key] || '🔹';
             list.push(`${icon} ${getSkillDesc(charName, key)}`);
         }
     }
