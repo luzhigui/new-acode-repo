@@ -1,5 +1,5 @@
 {
- "ver": "b53e9aff08b4f5f19d799d242c1ddde8299214c74773f61af1bbaf4c4fa87066",
+ "ver": "1b0401c674f48b87b6fd55e53afcbc1448a16647df8660429b02efcbed590144",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
@@ -221,7 +221,7 @@
   ],
   [
    "infra/107-fact-contract.js",
-   "d1de26176b16a6c019fbb89c6008f1e181c289e2bd89e5911fed0f446c8b5a20"
+   "7607eedaecf215a4cddc57cea51610627d36930ffe3ce8ea2164bf164a18edf7"
   ],
   [
    "infra/108-state-change.js",
@@ -529,7 +529,7 @@
   ],
   [
    "render/411-facts-misc.js",
-   "4bee3b357539ba30fa3b49e8f71728c4165236f6a1807a4a7075599f5f289d0c"
+   "c0e471f2cb12a5663fb4723306387e1d49192bc4387c94362fa861864d6e0d09"
   ],
   [
    "render/412-facts-stat.js",

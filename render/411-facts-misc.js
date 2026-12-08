@@ -189,3 +189,9 @@ registerFactRenderer(FACT_TYPES.ZHANG_TAUNT, renderZhangTauntFact);
 registerFactRenderer(FACT_TYPES.NO_CONTEND, renderNoContendFact);
 registerFactRenderer(FACT_TYPES.PHANTOM_REVEAL, renderPhantomRevealFact);
 registerFactRenderer(FACT_TYPES.PHANTOM_CONFUSE, renderPhantomConfuseFact);
+// M97 弟子族（2026-12-08 补注册）：报幕已走 SKILL_ANNOUNCE，本族 fact 纯账本，静默渲染防「未知渲染类型」炸局
+registerFactRenderer(FACT_TYPES.SECT_BOND, () => null);
+registerFactRenderer(FACT_TYPES.TAIJI_PUSH_COUNTER, () => null);
+registerFactRenderer(FACT_TYPES.TAIJI_PUSH_HEAL, () => null);
+registerFactRenderer(FACT_TYPES.SHAOLIN_YIJIN_HEAL, () => null);
+registerFactRenderer(FACT_TYPES.SHAOLIN_YIJIN_HARDEN, () => null);

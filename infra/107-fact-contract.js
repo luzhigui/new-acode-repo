@@ -186,6 +186,12 @@ export const FACT_SPECS = Object.freeze({
     [FACT_TYPES.XIAO_ZHAO_CARRY_APPLY]: { requiredFields: ['unitName', 'unitUid', 'atk', 'def', 'maxHp'], renderFn: null, translateFn: null },
     // 韦一笑闪避反击吸血：heal 回血量、newMaxHp 新上限绝对值、maxHpDelta 上限增量；演出走 dodgeFact.weiHeal，此 fact 纯账本
     [FACT_TYPES.WEI_DODGE_LEECH]: { requiredFields: ['unitUid', 'heal', 'maxHpDelta'], renderFn: null, translateFn: null },
+    // M97 弟子族（2026-12-07 批次，2026-12-08 补契约）：四族六条纯账本 fact——报幕走 SKILL_ANNOUNCE（347:93/233/277），演出走飘字，本表只对账
+    [FACT_TYPES.SECT_BOND]: { requiredFields: ['unitName', 'sect', 'stacks', 'allies'], renderFn: null, translateFn: null },
+    [FACT_TYPES.TAIJI_PUSH_COUNTER]: { requiredFields: ['unitName', 'targetName', 'dmgRatio'], renderFn: null, translateFn: null },
+    [FACT_TYPES.TAIJI_PUSH_HEAL]: { requiredFields: ['unitName', 'heal', 'dmg'], renderFn: null, translateFn: null },
+    [FACT_TYPES.SHAOLIN_YIJIN_HEAL]: { requiredFields: ['unitName', 'heal'], renderFn: null, translateFn: null },
+    [FACT_TYPES.SHAOLIN_YIJIN_HARDEN]: { requiredFields: ['unitName', 'defGain', 'maxHpGain'], renderFn: null, translateFn: null },
 
     // 吸星结算汇总（modules/334 一次结算一条）：beneficiaries 里同时含被吸方（负增量，group 'absorbed'）
     //   与施术者（正增量，group 'absorbGain'），每条 {uid, name, stat, before, after}；
