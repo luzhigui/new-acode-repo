@@ -13,7 +13,8 @@
 // V1.3.4 | 2026-12-02 三弟子数值收口到 content basicStrike.params（不再代码写死）
 // V1.3.5 | 2026-12-02 防化回奶 5%→4%（content 侧），注释去硬编码改读 params.healPct
 // V1.3.6 | 2026-12-05 木桩代受可见化：选目标过滤器把被替换的同列队友名写入 _woodShareFor，core/212 据此出「挡在 X 身前」提示
-export const VER = 'modules/340-common-mech-disciples.js V1.3.6';
+// V1.3.7 | 2026-12-08 解毒转化补战报：clearEnemyPoison 收集被清毒的单位名，先播「解除 X、Y 的毒」再结算回血
+export const VER = 'modules/340-common-mech-disciples.js V1.3.7';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -21,7 +22,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/1
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
-import { requireSkillParams } from './305-elite-helpers.js';
+import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
 
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
 const findByName = (data, name) => allOf(data).find(u => u.name === name) || null;
@@ -156,15 +157,20 @@ export const antiPoisonHandler = {
             if (!self || !self.alive) return;
             const enemies = (decl.camp === CAMP_TYPES.ALLY ? data.B : data.A) || [];
             let cleared = 0;
+            const clearedNames = [];
             for (const u of enemies) {
                 if (!u || !u.alive || !u.state) continue;
                 let touched = false;
                 for (const f of POISON_STATE_FIELDS) {
                     if (u.state[f]) { u.state[f] = null; touched = true; }
                 }
-                if (touched) cleared++;
+                if (touched) { cleared++; clearedNames.push(u.name); }
             }
-            if (cleared > 0) healOwnTeam(data, self, '防化弟子·解毒转化');
+            if (cleared > 0) {
+                // 补战报（2026-12-08）：写明解除了谁的毒，否则只有回血行、看不出管了对面
+                pushSkillAnnounce(data.log, self, '解毒转化', `🧪 防化弟子·解毒转化：解除 ${clearedNames.join('、')} 的毒`);
+                healOwnTeam(data, self, '防化弟子·解毒转化');
+            }
         };
         registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 2, handler: clearEnemyPoison });
 
