@@ -1,5 +1,5 @@
 {
- "ver": "0fbc2a3dc368f2e9f6d21d0376160ad2fc40f41548ddd3ba136f3199c34d72b5",
+ "ver": "c439a3f540af76dc5a9d300d871c50ddf603879617e50dea740c6514d79b1cee",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
@@ -541,7 +541,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "a70244ae08e47c5885d3651db1c1648f02f7bbc5cb6caca61d56445f528add61"
+   "89065b077fdabc8932274c5601005df8ecac6342824d8600b3c4addd9358197c"
   ],
   [
    "render/415-actions-translate.js",
