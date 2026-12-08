@@ -1,3 +1,5 @@
+// V6.8.1 | 2026-12-08 第 338 轮 GAMEOVER 暂停键口径变更：单机结束态允许按停记录 bug（可点，
+//   文本/高亮跟 isPaused 走），联网仍禁用——只改断言口径，不放宽其他判据。
 // V6.8.0 | 2026-11-07 第 185 轮 三处口径修正（均为判据读错源，不改任何判定强度）：
 //   ⓪ 新增 swapMovedUids（见文件末尾）：render/409 渲染后的 buff-swap 只有 {type, swaps, buffType, text}，
 //      不含 uidA/uidB ⇒ 任何按 uidA/uidB 判「谁被换走」的地方恒 false（134/138/166 同源病，本轮一起修）。
@@ -36,7 +38,7 @@ import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
 // V6.7.4（续迭代）：checkHpBarSync 同款修复——单位受击后引擎 hp 即时更新、DOM 血条动画回落约 0.7s，
 //   原判据见 |actual-expected|>5 即报，会把"刚受击的动画途中一帧"误判为"血条高度异常"（每次受击都触发）。
 //   改为追踪连续两次取样高度：仍变化=动画中跳过；稳定且仍偏离>5%=真·卡死/错位才报。
-export const VER = 'tests/122health-utils.js V6.8.0';
+export const VER = 'tests/122health-utils.js V6.8.1';
 
 // [模块级状态] 见 V6.7.3：死亡血条动画收敛追踪 + GAMEOVER 按钮稳定计时
 const _barPrev = new Map();      // uid -> 上次观测到的血条高度(%)，区分"动画回落中"与"卡死残留"
@@ -476,7 +478,7 @@ export function checkVictoryDanmaku(doc, allyTeam, enemyTeam) {
  * 战斗中禁用(变灰无作用)、GAMEOVER="下一关/重新开始"。
  * 下一回合 btnNext：IDLE 禁用、GAMEOVER="原班再战"、自动模式战斗中禁用。
  * 结算 btnSettle：IDLE 禁用"快进到底"、RUNNING/PAUSED 启用"快进到底"、GAMEOVER 启用"随机重开"。
- * 暂停 btnPause：RUNNING="暂停"、PAUSED="继续"(高亮)、IDLE/GAMEOVER 禁用。
+ * 暂停 btnPause：RUNNING="暂停"、PAUSED="继续"(高亮)、IDLE 禁用；GAMEOVER 单机可点(按停记录 bug，文本/高亮跟 isPaused)、联网禁用。
  */
 export function checkBottomButtonStates(ctx, doc) {
     const issues = [];
@@ -544,8 +546,16 @@ export function checkBottomButtonStates(ctx, doc) {
         expectText(btnNext, '下一回合', '原班再战');
         expectDisabled(btnSettle, '结算', false);
         expectText(btnSettle, '结算', '随机重开');
-        expectDisabled(btnPause, '暂停', true);
-        if (btnPause && btnPause.classList.contains('active')) issues.push('暂停按钮在GAMEOVER状态不应高亮');
+        // 2026-12-08 口径变更：单机 GAMEOVER 允许按停记录 bug（再点恢复）；联网仍禁用（画面冻结会与对手脱节）。
+        const pvp = !!(win && win.GlobalStore && win.GlobalStore.get('pvpMode'));
+        const goPaused = !!(win && win.GlobalStore && win.GlobalStore.get('isPaused'));
+        if (pvp) {
+            expectDisabled(btnPause, '暂停', true);
+        } else {
+            expectDisabled(btnPause, '暂停', false);
+            expectText(btnPause, '暂停', goPaused ? '继续' : '暂停');
+            if (btnPause && btnPause.classList.contains('active') !== goPaused) issues.push('暂停按钮在GAMEOVER状态高亮应与暂停态一致');
+        }
     }
     return issues;
 }

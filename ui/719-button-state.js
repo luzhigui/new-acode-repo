@@ -2,7 +2,9 @@
 // 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy。
 //   底部 2 槽：轮换海克斯永远优先，永久海克斯只在「入场 3 回合展示窗口」内补空槽（槽满不挤轮换项）。
 // 关卡共 8 关：GAMEOVER 主按钮判据 currentStage>=8（否则第 7 关结束就显示「重新开始」丢掉第 8 关）。
-export const VER = 'ui/719-button-state.js V1.4.0';
+// V1.4.1 | 2026-12-08 单机 GAMEOVER 结束态允许按停记录 bug：暂停键可点，点停冻结时钟/动画并放行
+//   「🐞 记录Bug」，再点恢复；联网 GAMEOVER 仍禁用（只冻本地画面会与对手 step 不同步）。
+export const VER = 'ui/719-button-state.js V1.4.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -146,19 +148,24 @@ function updateNetIdentity() {
 
 // 更新按钮状态
 export function syncPauseState() {
-    const btnPaused = (GlobalStore.get('gs') === 'PAUSED');
+    const gs = GlobalStore.get('gs');
+    const btnPaused = (gs === 'PAUSED');
     const panelPaused = GlobalStore.get('panelPaused') || false;
-    const shouldPause = btnPaused || panelPaused;
+    // GAMEOVER 也允许「按停」：此时 gs 不再变化，暂停态只能由 isPaused 自身承接，
+    //   否则每次重算都会被 btnPaused/panelPaused 冲成 false，「🐞 记录Bug」一闪就没。
+    const gameOverPaused = (gs === 'GAMEOVER') && !!GlobalStore.get('isPaused');
+    const shouldPause = btnPaused || panelPaused || gameOverPaused;
 
     GlobalStore.set('isPaused', shouldPause);
-    GlobalStore.set('bulletTimeActive', shouldPause);
-    if (shouldPause) {
-        document.body.classList.add('paused-animations');
-    } else {
-        document.body.classList.remove('paused-animations');
-    }
+    // bulletTimeActive 只表达「战斗演出中禁用按钮」，GAMEOVER 不参与（避免误伤 fx/720 的按钮禁用链）
+    GlobalStore.set('bulletTimeActive', shouldPause && gs !== 'GAMEOVER');
     updateButtons();
 }
+
+// isPaused 是暂停唯一真值：连带冻结/解冻 CSS 动画。挂 effect 而不是只在 syncPauseState 里做——
+//   GAMEOVER 按停后的「下一关 / 原班再战 / 随机重开」直接 setState.isPaused(false)，不经过本函数，
+//   旧写法会漏删 body.paused-animations，把下一局动画冻住。
+try { GlobalStore.effect('isPaused', (v) => { document.body.classList.toggle('paused-animations', !!v); }); } catch (e) { /* 旧 store 无 effect 时忽略 */ }
 
 function updateButtons() {
     updateNetIdentity();
@@ -215,7 +222,11 @@ function updateButtons() {
         nextBtn.innerHTML='🔄 原班再战';nextBtn.disabled=false;
         settleBtn.textContent='🎲 随机重开';settleBtn.disabled=false;
         if(stageBtn)stageBtn.disabled=false;
-        pauseBtn.disabled=true;pauseBtn.classList.remove('active');
+        // 结束态保留暂停键：点停后可记录 bug（isPaused 由 709 的点击直接切换，这里只按它画）
+        const goPaused = !!GlobalStore.get('isPaused');
+        pauseBtn.disabled=false;
+        pauseBtn.textContent=goPaused?'▶ 继续':'⏸️ 暂停';
+        pauseBtn.classList.toggle('active', goPaused);
         return;
     }else{
         mainBtn.disabled=true;

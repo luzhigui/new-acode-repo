@@ -2,7 +2,9 @@
 // `export {...} from` 只转出、不产生本模块局部绑定：本文件要用的符号必须显式 import（否则 ReferenceError）。
 //   顶部 re-export 保住 61/63/75/76 的 import 点不变。
 // V7.10.1 | 2026-11-20 阵容存档含对面：保存/列表/还原都带六大派（弹窗分行显示「明教：… / 敌方：…」）
-export const VER = 'ui/709-ui-controls.js V7.12.0';
+// V7.12.1 | 2026-12-08 GAMEOVER 暂停键：单机结束态点按切换 isPaused（冻时钟/动画、放行「🐞 记录Bug」）；
+//   联网不响应（按钮本就禁用，暂停本地画面会与对手 step 不同步）。
+export const VER = 'ui/709-ui-controls.js V7.12.1';
 
 // 打断 63↔68 循环依赖：getState/setState 直接取自 infra/54（63 只做转发）
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
@@ -127,6 +129,10 @@ export function bindPauseButton(getState, setState, updateButtons) {
             setState.gs('PAUSED');
         } else if (getState.gs() === 'PAUSED') {
             setState.gs('RUNNING');
+        } else if (getState.gs() === 'GAMEOVER' && !GlobalStore.get('pvpMode')) {
+            // 结束态按停：只切 isPaused，不回 PAUSED（否则主按钮会被 PAUSED 分支判成战斗中禁用，
+            //   「下一关/重新开始」跟着变灰）。点停后 🐞 记录Bug 显形，再点恢复。
+            setState.isPaused(!getState.isPaused());
         }
         // 圣火令主动（2026-11-17 老板拍板）：进入暂停（RUNNING→PAUSED）→ 让圣火令飞入中央（旧版在恢复时飞，反了）
         if (!wasPaused && getState.gs() === 'PAUSED') {
