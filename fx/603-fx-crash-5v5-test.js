@@ -1,5 +1,7 @@
 // fx 层不直写账本语义字段 state._acted：起跳/收尾一律写视图表 _renderActed（步末引擎真值覆盖自愈）。
-export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.2';
+// V6.4.3 | 2026-12-08 跨场飞撞时长分段计价：≤640px 完全沿用旧公式（手机跨场距离小、数值不变），
+//   超出部分只按 28% 计入 —— 桌面宽屏两块战场隔得远时不再一路顶到 1500ms 上限（原来单次可拖 4.2s）。
+export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.3';
 
 import { STORE_ACTION_TYPES, CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -123,7 +125,13 @@ export function showMeleeCrash(unitA, unitD, onCrash) {
     //   起手 / 回弹按飞行时长的 0.9 比例算（内部编排，不进表）
     const speedKey = GlobalStore.get('speed') || 300;
     const crashSpeed = getPerfParam('crashSpeed', speedKey) || 0.8;
-    const crashDur = Math.max(280, Math.min(1500, flyDist / crashSpeed));
+    // 分段计价（2026-12-08）：参考里程内按原价、超出部分打 28% 折。
+    //   手机端跨场距离 < REF_DIST → distCost 恒等于 flyDist，时长与旧公式逐毫秒相同；
+    //   电脑宽屏跨场 1000~1500px 时只算 640+超出*0.28，不再一路涨到 1500ms 上限。
+    //   ⚠ 动 REF_DIST 前先量手机端实际最大跨场距离（含 8x 档所有关卡），否则手机会被一起改快。
+    const CRASH_REF_DIST = 640;
+    const distCost = Math.min(flyDist, CRASH_REF_DIST) + Math.max(0, flyDist - CRASH_REF_DIST) * 0.28;
+    const crashDur = Math.max(280, Math.min(1500, distCost / crashSpeed));
     const chargeDur = Math.round(crashDur * 0.9);
     const returnDur = Math.round(crashDur * 0.9);
 
