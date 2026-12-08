@@ -1962,6 +1962,7 @@
       "icon": "🐶",
       "permanent": true,
       "heroRequirement": "isSongQingshu",
+      "poolHidden": true,
       "atkPerHit": 3
     },
     "pangSteal": {

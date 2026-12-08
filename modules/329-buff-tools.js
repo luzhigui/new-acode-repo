@@ -2,7 +2,7 @@
 // V6.2.12 | 2026-11-17 专属海克斯改制（老板拍板）：① 新增 familyOf（读 content 的 xxxExclusive 家族标记）
 //   与 pickBuffChoices（家族折叠：抽中任一成员即整族一起进候选）；② recordUsedBuffKey 改整族登记，
 //   filterAvailableBuffs 改整族排除 ⇒ 选定一个专属后另两个终身不再出现；③ generateBuffChoices 改走家族折叠。
-export const VER = 'modules/329-buff-tools.js V6.4.0';
+export const VER = 'modules/329-buff-tools.js V6.4.1';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
 import { getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
@@ -150,6 +150,8 @@ export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
     const alive = (team || []).filter(u => u && u.alive);
     return Object.keys(CONFIG.BUFFS).filter(k => {
         if (activeBuffKeys.includes(k)) return false;
+        // 仅转换获得、不进选池（2026-12-08 宋青书·舔狗）：poolHidden 的 buff 不可被直接抽到
+        if (CONFIG.BUFFS[k].poolHidden) return false;
         // 全场只能选一次：carry + permanent 海克斯（背水一战 / 圣火不熄）
         //   permanent 靠 remaining=MAX_ROUND 天然不会再进池，但那是数值挡；这里补机制挡，防未来 duration 改动。
         if ((k === BUFF_TYPES.CARRY || k === BUFF_TYPES.HOLY_FIRE || k === BUFF_TYPES.LAST_STAND) && usedKeys.includes(k)) return false;
