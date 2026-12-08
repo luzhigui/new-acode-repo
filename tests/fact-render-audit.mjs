@@ -1,0 +1,81 @@
+// tests/fact-render-audit.mjs — fact 渲染差集审计（2026-12-08 事故后新增常驻审计）
+// 起因：M97 弟子批次发了 factType: SECT_BOND 但 107 契约与 411 渲染注册都没登记，
+//   跑批测不出（跑批不渲染）、语法检查测不出（不是错误状态，是集合里少一个元素），
+//   只有浏览器渲染到那条 fact 才炸「未知渲染类型」——把差集做成机械挡死。
+// 判据（照抄 render/406-fact-registry.js:92-99 的 dispatch 真逻辑）：
+//   发射了 ∧ 107 无契约                          → 红（渲染时必炸）
+//   发射 ∧ 107 契约 renderFn 非 null ∧ 未注册    → 红（渲染时必炸）
+//   发射 ∧ 107 契约 renderFn: null              → 绿（契约声明的合法静默）
+//   发射 ∧ 无契约但已 registerFactRenderer       → 警告（不炸，但体检对不上账）
+// 用法：node tests/fact-render-audit.mjs            （全量）
+//       node tests/fact-render-audit.mjs --quiet    （只输出结论行）
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+const quiet = process.argv.includes('--quiet');
+
+const rg = (args) => {
+    try { return execFileSync('rg', args, { encoding: 'utf8' }); }
+    catch (e) { return e.status === 1 ? '' : ''; }   // rg 无匹配=exit 1，正常
+};
+
+// ── 1. 发射集：modules/ core/ 里 factType: FACT_TYPES.X 与字面量 ──
+const emit = new Set();
+for (const m of rg(['-o', String.raw`factType:\s*FACT_TYPES\.([A-Z_0-9]+)`, 'modules/', 'core/', '-r', '$1', '--no-filename']).split('\n')) {
+    if (m.trim()) emit.add(m.trim());
+}
+for (const m of rg(['-o', String.raw`factType:\s*'([a-zA-Z_0-9]+)'`, 'modules/', 'core/', '-r', '$1', '--no-filename']).split('\n')) {
+    if (m.trim()) emit.add(m.trim());
+}
+// pushFact(log, FACT_TYPES.X, ...) 形态（infra/102 pushFact 的第二参）
+for (const m of rg(['-o', String.raw`pushFact\([^,]+,\s*FACT_TYPES\.([A-Z_0-9]+)`, 'modules/', 'core/', 'infra/', '-r', '$1', '--no-filename']).split('\n')) {
+    if (m.trim()) emit.add(m.trim());
+}
+
+// ── 2. 107 契约集：[FACT_TYPES.X]: { ... renderFn: null ... } ──
+const c107 = fs.readFileSync(path.join(ROOT, 'infra/107-fact-contract.js'), 'utf8');
+const contract = new Map();   // key -> { hasSpec, renderFnNull }
+for (const m of c107.matchAll(/\[FACT_TYPES\.([A-Z_0-9]+)\]\s*:\s*\{([^}]*)\}/g)) {
+    contract.set(m[1], { hasSpec: true, renderFnNull: /renderFn:\s*null/.test(m[2]) });
+}
+
+// ── 3. 渲染注册集：render/ 里 registerFactRenderer(FACT_TYPES.X ──
+const reg = new Set();
+for (const m of rg(['-o', String.raw`registerFactRenderer\(FACT_TYPES\.([A-Z_0-9]+)`, 'render/', '-r', '$1', '--no-filename']).split('\n')) {
+    if (m.trim()) reg.add(m.trim());
+}
+
+// ── 4. 差集裁决 ──
+const red = [];    // 渲染时必炸
+const warn = [];   // 不炸但体检对不上
+for (const t of [...emit].sort()) {
+    const c = contract.get(t);
+    if (!c) {
+        if (reg.has(t)) warn.push(t);
+        else red.push(t);
+    } else if (!c.renderFnNull && !reg.has(t)) {
+        red.push(t);
+    }
+}
+
+// ── 5. 107 契约/106 枚举有无悬空（登记了但没人发=死条目，仅提示） ──
+const deadContract = [...contract.keys()].filter(t => !emit.has(t));
+
+if (!quiet) {
+    console.log(`── fact 渲染差集审计 ──`);
+    console.log(`发射类型 ${emit.size} 个 | 107 契约 ${contract.size} 条 | 渲染注册 ${reg.size} 条`);
+    if (red.length) {
+        console.log(`\n❌ 会炸「未知渲染类型」的 ${red.length} 个：${red.join('、')}`);
+        console.log(`   → 补 107 契约（renderFn: null 走合法静默）或在 render/411 注册渲染器`);
+    }
+    if (warn.length) {
+        console.log(`\n⚠ 已注册但 107 缺契约（体检对不上账）：${warn.join('、')}`);
+    }
+    if (!quiet && deadContract.length) {
+        console.log(`\n（提示：107 有契约但全仓零发射的死条目 ${deadContract.length} 个，不挡提交）`);
+    }
+}
+if (red.length) process.exit(1);
+console.log(`✅ fact 渲染差集审计通过（${emit.size} 个发射类型全部可渲染/合法静默，警告 ${warn.length}）`);
