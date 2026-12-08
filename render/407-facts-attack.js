@@ -10,6 +10,7 @@ import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } fr
 // V1.5.20 | 2026-12-05 乘数明细格式化：×1.6900000000000002 → ×1.69（七伤拳满层叠乘浮点尾巴）
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
+// V1.5.22 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
 export const VER = 'render/407-facts-attack.js V1.5.22';
 
 // 攻击流程

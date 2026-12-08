@@ -2,6 +2,7 @@
 // V6.2.12 | 2026-11-17 专属海克斯改制（老板拍板）：① 新增 familyOf（读 content 的 xxxExclusive 家族标记）
 //   与 pickBuffChoices（家族折叠：抽中任一成员即整族一起进候选）；② recordUsedBuffKey 改整族登记，
 //   filterAvailableBuffs 改整族排除 ⇒ 选定一个专属后另两个终身不再出现；③ generateBuffChoices 改走家族折叠。
+// V6.4.1 | 2026-12-08 舔狗不进入选池：songLicker 加 poolHidden，filterAvailableBuffs 跳过
 export const VER = 'modules/329-buff-tools.js V6.4.1';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';

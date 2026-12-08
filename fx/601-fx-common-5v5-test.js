@@ -1,6 +1,7 @@
 //   闪避气泡读 bubbleLife，均按当前 speed 档位取（core/23perf-params）
 // V6.3.21 | 2026-11-20 乘风突袭爪痕改「爪子挥击」：三道固定平行斜爪 + 两头尖 clip-path + 0.28s 快闪（原随机短线像毛笔刷）
 // V6.3.22 | 2026-11-21 闪避反击大横幅字号下界 1.6rem→2.4rem（9vw）：11-20 两次手机适配把下界压到 1.6rem，窄屏 25px 过小
+// V6.3.23 | 2026-12-02 业火与护盾错峰播放（火浪延迟400ms、业火步间隔1400ms），护盾+N改小字
 export const VER = 'fx/601-fx-common-5v5-test.js V6.3.23';
 
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';

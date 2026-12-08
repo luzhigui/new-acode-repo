@@ -2,6 +2,7 @@
 // V7.0.6 | 2026-11-20 尸体摘格改到步末：每步播完后 flushCorpseDue，死亡同一步的击退/换位动画不再被清格打断
 // V7.0.7 | 2026-11-27 引擎账→显示账打通：每步把队伍 _activeBuffs 的 permanent 条目并入 activeBuffs（去重），回合末 permanent 不递减；第6关圣火不熄徽章改由这条链路自然显示
 // V7.0.8 | 2026-11-27 修「activeBuffs[0] 不是合法 BUFF」：合并进来的 permanent 条目补 remaining（数字），否则 infra/112 isBuff 校验抛错
+// V7.0.10 | 2026-12-06 杨逍左使令牌——出手生成/拖拽给队友/额外行动配额
 export const VER = 'player/503-player-core.js V7.0.10';
 
 import { SeededRNG } from '../infra/102-core-utils.js';

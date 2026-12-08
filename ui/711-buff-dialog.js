@@ -6,6 +6,7 @@
 // V6.5.1 | 2026-11-18 专属家族抽取套旧版专属弹窗皮肤（金字深蓝底+金卡，普通抽取不变）
 // V6.5.2 | 2026-11-18 修esc作用域雷(块外不可见,线上ReferenceError)
 // V6.5.3 | 2026-11-19 全自动/评测档专属家族默认只选「快来护驾」（我命由我/武学奇才自动档无意义）
+// V6.6.0 | 2026-12-04 姊影——姐姐强化判定收口 isSisterHexEnhanced + 选卡补选 + 17处判定替换
 export const VER = 'ui/711-buff-dialog.js V6.6.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

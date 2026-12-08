@@ -1,6 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
+// V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
 export const VER = 'infra/106-battle-enums.js V1.12.6';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */

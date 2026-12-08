@@ -1,6 +1,7 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // V6.3.5 | 2026-11-20 姐姐专属海克斯生成的马改名「强化巨马」（仅名字，防/血/反伤/不可销毁一律不动）
 // V6.3.6 | 2026-11-23 spawnUnit 增加显式 camp 参数（召唤归属不再靠 allyTeam[0].camp 猜）
+// V6.3.8 | 2026-12-08 宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
 export const VER = 'core/205-battle-horse.js V6.3.8';   // V6.3.8 spawnUnit 末尾广播 ON_UNIT_SPAWNED（单位登场统一信号）
 
 import { CONFIG } from './201-config-5v5-test.js';

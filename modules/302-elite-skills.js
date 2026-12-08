@@ -7,6 +7,7 @@
 // V6.4.5 | 2026-11-19 | fact 出口收口（T-EP-1）：姊强化未生效 SKILL_ANNOUNCE 裸 log.push → pushFact
 // V6.4.6 | 2026-11-29 击杀归属定稿：毒死/反伤死/自损死不触发飞行击杀成长（读 _lastDamageType 拦截）
 // V6.4.7 | 2026-12-01 玄冥中毒掉血补飘字（-N），原来只改血量不飘字
+// V6.4.8 | 2026-12-04 姊影——姐姐强化判定收口 isSisterHexEnhanced + 选卡补选 + 17处判定替换
 export const VER = 'modules/302-elite-skills.js V6.4.8';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';

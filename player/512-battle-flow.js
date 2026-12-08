@@ -2,6 +2,7 @@
 // 全自动选 buff 的候选门槛必须与 modules/28 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
 // permanent:true 的海克斯（背水/圣火）按 modules/329 createBuffObject 实现取 CONFIG.MAX_ROUND（35）：有限值、逐回合 -1，到期正好卡在 35 回合上限；显示文案为「整局」。
 // V6.4.8 | 2026-11-19 张无忌专属：5 号位他在场时 carry 额外持续一回合
+// V6.5.0 | 2026-12-06 杨逍左使令牌——出手生成/拖拽给队友/额外行动配额
 export const VER = 'player/512-battle-flow.js V6.5.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

@@ -111,6 +111,7 @@
 // V2.7.29 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行（补版本日志行，无逻辑改动）
 // V2.7.30 | 2026-12-01 补战斗掉血飘字数字：炎魔狮王炎爆 🔥 → 🔥-N、魔化·枯禅真伤 💀 → 💀-N
 // V2.7.31 | 2026-12-02 渡劫连击/渡难流云数值收口到 content params（monkDoubleAttack/monkLiuYun）
+// V2.7.32 | 2026-12-03 2号位严阵以待/反弹只认三渡本尊，修队友被换位白拿
 export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.32';   // V2.7.32 2号位严阵以待/反弹只认三渡本尊（修队友被换位白拿）
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
