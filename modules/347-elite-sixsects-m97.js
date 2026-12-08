@@ -14,7 +14,8 @@
 // V1.4.1 | 2026-12-06 武当弟子：回血由「最大生命 3%」改为「该次反击实际伤害的 30%」（老板口径，反击系数 ×0.85 不动）；
 //   回血挂反击命中后的 AFTER_DAMAGE_APPLIED（_linkReason==='counterAttack'），被闪避不回；
 //   另补 TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL 两条 fact，供体检统计触发与回血（此前零 fact）。
-export const VER = 'modules/347-elite-sixsects-m97.js V1.6.0';
+// V1.7.0 | 2026-12-08 同门同心加强+互惠：弟子每同门 +6/+6/+60（仍封顶 2 层）；同场每个同门精英各得 +3/+3/+30（不叠、每单位只领一次）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.7.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -269,12 +270,29 @@ export const sectBondHandler = {
             refreshMaxHp(self, null, '同门同心');
             emitHpChange(self);
         }
+        // 互惠（2026-12-08 老板口径）：场上每个同门精英各得一份 +3/+3/+30，不叠、每单位只领一次
+        const eAtk = p.eliteAtkPerAlly || 0;
+        const eDef = p.eliteDefPerAlly || 0;
+        const eHp = p.eliteHpPerAlly || 0;
+        const eliteGained = [];
+        for (const ally of allies) {
+            if (!ally.state || ally.state._sectBondAllyGiven) continue;
+            ally.state._sectBondAllyGiven = true;
+            if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
+            if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
+            if (eHp) {
+                addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
+                refreshMaxHp(ally, null, '同门同心');
+                emitHpChange(ally);
+            }
+            eliteGained.push(ally.name);
+        }
         if (log) {
             log.push({
                 factType: FACT_TYPES.SECT_BOND,
-                data: { unitName: self.name, sect, stacks, allies: allies.map(a => a.name) }
+                data: { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } }
             });
-            pushSkillAnnounce(log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）`);
+            pushSkillAnnounce(log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）${eliteGained.length ? `；${eliteGained.join('、')} 各+${eAtk}/+${eDef}/+${eHp}` : ''}`);
         }
     }
 };

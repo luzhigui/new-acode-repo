@@ -1,5 +1,5 @@
 {
-  "version": "5.21.1",
+  "version": "5.21.2",
   "updated": "2026-12-08",
 
   "dropRates": {
@@ -1611,8 +1611,8 @@
         },
         "sectBond": {
           "name": "同门同心",
-          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
-          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）；该同门精英也各得攻击+{eliteAtkPerAlly}、防御+{eliteDefPerAlly}、生命上限+{eliteHpPerAlly}",
+          "params": { "atkPerAlly": 6, "defPerAlly": 6, "hpPerAlly": 60, "maxStacks": 2, "eliteAtkPerAlly": 3, "eliteDefPerAlly": 3, "eliteHpPerAlly": 30 }
         }
       },
       "taunts": {
@@ -1639,8 +1639,8 @@
         },
         "sectBond": {
           "name": "同门同心",
-          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
-          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）；该同门精英也各得攻击+{eliteAtkPerAlly}、防御+{eliteDefPerAlly}、生命上限+{eliteHpPerAlly}",
+          "params": { "atkPerAlly": 6, "defPerAlly": 6, "hpPerAlly": 60, "maxStacks": 2, "eliteAtkPerAlly": 3, "eliteDefPerAlly": 3, "eliteHpPerAlly": 30 }
         }
       },
       "taunts": {
@@ -1677,8 +1677,8 @@
         },
         "sectBond": {
           "name": "同门同心",
-          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
-          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）；该同门精英也各得攻击+{eliteAtkPerAlly}、防御+{eliteDefPerAlly}、生命上限+{eliteHpPerAlly}",
+          "params": { "atkPerAlly": 6, "defPerAlly": 6, "hpPerAlly": 60, "maxStacks": 2, "eliteAtkPerAlly": 3, "eliteDefPerAlly": 3, "eliteHpPerAlly": 30 }
         }
       },
       "taunts": {
@@ -1705,8 +1705,8 @@
         },
         "sectBond": {
           "name": "同门同心",
-          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）",
-          "params": { "atkPerAlly": 3, "defPerAlly": 3, "hpPerAlly": 30, "maxStacks": 2 }
+          "desc": "开局时同队每有 1 名同门派具名精英，自身攻击+{atkPerAlly}、防御+{defPerAlly}、生命上限+{hpPerAlly}，最多 {maxStacks} 层（开局锁定，同门阵亡不撤销）；该同门精英也各得攻击+{eliteAtkPerAlly}、防御+{eliteDefPerAlly}、生命上限+{eliteHpPerAlly}",
+          "params": { "atkPerAlly": 6, "defPerAlly": 6, "hpPerAlly": 60, "maxStacks": 2, "eliteAtkPerAlly": 3, "eliteDefPerAlly": 3, "eliteHpPerAlly": 30 }
         }
       },
       "taunts": {
