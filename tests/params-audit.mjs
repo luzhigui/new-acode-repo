@@ -1,3 +1,4 @@
+// V1.0.0 | 2026-12-08 第336轮：补 VER 与版本日志行，纳入版本漂移自检纳管（本件 2026-12-03 新增却漏登记，断言⑩报孤儿）。
 // 缺技能参数全量审计（缺参雷终结者）
 // 背景：2026-12-03 凌晨三连炸——偷学/安装期 requireSkillParams 缺参全是运行期才炸，
 //   静态读码看不见。本脚本把两个炸点全量走一遍，提交前 2 秒机械挡死：
@@ -7,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
+export const VER = 'tests/params-audit.mjs V1.0.0';
+
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 globalThis.fetch = async () => new Response(fs.readFileSync(path.join(root, 'content/001-game-data.json'), 'utf8'));

@@ -1,3 +1,4 @@
+// V1.0.0 | 2026-12-08 第336轮：补 VER 与版本日志行，纳入版本漂移自检纳管（本件 2026-12-08 新增却漏登记，断言⑩报孤儿）。
 // tests/fact-render-audit.mjs — fact 渲染差集审计（2026-12-08 事故后新增常驻审计）
 // 起因：M97 弟子批次发了 factType: SECT_BOND 但 107 契约与 411 渲染注册都没登记，
 //   跑批测不出（跑批不渲染）、语法检查测不出（不是错误状态，是集合里少一个元素），
@@ -12,6 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+export const VER = 'tests/fact-render-audit.mjs V1.0.0';
+
 
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
 const quiet = process.argv.includes('--quiet');

@@ -113,7 +113,7 @@
 //   每条都做过验牙（见体检迭代日志第 135 / 136 / 137 轮），验牙时均转红、还原后回绿。
 //
 // 用法：node tests/ver-drift-selftest.mjs
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.35';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.36';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -176,7 +176,8 @@ const MIN_LOG_PARSED = 60;
 // V1.5.33 | 2026-11-29 第62轮：227 → 226，按 main 实测回退（并行会话补了1个标准日志行，双向棘轮正确报警）。
 // V1.5.34 | 2026-11-30 第67轮：226 → 225，按 main 实测回退（并行会话补了1个标准日志行，双向棘轮正确报警）。
 // V1.5.35 | 2026-12-01 第74轮：225 → 226，按 main 实测校准（并行会话新增文件未写版本日志，无日志孤儿 +1，双向棘轮正确报警）。
-const EXPECT_NO_LOG = 226;
+// V1.5.36 | 2026-12-08 第336轮：⑬ EXPECT_NO_LOG 226 → 213（main 实测：并行会话大批补版本日志行，无日志桶缩 13，双向棘轮报警，腐烂登记不许挂着骗人）；⑩ fact-render-audit/params-audit 两个新增体检脚本补 VER 纳管，孤儿清零。判定逻辑/阈值/退码一字未改。
+const EXPECT_NO_LOG = 213;
 
 // 刻意 hold 白名单：key = 相对仓库根的路径，value = 理由（不得为空）。
 const HOLD_WHITELIST = {
