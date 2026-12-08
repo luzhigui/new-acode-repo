@@ -292,7 +292,7 @@ export const shaolinYiJinHandler = {
         const maxHpPerHit = p.maxHpPerHit || 0;
 
         registerSettlementHook({
-            when: SIGNAL_TYPES.ROUND_START,
+            when: SIGNAL_TYPES.ON_ROUND_START,   // 2026-12-08 修：误写 ROUND_START(不存在)=undefined，洗髓回合回血自上线起从未触发
             priority: L.ROUND_START.JIN_MAI,   // 与金脉回血同层
             handler: (data) => {
                 if (!self.alive || self.hp >= self.maxHp) return;

@@ -1,5 +1,5 @@
 {
- "ver": "1b0401c674f48b87b6fd55e53afcbc1448a16647df8660429b02efcbed590144",
+ "ver": "0fbc2a3dc368f2e9f6d21d0376160ad2fc40f41548ddd3ba136f3199c34d72b5",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
@@ -433,7 +433,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "a2e8e1e015fefde0d27afa9e50be1aabbcb7c619765ba80276a5cc4effc47c98"
+   "88a2e05152652da6990fdf56c872389e82294a0f9882ddf53541d84a52b00422"
   ],
   [
    "player/501-player-text.js",
