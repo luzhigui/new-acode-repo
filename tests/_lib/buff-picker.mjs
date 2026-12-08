@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-// tests/_lib/buff-picker.mjs | V1.1.1 | 2026-11-08（第 229 轮）
+// tests/_lib/buff-picker.mjs | V1.2.0 | 2026-12-08
+// V1.2.0 | 2026-12-08 过滤逻辑删平行副本，改转口 modules/329 filterAvailableBuffs（唯一真源）。
+//   旧副本只有「已持有 / carry / 职业 / heroRequirement」四道，缺 poolHidden、
+//   heroRequirementAll、excludeRequirement、requires、四个人数阈值 ⇒ 体检候选池与游戏内不一致。
+//   保留真源没有的 hasCarryTarget（防给无妹阵容选 carry）；enemyTeam 传入存活敌方以对齐
+//   mindControl 门槛。此改动会改变 14 个 harness 的候选池（结论更接近真游戏，基线需按需重录）。
 // V1.1.1 | 2026-11-08 ① 小昭·姊在场时，热血奋战/乘风突袭/众志成城 的 remaining 补上
 //   sister.extraDuration（对齐 modules/329 createBuffObject 的姊强化分支）。此前回放时长恒 4，
 //   227 的「初值 = base 或 base+1」永远只命中 base，姊强化时长分支从未被真跑过。
@@ -37,7 +42,7 @@
 
 import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
-import { hasCarryTarget } from '../../modules/329-buff-tools.js';
+import { hasCarryTarget, filterAvailableBuffs } from '../../modules/329-buff-tools.js';
 
 // 002-hex-enhance.json 里带 sister.extraDuration 的三个 buff（其余 key 不受姊影响）
 const SISTER_BONUS_KEYS = [BUFF_TYPES.HOT_BLOOD, BUFF_TYPES.WIND_ASSAULT, BUFF_TYPES.UNITY];
@@ -56,17 +61,18 @@ export function tickAndPickBuffs(activeBuffs, ally, enemy, round, seed, pickNew,
         var mine = next.filter(function (b) { return (b.target || CAMP_TYPES.ALLY) === s.camp; });
         var existing = mine.map(function (b) { return b.key; });
         var alive = (s.team || []).filter(function (u) { return u && u.alive; });
-        var avail = Object.keys(CONFIG.BUFFS).sort().filter(function (k) {
-            if (existing.indexOf(k) !== -1) return false;
-            if (k === BUFF_TYPES.CARRY && !hasCarryTarget(s.team)) return false;
-            var requiredRole = CONFIG.BUFF_ROLE_REQUIREMENTS ? CONFIG.BUFF_ROLE_REQUIREMENTS[k] : null;
-            if (requiredRole && !alive.some(function (u) { return u.role === requiredRole; })) return false;
-            // 专属海克斯（与 modules/329 filterAvailableBuffs 同口径）：heroRequirement 指定的身份标记必须在本侧存活，
-            //   否则该 buff 挂上去也是空转（寒离飒强化 / 韦一笑青翼追魂等），会污染回放样本。
-            var heroReq = CONFIG.BUFFS[k] && CONFIG.BUFFS[k].heroRequirement;
-            if (heroReq && !alive.some(function (u) { return u[heroReq]; })) return false;
-            return true;
-        });
+        // V1.2.0（2026-12-08）：过滤改为转口 modules/329 filterAvailableBuffs（唯一真源）。
+        //   旧版此处有一份平行副本，只实现「已持有 / carry / 职业 / heroRequirement」四道，
+        //   缺 poolHidden、heroRequirementAll、excludeRequirement、requires、四个人数阈值 ⇒
+        //   体检候选池与游戏内候选池不是同一个东西。实测差异 16 处（见 16 海克斯门槛规则.md）。
+        //   保留一道真源没有的门：carry 必须有载体（hasCarryTarget），否则回放会给空阵容选 carry。
+        var avail = filterAvailableBuffs(
+            mine,
+            s.team,
+            { usedKeys: existing, enemyTeam: (enemy || []).filter(function (u) { return u && u.alive; }) }
+        ).filter(function (k) {
+            return k !== BUFF_TYPES.CARRY || hasCarryTarget(s.team);
+        }).sort();
         if (!avail.length) continue;
         // 定向场次：只对明教侧强制；目标 key 不在候选池（已有/职业门槛/已被选过）时退回轮转，不造假样本
         var pick = (forcePick && s.camp === CAMP_TYPES.ALLY && avail.indexOf(forcePick) !== -1)
