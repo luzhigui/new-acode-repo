@@ -101,7 +101,7 @@ export const woodenDummyHandler = {
 };
 
 // ---------- 防化弟子：全场毒素无效化 + 敌方毒素转化为己方治疗 ----------
-//   方案 A（2026-11-29 老板拍板）：每回合开始把【敌方】全部毒清空，每清掉一个中毒单位，
+//   方案 A（2026-11-29 老板拍板）：每回合开始把【己方身上来自敌方的】毒清空（敌施我受），每清掉一个中毒单位，
 //   明教全体各回 params.healPct 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
 const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJiPoison'];
 export const antiPoisonHandler = {
@@ -155,10 +155,12 @@ export const antiPoisonHandler = {
             if (!data) return;
             const self = findByName(data, decl.name);
             if (!self || !self.alive) return;
-            const enemies = (decl.camp === CAMP_TYPES.ALLY ? data.B : data.A) || [];
+            // 2026-12-09 修方向：清的是己方身上来自敌方的毒（玄冥/寒毒/蹦蹦/妒心全是敌施我受）——
+            //   原写反成清对面身上的毒，而己方没有毒源给对面下毒，解毒通道自上线从未触发
+            const ownSide = (decl.camp === CAMP_TYPES.ALLY ? data.A : data.B) || [];
             let cleared = 0;
             const clearedNames = [];
-            for (const u of enemies) {
+            for (const u of ownSide) {
                 if (!u || !u.alive || !u.state) continue;
                 let touched = false;
                 for (const f of POISON_STATE_FIELDS) {
