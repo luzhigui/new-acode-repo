@@ -1,6 +1,6 @@
 {
-  "version": "5.21.0",
-  "updated": "2026-11-08",
+  "version": "5.21.1",
+  "updated": "2026-12-08",
 
   "dropRates": {
     "_note": "宝箱掉率唯一真源：引擎读 core/201 loadGameData 合并进 CONFIG，商店页文案也读这里。禁止在 JS/HTML 再写第二份数字。",
@@ -1592,16 +1592,6 @@
       "tags": ["六大派", "崆峒", "普通"],
 
       "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 41, "titleOrder": 5
-
-    },
-
-    "少林弟子": {
-
-      "named": false,
-
-      "tags": ["六大派", "少林", "普通"],
-
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 42, "titleOrder": 10
 
     },
 
