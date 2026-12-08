@@ -21,7 +21,8 @@
 // V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
 // V6.11.3 | 2026-12-06 飞行再生「先动作、后被动结果」：抢血 fact 暂存、等 🕊️ 飞行再生行落地后再并回
 //   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
-export const VER = 'core/204-buff-system.js V6.11.4';
+// V6.11.5 | 2026-12-08 青翼追魂播报补 tailEntry：追加伤害行不再被 render/407 当报幕提到攻击头行之前
+export const VER = 'core/204-buff-system.js V6.11.5';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -1080,6 +1081,8 @@ function registerWeiExclusive(eventBus) {
             target,
             source: unit,
             label: '青翼追魂',
+            // 结果类播报：必须留在攻击组尾部（render/407 默认把 SKILL_ANNOUNCE 当报幕提到组首）
+            tailEntry: true,
             // 走 SKILL_ANNOUNCE 事实：战报行 + 头顶飘字同源（旧版只有 logText，没有飘字，2026-12-03 老板报）
             factType: FACT_TYPES.SKILL_ANNOUNCE,
             factData: {

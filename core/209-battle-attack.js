@@ -8,7 +8,8 @@
 //   执行前过 _pendingDeath/hp<=0 守卫——被连击打死则整条反击（含提示行）不出现。
 // V6.4.23 | 2026-12-06 乾坤衍生声明兜底：免疫分支在 buildAttackGroup 前 return，改在顶层 log 补
 //   QIAN_KUN_DERIVED（HEALTH_BOARD #155 / 规则239「账本多1条」；常规路径仍走组内 entries，不重复）
-export const VER = 'core/209-battle-attack.js V6.4.24';
+// V6.4.25 | 2026-12-08 组内 entry 透传 decl.tailEntry：结果类 SKILL_ANNOUNCE（青翼追魂）留在组尾，不再被提到组首
+export const VER = 'core/209-battle-attack.js V6.4.25';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -666,7 +667,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         }
         if (group && group.data.entries && (decl.logText || decl.factType)) {
             const entry = decl.factType
-                ? { factType: decl.factType, data: decl.factData }
+                ? { factType: decl.factType, data: decl.factData, ...(decl.tailEntry ? { tailEntry: true } : {}) }
                 : { type: decl.type === EFFECT_TYPES.SPLASH ? 'buff-splash' : 'info', text: decl.logText };
             if (decl.type === EFFECT_TYPES.LEECH || decl.type === EFFECT_TYPES.HEAL) {
                 entry.isHealEntry = true;
