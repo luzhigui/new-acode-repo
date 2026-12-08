@@ -33,7 +33,7 @@
 // V2.13.13 | 2026-12-04 补登记成昆专属「召唤谢逊」反噬三字段：_xieXunBetrayRounds / _xieXunBetraySummonUid / _xieXunBetrayHpSnapshot
 // V2.13.15 | 2026-12-07 补登记 M97 弟子「同门同心」两字段：_sectBondApplied（开局结算锁定旗）/ _sectBondStacks（加成层数）
 // V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
-export const VER = 'core/218-state-keys.js V2.13.15';
+export const VER = 'core/218-state-keys.js V2.13.16';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -232,6 +232,8 @@ export const BATTLE_STATE_SCHEMA = {
     _untargetable:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.UNTARGETABLE] },   // [FLAG]
     _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _doubleStriked:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 宋青书·舔狗护主「本回合已反击」（310 写，回合开始复位）：每回合最多 1 次；漏登记 ⇒ clone 炸
+    _lickerCounterFired:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 渡劫·概率连击「本回合已掷过骰」（342 写、回合开始复位）：漏登记 ⇒ clone 炸
     _doubleStrikeRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _sanDuHotBlood:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡阵位热血奋战旗（342 阵位授予 7/9 号位）

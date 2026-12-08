@@ -1953,7 +1953,16 @@
       "icon": "📖",
       "permanent": true,
       "heroRequirement": "isSongQingshu",
+      "excludeRequirement": ["isZhouZhiruo"],
       "hpCostPct": 0.08
+    },
+    "songLicker": {
+      "name": "舔狗，舔到最后应有尽有",
+      "desc": "宋青书专属·苦练成痴的进阶形态：周芷若中途登场时自动替换苦练成痴。性奋的生命上限递减反转为递增（+1/+2/+3…）；每次命中永久 +3 攻击力（无上限）；周芷若被攻击时，宋青书立刻反击攻击者一次（每回合最多 1 次）。周芷若阵亡后效果保留。",
+      "icon": "🐶",
+      "permanent": true,
+      "heroRequirement": "isSongQingshu",
+      "atkPerHit": 3
     },
     "pangSteal": {
       "name": "偷攻莽撞",

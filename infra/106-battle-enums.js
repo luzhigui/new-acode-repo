@@ -1,7 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
-export const VER = 'infra/106-battle-enums.js V1.12.4';
+export const VER = 'infra/106-battle-enums.js V1.12.5';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -154,6 +154,8 @@ export const BUFF_TYPES = Object.freeze({
     ZHOU_PUPPET: 'zhouZhiRuoPuppet',
     // 宋青书专属（2026-12-07）：苦练成痴——每回合扣 8% 换额外行动
     SONG_TRAIN: 'songQingShuTrain',
+    // 宋青书专属（2026-12-08）：舔狗——周芷若中途登场时苦练成痴的进阶形态（永久）
+    SONG_LICKER: 'songLicker',
     // 胖远桥专属（2026-12-07）：偷攻莽撞——被攻击时反偷攻击者攻击力
     PANG_STEAL: 'pangSteal'
 });

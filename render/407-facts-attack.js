@@ -10,7 +10,7 @@ import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } fr
 // V1.5.20 | 2026-12-05 乘数明细格式化：×1.6900000000000002 → ×1.69（七伤拳满层叠乘浮点尾巴）
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
-export const VER = 'render/407-facts-attack.js V1.5.21';
+export const VER = 'render/407-facts-attack.js V1.5.22';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -150,7 +150,7 @@ export function renderAttackFact(fact) {
         isDashStrikeFx: fact.isDashStrikeFx
     };
     // 被动出手行内徽章：普攻无前缀，反击/跟随等带金色【标签】——不用翻日志也知道这一手是什么
-    const LINK_TAGS = { counterAttack: '反击', followAttack: '跟随', lionFollow: '随动', xuanmingLink: '联动', liangYiLink: '两仪', chaseAttack: '追击', doubleStrike: '连击', brotherLastStrike: '连击', bloodthirst: '嗜血', xiaoZhaoDoubleMiss: '双击' };
+    const LINK_TAGS = { counterAttack: '反击', followAttack: '跟随', lionFollow: '随动', xuanmingLink: '联动', liangYiLink: '两仪', lickerCounter: '护主', chaseAttack: '追击', doubleStrike: '连击', brotherLastStrike: '连击', bloodthirst: '嗜血', xiaoZhaoDoubleMiss: '双击' };
     const linkTag = LINK_TAGS[linkReason] ? `<span class="gold">【${LINK_TAGS[linkReason]}】</span>` : '';
     // 混乱/魅惑（不忍下手 / 幻影伪装 / 蝶舞迷心）必须排在攻击行之前：
     //   先交代「这一击为什么打队友」，再出攻击数字，否则读起来像打完了才解释。

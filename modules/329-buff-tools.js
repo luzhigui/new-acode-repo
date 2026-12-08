@@ -2,7 +2,7 @@
 // V6.2.12 | 2026-11-17 专属海克斯改制（老板拍板）：① 新增 familyOf（读 content 的 xxxExclusive 家族标记）
 //   与 pickBuffChoices（家族折叠：抽中任一成员即整族一起进候选）；② recordUsedBuffKey 改整族登记，
 //   filterAvailableBuffs 改整族排除 ⇒ 选定一个专属后另两个终身不再出现；③ generateBuffChoices 改走家族折叠。
-export const VER = 'modules/329-buff-tools.js V6.3.0';
+export const VER = 'modules/329-buff-tools.js V6.4.0';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
 import { getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
@@ -186,6 +186,10 @@ export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
             if (Array.isArray(reqAll) && !reqAll.every(f => alive.some(u => u[f]))) return false;
             if (CONFIG.BUFFS[k].requires === 'noCharge' && (hero.state?._hlsCharging || 0) !== 0) return false;
         }
+        // 排除门槛（2026-12-08 宋青书·舔狗）：excludeRequirement 列出的身份标记任一在场 ⇒ 不进候选池。
+        //   与 heroRequirement「必须在场」相反语义：苦练成痴配 isZhouZhiruo，周芷若在场时改走舔狗形态。
+        const excl = CONFIG.BUFFS[k].excludeRequirement;
+        if (Array.isArray(excl) && excl.some(f => alive.some(u => u[f]))) return false;
         return true;
     });
 }

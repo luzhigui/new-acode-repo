@@ -3,7 +3,9 @@
 //   链条内每多连一爪概率 −0.01，累减到 ≤0 必断——这是「不会无限连」的唯一保证，不要改成固定概率。
 // V6.28.5 | 2026-11-20 周芷若嫉妒2：敌方有 小昭·姊/妹 存活时走 mechanics.jealous2（数值暂同嫉妒1）；
 //   张无忌优先（两者同时在场仍走嫉妒1）。战报 【嫉妒】/【嫉妒2】 分档
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.28.5';
+// V6.29.0 | 2026-12-08 新增舔狗形态：周芷若中途登场时苦练成痴原位替换成 songLicker（永久）；
+//   性奋生命上限代价反转为递增、命中永久+3攻、周芷若被攻击时护主反击（每回合 1 次）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.0';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -41,6 +43,77 @@ export function createSongQingshuComponent() {
                     pushSkillAnnounce(data.log, song, '苦练成痴',
                         `📖 苦练成痴：${song.name} 耗损 ${fmtNum(cost)} 生命苦练，本回合获得一次额外行动`,
                         { floatText: '📖', floatUid: song.uid });
+                }
+            });
+            // ── 舔狗（2026-12-08 老板拍板）──
+            // 转换：周芷若中途登场（灭绝师太阵亡召唤）→ 苦练成痴原位替换成舔狗。
+            //   灭绝召唤没有独立的实时广播（只在 ON_UNIT_DEATH / BEFORE_STATE_TRANSITION 内部 flush），
+            //   所以检测挂在 ON_ROUND_START 每回合扫一次，最多延迟一回合；优先级排在苦练成痴扣血之前，
+            //   转换成功后本轮不再扣血、不再给额外行动（苦练钩子 hasBuff 判不过，自然跳过）。
+            registerSettlementHook({
+                when: SIGNAL_TYPES.ON_ROUND_START,
+                priority: L.ROUND_START.SONG_TRAIN - 1,
+                key: 'songLickerConvert',
+                handler: (data) => {
+                    const all = [...(data.A || []), ...(data.B || [])];
+                    const song = all.find(u => u && u.isSongQingshu && u.alive);
+                    if (!song) return;
+                    song.state._lickerCounterFired = false;   // 护主每回合 1 次：回合开始复位
+                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    const buffs = side && side._activeBuffs;
+                    if (!buffs || !hasBuff(buffs, BUFF_TYPES.SONG_TRAIN)) return;   // 已转换 / 没苦练
+                    const zhou = all.find(u => u && u.isZhouZhiruo && u.alive);
+                    if (!zhou) return;
+                    const idx = buffs.findIndex(b => b && b.key === BUFF_TYPES.SONG_TRAIN);
+                    if (idx < 0) return;
+                    buffs[idx] = { ...buffs[idx], key: BUFF_TYPES.SONG_LICKER };
+                    pushSkillAnnounce(data.log, song, '舔狗，舔到最后应有尽有',
+                        `🐶 舔狗，舔到最后应有尽有：${song.name} 见${zhou.name}登场，苦练成痴化作舔狗！`,
+                        { floatText: '🐶', floatUid: song.uid, needsSeparator: true });
+                }
+            });
+            // 舔狗②：每次命中永久 +3 攻击力（无上限）
+            registerSettlementHook({
+                when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+                priority: L.AFTER_DAMAGE_APPLIED.XINGFEN + 1,
+                key: 'songLickerAtk',
+                handler: (data) => {
+                    const song = data.unit;
+                    if (!song || !song.isSongQingshu || !song.alive) return;
+                    if (!(data.dmg > 0)) return;
+                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
+                    const gain = (getGameData().buffs || {}).songLicker?.atkPerHit ?? 3;
+                    addMod(song, 'atk', { source: '舔狗', value: gain, ttl: 'permanent', group: 'songLicker', op: 'add' });
+                    pushSkillAnnounce(data.log, song, '舔狗',
+                        `🐶 舔狗：${song.name} 命中后攻击力 +${fmtNum(gain)}（当前 ${fmtNum(Math.floor(getStat(song, 'atk')))}）`,
+                        { floatText: '🐶', floatUid: song.uid });
+                }
+            });
+            // 舔狗③：周芷若被攻击 → 宋青书立刻反击攻击者一次（每回合最多 1 次）
+            registerSettlementHook({
+                when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+                priority: L.AFTER_DAMAGE_APPLIED.XINGFEN + 2,
+                key: 'songLickerGuard',
+                handler: (data) => {
+                    const zhou = data.target;
+                    const attacker = data.unit;
+                    if (!zhou || !zhou.isZhouZhiruo || !zhou.alive) return;
+                    if (!attacker || !attacker.alive) return;
+                    const all = [...(data.A || []), ...(data.B || [])];
+                    const song = all.find(u => u && u.isSongQingshu && u.alive);
+                    if (!song || song === attacker || song.camp === attacker.camp) return;
+                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
+                    if (song.state._lickerCounterFired) return;
+                    song.state._lickerCounterFired = true;
+                    if (!data.extraRequests) data.extraRequests = [];
+                    data.extraRequests.push({
+                        unit: song, targetUid: attacker.uid, reason: 'lickerCounter',
+                        actedMode: 'restore', actedSnapshot: song.state._acted,
+                        priority: 12,
+                        infoText: `🐶 舔狗护主：${zhou.name} 被攻击，${song.name} 立刻反击 ${attacker.name}！`
+                    });
                 }
             });
         }
@@ -286,6 +359,9 @@ export const xinHunHandler = {
             if (!unit || unit.name !== decl.name || !unit.alive) return;
             const zhou = findAlive(allySide, 'isZhouZhiruo');
             if (!zhou) return;
+            // 舔狗形态（2026-12-08）：性奋代价改递增（见下方 maxHp 分支）
+            const ownSide = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+            const licker = !!(ownSide && ownSide._activeBuffs && hasBuff(ownSide._activeBuffs, BUFF_TYPES.SONG_LICKER));
             const hpDeduct = decl.hpDeduct;
             const healLevels = decl.healLevels;
             applyStatChange(zhou, 'hp', -hpDeduct, unit, '新婚扣血', false);
@@ -294,6 +370,17 @@ export const xinHunHandler = {
             log.push({ factType: FACT_TYPES.XIN_HUN, data: { attackerName: unit.name, targetName: zhou.name, hpDeduct, healPct: healLevels[0], stackCount: zhou.state._kuaiLeStack.length, zhouUid: zhou.uid, zhouHpAfter: zhou.hp } });
             if (zhou.state._pendingDeath) log.push({ factType: FACT_TYPES.XIN_HUN_DEATH, data: { unitName: zhou.name, uidD: zhou.uid } });
             Object.assign(unit.state, { _xingFenPenaltyCount: (unit.state._xingFenPenaltyCount || 0) + 1 });
+            // 舔狗（2026-12-08）：性奋的生命上限代价反转为递增（第 1 次 +1、第 2 次 +2…，无上限）
+            if (licker) {
+                const gain = unit.state._xingFenPenaltyCount;
+                const oldMaxHp = unit.maxHp;
+                addMod(unit, 'maxHp', { source: '舔狗·性奋反转', value: gain, ttl: 'permanent', group: 'xingFenCost', op: 'add' });
+                refreshMaxHp(unit, null, '舔狗·性奋反转');
+                pushSkillAnnounce(log, unit, '舔狗',
+                    `🐶 舔狗：性奋代价反转，生命上限 +${fmtNum(gain)}（${fmtNum(Math.floor(oldMaxHp))} → ${fmtNum(Math.floor(unit.maxHp))}）`,
+                    { floatText: '🐶', floatUid: unit.uid });
+                return;
+            }
             // 首攻免扣（老板拍板）：本次减上限 = 累计攻击次数 − 1（第 1 次不扣、第 2 次 -1、第 3 次 -2…）
             const penalty = unit.state._xingFenPenaltyCount - 1;
             if (penalty > 0 && unit.maxHp > 1) {

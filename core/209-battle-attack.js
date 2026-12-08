@@ -8,7 +8,7 @@
 //   执行前过 _pendingDeath/hp<=0 守卫——被连击打死则整条反击（含提示行）不出现。
 // V6.4.23 | 2026-12-06 乾坤衍生声明兜底：免疫分支在 buildAttackGroup 前 return，改在顶层 log 补
 //   QIAN_KUN_DERIVED（HEALTH_BOARD #155 / 规则239「账本多1条」；常规路径仍走组内 entries，不重复）
-export const VER = 'core/209-battle-attack.js V6.4.23';
+export const VER = 'core/209-battle-attack.js V6.4.24';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -60,6 +60,7 @@ const PASSIVE_ATTACK_POLICY = {
     zhangProdigyStrike: { label: '武学奇才连击', policy: '引擎防' },   // 张无忌武学奇才随机连击（靠 _isLinkAttack 防循环触发）
     miejueGuardCounter: { label: '峨眉守望反击', policy: '引擎防' },   // 队友被打触发的灭绝反击（专属海克斯，防连锁）
     liangYiLink:        { label: '两仪联动',     policy: '引擎防' },   // 何太冲↔两仪搭档（专属海克斯，防互反）
+    lickerCounter:      { label: '舔狗护主',     policy: '引擎防' },   // 宋青书护周芷若（专属海克斯，每回合 1 次）
 
     // ── 允许链式：概率触发，靠概率收敛，设计上允许自己触发自己 ──
     chaseAttack:        { label: '灭绝追击',     policy: '允许链式' }, // 10% 概率，链式概率指数衰减
