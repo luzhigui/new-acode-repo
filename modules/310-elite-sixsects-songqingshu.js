@@ -5,7 +5,9 @@
 //   张无忌优先（两者同时在场仍走嫉妒1）。战报 【嫉妒】/【嫉妒2】 分档
 // V6.29.0 | 2026-12-08 新增舔狗形态：周芷若中途登场时苦练成痴原位替换成 songLicker（永久）；
 //   性奋生命上限代价反转为递增、命中永久+3攻、周芷若被攻击时护主反击（每回合 1 次）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.0';
+// V6.29.1 | 2026-12-08 舔狗转换改「登场即转」：ON_UNIT_SPAWNED（spawnUnit / 圣火复活统一信号）为主路，
+//   ON_ROUND_START 仅作兜底；转换逻辑抽成 upgradeSongQingShuToLicker 唯一实现
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.1';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -16,6 +18,25 @@ import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
+
+// 舔狗转换唯一实现（2026-12-08）：把 team 里宋青书的「苦练成痴」原位替换成「舔狗」。
+//   两条路共用：① ON_UNIT_SPAWNED 登场即转；② ON_ROUND_START 兜底扫。返回是否真的发生了转换。
+function upgradeSongQingShuToLicker(team, log) {
+    if (!team || !team._activeBuffs) return false;
+    const song = findAlive(team, 'isSongQingshu');
+    if (!song) return false;
+    const buffs = team._activeBuffs;
+    if (!hasBuff(buffs, BUFF_TYPES.SONG_TRAIN)) return false;   // 已转换 / 没苦练
+    const zhou = findAlive(team, 'isZhouZhiruo');
+    if (!zhou) return false;
+    const idx = buffs.findIndex(b => b && b.key === BUFF_TYPES.SONG_TRAIN);
+    if (idx < 0) return false;
+    buffs[idx] = { ...buffs[idx], key: BUFF_TYPES.SONG_LICKER };
+    pushSkillAnnounce(log, song, '舔狗，舔到最后应有尽有',
+        `🐶 舔狗，舔到最后应有尽有：${song.name} 见${zhou.name}登场，苦练成痴化作舔狗！`,
+        { floatText: '🐶', floatUid: song.uid, needsSeparator: true });
+    return true;
+}
 
 // 宋青书
 export function createSongQingshuComponent() {
@@ -46,10 +67,20 @@ export function createSongQingshuComponent() {
                 }
             });
             // ── 舔狗（2026-12-08 老板拍板）──
-            // 转换：周芷若中途登场（灭绝师太阵亡召唤）→ 苦练成痴原位替换成舔狗。
-            //   灭绝召唤没有独立的实时广播（只在 ON_UNIT_DEATH / BEFORE_STATE_TRANSITION 内部 flush），
-            //   所以检测挂在 ON_ROUND_START 每回合扫一次，最多延迟一回合；优先级排在苦练成痴扣血之前，
-            //   转换成功后本轮不再扣血、不再给额外行动（苦练钩子 hasBuff 判不过，自然跳过）。
+            // 主路：周芷若以任何方式登场（spawnUnit 召唤 / 圣火不熄复活）→ 立刻转换，零延迟。
+            //   信号由 core/205 spawnUnit 与 core/204 复活出口统一广播，以后新增召唤入口自动覆盖。
+            registerSettlementHook({
+                when: SIGNAL_TYPES.ON_UNIT_SPAWNED,
+                priority: 10,
+                key: 'songLickerSpawned',
+                handler: (data) => {
+                    const u = data.unit;
+                    if (!u || !u.isZhouZhiruo) return;
+                    upgradeSongQingShuToLicker(data.team, log);
+                }
+            });
+            // 兜底：回合开始扫一次，覆盖非 spawnUnit / 非圣火复活的意外登场（正常路径不会走到）。
+            //   优先级排在苦练成痴扣血之前：转换成功后本轮不再扣血、不再给额外行动。
             registerSettlementHook({
                 when: SIGNAL_TYPES.ON_ROUND_START,
                 priority: L.ROUND_START.SONG_TRAIN - 1,
@@ -60,16 +91,7 @@ export function createSongQingshuComponent() {
                     if (!song) return;
                     song.state._lickerCounterFired = false;   // 护主每回合 1 次：回合开始复位
                     const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
-                    const buffs = side && side._activeBuffs;
-                    if (!buffs || !hasBuff(buffs, BUFF_TYPES.SONG_TRAIN)) return;   // 已转换 / 没苦练
-                    const zhou = all.find(u => u && u.isZhouZhiruo && u.alive);
-                    if (!zhou) return;
-                    const idx = buffs.findIndex(b => b && b.key === BUFF_TYPES.SONG_TRAIN);
-                    if (idx < 0) return;
-                    buffs[idx] = { ...buffs[idx], key: BUFF_TYPES.SONG_LICKER };
-                    pushSkillAnnounce(data.log, song, '舔狗，舔到最后应有尽有',
-                        `🐶 舔狗，舔到最后应有尽有：${song.name} 见${zhou.name}登场，苦练成痴化作舔狗！`,
-                        { floatText: '🐶', floatUid: song.uid, needsSeparator: true });
+                    upgradeSongQingShuToLicker(side, data.log);
                 }
             });
             // 舔狗②：每次命中永久 +3 攻击力（无上限）

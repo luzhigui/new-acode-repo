@@ -1,13 +1,14 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // V6.3.5 | 2026-11-20 姐姐专属海克斯生成的马改名「强化巨马」（仅名字，防/血/反伤/不可销毁一律不动）
 // V6.3.6 | 2026-11-23 spawnUnit 增加显式 camp 参数（召唤归属不再靠 allyTeam[0].camp 猜）
-export const VER = 'core/205-battle-horse.js V6.3.7';   // V6.3.7 召唤物继承防化弟子免毒光环（_poisonImmuneAura）
+export const VER = 'core/205-battle-horse.js V6.3.8';   // V6.3.8 spawnUnit 末尾广播 ON_UNIT_SPAWNED（单位登场统一信号）
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff } from './203-battle-utils.js';
 import { query, getBattleRng, applyStatChange, emitEvent } from './214-battle-shared.js';
 import { Unit, getHpDmgRatio } from './202-unit.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { eventBus } from '../infra/101-event-bus.js';
 const C = CONFIG;
 
 // 拒马-生成：创建拒马单位并随机站位
@@ -95,6 +96,9 @@ export function spawnUnit(allyTeam, name, m, role, pos, stats = null, camp = nul
     // 防化弟子光环：回合开始后才召唤的单位（幼狮/蹦蹦/雄鹰…）也要继承免毒标记，
     //   否则同回合内会被下毒（2026-12-02 修）。光环标记由 modules/340 挂免疫时写到队伍数组上。
     if (allyTeam._poisonImmuneAura) unit.state._immunePoison = true;
+    // 单位登场统一信号（2026-12-08）：所有走 spawnUnit 的召唤/补员都在这里广播；
+    //   放在函数最末尾发出，确保监听方读到的单位已完成落位、isSummon、免毒标记等全部初始化。
+    eventBus.emit(SIGNAL_TYPES.ON_UNIT_SPAWNED, { unit, team: allyTeam, log: null });
     return unit;
 }
 

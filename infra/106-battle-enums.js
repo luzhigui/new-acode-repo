@@ -1,7 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
-export const VER = 'infra/106-battle-enums.js V1.12.5';
+export const VER = 'infra/106-battle-enums.js V1.12.6';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -457,6 +457,9 @@ export const SIGNAL_TYPES = Object.freeze({
     //   给「这一击虽未落地、但仍算一次出手」的机制（宋青书性奋额外攻击）一条专用通道，零外溢
     AFTER_ATTACK_IMMUNE: 'afterAttackImmune',
     ON_UNIT_DEATH: 'onUnitDeath',
+    // 单位登场（召唤/复活）：spawnUnit 与圣火不熄复活两处统一发，payload { unit, team, log }
+    //   用于「某角色一登场就要立刻触发」的机制（宋青书舔狗转换靠它，不再等回合开始扫）
+    ON_UNIT_SPAWNED: 'onUnitSpawned',
     ON_POSITION_SWAP: 'onPositionSwap',
     BEFORE_STATE_TRANSITION: 'beforeStateTransition',
     ON_BEFORE_DEATH: 'onBeforeDeath',

@@ -1,4 +1,4 @@
-﻿﻿// core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
+﻿﻿﻿﻿// core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
 // V6.9.5 | 2026-11-17 张无忌专属「快来护驾」召唤迁入本文件（原 modules/302-summonZhangRescue）：专属改走普通池后
 //   任何回合都可能选中，召唤必须由引擎回合开头执行；core 不许反向 import modules（层方向铁律），故归 buff 机制地。
 //   新增 export spawnZhangRescueIfNeeded（幂等：buff._rescueSpawned 一局只召一次；张无忌阵亡则不召）。
@@ -21,7 +21,7 @@
 // V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
 // V6.11.3 | 2026-12-06 飞行再生「先动作、后被动结果」：抢血 fact 暂存、等 🕊️ 飞行再生行落地后再并回
 //   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
-export const VER = 'core/204-buff-system.js V6.11.3';
+export const VER = 'core/204-buff-system.js V6.11.4';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -849,6 +849,8 @@ function reviveHolyFireUnit(u, team, log, slot) {
     //   回合开始兜底同口径。
     u.state._acted = false;
     emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: true, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _stunned: false });
+    // 圣火不熄复活是唯一不走 spawnUnit 的登场路径：补发统一「单位登场」信号（2026-12-08）
+    eventBus.emit(SIGNAL_TYPES.ON_UNIT_SPAWNED, { unit: u, team, log: null });
     // 复活账（体检归账）：实际回复量/原始量/档位/名额写进本人 state，随每回合 BUFF_SUMMARY 下发；
     //   复活公告也补结构化字段，体检不必再从 note 中文里抠数字（note 文案保持不变）。
     const reviveSlot = slot === 'self' ? 'self' : 'team';
