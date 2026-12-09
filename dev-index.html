@@ -127,6 +127,9 @@
                     <button class="big-btn btn-play" id="btnTangWenLiang" style="flex:1;background:linear-gradient(135deg, #7cb342, #33691e);">👹 唐文亮</button>
                     <button class="big-btn btn-play" id="btnPangYuanQiao" style="flex:1;background:linear-gradient(135deg, #a1887f, #4e342e);">🥷 胖远桥</button>
                 </div>
+                <div class="btn-row">
+                    <button class="big-btn btn-play" id="btnZongWeiXia" style="flex:1;background:linear-gradient(135deg, #8d6e63, #3e2723);">🏔️ 宗维侠</button>
+                </div>
                 <!-- 🐛 Bug 模式：海克斯选卡不洗牌不截断、全部可选（调试便利，2026-11-10 恢复） -->
                 <div class="btn-row">
                     <button class="big-btn btn-play" id="btnBugMode" style="flex:1;background:linear-gradient(135deg, #f44336, #212121);">🐛 Bug模式</button>
@@ -814,6 +817,12 @@
         document.getElementById('btnKongXing').addEventListener('click', () => {
             clearDemoFlags();
             mustSet('_forceSectUnit', '空性');
+            window.location.href = 'index.html';
+        });
+        // 宗维侠（2026-12-09）：崆峒具名精英·起势，走 _forceSectUnit 通用通道（characters 精确键「宗维侠」）
+        document.getElementById('btnZongWeiXia').addEventListener('click', () => {
+            clearDemoFlags();
+            mustSet('_forceSectUnit', '宗维侠');
             window.location.href = 'index.html';
         });
         // 🐛 Bug 模式：海克斯选卡全部可选（2026-11-10 恢复；一次生效，进游戏消费后即清）

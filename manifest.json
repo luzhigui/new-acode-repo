@@ -1,11 +1,11 @@
 {
- "ver": "9c92a2fd73349fff457778895aeda6327fb430f749e8cd79bdc18189ad0a9223",
+ "ver": "af527a6eb41bbb967e1e063ef48dde16e547ac9607dad1c5e431091d2cf0b690",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "40b9cc4b26f6838aba9bae5cec8b692ba119959a0e6a4023caea9e3d26810926"
+   "a88e1ba4e91c66328b7433948243f1b9027ab83f01865d13ad0a2859019ea6a8"
   ],
   [
    "content/002-hex-enhance.json",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "e58d6016e432658e034cf41075761abb98eb1c1c5fb8ec5d9d609cbb87a5b27c"
+   "4a146ddf24475a74127ef00a3112a5f524d8c0df52050851fb7aa6ccea353e98"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -249,7 +249,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "a2900502c3ad25c39ace3e69b4b86bdce0f0d5d8c2b1132cff3444fcd96024a5"
+   "33c37e10d3286f10cbb0036b7b10a44c3929e2d7e5ca644fae8edea120138efa"
   ],
   [
    "modules/302-elite-skills.js",
@@ -277,7 +277,7 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "04e401d11c5bfadca44fb76c305ce31c990a1a794b835f92a9a8bf5904c7da14"
+   "d411d5f1a23451a32ddb30ccb2aba36b558a6373d9473ce49843dd7779267762"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
@@ -365,7 +365,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "9b51624b2275a1099470a6b007d97c51bf9969f955b291908a526805a3dc2ddd"
+   "031180bc566f7b0550fc6ca5c501d38ce758fa85aa322a11d74f0bbd1594a5ff"
   ],
   [
    "modules/331-custom-effects.js",
@@ -437,7 +437,7 @@
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
-   "3e063237b7b1947ac2c1656a9caa3531d2f1c2a0fe134186cc39aa56edfe461b"
+   "3c561218642a3c0c073fc83d51490e57a3661a8c22be8e8b03b1d566b871cf5b"
   ],
   [
    "player/501-player-text.js",
@@ -545,7 +545,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "bb246bfb0e83cc9414a49c1dd92cb53965359623f025bb65d37759c23c55ef3e"
+   "03de23a949a715a73b09830aebf5068a3ec4eb06f8c805703dfdd35c2e7cb3df"
   ],
   [
    "render/415-actions-translate.js",
