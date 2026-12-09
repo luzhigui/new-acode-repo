@@ -126,6 +126,7 @@ export const HEX_NAMES = {
     yangxiaoToken: '左使令牌',
     zhouZhiRuoPuppet: '掌门傀儡',
     songQingShuTrain: '苦练成痴',
+    songLicker: '舔狗觉醒',
     pangSteal: '偷攻莽撞',
     // 2026-12-07 晚批次三专属（828门禁逮）
     luZhangKePoisonBurst: '毒爆',
