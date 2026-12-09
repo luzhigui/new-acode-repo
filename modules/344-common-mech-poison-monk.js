@@ -297,10 +297,10 @@ export const banShuXianPoisonHandler = {
                 if (!self.alive) return;
                 const alive = (enemyTeam || []).filter(u => u && u.alive);
                 if (alive.length === 0) return;
-                // 免疫者跳过、顺延到下一位（防化弟子在场时明教全员免毒）：挑不到人就本回合空过
+                // 2026-12-09 老板口径：妒心毒照常施放，免毒光环不挡施毒（毒落到人身上、回合开始由防化弟子解毒回奶）——
+                //   原实现挑人阶段过滤免疫者，防化在场时毒永远上不去，解毒循环从未运转
                 const pickTop = (stat) => [...alive]
-                    .sort((a, b) => getStat(b, stat) - getStat(a, stat))
-                    .find(u => !isImmuneTo(u, 'poison'));
+                    .sort((a, b) => getStat(b, stat) - getStat(a, stat))[0];
                 const atkTop = pickTop('atk');
                 if (atkTop) poison(atkTop, DU_JI_KIND.DEF, data);
                 const defTop = pickTop('def');

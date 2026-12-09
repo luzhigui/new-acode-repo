@@ -1,11 +1,11 @@
 {
- "ver": "0fbc2a3dc368f2e9f6d21d0376160ad2fc40f41548ddd3ba136f3199c34d72b5",
+ "ver": "1eea8b4662869b40714cec84fafee4b6466f28160709686de80a5131430d632c",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
   [
    "content/001-game-data.json",
-   "92bbce58b451d601d1b2d97baf969e0ed481587550f300ad2a17314585153300"
+   "40b9cc4b26f6838aba9bae5cec8b692ba119959a0e6a4023caea9e3d26810926"
   ],
   [
    "content/002-hex-enhance.json",
@@ -29,11 +29,11 @@
   ],
   [
    "core/204-buff-system.js",
-   "f5bec55aa681504ef0f39e9e03ba2773a3747c3d4d807faa303e7ed6a6034e19"
+   "60d72b54a794650242309f6cda1d4d26d33807b384bb4cf7d72b928ae17758cc"
   ],
   [
    "core/205-battle-horse.js",
-   "c4e601cb5b311bc9f0c08acddf72fe3095b9dca05cab351aea55d3b31512d915"
+   "01a3f05770674959deeb464890d37099015ea607a3fc63129869c458e58693b8"
   ],
   [
    "core/206-battle-runner.js",
@@ -49,7 +49,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "894223ee254d4e4e7f03ed54151f830cf0d397687d656710938e899ae4e8f784"
+   "b250debd0dafd314b810f37fc9e67fd1d9b9befa93be7dd891c3c0631bd62b65"
   ],
   [
    "core/210-battle-round.js",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "fda2cf83210365aa7bac63ac2950c8f219a38c78377527781428d4e252bd92b8"
+   "eb7ed512631ebc48141d43bb5b97d82818cc15c70595d6f871068534f3fcd8a3"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -109,7 +109,7 @@
   ],
   [
    "fx/601-fx-common-5v5-test.js",
-   "150eca0a03c64d826710a725caad446141053b5c5dddaac304cf2b9be3ba37d4"
+   "9cfe6b4cf62ca64656b037fe49a4c6838e52f93f4ca5c86afded2e3e1e195ef9"
   ],
   [
    "fx/602-fx-arrows-5v5-test.js",
@@ -117,7 +117,7 @@
   ],
   [
    "fx/603-fx-crash-5v5-test.js",
-   "a70a92948d198ec1cb08e4118a1c2ef4b698730a589cc396dccec9e4a91d9c3f"
+   "3ee8ec8bc3555cfa770b3707a93801b71aee6e56762d90bfb2a786b87dddb4a5"
   ],
   [
    "fx/604-fx-position-swap.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "8feb192a6bb2c43e67578d100895f3bef032a73d711190c2b76b71b1d09c85c7"
+   "3083110d33234429ea84c1edbef341979c650f4bd963821506a661b5309c6ae0"
   ],
   [
    "infra/107-fact-contract.js",
@@ -253,7 +253,7 @@
   ],
   [
    "modules/302-elite-skills.js",
-   "8229548f0aad73d5832a939c196d686fe93a39a2c7d1f8841663006fe4becac9"
+   "34baa695856b502344bce018d6ddbc74e3a253d904c29d65f7020685cd814240"
   ],
   [
    "modules/303-error-capture.js",
@@ -285,7 +285,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "f3244fe81521d16787b9a7e2c1120c8f2c751dfe595ede21a81f582d41817b17"
+   "cf0c7bd655210f21be3e90d0837f526c7ef347ca987622dc682a85020f03f2df"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -361,7 +361,7 @@
   ],
   [
    "modules/329-buff-tools.js",
-   "1245d1f9a50823aa051a882333982976d4c76c2051a051fe7a8ee4314d17b3af"
+   "ad9aeb9f1da95f832a1fba44618894523c23e9ba21633454bede726bab33acb9"
   ],
   [
    "modules/330-battle-init.js",
@@ -405,7 +405,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "9345f30e10db540883680035223d10630678c23b104d7b6e7c26a860d851a999"
+   "3ece5ac48cdd41f8c8c2df39497dad8c108dbeeb5f8295842e3b05cdbd9e8d41"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -413,7 +413,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "bcd70f1314ab046804121a0142485991f1c21e2110978008c963628dbc112966"
+   "0ebca81e4c3f936cddeccc106a12e75d99a88e5343d3fd13979b330fce6fed81"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -421,11 +421,11 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "3c28c800db4f7adc77a83db2171b39ef6b085ad2c95604c36cfa5c955c6a5748"
+   "36e4d58030a5f7d51e13735d1b2f63651dcf36bdf0bb0d81c1a479e4de39f5eb"
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "5a4a0aab0cdd14e1e24227b3548f57078ce0e499a96c927e560ada7c2c2b6b2d"
+   "24348ee3081d104e4e903c278fa434a260122834ef1014d07ac03591b2c1c4fc"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -433,7 +433,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "88a2e05152652da6990fdf56c872389e82294a0f9882ddf53541d84a52b00422"
+   "e89ee30d8bfa9500495cb2f320d82d6d543589f2834fa1e25dfb68a8005a7fb0"
   ],
   [
    "player/501-player-text.js",
@@ -445,7 +445,7 @@
   ],
   [
    "player/503-player-core.js",
-   "6d43c1c60fcae4f936c1d3461cb4a7b4268815b5cc15e9f79ac3f5497245f69d"
+   "5985c16ec9c2bf7b54bc7928d75d24149ea01f2817b6b3003058c779e7058860"
   ],
   [
    "player/504-player-play-step.js",
@@ -481,7 +481,7 @@
   ],
   [
    "player/512-battle-flow.js",
-   "0bf6d63c0d5a6d18040641ab46d43dfe6f9b0107880e213e0f169dcd6949e17a"
+   "13b3ef21a3941c501ab1538abcb60e902913f699f8d9701bcd923e9e15c04449"
   ],
   [
    "player/513-battle-export.js",
@@ -513,7 +513,7 @@
   ],
   [
    "render/407-facts-attack.js",
-   "79fbbf6ae6caa4d5f3bd0df8a81c40f3057f7cfa14ae9f9eb247055b33c804aa"
+   "70bb6943ade12a2ea8205d96e5c3f27be3de33b49f1b43920f4984e90f37a525"
   ],
   [
    "render/408-facts-effect.js",
@@ -541,7 +541,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "a70244ae08e47c5885d3651db1c1648f02f7bbc5cb6caca61d56445f528add61"
+   "b4e0e41201dd7af498e251eecd5b9e0101cface66e8d2408f21901fcbf49a0ac"
   ],
   [
    "render/415-actions-translate.js",
@@ -565,7 +565,7 @@
   ],
   [
    "render/420-actions-defs.js",
-   "5761c74c1e3f74bcc013aa818eaf3b6e2b7bce3a8958417c282f59323b7f75dd"
+   "772099a63bf812e9f604a442c2ecd9725a291254551de9fb89b6108d1fe78ef0"
   ],
   [
    "ui/701-main-utils.js",
@@ -573,7 +573,7 @@
   ],
   [
    "ui/702-main-5v5-test.js",
-   "830fcedfe252a600d91efaaf43155c61019666889ef2e029ff67c250dea807d7"
+   "514a26997dab42fed2843e0354621ee3e11b1d43ca5f3416c428c8ad6804d1a7"
   ],
   [
    "ui/703-ui-render-5v5-test.js",
@@ -601,7 +601,7 @@
   ],
   [
    "ui/709-ui-controls.js",
-   "0db3742efef96126b9596b7984144094091eb816140b5d92f5f9670872111626"
+   "6791226ee52f2ce05d09e326334139832d9c89a589c33d85abb3b9a63ad86f3e"
   ],
   [
    "ui/710-role-cards.js",
@@ -609,7 +609,7 @@
   ],
   [
    "ui/711-buff-dialog.js",
-   "04c876928c149169ec77671112323faa701cb628a8da9b43168219db1446cdcc"
+   "2813e4acb1f731cc9c7fd7e46d528a1d6f5c5134ec1f4d41f9975143f5cfafd5"
   ],
   [
    "ui/714-session-common.js",
@@ -633,7 +633,7 @@
   ],
   [
    "ui/719-button-state.js",
-   "07e5cebddcf5359e95663d16abdacde69e97c3b64af94c8451902f9b39de6129"
+   "160d1ad558bd2dc908c8036d32e91a31a3db645957020a3c37fc0125c5d39a8f"
   ],
   [
    "ui/720-hanlisa-aim.js",
@@ -657,7 +657,7 @@
   ],
   [
    "ui/725-yangxiao-token-picker.js",
-   "b4c72077bbbf3f88655383a8edb32690b92393ad7473f354bb01b435093a087f"
+   "48a9316933df6885ef7b597bb3748be5e98a9c3dc645b97c3285614bd2a2ef98"
   ]
  ]
 }

@@ -62,6 +62,7 @@ export const ROLE_CARDS = [
     { id: 'xiaoZhaoBrother', name: '小昭·妹', match: u => !!u.isXiaoZhaoBrother },
     { id: 'kongJian', name: '空见', match: u => !!u.isKongJian, popupMark: '[空见]', logTag: '[空见]' },
     { id: 'heTaichong', name: '何太冲', match: u => !!u.isHeTaichong },
+    { id: 'banShuXian', name: '班淑娴', match: u => !!u.isBanShuXian, icon: () => '🐍' },
     { id: 'zhangSanfeng', name: '张三丰', match: u => !!u.isZhangSanfeng },
     { id: 'xieXun', name: '金毛狮王谢逊', match: u => !!u.isXieXun },
     { id: 'lionCub', name: '幼狮', match: u => !!u.isLionCub, icon: () => '🐱' },
@@ -128,6 +129,7 @@ const SKILL_ICONS = {
     nineYinClaw: '🐾',
     phantomThunder: '💥', phantomDisguise: '🌀',
     xuanmingPalm: '❄️',
+    duJi: '🦠',   // 班淑娴妒心奇毒（2026-12-09 补，与 344 播报 🦠 同款）
     hornStrike: '🦌',
     butterflyAttach: '🦋', qianKunDerived: '🦋', qianKunUpgraded: '🛡️', permanentHex: '♾️',
     spiderTransform: '🕷️', spiderFly: '🕷️', mastery: '🏆',
