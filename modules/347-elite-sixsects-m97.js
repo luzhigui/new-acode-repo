@@ -14,8 +14,9 @@
 // V1.4.1 | 2026-12-06 武当弟子：回血由「最大生命 3%」改为「该次反击实际伤害的 30%」（老板口径，反击系数 ×0.85 不动）；
 //   回血挂反击命中后的 AFTER_DAMAGE_APPLIED（_linkReason==='counterAttack'），被闪避不回；
 //   另补 TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL 两条 fact，供体检统计触发与回血（此前零 fact）。
+// V1.8.0 | 2026-12-09 崆峒七伤拳：层数上限 7→5，非满层 ×1.3→×1.2、满层额外系数 1.3→1.2（满层合计 ×1.44），回春提前到 5 层
 // V1.7.0 | 2026-12-08 同门同心加强+互惠：弟子每同门 +6/+6/+60（仍封顶 2 层）；同场每个同门精英各得 +3/+3/+30（不叠、每单位只领一次）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.7.0';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.8.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -107,7 +108,7 @@ export const kongtongQiShangHandler = {
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'qiShang');
         const selfHpPct = params.selfHpPct;
         const dmgBonus = params.dmgBonus;
-        const maxStacks = params.maxStacks != null ? params.maxStacks : 7;
+        const maxStacks = params.maxStacks != null ? params.maxStacks : 5;
         const fullStacksMult = params.fullStacksMult != null ? params.fullStacksMult : 1.3;
         // 回春复用唐文亮同一份参数与结算（305 共用），崆峒自己不再写一套
         const hc = requireSkillParams('唐文亮', 'huiChunShu');
