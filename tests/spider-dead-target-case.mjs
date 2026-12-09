@@ -1,4 +1,5 @@
-// tests/spider-dead-target-case.mjs | V1.1.0 | 2026-10-31 夜间第 161 轮 · 第 164 轮补层 （第 164 轮：fact 采集补 data.phantomFact 层 —— 幻影 fact 与 data.entries 并列、不在 entries 里，原两层口径对它恒不可见；只补视野、不缩面、不改判据）
+// tests/spider-dead-target-case.mjs | V1.2.0 | 2026-12-09 段一静态自证改认 core/207 buildTargetCandidates 形状（302 目标池已收口到该出口，旧的 `enemySide.filter(u => u.alive && canBeTargeted)` 已不存在；判据强度不变：出口带 canBeTargeted、取值→判空之间无人改 alive）
+// V1.1.0 | 2026-10-31 夜间第 161 轮 · 第 164 轮补层 （第 164 轮：fact 采集补 data.phantomFact 层 —— 幻影 fact 与 data.entries 并列、不在 entries 里，原两层口径对它恒不可见；只补视野、不缩面、不改判据）
 // SPIDER_DEAD_TARGET（蛛袭时目标已死 · 收尾帧竞态分支）定向取证用例
 //
 // 为什么单独为它写一个用例（第 160 轮的【最高·下轮】交办）：
@@ -39,7 +40,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/spider-dead-target-case.mjs V1.1.0';
+export const VER = 'tests/spider-dead-target-case.mjs V1.2.0';
 
 const SCAN_ONLY = process.argv.includes('--scan');
 const SEEDS_N = Number(process.env.SEEDS_N || 20);
@@ -51,22 +52,32 @@ const DEAD_TARGET_BASELINE = 0;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS_SRC = path.join(here, '..', 'modules', '302-elite-skills.js');
+const TARGET_UTILS_SRC = path.join(here, '..', 'core', '207-target-strategies.js');
 
 // ---------- 段一：静态自证 ----------
 function staticSelfProof() {
     const src = fs.readFileSync(SKILLS_SRC, 'utf8');
     const lines = src.split(/\r?\n/);
-    // 找目标池过滤式所在行：形如 `enemySide.filter(u => u.alive && ...)`（含 canBeTargeted）
-    const filterIdx = lines.findIndex(l => /\.filter\(\s*u\s*=>\s*u\.alive\b/.test(l) && /canBeTargeted/.test(l));
+    // V1.2.0：302 目标池已统一走 core/207 buildTargetCandidates（内含 canBeTargeted + 全部引擎级过滤器），
+    //   旧形状 `enemySide.filter(u => u.alive && ...canBeTargeted)` 已不存在。自证点随之改为：
+    //   ① 候选池必须由 buildTargetCandidates 产出；② 该出口确实带 canBeTargeted；
+    //   ③ 取值 → `!target.alive` 判空之间不得出现改写 alive 的调用。判据强度不变。
+    const filterIdx = lines.findIndex(l => /=\s*buildTargetCandidates\(/.test(l));
     // 找判空分支所在行：形如 `if (!target.alive)`
     const guardIdx = lines.findIndex(l => /if\s*\(\s*!target\.alive\s*\)/.test(l));
-    // 找两者之间的取值行：形如 `const target = aliveEnemies[`
+    // 找取值行：形如 `const target = aliveEnemies[`
     const pickIdx = lines.findIndex(l => /const\s+target\s*=\s*\w+\[/.test(l));
     const out = { ok: false, filterIdx, guardIdx, pickIdx, reasons: [] };
-    if (filterIdx < 0) out.reasons.push('未找到带 u.alive 与 canBeTargeted 的目标池过滤式');
+    if (filterIdx < 0) out.reasons.push('未找到 buildTargetCandidates 目标池出口调用');
     if (pickIdx < 0) out.reasons.push('未找到目标取值行');
     if (guardIdx < 0) out.reasons.push('未找到 !target.alive 判空分支');
     if (out.reasons.length) return out;
+    // 出口必须仍带 canBeTargeted（alive 判定在其内部，见 core/203 canBeTargeted）
+    const utilSrc = fs.readFileSync(TARGET_UTILS_SRC, 'utf8');
+    if (!/buildTargetCandidates[\s\S]*?canBeTargeted\s*\(/.test(utilSrc)) {
+        out.reasons.push('core/207 buildTargetCandidates 未带 canBeTargeted 过滤（alive 前提失效）');
+        return out;
+    }
     if (!(filterIdx < pickIdx && pickIdx < guardIdx)) {
         out.reasons.push('三行顺序异常（应为 过滤 → 取值 → 判空）');
         return out;
@@ -95,7 +106,7 @@ async function main() {
     const sp = staticSelfProof();
     console.log('--- 段一 静态自证（modules/302-elite-skills.js）---');
     if (sp.ok) {
-        console.log('  ✅ 过滤式第 ' + (sp.filterIdx + 1) + ' 行（含 u.alive）→ 取值第 ' + (sp.pickIdx + 1)
+        console.log('  ✅ 目标池出口第 ' + (sp.filterIdx + 1) + ' 行（buildTargetCandidates，内含 canBeTargeted/alive）→ 取值第 ' + (sp.pickIdx + 1)
             + ' 行 → 判空第 ' + (sp.guardIdx + 1) + ' 行；三者之间无改写 alive 的调用');
         console.log('  ⇒ 静态上：目标取自「已过滤 alive」的数组，且中途无人改 alive ⇒ !target.alive 不可达');
     } else {

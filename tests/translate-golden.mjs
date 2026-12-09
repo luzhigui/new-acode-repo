@@ -13,7 +13,10 @@
 //          不排序会制造假差异；数组顺序（fact 顺序 / 动作顺序）是行为本体，原样保留、绝不排序。
 //   tests/_lib/buff-picker.mjs 唯一来源），而 VER 常量一直停在 V1.0.0 —— 属漏改，本轮由
 //   ver-drift-selftest 自动绊线抓出后归位。VER 只归位到日志已有的 V1.0.1，未擅自升版。
-export const VER = 'tests/translate-golden.mjs V1.1.0';
+// V1.1.1 | 2026-12-09 墙钟字段补 _antiPoisonPulse：modules/340 用 Date.now() 写「🧪 1 秒脉冲」，
+//   随 waveUnit.state 进动作快照 ⇒ 同一份代码连跑两次 golden 哈希都不同（实测 g1≠g2），
+//   本对照器此前永远无法转绿。按既有 _deathTime 同款处理：键保留、值归一为 '[volatile]'。
+export const VER = 'tests/translate-golden.mjs V1.1.1';
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +40,8 @@ globalThis.self = globalThis;
 //   modules/26:206），waveUnit 整个单位对象进 ATTACK 动作时会把它带进快照 —— 跨运行必漂
 //   （首跑即实测到 1791837538785 vs 1791837639453 的假差异）。键保留、值归一为固定标记，
 //   「有没有这个字段」仍在比，只是不比墙钟读数。
-const VOLATILE_KEYS = new Set(['_deathTime']);
+//   V1.1.1 补 _antiPoisonPulse（modules/340 Date.now() 的 🧪 1 秒脉冲，同样随 state 进快照）。
+const VOLATILE_KEYS = new Set(['_deathTime', '_antiPoisonPulse']);
 
 function normalize(value, seen) {
     if (value === null) return null;
