@@ -35,7 +35,8 @@
 // V2.13.15 | 2026-12-07 补登记 M97 弟子「同门同心」两字段：_sectBondApplied（开局结算锁定旗）/ _sectBondStacks（加成层数）
 // V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
 // V2.13.16 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'core/218-state-keys.js V2.13.18';
+// V2.13.19 | 2026-12-09 补登记 _bagged（布袋装袋中：325 写，core/203 前排/遮挡判定读——袋中人不再挡身后单位）
+export const VER = 'core/218-state-keys.js V2.13.19';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -234,6 +235,8 @@ export const BATTLE_STATE_SCHEMA = {
     // 孵化过（保留 40% 血）：落地回血跳过、三档全作废，本局再死=真死
     _spiderEggHatch:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _untargetable:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.UNTARGETABLE] },   // [FLAG]
+    // 布袋装袋中（325 写）：前排/遮挡判定要当「被忽略」，否则袋中人仍挡住身后单位（2026-12-09）
+    _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _doubleStriked:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 宋青书·舔狗护主「本回合已反击」（310 写，回合开始复位）：每回合最多 1 次；漏登记 ⇒ clone 炸

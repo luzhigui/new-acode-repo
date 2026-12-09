@@ -7,7 +7,9 @@
 // V6.5.6 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：跨 2 级，中间 V6.5.5 无逻辑改动。
 // V6.5.7 | 2026-12-09 热血永久版归位：分类注释把「热血」从全队共享类挪到本人持有类
 //   （12-06 误归全队共享，连带 204 热血判定被改成 hasBrotherPermanent，队友攻击也回血；已在 204 V6.11.6 改回本人判定）
-export const VER = 'core/203-battle-utils.js V6.5.7';
+// V6.5.8 | 2026-12-09 布袋装袋中(_bagged)当「被忽略」：getFrontsPure/getFronts 兜底/isBlocked 三处排除，
+//   修「前排被装袋后同列后排既打不到、自己也出不了手」（装袋前仍按正常前排算）
+export const VER = 'core/203-battle-utils.js V6.5.8';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -64,7 +66,8 @@ export function getFrontsPure(units) {
     const list = units || [];
     for (let col = 0; col < 3; col++) {
         const poses = [1 + col, 4 + col, 7 + col];
-        const chars = list.filter(c => poses.includes(c.pos) && c.alive && !isAirborne(c)).sort((a, b) => a.pos - b.pos);
+        // 袋中人（_bagged）当「被忽略」：不可选，也不能继续占着前排挡身后同列单位（2026-12-09）
+        const chars = list.filter(c => poses.includes(c.pos) && c.alive && !isAirborne(c) && !(c.state && c.state._bagged)).sort((a, b) => a.pos - b.pos);
         if (chars.length > 0) fronts.push(chars[0]);
     }
     return fronts;
@@ -73,7 +76,7 @@ export function getFrontsPure(units) {
 export function getFronts(units) {
     const fronts = getFrontsPure(units);
     if (fronts.length === 0) {
-        const alive = (units || []).filter(c => c.alive);
+        const alive = (units || []).filter(c => c.alive && !(c.state && c.state._bagged));
         if (alive.length > 0) fronts.push(alive[getBattleRng().nextInt(0, alive.length - 1)]);
     }
     return fronts;
@@ -89,7 +92,7 @@ export function isBlocked(unit, allies) {
     let poses = [1+col, 4+col, 7+col];
     // 前排口径必须与 getFronts 完全同源：飞天/附身的队友不算「前排占位」，
     //   否则近战会被一个根本打不到也挡不住的队友判成「被遮挡」而整回合不出手（getFronts 已排除这几种）
-    let front = poses.find(p => allies.some(a => a.pos === p && a.alive && !a.isHorse && !a.isLionCub && !isAirborne(a)));
+    let front = poses.find(p => allies.some(a => a.pos === p && a.alive && !a.isHorse && !a.isLionCub && !isAirborne(a) && !(a.state && a.state._bagged)));
     if (!front) return false;
     if (unit.pos === front) return false;
     return unit.pos > front;

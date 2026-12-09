@@ -12,7 +12,9 @@
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
 //   （只加不清，跨回合/跨局残留；且整份 gameData 的声明会包含未出场角色，钩子照样安装）。
 //   改为 install 时在本局 A/B 里找真实携带者，命中钩子闭包绑死该单位；找不到就不装钩子。
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.0';
+// V1.3.1 | 2026-12-09 袋中人不再挡前排：目标补 _bagged 旗（core/203 前排/遮挡判定读），
+//   修「前排被装袋后，同列后排永远打不到/出不了手」（老王报：彭莹玉、小昭·妹无可选目标）
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
@@ -77,11 +79,12 @@ function putInBag(caster, target, mode, log, readyImmediately = false) {
         _inBag: { targetUid: target.uid, mode, casterUid: caster.uid, casterName: caster.name, ready: readyImmediately }
     });
     // 用 state._untargetable 屏蔽选敌（canBeTargeted 读它）；同时 state._stunned 屏蔽行动（core/11 跳过）
-    Object.assign(target.state, { _untargetable: true, _stunned: true });
+    //   _bagged：核心 203 前排/遮挡判定读它——袋中人当「被忽略」，同列后排才能补位
+    Object.assign(target.state, { _untargetable: true, _stunned: true, _bagged: true });
     emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive,
         atk: getStat(target, 'atk'), def: getStat(target, 'def'),
-        _untargetable: true, _stunned: true
+        _untargetable: true, _stunned: true, _bagged: true
     });
     if (log) {
         const label = mode === 'protect' ? '🛍️ 保护' : '🛍️ 装袋';
@@ -154,7 +157,7 @@ function releaseBag(data) {
         const target = allUnits.find(u => u.uid === bag.targetUid);
         if (!target || !target.alive) continue;
         // 解状态：可被选中 + 可行动
-        Object.assign(target.state, { _untargetable: false, _stunned: false });
+        Object.assign(target.state, { _untargetable: false, _stunned: false, _bagged: false });
         const p = getBagTrapParams();
         let captureDmg = 0;
         if (bag.mode === 'protect') {
@@ -169,7 +172,7 @@ function releaseBag(data) {
         emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
             hp: target.hp, maxHp: target.maxHp, alive: target.alive,
             atk: getStat(target, 'atk'), def: getStat(target, 'def'),
-            _untargetable: false, _stunned: false
+            _untargetable: false, _stunned: false, _bagged: false
         });
         if (data.log) {
             const note = bag.mode === 'protect'
@@ -223,6 +226,7 @@ export const bagTrapHandler = {
                         if (target && target.alive) {
                             target.state._untargetable = true;
                             target.state._stunned = true;
+                            target.state._bagged = true;
                         }
                     }
                 }
