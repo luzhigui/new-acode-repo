@@ -20,7 +20,7 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.5.0';   // V6.5.0 每个 phase 收尾统一结算死亡（死亡事实/特效不跨步）
+export const VER = 'core/210-battle-round.js V6.5.1';   // V6.5.1 额外行动额度消耗时补一条播报（宋青书苦练成痴等可感知）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -761,6 +761,14 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         if ((unit.state._extraActions || 0) > 0) {
             unit.state._extraActions--;
             unit.state._acted = false;
+            // 额外行动提示（2026-12-09 老板）：额度消耗时补一条播报，避免第二击与普通攻击长得一样。
+            //   覆盖宋青书苦练成痴、杨逍令牌等所有「额外行动」来源（纯提示，不改行动逻辑）。
+            log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+                unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
+                skillName: '额外行动',
+                note: `⚡ 额外行动：${unit.name} 再行动一次`,
+                line: false, floatText: '⚡', floatUid: unit.uid
+            } });
         }
 
         if (!isPriorityAction) {
