@@ -2,7 +2,8 @@
 // V6.3.21 | 2026-11-20 乘风突袭爪痕改「爪子挥击」：三道固定平行斜爪 + 两头尖 clip-path + 0.28s 快闪（原随机短线像毛笔刷）
 // V6.3.22 | 2026-11-21 闪避反击大横幅字号下界 1.6rem→2.4rem（9vw）：11-20 两次手机适配把下界压到 1.6rem，窄屏 25px 过小
 // V6.3.23 | 2026-12-02 业火与护盾错峰播放（火浪延迟400ms、业火步间隔1400ms），护盾+N改小字
-export const VER = 'fx/601-fx-common-5v5-test.js V6.3.23';
+// V6.3.24 | 2026-12-09 定点气泡兜底：格子未渲染/宽高为0时不再静默丢弃，退到阵营标签上方或屏幕中上部（六大派选海克斯提示消失）
+export const VER = 'fx/601-fx-common-5v5-test.js V6.3.24';
 
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { snapshotUnitCell, snapshotUnitCellRobust, snapshotCellByPos } from './611-fx-ref-manager.js';
@@ -391,8 +392,19 @@ export function showMarkBurst(unit) {
 //   本函数只吃 (camp, pos)，拿固定格子的 rect 算位置，位置在任何视角下都一致（按 dataset.pos 找格，不背顺序表）。
 //   时长走参数表 bubbleLife（与弹幕同口径），字号可传 opts.fontSize。
 export function showPinnedBubble(camp, pos, text, opts) {
-    const rect = snapshotCellByPos(camp, pos);
-    if (!rect) return;
+    let rect = snapshotCellByPos(camp, pos);
+    // 兜底（2026-12-09 老板报「六大派选海克斯提示没了」）：
+    //   开局选卡时格子可能还没渲染完 / 宽高为 0，原实现直接 return 静默吞掉。
+    //   改为退到阵营标签上方，再不行退屏幕中上部，保证提示一定看得见。
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+        rect = null;
+        const label = document.getElementById(camp === CAMP_TYPES.ALLY ? 'labelAlly' : 'labelEnemy');
+        if (label) {
+            const lr = label.getBoundingClientRect();
+            if (lr.width > 0 && lr.height > 0) rect = { x: lr.left + lr.width / 2, top: lr.top };
+        }
+        if (!rect) rect = { x: window.innerWidth / 2, top: window.innerHeight * 0.3 };
+    }
     const speedKey = GlobalStore.get('speed') || 300;
     const life = getPerfParam('bubbleLife', speedKey) || 3500;
     const fontSize = (opts && opts.fontSize) ? String(opts.fontSize) : '15px';
