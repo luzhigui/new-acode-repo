@@ -1,7 +1,7 @@
 {
- "ver": "5368fd27ca5a996a86b49847c63d283c0ad7f282fdbe8d5818f1c92cfcbb5640",
+ "ver": "9c92a2fd73349fff457778895aeda6327fb430f749e8cd79bdc18189ad0a9223",
  "gen": "tools/830-manifest-gen.mjs",
- "count": 164,
+ "count": 165,
  "files": [
   [
    "content/001-game-data.json",
@@ -434,6 +434,10 @@
   [
    "modules/347-elite-sixsects-m97.js",
    "e89ee30d8bfa9500495cb2f320d82d6d543589f2834fa1e25dfb68a8005a7fb0"
+  ],
+  [
+   "modules/348-elite-sixsects-zongweixia.js",
+   "3e063237b7b1947ac2c1656a9caa3531d2f1c2a0fe134186cc39aa56edfe461b"
   ],
   [
    "player/501-player-text.js",

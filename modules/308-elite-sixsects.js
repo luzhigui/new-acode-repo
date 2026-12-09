@@ -13,6 +13,7 @@ import { createHeTaichongComponent } from './314-elite-sixsects-hetaichong.js';
 import { createKongJianComponent } from './316-elite-sixsects-kongjian.js';
 // 唐文亮（崆峒·战士·精英 m107）：七伤拳自损增伤 / 同归于尽反噬
 import { createTangWenLiangComponent } from './315-elite-sixsects-tangwenliang.js';
+import { createZongWeiXiaComponent } from './348-elite-sixsects-zongweixia.js';
 // 少林圆真（少林 m100，职业每局随机摇）：现原形 → 变成成昆本人（名字/职业/面板/M 值全换），完整继承混元霹雳劲+幻影伪装+坚盾增幅（2026-12-06 老板拍板，旧「坚盾不继承」作废）
 import { yuanzhenRevealHandler } from './336-elite-sixsects-yuanzhen.js';
 
@@ -37,3 +38,4 @@ registerElite('何太冲', createHeTaichongComponent);
 registerElite('空见', createKongJianComponent);
 // 唐文亮（崆峒·战士·精英 m107）
 registerElite('唐文亮', createTangWenLiangComponent);
+registerElite('宗维侠', createZongWeiXiaComponent);

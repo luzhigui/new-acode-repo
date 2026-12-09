@@ -507,6 +507,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/345-common-mech-ming-three.js',
     '../modules/346-elite-sixsects-kongxing.js',
     '../modules/347-elite-sixsects-m97.js',
+    '../modules/348-elite-sixsects-zongweixia.js',
     '../infra/113-report-scope.js',
     // 2026-11-10 下线存档层：这些文件已从主代码链断开（搬进 archive/），登记在此只为让复制器
     //   能列出「📦 存档」独立组（默认不勾）。不登记则复制器里根本看不到它们，想捡回来时无从下手。

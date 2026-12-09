@@ -19,5 +19,6 @@ import './344-common-mech-poison-monk.js'; // 空闻·业火轮回 / 班淑娴·
 import './345-common-mech-ming-three.js'; // 范遥·毁容潜伏 / 冷谦·冷面寒铁 / 胡青牛·见死不救
 import './346-elite-sixsects-kongxing.js';
 import './347-elite-sixsects-m97.js'; // 空性·少林龙爪手（M100 六大派普通兵）
+import './348-elite-sixsects-zongweixia.js'; // 宗维侠·起势（M100 崆峒具名精英）
 import './302-elite-skills.js';   // 飞行·猎杀成长：模块顶层 registerRoundHook，必须由本入口装载一次
 export const VER = 'modules/301-reg-mechanics.js V1.0.9';

@@ -82,6 +82,8 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 宋青书·苦练成痴（2026-12-09）：本回合待结算的练功代价（真消耗额外行动、第二击前才扣血）
     _songTrainCost:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
+    // 宗维侠·起势（2026-12-09）：本回合已生效次数（三档共用，每回合重置，modules/348 写）
+    _qiShiCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
     // 何太冲·两仪同心（2026-12-07）：本回合已被两仪联动带动过，独立于 _linkTriggered
     _liangYiLinkTriggered:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）

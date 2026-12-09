@@ -48,7 +48,7 @@ export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
 export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
     M107: ['张三丰', '宋青书', '周芷若', '胖远桥', '灭绝师太'],
     M104: ['何太冲', '唐文亮', '空见', '班淑娴'],
-    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智']
+    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智', '宗维侠']
 });
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';

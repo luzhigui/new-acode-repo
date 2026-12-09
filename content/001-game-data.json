@@ -1330,11 +1330,27 @@
 
     "宗维侠": {
 
-      "named": false,
+      "named": true,
 
-      "tags": ["六大派", "崆峒", "普通"],
+      "tags": ["六大派", "崆峒"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "camp": "六大派", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 13, "titleOrder": 0
+      "m": 100, "poolTier": 100, "flag": "isZongWeiXia", "tier": "normal", "camp": "六大派", "sect": "崆峒", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 55, "titleOrder": 7,
+
+      "skills": {
+
+        "qiShi": {
+
+          "name": "起势",
+
+          "desc": "回合开始按自身站位择一（己方全体本回合前 {times} 次）：1~3 号位所受伤害 -{guardPct}%；4~6 号位攻击命中后回复自身已损失生命 {healPct}%；7~9 号位攻击伤害 +{atkPct}%",
+
+          "params": { "guardPct": 30, "healPct": 30, "atkPct": 30, "times": 3 }
+
+        }
+
+      },
+
+      "taunts": { "attack": ["崆峒起势！", "看我这口气！", "接招！"], "kill": [] }
 
     },
 
