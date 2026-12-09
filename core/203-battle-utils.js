@@ -9,7 +9,10 @@
 //   （12-06 误归全队共享，连带 204 热血判定被改成 hasBrotherPermanent，队友攻击也回血；已在 204 V6.11.6 改回本人判定）
 // V6.5.8 | 2026-12-09 布袋装袋中(_bagged)当「被忽略」：getFrontsPure/getFronts 兜底/isBlocked 三处排除，
 //   修「前排被装袋后同列后排既打不到、自己也出不了手」（装袋前仍按正常前排算）
-export const VER = 'core/203-battle-utils.js V6.5.8';
+// V6.5.9 | 2026-12-09 概率连击锁定目标补可选性过滤：原只判 alive/_pendingDeath，飞天(_spiderFlying/_flyMode/FSM)
+//   与附身(_untargetable)单位照样被锁定——core/209 虽拦下伤害不掉血，战报却宣称「造成N伤害」/「锁定目标已阵亡」
+//   （known-transfers 第121轮登记）。改走同文件 canBeTargeted 统一判据，不可选即 targetUid=null 交消费端正常选敌。
+export const VER = 'core/203-battle-utils.js V6.5.9';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -512,8 +515,10 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 unit,
                 // 补 _pendingDeath：原目标同击致死后 alive 仍是 true（死亡结算才清），
                 //   只判 alive 会把"待死"的 uid 锁给第二次攻击 → 消费端按严判据找不到人 → 白跳一次。
+                //   V6.5.9 再补可选性：蜘蛛飞天/蝶变附身/装袋中同样不可锁（与主路径 canBeTargeted 同口径），
+                //   否则锁定.uid 传下去虽被 core/209 拦下伤害，战报仍宣称「造成N伤害」/「锁定目标已阵亡」。
                 //   判 null 后走正常选目标流程（概率连击改打别人）。
-                targetUid: (target && target.alive && !target.state._pendingDeath) ? target.uid : null,
+                targetUid: (target && canBeTargeted(target)) ? target.uid : null,
                 friendlyFallback: friendlyConfused
                     ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
                     : undefined,
