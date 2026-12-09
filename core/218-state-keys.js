@@ -35,7 +35,7 @@
 // V2.13.15 | 2026-12-07 补登记 M97 弟子「同门同心」两字段：_sectBondApplied（开局结算锁定旗）/ _sectBondStacks（加成层数）
 // V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
 // V2.13.16 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'core/218-state-keys.js V2.13.17';
+export const VER = 'core/218-state-keys.js V2.13.18';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -79,6 +79,8 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 杨逍·左使令牌（2026-12-06）：本回合剩余额外行动配额（未行动队友收到令牌 +1）
     _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 宋青书·苦练成痴（2026-12-09）：本回合待结算的练功代价（真消耗额外行动、第二击前才扣血）
+    _songTrainCost:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
     // 何太冲·两仪同心（2026-12-07）：本回合已被两仪联动带动过，独立于 _linkTriggered
     _liangYiLinkTriggered:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）

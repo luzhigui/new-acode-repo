@@ -7,7 +7,7 @@
 //   性奋生命上限代价反转为递增、命中永久+3攻、周芷若被攻击时护主反击（每回合 1 次）
 // V6.29.1 | 2026-12-08 舔狗转换改「登场即转」：ON_UNIT_SPAWNED（spawnUnit / 圣火复活统一信号）为主路，
 //   ON_ROUND_START 仅作兜底；转换逻辑抽成 upgradeSongQingShuToLicker 唯一实现
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.1';
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.2';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -53,16 +53,37 @@ export function createSongQingshuComponent() {
                 handler: (data) => {
                     const song = [...(data.A || []), ...(data.B || [])].find(u => u && u.isSongQingshu && u.alive);
                     if (!song) return;
+                    song.state._songTrainCost = 0;   // 每轮先清掉上一轮未结算的代价
                     const herSide = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.SONG_TRAIN)) return;
                     const buffDef = (getGameData().buffs || {}).songQingShuTrain || {};
                     const pct = buffDef.hpCostPct != null ? buffDef.hpCostPct : 0.08;
                     const cost = Math.floor(getStat(song, 'maxHp') * pct);
                     if (cost <= 0 || song.hp <= cost) return;   // 血量不足 8% 上限：不把自己练死
-                    applyStatChange(song, 'hp', -cost, null, '苦练成痴');
-                    song.state._extraActions = (song.state._extraActions || 0) + 1;   // core/210:761 行动循环消费（无阵营分支，六大派 NPC 同效）
+                    // 2026-12-09 老板拍板：开局只给名额、不扣血；扣血与播报延后到真正消耗额度、第二击之前。
+                    song.state._songTrainCost = cost;
+                    song.state._extraActions = (song.state._extraActions || 0) + 1;   // core/210 行动循环消费（无阵营分支，六大派 NPC 同效）
                     pushSkillAnnounce(data.log, song, '苦练成痴',
-                        `📖 苦练成痴：${song.name} 耗损 ${fmtNum(cost)} 生命苦练，本回合获得一次额外行动`,
+                        `📖 苦练成痴：${song.name} 本回合苦练，获得一次额外行动（届时耗损 ${fmtNum(cost)} 生命）`,
+                        { floatText: '📖', floatUid: song.uid });
+                }
+            });
+            // 苦练代价结算（2026-12-09 老板拍板）：真正消耗额外行动、第二击开始前才扣血并播报。
+            //   core/210 消耗额度时发 ON_EXTRA_ACTION（带当步 log）；只认宋青书本人，杨逍令牌等额外行动不误扣。
+            registerSettlementHook({
+                when: SIGNAL_TYPES.ON_EXTRA_ACTION,
+                priority: 10,
+                key: 'songTrainPayCost',
+                handler: (data) => {
+                    const song = data && data.unit;
+                    if (!song || !song.isSongQingshu) return;
+                    const cost = song.state._songTrainCost || 0;
+                    if (cost <= 0 || !song.alive) return;
+                    song.state._songTrainCost = 0;
+                    const before = song.hp;
+                    applyStatChange(song, 'hp', -cost, null, '苦练成痴');
+                    pushSkillAnnounce(data.log, song, '苦练成痴',
+                        `📖 苦练成痴：${song.name} 耗损 ${fmtNum(cost)} 生命（${fmtNum(before)} → ${fmtNum(song.hp)}），额外行动！`,
                         { floatText: '📖', floatUid: song.uid });
                 }
             });

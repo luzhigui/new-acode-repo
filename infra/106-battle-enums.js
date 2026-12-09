@@ -1,8 +1,9 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
+// V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.12.6';
+export const VER = 'infra/106-battle-enums.js V1.12.7';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -461,6 +462,9 @@ export const SIGNAL_TYPES = Object.freeze({
     // 单位登场（召唤/复活）：spawnUnit 与圣火不熄复活两处统一发，payload { unit, team, log }
     //   用于「某角色一登场就要立刻触发」的机制（宋青书舔狗转换靠它，不再等回合开始扫）
     ON_UNIT_SPAWNED: 'onUnitSpawned',
+    // 额外行动额度被消耗（core/210 行动循环，此时尚未真正出手）：payload { unit, log }
+    //   用于「额外行动的代价要等真正执行时才结算」的机制（宋青书苦练成痴：扣血/播报落在第二击前）
+    ON_EXTRA_ACTION: 'onExtraAction',
     ON_POSITION_SWAP: 'onPositionSwap',
     BEFORE_STATE_TRANSITION: 'beforeStateTransition',
     ON_BEFORE_DEATH: 'onBeforeDeath',
