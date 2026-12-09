@@ -2,7 +2,7 @@
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
 // V6.4.20 | 2026-12-02 新增 absorbNineYangShield：张无忌用九阳 _permShield 替 2/4/6/8 号位队友挡剩余伤害
-export const VER = 'core/214-battle-shared.js V6.5.0';
+export const VER = 'core/214-battle-shared.js V6.6.0';
 // V6.5.0 | 2026-12-04 新增 isSisterHexEnhanced(team)：姐姐强化判定唯一入口（含小昭·妹姊影窗口，ablation 内置）
 // V6.4.19 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
@@ -507,7 +507,7 @@ export function isSisterHexEnhanced(team) {
 // 词条结构：{ source, value, ttl, group, op }
 //   ttl: 'permanent' | 'round' | 'attached'
 //   op:  'add'（默认）| 'mul'（百分比，存 0.3 表示 +30%）
-// 计算规则：所有 add 求和，所有 mul 求和后统一乘：(base + addSum) × (1 + mulSum)
+// 计算规则：所有 add 求和，所有 mul 连乘后统一乘：(base + addSum) × Π(1+value)，乘区下限 5%（2026-12-09 方案 A）
 export function addMod(unit, stat, mod) {
     if (!unit) return;
     if (!unit._mods) unit._mods = { atk: [], def: [], maxHp: [] };
@@ -618,24 +618,31 @@ export function getTimedShieldTotal(unit) {
     return q.reduce((s, e) => s + (e && e.amount > 0 ? e.amount : 0), 0);
 }
 
+// 乘区下限（2026-12-09 方案 A）：多套 mul 削弱连乘后不得低于此值，防止属性跌到 0/负数
+const MUL_FACTOR_FLOOR = 0.05;
+
 export function getStat(unit, stat) {
     if (!unit) return 0;
     const baseKey = '_base' + stat.charAt(0).toUpperCase() + stat.slice(1);
     const base = unit.state?.[baseKey] ?? unit[stat] ?? 0;
     const mods = (unit._mods && unit._mods[stat]) || [];
     let addSum = 0;
-    let mulSum = 0;
+    let mulFactor = 1;
     for (const m of mods) {
-        if (m.op === 'mul') mulSum += m.value;
+        // mul 词条改为连乘：多套乘法削弱/加成并存时按真实乘法复合（2026-12-09 老板拍板方案 A）。
+        //   原实现是求和（mulSum += value），摄魂 -43% 与妒心奇毒 -62% 会相加成 -105%，属性跌成负数。
+        if (m.op === 'mul') mulFactor *= (1 + m.value);
         else addSum += m.value;
     }
+    // 乘区下限：整体乘数不低于 5%，防止多套削弱叠穿到 0/负数。
+    if (mulFactor < MUL_FACTOR_FLOOR) mulFactor = MUL_FACTOR_FLOOR;
     // 引擎内部一律实数：不在此处截到 0.1 格（旧实现 floor 会吃掉吸取/加成的小数尾巴）。
     //   显示层统一取整见 infra/102 fmtNum；显示结果不回写数据。
-    const result = (base + addSum) * (1 + mulSum);
+    const result = (base + addSum) * mulFactor;
     // 基数上限锁（庄铮·断锤三式，2026-11-13 老板拍板修正）：
     //   原实现是绝对值锁（直接 return lock），把所有词条加成吞掉——carry / 蝶变附身 / 众志补员的
     //   maxHp 加成全部失效，附身飞回也不会回落。改成「基数锁」：锁定期间 base 强制等于锁值、
-    //   词条照常叠，maxHp = (lock + addSum) × (1 + mulSum)。
+    //   maxHp = (lock + addSum) × mulFactor（mul 已改为连乘）。
     //   这样 carry 能吃到、carry 结束后回合末清临时词条 → 自然回到锁值；附身飞回同理。
     //   下限 Math.max(1, ...) 保护：极端情况下负词条把结果推成 0 时庄铮不会立刻死（1 血也能撑几击）。
     if (stat === 'maxHp') {
@@ -643,23 +650,25 @@ export function getStat(unit, stat) {
         if (typeof lock === 'number' && lock > 0) {
             // 保命下限（2026-11-20）：锁血期 maxHp 不得低于锁值。负向 maxHp 词条（冲刺激活时的减法、
             //   减上限 debuff）会把 (lock+addSum) 压到 2.9，导致「保留 6 点生命」实际只剩 2.9。
-            return Math.max(lock, 1, (lock + addSum) * (1 + mulSum));
+            return Math.max(lock, 1, (lock + addSum) * mulFactor);
         }
     }
     return Math.max(0, result);
 }
 
-// 乘区因子（1 + mulSum）：与 getStat 的 (base + addSum) x (1 + mulSum) 严格同源。
+// 乘区因子（mul 连乘积）：与 getStat 的 (base + addSum) x mulFactor 严格同源。
 //   用途：凡「实际增减量必须等于声明值」的机制（吸星按面板百分比吸取/扣减），
-//   add 层落 1 点会被乘区放大成 (1+mulSum) 点 => 受害者实损 != 施术者所得，差额凭空消失。
+//   add 层落 1 点会被乘区放大成 mulFactor 倍 => 受害者实损 != 施术者所得，差额凭空消失。
 //   正确姿势：add 词条写 声明值 / statMulFactor(u, stat)，落地后逐人逐属性 before/after 实测。
 function statMulFactor(unit, stat) {
     if (!unit) return 1;
     const mods = (unit._mods && unit._mods[stat]) || [];
-    let mulSum = 0;
-    for (const m of mods) if (m.op === 'mul') mulSum += m.value;
-    const f = 1 + mulSum;
-    return f > 0 ? f : 1;   // 乘区被削到非正时按 1 兜底，避免除零/负值反号
+    let mulFactor = 1;
+    for (const m of mods) if (m.op === 'mul') mulFactor *= (1 + m.value);
+    // 与 getStat 同源：同样套用乘区下限（2026-12-09 方案 A）
+    if (mulFactor < MUL_FACTOR_FLOOR) mulFactor = MUL_FACTOR_FLOOR;
+    // 乘区被削到非正时按下限兜底，避免除零/负值反号
+    return mulFactor;
 }
 
 // V6.4.8 | 2026-11-08 新增 emitHpChange —— 血量/攻防广播唯一出口，从 modules/305 下移而来：原实作
