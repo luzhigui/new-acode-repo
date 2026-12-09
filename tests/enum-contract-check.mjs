@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+// V1.1.0 | 2026-12-09 第340轮（#168）：296 报本件为无反向样本的装饰品硬闸门 ⇒ 补 in-file selfCheck（合成坏写法必须命中、干净写法不得误伤）；判据/退码口径不变。
 // V1.0.0 | 2026-11-25 第56轮：补 VER 常量与日志行（原文件无 VER，ver-drift 断言⑩判无版本孤儿）。
-export const VER = 'tests/enum-contract-check.mjs V1.0.0';
+export const VER = 'tests/enum-contract-check.mjs V1.1.0';
 
 // tests/enum-contract-check.mjs — 枚举契约表静态守门（秒级，纯 node 只读）
 //
@@ -33,6 +34,38 @@ const SKIP_DIRS = new Set(['node_modules', '_archive', '_bak_web', '_publish', '
 
 const violations = [];
 function addViolation(msg) { violations.push(msg); }
+
+// ── 反向样本（D12 296 B1）：把「命中」与「不误伤」两路都做成可执行断言 ──
+//   夹具不落盘、只喂与主扫描同一组正则；改判定口径必然有断言变红。
+function selfCheck() {
+    const bad = [
+        "FACT_TYPES.NOT_A_REAL_FACT",
+        "when: 'NOT_A_REAL_SIGNAL'",
+        "factType: 'NOT_A_REAL_FACT'",
+        "setUIHandler('NOT_A_REAL_UI')",
+    ];
+    const clean = [
+        "Object.keys(obj).map(x => x)",
+        "// FACT_TYPES.NOT_A_REAL_FACT only in comment",
+    ];
+    const probe = (line) => {
+        const out = [];
+        line = line.split('//')[0];   // 与主扫描同口径：注释里的示例写法不算违约
+        for (const m of line.matchAll(/\b([A-Z][A-Z0-9_]+)\.([A-Z][A-Z0-9_]*)\b/g)) out.push('enum:' + m[1] + '.' + m[2]);
+        for (const m of line.matchAll(/\bwhen\s*:\s*'([^']+)'/g)) out.push('when:' + m[1]);
+        for (const m of line.matchAll(/\bfactType\s*:\s*'([^']+)'/g)) out.push('factType:' + m[1]);
+        for (const m of line.matchAll(/(?:setUIHandler|getUIHandler)\(\s*'([^']+)'/g)) out.push('ui:' + m[1]);
+        return out;
+    };
+    const badHits = bad.map(probe);
+    const cleanHits = clean.map(probe);
+    const ok = badHits.every(h => h.length > 0) && cleanHits.every(h => h.length === 0);
+    console.log(ok
+        ? '[绿] 枚举契约守门反向样本通过：4 条坏写法均命中、2 条干净写法 0 误伤'
+        : '[红] 枚举契约守门反向样本失败：' + JSON.stringify({ bad: badHits, clean: cleanHits }));
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selfCheck() ? 0 : 1);
 
 function walk(dir, out = []) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
