@@ -3,8 +3,10 @@
 //
 // 统一口径 = 「能不能被选中」只看事实流能否证明该单位当时在候选池外：
 //   ① 即时状态：目标 alive=true、非 _isDead、非蝶/蛛飞行、非蛛飞天、非附身（快照直接可读）
-//   ② 女装窗口：彭莹玉「女装上阵/延长」期间，敌方候选池剔除她本人（modules/338 过滤器），
-//      敌方直接选她＝违规；声明层改打队友走 phantomConfuse，不进本条。
+//   ② 女装窗口（V2.0.2 口径）：modules/338 自 227e3382 起不再把彭莹玉剔除候选池——
+//      她照常能被选中，但 AFTER_SELECT_TARGET 统一改打攻击方自己队友；「最终目标是否仍是她」
+//      由规则294 严格判（仍是她＝真红）。本条只保留女装窗口覆盖计数，不再按旧「候选池剔除」
+//      前提报「直接选中她」，避免陈旧判据制造假红；其余即时状态/布袋两类硬判据强度不变。
 //   ③ 布袋窗口：说不得「装进布袋」到「放生/憋死」之间目标 state._untargetable=true，
 //      期间任何攻击指向它＝违规（快照不带 _untargetable，只能用宣布窗口记账）。
 //   已阵亡/自伤/误伤归 182；本规则不重复，只判「候选池出池后仍被选中」。
@@ -17,7 +19,10 @@
 // 窗口记账全用原始 fact：
 //   女装：skillAnnounce{skillName:'双面观音'} 的 note「上阵（N 回合）」/「延长 1 回合」，按回合推算窗口尾；
 //   布袋：skillAnnounce{skillName:'布袋'} 的 note「装进布袋」+ floatUid → 记到本回合+1（下回合末放出）。
-export const VER = 'tests/health-rules/247-target-selectable-state.js V2.0.1';
+// V2.0.2 | 2026-12-09：女装机制自 227e3382 起已从「候选池剔除她」改为「她照常进池、选中后改打
+//   攻击方自己队友」。旧判据②把敌方选中她直接判违规=假红（12-09 报告关1周芷若/关2峨眉妙音两条），
+//   真正验最终目标的是规则294 判据③（保留硬判、本轮未动）。本条②改为只记覆盖次数，不放宽①/③。
+export const VER = 'tests/health-rules/247-target-selectable-state.js V2.0.2';
 
 var FULL_SNAPSHOT_FACTS = { attack: true, miss: true, dodge: true };
 
@@ -90,10 +95,8 @@ export const rule247 = {
             }
 
             if (t.uid != null && crossdressEnd[t.uid] != null && round != null && round <= crossdressEnd[t.uid]) {
-                if (a.camp && t.camp && a.camp !== t.camp) {
-                    crossChecked++;
-                    errs.push('第' + round + '回合：' + (a.name || a.uid) + ' 在 ' + (t.name || t.uid) + ' 女装期直接选中了她（候选池本应剔除；声明层 targetRule 绕过过滤器，见 known-transfers）');
-                }
+                // V2.0.2：只记覆盖次数，不再判违规——她本就在候选池内，改目标由 294 判据③守。
+                if (a.camp && t.camp && a.camp !== t.camp) crossChecked++;
             }
 
             if (t.uid != null && baggedUntil[t.uid] != null && round != null && round <= baggedUntil[t.uid]) {
