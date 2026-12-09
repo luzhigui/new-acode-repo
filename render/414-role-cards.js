@@ -129,7 +129,6 @@ const SKILL_ICONS = {
     nineYinClaw: '🐾',
     phantomThunder: '💥', phantomDisguise: '🌀',
     xuanmingPalm: '❄️',
-    duJi: '🦠',   // 班淑娴妒心奇毒（2026-12-09 补，与 344 播报 🦠 同款）
     hornStrike: '🦌',
     butterflyAttach: '🦋', qianKunDerived: '🦋', qianKunUpgraded: '🛡️', permanentHex: '♾️',
     spiderTransform: '🕷️', spiderFly: '🕷️', mastery: '🏆',

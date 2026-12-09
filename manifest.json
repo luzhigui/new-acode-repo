@@ -1,5 +1,5 @@
 {
- "ver": "1eea8b4662869b40714cec84fafee4b6466f28160709686de80a5131430d632c",
+ "ver": "5368fd27ca5a996a86b49847c63d283c0ad7f282fdbe8d5818f1c92cfcbb5640",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 164,
  "files": [
@@ -25,11 +25,11 @@
   ],
   [
    "core/203-battle-utils.js",
-   "dccdb10582bb08aa2271b0be09919e5e9c5e542378abdb79119451065d048906"
+   "1de69838b5b2b86c3ba8976945bc9f8bfb788112d58ce0b19a68f4a1152d7c9b"
   ],
   [
    "core/204-buff-system.js",
-   "60d72b54a794650242309f6cda1d4d26d33807b384bb4cf7d72b928ae17758cc"
+   "0aa19e5d52894a4a32c18a6f74aac5652b3049091c7a9c7f870e1dcbd9c80655"
   ],
   [
    "core/205-battle-horse.js",
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "addd6be811dfc7bad896c6e1734058e8cfd291885fab7610c7e720d98260f936"
+   "f28d5c3d501143e0c6679a026df1dfe49aebc2c73ef3184d7a07147190fb726b"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -69,7 +69,7 @@
   ],
   [
    "core/214-battle-shared.js",
-   "4e016743cb728659d37286ac42735ae12d56542fe2d8f06c1472f330e65c81bd"
+   "5d5648dbb1249c7e3e2bf9cf6510afb8d6f9a8e907f83193e9e1864bbdd5c34d"
   ],
   [
    "core/215-buff-effects.js",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "eb7ed512631ebc48141d43bb5b97d82818cc15c70595d6f871068534f3fcd8a3"
+   "e58d6016e432658e034cf41075761abb98eb1c1c5fb8ec5d9d609cbb87a5b27c"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -109,7 +109,7 @@
   ],
   [
    "fx/601-fx-common-5v5-test.js",
-   "9cfe6b4cf62ca64656b037fe49a4c6838e52f93f4ca5c86afded2e3e1e195ef9"
+   "fc67da23e5eaa4b828367acd9f1f368d29b2dc196ff00cc1046b66f0cfd9b0d0"
   ],
   [
    "fx/602-fx-arrows-5v5-test.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "3083110d33234429ea84c1edbef341979c650f4bd963821506a661b5309c6ae0"
+   "dd62ced8cdd8e9e5c0c0df3cfe090f2f42e1a3707ea263e8826d292e5c6a3f44"
   ],
   [
    "infra/107-fact-contract.js",
@@ -285,7 +285,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "cf0c7bd655210f21be3e90d0837f526c7ef347ca987622dc682a85020f03f2df"
+   "7cc6c416c6e92e81ec10e24dcd586548a4f070a4150cf554dc267f5ff04918aa"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -345,7 +345,7 @@
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
-   "affc2d18424874f42b4c5343e1dfae6d89af0a7e976623ca212871700f3fa3c3"
+   "91822c3ae151f422d23aa4516dd54952c3e27130c8ad11892adaf3362c8db091"
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
@@ -541,7 +541,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "b4e0e41201dd7af498e251eecd5b9e0101cface66e8d2408f21901fcbf49a0ac"
+   "bb246bfb0e83cc9414a49c1dd92cb53965359623f025bb65d37759c23c55ef3e"
   ],
   [
    "render/415-actions-translate.js",
