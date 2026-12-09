@@ -11,11 +11,13 @@
 //     · AFTER_DAMAGE_APPLIED 亦只在伤害实际落地后发 → 4~6 档天然只认命中。
 //   减伤为什么不用 DMG_REDUCTION：core/217:112 的 DMG_REDUCTION 是「bonusDmgTotal -= value」固定点数扣减，
 //     传 30 会变成「减 30 点」而不是「减 30%」；这里改用 DMG_MULTIPLIER=0.7（攻方伤害 ×0.7）等价于守方减伤 30%。
-// 预估约 7.9 KB | 版本 V1.0.0
-export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.0';
+// 预估约 7.9 KB | 版本 V1.0.1
+// V1.0.1 | 2026-12-09 修启动即崩：EFFECT_TYPES 从 infra/106 改从 infra/101 导入（106 从未导出该常量，
+//   与 307/310~315/320~325 等 12 个模块同口径）。行为零变化。
+export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.1';
 
-import { registerSettlementHook } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES, EFFECT_TYPES } from '../infra/106-battle-enums.js';
+import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
+import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
 

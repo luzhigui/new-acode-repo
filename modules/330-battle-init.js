@@ -26,7 +26,8 @@
 // V7.14.0 | 2026-12-04 老板指令：第三关阵容回退到 12-03 之前——撤销五侠特殊处理（写死站位 / 职业随机 / 洗牌 / 胖远桥锁 3），恢复原站位模板；RNG 契约回 v4。
 // V7.15.0 | 2026-12-04 老板口径：第三关武当五侠「位置与职业不变、人每局换位」——胖远桥恒 2 号位（战士），其余四人洗牌后落 1(防战)/3(战士)/7·8(远程)；RNG 契约升 v5。
 // V7.15.1 | 2026-12-06 两仪剑阵校正补站位：换职业后若班淑娴(远程)在前排且何太冲(战士)在后排，互换站位（原只换职业不换位，导致远程站 3 号位）。
-export const VER = 'modules/330-battle-init.js V7.15.1';
+// V7.15.2 | 2026-12-09 阵容存档 ID 去 Math.random（rng-discipline ②判红：战斗代码禁用 Math.random）——改 Date.now + 模块级自增序号，行为不变。
+export const VER = 'modules/330-battle-init.js V7.15.2';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -1022,13 +1023,20 @@ function unitsFromTeam(allyTeam) {
 // 列表（弹窗用）：{ ver, activeId, items:[{id,name,at,units}] }
 export function listAllyLineups() { return readLineupList(); }
 
+// 存档 ID 序号（V7.15.2）：战斗代码禁用 Math.random（rng-discipline ②），改用时间戳 + 模块级自增，
+//   同一毫秒内连存也不会撞号；跨会话由时间戳前缀区分。
+let _lineupIdSeq = 0;
+
 // 保存当前阵容为新的一档并立即启用；明教+六大派两边都存（2026-11-20 老板拍板）；返回人数（0 = 无有效阵容）
 export function saveAllyLineup(allyTeam, name, enemyTeam) {
     const units = unitsFromTeam(allyTeam);
     if (!units.length) return 0;
     const enemyUnits = unitsFromTeam(enemyTeam);
     const d = readLineupList();
-    const id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    let id;
+    do {
+        id = 'L' + Date.now().toString(36) + (++_lineupIdSeq).toString(36);
+    } while (d.items.some(it => it.id === id));
     d.items.unshift({ id, name: (name || '').trim() || `阵容 ${d.items.length + 1}`, at: Date.now(), units, enemyUnits });
     d.activeId = id;
     writeLineupList(d);
