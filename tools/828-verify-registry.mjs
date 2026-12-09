@@ -88,6 +88,8 @@ const BOSS = arrOf('BOSS_ELITES');
 const weakBlock = reg.match(/export const WEAK_ELITES\s*=\s*\[([\s\S]*?)\s*\];/);
 const weakNames = weakBlock ? [...weakBlock[1].matchAll(/name:\s*'([^']+)'/g)].map(x => x[1]) : [];
 const covered827 = new Set([...NATURAL, ...SOLO, ...BOSS, ...weakNames]);
+const enemyM100 = arrOf('ENEMY_M100_NAMED');
+enemyM100.forEach(n => covered827.add(n));
 
 // ---- 4. 805 HERO_META ----
 const shop = read('tools/805-shop.html');

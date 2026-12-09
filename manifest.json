@@ -1,11 +1,11 @@
 {
- "ver": "3e95bca220add62f98d20b9dc23d0844f10bafb7b3790f8a55e9eef69d36ea14",
+ "ver": "b0aa55e70029a05db0107547d0f51d4b76a4bf88f9a3d443c8acabf1e191458c",
  "gen": "tools/830-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "a88e1ba4e91c66328b7433948243f1b9027ab83f01865d13ad0a2859019ea6a8"
+   "2a420081b0c7ce13fb5f50d2eda9b2cb0e1c1b883b1e08ff3886d1e85d400627"
   ],
   [
    "content/002-hex-enhance.json",
@@ -25,7 +25,7 @@
   ],
   [
    "core/203-battle-utils.js",
-   "1de69838b5b2b86c3ba8976945bc9f8bfb788112d58ce0b19a68f4a1152d7c9b"
+   "42389d23882cf1d6e7d9a9684b92b262587731545aaf460910abad755e9f5c1f"
   ],
   [
    "core/204-buff-system.js",

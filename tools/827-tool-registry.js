@@ -56,6 +56,9 @@ export const WEAK_ELITES = [
 //   不含冷谦/彭莹玉等无 mechanics/skills 的纯 M100 杂兵。名单需随战斗初始化强制出场名单同步（见 modules/330）。
 export const M100_SKILL_ALLIES = ['说不得', '周颠', '反伤弟子', '木桩弟子', '拼命弟子', '防化弟子'];
 
+// 六大派侧 M100 带技能具名精英（registerElite 组件式，828 A 项对照面；tier:normal 非弱精英档）
+export const ENEMY_M100_NAMED = ['宗维侠'];
+
 // 弱精英名字 → 所属侧（126 判读「过强方向」用，由 WEAK_ELITES 派生，勿另建副本）
 export const WEAK_SIDE = Object.fromEntries(WEAK_ELITES.map(w => [w.name, w.side]));
 
