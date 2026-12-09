@@ -99804,7 +99804,7 @@
               "pangTaunt": false,
               "targetUid": "u1689",
               "timing": "beforeText",
-              "waveTaunt": "放马过来！",
+              "waveTaunt": "看我这口气！",
               "waveUnit": {
                 "_audit": {
                   "hp": []
@@ -109552,7 +109552,7 @@
               "pangTaunt": false,
               "targetUid": "u1806",
               "timing": "beforeText",
-              "waveTaunt": "放马过来！",
+              "waveTaunt": "看我这口气！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -112536,7 +112536,7 @@
               "pangTaunt": false,
               "targetUid": "u1683",
               "timing": "beforeText",
-              "waveTaunt": "就这点本事吗？",
+              "waveTaunt": "接招！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -116199,7 +116199,7 @@
               "pangTaunt": false,
               "targetUid": "u1689",
               "timing": "beforeText",
-              "waveTaunt": "不动如山！",
+              "waveTaunt": "崆峒起势！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -166234,7 +166234,7 @@
               "pangTaunt": false,
               "targetUid": "u2742",
               "timing": "beforeText",
-              "waveTaunt": "放马过来！",
+              "waveTaunt": "看我这口气！",
               "waveUnit": {
                 "_audit": {
                   "hp": []
@@ -187640,7 +187640,7 @@
               "pangTaunt": false,
               "targetUid": "u3078",
               "timing": "beforeText",
-              "waveTaunt": "就这点本事吗？",
+              "waveTaunt": "接招！",
               "waveUnit": {
                 "_audit": {
                   "hp": []
@@ -196390,7 +196390,7 @@
               "pangTaunt": false,
               "targetUid": "u3078",
               "timing": "beforeText",
-              "waveTaunt": "不动如山！",
+              "waveTaunt": "崆峒起势！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -243377,7 +243377,7 @@
               "pangTaunt": false,
               "targetUid": "u4133",
               "timing": "beforeText",
-              "waveTaunt": "看剑！",
+              "waveTaunt": "崆峒起势！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -399976,7 +399976,7 @@
               "pangTaunt": false,
               "targetUid": "u7152",
               "timing": "beforeText",
-              "waveTaunt": "中！",
+              "waveTaunt": "看我这口气！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
