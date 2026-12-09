@@ -21,8 +21,9 @@
 // V6.11.1 | 2026-12-04 谢逊阵亡后不再反噬（此前第 5 回合照扣成昆）
 // V6.11.3 | 2026-12-06 飞行再生「先动作、后被动结果」：抢血 fact 暂存、等 🕊️ 飞行再生行落地后再并回
 //   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
-// V6.11.5 | 2026-12-08 青翼追魂播报补 tailEntry：追加伤害行不再被 render/407 当报幕提到攻击头行之前
-export const VER = 'core/204-buff-system.js V6.11.5';
+// V6.11.6 | 2026-12-09 修热血奋战永久版回归：12-06 收口把「妹本人持有」误换成本队共享判定，
+//   导致殷天正等队友攻击也回血。改回 isBrotherHerselfWithPermanent（仅妹本人）；回合版团队热血不受影响。
+export const VER = 'core/204-buff-system.js V6.11.6';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -480,10 +481,11 @@ export function submitHotBloodDeclaration(data) {
     const unitBuffs = allySide._activeBuffs || [];
     const hasSister = isSisterHexEnhanced(allySide);
     const isBrother = unit.isXiaoZhaoBrother;
-    // 热血奋战仅在持有该 buff 或小昭·妹永久海克斯激活时触发
+    // 热血奋战仅在持有该 buff 或小昭·妹本人带永久热血时触发；
+    //   永久版只给妹本人（12-06 收口曾误改成本队共享，队友攻击也回血，12-09 改回）；回合版仍是团队 buff，全队共享。
     // 2026-11-22 三渡阵位热血奋战：7/9 号位敌方单位挂 _sanDuHotBlood 旗（342 阵位授予），同享热血管线
     const active = hasBuff(unitBuffs, BUFF_TYPES.HOT_BLOOD) || !!(unit.state && unit.state._sanDuHotBlood);
-    const brotherActive = hasBrotherPermanent(allySide, BUFF_TYPES.HOT_BLOOD);
+    const brotherActive = isBrotherHerselfWithPermanent(unit, BUFF_TYPES.HOT_BLOOD);
     if (!active && !brotherActive) return;
     const enhanceHB = hasSister ? query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.HOT_BLOOD) : null;
     const leechPct = enhanceHB ? (enhanceHB.leechPct || C.BUFFS.hotBlood.leechRatio) : C.BUFFS.hotBlood.leechRatio;

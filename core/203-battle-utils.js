@@ -5,7 +5,9 @@
 // V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
 // V6.5.4 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V6.5.3=e4a1b77a 蛛系命名统一——惑心来源「蝶舞迷心」→「蛛舞迷心」，friendlyFallback 判据同步改；本条 V6.5.4=8e52cf58 限时护盾接入斩杀判定（getTimedShieldTotal 三池合计）。
 // V6.5.6 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：跨 2 级，中间 V6.5.5 无逻辑改动。
-export const VER = 'core/203-battle-utils.js V6.5.6';
+// V6.5.7 | 2026-12-09 热血永久版归位：分类注释把「热血」从全队共享类挪到本人持有类
+//   （12-06 误归全队共享，连带 204 热血判定被改成 hasBrotherPermanent，队友攻击也回血；已在 204 V6.11.6 改回本人判定）
+export const VER = 'core/203-battle-utils.js V6.5.7';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -261,8 +263,9 @@ export function getZhangNearTaunt(nearAtkCount) {
 export function hasBuff(buffs, buffKey) { return buffs.some(b => b.key === buffKey); }
 
 // 妹妹永久海克斯的两个唯一入口（2026-12-06 收口散落判定）：
-//   全队共享类（嗜血/热血/乘风/流星/严阵/众志）→ hasBrotherPermanent(team, key)
-//   妹妹本人持有类（背水/云身/摄魂点名/圣火令好运）→ isBrotherHerselfWithPermanent(unit, key)
+//   全队共享类（嗜血/乘风/流星/严阵/众志）→ hasBrotherPermanent(team, key)
+//   妹妹本人持有类（热血/背水/云身/摄魂点名/圣火令好运）→ isBrotherHerselfWithPermanent(unit, key)
+//   ⚠ 热血是「本人持有」：12-06 收口误归全队共享，导致队友攻击也回血（2026-12-09 已改回），别再顺手收口。
 export function hasBrotherPermanent(team, buffKey) {
     if (!Array.isArray(team)) return false;
     return team.some(u => u.isXiaoZhaoBrother && u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
