@@ -8,7 +8,7 @@ import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-b
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 
@@ -91,9 +91,10 @@ registerSettlementHook({
 export const linkAttackHandler = {
     fields: { partnerNames: 'stringArray' },
     install({ decl }) {
+        const meta = MECHANIC_META[MECHANIC_TYPES.LINK_ATTACK];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK,
-            priority: L.AFTER_ATTACK.XUANMING_LINK,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             // 带身份键：鹿杖客 / 鹤笔翁各有一条 linkAttack 声明，闭包源码同形 + 同优先级，
             //   只比 toString() 会把第 2 条（鹤笔翁那条）当重复丢弃 → 「鹤笔翁出手带动鹿杖客」永不触发
             key: 'linkAttack:' + decl.name,

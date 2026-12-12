@@ -15,7 +15,7 @@ import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpA
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -239,7 +239,8 @@ export const chainClawHandler = {
         lostHpRatio: 'number', maxHpRatio: 'number', executeThreshold: 'number'
     },
     install({ eventBus, decl }) {
-        eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, L.AFTER_ATTACK.CLAW, (data) => {
+        const meta = MECHANIC_META[MECHANIC_TYPES.CHAIN_CLAW];
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
             const { unit, target, dmg, log, allySide, enemySide } = data;
             if (!unit || unit.name !== decl.name) return;
             if (!target || !target.alive) return;
@@ -399,7 +400,8 @@ export const kuLianHandler = {
 export const xinHunHandler = {
     fields: { hpDeduct: 'number', healLevels: 'numberArray' },
     install({ eventBus, decl }) {
-        eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN, (data) => {
+        const meta = MECHANIC_META[MECHANIC_TYPES.XIN_HUN];
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
             const { unit, allySide, log } = data;
             if (!unit || unit.name !== decl.name || !unit.alive) return;
             const zhou = findAlive(allySide, 'isZhouZhiruo');
