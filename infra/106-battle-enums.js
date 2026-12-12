@@ -1,9 +1,10 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
 // V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
+// V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.12.7';
+export const VER = 'infra/106-battle-enums.js V1.12.8';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -300,6 +301,46 @@ export const MECHANIC_TYPES = Object.freeze({
     EMEI_SWORD_INTENT: 'emeiSwordIntent',    // 峨眉弟子·峨眉剑意（M97 六大派机制弟子）
     SECT_BOND: 'sectBond',                   // M97 弟子·同门同心（同门派具名精英数量 → 弟子属性成长）
     SHAOLIN_YI_JIN: 'shaolinYiJin'           // 少林弟子·易筋经洗髓（回合回血 + 受击叠防/血上限）
+});
+
+/**
+ * 机制属性表（MECHANIC_META）：每个机制的行为契约，不是分类标签——每一栏都有消费方。
+ *   消费方：label/stealable → modules/341 偷学取名与候选；trigger → 挂哪个信号钩子；
+ *           consumeAction → core/209 PASSIVE_ATTACK_POLICY；onScreen → fact 是否上屏 / render。
+ * 分期：本轮只填 5 条代表性机制（反伤/断锤/三渡固定/白骨爪/召唤蹦蹦），确认字段够用后再铺全 43 条。
+ *   枚举口径：
+ *     trigger：always 常驻 / selfAction 自身行动时 / onHit 命中时 / onDamaged 受击时 / onDeath 死亡时 /
+ *              roundStart 回合开始 / roundEnd 回合结束 / onSummon 单位登场时
+ *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用
+ *     consumeAction：yes 耗行动权 / no 不耗 / conditional 视情况
+ *     onScreen：fact 有 fact 上屏 / logOnly 只战报 / none 纯内部
+ */
+export const MECHANIC_META = Object.freeze({
+    // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）
+    [MECHANIC_TYPES.DAMAGE_REFLECT]: {
+        label: '反伤', stealable: true,
+        trigger: 'onDamaged', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+    },
+    // 庄铮·断锤三式：致命伤保命 + 反击退避，一场只触发一次（modules/337，_duanChuiTriggered）
+    [MECHANIC_TYPES.DUAN_CHUI]: {
+        label: '断锤三式', stealable: true,
+        trigger: 'onDamaged', stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+    },
+    // 三渡·固定被动：install 即挂常驻状态（免疫控制 + 队伍圣火不熄），无播报（modules/342）
+    [MECHANIC_TYPES.MONK_FIXED_BUFF]: {
+        label: '三渡固定被动', stealable: false,
+        trigger: 'always', stacking: 'na', consumeAction: 'no', onScreen: 'none'
+    },
+    // 周芷若·九阴白骨爪：自身攻击后追打连锁爪，每次命中追加一爪（modules/310 AFTER_ATTACK）
+    [MECHANIC_TYPES.CHAIN_CLAW]: {
+        label: '九阴白骨爪', stealable: true,
+        trigger: 'selfAction', stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+    },
+    // 张中·召唤蹦蹦：回合召唤 / 攻击召唤 / 死亡补召 三处触发（modules/339）——trigger 不唯一，待定
+    [MECHANIC_TYPES.SUMMON_BENGBENG]: {
+        label: '召唤蹦蹦', stealable: true,
+        trigger: '待定', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+    }
 });
 
 /**
