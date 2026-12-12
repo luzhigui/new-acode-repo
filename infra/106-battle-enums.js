@@ -310,8 +310,8 @@ export const MECHANIC_TYPES = Object.freeze({
  * 分期：本轮只填 5 条代表性机制（反伤/断锤/三渡固定/白骨爪/召唤蹦蹦），确认字段够用后再铺全 43 条。
  *   枚举口径：
  *     trigger：always 常驻 / selfAction 自身行动时 / onHit 命中时 / onDamaged 受击时 / onDeath 死亡时 /
- *              roundStart 回合开始 / roundEnd 回合结束 / onSummon 单位登场时
- *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用
+ *              roundStart 回合开始 / roundEnd 回合结束 / onSummon 单位登场时；多时机用数组（如召唤蹦蹦三处触发）
+ *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
  *     consumeAction：yes 耗行动权 / no 不耗 / conditional 视情况
  *     onScreen：fact 有 fact 上屏 / logOnly 只战报 / none 纯内部
  */
@@ -331,15 +331,16 @@ export const MECHANIC_META = Object.freeze({
         label: '三渡固定被动', stealable: false,
         trigger: 'always', stacking: 'na', consumeAction: 'no', onScreen: 'none'
     },
-    // 周芷若·九阴白骨爪：自身攻击后追打连锁爪，每次命中追加一爪（modules/310 AFTER_ATTACK）
+    // 周芷若·九阴白骨爪：普攻命中后追打连锁爪（modules/310 AFTER_ATTACK）；
+    //   每次命中追加一爪属「重复触发」，不是同状态叠层，故 stacking=na（上限由 chainProcMax 参数控制）
     [MECHANIC_TYPES.CHAIN_CLAW]: {
         label: '九阴白骨爪', stealable: true,
-        trigger: 'selfAction', stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
-    // 张中·召唤蹦蹦：回合召唤 / 攻击召唤 / 死亡补召 三处触发（modules/339）——trigger 不唯一，待定
+    // 张中·召唤蹦蹦：回合开始召唤 / 攻击命中召唤 / 死亡补召 三处触发（modules/339）——多时机用数组
     [MECHANIC_TYPES.SUMMON_BENGBENG]: {
         label: '召唤蹦蹦', stealable: true,
-        trigger: '待定', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        trigger: ['roundStart', 'onHit', 'onDeath'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     }
 });
 
