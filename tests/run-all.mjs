@@ -1,3 +1,10 @@
+// V1.65.0 | 2026-12-12：挂「MECHANIC_META 覆盖守门」tests/mechanic-meta-coverage.mjs（新建 V1.0.0）。
+//   由头：infra/106 刚加 MECHANIC_META（先填 5 条，其余未铺）——枚举值与契约档案之间没有任何机器断言在守，
+//   「加了新机制类型却忘了补档案」不会红。本件纯静态读 infra/106，比 MECHANIC_TYPES 键集 vs MECHANIC_META 键集，
+//   缺档差集减去基线（tests/mechanic-meta-baseline.json，冻结当前 31 条已知缺档）仍非空 ⇒ exit 1。
+//   基线是棘轮：--update-baseline 首次建档、之后只许收缩不许把新缺档洗进基线。
+//   --selfcheck 7 条正负牙（全缺红 / 全建绿 / 基线豁免绿 / 基线外新增红 / 注释掉的档案不算数 / 基线陈旧显形）。
+//   确定性 PASS/FAIL ⇒ 挂 CHECKS，计入分母与退码口径；纯 tests/ 只读主代码，不碰主代码。
 // V1.64.6 | 2026-12-04 第96轮 #144：修回归——pickKeyLine 两处结论正则补回 ⛔，与 orphan-selftest-sweep.mjs 逐字一致（orphan V1.3.1 日志证明 run-all V1.63.0 曾同步过，V1.63.1 回滚时带回旧版）；output-label-coupling-guard 段二该条转绿。只改挑证据行，退码/判据/CHECKS分母不动。
 // V1.64.5 | 2026-12-04 第93轮 #137续：修并发池输出交错——原「先 write 预告无换行、后 log 结论」在 --jobs>1
 //          下多 worker 行粘连 ⇒ A 的预告配 B 的结论（实测覆盖率语义自检显示了别项的输出）。改一次 log 整行原子输出。
@@ -302,7 +309,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.64.6';
+export const VER = 'tests/run-all.mjs V1.65.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -625,6 +632,10 @@ const OBSERVES = [
     // 2026-11-25：枚举契约表守门——连续两次因漏登记 UI_HANDLER_KEYS 导致初始化期 throw（「开局卡住」）。
     //   同时覆盖：NAME.KEY 引用、content mechanics[].type、when/factType 字面量、UI 处理器键。纯 node 秒级。
     { name: '枚举契约表守门', script: 'tests/enum-contract-check.mjs', args: [], hard: true },
+    // V1.65.0 | 2026-12-12：MECHANIC_META 覆盖守门（新建 V1.0.0，详见头顶 V1.65.0 日志行）。
+    //   MECHANIC_TYPES 每个键都必须有 MECHANIC_META 档案；缺档差集减基线仍非空 ⇒ 红。
+    //   基线 tests/mechanic-meta-baseline.json 冻结当前已知缺档，只拦新增类型缺档（棘轮只降不抬）。
+    { name: 'MECHANIC_META 覆盖守门', script: 'tests/mechanic-meta-coverage.mjs', args: [], hard: true },
     // V1.39.0 | 2026-11-06 迭代：编排器自身完整性守门（详见头顶 V1.39.0 日志行）。
     //   纯 node 只读、零执行被扫脚本；正反路径均已实测（含真身源码副本），不是纸面文章。
     { name: '编排器自身完整性守门', script: 'tests/run-all-integrity-selftest.mjs', args: [], hard: true },
