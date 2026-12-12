@@ -8,7 +8,7 @@ import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-sk
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { getBattleRng, rebasePanel } from '../core/214-battle-shared.js';
 import { Unit } from '../core/202-unit.js';
-import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES, SKILL_CUE_KINDS, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 
 // 现原形 = 变回成昆：模板角色名即数据源，改角色时只改这里与 content
@@ -100,9 +100,10 @@ export const yuanzhenRevealHandler = {
         const hitChance = params.hitChance;
 
         // 开局那一次的概率只掷一回；已现形的角色每回合开始重装成昆三件套（eventBus 上一轮已清空）
+        const meta = MECHANIC_META[MECHANIC_TYPES.YUANZHEN_REVEAL];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XIE_SUMMON + 2,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 if (self.state._yuanzhenRevealed) return;   // 每回合重装已上移到 install()，这里再装会重复挂混元（伤害翻倍）
@@ -115,8 +116,8 @@ export const yuanzhenRevealHandler = {
 
         // 受击概率现形：命中后（本击伤害落地）再掷，避免中途改变伤害结算
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.DISGUISE + 6,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive || self.state._yuanzhenRevealed) return;
                 if (data.target !== self) return;

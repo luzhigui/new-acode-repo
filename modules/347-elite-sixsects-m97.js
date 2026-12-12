@@ -21,7 +21,7 @@ export const VER = 'modules/347-elite-sixsects-m97.js V1.8.0';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
@@ -210,9 +210,10 @@ export const emeiSwordIntentHandler = {
             registerDodgeRule((target) => (target && target.alive && target.state && target.state._emeiSwordDodge) || 0);
         }
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.EMEI_SWORD_INTENT];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.RANGED_GROWTH,   // 与远程成长同层，语义一致
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,   // 与远程成长同层，语义一致
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
