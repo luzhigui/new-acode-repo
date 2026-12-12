@@ -32,7 +32,7 @@
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
 // V1.4.0 | 2026-12-07 空闻专属海克斯「往生」：同阵营每阵亡 1 人，全体存活同门回复空闻最大生命 5%（空闻阵亡即失效）
 // V1.5.0 | 2026-12-12 空闻三档成长重做：破防 20→30；新增六重（6 次，一次性 +10 防/+30 血上限）；九重改每次出手 +10 防/+10 血上限；二十重改每次出手 +10 攻/+20 防/+30 血上限。往生改版：删除阵亡回血，抽到后每回合开始必引爆一次业火并计入业火次数
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.0';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -107,6 +107,12 @@ export const kongWenFireHandler = {
                     self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
                     const kwCnt = self.state._yeHuoCount;
 
+                    // 全场一起着火：一条报幕带 burnUids + burnHits，render 侧画到独立浮层（不吃格子重绘、不受倍速抹除）
+                    // 播报顺序（2026-12-12 老板口径）：先报「第 N 次引爆」，再报六重/九重/二十重成长。
+                    pushSkillAnnounce(log, self, '业火轮回',
+                        `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
+                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits });
+
                     // 六重（6 次）：一次性永久 +防/+血上限（2026-12-12 老板新增）
                     if (kwCnt >= 6 && !self.state._kwLv6) {
                         self.state._kwLv6 = true;
@@ -126,11 +132,6 @@ export const kongWenFireHandler = {
                         self.state._kwLv20 = true;
                         if (log) pushSkillAnnounce(log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +${YE_HUO.kw20Atk} 攻 +${YE_HUO.kw20Def} 防 +${YE_HUO.kw20Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid });
                     }
-
-                    // 全场一起着火：一条报幕带 burnUids + burnHits，render 侧画到独立浮层（不吃格子重绘、不受倍速抹除）
-                    pushSkillAnnounce(log, self, '业火轮回',
-                        `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
-                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits });
 
                     // 妹妹精通：每次引爆老老实实 +1 层，1→2→…→6，6 层封顶（不跳层）
                     const cnt = (self.state._yeHuoMasteryCount || 0) + 1;
