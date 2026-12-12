@@ -116,7 +116,7 @@ export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.32';   // V2.7.32 
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp } from '../core/214-battle-shared.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
@@ -407,9 +407,10 @@ export const blazeLionKingHandler = {
                 });
         }
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.BLAZE_LION_KING];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 // 永久无法行动：_stunned 每回合被重置，这里每回合重新压上（跳过出手/行动）
@@ -438,8 +439,8 @@ export const blazeLionKingHandler = {
 
         // 「轮到自己」：炎魔被眩晕跳过，走的是 PASS 分支的 ON_UNIT_ACTED，这里只负责开始蓄力
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_ACTED,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive || !data || data.unit !== self) return;
                 enterCharge(data, '炎魔狮王');
@@ -449,8 +450,8 @@ export const blazeLionKingHandler = {
         // 回合收尾（所有单位行动完、回合结束结算前）：蓄着就炸出去
         //   ⚠️ 不能挂 ON_ROUND_END——那是每次出手后广播，会一回合打很多次。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ROUND_SETTLED,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 if (!self.alive) return;
                 fireCharged(data, '炎爆');

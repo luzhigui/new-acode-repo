@@ -37,7 +37,7 @@ export const VER = 'modules/344-common-mech-poison-monk.js V1.5.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, BUFF_TYPES, FACT_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, BUFF_TYPES, FACT_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeModsByGroup, getBattleRng, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
@@ -170,9 +170,10 @@ export const kongWenFireHandler = {
         };
 
         // 任一角色阵亡 → 业火焚身
+        const meta = MECHANIC_META[MECHANIC_TYPES.KONG_WEN_FIRE];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 35,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 if (!data || !data.deadUnits || data.deadUnits.length === 0) return;
@@ -184,8 +185,8 @@ export const kongWenFireHandler = {
         //   抽到后每回合开始必定引爆一次业火（计入业火总次数 → 推进六/九/二十重与妹妹精通）；
         //   空闻阵亡则光环失效。原「同门阵亡回血」已按老板口径删除。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 45,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive) return;                       // 空闻阵亡 → 光环灭
                 if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING)) return;
@@ -197,8 +198,8 @@ export const kongWenFireHandler = {
 
         // 觉醒后：每次攻击附带破防（走统一裁定入口，不直改属性）
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
-            priority: L.BEFORE_DAMAGE_CALC.TRUE_DMG - 5,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 if (!self.alive || !self.state._isKongWenAwakened) return;
                 if (!data || data.unit !== self || !data.target) return;
@@ -215,8 +216,8 @@ export const kongWenFireHandler = {
 
         // 业火九重 / 二十重：每次出手前叠 buff（BEFORE_ATTACK 对每个出手者都会发，必须按 data.unit 过滤）
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_ATTACK,
-            priority: 40,
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 if (!data || data.unit !== self) return;
                 if (!self.alive) return;

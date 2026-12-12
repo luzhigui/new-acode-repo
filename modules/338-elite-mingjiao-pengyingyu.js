@@ -8,7 +8,7 @@ export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.13';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
@@ -34,9 +34,10 @@ export const doubleFaceHandler = {
         const duration = params.duration;
 
         // 女装轮转：每回合开始先递减剩余回合，到 0 再掷骰进入；首回合用更高的 openingChance。
+        const meta = MECHANIC_META[MECHANIC_TYPES.DOUBLE_FACE];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XIE_SUMMON + 1,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 if (self.state._crossdressRounds > 0) {
@@ -83,8 +84,8 @@ export const doubleFaceHandler = {
         const dmgBonus = params.dmgBonus;
         if (dmgBonus == null) throw new Error('缺技能参数: 彭莹玉.doubleFace.dmgBonus');
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
-            priority: L.BEFORE_DAMAGE_CALC.HE_TAICHONG_MARK + 5,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (self.state._crossdressRounds <= 0) return;
@@ -104,8 +105,8 @@ export const doubleFaceHandler = {
         //   因此改人后的护罩/减伤都按队友算，不会拿彭莹玉的账去打队友。
         //   攻击方队友全灭＝本击跳过、她不挨打，写一条看得懂的理由（不兜底去打她）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_SELECT_TARGET,
-            priority: L.AFTER_SELECT_TARGET.DOUBLE_FACE_RETARGET,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 if (!self.alive || self.state._crossdressRounds <= 0) return;
                 if (data.unit && isCCImmune(data.unit)) return;   // 霸体免疫魅惑（不被改打队友）

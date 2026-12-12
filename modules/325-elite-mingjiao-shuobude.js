@@ -19,7 +19,7 @@ export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, IMMUNE_KINDS } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, IMMUNE_KINDS } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 // 免疫查询统一入口：袋子问「你免疫装袋吗」，免疫就换下一个（不各处硬拦）
@@ -192,24 +192,25 @@ export const bagTrapHandler = {
         //   所以必须按 A/B 实人过滤；找不到人就不装钩子（否则空智靠历史名单照样能装袋）。
         const owner = [...(A || []), ...(B || [])].find(u => u && u.name === decl.name);
         if (!owner) return;
+        const meta = MECHANIC_META[MECHANIC_TYPES.BAG_TRAP];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.BAG_TRAP_ARM,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (data.unit !== owner) return;   // 只认本次安装的携带者本人
                 onShuobudeHit(data);
             }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_END,
-            priority: L.ROUND_END.BAG_TRAP_RELEASE,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => releaseBag(data)
         });
         // 布袋跨回合维持：下回合开始时置 ready=true，并给目标重新上锁
         //   （resetStateFields 已在 ON_ROUND_START 之前把 _stunned/_untargetable 清成 false，必须重新挂）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.BAG_TRAP_READY,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 const teams = [data.A, data.B].filter(Boolean);
                 const all = [...(data.A || []), ...(data.B || [])];
