@@ -24,7 +24,7 @@ import { getGameData } from '../core/201-config-5v5-test.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
 // ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 50% 回血）──
 export const taijiPushHandler = {
@@ -63,10 +63,7 @@ export const taijiPushHandler = {
                 });
                 // 体检 fact：太极推手反击触发（此前零 fact，覆盖率/触发量统计不到）
                 if (data.log) {
-                    data.log.push({
-                        factType: FACT_TYPES.TAIJI_PUSH_COUNTER,
-                        data: { unitName: self.name, targetName: attacker.name, dmgRatio }
-                    });
+                    pushFact(data.log, FACT_TYPES.TAIJI_PUSH_COUNTER, { unitName: self.name, targetName: attacker.name, dmgRatio });
                 }
             }
         });
@@ -87,10 +84,7 @@ export const taijiPushHandler = {
                 applyStatChange(self, 'hp', heal, self, '太极推手·回气', false, true);
                 emitHpChange(self);
                 if (data.log) {
-                    data.log.push({
-                        factType: FACT_TYPES.TAIJI_PUSH_HEAL,
-                        data: { unitName: self.name, heal, dmg: data.dmg }
-                    });
+                    pushFact(data.log, FACT_TYPES.TAIJI_PUSH_HEAL, { unitName: self.name, heal, dmg: data.dmg });
                 }
                 if (data.log) pushSkillAnnounce(data.log, self, '太极推手', `☯ 太极推手回气：${self.name} +${heal} 生命`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
             }
@@ -180,7 +174,7 @@ export const kongtongQiShangHandler = {
         // 回春：行动完那一刻结算一次（与本回合已 tick 防双回血）
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 33,
+            priority: L.ROUND_START.KONGTONG_HUI_CHUN,
             handler: () => { self.state._hcTickedThisTurn = false; }
         });
         registerSettlementHook({
@@ -289,10 +283,7 @@ export const sectBondHandler = {
             eliteGained.push(ally.name);
         }
         if (log) {
-            log.push({
-                factType: FACT_TYPES.SECT_BOND,
-                data: { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } }
-            });
+            pushFact(log, FACT_TYPES.SECT_BOND, { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } });
             pushSkillAnnounce(log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）${eliteGained.length ? `；${eliteGained.join('、')} 各+${eAtk}/+${eDef}/+${eHp}` : ''}`);
         }
     }
@@ -320,7 +311,7 @@ export const shaolinYiJinHandler = {
                 applyStatChange(self, 'hp', heal, self, '易筋经·洗髓', false, true);
                 emitHpChange(self);
                 if (data.log) {
-                    data.log.push({ factType: FACT_TYPES.SHAOLIN_YIJIN_HEAL, data: { unitName: self.name, heal } });
+                    pushFact(data.log, FACT_TYPES.SHAOLIN_YIJIN_HEAL, { unitName: self.name, heal });
                     pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 回复 ${heal} 生命（${Math.floor(self.hp)}/${Math.floor(self.maxHp)}）`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
                 }
             }
@@ -339,7 +330,7 @@ export const shaolinYiJinHandler = {
                     emitHpChange(self);
                 }
                 if (data.log) {
-                    data.log.push({ factType: FACT_TYPES.SHAOLIN_YIJIN_HARDEN, data: { unitName: self.name, defGain: defPerHit, maxHpGain: maxHpPerHit } });
+                    pushFact(data.log, FACT_TYPES.SHAOLIN_YIJIN_HARDEN, { unitName: self.name, defGain: defPerHit, maxHpGain: maxHpPerHit });
                     pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 受击淬体，防御+${defPerHit}、生命上限+${maxHpPerHit}（防 ${Math.round(getStat(self, 'def'))}）`, { line: false, floatText: '🧘', floatUid: self.uid });
                 }
             }

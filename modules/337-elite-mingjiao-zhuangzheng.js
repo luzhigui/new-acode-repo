@@ -131,7 +131,7 @@ export const duanChuiHandler = {
         // ① 首击保命：先把血收到 keepHp，再挂 _dmgCap —— 顺序反了会把自己这一收截成只掉 cap 点。
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_DAMAGE_APPLY,
-            priority: L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE + 1,
+            priority: L.BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND,
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
                 if (self.state._duanChuiTriggered) {

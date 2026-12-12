@@ -23,7 +23,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/1
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
-import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
+import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
@@ -50,12 +50,9 @@ export const desperateHandler = {
             if (stacks > 0) {
                 addMod(self, 'atk', { value: P.atkPerStack * stacks, op: 'mul', group: 'desperate', source: '拼命' });
                 if (data.log) {
-                    data.log.push({
-                        factType: FACT_TYPES.DESPERATE_APPLY,
-                        data: {
+                    pushFact(data.log, FACT_TYPES.DESPERATE_APPLY, {
                             unitUid: self.uid, unitName: self.name, camp: self.camp,
                             field: 'atk', op: 'mul', ratio: P.atkPerStack * stacks, group: 'desperate', reason: '拼命'
-                        }
                     });
                 }
             }
@@ -126,17 +123,14 @@ export const antiPoisonHandler = {
                     // 名义 heal 会被截脉/寒毒打折（或被满血夹取）：回写 healNominal / healMods，
                     //   战报才写「回复 N（点穴截脉（回复-33%），原 M）」（2026-12-12 老板报）
                     const mods = healModReasons(u);
-                    ctx.log.push({
-                        factType: FACT_TYPES.HEAL,
-                        data: {
-                            unitUid: u.uid, unitName: u.name, healUnitUid: u.uid,
+                    pushFact(ctx.log, FACT_TYPES.HEAL, {
+                        unitUid: u.uid, unitName: u.name, healUnitUid: u.uid,
                             heal: healed, hpBefore, hpAfter: u.hp,
                             healActual: healed, healNominal: heal,
                             ...(mods.length > 0 ? { healMods: mods } : {}),
                             label, icon: '🧪', anchorVerb: '回复',
                             // 全体同时回血，行里必须写清是谁回的血（plusTrail 版式没有名字，2026-11-23 老板点名）
                             mode: 'colonPlain'
-                        }
                     });
                 }
             });
@@ -154,7 +148,7 @@ export const antiPoisonHandler = {
             if (Array.isArray(team)) team._poisonImmuneAura = true;
         };
         // 先于毒结算（priority 比玄冥毒小 1）：本回合开始前就把免疫挂上，毒一次都不掉
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 1, handler: markImmune });
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_IMMUNE, handler: markImmune });
         registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: markImmune });
 
         // 方案 A：每回合开始把敌方全部毒清空（优先级再早 1，保证赶在敌方毒结算之前）

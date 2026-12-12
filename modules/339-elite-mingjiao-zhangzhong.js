@@ -107,7 +107,7 @@ export const summonBengBengHandler = {
         //   致死一击不在此挂（避免与 ON_UNIT_DEATH 凶手毒双挂）：蹦蹦被打到 _pendingDeath 时让路给死亡钩子。
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.SHIELD_DEFEND + 1,   // 30~35 之间的空档（31），不抢既有钩子
+            priority: L.AFTER_DAMAGE_APPLIED.BENG_COLD_POISON,   // 30~35 之间的空档（31），不抢既有钩子
             handler: (data) => {
                 const { unit, target, log } = data;
                 if (!unit || !target) return;

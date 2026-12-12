@@ -1,5 +1,8 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 58.5 KB（59900+ 字节，V1.13.0 实测）
+// 预估字节数：约 59.1 KB（60470 字节，V1.13.1 实测）
+// V1.13.1（2026-12-12）：8 个裸优先级已收编进 infra/101 EXECUTION_LAYER（值不变），
+//   tests/mechanic-meta-coverage.mjs 的 RAW_PRIORITY_ALLOW 白名单清空；
+//   三渡固定被动 / 魔化枯禅真伤两条「同机制同信号多钩子」改为 trigger 重复值 + priority 一一对应（不再丢层号）。
 // V1.13.0（2026-12-12）：MECHANIC_META 升级为「门禁表」——trigger 改引用 SIGNAL_TYPES 实际值（无钩子才可填 'always'）、
 //   新增 priority（引用 infra/101 EXECUTION_LAYER 实际值，数组与 trigger 一一对应）与 damageType（引用 DAMAGE_TYPES）；
 //   36 条全部按 modules 注册处实读回填并逐条留证据注释；守门 tests/mechanic-meta-coverage.mjs V1.1.0 同步加三条判据。
@@ -10,7 +13,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.0';
+export const VER = 'infra/106-battle-enums.js V1.13.1';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -352,9 +355,9 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.MONK_FIXED_BUFF]: {
         label: '三渡固定被动', stealable: false,
         // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/18/21) / afterDamageApplied(24) /
-        //   AFTER_ATTACK(20) / AFTER_MISS(20)（多钩子同信号取首个层号，细节见模块）
-        trigger: ['onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
-        priority: [22, 24, 20, 20], damageType: 'reflect',
+        //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号四个钩子逐一登记（trigger 允许重复值，priority 一一对应）
+        trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
+        priority: [22, 19, 18, 21, 24, 20, 20], damageType: 'reflect',
         stacking: 'na', consumeAction: 'no', onScreen: 'none'
     },
     // 周芷若·九阴白骨爪：普攻命中后追打连锁爪（modules/310 AFTER_ATTACK）；
@@ -540,9 +543,9 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.DEMON_XIEXUN]: {
         label: '魔化·枯禅真伤', stealable: false,
         // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24) / BEFORE_ACTION_SELECT(24) /
-        //   afterDamageApplied(24、26) / ROUND_SETTLED(23)
-        trigger: ['onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'roundSettled'],
-        priority: [24, 24, 24, 23], damageType: 'true',
+        //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号两个钩子逐一登记（trigger 可重复，priority 一一对应）
+        trigger: ['onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
+        priority: [24, 24, 24, 26, 23], damageType: 'true',
         stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 

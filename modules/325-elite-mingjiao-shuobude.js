@@ -194,7 +194,7 @@ export const bagTrapHandler = {
         if (!owner) return;
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.LEECH + 3,
+            priority: L.AFTER_DAMAGE_APPLIED.BAG_TRAP_ARM,
             handler: (data) => {
                 if (data.unit !== owner) return;   // 只认本次安装的携带者本人
                 onShuobudeHit(data);

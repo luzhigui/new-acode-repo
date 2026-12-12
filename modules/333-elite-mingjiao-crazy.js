@@ -160,7 +160,7 @@ export const crazyHandler = {
         // ② 攻击后：先落出手开场白（进本击攻击组），再处理传染
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: 1, // 最开始处理，免得死人
+            priority: L.AFTER_DAMAGE_APPLIED.CRAZY_CONTAGION, // 最开始处理，免得死人
             handler: (data) => {
                 const unit = data.unit;
                 if (!unit || !unit.alive || !unit.state._isCrazy) return;
@@ -208,7 +208,7 @@ export const crazyHandler = {
         // ③ 死亡传递
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 1,
+            priority: L.ON_UNIT_DEATH.CRAZY_INHERIT,
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
                     if (!dead.state._isCrazy) continue;

@@ -132,7 +132,7 @@ export const fanYaoLurkHandler = {
         // 血仇：己方阵亡累加；满 3 层或只剩自己 → 现身
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 32,
+            priority: L.ON_UNIT_DEATH.FAN_YAO_FEUD,
             handler: (data) => {
                 if (!self.alive || self.state._fanYaoRevealed) return;
                 const dead = (data && data.deadUnits) || [];
@@ -260,7 +260,7 @@ export const huQingNiuFieldHandler = {
         // 任一角色阵亡 → 明教全体存活者获得「阵亡者最大生命 20%」限时护盾（2 回合，每笔独立记账）
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 33,
+            priority: L.ON_UNIT_DEATH.HU_QING_NIU_SHIELD,
             handler: (data) => {
                 if (!self.alive) return;
                 const dead = (data && data.deadUnits) || [];

@@ -1,5 +1,11 @@
+// V6.9.13 | 2026-12-12 收编 modules 里 8 个「不在层表里的裸优先级」（值全部等于原裸数字，行为零变化）：
+//   ROUND_START.ANTI_POISON_IMMUNE(9) / KONGTONG_HUI_CHUN(33) / WU_CHI(900)、ON_UNIT_ACTED.WU_CHI(900)、
+//   AFTER_DAMAGE_APPLIED.CRAZY_CONTAGION(1) / BENG_COLD_POISON(31) / BAG_TRAP_ARM(43)、
+//   ON_UNIT_DEATH.CRAZY_INHERIT(1) / FAN_YAO_FEUD(32) / HU_QING_NIU_SHIELD(33)、
+//   BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND(101)
+// 预估字节数：约 14.3 KB（14695 字节，V6.9.13 实测）
 // V6.9.12 | 2026-12-06 新增 ON_UNIT_ACTED.YANGXIAO_TOKEN(20)、AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG(36) / LION_VOW_SHARE(55)
-export const VER = 'infra/101-event-bus.js V6.9.12';
+export const VER = 'infra/101-event-bus.js V6.9.13';
 
 
 
@@ -114,17 +120,43 @@ export const eventBus = new EventBus();
  *   状态写入必须在本监听器主流程内完成
  */
 export const EXECUTION_LAYER = {
-    ROUND_START:      { SONG_TRAIN: 5, SPIDER_TRANSFORM: 10, XUANMING_POISON: 10, XINGFEN_GRANT: 10, KULIAN_BUFF: 10, LION_GROW: 15, XIE_SUMMON: 16, BAG_TRAP_READY: 20, JIN_MAI: 35, HOLY_FIRE: 40, ZHANG_AURA: 46 },
+    ROUND_START:      {
+        SONG_TRAIN: 5,
+        // 防化弟子·免疫毒：必须早于玄冥毒结算（10），本回合开始前把免疫挂上（modules/340）
+        ANTI_POISON_IMMUNE: 9,
+        SPIDER_TRANSFORM: 10, XUANMING_POISON: 10, XINGFEN_GRANT: 10, KULIAN_BUFF: 10,
+        LION_GROW: 15,
+        XIE_SUMMON: 16,
+        BAG_TRAP_READY: 20,
+        // 崆峒弟子·七伤拳·回春：回合开头重置「本回合已回血」闸，早于金脉回血（35）（modules/347）
+        KONGTONG_HUI_CHUN: 33,
+        JIN_MAI: 35,
+        HOLY_FIRE: 40,
+        ZHANG_AURA: 46,
+        // 空智·武痴：押到全场最后，回合开始的群体加成（吸星/生生不息等）全都结算完再判定（modules/341）
+        WU_CHI: 900
+    },
     ROUND_END:        { SPIDER_EGG: 5, BUTTERFLY_RETURN: 10, SPIDER_RETURN: 10, HANLISA_BURST: 15, BAG_TRAP_RELEASE: 20, PUPPET_DISSIPATE: 25 },
     BEFORE_ACTION:    { BUTTERFLY_SKIP: 10, SPIDER_SKIP: 10, KULIAN_PRIORITY: 10, YANGXIAO_JUMP: 11 },
     BEFORE_ATTACK:     {},
     BEFORE_SELECT_TARGET: { PANG_CLUMSY: 15, PANG_TAUNT_FORCE: 18, PHANTOM_CLEAR: 25, DISGUISE: 30, REBEL: 20, PERMANENT_MIND_CONTROL: 40 },
     AFTER_SELECT_TARGET: { PANG_DECLARE: 10, DOUBLE_FACE_RETARGET: 20 },
     BEFORE_DAMAGE_CALC: { WARRIOR_BREAK: 10, ZHANG_PO_ZHANG: 12, MIEJUE_NORMAL_MULT: 14, MIEJUE_THIRD_MULT: 15, PANG_YOUNG_MULT: 16, YANGXIAO_ALL_ACTED: 17, QISHANG: 20, HE_TAICHONG_MARK: 22, TRUE_DMG: 30 },
-    BEFORE_DAMAGE_APPLY: { SPIDER_IMMUNE: 100 },
+    BEFORE_DAMAGE_APPLY: {
+        SPIDER_IMMUNE: 100,
+        // 庄铮·断锤三式：首击保命（先把血收到 keepHp 再挂单次上限），必须晚于蜘蛛免疫（100）（modules/337）
+        DUAN_CHUI_LAST_STAND: 101
+    },
     ON_DODGE:          {},
-    ON_UNIT_ACTED:     { YANGXIAO_TOKEN: 20, HE_TAICHONG_RED_BLOOD: 30 },
+    ON_UNIT_ACTED:     {
+        YANGXIAO_TOKEN: 20,
+        HE_TAICHONG_RED_BLOOD: 30,
+        // 空智·武痴：行动组末就结算，否则积压到下一名攻击者（modules/341）
+        WU_CHI: 900
+    },
     AFTER_DAMAGE_APPLIED: {
+        // 周颠·癫：本击最先处理（先落狂性成长、再传染），免得结算中途死人（modules/333）
+        CRAZY_CONTAGION: 1,
         BLOODTHIRST: 20,
         // 斩杀挪到 45：升序执行，必须晚于 JIUYANG=40 的融会 BONUS_DMG 声明（以及 PANG_CLUMSY_LOG=42），斩杀才能把融会伤害计入有效血量
         WARRIOR_EXECUTE: 45,
@@ -145,6 +177,8 @@ export const EXECUTION_LAYER = {
         METEOR_SHOWER: 25,
         RANGED_GROWTH: 20,
         SHIELD_DEFEND: 30,
+        // 张中·召唤蹦蹦：本击双方任一是蹦蹦 → 给对方叠寒毒，落在 30~35 的空档（modules/339）
+        BENG_COLD_POISON: 31,
         REBOUND: 35,
         KONGTONG_QI_SHANG: 36,  // 崆峒弟子·七伤拳被击叠层（排在反弹之后，读得到本击实扣）
         DISGUISE: 40,
@@ -152,6 +186,8 @@ export const EXECUTION_LAYER = {
         LEECH: 40,
         JIUYANG: 40,
         PANG_CLUMSY_LOG: 42,
+        // 说不得·布袋：命中即装袋，排在嗜血/九阳（40）与打歪日志（42）之后、斩杀（45）之前（modules/325）
+        BAG_TRAP_ARM: 43,
         LION_VOW_SHARE: 55,     // 谢逊·群狮血誓：三狮受伤由谢逊分担 1/2（2026-12-06，排在冷面寒铁反噬之前）
         LENG_QIAN_COUNTER: 60   // 冷谦·冷面寒铁反噬（排在嗜血/热血/流星之后，读得到它们 push 的 dmgCalc）
     },
@@ -178,7 +214,18 @@ export const EXECUTION_LAYER = {
     ON_BEFORE_DEATH: { SPIDER_EGG: 10 },
     // 白骨爪连锁逐爪广播：CLAW_CHAIN 处理器每结算一爪发一次（爪击不走伤害计算管线）
     CLAW_HIT_APPLIED: { XIAOZHAO_QIAN_KUN: 10 },
-    ON_UNIT_DEATH: { MIEJUE_RECORD: 20, TONG_GUI: 25, XIAO_CARRY_COUNT: 30, HOLY_FIRE: 40 },
+    ON_UNIT_DEATH: {
+        MIEJUE_RECORD: 20,
+        TONG_GUI: 25,
+        XIAO_CARRY_COUNT: 30,
+        // 范遥·毁容潜伏：己方阵亡累血仇，满层/独存即现身（本层最早，先定能不能现身）（modules/345）
+        FAN_YAO_FEUD: 32,
+        // 胡青牛·见死不救：任一角色阵亡 → 明教存活者上护盾（晚于血仇判定，读得到最新战绩）（modules/345）
+        HU_QING_NIU_SHIELD: 33,
+        // 周颠·癫：死亡传递，本层最先处理（先把死者身上的癫搬走，后续阵亡结算再读就不打架）（modules/333）
+        CRAZY_INHERIT: 1,
+        HOLY_FIRE: 40
+    },
     BEFORE_STATE_TRANSITION: { MIEJUE_SUMMON: 20, HOLY_FIRE: 30 }
 };
 

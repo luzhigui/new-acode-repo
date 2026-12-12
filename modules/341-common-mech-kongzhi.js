@@ -161,10 +161,10 @@ export const wuChiHandler = {
         };
         registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: check });
         // 回合开始的群体加成（吸星/生生不息/严阵以待等）结算完立刻判定，不再积压到"下一刀"才被当成本次变化
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: 900, handler: (data) => check(data, true) });
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.WU_CHI, handler: (data) => check(data, true) });
         // 行动者自己回合里造成的群体属性变化（如张三丰·生生不息转属性）在行动组末就结算；
         //   否则会积压到下一名攻击者的 afterDamageApplied，播报被并进别人的攻击组（2026-12-03 老板抓）
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_UNIT_ACTED, priority: 900, handler: (data) => check(data, false) });
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_UNIT_ACTED, priority: L.ON_UNIT_ACTED.WU_CHI, handler: (data) => check(data, false) });
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_ROUND_START,
             priority: 10,
@@ -251,7 +251,10 @@ export const stealSkillHandler = {
                 if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
                 // 真源 = MECHANIC_META（2026-12-12 老板拍板「表为真源，341 改读表」）：
                 //   表里 stealable:false → 不进偷学候选池。处理器侧的 stealable 声明暂作备份保留，跑稳一轮后再清。
-                if (MECHANIC_META[m.type] && MECHANIC_META[m.type].stealable === false) return;
+                //   2026-12-12 翻成白名单口径：**默认不可偷**，只有显式 stealable:true 才进池。
+                //   旧版「没建档就默认可偷」= 漏一条档案等于凭空多一个可偷机制（炎魔狮王/魔化谢逊
+                //   曾因此进池），表补满 36/36 后改为默认拒绝，以后新增类型忘了登记也不会漏。
+                if (!MECHANIC_META[m.type] || MECHANIC_META[m.type].stealable !== true) return;
                 pool.push({ name: u.name, ...m });
             });
         });

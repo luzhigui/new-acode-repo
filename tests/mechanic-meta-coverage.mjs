@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举守门（纯静态，只读 infra/106 + infra/101，不碰主代码）
 //
-// 版本：V1.1.0（2026-12-12 升级：新增 trigger/priority/damageType 三条枚举判据 + --selfcheck 正负样本）
-// 预估字节数：约 24.7 KB（25240 字节，V1.1.0 实测）
+// 版本：V1.2.0（2026-12-12 升级：8 个裸优先级已收编进 infra/101 EXECUTION_LAYER，RAW_PRIORITY_ALLOW 清空为「棘轮空表」）
+// 预估字节数：约 25.1 KB（25750 字节，V1.2.0 实测）
 //
 // 判据（第 1 组：覆盖）
 //   infra/106-battle-enums.js 的 MECHANIC_TYPES 里每一个键，都必须在同文件 MECHANIC_META 里有档案。
@@ -15,9 +15,11 @@
 //   ②-3 常驻对偶：trigger='always' ⇔ priority='na'（有钩子却写 na、无钩子却写层号，都是脏数据）。
 //   ②-4 damageType：必须存在于 DAMAGE_TYPES 的值集合，或字面量 'na'（该机制不造成伤害）。
 //
-// 裸数字白名单：EXECUTION_LAYER 是「命名层号表」，但 modules 里仍有少数注册写死/偏移的数字
-//   （如 L.AFTER_DAMAGE_APPLIED.LEECH+3 = 43、武痴的 900），这些值本身不在层表里。
-//   白名单逐条带出处，只承认「已知事实」；任何新冒出来的、不在此列的裸数字一律红。
+// 裸数字白名单（RAW_PRIORITY_ALLOW）：EXECUTION_LAYER 是「命名层号表」，但 modules 里历史上仍有少数注册
+//   写死/偏移的数字（1 / 9 / 31 / 32 / 33 / 43 / 101 / 900），这些值本身不在层表里。
+//   2026-12-12 已把这 8 个值全部收编进 infra/101 层表（值不变、行为零变化），白名单就此清空。
+//   留着这张空表是「棘轮」：以后新冒出来的裸数字不许再洗进白名单，必须先在层表收编；
+//   白名单一旦非空，主流程与 --selfcheck 都会打出「还有裸数字未收编」提示（显形，但不改红绿口径）。
 //
 // 由头：infra/106 刚加 MECHANIC_META（先填 5 条代表性机制，其余待铺），
 //   不设基线会一上来就全红、体检没法用 ⇒ tests/mechanic-meta-baseline.json 冻结「当前已知缺档」，
@@ -28,7 +30,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.1.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,19 +47,12 @@ const DECL_DAMAGE = 'export const DAMAGE_TYPES = Object.freeze({';
 const DECL_LAYERS = 'export const EXECUTION_LAYER = {';
 
 /**
- * 层表未收编、但 modules 里真实存在的裸数字 / 偏移值（2026-12-12 实测，逐条带出处）。
- *   放行 ≠ 放宽：这些是「已知事实」，层表收编后应从本表删除；新出现的未登记数字一律红。
+ * 层表未收编、但 modules 里真实存在的裸数字 / 偏移值。
+ *   曾用于收编裸数字：1 / 9 / 31 / 32 / 33 / 43 / 101 / 900 共 8 条（2026-12-12 逐条带出处登记），
+ *   同日全部收编进 infra/101 EXECUTION_LAYER（值不变），2026-12-12 已清空。
+ *   放行 ≠ 放宽：本表必须保持为空；新增裸数字的正解是加层表常量，不是往这里塞条目。
  */
-export const RAW_PRIORITY_ALLOW = new Map([
-    [1, 'modules/333 癫：afterDamageApplied / onUnitDeath 写死 1'],
-    [9, 'modules/340 防化弟子：L.ROUND_START.XUANMING_POISON-1'],
-    [31, 'modules/339 召唤蹦蹦：L.AFTER_DAMAGE_APPLIED.SHIELD_DEFEND+1'],
-    [32, 'modules/345 毁容潜伏：ON_UNIT_DEATH 写死 32'],
-    [33, 'modules/345 见死不救 ON_UNIT_DEATH(33) / modules/347 七伤拳 ON_ROUND_START(33)'],
-    [43, 'modules/325 布袋：L.AFTER_DAMAGE_APPLIED.LEECH+3'],
-    [101, 'modules/337 断锤三式：L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE+1'],
-    [900, 'modules/341 武痴：ON_ROUND_START / ON_UNIT_ACTED 写死 900（压到全场最后）']
-]);
+export const RAW_PRIORITY_ALLOW = new Map([]);
 
 // ── 解析层（纯函数，--selfcheck 直接喂合成源码，与主扫描同一组正则） ──────────────
 
@@ -389,6 +384,11 @@ function selfCheck() {
     assert('字段·always 配层号→红', hit('BAD_ALWAYS', 'priority'), JSON.stringify(probs.filter(p => p.key === 'BAD_ALWAYS')));
     assert('字段·坏样本总数=6', probs.length === 6, `实际 ${probs.length}：` + probs.map(p => p.key).join('、'));
 
+    const allowN = RAW_PRIORITY_ALLOW.size;
+    console.log(allowN === 0
+        ? '[提示] 裸优先级白名单已清空（无待收编裸数字）'
+        : `[提示] 还有裸数字未收编：RAW_PRIORITY_ALLOW 仍登记 ${allowN} 条（新裸数字应先收编进 infra/101 层表，不许加白名单）`);
+
     for (const r of rows) console.log(`${r.ok ? '[绿]' : '[红]'} ${r.name}｜${r.detail}`);
     const bad = rows.filter(r => !r.ok).length;
     console.log(bad === 0
@@ -486,6 +486,10 @@ function main() {
 
     console.log(`✅ MECHANIC_META 覆盖守门通过：已建档 ${r.covered.length} / 类型总数 ${r.total} / 基线豁免 ${r.exempted.length}`);
     console.log(`✅ 字段枚举守门通过：${entries.length} 条档案的 trigger/priority/damageType 全部命中 SIGNAL_TYPES / EXECUTION_LAYER / DAMAGE_TYPES（'always' 与 'na' 按契约放行）`);
+    if (RAW_PRIORITY_ALLOW.size > 0) {
+        console.log(`[提示] 还有裸数字未收编：白名单仍有 ${RAW_PRIORITY_ALLOW.size} 条（正确做法是加 infra/101 层表常量，不是加白名单）`);
+        for (const [v, why] of RAW_PRIORITY_ALLOW) console.log(`   • ${v} ← ${why}`);
+    }
     return 0;
 }
 
