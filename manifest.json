@@ -1,11 +1,11 @@
 {
- "ver": "919f9f01aef7d8b445b9a4f151c0b0bb88dd1cf47019a7a925ccf68618829d10",
+ "ver": "44c667d6c81b7ed9adfad2149db7a581d7259b38bcd47dac7d0b93d475ef2501",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "a7f584502181adacbbe205243743f13abdafae4d4bb977b101cd81df7637c648"
+   "66b28b3838ac6cb157196336e2d17ee96fd0f42417335aca9e5ddcaa364cfb98"
   ],
   [
    "content/002-hex-enhance.json",
@@ -321,7 +321,7 @@
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
-   "2f84398317d6dd3f67f0a6a9df52dbfb86211f58190983cda5805e0a798ce71c"
+   "d6faba56f763209febc97ead788c8ba521c241a4c6f8252d28888e85c22bd249"
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",

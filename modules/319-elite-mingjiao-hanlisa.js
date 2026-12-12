@@ -5,7 +5,7 @@
 //      蓄力回合收尾（ON_ROUND_END·forced:true）轰出蓄意轰拳，基数 N = 最近两回合自身承受总伤害 ×100%：
 //      玩家瞄准敌方一格按九位九形取格——目标格 N×1.1（tierDen.direct=0.9091，2026-11-21 老板拍板 1.2→1.1）、相邻格 N/3、更远格 N/4（全部真伤；2026-11-21 老板拍板 1/4、1/6 → 1/3、1/4）；
 //      不瞄（V2.4.0 老板拍板，替换原随机前排兜底+行分档全屏）=按列穿深：每列最前排 N/3、列内第二人 N/4、其余敌人 N/5；
-//      瞄 8 特例：8 吃 N/2 且被轰穿中列落 2 号位撞边眩晕，途经 2/5 被崩向两侧（一左一右）；轰完吸血 = 总伤害 1/3。
+//      瞄 8 特例：8 吃 N/2 且被轰穿中列落 2 号位撞边眩晕，途经 2/5 被崩向两侧（一左一右）；轰完吸血 = 总伤害 10%。
 //      瞄准由「瞄准窗口标记步」（core/11 回合收尾前 yield）的播放层黑幕写 _hlsAim，否则按列穿深 AoE；
 //      寒离飒开局常驻 _ctrlImmune（击退/换位/闪避反击眩晕只掉血不动窝，守卫在 core/12+13）。
 //      结算完复原普攻循环并清两个标记——蓄过一次必须再各出一次九阳/寒冰才能再蓄（实机指正「怎么老蓄力」）
@@ -32,7 +32,9 @@
 // V2.4.17 | 2026-12-02 轰拳战报补「血上限 +N」；吸血为 0 时也明示（原来 vamp>0 才拼，满血封顶时整段消失）
 // V2.4.18 | 2026-12-06 修「💡 智取 跑到上一家攻击组尾」：5 处刷盾都改为「先落动作播报、再 stealShieldHalf」，
 //   智取副作用天然排在蓄力/强化/九阳/起手之后（只调顺序，不改数值与状态）。
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.18';
+// V2.4.19 | 2026-12-12 老板口径三调（数值全走 content xuLi.params）：低血追加拳概率 40%→50%（doublePunchProb 0.5）、
+//   轰拳吸血 8%→10%（vampPct 0.1）、轰拳转化生命上限 12%→15%（maxHpConvertPct 0.15）。代码零改动。
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.19';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
