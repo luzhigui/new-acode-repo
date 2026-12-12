@@ -1,3 +1,6 @@
+// V6.15.1 | 2026-12-12：文本版「复制报告」补齐覆盖口径——报告头加「在册N / 执行M / 未触发K(百分比)」，
+//   报告尾补「未触发规则名单」与「真空转名单」。此前只有 HTML 报告头带覆盖，复制出去的纯文本只剩「异常 N 项」，
+//   用户无法分辨「这局跑过了没事」和「这条根本没跑到」。判据/阈值/退码/主代码零改。
 // V6.14.8 | 2026-12-07 第333轮 #128：RULE_MODULES 补登 932/933 两条回放规则（此前文件存在但没进加载表 = 挂着不跑的假绿）；判据/阈值/退码/主代码零改。
 // V6.14.7 | 2026-12-06 第98轮 #147：事实级规则第7参 facts 改从 GlobalStore.battleFacts（原始 step.log）取，不再从渲染后的 battleLog 挖 —— 235/238 成片假红的取数根因；判据/阈值/退码/主代码零改。
 // V6.14.6 | 2026-11-24：报告按钮区上移——「返回游戏+复制报告」并排一行、紧跟体检头（元数据）之下、正文之前（原在报告最底）
@@ -24,7 +27,7 @@
 //   （本文件不再 import 9004static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
-export const VER = 'tests/9002health-monitor.js V6.15.0';
+export const VER = 'tests/9002health-monitor.js V6.15.1';
 // V6.12.1 | 2026-11-09 白天合入：保留夜间第 196 轮的表驱动逐条容错骨架，把白天新增的 39 条规则补回 RULE_MODULES 表与 allRules（两边都动过 121，直接取任一边都会让规则掉出执行面）。
 // V6.12.0 | 2026-11-08 夜间第 196 轮：规则装载从 123 条**静态 import** 改为 RULE_MODULES 表 + 动态 import 逐条容错。
 //   动因：249~252 四个规则文件上游从未提交，静态 import 让整个模块解析失败 —— 浏览器侧 9001test-runner.html
@@ -1435,11 +1438,23 @@ function updateReport() {
         let text = '';
         const runTime = runStartedAt ? new Date(runStartedAt).toLocaleString('zh-CN') : '—';
         const stages = [...stagesRun].sort((a, b) => a - b).join('、') || '—';
-        text += '【体检报告】时间：' + runTime + ' ｜ 起始关：第' + autoStartStage + '关 ｜ 已跑关卡：第' + stages + '关 ｜ 异常 ' + sorted.length + ' 项\n\n';
+        const _ex = rulePassCount + ruleSkipCount;
+        const _rate = _ex ? Math.round(ruleSkipCount / _ex * 100) : 100;
+        const _cover = (_ex < RULE_MODULES.length || _rate >= 50)
+            ? ' ｜ ⚠ 覆盖不足：在册 ' + RULE_MODULES.length + ' 条，实际执行 ' + _ex + ' 条，其中 ' + ruleSkipCount + ' 条未触发（' + _rate + '%）⇒ 本次结论不代表没有问题'
+            : ' ｜ 覆盖：在册 ' + RULE_MODULES.length + ' 条，执行 ' + _ex + ' 条 / 未触发 ' + ruleSkipCount + ' 条（' + _rate + '%）';
+        text += '【体检报告】时间：' + runTime + ' ｜ 起始关：第' + autoStartStage + '关 ｜ 已跑关卡：第' + stages + '关 ｜ 异常 ' + sorted.length + ' 项' + _cover + '\n\n';
         for (const iss of sorted) {
             text += `关卡${iss.stage} - ${iss.source} - ${iss.type}\n  ❌ ${iss.detail.replace(/<br>/g, '\n  ')}\n`;
             if (iss.slice) text += formatIssueSlice(iss.slice) + '\n';
             text += '\n';
+        }
+        const _neverRun = lastRuleNames.filter(n => !rulePassNames.has(n) && !ruleSkipNames.has(n) && !ruleFailNames.has(n));
+        if (_neverRun.length > 0) {
+            text += '❓ 一次判决都没给出的规则 ' + _neverRun.length + ' 条（既没验过也没报跳过，属真空转）：' + _neverRun.join('、') + '\n\n';
+        }
+        if (ruleSkipNames.size > 0) {
+            text += '⏭️ 未覆盖规则 ' + ruleSkipNames.size + ' 条（当轮阵容/事件未触发，不代表通过）：' + [...ruleSkipNames].join('、') + '\n\n';
         }
         navigator.clipboard.writeText(text).then(() => {
             copyBtn.textContent = '✅ 已复制';
