@@ -64,7 +64,7 @@
 // V1.4.0 | 2026-10-29 夜间第 156 轮：mutation-teeth A8/A19 双路径锚点修复后全量重跑 47 棵树，
 //        | 其 VER 正式升到 V2.9.16，旧 hold 核销；HOLD_WHITELIST 2 → 1、MAX_HOLD 2 → 1。
 // V1.3.3 | 2026-10-29 夜间第 156 轮：EXPECT_NO_LOG 30 → 29（合并上游 d7f8fee 后，
-//        | 936-wei-dodge-cloud.js V6.1.1 补上 D 类版本日志行，从无日志桶进入可比对范围；
+//        | 9179-wei-dodge-cloud.js V6.1.1 补上 D 类版本日志行，从无日志桶进入可比对范围；
 //        | 按双向棘轮「腐烂的登记不许挂着骗人」同步改小，未放宽任何判据）
 // V1.3.2 | 2026-10-28 第 143 轮(续5)：EXPECT_NO_LOG 32 → 30（本次给 127-butterfly-stack / 143-jiuyang-heal-pct
 //        | 两规则补了版本日志行 ⇒ 无日志桶再少两个；仍按「腐烂的登记不许挂着骗人」同步改小）
@@ -113,7 +113,7 @@
 //   每条都做过验牙（见体检迭代日志第 135 / 136 / 137 轮），验牙时均转红、还原后回绿。
 //
 // 用法：node tests/ver-drift-selftest.mjs
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.38';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.39';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -148,7 +148,7 @@ const MIN_LOG_PARSED = 60;
 // 无日志名单规模：当前「有 VER 但没有可解析版本日志」的文件数。
 // 沿革：51（第 137 轮，只认标准约定时）→ 34（第 138 轮，认全四种写法后；剩下 34 个的头顶压根没有
 // 版本行，47 个 health-rules 规则文件里有 33 个属此类 —— 它们的版本史写在注释正文里，凑不成一行log）
-// → 33（第 139 轮：158-fact-anchor-align.js 按新数据结构重写时补上了 V2.0.0 版本日志行，
+// → 33（第 139 轮：9039-fact-anchor-align.js 按新数据结构重写时补上了 V2.0.0 版本日志行，
 //   从「无日志桶」进入可比对范围；另 ver-bump-selftest.mjs 修正口径时同样补齐了 A 写法日志行）
 // → 32（第 145 轮：新增 tests/_lib/static-truth-slice.mjs V1.0.0，出生即带标准版本日志行，
 //   直接落在可比对侧而非无日志桶；另上游 fa6f206f 合并后 ver 面整体重算，实测无日志 32 个）。
@@ -176,15 +176,17 @@ const MIN_LOG_PARSED = 60;
 // V1.5.33 | 2026-11-29 第62轮：227 → 226，按 main 实测回退（并行会话补了1个标准日志行，双向棘轮正确报警）。
 // V1.5.34 | 2026-11-30 第67轮：226 → 225，按 main 实测回退（并行会话补了1个标准日志行，双向棘轮正确报警）。
 // V1.5.35 | 2026-12-01 第74轮：225 → 226，按 main 实测校准（并行会话新增文件未写版本日志，无日志孤儿 +1，双向棘轮正确报警）。
-// V1.5.37 | 2026-12-08 第337轮：⑬ EXPECT_NO_LOG 213 → 212（本轮给 tests/121health-monitor.js 补 V6.15.0 版本日志行，无日志桶 -1，双向棘轮按 main 实测校准；判定逻辑/阈值/退码一字未改）。
+// V1.5.37 | 2026-12-08 第337轮：⑬ EXPECT_NO_LOG 213 → 212（本轮给 tests/9002health-monitor.js 补 V6.15.0 版本日志行，无日志桶 -1，双向棘轮按 main 实测校准；判定逻辑/阈值/退码一字未改）。
 // V1.5.38 | 2026-12-08 第338轮：⑬ EXPECT_NO_LOG 212 → 211（本轮给 ui/719-button-state.js 补 V1.4.1 版本日志行，无日志桶 -1，双向棘轮按实测校准；判定逻辑/阈值/退码一字未改）。
 // V1.5.36 | 2026-12-08 第336轮：⑬ EXPECT_NO_LOG 226 → 213（main 实测：并行会话大批补版本日志行，无日志桶缩 13，双向棘轮报警，腐烂登记不许挂着骗人）；⑩ fact-render-audit/params-audit 两个新增体检脚本补 VER 纳管，孤儿清零。判定逻辑/阈值/退码一字未改。
-const EXPECT_NO_LOG = 211;
+// V1.5.39 | 2026-12-12 第N轮：⑬ EXPECT_NO_LOG 211 → 210（并行会话给 1 个文件补了标准版本日志行，
+//   ⑬ 双向棘轮按 main 实测报警；照「腐烂的登记不许挂着骗人」改小。判定逻辑/阈值/退码一字未改）。
+const EXPECT_NO_LOG = 210;
 
 // 刻意 hold 白名单：key = 相对仓库根的路径，value = 理由（不得为空）。
 const HOLD_WHITELIST = {
-    'tests/140-baseline.js':
-        'VER 会被 140-baseline.js 写进入库产物 tests/baselines/baseline-v1.json 的 version 字段（generatedAt 同批写入）。单抬 VER 到 V1.7.2 而不动该 json，会让「已入库基线的 version」与「脚本自报的 VER」脱节。是否允许连带刷新 json 的 version 字段属动基线范畴，须白天会话拍板，故本轮只登记 hold 并把耦合面交给断言⑨盯住。'
+    'tests/9021-baseline.js':
+        'VER 会被 9021-baseline.js 写进入库产物 tests/baselines/baseline-v1.json 的 version 字段（generatedAt 同批写入）。单抬 VER 到 V1.7.2 而不动该 json，会让「已入库基线的 version」与「脚本自报的 VER」脱节。是否允许连带刷新 json 的 version 字段属动基线范畴，须白天会话拍板，故本轮只登记 hold 并把耦合面交给断言⑨盯住。'
 };
 
 // hold 棘轮：白名单条数上限，只许收缩。新增 hold 必须同时说明理由。
@@ -197,9 +199,9 @@ const MAX_HOLD = 1;
 // 「脚本自报的版本」与「产物里留的版本」各说各话，事后无从追溯这份产物是按哪一版口径生成的。
 // key = 源文件相对路径；value = { 产物相对路径, 取值方式, 期望等于 VER 的原始串 }
 const VER_EMBEDDED_IN = {
-    'tests/140-baseline.js': {
+    'tests/9021-baseline.js': {
         artifact: 'tests/baselines/baseline-v1.json',
-        how: '顶层 version 字段（140-baseline.js 第 258 行 JSON.stringify 时写入）'
+        how: '顶层 version 字段（9021-baseline.js 第 258 行 JSON.stringify 时写入）'
     }
 };
 
@@ -400,13 +402,13 @@ const NO_VER_WHITELIST = [
     'tests/mod-source-closure.mjs',         // 2026-11-08 上游新增
     'tests/render-assert-skeleton.mjs',     // 2026-11-08 上游新增
     'tests/silent-relocate-judge-selftest.mjs',
-    'tests/health-rules/229-buff-permanent.js',        // 2026-11-08 上游新增（D6 永久 buff）
-    'tests/health-rules/259-summon-uid-trace.js',      // 2026-11-08 上游新增（D6 召唤物）
-    'tests/health-rules/260-summon-death-closure.js',  // 2026-11-08 上游新增（D6 召唤物）
-    'tests/health-rules/261-horse-slot-lifecycle.js',  // 2026-11-08 上游新增（D6 占格）
-    'tests/health-rules/262-butterfly-window-pairing.js',  // 2026-11-08 上游新增（D6 附身）
-    'tests/health-rules/263-butterfly-window-no-action.js', // 2026-11-08 上游新增（D6 附身）
-    'tests/health-rules/264-lion-grow-timing.js'       // 2026-11-08 上游新增（D6 成长）
+    'tests/health-rules/9080-buff-permanent.js',        // 2026-11-08 上游新增（D6 永久 buff）
+    'tests/health-rules/9110-summon-uid-trace.js',      // 2026-11-08 上游新增（D6 召唤物）
+    'tests/health-rules/9111-summon-death-closure.js',  // 2026-11-08 上游新增（D6 召唤物）
+    'tests/health-rules/9112-horse-slot-lifecycle.js',  // 2026-11-08 上游新增（D6 占格）
+    'tests/health-rules/9113-butterfly-window-pairing.js',  // 2026-11-08 上游新增（D6 附身）
+    'tests/health-rules/9114-butterfly-window-no-action.js', // 2026-11-08 上游新增（D6 附身）
+    'tests/health-rules/9115-lion-grow-timing.js'       // 2026-11-08 上游新增（D6 成长）
 ];
 const noVerSet = new Set(noVerFiles);
 for (const rel0 of noVerSet) {

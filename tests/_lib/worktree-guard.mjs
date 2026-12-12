@@ -1,4 +1,7 @@
-// tests/_lib/worktree-guard.mjs | V1.0.1 | 2026-11-14 · #9 引擎依赖体检脚本脏树前置守卫
+// tests/_lib/worktree-guard.mjs | V1.0.2 | 2026-12-12 · #9 引擎依赖体检脚本脏树前置守卫
+//
+// V1.0.2（2026-12-12）：git 不在 PATH 时按常见安装路径兜底，避免「读不到 git」被当成「工作树脏」。
+//   PATH 探测顺序见 GIT_CANDIDATES；彻底找不到时错误信息直说，调用方仍按「结论不可下」处理。
 //
 // 目的：给依赖引擎/真实回放/变异取证的脚本提供统一「运行环境是否干净」前置检测。
 // 背景（#3 脏树 skip=156 误判教训）：叠了并行会话未提交主代码 WIP 的共享主树上跑规则回放，
@@ -27,15 +30,41 @@
 //
 // 自证（纯内存、零 IO、不依赖真实 git）：node tests/_lib/worktree-guard.mjs --selftest
 //
-export const VER = 'tests/_lib/worktree-guard.mjs V1.0.1';
+export const VER = 'tests/_lib/worktree-guard.mjs V1.0.2';
 
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// ★ V1.0.2（2026-12-12）：修「PATH 里没有 git ⇒ 被误判成脏树」的假红。
+//   本机实测：git 只装在 D:\Git，PATH 里没有 ⇒ execFileSync('git') 抛 ENOENT ⇒ statusOk=false
+//   ⇒ 脏树守卫报「结论作废」，5 个回放族脚本全被挡住（补 PATH 前 17/28，补后 20/28）。
+//   修法：探测常见安装路径兜底；彻底找不到时把原因写清楚（仍按「读不到状态 ⇒ 结论不可下」处理，
+//   判据①一字未动，不放宽）。
+const GIT_CANDIDATES = process.platform === 'win32'
+    ? ['git', 'D:/Git/bin/git.exe', 'D:/Git/cmd/git.exe', 'C:/Program Files/Git/cmd/git.exe', 'C:/Program Files (x86)/Git/cmd/git.exe']
+    : ['git', '/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'];
+let _gitExe;
+function resolveGit() {
+    if (_gitExe !== undefined) return _gitExe;
+    for (const c of GIT_CANDIDATES) {
+        try {
+            execFileSync(c, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+            _gitExe = c;
+            return c;
+        } catch { /* 试下一个 */ }
+    }
+    _gitExe = null;
+    return null;
+}
+
 function gitOut(cwd, args) {
+    const exe = resolveGit();
+    if (!exe) {
+        return { ok: false, out: '', err: '找不到 git 可执行文件（PATH 与常见安装路径都没有；请把 git 目录加进 PATH 后再跑）' };
+    }
     try {
-        return { ok: true, out: String(execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trim() };
+        return { ok: true, out: String(execFileSync(exe, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trim() };
     } catch (e) {
         const stderr = e && e.stderr ? String(e.stderr).trim() : '';
         return { ok: false, out: '', err: (e && e.message ? e.message : String(e)) + (stderr ? ' | ' + stderr : '') };
@@ -148,7 +177,7 @@ function selftest() {
         { name: 'B 干净树锁历史提交(behind 1)', in: { statusOk: true, statusOut: '', hasRemote: true, ahead: 0, behind: 1, remoteRef: 'gh-ssh/main' }, dirty: false },
         { name: 'C 干净树本地领先(ahead 1)', in: { statusOk: true, statusOut: '', hasRemote: true, ahead: 1, behind: 0, remoteRef: 'gh-ssh/main' }, dirty: false },
         { name: 'D 干净树无远端 ref', in: { statusOk: true, statusOut: '', hasRemote: false }, dirty: false },
-        { name: 'E 脏树有 WIP（拒绝路径不放宽）', in: { statusOk: true, statusOut: ' M core/210-battle-round.js\n M tools/802-toolkit.html', hasRemote: true, ahead: 0, behind: 0, remoteRef: 'gh-ssh/main' }, dirty: true },
+        { name: 'E 脏树有 WIP（拒绝路径不放宽）', in: { statusOk: true, statusOut: ' M core/210-battle-round.js\n M tools/8004-toolkit.html', hasRemote: true, ahead: 0, behind: 0, remoteRef: 'gh-ssh/main' }, dirty: true },
         { name: 'F 状态读取失败（不吞异常）', in: { statusOk: false, statusErr: 'fatal: not a git repository' }, dirty: true }
     ];
     let bad = 0;
