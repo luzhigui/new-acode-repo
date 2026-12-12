@@ -169,6 +169,7 @@ export const monkFixedBuffHandler = {
     install({ A, B, decl }) {
         const self = findSelf(A, B, decl);
         if (!self) return;
+        const meta = MECHANIC_META[MECHANIC_TYPES.MONK_FIXED_BUFF];
         syncSanDuFortifyConsts();
         // 三渡免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃，守卫在 core/212+core/213
         self.state._ctrlImmune = true;
@@ -202,8 +203,8 @@ export const monkFixedBuffHandler = {
             //   不认站位，因为倒三角三渡站 1/3/8 永远不在 2 号位），并且再叠加一套防战职业加成。
             if (kuchanActive) {
                 registerSettlementHook({
-                    when: SIGNAL_TYPES.ON_ROUND_START,
-                    priority: 22,
+                    when: SIGNAL_TYPES[meta.signalKeys[0]],
+                    priority: meta.priority[0],
                     handler: (data) => {
                         if (!self.alive) return;
                         // V2.7.27：严阵以待恢复「每回合临时词条」（与全局海克斯同口径，不是永久）。
@@ -222,8 +223,8 @@ export const monkFixedBuffHandler = {
             // V2.7.20 老板口径：渡厄已有「首当其冲 + 严阵以待」，不再叠加防战职业加成（上一条已撤）。
             // 阵位授予（认位不认人）：2 号位=严阵以待（防御 +20% / 生命 +20% / 受击反弹 50%）；7/9 号位只保留金刚伏魔阵回血
             registerSettlementHook({
-                when: SIGNAL_TYPES.ON_ROUND_START,
-                priority: 19,
+                when: SIGNAL_TYPES[meta.signalKeys[1]],
+                priority: meta.priority[1],
                 handler: (data) => {
                     const team = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));
                     let fortifyUnit = null;
@@ -252,8 +253,8 @@ export const monkFixedBuffHandler = {
             });
             // 严阵以待反击：2 号位实际掉血后反弹 50% 给攻击者（FORTIFY_REBOUND 自带横幅 + 飘字 + 战报）
             registerSettlementHook({
-                when: 'afterDamageApplied',
-                priority: 24,
+                when: SIGNAL_TYPES[meta.signalKeys[5]],
+                priority: meta.priority[5],
                 handler: (data) => {
                     const { unit, target, dmg } = data || {};
                     if (!unit || !target || !target.alive || !target.state || !target.state._sanDuFortify) return;
@@ -311,12 +312,12 @@ export const monkFixedBuffHandler = {
                     ignoreBlock: true
                 });
             };
-            registerSettlementHook({ when: SIGNAL_TYPES.AFTER_ATTACK, priority: 20, handler: submitSecond });
-            registerSettlementHook({ when: SIGNAL_TYPES.AFTER_MISS, priority: 20, handler: submitSecond });
+            registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[6]], priority: meta.priority[6], handler: submitSecond });
+            registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[7]], priority: meta.priority[7], handler: submitSecond });
             // 每回合重置掷骰与追加标记（_doubleStriked 由核心统一清，这里只补掷骰标记）
             registerSettlementHook({
-                when: SIGNAL_TYPES.ON_ROUND_START,
-                priority: 18,
+                when: SIGNAL_TYPES[meta.signalKeys[2]],
+                priority: meta.priority[2],
                 handler: () => { self.state._doubleStrikeRolled = false; self.state._doubleStriked = false; }
             });
         } else if (decl.buffType === 'dodge') {
@@ -326,8 +327,8 @@ export const monkFixedBuffHandler = {
             const dodgeTotal = LIU_YUN.dodgeRate + (kuchanActive ? LIU_YUN.extraDodge : 0);
             registerDodgeRule((target) => (target && target.uid === self.uid && target.alive ? dodgeTotal : 0));
             registerSettlementHook({
-                when: SIGNAL_TYPES.ON_ROUND_START,
-                priority: 22,
+                when: SIGNAL_TYPES[meta.signalKeys[3]],
+                priority: meta.priority[3],
                 handler: (data) => {
                     if (!self.alive) return;
                     pushSkillAnnounce(data && data.log, self, '流云身法',
@@ -340,8 +341,8 @@ export const monkFixedBuffHandler = {
         //   2026-11-22 老板报：回血没日志没飘字——补 SKILL_ANNOUNCE 播报 + 飘字（满血回复 0 不刷行）。
         //   注意：本回复暂未接 343 智取抢血前置钩子（休息回血/飞行再生走的是 stealHealByHook），要接说一声。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 21,
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],
             handler: (data) => {
                 if (kuchanActive) return;   // 枯禅轮回阵在场：30 点平回血停用（8 号位 30% 接管）
                 if (!self.alive || ![7, 8, 9].includes(self.pos)) return;
@@ -478,6 +479,7 @@ export const demonXiexunHandler = {
         self._allowStatWrite = false;
         self.state._baseAtk = 0;
         self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
+        const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
         // 三渡花名册（本队、存活）
         const trio = () => ((decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || [])))
             .filter(u => u && SAN_DU_NAME_SET.has(u.name) && u.alive);
@@ -485,8 +487,8 @@ export const demonXiexunHandler = {
         // 开局先轰一发 28（轰完立刻续蓄）；之后只由 ①被攻击 ②回合收尾 触发开轰。
         // 每回合压 _stunned（同炎魔：_stunned 会被引擎每回合重置）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: () => {
                 if (!self.alive) return;
                 self.state._stunned = true;
@@ -499,8 +501,8 @@ export const demonXiexunHandler = {
 
         // 开局轰（比 ROUND_START 晚一步）：本回合第一个单位行动前轰一发 28，轰完续蓄；每回合只一次。
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_ACTION_SELECT,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 if (!self.alive) return;
                 if (self.state._demonOpened) return;
@@ -595,8 +597,8 @@ export const demonXiexunHandler = {
         }
         // 被攻击：蓄力中就开轰（没蓄力就先蓄，正常流程下开局已蓄满，此分支只在极端时序出现）
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: 24,
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 if (!self.alive || !data || data.target !== self) return;
                 if (!(data.dmg > 0)) return;
@@ -606,8 +608,8 @@ export const demonXiexunHandler = {
         });
         // 回合收尾：蓄力中就开轰（轰完续蓄，下一回合开局即处于蓄力）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ROUND_SETTLED,
-            priority: 23,
+            when: SIGNAL_TYPES[meta.signalKeys[5]],
+            priority: meta.priority[5],
             handler: (data) => { if (self.alive) fireVolley(data, true, true); }
         });
 
@@ -616,8 +618,8 @@ export const demonXiexunHandler = {
         //   不再用 70%/40% 血量阈值，也不再额外 1/3 对调；回血仍走「8 号位轮到行动前，每回合一次」。
         //   ！三渡免疫控制，swapUnitPositions 必须 friendlyPull:true 放行 core/214 的免控拦截（自家阵法轮转=友方拉）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: 26,
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],
             handler: (data) => {
                 if (!data || !(data.dmg > 0) || !data.target) return;
                 const monks = trio();
@@ -676,8 +678,8 @@ export const demonXiexunHandler = {
         }
         // 8 号位枯禅回血闸：每回合开头重置（每回合每人最多回一次，防渡劫连击/多次换位刷血）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 17,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: () => { trio().forEach(u => { u.state._kuchanHealed = false; }); }
         });
     }
