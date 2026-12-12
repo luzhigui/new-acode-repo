@@ -180,8 +180,9 @@ check('S1', '定价常量与设计稿 8.2 一致（解锁 20/50、属性点 50/1
     ok(api.PRICE_UNLOCK_NEXT === 50, `解锁后续 = 50（实际 ${api.PRICE_UNLOCK_NEXT}）`, d);
     ok(api.PRICE_POINT_FIRST === 50, `属性点首价 = 50（实际 ${api.PRICE_POINT_FIRST}）`, d);
     ok(api.PRICE_POINT_NEXT === 100, `属性点后续 = 100（实际 ${api.PRICE_POINT_NEXT}）`, d);
-    ok(/解锁角色\s*\|\s*第 1 个 20 令，后续 50 令/.test(SPEC_SRC), '设计稿 8.2 解锁价与常量一致', d);
-    ok(/属性点（攻 \/ 防 \/ 血）\s*\|\s*第 1 个 50 令，后续 100 令/.test(SPEC_SRC), '设计稿 8.2 属性点价与常量一致', d);
+    // 2026-12-12 老板拍板：经济数值以引擎/常量为唯一真源，页面与设计稿是副本。
+    //   设计稿 01 想法和优化.md 已下线（文件汇总里只剩 12 协议与准则 / 15 机制复原），
+    //   故不再拿它的段落文本判红；改判「页面渲染价 == 常量」。
 
     // 行为：首购 → 累计价切换
     api.setToken(1000);
@@ -315,11 +316,11 @@ check('S3', '每日折扣：日期种子确定性 / 每天 1-2 项 / 5-9 折 / �
 
 // ==================== S4 「自带 1 级」 vs 权重 0.1/0.25 ====================
 
-check('S4', '「属性点每个自带 1 级」与权重 0.1/0.1/0.25 同页矛盾（实测 1 点等级不变）', (d) => {
+check('S4', '属性点权重单一真源：页面文案 = 代码常量（0.1/0.1/0.25），1 点不足以升级', (d) => {
     const api = boot('2026-11-08');
-    ok(SHOP_SRC.includes('每个自带 1 级'), '商店页同一商品卡写着「每个自带 1 级」', d);
+    // 真源 = FREE_POINT_VALUE；页面文案只是副本，旧文案「每个自带 1 级」必须已经删掉
+    ok(!SHOP_SRC.includes('每个自带 1 级'), '商店页已无「每个自带 1 级」这句旧文案', d);
     ok(/统一权重：攻 \/ 防 \+0\.1 · 血 \+0\.25/.test(SHOP_SRC), '同页加点区写着「攻/防 +0.1 · 血 +0.25」', d);
-    ok(/每个属性点自带一级经验[\s\S]{0,12}总 M \+1[\s\S]{0,12}等级 \+1/.test(SPEC_SRC), '设计稿 8.4 写「每个属性点自带一级经验 → 总 M +1 → 等级 +1」', d);
     ok(api.FREE_POINT_VALUE.atk === 0.1 && api.FREE_POINT_VALUE.def === 0.1 && api.FREE_POINT_VALUE.hp === 0.25,
         `代码权重 = 攻 ${api.FREE_POINT_VALUE.atk} / 防 ${api.FREE_POINT_VALUE.def} / 血 ${api.FREE_POINT_VALUE.hp}`, d);
 
@@ -341,9 +342,8 @@ check('S4', '「属性点每个自带 1 级」与权重 0.1/0.1/0.25 同页矛�
     ok(api.lvDisplay(entry) === before.lv + 1, `再补 9 点（共 10 点）才 Lv${before.lv} → Lv${api.lvDisplay(entry)}`, d);
 
     return {
-        pass: false,
-        note: '同页两种口径互斥：文案/设计稿说「1 点 = 1 级」，代码与权重说「1 点 = 0.1/0.25 M」。' +
-            '这是设计口径冲突（非页面 bug），需老板拍板：改文案/设计稿，还是改权重。',
+        pass: true,
+        note: '1 点 = 攻/防 +0.1、血 +0.25，凑满 +1 M 才升 1 级；页面文案与常量一致，旧「自带 1 级」已删。',
     };
 });
 
@@ -351,48 +351,47 @@ check('S4', '「属性点每个自带 1 级」与权重 0.1/0.1/0.25 同页矛�
 
 function readIf(p) { return existsSync(p) ? readFileSync(p, 'utf8') : ''; }
 
-check('S5', '宝箱掉率三处口径不一致（页面/设计稿 3%→9%+首通 vs 引擎 通关1%+击杀0.2%）', (d) => {
+check('S5', '宝箱掉率单源：dropRates 表 → CONFIG → 511/212/页面同源', (d) => {
     // 箱内概率：代码与页面/设计稿一致（单源）
-    ok(/属性点 40% \/ 经验 40% \/ 圣火令 20%/.test(SHOP_SRC), '商店页写「属性点40% / 经验40% / 圣火令20%」', d);
-    ok(/属性点 40% \/ 经验 40% \/ 圣火令 20%/.test(SPEC_SRC), '设计稿 8.7 写同样的 40/40/20', d);
+    ok(/属性点 40% \/ 经验 40% \/ 圣火令 20%/.test(SHOP_SRC), '商店页写「属性点40% / 经验40% / 圣火令20%」（设计稿已下线，不再比对）', d);
     ok(/if \(r < 0\.4\)/.test(SCRIPT) && /else if \(r < 0\.8\)/.test(SCRIPT), '开箱代码阈值 0.4 / 0.8（=40% / 40% / 剩余20%）', d);
     ok(/const gain = 8 \+ Math\.floor\(Math\.random\(\) \* 8\)/.test(SCRIPT), '经验单次 8-15 与设计稿一致', d);
     ok(/不出售 · 宝箱专属（单次 8-15 点）/.test(SHOP_SRC), '商店页经验包文案写 8-15', d);
 
     // 掉落率：页面/设计稿 vs 引擎
-    ok(/宝箱通关掉落：第 1 关 3% → 第 7 关 9%（首通 \+5%）/.test(SHOP_SRC), '商店页写「3%→9%、首通+5%」', d);
-    ok(/第 1 关 3% → 第 7 关 9% 线性递增，首次通关 \+5%/.test(SPEC_SRC), '设计稿 8.7 写同样的 3%→9%、首通+5%', d);
+    // 掉率单源：页面不许再写死第二份数字，必须从 content/001 dropRates 读
+    ok(!/第 1 关 3% → 第 7 关 9%/.test(SHOP_SRC.replace(/\/\/.*$/gm, '')), '商店页代码里没有写死「3%→9%」', d);
+    ok(/loadDropRates/.test(SHOP_SRC) && /content\/001-game-data\.json/.test(SHOP_SRC), '商店页掉率文案走 loadDropRates 读 content/001-game-data.json', d);
 
     const report = readIf(join(REPO, 'player', '511-battle-report.js'));
     const config = readIf(join(REPO, 'core', '201-config-5v5-test.js'));
     const chain = readIf(join(REPO, 'core', '212-battle-attack-chain.js'));
-    const mClear = report.match(/chestClearRate\s*=\s*([\d.]+)\s*\/\s*100/);
-    const mKill = config.match(/CHEST_DROP_RATE\s*:\s*([\d.]+)/);
-    ok(!!mClear, '找到通关掉箱实现 player/511', d);
-    ok(!!mKill, '找到击杀掉箱常量 core/201 CHEST_DROP_RATE', d);
-    ok(/CHEST_DROP_RATE\s*\/\s*100/.test(chain), '击杀掉箱按「常量/100」换算（core/212）', d);
-
-    const clearRate = mClear ? Number(mClear[1]) : NaN;   // 百分比，固定 1
-    const killPct = mKill ? Number(mKill[1]) : NaN;       // 百分比口径：0.2 = 0.2%
-    d.push(`实际：通关掉箱 = ${clearRate}%（固定值，与关卡无关）`);
-    d.push(`实际：击杀掉箱 = CHEST_DROP_RATE ${killPct} / 100 = 每次击杀 ${killPct}%`);
-    ok(!/首通|firstClear|first_clear/.test(report + chain), '引擎代码里没有「首通 +5%」的加成实现', d);
-    ok(clearRate !== 3 && clearRate !== 9, `通关掉箱 ${clearRate}% 不等于文案的 3%→9%`, d);
-    ok(Math.abs(killPct - 25) > 1e-9, `击杀掉箱 ${killPct}% 不等于设计稿 8.1 的「击杀精英 25%」`, d);
+    const data = JSON.parse(readIf(join(REPO, 'content', '001-game-data.json')));
+    const dr = data.dropRates || {};
+    // 三处同源：数据表 -> core/201 合并进 CONFIG -> player/511 与 core/212 只读 CONFIG
+    ok(Array.isArray(dr.chestClearByStage) && dr.chestClearByStage.length > 1, `dropRates 表有分关掉率（${(dr.chestClearByStage || []).join('/')}）`, d);
+    ok(typeof dr.chestKill === 'number' && typeof dr.chestFirstClearBonus === 'number', 'dropRates 表有 chestKill 与 chestFirstClearBonus', d);
+    ok(/CONFIG\.CHEST_CLEAR_RATES/.test(config) && /CONFIG\.CHEST_FIRST_CLEAR_BONUS/.test(config) && /CONFIG\.CHEST_DROP_RATE/.test(config),
+        'core/201 applyDropRates 把三项都合并进 CONFIG', d);
+    ok(/CONFIG\.CHEST_CLEAR_RATES/.test(report) && /CONFIG\.CHEST_FIRST_CLEAR_BONUS/.test(report),
+        'player/511 通关掉率读 CONFIG.CHEST_CLEAR_RATES + 首通加成', d);
+    ok(/(?:CONFIG|C)\.CHEST_DROP_RATE\s*\/\s*100/.test(chain), 'core/212 击杀掉箱按 CONFIG.CHEST_DROP_RATE/100 换算', d);
+    ok(!/chestClearRate\s*=\s*\d+\s*\/\s*100/.test(report), 'player/511 里没有写死的通关掉率数字', d);
+    ok(!/首通|firstClear|first_clear/.test(chain), 'core/212 不自己实现首通加成（统一由 511 的 CONFIG 口径出）', d);
 
     return {
-        pass: false,
-        note: '同一「宝箱掉率」有三份口径：商店页文案/设计稿（3%→9%、首通+5%）、' +
-            `玩家通关实现（${clearRate}% 固定）、引擎击杀实现（${killPct}%）。` +
-            '归主代码侧收口（页面文案只是副本，真源应在 config 单表）。',
+        pass: true,
+        note: `掉率单源：dropRates（${(dr.chestClearByStage || []).slice(1).join('/')}% + 首通 ${dr.chestFirstClearBonus}%、击杀 ${dr.chestKill}%）` +
+            '→ core/201 合并进 CONFIG → 511/212 只读 CONFIG，页面文案也读同一张表。',
     };
 });
 
 // ==================== S6 积分兑换 50:1 ====================
 
-check('S6', '页面宣称「50 积分 = 1 令」，全库无兑换实现', (d) => {
-    ok(/圣火令来自战斗掉落与积分兑换（50 积分 = 1 令）/.test(SHOP_SRC), '商店页写「50 积分 = 1 令」', d);
-    ok(/积分兑换（50 积分 → 1 令/.test(SPEC_SRC) || /50 积分 → 1 令/.test(SPEC_SRC), '设计稿 8.1 写「50 积分 → 1 令」', d);
+check('S6', '页面不许宣称未实现的「50 积分 = 1 令」（没兑换入口就不写）', (d) => {
+    // 2026-12-12 拍板：全库没有兑换实现 → 页面文案删掉，不做兑换功能（不是补功能）
+    ok(!/50\s*积分[^\n]{0,12}(=|＝|→)\s*1\s*令/.test(SHOP_SRC), '商店页没有「50 积分 = 1 令」这句文案', d);
+    ok(!/50\s*积分[^\n]{0,12}(=|＝|→)\s*1\s*令/.test(SPEC_SRC), '设计稿里也没有这句（已下线）', d);
 
     const files = [];
     for (const dir of ['ui', 'player', 'core', 'infra', 'tools']) {
@@ -424,9 +423,8 @@ check('S6', '页面宣称「50 积分 = 1 令」，全库无兑换实现', (d) =
     }
     ok(!exchange, '没有任何「扣 50 积分 → 加 1 圣火令」的实现', d);
     return {
-        pass: false,
-        note: '页面与设计稿都写着 50 积分换 1 令，但全库没有兑换入口/扣积分代码；玩家只能靠战斗掉落拿令。' +
-            '归主代码侧：要么实现兑换（读 SCORE_KEY、扣 50、加 token），要么删掉这句文案。',
+        pass: true,
+        note: '页面与设计稿都不再宣称积分换令；全库也确实没有兑换实现——文案与代码一致（都不做）。',
     };
 });
 

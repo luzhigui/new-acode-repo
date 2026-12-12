@@ -396,22 +396,57 @@ export function parseRegistrations(sources) {
     return out;
 }
 
+/** 同文件里的函数体索引：Map(函数名 → [{ open, body }])（function 声明 / const xxx = function / 箭头函数） */
+export function collectFuncBodies(text) {
+    const map = new Map();
+    const re = /(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\s*[\w$]*\s*)?\(/g;
+    let m;
+    while ((m = re.exec(text))) {
+        const name = m[1] || m[2];
+        const open = text.indexOf('{', m.index + m[0].length - 1);
+        if (open < 0) continue;
+        const body = sliceBraces(text, open);
+        if (body === null) continue;
+        if (!map.has(name)) map.set(name, []);
+        map.get(name).push({ start: open + 1, body });
+    }
+    return map;
+}
+
 /**
- * handler 体内的 fact 用法：{ keys: Map(fact键 → [行号]), dynamic: [行号] }
- *   FACT_TYPES.X 字面量 + pushSkillAnnounce(...)（恒定 FACT_TYPES.SKILL_ANNOUNCE，见 modules/305:129）
- *   FACT_TYPES[...] 动态取键单独记 dynamic（由 content 的 factKey 补齐）
+ * 机制实际用到的 fact：handler 体 + 它直接/间接调用的同文件函数（深度 2，够到 handler→helper→helper）。
+ *   只扫 handler 体会漏——四个机制（LINK_ATTACK / PHANTOM_DISGUISE / BAG_TRAP / YUANZHEN_REVEAL）的
+ *   fact 写在 handler 调用的 helper 里，只扫 handler 体会假红。
+ *   FACT_TYPES.X 字面量 + pushSkillAnnounce(...)（恒定 FACT_TYPES.SKILL_ANNOUNCE，modules/305:129）；
+ *   FACT_TYPES[...] 动态取键单独记 dynamic（由 content 的 factKey 补齐）。
+ * @returns {{keys: Map<string, number[]>, dynamic: number[]}}
  */
-export function scanFactUses(text, open, body) {
+export function scanFactUses(text, seeds, funcBodies) {
     const keys = new Map();
+    const dynamic = [];
     const bump = (k, i) => {
         const line = lineOf(text, i);
         if (!keys.has(k)) keys.set(k, []);
         keys.get(k).push(line);
     };
-    for (const m of body.matchAll(/FACT_TYPES\.([A-Z][A-Z0-9_]*)/g)) bump(m[1], open + 1 + m.index);
-    for (const m of body.matchAll(/pushSkillAnnounce\s*\(/g)) bump('SKILL_ANNOUNCE', open + 1 + m.index);
-    const dynamic = [];
-    for (const m of body.matchAll(/FACT_TYPES\s*\[/g)) dynamic.push(lineOf(text, open + 1 + m.index));
+    const used = new Set();
+    let queue = seeds.map(open => ({ start: open + 1, body: sliceBraces(text, open) || '' }));
+    for (let depth = 0; depth <= 2 && queue.length > 0; depth++) {
+        const next = [];
+        for (const seg of queue) {
+            for (const m of seg.body.matchAll(/FACT_TYPES\.([A-Z][A-Z0-9_]*)/g)) bump(m[1], seg.start + m.index);
+            for (const m of seg.body.matchAll(/pushSkillAnnounce\s*\(/g)) bump('SKILL_ANNOUNCE', seg.start + m.index);
+            for (const m of seg.body.matchAll(/FACT_TYPES\s*\[/g)) dynamic.push(lineOf(text, seg.start + m.index));
+            if (depth === 2) continue;
+            for (const [name, defs] of funcBodies) {
+                if (used.has(name)) continue;
+                if (!new RegExp('\\b' + name.replace(/\$/g, '\\$') + '\\b').test(seg.body)) continue;
+                used.add(name);
+                for (const def of defs) next.push(def);
+            }
+        }
+        queue = next;
+    }
     return { keys, dynamic };
 }
 
@@ -615,6 +650,79 @@ function selfCheck() {
     assert('字段·always 配层号→红', hit('BAD_ALWAYS', 'priority'), JSON.stringify(probs.filter(p => p.key === 'BAD_ALWAYS')));
     assert('字段·坏样本总数=6', probs.length === 6, `实际 ${probs.length}：` + probs.map(p => p.key).join('、'));
 
+    // ── 解析器：core/209 PASSIVE_ATTACK_POLICY / handler 体内 fact 用法 ──
+    const p209 = [
+        'const PASSIVE_ATTACK_POLICY = {',
+        "    counterAttack:      { label: '反击',         policy: '引擎防' },   // 注释不算",
+        "    chaseAttack:        { label: '灭绝追击',     policy: '允许链式' },",
+        '};',
+    ].join('\n');
+    const pt = parsePassivePolicy(p209);
+    assert('解析器·209 policy 表', !!pt && pt.size === 2 && pt.get('chaseAttack').policy === '允许链式',
+        JSON.stringify(pt ? [...pt.entries()] : null));
+    const fakeBody = "\n  data.log.push({ factType: FACT_TYPES.KU_LIAN, data: {} });\n  pushSkillAnnounce(data.log, u, 'x', 'y');\n  const t = FACT_TYPES[decl.factKey];\n";
+    const su = scanFactUses(fakeBody, -1, fakeBody);
+    assert('解析器·handler 体内 fact 用法',
+        su.keys.has('KU_LIAN') && su.keys.has('SKILL_ANNOUNCE') && su.dynamic.length === 1,
+        JSON.stringify({ keys: [...su.keys.keys()], dynamic: su.dynamic }));
+
+    // ── 第 3 组：consumeAction ↔ PASSIVE_ATTACK_POLICY（正负都要有牙）──
+    const policyTable = new Map([
+        ['chaseAttack', { label: '灭绝追击', policy: '允许链式', line: 67 }],
+        ['counterAttack', { label: '反击', policy: '引擎防', line: 56 }],
+        ['doubleStrike', { label: '概率连击', policy: '自己防', line: 71 }],
+    ]);
+    const cEntries = [
+        { key: 'A_CHAIN_NO', body: "trigger: 'afterAttack', consumeAction: 'no'" },
+        { key: 'B_ENGINE_NO', body: "trigger: 'afterAttack', consumeAction: 'no'" },
+        { key: 'C_SELF_NO', body: "trigger: 'afterDamageApplied', consumeAction: 'no'" },
+        { key: 'D_CHAIN_COND', body: "trigger: 'afterAttack', consumeAction: 'conditional'" },
+        { key: 'E_NOT_MAPPED', body: "trigger: 'afterAttack', consumeAction: 'no'" },
+    ];
+    const cMap = new Map([
+        ['A_CHAIN_NO', 'chaseAttack'], ['B_ENGINE_NO', 'counterAttack'], ['C_SELF_NO', 'doubleStrike'],
+        ['D_CHAIN_COND', 'chaseAttack'], ['GHOST_KEY', 'chaseAttack'],
+    ]);
+    const r6 = checkConsumeAction(cEntries, policyTable, cMap);
+    assert('consume·允许链式+no→红', r6.problems.length === 1 && r6.problems[0].key === 'A_CHAIN_NO', JSON.stringify(r6.problems));
+    assert('consume·引擎防/自己防+no→绿', !r6.problems.some(p => p.key === 'B_ENGINE_NO' || p.key === 'C_SELF_NO'),
+        JSON.stringify(r6.problems));
+    assert('consume·conditional 不判红', !r6.problems.some(p => p.key === 'D_CHAIN_COND'), JSON.stringify(r6.problems));
+    assert('consume·核对清单 4 条（未映射的不列）', r6.rows.length === 4, `实际 ${r6.rows.length}`);
+    assert('consume·映射陈旧可显形', r6.stale.length === 1 && r6.stale[0] === 'GHOST_KEY', JSON.stringify(r6.stale));
+
+    // ── 第 4 组：onScreen ↔ FACT_SPECS（含动态 factKey 补齐）──
+    const specs = new Set(['KU_LIAN', 'SKILL_ANNOUNCE', 'DOUBLE_STRIKE', 'XUAN_MING_DOT']);
+    const fUses = new Map([
+        ['OK_FACT', { keys: new Map([['KU_LIAN', [10]]]), dynamic: [] }],
+        ['BAD_UNREG', { keys: new Map([['GHOST_FACT', [11]]]), dynamic: [] }],
+        ['NO_FACT', { keys: new Map(), dynamic: [] }],
+        ['DYN_OK', { keys: new Map(), dynamic: [12] }],
+        ['DYN_BAD', { keys: new Map(), dynamic: [13] }],
+    ]);
+    const fEntries = [
+        { key: 'OK_FACT', body: "onScreen: 'fact'" },
+        { key: 'BAD_UNREG', body: "onScreen: 'fact'" },
+        { key: 'NO_FACT', body: "onScreen: 'fact'" },
+        { key: 'DYN_OK', body: "onScreen: 'fact'" },
+        { key: 'DYN_BAD', body: "onScreen: 'fact'" },
+        { key: 'LOG_ONLY', body: "onScreen: 'logOnly'" },
+    ];
+    const contentFacts = new Map([
+        ['DYN_OK', new Map([['XUAN_MING_DOT', '周芷若.dotTick']])],
+        ['DYN_BAD', new Map([['GHOST_DYN', '张三.dotTick']])],
+    ]);
+    const r7 = checkOnScreenFacts(fEntries, specs, fUses, contentFacts);
+    const fHit = k => r7.problems.some(p => p.key === k && p.field === 'onScreen');
+    assert('onScreen·fact 且已登记→绿', !fHit('OK_FACT'), JSON.stringify(r7.problems));
+    assert('onScreen·factType 未登记→红', fHit('BAD_UNREG'), JSON.stringify(r7.problems));
+    assert('onScreen·标 fact 但零 fact→红', fHit('NO_FACT'), JSON.stringify(r7.problems));
+    assert('onScreen·动态 factKey 补齐→绿', !fHit('DYN_OK'), JSON.stringify(r7.problems));
+    assert('onScreen·动态 factKey 未登记→红', fHit('DYN_BAD'), JSON.stringify(r7.problems));
+    assert('onScreen·非 fact 不判红', !fHit('LOG_ONLY'), JSON.stringify(r7.problems));
+    assert('onScreen·坏样本总数=3', r7.problems.length === 3, `实际 ${r7.problems.length}`);
+
+
     const allowN = RAW_PRIORITY_ALLOW.size;
     console.log(allowN === 0
         ? '[提示] 裸优先级白名单已清空（无待收编裸数字）'
@@ -623,7 +731,7 @@ function selfCheck() {
     for (const r of rows) console.log(`${r.ok ? '[绿]' : '[红]'} ${r.name}｜${r.detail}`);
     const bad = rows.filter(r => !r.ok).length;
     console.log(bad === 0
-        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶，正负均有牙）`
+        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + consumeAction↔209 policy + onScreen↔FACT_SPECS，正负均有牙）`
         : `[红] --selfcheck 失败 ${bad}/${rows.length}`);
     return bad === 0;
 }
@@ -721,6 +829,94 @@ function main() {
         console.log(`[提示] 还有裸数字未收编：白名单仍有 ${RAW_PRIORITY_ALLOW.size} 条（正确做法是加 infra/101 层表常量，不是加白名单）`);
         for (const [v, why] of RAW_PRIORITY_ALLOW) console.log(`   • ${v} ← ${why}`);
     }
+
+    // ── 第 3/4 组的取证：core/209 · infra/107 · modules 注册 · content 声明 ──
+    for (const f of [ATTACK_FILE, FACT_FILE]) {
+        if (!fs.existsSync(f)) {
+            console.log(`[前提失效] 找不到 ${path.relative(ROOT, f)}（consumeAction/onScreen 要对照真消费方）`);
+            return 2;
+        }
+    }
+    if (!fs.existsSync(MODULES_DIR) || !fs.existsSync(CONTENT_FILE)) {
+        console.log('[前提失效] 找不到 modules/ 或 content/001-game-data.json（factType 取证来源）');
+        return 2;
+    }
+    const policyTable = parsePassivePolicy(fs.readFileSync(ATTACK_FILE, 'utf8'));
+    const factSpecs = parseFactSpecKeys(fs.readFileSync(FACT_FILE, 'utf8'));
+    if (policyTable === null) {
+        console.log('[前提失效] core/209 里找不到 PASSIVE_ATTACK_POLICY 声明');
+        return 2;
+    }
+    if (factSpecs === null) {
+        console.log('[前提失效] infra/107 里找不到 FACT_SPECS 声明');
+        return 2;
+    }
+    const moduleSources = fs.readdirSync(MODULES_DIR)
+        .filter(f => f.endsWith('.js'))
+        .map(f => ({ rel: 'modules/' + f, text: fs.readFileSync(path.join(MODULES_DIR, f), 'utf8') }));
+    const regs = parseRegistrations(moduleSources);
+    const factUses = new Map();
+    for (const [key, list] of regs) {
+        const merged = new Map();
+        const dynamic = [];
+        let srcRel = '';
+        for (const one of list) {
+            const s = scanFactUses(one.text, one.open, sliceBraces(one.text, one.open) || '');
+            for (const [k, lines] of s.keys) {
+                if (!merged.has(k)) merged.set(k, []);
+                merged.get(k).push(...lines.map(l => `${one.rel}:${l}`));
+            }
+            dynamic.push(...s.dynamic.map(l => `${one.rel}:${l}`));
+            if (!srcRel) srcRel = one.rel;
+        }
+        factUses.set(key, { keys: merged, dynamic, src: srcRel });
+    }
+    const typePairs = parseTypePairs(src) || new Map();
+    let contentJson = {};
+    try {
+        contentJson = JSON.parse(fs.readFileSync(CONTENT_FILE, 'utf8'));
+    } catch (err) {
+        console.log(`[前提失效] content/001-game-data.json 解析失败：${err.message}`);
+        return 2;
+    }
+    const contentFacts = parseContentFactKeys(contentJson, typePairs);
+    const labelOf = new Map(entries.map(e => [e.key, parseField(e.body, 'label')]));
+    const sig = v => Array.isArray(v) ? v.join('/') : String(v);
+
+    // 第 3 组判据：consumeAction ↔ core/209 PASSIVE_ATTACK_POLICY
+    const c3 = checkConsumeAction(entries, policyTable, MECHANIC_209_REASON);
+    console.log(`[核对清单] consumeAction ↔ core/209 PASSIVE_ATTACK_POLICY：${c3.rows.length} 条机制真挂了被动出手`);
+    for (const row of c3.rows) {
+        console.log(`   · ${row.key}（${labelOf.get(row.key)}）｜trigger=${sig(row.signal)}｜209:${row.reason}（${row.policy}，core/209:${row.line}）｜档案 consumeAction=${row.consume}`);
+    }
+    if (c3.stale.length > 0) {
+        console.log(`[提示] MECHANIC_209_REASON 有 ${c3.stale.length} 条映射已无对应档案（陈旧，请同步）：${c3.stale.join('、')}`);
+    }
+    if (c3.problems.length > 0) {
+        console.log(`❌ consumeAction 与 core/209 被动出手口径冲突 ${c3.problems.length} 处（门禁只报不改，等人拍板）：`);
+        for (const p of c3.problems) console.log(`   - MECHANIC_TYPES.${p.key}（${labelOf.get(p.key)}）· ${p.field}：${p.reason}`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / consumeAction 冲突 ${c3.problems.length}`);
+        return 1;
+    }
+    console.log(`✅ consumeAction 守门通过：${c3.rows.length} 条登记 209 被动出手的机制，policy 口径与 consumeAction='no' 无冲突`);
+
+    // 第 4 组判据：onScreen ↔ infra/107 FACT_SPECS
+    const c4 = checkOnScreenFacts(entries, factSpecs, factUses, contentFacts);
+    const factRows = c4.rows.filter(x => x.screen === 'fact');
+    console.log(`[核对清单] onScreen ↔ infra/107 FACT_SPECS：${factRows.length} 条机制标 onScreen='fact'，逐条 factType 均须在 FACT_SPECS 登记`);
+    for (const row of c4.rows) {
+        if (row.screen !== 'fact') continue;
+        const use = factUses.get(row.key);
+        const dyn = use && use.dynamic.length > 0 ? `（含动态 factKey，出处 ${use.dynamic.join('、')}）` : '';
+        console.log(`   · ${row.key}（${labelOf.get(row.key)}）｜fact ${row.facts.length} 种：${row.facts.join('、')}${dyn}`);
+    }
+    if (c4.problems.length > 0) {
+        console.log(`❌ onScreen 与 infra/107 fact 契约冲突 ${c4.problems.length} 处（门禁只报不改，等人拍板）：`);
+        for (const p of c4.problems) console.log(`   - MECHANIC_TYPES.${p.key}（${labelOf.get(p.key)}）· ${p.field}：${p.reason}`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / onScreen 冲突 ${c4.problems.length}`);
+        return 1;
+    }
+    console.log(`✅ onScreen 守门通过：${factRows.length} 条 onScreen='fact' 机制产出的 factType 全部在 FACT_SPECS 登记，且无「标 fact 却零 fact」`);
     return 0;
 }
 
