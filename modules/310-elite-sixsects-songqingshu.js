@@ -456,15 +456,16 @@ function xingFenExtraAttack(data, decl) {
 // 机制④ 性奋：回合开始授予；命中后额外攻击；本击被免疫（妹妹飞天）同样算一次出手；未命中重试
 export const xingFenHandler = {
     install({ eventBus, decl }) {
-        eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XINGFEN_GRANT, (data) => {
+        const meta = MECHANIC_META[MECHANIC_TYPES.XING_FEN];
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
             applyXingFenGrant(data.B, data.log);
             tickKuaiLeHeal(data.A.concat(data.B), data.log, data.declarations);
         });
-        eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, L.AFTER_ATTACK.XINGFEN_EXTRA, (data) => xingFenExtraAttack(data, decl));
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => xingFenExtraAttack(data, decl));
         // 本击被免疫（AFTER_ATTACK_IMMUNE）也算一次出手：免疫分支不广播 AFTER_ATTACK，
         //   走专用信号让性奋额外攻击照发并重新选敌——第一下打妹妹飞天 → 第二下改打别人
-        eventBus.on(SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, L.AFTER_ATTACK_IMMUNE.XINGFEN_EXTRA, (data) => xingFenExtraAttack(data, decl));
-        eventBus.on(SIGNAL_TYPES.AFTER_MISS, L.AFTER_MISS.XINGFEN_RETRY, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[2]], meta.priority[2], (data) => xingFenExtraAttack(data, decl));
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[3]], meta.priority[3], (data) => {
             const { unit, target } = data;
             if (!unit || unit.name !== decl.name || !unit.isSongQingshu || !unit.alive) return;
             if (!canXingFenTrigger(unit)) return;

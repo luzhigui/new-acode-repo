@@ -149,8 +149,9 @@ export const antiPoisonHandler = {
             if (Array.isArray(team)) team._poisonImmuneAura = true;
         };
         // 先于毒结算（priority 比玄冥毒小 1）：本回合开始前就把免疫挂上，毒一次都不掉
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_IMMUNE, handler: markImmune });
-        registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: markImmune });
+        const metaAntiPoison = MECHANIC_META[MECHANIC_TYPES.ANTI_POISON];
+        registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[0]], priority: metaAntiPoison.priority[0], handler: markImmune });
+        registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[1]], priority: metaAntiPoison.priority[1], handler: markImmune });
 
         // 方案 A：每回合开始把敌方全部毒清空（优先级再早 1，保证赶在敌方毒结算之前）
         const clearEnemyPoison = (data) => {
@@ -176,7 +177,7 @@ export const antiPoisonHandler = {
                 healOwnTeam(data, self, '防化弟子·解毒转化');
             }
         };
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_XUANMING_2, handler: clearEnemyPoison });
+        registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[2]], priority: metaAntiPoison.priority[2], handler: clearEnemyPoison });
 
         // 拦毒补给统一结算（2026-12-01）：回合开始把上一回合拦下的毒次数兑成全体回奶
         const cashoutBlocked = (data) => {
@@ -187,7 +188,7 @@ export const antiPoisonHandler = {
             self.state._antiPoisonCredits = 0;
             if (credits > 0) healOwnTeam(data, self, '防化弟子·拦毒补给（上回合拦毒 ' + credits + ' 次）', credits);
         };
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_XUANMING_3, handler: cashoutBlocked });
+        registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[3]], priority: metaAntiPoison.priority[3], handler: cashoutBlocked });
 
         // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 params.healPct 最大生命
         //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT

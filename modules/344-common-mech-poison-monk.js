@@ -292,9 +292,10 @@ export const banShuXianPoisonHandler = {
         };
 
         // 每回合开始：攻击最高者 → 减其防御；防御最高者 → 减其攻击
+        const metaPoison = MECHANIC_META[MECHANIC_TYPES.BAN_SHU_XIAN_POISON];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 25,
+            when: SIGNAL_TYPES[metaPoison.signalKeys[0]],
+            priority: metaPoison.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 const alive = (enemyTeam || []).filter(u => u && u.alive);
@@ -314,8 +315,8 @@ export const banShuXianPoisonHandler = {
 
         // 毒发：回合收尾结算（ROUND_SETTLED 每回合只发一次；ON_ROUND_END 是每次出手都发，不能用）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ROUND_SETTLED,
-            priority: 40,
+            when: SIGNAL_TYPES[metaPoison.signalKeys[1]],
+            priority: metaPoison.priority[1],
             handler: (data) => {
                 (enemyTeam || []).forEach((u) => {
                     if (!u || !u.alive) return;
@@ -349,8 +350,8 @@ export const banShuXianPoisonHandler = {
 
         // 夫妻联动：何太冲阵亡 → 狂怒 + 全场染毒
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 30,
+            when: SIGNAL_TYPES[metaPoison.signalKeys[2]],
+            priority: metaPoison.priority[2],
             handler: (data) => {
                 if (!self.alive) return;
                 const dead = (data && data.deadUnits) || [];
@@ -391,8 +392,8 @@ export const banShuXianPoisonHandler = {
         }
 
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_ACTED,
-            priority: L.ON_UNIT_ACTED.BAN_SHU_XIAN_POISON,
+            when: SIGNAL_TYPES[metaPoison.signalKeys[3]],
+            priority: metaPoison.priority[3],
             handler: (data) => {
                 const unit = data && data.unit;
                 if (!unit || !unit.alive) return;

@@ -17,7 +17,7 @@ export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
@@ -118,11 +118,12 @@ export const crazyHandler = {
         }
 
         // ① 选敌随机（不分敌友）
+        const meta = MECHANIC_META[MECHANIC_TYPES.CRAZY];
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
             // 2026-11-25 老板口径：自带选敌机制凌驾于癫之上。priority 必须排在 core/216 的
             //   lowestHp/highestHpPct（PANG_TAUNT_FORCE-1≈17）之后，让韦一笑/宋青书先定目标。
-            priority: 20,
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!data.unit || !data.unit.alive || !data.unit.state._isCrazy) return;
                 
@@ -159,8 +160,8 @@ export const crazyHandler = {
 
         // ② 攻击后：先落出手开场白（进本击攻击组），再处理传染
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.CRAZY_CONTAGION, // 最开始处理，免得死人
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1], // 最开始处理，免得死人
             handler: (data) => {
                 const unit = data.unit;
                 if (!unit || !unit.alive || !unit.state._isCrazy) return;
@@ -193,8 +194,8 @@ export const crazyHandler = {
         // ②-b 免疫分支不建攻击组（core/209 走 IMMUNE 分支后发本信号），开场白只能落日志，
         //     紧跟免疫块之后，仍属本击自己这一段。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK_IMMUNE,
-            priority: 10,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 const unit = data.unit;
                 if (!unit || !unit.alive || !unit.state._isCrazy) return;
@@ -207,8 +208,8 @@ export const crazyHandler = {
 
         // ③ 死亡传递
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.CRAZY_INHERIT,
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
                     if (!dead.state._isCrazy) continue;
