@@ -1,5 +1,8 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 59.1 KB（60470 字节，V1.13.1 实测）
+// 预估字节数：约 60.2 KB（61632 字节，V1.13.2 实测）
+// V1.13.2（2026-12-12）：MECHANIC_META 注释如实标注——stacking 仅档案、无消费方；
+//   consumeAction 的真消费方 = core/209 PASSIVE_ATTACK_POLICY、onScreen = infra/107 FACT_SPECS，
+//   两者由 tests/mechanic-meta-coverage.mjs V1.3.0 第 3/4 组判据守门（只查不拦运行）。
 // V1.13.1（2026-12-12）：8 个裸优先级已收编进 infra/101 EXECUTION_LAYER（值不变），
 //   tests/mechanic-meta-coverage.mjs 的 RAW_PRIORITY_ALLOW 白名单清空；
 //   三渡固定被动 / 魔化枯禅真伤两条「同机制同信号多钩子」改为 trigger 重复值 + priority 一一对应（不再丢层号）。
@@ -13,7 +16,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.1';
+export const VER = 'infra/106-battle-enums.js V1.13.2';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -330,8 +333,15 @@ export const MECHANIC_TYPES = Object.freeze({
  *              trigger 为 'always'（无钩子）时填 'na'。
  *     damageType：DAMAGE_TYPES 的实际值；该机制不造成伤害（纯属性 / 治疗 / 免疫 / 关押）填 'na'。
  *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
+ *       ⚠ live 状态（2026-12-12 如实标注）：stacking 目前**仅档案、无消费方**——运行期没有任何代码读这一栏，
+ *       也没有守门判据校验它，纯供人查阅机制语义用。别把它当门禁，也别据此推断战斗行为；
+ *       要让它成为真契约，得先有消费方，再在 tests/mechanic-meta-coverage.mjs 加判据。
  *     consumeAction：yes 耗行动权 / no 不耗 / conditional 视情况
+ *       消费方 = core/209 PASSIVE_ATTACK_POLICY（反馈：consumeAction='no' 不允许配 policy=「允许链式」），
+ *       守门见 tests/mechanic-meta-coverage.mjs 第 3 组判据（机制→209 reason 的映射见该文件 MECHANIC_209_REASON）。
  *     onScreen：fact 有 fact 上屏 / logOnly 只战报 / none 纯内部
+ *       消费方 = infra/107 FACT_SPECS：标 'fact' 的机制产出的 factType 必须全部在 FACT_SPECS 登记，
+ *       守门见 tests/mechanic-meta-coverage.mjs 第 4 组判据。
  */
 export const MECHANIC_META = Object.freeze({
     // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）

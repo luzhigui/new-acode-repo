@@ -2,7 +2,7 @@
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
 // 版本：V1.3.0（2026-12-12：consumeAction 接 core/209 PASSIVE_ATTACK_POLICY、onScreen 接 infra/107 FACT_SPECS，两栏从「标签」升级为「真消费方」）
-// 预估字节数：约 37 KB（见文件尾注释，V1.3.0 实测）
+// 预估字节数：约 48.5 KB（49699 字节，V1.3.0 实测）
 //
 // 判据（第 3 组：consumeAction 的真消费方是 core/209 的 PASSIVE_ATTACK_POLICY）
 //   机制档案 consumeAction='no'（= 这一手不耗行动权）却挂了 policy=「允许链式」的被动出手 ⇒ 红：
@@ -660,11 +660,20 @@ function selfCheck() {
     const pt = parsePassivePolicy(p209);
     assert('解析器·209 policy 表', !!pt && pt.size === 2 && pt.get('chaseAttack').policy === '允许链式',
         JSON.stringify(pt ? [...pt.entries()] : null));
-    const fakeBody = "\n  data.log.push({ factType: FACT_TYPES.KU_LIAN, data: {} });\n  pushSkillAnnounce(data.log, u, 'x', 'y');\n  const t = FACT_TYPES[decl.factKey];\n";
-    const su = scanFactUses(fakeBody, -1, fakeBody);
+    const fakeBody = "{\n  data.log.push({ factType: FACT_TYPES.KU_LIAN, data: {} });\n  pushSkillAnnounce(data.log, u, 'x', 'y');\n  const t = FACT_TYPES[decl.factKey];\n}";
+    const su = scanFactUses(fakeBody, [0], new Map());
     assert('解析器·handler 体内 fact 用法',
         su.keys.has('KU_LIAN') && su.keys.has('SKILL_ANNOUNCE') && su.dynamic.length === 1,
         JSON.stringify({ keys: [...su.keys.keys()], dynamic: su.dynamic }));
+    // handler 把 fact 写在它调用的同文件 helper 里 → 也必须计入（否则 LINK_ATTACK 等 4 条会假红）
+    const withHelper = [
+        'export const fooHandler = {',
+        '    install() { doBagThing(); }',
+        '};',
+        "function doBagThing(log, u) { pushSkillAnnounce(log, u, 'x', 'y'); }",
+    ].join('\n');
+    const sh = scanFactUses(withHelper, [withHelper.indexOf('{')], collectFuncBodies(withHelper));
+    assert('解析器·helper 内 fact 也计入', sh.keys.has('SKILL_ANNOUNCE'), JSON.stringify([...sh.keys.keys()]));
 
     // ── 第 3 组：consumeAction ↔ PASSIVE_ATTACK_POLICY（正负都要有牙）──
     const policyTable = new Map([
@@ -861,7 +870,7 @@ function main() {
         const dynamic = [];
         let srcRel = '';
         for (const one of list) {
-            const s = scanFactUses(one.text, one.open, sliceBraces(one.text, one.open) || '');
+            const s = scanFactUses(one.text, [one.open], collectFuncBodies(one.text));
             for (const [k, lines] of s.keys) {
                 if (!merged.has(k)) merged.set(k, []);
                 merged.get(k).push(...lines.map(l => `${one.rel}:${l}`));
