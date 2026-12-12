@@ -157,29 +157,30 @@ export const phantomDisguiseHandler = {
                 chengkun.state._phantomTarget = null;
             }
         }
+        const meta = MECHANIC_META[MECHANIC_TYPES.PHANTOM_DISGUISE];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.DISGUISE,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => { submitPhantomDisguiseOnHit(data, decl); }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
-            priority: L.BEFORE_SELECT_TARGET.DISGUISE,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => { submitPhantomDisguiseTarget(data, decl); }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
-            priority: L.BEFORE_SELECT_TARGET.PHANTOM_CLEAR,
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => { submitPhantomClearBeforeAttack(data, decl); }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK,
-            priority: L.AFTER_ATTACK.PHANTOM_REROLL,
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => { submitPhantomRerollAfterAttack(data, decl); }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_MISS,
-            priority: L.AFTER_MISS.PHANTOM_REROLL,
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],
             handler: (data) => { submitPhantomRerollAfterAttack(data, decl); }
         });
     }

@@ -131,9 +131,10 @@ export const kongtongQiShangHandler = {
         };
 
         // 出手前：自损当前生命 3% + 叠 1 层（BEFORE_ATTACK 对每个出手者都会发，必须按 data.unit 过滤）
+        const metaQiShang = MECHANIC_META[MECHANIC_TYPES.KONGTONG_QI_SHANG];
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_ATTACK,
-            priority: 50,   // L.BEFORE_ATTACK 为空对象，无常量可用
+            when: SIGNAL_TYPES[metaQiShang.signalKeys[0]],
+            priority: metaQiShang.priority[0],   // L.BEFORE_ATTACK 为空对象，无常量可用
             handler: (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
                 const outLog = data.log || null;
@@ -144,8 +145,8 @@ export const kongtongQiShangHandler = {
 
         // 本次伤害：未满层 ×(1+dmgBonus)；满 5 层再 ×fullStacksMult（合计 1.44）
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
-            priority: L.BEFORE_DAMAGE_CALC.QISHANG + 1,   // 排在唐文亮七伤拳之后，同门不同人
+            when: SIGNAL_TYPES[metaQiShang.signalKeys[1]],
+            priority: metaQiShang.priority[1],   // 排在唐文亮七伤拳之后，同门不同人
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 const full = (self.state._ktStacks || 0) >= maxStacks;
@@ -161,8 +162,8 @@ export const kongtongQiShangHandler = {
 
         // 被击中：叠 1 层 + 额外损失当前生命 3%（闪避/未命中不发本信号，天然不计；自损/反伤按 data.unit 排除）
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG,
+            when: SIGNAL_TYPES[metaQiShang.signalKeys[2]],
+            priority: metaQiShang.priority[2],
             handler: (data) => {
                 if (!data || data.target !== self || !self.alive) return;
                 if (data.unit === self) return;
@@ -174,13 +175,13 @@ export const kongtongQiShangHandler = {
 
         // 回春：行动完那一刻结算一次（与本回合已 tick 防双回血）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.KONGTONG_HUI_CHUN,
+            when: SIGNAL_TYPES[metaQiShang.signalKeys[3]],
+            priority: metaQiShang.priority[3],
             handler: () => { self.state._hcTickedThisTurn = false; }
         });
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_ACTED,
-            priority: 55,
+            when: SIGNAL_TYPES[metaQiShang.signalKeys[4]],
+            priority: metaQiShang.priority[4],
             handler: (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
                 if (self.state._pendingDeath) return;

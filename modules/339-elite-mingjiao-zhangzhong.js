@@ -9,7 +9,7 @@ export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, ROLE_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, ROLE_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { getBattleRng, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 
@@ -48,9 +48,10 @@ export const summonBengBengHandler = {
             }
         };
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.SUMMON_BENGBENG];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XIE_SUMMON,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive || self.state._pendingDeath) return;
                 // 2026-11-08 召唤概率：读 content summonBengBeng.prob（未配置默认 1.0 = 旧行为）。
@@ -66,8 +67,8 @@ export const summonBengBengHandler = {
         //   只认命中（dmg>0）：闪避走 AFTER_MISS 不在此列；被免疫的本击不广播 AFTER_ATTACK（core/10）。
         //   召唤方恒为张中（按 self.camp 定阵营），与攻击者阵营一致（蹦蹦必属张中阵营）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK,
-            priority: L.AFTER_ATTACK.FOLLOW_ATTACK + 5,   // 45 之后的空档（50）：在所有追加攻击结算完再掷
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],   // 45 之后的空档（50）：在所有追加攻击结算完再掷
             handler: (data) => {
                 const { unit, dmg, log } = data;
                 if (!unit || !unit.alive || !dmg || dmg <= 0) return;
@@ -86,8 +87,8 @@ export const summonBengBengHandler = {
         // 死亡补召（V1.4.0 老板拍板）：己方（张中阵营）任一角色死亡，按 其m值/deathSummonDivisor
         //   概率补召一只（M100→0.1，蹦蹦 m10→0.01）。敌方死亡不补；张中已亡不补（召唤者不在场）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.HOLY_FIRE + 2,   // 圣火复活判定(+1 毒钩)之后：被救回的不算死
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],   // 圣火复活判定(+1 毒钩)之后：被救回的不算死
             handler: (data) => {
                 if (!self.alive || self.state._pendingDeath) return;
                 for (const dead of (data.deadUnits || [])) {
@@ -106,8 +107,8 @@ export const summonBengBengHandler = {
         //   毒账用蹦蹦专属 _bengHanDu（不与寒离飒 _hlsHanDu 混桶），结算在本模块下方 ON_ROUND_START。
         //   致死一击不在此挂（避免与 ON_UNIT_DEATH 凶手毒双挂）：蹦蹦被打到 _pendingDeath 时让路给死亡钩子。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.BENG_COLD_POISON,   // 30~35 之间的空档（31），不抢既有钩子
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],   // 30~35 之间的空档（31），不抢既有钩子
             handler: (data) => {
                 const { unit, target, log } = data;
                 if (!unit || !target) return;
@@ -141,8 +142,8 @@ export const summonBengBengHandler = {
         //   钩子随张中编入战场安装、战斗期常驻；毒账在受害者身上（_bengHanDu），扣到回合数耗尽为止，
         //   张中/蹦蹦/寒离飒死活都不影响扣血。结算口径照抄 319 寒毒（floor(maxHp×档位×层数)，不衰减）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XUANMING_POISON + 2,   // 319 寒毒(+1) 同窗口之后
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],   // 319 寒毒(+1) 同窗口之后
             handler: (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
                 allUnits.forEach(u => {
@@ -176,8 +177,8 @@ export const summonBengBengHandler = {
         //   无来源的清场死亡不挂）。致死主击已在主钩子让路，这里单点负责，同击不会双挂。
         //   阵营判断按死者 camp 对比，不用 allySide 语义（履历 51 该载荷有坑）。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.BENG_SUMMON,   // 圣火复活判定之后：被救回的蹦蹦不算死
+            when: SIGNAL_TYPES[meta.signalKeys[5]],
+            priority: meta.priority[5],   // 圣火复活判定之后：被救回的蹦蹦不算死
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
                     if (!dead || !dead.isBengBeng || !dead.state || !dead.state._killerUid) continue;
