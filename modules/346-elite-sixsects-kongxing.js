@@ -14,7 +14,7 @@ export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, refreshMaxHp, getBattleRng, getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 import { fmtHp, getAdjacentPositions } from '../infra/102-core-utils.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
@@ -48,9 +48,10 @@ export const kongXingClawHandler = {
         if (!self) return;
         const P = requireSkillParams(decl.stolenFrom || decl.name, KONG_XING_SKILL);
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.KONG_XING_CLAW];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.DIAN_XUE - 1,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
                 if (data.unit !== self) return;
@@ -92,8 +93,8 @@ export const kongXingClawHandler = {
         //   命中后对「目标相邻格」的每个敌人额外造成 空性当前攻击 × splashRatio 真实伤害。
         //   优先级 29（以武会友 27 之后、SHIELD_DEFEND 30 之前）；相邻格统一走 infra/102 getAdjacentPositions。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.KONG_XING_CLAW_GROW,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive) return;
                 if (data.unit !== self) return;

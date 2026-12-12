@@ -39,9 +39,10 @@ export const taijiPushHandler = {
         const dmgRatio = params.dmgRatio;
         const selfHealPct = params.selfHealPct != null ? params.selfHealPct : 0.50;
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.TAIJI_PUSH];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.YIN_COUNTER,   // 与鹰爪功反击同层，语义一致
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],   // 与鹰爪功反击同层，语义一致
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
@@ -72,8 +73,8 @@ export const taijiPushHandler = {
         //   挂在反击出手自身的 AFTER_DAMAGE_APPLIED，用 _linkReason==='counterAttack' 识别本次是反击；
         //   被闪避/未命中没有伤害事件，天然不回血。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.YIN_GROW,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (self.state._linkReason !== 'counterAttack') return;
@@ -302,9 +303,10 @@ export const shaolinYiJinHandler = {
         const defPerHit = p.defPerHit || 0;
         const maxHpPerHit = p.maxHpPerHit || 0;
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.SHAOLIN_YI_JIN];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,   // 2026-12-08 修：误写 ROUND_START(不存在)=undefined，洗髓回合回血自上线起从未触发
-            priority: L.ROUND_START.JIN_MAI,   // 与金脉回血同层
+            when: SIGNAL_TYPES[meta.signalKeys[0]],   // 2026-12-08 修：误写 ROUND_START(不存在)=undefined，洗髓回合回血自上线起从未触发
+            priority: meta.priority[0],   // 与金脉回血同层
             handler: (data) => {
                 if (!self.alive || self.hp >= self.maxHp) return;
                 const heal = Math.floor((self.maxHp - self.hp) * healPct);
@@ -319,8 +321,8 @@ export const shaolinYiJinHandler = {
         });
 
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.RANGED_GROWTH,   // 与远程/峨眉成长同层
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],   // 与远程/峨眉成长同层
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
