@@ -34,7 +34,9 @@
 //   智取副作用天然排在蓄力/强化/九阳/起手之后（只调顺序，不改数值与状态）。
 // V2.4.19 | 2026-12-12 老板口径三调（数值全走 content xuLi.params）：低血追加拳概率 40%→50%（doublePunchProb 0.5）、
 //   轰拳吸血 8%→10%（vampPct 0.1）、轰拳转化生命上限 12%→15%（maxHpConvertPct 0.15）。代码零改动。
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.19';
+// V2.4.20 | 2026-12-12 老板口径：不瞄·按排轰加强——第二排及以后分母 5→4（rowDen.back）、
+//   攻击力行系数 前排 0.6→0.7 / 后排 0.4→0.5（rowAtkRatio）。数值全走 content xuLi.params，代码零改动。
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.20';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
@@ -383,7 +385,7 @@ export function createHanLiSaComponent() {
                         } else {
                             // V2.4.0 按列穿深（老板 2026-11-17 拍板）：每列最前排 N/3、列内第二人 N/4、其余所有敌人 N/5；
                             //   列 = {1,4,7}/{2,5,8}/{3,6,9}，前排 = pos 最小（同 getFronts 语义）；按位结算，不排浮空
-                            // 2026-11-18 老板拍板：按排两档——第一排 N/3 + 攻击力，第二排及以后 N/5 + 攻击力（2026-11-21 前排 4→3）；
+                            // 2026-11-18 老板拍板：按排两档——第一排 N/3 + 攻击力，第二排及以后 N/4 + 攻击力（2026-12-12 后排分母 5→4）；
                             //   行 = floor((pos-1)/3)（1-3/4-6/7-9），第一排 = 存活敌人最靠前的行（空排自动跳过）
                             if (!xl.rowDen) throw new Error('缺技能参数: 寒离飒.xuLi.rowDen');
                             if (!xl.rowAtkRatio || xl.rowAtkRatio.front == null || xl.rowAtkRatio.back == null) throw new Error('缺技能参数: 寒离飒.xuLi.rowAtkRatio.front / .back');
@@ -393,7 +395,7 @@ export function createHanLiSaComponent() {
                             const frontRow = Math.min(...enemies.filter(e => e.alive).map(e => Math.floor((e.pos - 1) / 3)));
                             enemies.filter(e => e.alive).forEach(e => {
                                 const isFront = Math.floor((e.pos - 1) / 3) === frontRow;
-                                cells.push({ pos: e.pos, tier: isFront ? 'rowFront' : 'rowBack', den: isFront ? rd.front : rd.back, atkAdd: Math.floor(hlsAtk * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back)) });   // 全轰每格加 攻击力×行系数（前排 0.6 / 后排 0.4，2026-12-02 老板拍板）
+                                cells.push({ pos: e.pos, tier: isFront ? 'rowFront' : 'rowBack', den: isFront ? rd.front : rd.back, atkAdd: Math.floor(hlsAtk * (isFront ? xl.rowAtkRatio.front : xl.rowAtkRatio.back)) });   // 全轰每格加 攻击力×行系数（前排 0.7 / 后排 0.5，2026-12-12 老板拍板）
                             });
                         }
 
