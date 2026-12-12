@@ -2,7 +2,9 @@
 // 定位：M104 弱精英随机混入（modules/330 的 SIX_SECTS_WEAK_ELITE_POOLS），不进关卡固定池、不改 squadVariants。
 // 玩家口径（网页端任务书 2026-11-28，2026-11-29 老板二次改版）：
 //   空闻：任一角色阵亡 → 业火焚身，全场存活单位按「当前生命 10%」掉血（空闻自己同样吃伤害）；累计引爆 3 次后觉醒，
-//         攻击 +50%（永久），此后每次攻击附带破防 20。
+//         攻击 +50%（永久），此后每次攻击附带破防 30。
+//         业火六重（6 次）立即永久 +10 防/+30 生命上限；九重（9 次）此后每次出手前 +10 防/+10 生命上限；
+//         二十重（20 次）此后每次出手前 +10 攻/+20 防/+30 生命上限。
 //         每次引爆额外给自己叠 1 层「妹妹精通」：数值直接读小昭 mastery，逐层 1→2→…→6，6 层封顶（不跳层）。
 //   班淑娴：每回合开始锁敌方「攻击最高者」下毒（防御 -20%/层）与「防御最高者」下毒（攻击 -20%/层）；
 //         毒持续 3 回合、可叠加，每层每回合扣 4% 最大生命；何太冲阵亡 → 自身攻击永久 +50%，全场敌人一起染毒。
@@ -29,7 +31,8 @@
 // V1.3.1 | 2026-12-07 修 P0：banShuXianPoisonHandler.install 漏解构 log，触发「大度」召唤时 ReferenceError: log is not defined（双海克斯下整场中止）
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
 // V1.4.0 | 2026-12-07 空闻专属海克斯「往生」：同阵营每阵亡 1 人，全体存活同门回复空闻最大生命 5%（空闻阵亡即失效）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.4.0';
+// V1.5.0 | 2026-12-12 空闻三档成长重做：破防 20→30；新增六重（6 次，一次性 +10 防/+30 血上限）；九重改每次出手 +10 防/+10 血上限；二十重改每次出手 +10 攻/+20 防/+30 血上限。往生改版：删除阵亡回血，抽到后每回合开始必引爆一次业火并计入业火次数
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -76,13 +79,8 @@ export const kongWenFireHandler = {
         const mastery = requireSkillParams('小昭', 'mastery');
         const MASTERY_CAP = CONFIG.ROLES.length + CONFIG.MASTERY_FULL_BONUS_LAYERS;   // 4 + 2 = 6（上限同妹妹）
 
-        // 任一角色阵亡 → 业火焚身
-        registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 35,
-            handler: (data) => {
-                if (!self.alive) return;
-                if (!data || !data.deadUnits || data.deadUnits.length === 0) return;
+        // 业火引爆唯一出口：「任一角色阵亡」与「往生每回合」共用；计数 / 成长 / 觉醒全在这里
+        const igniteFire = (log) => {
                 if (self.state._isYeHuoProcessing) return;   // 同帧防重入（业火自己打死人不再套娃）
                 self.state._isYeHuoProcessing = true;
                 try {
@@ -109,19 +107,28 @@ export const kongWenFireHandler = {
                     self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
                     const kwCnt = self.state._yeHuoCount;
 
-                    // 9 次：解锁「每次攻击前 +20 防」
+                    // 六重（6 次）：一次性永久 +防/+血上限（2026-12-12 老板新增）
+                    if (kwCnt >= 6 && !self.state._kwLv6) {
+                        self.state._kwLv6 = true;
+                        addMod(self, 'def', { source: '业火六重', value: YE_HUO.kw6Def, ttl: 'permanent', group: 'kwLv6', op: 'add' });
+                        addMod(self, 'maxHp', { source: '业火六重', value: YE_HUO.kw6Hp, ttl: 'permanent', group: 'kwLv6', op: 'add' });
+                        refreshMaxHp(self, null, '业火六重');
+                        emitHpChange(self);
+                        if (log) pushSkillAnnounce(log, self, '业火·六重', `🔥 空闻业火六重：永久 +${YE_HUO.kw6Def} 防、+${YE_HUO.kw6Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
+                    }
+                    // 9 次：解锁「每次出手前 +防/+血上限」
                     if (kwCnt >= 9 && !self.state._kwLv9) {
                         self.state._kwLv9 = true;
-                        if (data.log) pushSkillAnnounce(data.log, self, '业火·九重', `🔥 空闻业火九重，此后每次出手前 +20 防`, { floatText: '🔥', floatUid: self.uid });
+                        if (log) pushSkillAnnounce(log, self, '业火·九重', `🔥 空闻业火九重，此后每次出手前 +${YE_HUO.kw9Def} 防 +${YE_HUO.kw9Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid });
                     }
-                    // 20 次：解锁「每次攻击前 +20 生命上限 +20 攻」
+                    // 20 次：解锁「每次出手前 +攻/+防/+血上限」
                     if (kwCnt >= 20 && !self.state._kwLv20) {
                         self.state._kwLv20 = true;
-                        if (data.log) pushSkillAnnounce(data.log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +20 生命上限 +20 攻`, { floatText: '🔥', floatUid: self.uid });
+                        if (log) pushSkillAnnounce(log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +${YE_HUO.kw20Atk} 攻 +${YE_HUO.kw20Def} 防 +${YE_HUO.kw20Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid });
                     }
 
                     // 全场一起着火：一条报幕带 burnUids + burnHits，render 侧画到独立浮层（不吃格子重绘、不受倍速抹除）
-                    pushSkillAnnounce(data.log, self, '业火轮回',
+                    pushSkillAnnounce(log, self, '业火轮回',
                         `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
                         { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits });
 
@@ -137,7 +144,7 @@ export const kongWenFireHandler = {
                         addMod(self, 'maxHp', { source: '妹妹精通', value: gained * mastery.hpPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' });
                         refreshMaxHp(self, null, '妹妹精通');
                         emitHpChange(self);
-                        pushSkillAnnounce(data.log, self, '妹妹精通',
+                        pushSkillAnnounce(log, self, '妹妹精通',
                             `🕷 空闻习得妹妹的精通（${targetLayers} 层）：攻/防/血上限 +${gained * mastery.atkPer} / +${gained * mastery.defPer} / +${gained * mastery.hpPer}`,
                             { line: false, floatText: '🕷', floatUid: self.uid });
                     }
@@ -151,49 +158,38 @@ export const kongWenFireHandler = {
                                 ttl: 'permanent', op: 'mul', group: 'yeHuoAwake'
                             });
                         }
-                        pushSkillAnnounce(data.log, self, '金刚降魔',
+                        pushSkillAnnounce(log, self, '金刚降魔',
                             '😡 空闻不再慈悲：攻击力 +50%，此后每次攻击附带破防！',
                             { floatText: '😡', floatUid: self.uid, needsSeparator: true });
                     }
                 } finally {
                     self.state._isYeHuoProcessing = false;
                 }
+        };
+
+        // 任一角色阵亡 → 业火焚身
+        registerSettlementHook({
+            when: SIGNAL_TYPES.ON_UNIT_DEATH,
+            priority: 35,
+            handler: (data) => {
+                if (!self.alive) return;
+                if (!data || !data.deadUnits || data.deadUnits.length === 0) return;
+                igniteFire(data.log);
             }
         });
 
-        // ── 往生（空闻专属海克斯，2026-12-07）──
-        //   整局生效：六大派每有 1 名单位阵亡 → 全体存活六大派回复 空闻最大生命 × healPct；
-        //   空闻自己阵亡则光环失效（不触发、不奶）。与业火同一个 ON_UNIT_DEATH，
-        //   优先级 36（排在业火 35 之后：先结算业火掉血，再回血）。
+        // ── 往生（空闻专属海克斯，2026-12-07；2026-12-12 改版）──
+        //   抽到后每回合开始必定引爆一次业火（计入业火总次数 → 推进六/九/二十重与妹妹精通）；
+        //   空闻阵亡则光环失效。原「同门阵亡回血」已按老板口径删除。
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: 36,
+            when: SIGNAL_TYPES.ON_ROUND_START,
+            priority: 45,
             handler: (data) => {
                 if (!self.alive) return;                       // 空闻阵亡 → 光环灭
                 if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING)) return;
-                const dead = ((data && data.deadUnits) || []).filter(u => u && u.camp === self.camp && u.uid !== self.uid);
-                if (dead.length === 0) return;
-                const cfg = CONFIG.BUFFS[BUFF_TYPES.KONG_WEN_PASSING] || {};
-                const pct = cfg.healPct;
-                if (!(pct > 0)) throw new Error('content 缺 buffs.kongWenPassing.healPct（空闻·往生）');
-                const per = Math.max(1, Math.floor(self.maxHp * pct));
-                const total = per * dead.length;               // 每阵亡 1 名各回一次
-                const targets = (selfTeam || []).filter(u => u && u.alive && u.camp === self.camp);
-                const parts = [];
-                for (const u of targets) {
-                    const before = Math.floor(u.hp);
-                    const actual = previewHeal(u, total);
-                    if (actual <= 0) continue;
-                    applyStatChange(u, 'hp', total, self, '往生');
-                    recordHpAudit(u, 'kongWenPassing', actual, '往生');
-                    emitHpChange(u);
-                    parts.push(`${u.name}（${before} → ${Math.round(u.hp)}）`);
-                }
-                if (parts.length > 0 && data.log) {
-                    pushSkillAnnounce(data.log, self, '往生',
-                        `🕯️ 往生：${dead.map(u => u.name).join('、')} 阵亡，存活同门各回复 ${total} 点生命（${parts.join('、')}）`,
-                        { floatText: '🕯️', floatUid: self.uid, tone: 'heal', needsSeparator: true });
-                }
+                self.state._wangShengCount = (self.state._wangShengCount || 0) + 1;
+                if (data.log) pushSkillAnnounce(data.log, self, '往生', `🕯️ 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '🕯️', floatUid: self.uid, needsSeparator: true });
+                igniteFire(data.log);
             }
         });
 
@@ -223,11 +219,14 @@ export const kongWenFireHandler = {
                 if (!data || data.unit !== self) return;
                 if (!self.alive) return;
                 if (self.state._kwLv9) {
-                    addMod(self, 'def', { source: '业火九重', value: 20, ttl: 'permanent', group: 'kwLv9', op: 'add' });
+                    addMod(self, 'def', { source: '业火九重', value: YE_HUO.kw9Def, ttl: 'permanent', group: 'kwLv9', op: 'add' });
+                    addMod(self, 'maxHp', { source: '业火九重', value: YE_HUO.kw9Hp, ttl: 'permanent', group: 'kwLv9', op: 'add' });
+                    refreshMaxHp(self, null, '业火九重');
                 }
                 if (self.state._kwLv20) {
-                    addMod(self, 'atk', { source: '业火二十重', value: 20, ttl: 'permanent', group: 'kwLv20', op: 'add' });
-                    addMod(self, 'maxHp', { source: '业火二十重', value: 20, ttl: 'permanent', group: 'kwLv20', op: 'add' });
+                    addMod(self, 'atk', { source: '业火二十重', value: YE_HUO.kw20Atk, ttl: 'permanent', group: 'kwLv20', op: 'add' });
+                    addMod(self, 'def', { source: '业火二十重', value: YE_HUO.kw20Def, ttl: 'permanent', group: 'kwLv20', op: 'add' });
+                    addMod(self, 'maxHp', { source: '业火二十重', value: YE_HUO.kw20Hp, ttl: 'permanent', group: 'kwLv20', op: 'add' });
                     refreshMaxHp(self, null, '业火二十重');
                 }
             }

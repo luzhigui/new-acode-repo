@@ -19,7 +19,7 @@
 // V2.13.0 | 2026-11-24 状态字段漏登记不再整批炸（老板要求「彻底限制死」）：
 //   BATTLE_STATE_SCHEMA 去 freeze + BATTLE_STATE_KEYS 可变；assertStateFullyRegistered 遇到未登记字段
 //   按运行时值自动推断类型（布尔/数字/字符串/数组/普通对象）补登记并只 warn 一次；Map/Set/函数/类实例才抛错。
-//   配套门禁：tools/828-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
+//   配套门禁：tools/8028-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
 // V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
 //   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
 // V2.13.4 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
@@ -257,9 +257,12 @@ export const BATTLE_STATE_SCHEMA = {
     _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _isYeHuoProcessing:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 空闻·业火九重 / 二十重（modules/344 写，BEFORE_ATTACK 读）：解锁攻击前叠 buff 的两层阈值
+    // 空闻·业火六重 / 九重 / 二十重（modules/344 写，BEFORE_ATTACK 读）：解锁叠 buff 的三层阈值
+    _kwLv6:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _kwLv9:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _kwLv20:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 空闻·往生（modules/344 写）：海克斯触发次数（2026-12-12 改为每回合开始必引爆一次）
+    _wangShengCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（参数读小昭 mastery，逐层 1→6，6 层封顶）
     _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]

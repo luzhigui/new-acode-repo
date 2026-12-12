@@ -902,6 +902,26 @@
       }
     },
 
+    "流程测试弟子": {
+      "named": true,
+      "tags": ["明教", "战士", "普通"],
+      "m": 100, "poolTier": 100,
+      "camp": "明教", "sect": "明教",
+      "summon": false, "everyday": true, "encounter": false,
+      "mingOrder": 3, "mingAll": true, "tier": "normal", "tool": { "m100Skill": 3 }, "unitFlags": ["isReflectDisciple"],
+      "skills": {
+        "basicStrike": {
+          "name": "基础挥砍",
+          "desc": "无特殊效果",
+          "params": {}
+        }
+      },
+      "mechanics": [
+        { "camp": "ally", "type": "damageReflect", "reflectRatio": 0.3, "defDown": 4, "jinMaiRounds": 2 }
+      ],
+      "taunts": { "attack": ["流程测试。"], "kill": ["测试通过。"] }
+    },
+
     "木桩弟子": {
       "named": true,
       "tags": ["明教", "防战", "普通"],
@@ -1178,8 +1198,8 @@
       "skills": {
         "yeHuo": {
           "name": "业火轮回",
-          "desc": "场上任何角色阵亡时引爆业火，对全场所有存活单位造成其当前生命值 10% 的伤害；累计引爆 3 次后觉醒，攻击力 +50%，此后每次攻击附带破防 20 点。",
-          "params": { "fireRate": 0.10, "awakenCount": 3, "awakenAtk": 0.5, "breakDef": 20 }
+          "desc": "场上任何角色阵亡时引爆业火，对全场所有存活单位造成其当前生命值 10% 的伤害；累计引爆 3 次后觉醒，攻击力 +50%，此后每次攻击附带破防 30 点；累计 6 次立即永久 +10 防/+30 生命上限；累计 9 次后每次出手前 +10 防/+10 生命上限；累计 20 次后每次出手前 +10 攻/+20 防/+30 生命上限。",
+          "params": { "fireRate": 0.10, "awakenCount": 3, "awakenAtk": 0.5, "breakDef": 30, "kw6Def": 10, "kw6Hp": 30, "kw9Def": 10, "kw9Hp": 10, "kw20Atk": 10, "kw20Def": 20, "kw20Hp": 30 }
         }
       },
 
@@ -1883,10 +1903,9 @@
     },
     "kongWenPassing": {
       "name": "往生",
-      "desc": "空闻专属：整局生效。六大派每有 1 名单位阵亡，全体存活六大派回复空闻最大生命的 5%；空闻阵亡后光环失效。",
+      "desc": "空闻专属：整局生效。每回合开始必定引爆一次业火（计入业火总次数）；空闻阵亡后光环失效。",
       "icon": "🕯️",
       "permanent": true,
-      "healPct": 0.05,
       "heroRequirement": "isKongWen"
     },
     "kongZhiEnlighten": {
