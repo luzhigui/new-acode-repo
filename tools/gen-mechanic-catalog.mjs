@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // tools/gen-mechanic-catalog.mjs — 生成《机制分类总表》：从 infra/106 的 MECHANIC_META + content/001 的角色声明
 //   + modules/*.js 的 registerMechanicHandler 注册处（模块证据）自动生成 markdown，按 trigger 分组，
-//   每机制一行：中文名 / 所属角色 / 模块文件 / 信号 / 层号 / 伤害类型 / 可偷。
+//   每机制一行：中文名 / 所属角色 / 模块文件 / 信号 / 层号 / 伤害类型 / 可偷 / 播报 fact 种类 / 耗行动权。
 //   产物写进《02 数据与角色.md》末尾的「机制分类总表」小节（marker 块整段替换，可重复执行、结果幂等）。
 //
-// 版本：V1.1.0（2026-12-12：每个 trigger 分组都显式标条数，空分组写「0 条」不再整组省略）
-// 预估字节数：约 12.0 KB（12299 字节，V1.1.0 实测）
+// 版本：V1.2.0（2026-12-12：总表加「播报 fact 种类」（factTypes，空写 —）与「耗行动权」（consumeAction）两栏）
+// 预估字节数：约 12.4 KB（V1.2.0 实测见文件大小）
 //
 // 用法：
 //   node tools/gen-mechanic-catalog.mjs           # 生成并写盘（幂等）
 //   node tools/gen-mechanic-catalog.mjs --dry     # 只打印不写盘
 //   node tools/gen-mechanic-catalog.mjs --doc=<路径>  # 指定目标文档（默认 文件汇总20260730/15 机制复原/02 数据与角色.md）
-export const VER = 'tools/gen-mechanic-catalog.mjs V1.1.0';
+export const VER = 'tools/gen-mechanic-catalog.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -130,7 +130,9 @@ function parseMeta(src) {
             trigger: parseField(seg, 'trigger'),
             priority: parseField(seg, 'priority'),
             damageType: parseField(seg, 'damageType'),
-            stealable: parseField(seg, 'stealable')
+            stealable: parseField(seg, 'stealable'),
+            factTypes: parseField(seg, 'factTypes'),
+            consumeAction: parseField(seg, 'consumeAction')
         });
     }
     return out;
@@ -213,11 +215,12 @@ function buildCatalog(meta, regFiles, owners) {
         lines.push(`### ${title}（${rows.length} 条）`);
         lines.push('');
         if (rows.length === 0) { lines.push('（本分组 0 条：没有任何机制以该时机为主时机）'); continue; }
-        lines.push('| 机制 | 中文名 | 所属角色 | 模块文件 | 信号 | 层号 | 伤害类型 | 可偷 |');
-        lines.push('|---|---|---|---|---|---|---|---|');
+        lines.push('| 机制 | 中文名 | 所属角色 | 模块文件 | 信号 | 层号 | 伤害类型 | 可偷 | 播报 fact 种类 | 耗行动权 |');
+        lines.push('|---|---|---|---|---|---|---|---|---|---|');
         for (const e of rows) {
             const owner = (owners.get(e.key) || []).join('、') || '—';
-            lines.push(`| \`${e.key}\` | ${e.label ?? '—'} | ${owner} | ${regFiles.get(e.key) || '—'} | ${joinCol(e.trigger)} | ${joinCol(e.priority)} | ${e.damageType ?? '—'} | ${e.stealable === true ? '是' : '否'} |`);
+            const facts = Array.isArray(e.factTypes) && e.factTypes.length > 0 ? e.factTypes.map(f => '`' + f + '`').join('、') : '—';
+            lines.push(`| \`${e.key}\` | ${e.label ?? '—'} | ${owner} | ${regFiles.get(e.key) || '—'} | ${joinCol(e.trigger)} | ${joinCol(e.priority)} | ${e.damageType ?? '—'} | ${e.stealable === true ? '是' : '否'} | ${facts} | ${e.consumeAction ?? '—'} |`);
         }
     }
     lines.push('');

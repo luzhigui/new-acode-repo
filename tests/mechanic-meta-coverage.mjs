@@ -1,8 +1,20 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.4.0（2026-12-12：第 4 组改为 factTypes 显式映射三条门禁，原自动扫描降级为「仅提示」反查工具）
-// 预估字节数：约 55.1 KB（56389 字节，V1.4.0 实测）
+// 版本：V1.5.0（2026-12-12：新增 ②-5 damageType↔DAMAGE_RESPONSE_TABLE 与 第 5 组 hook 多重集门禁）
+// 预估字节数：约 78.6 KB（80532 字节，V1.5.0 实测）
+//
+// 判据（第 5 组：档案 trigger/priority ↔ 模块真实注册的 (when, priority) 多重集，2026-12-12 新增）
+//   从该机制 handler 对象体内抽出所有 registerSettlementHook / eventBus.on 的 (when 值, priority 数值) 对：
+//     when 支持 SIGNAL_TYPES.X 与字符串字面量；priority 支持数字、`L.<层>.<常量>` 与 `± 偏移`（查 infra/101 层表还原）。
+//   与档案 trigger/priority 做多重集比对（重复算重复、顺序不计）；不一致即红，输出「档案有 X / 代码有 Y / 差在哪」。
+//   档案 trigger='always' = 声明「本机制不挂信号钩子」，代码里一旦注册也算红。
+//   还原不出（when/priority 是变量）不猜：列为「还原不出（无法核对）」判红。
+//   钩子写在 handler 体外的 helper 里 → 门禁照样判红，但在 reason 里标「handler 体外另有 N 处注册」，由人决定是否扩面。
+//
+// 判据（第 2 组 ②-5：damageType 必须落在伤害响应开关表里，2026-12-12 新增）
+//   damageType 非 'na' 的机制，该伤害类型必须在 infra/106 DAMAGE_RESPONSE_TABLE 有对应条目——'self' 也必须有。
+//   查不到 = 引擎对这类伤害没有「吃不吃闪避/反伤/减伤/盾」的口径，属先天性缺档，判红。
 //
 // 判据（第 4 组：factTypes 显式映射，档案例 = 唯一真源；原 handler+helper 自动扫描降级为「仅提示」）
 //   ① 声明的每个 factType 键名必须存在于 infra/106 的 FACT_TYPES，且已在 infra/107 的 FACT_SPECS 登记
@@ -48,7 +60,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.4.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.5.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +74,7 @@ const DECL_TYPES = 'export const MECHANIC_TYPES = Object.freeze({';
 const DECL_META = 'export const MECHANIC_META = Object.freeze({';
 const DECL_SIGNALS = 'export const SIGNAL_TYPES = Object.freeze({';
 const DECL_DAMAGE = 'export const DAMAGE_TYPES = Object.freeze({';
+const DECL_RESPONSE = 'export const DAMAGE_RESPONSE_TABLE = Object.freeze({';
 const DECL_LAYERS = 'export const EXECUTION_LAYER = {';
 const ATTACK_FILE = path.join(ROOT, 'core', '209-battle-attack.js');
 const FACT_FILE = path.join(ROOT, 'infra', '107-fact-contract.js');
@@ -155,6 +168,22 @@ export function parseEnumValues(src, decl) {
     return values;
 }
 
+/**
+ * DAMAGE_RESPONSE_TABLE 已登记的伤害类型「值」集合：`[DAMAGE_TYPES.X]: {...}` 的 X 经 DAMAGE_TYPES
+ * 键→值表换算成值（档案 damageType 写的是值，如 'formula'）。
+ * 响应表是「这一刀吃不吃 X」的唯一事实源（infra/106:847）。
+ */
+export function parseResponseTypes(src, damagePairs) {
+    const body = extractObjectBody(src, DECL_RESPONSE);
+    if (body === null) return null;
+    const out = new Set();
+    for (const m of stripLineComment(body).matchAll(/\[\s*DAMAGE_TYPES\.([A-Z][A-Z0-9_]*)\s*\]/g)) {
+        const v = damagePairs.get(m[1]);
+        if (v !== undefined) out.add(v);
+    }
+    return out;
+}
+
 /** EXECUTION_LAYER 的层号值集合（各层 `KEY: 12,` 的数字扁平化） */
 export function parseLayerValues(src) {
     const body = extractObjectBody(src, DECL_LAYERS);
@@ -162,6 +191,26 @@ export function parseLayerValues(src) {
     const values = new Set();
     for (const m of stripLineComment(body).matchAll(/:\s*(\d+)\s*(?:,|\})/g)) values.add(Number(m[1]));
     return values;
+}
+
+/**
+ * EXECUTION_LAYER 的「层名.常量名 → 数值」扁平表（modules 里写 `L.AFTER_DAMAGE_APPLIED.REBOUND`，
+ * 要还原成档案里写的数字才能比对）。只做一层嵌套——层表就是这个形状，多一层就不是层表了。
+ */
+export function parseLayerConsts(src) {
+    const body = extractObjectBody(src, DECL_LAYERS);
+    if (body === null) return null;
+    const text = stripLineComment(body);
+    const out = new Map();
+    for (const m of text.matchAll(/(?:^|[\s,{])([A-Z][A-Z0-9_]*)\s*:\s*\{/g)) {
+        const open = text.indexOf('{', m.index + m[0].length - 1);
+        const inner = sliceBraces(text, open);
+        if (inner === null) continue;
+        for (const im of inner.matchAll(/(?:^|[\s,{])([A-Z][A-Z0-9_]*)\s*:\s*(-?\d+)/g)) {
+            out.set(m[1] + '.' + im[1], Number(im[2]));
+        }
+    }
+    return out;
 }
 
 /** MECHANIC_META 每条档案的 { key, body }（body 为花括号内文本，已去行注释） */
@@ -303,6 +352,76 @@ export function checkMetaFields(entries, env) {
     return problems;
 }
 
+/**
+ * 第 2 组判据 ②-5：damageType ↔ DAMAGE_RESPONSE_TABLE
+ *   damageType 非 'na' 的机制，该伤害类型必须在 infra/106 的伤害响应开关表里有条目——'self' 也必须有
+ *   （自损解除同样要过表，查不到 = 这类伤害在引擎里无口径，不许放行）。
+ *   本判据只判「表里有没有这一档」，不判表内开关值对不对。
+ * @param {{key:string, body:string}[]} entries
+ * @param {Set<string>} responseTypes 响应表已登记的伤害类型「值」集合
+ * @returns {{key:string, damageType:string}[]} 空数组 = 全绿
+ */
+export function checkDamageResponse(entries, responseTypes) {
+    const problems = [];
+    for (const e of entries) {
+        const dmg = parseField(e.body, 'damageType');
+        if (dmg === undefined || dmg === 'na' || typeof dmg !== 'string') continue;  // 缺 / 非串由 ②-4 报红，不重复
+        if (!responseTypes.has(dmg)) problems.push({ key: e.key, damageType: dmg });
+    }
+    return problems;
+}
+
+/**
+ * 第 5 组判定：档案 trigger/priority ↔ 模块真实注册的 (when, priority) 多重集
+ *   口径见 parseHookRegistrations 的注释：重复算重复、顺序不计；不一致即红，输出「档案有 X / 代码有 Y / 差在哪」。
+ *   trigger='always' 的档案 = 声明「本机制不挂任何信号钩子」，代码里一旦注册就是红（常驻不等于挂满钩子）。
+ *   outsideOf(key) = 该机制模块文件里、handler 体之外的注册条数：>0 时差集另有解释（钩子写在 helper 里），
+ *   这种情况门禁照样判红，但 reason 标注「handler 体外还有 N 处」，由人判断要不要扩扫描面。
+ * @param {{key:string, body:string}[]} entries
+ * @param {(key:string)=>{when:any, priority:any, raw:string, unresolved:boolean, rel:string}[]} hooksOf
+ * @param {(key:string)=>number} [outsideOf]
+ * @returns {{rows:object[], problems:{key:string, archive:string[], code:string[], onlyArchive:string[], onlyCode:string[], unresolved:string[], outside:number}[]}}
+ */
+export function checkHookMultiset(entries, hooksOf, outsideOf) {
+    const rows = [];
+    const problems = [];
+    const keyOf = x => `${x.when}|${x.priority}`;
+    const countMap = arr => {
+        const m = new Map();
+        for (const x of arr) m.set(keyOf(x), (m.get(keyOf(x)) || 0) + 1);
+        return m;
+    };
+    for (const e of entries) {
+        const trig = parseField(e.body, 'trigger');
+        const pri = parseField(e.body, 'priority');
+        const archive = [];
+        if (trig !== 'always') {
+            const tArr = Array.isArray(trig) ? trig : [trig];
+            const pArr = Array.isArray(pri) ? pri : [pri];
+            const n = Math.max(tArr.length, pArr.length);
+            for (let i = 0; i < n; i++) archive.push({ when: tArr[i], priority: pArr[i] });
+        }
+        const all = hooksOf(e.key) || [];
+        const code = all.filter(h => !h.unresolved);
+        const unresolved = all.filter(h => h.unresolved).map(h => `${h.rel || '?'}: ${h.raw}`);
+        const am = countMap(archive);
+        const cm = countMap(code);
+        const onlyArchive = [];
+        const onlyCode = [];
+        for (const [k, v] of am) { const c = cm.get(k) || 0; for (let i = 0; i < v - c; i++) onlyArchive.push(k); }
+        for (const [k, v] of cm) { const a = am.get(k) || 0; for (let i = 0; i < v - a; i++) onlyCode.push(k); }
+        const outside = outsideOf ? outsideOf(e.key) : 0;
+        const match = onlyArchive.length === 0 && onlyCode.length === 0 && unresolved.length === 0;
+        const row = {
+            key: e.key, archive: archive.map(keyOf), code: code.map(keyOf),
+            onlyArchive, onlyCode, unresolved, outside, match
+        };
+        rows.push(row);
+        if (!match) problems.push(row);
+    }
+    return { rows, problems };
+}
+
 // ── 第 3/4 组的取证层（解析 core/209 · infra/107 · modules 注册 · content 声明） ─────
 
 /** 行号（1 起）：idx 之前的换行数 + 1 */
@@ -355,6 +474,15 @@ export function parseFactTypeKeys(src) {
     const keys = new Set();
     for (const m of stripLineComment(body).matchAll(/(?:^|[\s{,])([A-Z][A-Z0-9_]*)\s*:\s*'[^']*'/g)) keys.add(m[1]);
     return keys;
+}
+
+/** 任意枚举的 键→值 映射：`export const X = Object.freeze({ A: 'a' })` → Map(A → 'a') */
+export function parseEnumPairs(src, decl) {
+    const body = extractObjectBody(src, decl);
+    if (body === null) return null;
+    const pairs = new Map();
+    for (const m of stripLineComment(body).matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:\s*'([^']+)'/gm)) pairs.set(m[1], m[2]);
+    return pairs;
 }
 
 /** MECHANIC_TYPES 的 键→值 映射（content 里 mechanics.type 用的是「值」） */
@@ -410,6 +538,109 @@ export function parseRegistrations(sources) {
         }
     }
     return out;
+}
+
+/**
+ * 第 5 组的取证：handler 体内真实注册的 (when 信号, priority 数值) 多重集
+ *
+ * 口径（与档案 trigger/priority 比对用的唯一算法）：
+ *   ① 扫描面 = 该机制 registerMechanicHandler 的 handler 对象体（内联对象或 handler 常量声明体），
+ *      逐条抓 registerSettlementHook({...}) 与 eventBus.on(...)（含 `eventBus.on(sig, pri, fn)` 位置参数写法）。
+ *   ② when 两种写法都还原成信号「值」：SIGNAL_TYPES.X → 枚举值；字符串字面量原样取。
+ *   ③ priority 两种写法都还原成数字：数字字面量；`L.<层>.<常量>` / `EXECUTION_LAYER.<层>.<常量>` 查层表，
+ *      允许 ± 偏移（如 `L.BEFORE_DAMAGE_CALC.QISHANG + 1`）。
+ *   ④ 多重集比对：重复算重复、顺序不计（342 三渡 4 个 onRoundStart 就是靠这条才不假红）。
+ *   还原不出（when/priority 是变量或算不出来）不猜：记为 unresolved，由判定层报「无法核对」。
+ */
+
+/** 取 `name:` 之后的原始表达式文本（到同层逗号 / 右花括号为止；保留 `L.X.Y + 1` 这类整体） */
+function rawFieldValue(text, name) {
+    const m = new RegExp('(^|[^\\w$.])' + name + '\\s*:\\s*').exec(text);
+    if (!m) return null;
+    let depth = 0;
+    let i = m.index + m[0].length;
+    const start = i;
+    for (; i < text.length; i++) {
+        const c = text[i];
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
+        else if (c === ',' && depth === 0) break;
+    }
+    return text.slice(start, i).trim();
+}
+
+/** 从 `(` 处切出调用参数原文数组（按顶层逗号切，尊重嵌套括号） */
+function callArgs(text, openParen) {
+    const args = [];
+    let depth = 0;
+    let start = openParen + 1;
+    for (let i = openParen; i < text.length; i++) {
+        const c = text[i];
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if (c === ')' || c === ']' || c === '}') {
+            depth--;
+            if (depth === 0) { args.push(text.slice(start, i).trim()); break; }
+        } else if (c === ',' && depth === 1) { args.push(text.slice(start, i).trim()); start = i + 1; }
+    }
+    return args;
+}
+
+/** when 表达式 → 信号值（SIGNAL_TYPES.X / '字面量'）；还原不出返回 null */
+function resolveWhen(raw, signalPairs) {
+    if (!raw) return null;
+    const t = raw.trim();
+    const m = /^SIGNAL_TYPES\.([A-Z][A-Z0-9_]*)$/.exec(t);
+    if (m) return signalPairs.get(m[1]) === undefined ? null : signalPairs.get(m[1]);
+    const q = /^'([^']+)'$/.exec(t) || /^"([^"]+)"$/.exec(t);
+    if (q) return q[1];
+    const direct = signalPairs.get(t);
+    if (direct !== undefined) return direct;
+    return null;
+}
+
+/** priority 表达式 → 数字（字面量 / 层表常量 / 层表常量 ± 偏移）；还原不出返回 null */
+function resolvePriority(raw, layerConsts) {
+    if (!raw) return null;
+    const t = raw.replace(/\s+/g, ' ');
+    const num = /^(-?\d+)$/.exec(t);
+    if (num) return Number(num[1]);
+    const m = /^(?:L|EXECUTION_LAYER)\.([A-Z][A-Z0-9_]*)\.([A-Z][A-Z0-9_]*)(?:\s*([+-])\s*(\d+))?$/.exec(t);
+    if (!m) return null;
+    const base = layerConsts.get(m[1] + '.' + m[2]);
+    if (base === undefined) return null;
+    if (!m[3]) return base;
+    return m[3] === '+' ? base + Number(m[4]) : base - Number(m[4]);
+}
+
+/**
+ * handler 体内所有 hook 注册 → [{ when, priority, raw, unresolved }]
+ * @param {string} bodyText handler 对象体（花括号内文本）
+ */
+export function parseHookRegistrations(bodyText, env) {
+    const text = stripLineComment(bodyText);
+    const hooks = [];
+    const push = (rawWhen, rawPri) => {
+        const when = resolveWhen(rawWhen, env.signalPairs);
+        const priority = resolvePriority(rawPri, env.layerConsts);
+        hooks.push({
+            when, priority,
+            raw: `${rawWhen || '?'} / ${rawPri || '?'}`,
+            unresolved: when === null || priority === null
+        });
+    };
+    for (const m of text.matchAll(/registerSettlementHook\s*\(/g)) {
+        const open = text.indexOf('{', m.index + m[0].length - 1);
+        if (open < 0) { hooks.push({ when: null, priority: null, raw: 'registerSettlementHook( 后无对象字面量', unresolved: true }); continue; }
+        const inner = sliceBraces(text, open);
+        if (inner === null) { hooks.push({ when: null, priority: null, raw: 'registerSettlementHook({…}) 花括号不配对', unresolved: true }); continue; }
+        push(rawFieldValue(inner, 'when'), rawFieldValue(inner, 'priority'));
+    }
+    for (const m of text.matchAll(/eventBus\.on\s*\(/g)) {
+        const args = callArgs(text, m.index + m[0].length - 1);
+        if (args.length < 2) { hooks.push({ when: null, priority: null, raw: 'eventBus.on( 参数不足', unresolved: true }); continue; }
+        push(args[0], args[1]);
+    }
+    return hooks;
 }
 
 /** 同文件里的函数体索引：Map(函数名 → [{ open, body }])（function 声明 / const xxx = function / 箭头函数） */
@@ -704,6 +935,36 @@ function selfCheck() {
     assert('字段·always 配层号→红', hit('BAD_ALWAYS', 'priority'), JSON.stringify(probs.filter(p => p.key === 'BAD_ALWAYS')));
     assert('字段·坏样本总数=6', probs.length === 6, `实际 ${probs.length}：` + probs.map(p => p.key).join('、'));
 
+    // ── ②-5 damageType ↔ DAMAGE_RESPONSE_TABLE（正负都要有牙；'self' 也必须在表里）──
+    const respSrc = [
+        'export const DAMAGE_TYPES = Object.freeze({',
+        "    FORMULA: 'formula',",
+        "    SELF: 'self',",
+        "    DOT: 'dot'",
+        '});',
+        'export const DAMAGE_RESPONSE_TABLE = Object.freeze({',
+        '    // [DAMAGE_TYPES.DOT]: { 注释里的登记不算数 },',
+        '    [DAMAGE_TYPES.FORMULA]: { canDodge: true },',
+        '    [DAMAGE_TYPES.SELF]: { canDodge: false }',
+        '});',
+    ].join('\n');
+    const respPairs = parseEnumPairs(respSrc, DECL_DAMAGE);
+    const respTypes = parseResponseTypes(respSrc, respPairs);
+    assert('解析器·响应表键换算成伤害类型值（注释行不算）',
+        !!respTypes && respTypes.size === 2 && respTypes.has('formula') && respTypes.has('self'),
+        JSON.stringify(respTypes ? [...respTypes] : null));
+    const rResp = checkDamageResponse([
+        { key: 'R_OK', body: "damageType: 'formula'" },
+        { key: 'R_SELF_OK', body: "damageType: 'self'" },
+        { key: 'R_NA', body: "damageType: 'na'" },
+        { key: 'R_MISSING', body: "damageType: 'dot'" },
+    ], respTypes);
+    assert('damageType·响应表查不到→红', rResp.length === 1 && rResp[0].key === 'R_MISSING', JSON.stringify(rResp));
+    assert('damageType·表里有→绿 / na 不查→绿', !rResp.some(p => p.key === 'R_OK' || p.key === 'R_SELF_OK' || p.key === 'R_NA'), JSON.stringify(rResp));
+    assert('damageType·self 查不到也红（自损不许绕过响应表）',
+        checkDamageResponse([{ key: 'R_SELF_BAD', body: "damageType: 'self'" }], new Set(['formula'])).length === 1,
+        JSON.stringify(checkDamageResponse([{ key: 'R_SELF_BAD', body: "damageType: 'self'" }], new Set(['formula']))));
+
     // ── 解析器：core/209 PASSIVE_ATTACK_POLICY / handler 体内 fact 用法 ──
     const p209 = [
         'const PASSIVE_ATTACK_POLICY = {',
@@ -800,6 +1061,75 @@ function selfCheck() {
         JSON.stringify(r8.hints));
 
 
+    // ── 第 5 组：hook 多重集（档案 trigger/priority ↔ 模块真实注册，正负都要有牙）──
+    const hookSrcText = [
+        'install({ decl }) {',
+        "    registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: 22, handler: () => {} });",
+        "    registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: 22, handler: () => {} });",
+        "    registerSettlementHook({ when: 'afterDamageApplied', priority: L.AFTER_DAMAGE_APPLIED.REBOUND, handler: () => {} });",
+        '    eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 55, (data) => {});',
+        "    registerSettlementHook({ when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC, priority: L.BEFORE_DAMAGE_CALC.QISHANG + 1, handler: () => {} });",
+        '    // registerSettlementHook({ when: SIGNAL_TYPES.ON_DODGE, priority: 1 });   注释不算注册',
+        '}',
+    ].join('\n');
+    const hookEnv2 = {
+        signalPairs: new Map([
+            ['ON_ROUND_START', 'onRoundStart'], ['AFTER_DAMAGE_APPLIED', 'afterDamageApplied'],
+            ['ON_UNIT_ACTED', 'onUnitActed'], ['BEFORE_DAMAGE_CALC', 'beforeDamageCalc'], ['ON_DODGE', 'onDodge'],
+        ]),
+        layerConsts: new Map([['AFTER_DAMAGE_APPLIED.REBOUND', 35], ['BEFORE_DAMAGE_CALC.QISHANG', 20]]),
+    };
+    const hookList = parseHookRegistrations(hookSrcText, hookEnv2);
+    assert('hook·抽取 5 条（eventBus.on 位置参数 / 字面量 when / 层表常量+偏移 / 注释不算）',
+        hookList.length === 5 && hookList[2].when === 'afterDamageApplied' && hookList[2].priority === 35
+        && hookList[3].priority === 21 && hookList[4].priority === 55 && hookList.every(h => !h.unresolved),
+        JSON.stringify(hookList));
+    const inlineSrc = [{
+        rel: 'modules/x.js',
+        text: [
+            'registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {',
+            '    install() { registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: 10, handler: () => {} }); }',
+            '});',
+        ].join('\n')
+    }];
+    const inlineRegs = parseRegistrations(inlineSrc);
+    assert('hook·内联对象注册（无 handler 名）也能定位 handler 体',
+        inlineRegs.has('DOT_TICK') && inlineRegs.get('DOT_TICK').length === 1, JSON.stringify([...inlineRegs.keys()]));
+    const okTrig = "['onRoundStart', 'onRoundStart', 'afterDamageApplied', 'onUnitActed', 'beforeDamageCalc']";
+    const okPri = '[22, 22, 35, 55, 21]';
+    const hookEntries = [
+        { key: 'H_OK', body: `trigger: ${okTrig}, priority: ${okPri}` },
+        { key: 'H_FEWER', body: "trigger: 'onRoundStart', priority: 22" },
+        { key: 'H_WRONG_SIGNAL', body: "trigger: ['onRoundStart', 'onRoundStart', 'afterMiss', 'onUnitActed', 'beforeDamageCalc'], priority: [22, 22, 35, 55, 21]" },
+        { key: 'H_EXTRA_ARCHIVE', body: "trigger: ['onRoundStart', 'onRoundStart', 'afterDamageApplied', 'onUnitActed', 'beforeDamageCalc', 'onDodge'], priority: [22, 22, 35, 55, 21, 1]" },
+        { key: 'H_ALWAYS_BAD', body: "trigger: 'always', priority: 'na'" },
+        { key: 'H_ALWAYS_OK', body: "trigger: 'always', priority: 'na'" },
+    ];
+    const hookByKey = new Map([
+        ['H_OK', hookList], ['H_FEWER', hookList], ['H_WRONG_SIGNAL', hookList],
+        ['H_EXTRA_ARCHIVE', hookList], ['H_ALWAYS_BAD', hookList], ['H_ALWAYS_OK', []],
+        ['H_UNRESOLVED', [{ when: 'onRoundStart', priority: null, raw: 'SIGNAL_TYPES.X / someVar', unresolved: true, rel: 'modules/x.js' }]],
+    ]);
+    hookEntries.push({ key: 'H_UNRESOLVED', body: "trigger: 'onRoundStart', priority: 22" });
+    const rH = checkHookMultiset(hookEntries, k => hookByKey.get(k) || [], () => 0);
+    const hHit = k => rH.problems.some(p => p.key === k);
+    assert('hook·完全对上→绿（含重复值 22,22）', !hHit('H_OK'), JSON.stringify(rH.problems.filter(p => p.key === 'H_OK')));
+    assert('hook·档案少 hook→红（代码多 4 条）',
+        hHit('H_FEWER') && rH.problems.find(p => p.key === 'H_FEWER').onlyCode.length === 4,
+        JSON.stringify(rH.problems.find(p => p.key === 'H_FEWER')));
+    assert('hook·档案信号写错→红（afterMiss|35 无对应代码）',
+        hHit('H_WRONG_SIGNAL') && rH.problems.find(p => p.key === 'H_WRONG_SIGNAL').onlyArchive.includes('afterMiss|35'),
+        JSON.stringify(rH.problems.find(p => p.key === 'H_WRONG_SIGNAL')));
+    assert('hook·档案多一个代码没有的→红',
+        hHit('H_EXTRA_ARCHIVE') && rH.problems.find(p => p.key === 'H_EXTRA_ARCHIVE').onlyArchive.includes('onDodge|1'),
+        JSON.stringify(rH.problems.find(p => p.key === 'H_EXTRA_ARCHIVE')));
+    assert('hook·档案 always 但代码有钩子→红', hHit('H_ALWAYS_BAD'), JSON.stringify(rH.problems.filter(p => p.key === 'H_ALWAYS_BAD')));
+    assert('hook·档案 always 且代码零钩子→绿', !hHit('H_ALWAYS_OK'), JSON.stringify(rH.problems.filter(p => p.key === 'H_ALWAYS_OK')));
+    assert('hook·还原不出（变量 priority）→红且标无法核对',
+        hHit('H_UNRESOLVED') && rH.problems.find(p => p.key === 'H_UNRESOLVED').unresolved.length === 1,
+        JSON.stringify(rH.problems.find(p => p.key === 'H_UNRESOLVED')));
+    assert('hook·坏样本总数=5', rH.problems.length === 5, `实际 ${rH.problems.length}：` + rH.problems.map(p => p.key).join('、'));
+
     const allowN = RAW_PRIORITY_ALLOW.size;
     console.log(allowN === 0
         ? '[提示] 裸优先级白名单已清空（无待收编裸数字）'
@@ -808,7 +1138,7 @@ function selfCheck() {
     for (const r of rows) console.log(`${r.ok ? '[绿]' : '[红]'} ${r.name}｜${r.detail}`);
     const bad = rows.filter(r => !r.ok).length;
     console.log(bad === 0
-        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + consumeAction↔209 policy + factTypes 三条门禁（假键名 / 未登记 / 模块无 / fact 空数组 / 动态 factKey）+ 反查只提示不判红，正负均有牙）`
+        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + damageType↔响应表 + consumeAction↔209 policy + factTypes 三条门禁 + hook 多重集（重复值/信号写错/少一条/多一条/always 有钩子/还原不出），正负均有牙）`
         : `[红] --selfcheck 失败 ${bad}/${rows.length}`);
     return bad === 0;
 }
@@ -906,6 +1236,22 @@ function main() {
         console.log(`[提示] 还有裸数字未收编：白名单仍有 ${RAW_PRIORITY_ALLOW.size} 条（正确做法是加 infra/101 层表常量，不是加白名单）`);
         for (const [v, why] of RAW_PRIORITY_ALLOW) console.log(`   • ${v} ← ${why}`);
     }
+
+    // 第 2 组判据 ②-5：damageType ↔ DAMAGE_RESPONSE_TABLE（伤害响应开关表）
+    const damagePairs = parseEnumPairs(src, DECL_DAMAGE);
+    const responseTypes = damagePairs === null ? null : parseResponseTypes(src, damagePairs);
+    if (responseTypes === null) {
+        console.log('[前提失效] infra/106 里找不到 DAMAGE_RESPONSE_TABLE 声明（damageType 要对照伤害响应开关表）');
+        return 2;
+    }
+    const dmgProblems = checkDamageResponse(entries, responseTypes);
+    if (dmgProblems.length > 0) {
+        console.log(`❌ damageType 在 DAMAGE_RESPONSE_TABLE 里查不到 ${dmgProblems.length} 处（引擎对这类伤害无口径，先补响应表再定档）：`);
+        for (const p of dmgProblems) console.log(`   - MECHANIC_TYPES.${p.key} · damageType='${p.damageType}'（响应表已登记：${[...responseTypes].join('、')}）`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / damageType 未进响应表 ${dmgProblems.length}`);
+        return 1;
+    }
+    console.log(`✅ damageType 守门通过：${entries.filter(e => parseField(e.body, 'damageType') !== 'na').length} 条造成伤害的机制，damageType 全部在 DAMAGE_RESPONSE_TABLE 有对应条目（响应表 ${responseTypes.size} 档：${[...responseTypes].join('、')}）`);
 
     // ── 第 3/4 组的取证：core/209 · infra/107 · modules 注册 · content 声明 ──
     for (const f of [ATTACK_FILE, FACT_FILE]) {
@@ -1016,6 +1362,64 @@ function main() {
     const emptyFactRows = c4.rows.filter(x => x.declared.length === 0);
     console.log(`✅ factTypes 守门通过：${entries.length} 条档案全部显式声明（其中 ${emptyFactRows.length} 条为空数组=不发 fact：${emptyFactRows.map(x => x.key).join('、') || '无'}）`);
     console.log(`✅ factTypes 双向核对通过：声明的键名均在 FACT_TYPES + FACT_SPECS 登记，且在该机制模块文件里真实出现；onScreen='fact' 的机制无一条空数组`);
+
+    // 第 5 组判据：档案 trigger/priority ↔ 模块真实注册的 (when, priority) 多重集
+    const signalPairs = parseEnumPairs(src, DECL_SIGNALS);
+    const layerConsts = parseLayerConsts(layerSrc);
+    if (signalPairs === null || layerConsts === null) {
+        console.log('[前提失效] 取不到 SIGNAL_TYPES 键→值表或 EXECUTION_LAYER 常量表（hook 还原成信号值/数字需要）');
+        return 2;
+    }
+    const hookEnv = { signalPairs, layerConsts };
+    const HOOK_CALL_RE = /registerSettlementHook\s*\(|eventBus\.on\s*\(/g;
+    const hooksOf = key => {
+        const out = [];
+        for (const one of regs.get(key) || []) {
+            const body = sliceBraces(one.text, one.open) || '';
+            for (const h of parseHookRegistrations(body, hookEnv)) out.push({ ...h, rel: one.rel });
+        }
+        return out;
+    };
+    // handler 体外的注册条数：同一模块文件里 total - 各机制 handler 体内的合计（>0 = 有钩子写在 helper / 顶层）
+    const outsideOf = key => {
+        let out = 0;
+        for (const rel of filesOf(key)) {
+            const text = stripLineComment(textByRel.get(rel) || '');
+            const total = [...text.matchAll(HOOK_CALL_RE)].length;
+            let inBody = 0;
+            for (const [otherKey, list] of regs) {
+                void otherKey;
+                for (const one of list) {
+                    if (one.rel !== rel) continue;
+                    inBody += parseHookRegistrations(sliceBraces(one.text, one.open) || '', hookEnv).length;
+                }
+            }
+            out += Math.max(0, total - inBody);
+        }
+        return out;
+    };
+    const c5 = checkHookMultiset(entries, hooksOf, outsideOf);
+    console.log(`[核对清单] trigger/priority ↔ 模块真实注册（when,priority）多重集：${entries.length} 条档案逐条比对（重复算重复、顺序不计）`);
+    for (const row of c5.rows) {
+        const a = row.archive.length ? row.archive.join(' , ') : '（无钩子）';
+        const c = row.code.length ? row.code.join(' , ') : '（无钩子）';
+        console.log(`   · ${row.key}（${labelOf.get(row.key)}）｜档案 ${row.archive.length} 条：${a}｜代码 ${row.code.length} 条：${c}｜${row.match ? '一致' : '不一致'}`);
+    }
+    if (c5.problems.length > 0) {
+        console.log(`❌ 档案 trigger/priority 与模块真实注册的 hook 多重集不一致 ${c5.problems.length} 处（门禁只报不改，等人拍板）：`);
+        for (const p of c5.problems) {
+            const seg = [];
+            seg.push(`档案有 ${p.archive.length} 条 / 代码有 ${p.code.length} 条`);
+            if (p.onlyArchive.length) seg.push(`档案多出：${p.onlyArchive.join('、')}`);
+            if (p.onlyCode.length) seg.push(`代码多出：${p.onlyCode.join('、')}`);
+            if (p.unresolved.length) seg.push(`还原不出（无法核对）：${p.unresolved.join('、')}`);
+            if (p.outside > 0) seg.push(`该机制模块 handler 体外另有 ${p.outside} 处注册（可能写在 helper 里）`);
+            console.log(`   - MECHANIC_TYPES.${p.key}（${labelOf.get(p.key)}）：${seg.join('｜')}`);
+        }
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / hook 多重集不一致 ${c5.problems.length}`);
+        return 1;
+    }
+    console.log(`✅ hook 多重集守门通过：${entries.length} 条档案的 trigger/priority 与模块真实注册的 (when, priority) 逐条对上`);
     return 0;
 }
 

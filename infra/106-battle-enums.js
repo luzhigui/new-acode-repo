@@ -382,7 +382,7 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号四个钩子逐一登记（trigger 允许重复值，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
         priority: [22, 19, 18, 21, 24, 20, 20], damageType: 'reflect',
-        stacking: 'na', consumeAction: 'yes', onScreen: 'none',
+        stacking: 'na', consumeAction: 'yes', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:273/299/217
         factTypes: ['FORTIFY_REBOUND', 'DOUBLE_STRIKE', 'SKILL_ANNOUNCE']
     },
