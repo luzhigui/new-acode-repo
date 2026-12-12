@@ -1,5 +1,5 @@
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-//   content/001 的 characters.<弟子名>.mechanics 顶层声明 → core/15 安装期按 type 查本文件注册的 handler。
+//   content/001 的 characters.<弟子名>.mechanics 顶层声明 → core/216 installFromGameData 按 type 查本文件注册的 handler。
 // V1.1.0 | 2026-11-21 拼命改禁疗（统一读 CONFIG.HEAL_REDUCE_MULT=减疗33%）+ 每 5% 血一层攻；木桩 atk×200% 入防；防化拦毒回 5%
 // V1.1.1 | 2026-11-22 木桩代受修真雷:旧钩子读恒null的targetResult从未生效,改registerTargetFilter(同列候选换桩)
 // V1.2.0 | 2026-11-22 老板口径：防化拦毒回 10%；木桩 atk×200% 入防 + atk×500% 入生命上限；拼命每 5% 血 +8% 攻
@@ -89,7 +89,7 @@ export const woodenDummyHandler = {
             if (!pool.some(c => c && c.uid === self.uid)) return null;
             const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
             if (sameCol.length === 0) return null;
-            //   改走 core/07 过滤注册面：同列队友的候选位原地换成木桩，策略选中谁就打谁——选中同列=打木桩。
+            //   改走 core/207 过滤注册面：同列队友的候选位原地换成木桩，策略选中谁就打谁——选中同列=打木桩。
             //   被替换的队友名写进木桩 state，core/212 命中时据此出「挡在 X 身前」提示（命中后即清空）。
             const replaced = sameCol.filter(c => c && pool.includes(c));
             if (replaced.length > 0) {

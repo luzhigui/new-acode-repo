@@ -157,7 +157,7 @@ export function syncPauseState() {
     const shouldPause = btnPaused || panelPaused || gameOverPaused;
 
     GlobalStore.set('isPaused', shouldPause);
-    // bulletTimeActive 只表达「战斗演出中禁用按钮」，GAMEOVER 不参与（避免误伤 fx/720 的按钮禁用链）
+    // bulletTimeActive 只表达「战斗演出中禁用按钮」，GAMEOVER 不参与（避免误伤 ui/720 的按钮禁用链）
     GlobalStore.set('bulletTimeActive', shouldPause && gs !== 'GAMEOVER');
     updateButtons();
 }

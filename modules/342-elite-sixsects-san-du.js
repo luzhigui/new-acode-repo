@@ -170,7 +170,7 @@ export const monkFixedBuffHandler = {
         const self = findSelf(A, B, decl);
         if (!self) return;
         syncSanDuFortifyConsts();
-        // 三渡免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃，守卫在 core/12+13
+        // 三渡免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃，守卫在 core/212+core/213
         self.state._ctrlImmune = true;
         // 三渡所在队伍开局携带「圣火不熄」（老板 2026-11-25 口径，正/倒三角通用）：
         //   走全局海克斯名额——每局首次有本队非巨马/非召唤单位阵亡 → 该单位原地复活一次（回 40% 最大生命）。

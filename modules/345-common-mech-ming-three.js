@@ -103,7 +103,7 @@ export const fanYaoLurkHandler = {
                     bannerText: `🎭 ${self.name} · 现出真身`,
                     bannerSubtitle: `${reason} · 攻击力永久 +100% · 此后攻击必中且无视闪避`,
                     bannerWar: true,
-                    // 黑雾破壳 + 震屏（419 补 FAN_YAO_REVEAL 舞台动作 → fx/622）
+                    // 黑雾破壳 + 震屏（419 补 FAN_YAO_REVEAL 舞台动作 → render/420 渲染）
                     revealFx: self.uid
                 });
 

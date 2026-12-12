@@ -1,11 +1,11 @@
 {
- "ver": "b0aa55e70029a05db0107547d0f51d4b76a4bf88f9a3d443c8acabf1e191458c",
- "gen": "tools/830-manifest-gen.mjs",
+ "ver": "f3bb5263816e1b2ed70d51c00abaea891fd43957a01ca4703f134978d7a1f56b",
+ "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "2a420081b0c7ce13fb5f50d2eda9b2cb0e1c1b883b1e08ff3886d1e85d400627"
+   "a7f584502181adacbbe205243743f13abdafae4d4bb977b101cd81df7637c648"
   ],
   [
    "content/002-hex-enhance.json",
@@ -25,7 +25,7 @@
   ],
   [
    "core/203-battle-utils.js",
-   "42389d23882cf1d6e7d9a9684b92b262587731545aaf460910abad755e9f5c1f"
+   "3724d5a19a0dd348c3cc035e931a2a031e2560de8f750e2633533d010bb35201"
   ],
   [
    "core/204-buff-system.js",
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "f28d5c3d501143e0c6679a026df1dfe49aebc2c73ef3184d7a07147190fb726b"
+   "97ccdcd3ddd22d6ec2aacfd88f8db790e733d360bbe9c9fa19c28a88a3c4bea4"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -69,7 +69,7 @@
   ],
   [
    "core/214-battle-shared.js",
-   "5d5648dbb1249c7e3e2bf9cf6510afb8d6f9a8e907f83193e9e1864bbdd5c34d"
+   "9ba0ba2fcd466e79ee20b6fbdee7c847f18205148e43f57c1b48796f14dc6268"
   ],
   [
    "core/215-buff-effects.js",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "4a146ddf24475a74127ef00a3112a5f524d8c0df52050851fb7aa6ccea353e98"
+   "73b736ff413f239d6f407ab29332105842ba3e48a0c6acb6ebe1a488bb7b0934"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -285,7 +285,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "7cc6c416c6e92e81ec10e24dcd586548a4f070a4150cf554dc267f5ff04918aa"
+   "dc244fe7b4b36659aa5ad3509c242cedb1ae32932aa4b66abfa908f5268cab63"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -293,7 +293,7 @@
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
-   "63e75f30800dbe49efd19a94f7ed32d6ae0632949ce338ad2f3ef7e82dd96f5f"
+   "a384c172031a64aca01c1e1b67c19715c96252f8a7d23d81580d6ae1ea579c27"
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
@@ -405,7 +405,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "3ece5ac48cdd41f8c8c2df39497dad8c108dbeeb5f8295842e3b05cdbd9e8d41"
+   "7608b86b37759c8bbf8bc9b48b8bc30007e7273e2abdfabd2219714f36b5a2aa"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -413,7 +413,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "0ebca81e4c3f936cddeccc106a12e75d99a88e5343d3fd13979b330fce6fed81"
+   "281694b8daf3aa201136af5f3c76e8eb8425334367ecd6254cb46ba7a1a3636f"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -421,11 +421,11 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "36e4d58030a5f7d51e13735d1b2f63651dcf36bdf0bb0d81c1a479e4de39f5eb"
+   "3e99a5ac044274850a497bf9239f52d75e3b9e5e7c24d6b6f8f3f88e83f177e0"
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "24348ee3081d104e4e903c278fa434a260122834ef1014d07ac03591b2c1c4fc"
+   "4ec92bbc3559878fa071e73e4f5a33b988d3fa20f7d5b8a9821846df70dead5b"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -433,7 +433,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "0ceef96b0f38c30f3f7ddc18466dec24562682b3b592e426e80e31edbbc97893"
+   "c167b03c08503bc2b38c16b3e4a3371704ff3b43ec8ac2be870dd8cb7be29331"
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
@@ -637,7 +637,7 @@
   ],
   [
    "ui/719-button-state.js",
-   "160d1ad558bd2dc908c8036d32e91a31a3db645957020a3c37fc0125c5d39a8f"
+   "1c69ff1623ec12a10dfd2b6d2f147dc1ee4c308d28d09b3e3d5481dcf600c999"
   ],
   [
    "ui/720-hanlisa-aim.js",

@@ -233,7 +233,7 @@ export function createPangYuanQiaoComponent() {
                 if (isCCImmune(u)) return;   // 霸体免疫嘲讽（寒离飒等）
                 if (!u.state._tauntedByPang) return;
                 // 自带选敌规则优先于嘲讽（2026-11-20 老板拍板）：韦一笑咬血最少 / 宋青书咬血最多由
-                //   core/216 打 targetRuleApplied 标记；杨逍「优先未行动」走 core/07 池过滤，一并放行。
+                //   core/216 打 targetRuleApplied 标记；杨逍「优先未行动」走 core/207 池过滤，一并放行。
                 if (data.declaration && data.declaration.targetRuleApplied) return;
                 if (u.isYangXiao) return;
                 if (!pang.alive || !canBeTargeted(pang)) return;

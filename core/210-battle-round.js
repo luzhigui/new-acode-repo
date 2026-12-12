@@ -1,5 +1,7 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
 // 预估字节数：约 58 KB
+// V6.5.2 | 2026-12-09 苦练成痴代价延后到额外行动真正执行时结算（第二击前才扣血播报）+ 额外行动代价信号 ON_EXTRA_ACTION
+// V6.5.1 | 2026-12-09 额外行动：消耗配额时补一条播报（宋青书苦练成痴第二击可感知）
 // V6.5.0 | 2026-12-06 每个 phase 收尾统一结算死亡：回合开始尾 / 状态迁移尾 / 附身相位 / PASS 分支尾
 //   各补一次 resolveDeaths，使 applyStatChange 打到 0 只挂的 _pendingDeath 当步落地。
 //   为什么必须每个 phase 收尾结算：resolveDeaths（core/213）是唯一死亡出口（killUnit + UNIT_DEATH），

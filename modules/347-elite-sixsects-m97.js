@@ -109,7 +109,7 @@ export const kongtongQiShangHandler = {
         const selfHpPct = params.selfHpPct;
         const dmgBonus = params.dmgBonus;
         const maxStacks = params.maxStacks != null ? params.maxStacks : 5;
-        const fullStacksMult = params.fullStacksMult != null ? params.fullStacksMult : 1.3;
+        const fullStacksMult = params.fullStacksMult != null ? params.fullStacksMult : 1.2;
         // 回春复用唐文亮同一份参数与结算（305 共用），崆峒自己不再写一套
         const hc = requireSkillParams('唐文亮', 'huiChunShu');
 
@@ -123,7 +123,7 @@ export const kongtongQiShangHandler = {
             emitHpChange(self);
         };
 
-        // 叠层（上限 7，满层保持不清零）；首次满 7 层给 1 层回春（整场只给一次）
+        // 叠层（上限 5，满层保持不清零）；首次满 5 层给 1 层回春（整场只给一次）
         const addStack = (outLog) => {
             const before = self.state._ktStacks || 0;
             if (before >= maxStacks) return;
@@ -147,7 +147,7 @@ export const kongtongQiShangHandler = {
             }
         });
 
-        // 本次伤害：未满层 ×(1+dmgBonus)；满 7 层再 ×fullStacksMult（合计 1.69）
+        // 本次伤害：未满层 ×(1+dmgBonus)；满 5 层再 ×fullStacksMult（合计 1.44）
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
             priority: L.BEFORE_DAMAGE_CALC.QISHANG + 1,   // 排在唐文亮七伤拳之后，同门不同人
