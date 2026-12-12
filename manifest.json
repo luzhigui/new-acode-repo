@@ -1,5 +1,5 @@
 {
- "ver": "f3bb5263816e1b2ed70d51c00abaea891fd43957a01ca4703f134978d7a1f56b",
+ "ver": "0aadb3d2a114702fd75bb761d4097ff927a0a7434ba6fef6d78576d217498389",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -365,7 +365,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "031180bc566f7b0550fc6ca5c501d38ce758fa85aa322a11d74f0bbd1594a5ff"
+   "7d18400a92f84fb07e5834c8ac96105f43337b3d189f9bc12c5a20ae348afb87"
   ],
   [
    "modules/331-custom-effects.js",

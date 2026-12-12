@@ -27,7 +27,10 @@
 // V7.15.0 | 2026-12-04 老板口径：第三关武当五侠「位置与职业不变、人每局换位」——胖远桥恒 2 号位（战士），其余四人洗牌后落 1(防战)/3(战士)/7·8(远程)；RNG 契约升 v5。
 // V7.15.1 | 2026-12-06 两仪剑阵校正补站位：换职业后若班淑娴(远程)在前排且何太冲(战士)在后排，互换站位（原只换职业不换位，导致远程站 3 号位）。
 // V7.15.2 | 2026-12-09 阵容存档 ID 去 Math.random（rng-discipline ②判红：战斗代码禁用 Math.random）——改 Date.now + 模块级自增序号，行为不变。
-export const VER = 'modules/330-battle-init.js V7.15.2';
+// V7.15.3 | 2026-12-12 dev 强制六大派具名（_forceWeakElite）改四级降级：① 无名杂兵 → ② 非写死非固定精英的具名弱精英 → ③ 人数 <5 追加 → ④ 满员全写死时顶最后一个非固定精英位。
+//   起因：第 1/3/8 关点了「空闻」按钮进去没有空闻（全具名/全写死/只剩 4 人，原逻辑一律静默 continue）。
+//   生产随机混入仍是「只顶无名杂兵」，2026-12-03 第三关俞岱岩不被顶替的修复不受影响。
+export const VER = 'modules/330-battle-init.js V7.15.3';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -761,25 +764,44 @@ export function initBattleTeams(currentStage, _rng) {
             //   会再混入同名 M104（第5关玄冥局曾刷出「唐文亮×2 / 何太冲×2」）
             usedEnemyNames.push(name);
         }
-        // 应用额外混入：只替换无名普通杂兵，找不到空位则放弃本轮，绝不顶替关卡固定精英
+        // 应用额外混入：生产随机只替换无名普通杂兵，找不到空位则放弃本轮，绝不顶替关卡固定精英。
+        //   dev 强制（en === forceWeakElite，点了六大派具名按钮）走四级降级，保证三关都能出场：
+        //     ① 无名杂兵（与生产同口径）→ ② 非写死、非固定精英的具名弱精英
+        //     → ③ 人数 < 5 直接追加（第 8 关三渡 4 人局）→ ④ 满员且全写死时顶最后一个非固定精英位（第 3 关）
+        //   为什么：第 1 关 5 人全 named、第 3 关 5 人全在 enemySquad、第 8 关只有 4 人，
+        //     原逻辑一律 targetIdx<0 → continue，点了按钮不出人也不报错（2026-12-12 老板报「空闻按钮进去没空闻」）。
+        //   生产随机混入仍是「只顶无名」，2026-12-03「第三关俞岱岩被顶替」的修复不受影响。
+        const isFixedElite = (u) => fixedEnemyEliteNames.has(u.name);
+        const isSquadLocked = (u) => enemySquad.some(it => it && it.name === u.name);   // 变体写死的名字（武当五侠等）：它们 named 仍是 false，会被当无名杂兵换掉（2026-12-03 老板报第三关俞岱岩变空闻、站位全乱）
+        const isNamedUnit = (u) => (getGameData()?.characters?.[u.name] || getGameData()?.characters?.[baseHeroName(u.name)])?.named === true;
         for (const en of extraEnemyElites) {
             if (usedEnemyNames.includes(en)) continue;
             const ch = getGameData()?.characters?.[en];
             const m = ch?.m;
             if (m == null) throw new Error(`六大派额外混入缺 characters.${en}.m`);
-            const targetIdx = enemyUnits.findIndex(u => !fixedEnemyEliteNames.has(u.name)
-                && !enemySquad.some(it => it && it.name === u.name)   // 变体写死的名字（武当五侠等）不许被额外混入顶替：它们 named 仍是 false，会被当无名杂兵换掉（2026-12-03 老板报第三关俞岱岩变空闻、站位全乱）
-                && (getGameData()?.characters?.[u.name] || getGameData()?.characters?.[baseHeroName(u.name)])?.named !== true);
-            if (targetIdx < 0) continue;                           // 全被固定精英/具名填满 → 放弃，不 append
+            const devForced = en === forceWeakElite;
+            let targetIdx = enemyUnits.findIndex(u => !isFixedElite(u) && !isSquadLocked(u) && !isNamedUnit(u));   // ①
+            if (targetIdx < 0 && devForced) targetIdx = enemyUnits.findIndex(u => !isFixedElite(u) && !isSquadLocked(u));   // ②
+            let append = false;
+            if (targetIdx < 0 && devForced && enemyUnits.length < 5) { targetIdx = enemyUnits.length; append = true; }   // ③
+            if (targetIdx < 0 && devForced) {   // ④
+                for (let i = enemyUnits.length - 1; i >= 0; i--) { if (!isFixedElite(enemyUnits[i])) { targetIdx = i; break; } }
+            }
+            if (targetIdx < 0) {
+                if (devForced) console.warn(`[dev] 第 ${currentStage} 关无可替换位（全为固定精英），强制 ${en} 未生效`);
+                continue;                                          // 全被固定精英/具名填满 → 放弃，不 append
+            }
             const role = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[0];
             const newUnit = new Unit(en, m, role, CAMP_TYPES.ENEMY);
             newUnit.pos = null;
             newUnit.init(_rng);
             newUnit.applyBonus();
-            const oldName = enemyUnits[targetIdx].name;
-            const oldIdx = usedEnemyNames.indexOf(oldName);
-            if (oldIdx >= 0) usedEnemyNames.splice(oldIdx, 1);
-            enemyUnits[targetIdx] = newUnit;
+            if (!append) {
+                const oldName = enemyUnits[targetIdx].name;
+                const oldIdx = usedEnemyNames.indexOf(oldName);
+                if (oldIdx >= 0) usedEnemyNames.splice(oldIdx, 1);
+            }
+            if (append) enemyUnits.push(newUnit); else enemyUnits[targetIdx] = newUnit;
             usedEnemyNames.push(en);
         }
         // 强制指定六大派带技能角色出场（dev-index 🧪 按钮，2026-11-10）：同 _forceMingUnit 口径，

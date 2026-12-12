@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>⚔️ 光明顶5v5 · 开发集成入口 V6.3.21</title>
+    <title>⚔️ 光明顶5v5 · 开发集成入口 V6.3.22</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
         /* 生涯记录面板内的表格：表头/数字单元格禁止换行，避免窄屏下表头与内容错行；
@@ -74,7 +74,7 @@
 <body>
     <div class="container">
         <h1>⚔️ 光明顶5v5</h1>
-        <div class="subtitle">V6.3.21 开发集成入口 <span id="devStamp1"></span></div>
+        <div class="subtitle">V6.3.22 开发集成入口 <span id="devStamp1"></span></div>
 
         <!-- 主入口 -->
         <div class="section">
@@ -181,7 +181,7 @@
 
         <!-- 新角色实战 demo：胖远桥（第3关）/ 灭绝师太（第7关）/ 谢逊（明教）——三个按钮已并入主入口 -->
 
-        <div class="footer">光明顶5v5 · 开发集成入口 V6.3.21 <span id="devStamp2"></span></div>
+        <div class="footer">光明顶5v5 · 开发集成入口 V6.3.22 <span id="devStamp2"></span></div>
     </div>
 
     <script>
@@ -665,6 +665,8 @@
                 localStorage.removeItem('_forceHanLiSa');
                 localStorage.removeItem('_forceSanDu');
                 localStorage.removeItem('_forceWeakElite');
+                localStorage.removeItem('_forceSectUnit');   // 2026-12-12 补漏：六大派具名强制（空闻/空见/班淑娴等）不清会串到下一次点击
+                localStorage.removeItem('_forceMingUnit');   // 同上：明教具名强制
                 localStorage.removeItem('_startStage');
             } catch (e) { console.warn('[dev-index] 清标记失败（不影响跳转）:', e); }
         }
