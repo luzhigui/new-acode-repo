@@ -56,6 +56,8 @@
 
 验收：JSON 语法合法（编辑器不报红）。
 
+> **复用现成机制（如 `damageReflect`）时，参数清单不在本文**——去 `content/001` 找同一个 `type` 的现有角色，把它的 `mechanics` 条目整段照抄。缺字段开局会报 `[core/216] 机制字段 X 缺失`，看到就回去补，别自己猜。（实测：`damageReflect` 只填 `reflectRatio` 会连炸两次，依次缺 `defDown`、`jinMaiRounds`。）
+
 ---
 
 ## 第 2 步：契约层 — 两处登记
@@ -84,7 +86,7 @@ _myField: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 说�
 
 > 漏登记不会整批炸（V2.13.0 起自动补登 + warn），但**必须在提交前补上**，否则 `tools/828` 源码扫描会红。
 
-验收：跑 `node tools/828-verify-registry.mjs`，无「未登记字段」告警。
+验收：跑 `node tools/8028-verify-registry.mjs`，无「未登记字段」告警。
 
 ---
 
@@ -180,7 +182,7 @@ GlobalStore.set('forceSectUnit', '角色名');   // 六大派指定
 
 | 路线 | 改哪 |
 |---|---|
-| 普通兵 | 只靠 `everyday:true` + `poolTier`，进 `core/201 getHeroPools` 自动池，无需改代码 |
+| 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都是 0 出场，3 才出现）+ `mingAll:true`。⚠️ 330 候选池代码里未见 `mingOrder` 门槛，机制待核；改 content 后 `tools/829-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
 | 弱精英（明教） | 上面即可；`HERO_FLAGS` 自动从 `flag` 派生，无需改代码 |
 | 弱精英（六大派） | 想让它被「额外混入」抽到，进 `modules/330-battle-init.js` 的 `SIX_SECTS_WEAK_ELITE_POOLS` |
 | 关卡固定 | 改 `content/001 encounters.enemySquads` 对应关卡数组 |
@@ -193,7 +195,7 @@ RNG 契约 bump 的判据（任一命中就要 bump）：
 
 重录命令（**`rules-replay.mjs` 没有 `--record`，别照旧文档抄**）：
 - 抽签基线：`REGEN=1 node tests/rng-discipline-check.mjs`
-- 胜负基线：`node tests/140-baseline.js --update`
+- 胜负基线：`node tests/9021-baseline.js --update`
 - 翻译 golden：`node tests/translate-golden.mjs --update`
 
 重录后全量复跑一遍确认无 diff；基线一律在干净 detached worktree 里重录。
@@ -240,8 +242,8 @@ RNG 契约 bump 的判据（任一命中就要 bump）：
 
 | 类型 | 看什么 | 适合查 | 样板 |
 |---|---|---|---|
-| **战报扫描式** | `log`（渲染后的攻击组、日志条目） | 显示位置对不对、行挂没挂错组、文案有没有出现 | `135-break-def-pos.js` |
-| **账本扫描式** | `facts`（引擎原始事实流，未渲染） | 数值算得对不对、字段是不是 NaN/负数、同单位跨次是否单调 | `164-leech-maxhp.js` |
+| **战报扫描式** | `log`（渲染后的攻击组、日志条目） | 显示位置对不对、行挂没挂错组、文案有没有出现 | `9016-break-def-pos.js` |
+| **账本扫描式** | `facts`（引擎原始事实流，未渲染） | 数值算得对不对、字段是不是 NaN/负数、同单位跨次是否单调 | `9045-leech-maxhp.js` |
 
 **第三条路先排除**：如果只想验「声明的数」和「账本实际加的数」是否一致，**不要自己写规则**——`tests/stat-decl-vs-actual-check.mjs` 已经统一管这事，你只需把新 fact 登记进 `infra/107` 的 `FACT_SPECS`（第 7 步已做）。自己再写一遍等于造第二套尺子。
 
@@ -319,12 +321,12 @@ export const rule166 = {
 ### 文件放哪、编号怎么排
 
 - 放 `tests/health-rules/`，文件名格式 `编号-短名.js`
-- **编号只决定执行顺序**（按文件名排序），**和导出名不绑死**：`135-break-def-pos.js` 导出 `rule82`、`164-leech-maxhp.js` 导出 `rule111`，都是历史遗留。新规则建议导出名与编号对齐（`165-xxx.js` 导出 `rule165`），但不强制。
+- **编号只决定执行顺序**（按文件名排序），**和导出名不绑死**：`9016-break-def-pos.js` 导出 `rule82`、`9045-leech-maxhp.js` 导出 `rule111`，都是历史遗留。新规则建议导出名与编号对齐（`165-xxx.js` 导出 `rule165`），但不强制。
 - 导出对象三个字段：`group`（归到哪个体检大类）、`name`（显示名）、`test`（函数）
 
 ### 让规则跑起来：登记到 124
 
-新规则文件放好后，去 `tests/124rule-recipes.js` 的 `RULE_META` 里登记它适用于哪些场景——不登记的话它每场都跑，会在不相关的对局里反复 skip，刷噪音。登记完它只在能触发的关卡/阵容里执行。
+新规则文件放好后，去 `tests/9005rule-recipes.js` 的 `RULE_META` 里登记它适用于哪些场景——不登记的话它每场都跑，会在不相关的对局里反复 skip，刷噪音。登记完它只在能触发的关卡/阵容里执行。
 
 ### 写完必须做的一件事：验规则本身有效
 
@@ -349,12 +351,14 @@ export const rule166 = {
 
 | 阶段 | 命令 | 期望 |
 |---|---|---|
-| 写完模块 | `node tools/828-verify-registry.mjs` | 无未登记枚举/状态字段 |
+| 写完模块 | `node tools/8028-verify-registry.mjs` | 无未登记枚举/状态字段 |
 | 注册完 | `node tests/registration-check.mjs` | 全绿 |
 | 数据合法 | `node tests/smoke-headless.mjs` | 数据卫生断言通过 |
 | 跑一局 | 浏览器打开 `dev-index.html`，开自动战斗跑 3 局 | 无 console.error、无卡死 |
 | 补了体检规则 | `node tests/mutation-teeth.mjs --verify` | 规则能抓到注入的错误（非恒绿） |
 | 基线 | `node tests/rules-replay.mjs` | 与 baseline 无 diff（有 diff 先判断是不是预期的） |
+| 改了 content 池 | `node tools/829-verify-pools.mjs` | 冻结表顺序无漂移（有漂移先确认是否预期） |
+| 复用机制没触发 | 临时在机制 handler 加 log 跑一局 | 确认 handler 执行 / value / fact 落账三处哪断（诊断完立即撤回 log） |
 | 全量 | `node tests/run-all.mjs` | 全绿 |
 
 出红时先看 `console.error` 的 `[EventBus]` / `[fact契约]` / `[core/218]` 前缀——都是直接指出哪一步缺什么。

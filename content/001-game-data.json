@@ -902,26 +902,6 @@
       }
     },
 
-    "流程测试弟子": {
-      "named": true,
-      "tags": ["明教", "战士", "普通"],
-      "m": 100, "poolTier": 100,
-      "camp": "明教", "sect": "明教",
-      "summon": false, "everyday": true, "encounter": false,
-      "mingOrder": 3, "mingAll": true, "tier": "normal", "tool": { "m100Skill": 3 }, "unitFlags": ["isReflectDisciple"],
-      "skills": {
-        "basicStrike": {
-          "name": "基础挥砍",
-          "desc": "无特殊效果",
-          "params": {}
-        }
-      },
-      "mechanics": [
-        { "camp": "ally", "type": "damageReflect", "reflectRatio": 0.3, "defDown": 4, "jinMaiRounds": 2 }
-      ],
-      "taunts": { "attack": ["流程测试。"], "kill": ["测试通过。"] }
-    },
-
     "木桩弟子": {
       "named": true,
       "tags": ["明教", "防战", "普通"],
