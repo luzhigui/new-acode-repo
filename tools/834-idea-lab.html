@@ -6,7 +6,7 @@
      V1.1.0 | 2026-10-31 质量升级：①触发↔效果语义配对（TRIGGER_ALLOW，不再抽「死亡时得护盾」这类废话）；
        ②同一把内去重（按一句话签名）；③每张卡加「玩法钩子」一行（按效果类别给怎么用的提示）。
      V1.0.0 | 2026-10-22 新建。纯前端、不跑战斗：只读 content/001-game-data.json 提取引擎已有的 mechanics type，
-       与 124 的 TYPE_GLOSSARY 合成白名单；扩展词条由 834-fetch-pool.mjs 写进 834-idea-pool-additions.json。 -->
+       与 124 的 TYPE_GLOSSARY 合成白名单；扩展词条由 834-fetch-pool.mjs 写进 939-idea-pool-additions.json。 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -263,7 +263,7 @@ async function loadEngineTypes() {
 
 async function loadWebPool() {
     try {
-        const res = await fetch(new URL('./834-idea-pool-additions.json', import.meta.url));
+        const res = await fetch(new URL('./939-idea-pool-additions.json', import.meta.url));
         if (!res.ok) return;
         const json = await res.json();
         WEB_POOL = Array.isArray(json.items) ? json.items : [];

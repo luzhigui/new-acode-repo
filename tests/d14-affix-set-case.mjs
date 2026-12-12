@@ -37,11 +37,11 @@ async function main() {
         import('../core/201-config-5v5-test.js'),
         import('../infra/106-battle-enums.js'),
         import('../core/202-unit.js'),
-        import('./health-rules/319-d10-mod-mul-truth.js'),
-        import('./health-rules/320-d10-decl-ledger-mul.js'),
-        import('./health-rules/321-d10-mod-lifecycle.js'),
-        import('./health-rules/322-d10-brother-laststand-ledger.js'),
-        import('./health-rules/323-d10-flyer-kill-growth.js')
+        import('./health-rules/919-d10-mod-mul-truth.js'),
+        import('./health-rules/920-d10-decl-ledger-mul.js'),
+        import('./health-rules/921-d10-mod-lifecycle.js'),
+        import('./health-rules/922-d10-brother-laststand-ledger.js'),
+        import('./health-rules/923-d10-flyer-kill-growth.js')
     ]);
     await loadGameData();
     await loadHexEnhanceData();

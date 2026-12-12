@@ -25,7 +25,7 @@
     {
       "slot": 301,
       "name": "反伤弟子反弹数值与归属自洽(回归)",
-      "file": "tests/health-rules/301-disciple-rebound-account.js",
+      "file": "tests/health-rules/905-disciple-rebound-account.js",
       "ver": "V1.0.1",
       "state": "pending",
       "createdAt": "2026-11-08 22:50",
@@ -34,7 +34,7 @@
     {
       "slot": 303,
       "name": "伤害印数与血条实落同源(回归)",
-      "file": "tests/health-rules/303-damage-printed-vs-hp.js",
+      "file": "tests/health-rules/907-damage-printed-vs-hp.js",
       "ver": "V1.0.1",
       "state": "pending",
       "createdAt": "2026-11-08 22:50",
@@ -43,7 +43,7 @@
     {
       "slot": 304,
       "name": "破防条目时序与零减防静默(回归)",
-      "file": "tests/health-rules/304-break-def-order-and-zero.js",
+      "file": "tests/health-rules/908-break-def-order-and-zero.js",
       "ver": "V1.0.1",
       "state": "pending",
       "createdAt": "2026-11-08 22:50",
@@ -52,7 +52,7 @@
     {
       "slot": 305,
       "name": "真伤/溅射印数与归属同源(回归)",
-      "file": "tests/health-rules/305-true-splash-display-source.js",
+      "file": "tests/health-rules/909-true-splash-display-source.js",
       "ver": "V1.0.1",
       "state": "pending",
       "createdAt": "2026-11-08 22:50",
@@ -61,7 +61,7 @@
     {
       "slot": 306,
       "name": "伤害数字取整颗粒度统一(回归)",
-      "file": "tests/health-rules/306-damage-rounding-granularity.js",
+      "file": "tests/health-rules/910-damage-rounding-granularity.js",
       "ver": "V1.0.1",
       "state": "pending",
       "createdAt": "2026-11-08 22:50",

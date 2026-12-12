@@ -13,7 +13,7 @@
 // 本守门把这两条修法固化成机器约束（防止后人把静态按钮挪回 initMonitor、或删掉覆盖口径）：
 //   A. 120 html 里静态按钮的绑定必须出现在 await initMonitor() 之前；
 //   B. 120 不得静态 import 121（必须动态 import，否则顶层 await 仍会阻塞整个 script）；
-//   C. 静态入口 123static-entry.js 的 import 链不得包含 121health-monitor.js；
+//   C. 静态入口 937static-entry.js 的 import 链不得包含 121health-monitor.js；
 //   D. 121 不得再绑定静态按钮、不得再 import 123static-scan.js（防双绑定 / 第二份实现）；
 //   E. 121 报告必须含 coverage 字段与 COVERAGE_GAP 结论、报告头必须显形「覆盖不足」。
 //
@@ -92,7 +92,7 @@ export function selfTest() {
         html: [
             "<script type=\"module\">",
             "document.getElementById('btnModeStatic').addEventListener('click', async () => {",
-            "  const { runQuickStatic } = await import('./123static-entry.js');",
+            "  const { runQuickStatic } = await import('./937static-entry.js');",
             "  await runQuickStatic();",
             "});",
             "const { initMonitor } = await import('./121health-monitor.js');",
@@ -155,7 +155,7 @@ function main() {
     };
     const src = {
         html: read('tests/120test-runner.html'),
-        entry: read('tests/123static-entry.js'),
+        entry: read('tests/937static-entry.js'),
         monitor: read('tests/121health-monitor.js')
     };
     for (const [k, v] of Object.entries(src)) {

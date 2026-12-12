@@ -24,7 +24,7 @@ async function main() {
         import('../core/201-config-5v5-test.js'),
         import('../core/214-battle-shared.js'),
         import('../core/215-buff-effects.js'),
-        import('./health-rules/311-mind-swap-bag-exclusion.js'),
+        import('./health-rules/914-mind-swap-bag-exclusion.js'),
         import('../infra/106-battle-enums.js')
     ]);
     await loadGameData();

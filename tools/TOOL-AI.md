@@ -22,10 +22,10 @@
 | `830-manifest-gen.mjs` | 生成 `manifest.json`（SW 整套预装清单 + SHA-256 指纹） | `node tools/830-manifest-gen.mjs` | 改完代码、推送前跑一次；漏跑 `tests/manifest-fresh-selftest.mjs` 报红（它 import 本文件的 `collectFiles`/`hashFiles`）。范围不含 `tools/`，只动根散件与 8 个运行目录 |
 | `819-auto-tuner.mjs` | 平衡参数敏感度分析（单参数扰动排行榜） | `node tools/819-auto-tuner.mjs [--stages 2,3 --seeds 60 --delta 0.25]` | 动 content 数值前后跑。**全崩退 1 / 部分崩退 2**，异常带首个栈留档（V1.1.0 起，静默失效已修） |
 | `821-param-lab.mjs` | 参数对照实验台（固定关×固定阵容×固定海克斯×配对 seed） | 先 `node tools/821-param-lab.mjs --sample --stage 3 --runs 1000` 出阵容清单，再 `--stage 3 --runs 100 [--patch 补丁.json --json]` | 逻辑在 `822-param-lab-core.js`（浏览器/node 共用），CLI 只是薄壳；补丁路径写错直接报错，防「补丁没生效」被读成「参数没影响」 |
-| `834-fetch-pool.mjs` | 创意摸奖外部词条池维护（写 `834-idea-pool-additions.json`） | `node tools/834-fetch-pool.mjs --keywords` / `--add "..." --dim effect` / `--promote` / `--archive` | 手动跑；新词条默认 `tag='待确认'`，人工过目再转正 |
+| `834-fetch-pool.mjs` | 创意摸奖外部词条池维护（写 `939-idea-pool-additions.json`） | `node tools/834-fetch-pool.mjs --keywords` / `--add "..." --dim effect` / `--promote` / `--archive` | 手动跑；新词条默认 `tag='待确认'`，人工过目再转正 |
 | `build-versioned-site.mjs` | 产出 `_site/` 版本化部署副本（给 import / script src / new URL 加 `?v=<sha>`） | `BUILD_V=<版本号> node tools/build-versioned-site.mjs` | 源码零改动；GitHub Pages 10 分钟缓存的解法，只在发布线用 |
 | `health_auto_check.py` | 自动体检一键（后台拉起、按预算秒/关卡/轮数扫覆盖率） | `python3 tools/health_auto_check.py 600 8 100 1` | 属体检线，判据与账本口径看 `tests/` 与 `体检条目.md`，不要拿它的数字当胜率 |
-| `806b-server.js` | 工具链本地静态服务器（零依赖，端口 8765，起了才有 secure context） | `node tools/806b-server.js` 或双击 `启动工具箱.bat` | 浏览器工具页的本地宿主；`file://` 双击开会让 `showDirectoryPicker` 等 API 失效 |
+| `938b-server.js` | 工具链本地静态服务器（零依赖，端口 8765，起了才有 secure context） | `node tools/938b-server.js` 或双击 `启动工具箱.bat` | 浏览器工具页的本地宿主；`file://` 双击开会让 `showDirectoryPicker` 等 API 失效 |
 
 > **一键护栏**：`npm run verify:tools` = `828` → `829` → `818` → `check-manifest --strict` 四步串（**不再等于单独跑 828**）。
 > `npm run test:health` = `tests/run-all.mjs` + `verify:tools`。当日状态：前三步全绿，第四步因 806 断链红。
@@ -126,7 +126,7 @@ node 里 import 不起来（也没有 export），要跑批照第二节骨架自
 
 - **是什么**：把仓库代码打成**一摞纯文本**、逐包粘进网页端 AI（DeepSeek 网页）对话框，让它读完再当「大脑」出「旧→新」清单。不是 zip、不是插件、不走网络上传——就是排好版的文本。
 - **唯一真源**：`806-ai-pack-config.js` 的 `ALL_PROJECT_FILES`（当日 442 项）。`803-toolkit.js`（打包器）与目录索引都只读这张表；表里写了磁盘却没有 → 包里那个文件显示 `[读取失败: ...]`，网页端就等于没看见这块代码。
-- **怎么发**：`node tools/806b-server.js`（或双击 `启动工具箱.bat`）→ 开 `802-toolkit.html` → 勾分组 → 逐包点「复制」→ 去网页端粘贴。
+- **怎么发**：`node tools/938b-server.js`（或双击 `启动工具箱.bat`）→ 开 `802-toolkit.html` → 勾分组 → 逐包点「复制」→ 去网页端粘贴。
 - **分组**：`FILE_GROUPS` 六组 = 引擎 / 播放器 / UI（画面特效等）/ 工具 / 体检 / 📦存档（2026-11-10 新增，**默认不勾**，必须排最后：803 按「第一个前缀命中即归组」，兜底会把没命中的塞进引擎组）。每组自带 `GROUP_PROMPTS` 主题提示词（包眉「请深入分析…收到全部代码后直接开始协助开发」+ 包尾「××代码发送完毕」）。
 - **包格式**（`803:526-558` 的实际输出）：包眉 `📦 引擎 包 3/12（共 N 个文件，合计 X 字符）` + 文件清单 → 每个文件 `// ===== 路径 =====` 紧跟原文 → 超上限的文件切 `[第 i/n 片·共 X 字符]` → 包尾要求网页端回一句「收到，引擎 包 3 已完成」，**你靠这句回执数包有没有发漏**。
 - **切片阈值**：单次复制上限默认 70000 字符（802 V6.4.9 / 803），「填多少切多少」，超过该值的文件独占一包并按上限继续切。

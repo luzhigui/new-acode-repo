@@ -79,7 +79,7 @@
         });
         // ⚡ 快速静态体检：走独立模块（只依赖 123static-scan.js），不等任何规则模块。
         document.getElementById('btnModeStatic').addEventListener('click', async () => {
-            const { runQuickStatic } = await import('./123static-entry.js');
+            const { runQuickStatic } = await import('./937static-entry.js');
             await runQuickStatic();
         });
         // 依赖运行时规则的按钮先置灰，装载完成后由下方恢复，避免「点了没反应」。

@@ -10,7 +10,7 @@
 
 | 你想… | 去 |
 |---|---|
-| 跑起来看效果 | `index.html`（原生 ES Module，需本地静态服务器；`启动工具箱.bat` 或 `tools/806b-server.js`） |
+| 跑起来看效果 | `index.html`（原生 ES Module，需本地静态服务器；`启动工具箱.bat` 或 `tools/938b-server.js`） |
 | 改英雄数值 / 技能参数 / buff / 阵容 / 关卡 | `content/001-game-data.json` |
 | **读协作规则（AI 助手必读）** | `文件汇总20260730/12 协议与准则/05 IDE协议.md` |
 | 架构约束 + 高频踩坑 13 条 | `12 协议与准则/09 架构铁律13条.md` |

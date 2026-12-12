@@ -7,7 +7,7 @@
     {
       "id": "325a",
       "slot": 325,
-      "file": "tests/health-rules/325-d6-butterfly-host-cleanup.js",
+      "file": "tests/health-rules/924-d6-butterfly-host-cleanup.js",
       "name": "附身关窗后宿主蝶变词条清理(回归)",
       "group": "附身窗口",
       "covers": ["butterfly", "mods"],
@@ -20,7 +20,7 @@
     {
       "id": "326a",
       "slot": 326,
-      "file": "tests/health-rules/326-d6-butterfly-window-payload.js",
+      "file": "tests/health-rules/925-d6-butterfly-window-payload.js",
       "name": "蝶变关窗载荷·宿主uid与尸体路径(回归)",
       "group": "附身窗口",
       "covers": ["butterfly"],
@@ -33,7 +33,7 @@
     {
       "id": "327a",
       "slot": 327,
-      "file": "tests/health-rules/327-d6-summon-authorship.js",
+      "file": "tests/health-rules/926-d6-summon-authorship.js",
       "name": "召唤者身份归属byName/byUid(回归)",
       "group": "召唤契约",
       "covers": ["summon"],
@@ -46,7 +46,7 @@
     {
       "id": "328a",
       "slot": 328,
-      "file": "tests/health-rules/328-d6-summon-death-exit.js",
+      "file": "tests/health-rules/927-d6-summon-death-exit.js",
       "name": "召唤物阵亡单一出口对账(回归)",
       "group": "召唤契约",
       "covers": ["summon", "death"],
@@ -59,7 +59,7 @@
     {
       "id": "329a",
       "slot": 329,
-      "file": "tests/health-rules/329-d6-roster-stats-purity.js",
+      "file": "tests/health-rules/928-d6-roster-stats-purity.js",
       "name": "存活率/阵容均值口径与虚假单位隔离(回归)",
       "group": "统计口径",
       "covers": ["stats", "summon", "horse", "phantom"],

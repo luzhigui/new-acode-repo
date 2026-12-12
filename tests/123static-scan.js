@@ -2,8 +2,8 @@
 //   字符串掩码副本上跑：330 的 FACT_TYPES.X 只出现在注释与提示模板串里，不是代码引用，旧版把串内
 //   文字当真引用报「未 import/成员未定义」；② 独立 CLI 哨兵（process.argv[1]+import.meta.url+
 //   process.exit(1)+导出 scan*）不要求 test 函数——它们由 run-all 直接执行、有真退码，不进回放器，
-//   不可能被静默算 pass；330/331/332 三条误报消除。③ SCAN_FILES 补登回放规则 333/334。
-// V1.6.5 | 2026-11-30：登记 330/331/332 三个静态守卫到 SCAN_FILES（独立 Node 脚本，非回放规则，
+//   不可能被静默算 pass；929/930/931 三条误报消除。③ SCAN_FILES 补登回放规则 333/334。
+// V1.6.5 | 2026-11-30：登记 929/930/931 三个静态守卫到 SCAN_FILES（独立 Node 脚本，非回放规则，
 //   不进 121；此处登记只为让 123 扫到它们的语法/import 断裂）。
 // V1.6.4 | 2026-11-17 第25轮：新增第八类「体检登记的强制开关主代码没有」（scanForceSwitchDrift）。
 //   起因：用户在"按规则体检"勾谢逊/小昭却一个都不强制上场——tests/124 的 RULE_META force 名若拼错，
@@ -11,8 +11,8 @@
 //   这类"体检登记的主代码根本没有"的漂移，静态快检原来 7 类一个都不查（330文件/0条），是"白跑"的一块。
 //   判据：扫 124 的 force 名 vs 主代码 modules/330 真实 GlobalStore.get('forceX') —— 登记了却没有即报红；
 //   反方向（主代码有但体检未登记）不报——那是工具按需登记，不是错误。带正负自证各一条。
-// V1.6.3 | 2026-11-17：回填 311 到 SCAN_FILES
-// V1.6.2 | 2026-11-12 合流 D13 二轮：回填 317/318 到 SCAN_FILES
+// V1.6.3 | 2026-11-17：回填 914 到 SCAN_FILES
+// V1.6.2 | 2026-11-12 合流 D13 二轮：回填 917/918 到 SCAN_FILES
 // V1.6.1 | 2026-11-12 合流 D12/D13：回填 4 条规则到 SCAN_FILES
 // 不跑游戏，直接 fetch 核心文件做结构性检查：
 //   1. 枚举 import 缺失：代码使用了枚举常量（infra/106-battle-enums.js 导出的 13 个）但 import 行缺失
@@ -84,7 +84,7 @@ export const SCAN_FILES = [
     // 2026-09-29 新增：skills.params 引擎真读字段漂移守卫。它跨目录 import tools/824-param-lab-glossary.js，
     //   入册以便本扫描能发现该 import 路径断裂（改名/删除即断裂）。
     './param-read-guard.mjs',
-    './health-rules/123-claw-heal-spam.js', './health-rules/124-aftermiss.js',
+    './health-rules/934-claw-heal-spam.js', './health-rules/935-aftermiss.js',
     './health-rules/125-fortify-timing.js', './health-rules/126-xuanming-link.js',
     './health-rules/127-butterfly-stack.js', './health-rules/128-butterfly-return.js',
     './health-rules/129-spider-fly-count.js', './health-rules/130-fortify-overflow.js',
@@ -92,7 +92,7 @@ export const SCAN_FILES = [
     './health-rules/133-death-effect.js', './health-rules/134-zhang-switch.js',
     './health-rules/135-break-def-pos.js', './health-rules/136-meteor-atk.js',
     './health-rules/137-kulian-prompt.js', './health-rules/138-wind-push.js',
-    './health-rules/139-spider-butterfly-target.js',     './health-rules/140-wei-dodge-cloud.js',
+    './health-rules/139-spider-butterfly-target.js',     './health-rules/936-wei-dodge-cloud.js',
     './health-rules/141-zhangsanfeng-fortify-round.js',
     './health-rules/142-zhangsanfeng-endless-roundstart.js',
     './health-rules/143-jiuyang-heal-pct.js',
@@ -162,10 +162,10 @@ export const SCAN_FILES = [
     './health-rules/196-tangwenliang-huichun.js',
     './health-rules/197-tangwenliang-tonggui.js',
     './health-rules/198-zhangwuji-qiankun.js',
-    './health-rules/202-xuanming-poison-dot.js',
-    './health-rules/203-xiexun-lion-grow.js',
-    './health-rules/204-xiexun-lion-inspire.js',
-    './health-rules/205-zhuangzheng-duanchui.js',
+    './health-rules/901-xuanming-poison-dot.js',
+    './health-rules/902-xiexun-lion-grow.js',
+    './health-rules/903-xiexun-lion-inspire.js',
+    './health-rules/904-zhuangzheng-duanchui.js',
     // 战报与渲染一致性（分组归属 / 显示取整单一出口 / 飘字与正文同源 / 血量链四处同源 / 组内顺序）
     './health-rules/185-log-group-consistency.js',
     './health-rules/186-display-single-exit.js',
@@ -212,16 +212,16 @@ export const SCAN_FILES = [
     './health-rules/291-control-trace-on-edge.js',
     './health-rules/292-control-stacking-crazy.js',
     './health-rules/293-control-cleanup-on-release.js',
-    './health-rules/301-disciple-rebound-account.js',
-    './health-rules/302-control-window-consistency.js',
-    './health-rules/307-hetaichong-liangyi-pair.js',
-    './health-rules/308-hetaichong-mark-lifecycle.js',
-    './health-rules/309-hetaichong-red-swap-account.js',
-    './health-rules/311-mind-swap-bag-exclusion.js',
-    './health-rules/303-damage-printed-vs-hp.js',
-    './health-rules/304-break-def-order-and-zero.js',
-    './health-rules/305-true-splash-display-source.js',
-    './health-rules/306-damage-rounding-granularity.js',
+    './health-rules/905-disciple-rebound-account.js',
+    './health-rules/906-control-window-consistency.js',
+    './health-rules/911-hetaichong-liangyi-pair.js',
+    './health-rules/912-hetaichong-mark-lifecycle.js',
+    './health-rules/913-hetaichong-red-swap-account.js',
+    './health-rules/914-mind-swap-bag-exclusion.js',
+    './health-rules/907-damage-printed-vs-hp.js',
+    './health-rules/908-break-def-order-and-zero.js',
+    './health-rules/909-true-splash-display-source.js',
+    './health-rules/910-damage-rounding-granularity.js',
     './health-rules/237-mod-entry-shape.js',
     './health-rules/238-decl-vs-ledger.js',
     './health-rules/239-qiankun-decl-vs-ledger.js',
@@ -258,30 +258,30 @@ export const SCAN_FILES = [
     './health-rules/250-swap-permutation-closure.js',
     './health-rules/251-post-swap-followup.js',
     './health-rules/252-phantom-fact-completeness.js',
-    // D9 海克斯 277-280 / D11 294 / D14 319-323 / D6 补盲段 325-329（2026-11-08 补登）
+    // D9 海克斯 277-280 / D11 294 / D14 919-923 / D6 补盲段 924-928（2026-11-08 补登）
     './health-rules/277-d9-holy-fire-enhance.js',
     './health-rules/278-d9-fortify-enhance.js',
     './health-rules/279-d9-mind-control-enhance.js',
     './health-rules/280-d9-horse-formation-enhance.js',
     './health-rules/294-double-face-retarget.js',
-    './health-rules/319-d10-mod-mul-truth.js',
-    './health-rules/320-d10-decl-ledger-mul.js',
-    './health-rules/321-d10-mod-lifecycle.js',
-    './health-rules/322-d10-brother-laststand-ledger.js',
-    './health-rules/323-d10-flyer-kill-growth.js',
-    './health-rules/325-d6-butterfly-host-cleanup.js',
-    './health-rules/326-d6-butterfly-window-payload.js',
-    './health-rules/327-d6-summon-authorship.js',
-    './health-rules/328-d6-summon-death-exit.js',
-    './health-rules/329-d6-roster-stats-purity.js',
+    './health-rules/919-d10-mod-mul-truth.js',
+    './health-rules/920-d10-decl-ledger-mul.js',
+    './health-rules/921-d10-mod-lifecycle.js',
+    './health-rules/922-d10-brother-laststand-ledger.js',
+    './health-rules/923-d10-flyer-kill-growth.js',
+    './health-rules/924-d6-butterfly-host-cleanup.js',
+    './health-rules/925-d6-butterfly-window-payload.js',
+    './health-rules/926-d6-summon-authorship.js',
+    './health-rules/927-d6-summon-death-exit.js',
+    './health-rules/928-d6-roster-stats-purity.js',
     // 静态守卫（独立 Node 脚本，非回放规则，不进 121；只在此登记以便扫语法/import）
-    './health-rules/330-log-push-guard.js',
-    './health-rules/331-state-key-tag-guard.js',
-    './health-rules/332-damage-response-guard.js',
-    './health-rules/333-wipe-must-end.js', './health-rules/334-death-has-show.js',
+    './health-rules/929-log-push-guard.js',
+    './health-rules/930-state-key-tag-guard.js',
+    './health-rules/931-damage-response-guard.js',
+    './health-rules/932-wipe-must-end.js', './health-rules/933-death-has-show.js',
     './health-rules/295-selfcheck-red-path.js', './health-rules/296-selfcheck-reverse-sample.js',
-    './health-rules/315-rewind-gate-park-runtime.js', './health-rules/316-rewind-snapshot-restore-runtime.js',
-    './health-rules/317-rewind-cue-interrupt-runtime.js', './health-rules/318-rewind-fastforward-cancel-runtime.js'
+    './health-rules/915-rewind-gate-park-runtime.js', './health-rules/916-rewind-snapshot-restore-runtime.js',
+    './health-rules/917-rewind-cue-interrupt-runtime.js', './health-rules/918-rewind-fastforward-cancel-runtime.js'
 ];
 
 // 去锚定化（第 142 轮）后 fxAnchors 字段全仓清零（render/35-*、render/36、player/* 旧飘字通道已迁到 fx:[{kind,amount}]）。
@@ -976,7 +976,7 @@ export async function runStaticScan() {
         if (/\/health-rules\/[^/]+\.js$/.test(rel)) {
             const shape = scanRuleTestShape(code);
             if (shape === null && isStandaloneCliGuard(code)) {
-                // 独立 CLI 哨兵（330/331/332）：真退码通道，不经回放器，无需 test 函数
+                // 独立 CLI 哨兵（929/930/931）：真退码通道，不经回放器，无需 test 函数
             } else if (shape === null) {
                 result.slots.ruleTestShape.issues.push(rel + '：未找到 test 函数定义，静态守卫无法校验返回形状');
             } else {

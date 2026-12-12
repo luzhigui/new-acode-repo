@@ -73,7 +73,7 @@ export const KNOWN = [
     { file: '170-taunts-integrity.js', rule: '台词池双向一致性(taunts)', cat: 'D3', reason: 'ROLE_TYPES 取不到由下方自证断言接管' },
     { file: '174-ally-roster.js', rule: '明教阵容名字来源(回归)', cat: 'D3', reason: 'GlobalStore 未就绪按无强制处理' },
     { file: '176-enemy-stage-roster.js', rule: '关卡解锁闸·后段精英不得提前(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' },
-    { file: '203-xiexun-lion-grow.js', rule: '谢逊幼狮成长成形(回归)', cat: 'D3', reason: '缺职业加成时按 0 校验基础值' },
+    { file: '902-xiexun-lion-grow.js', rule: '谢逊幼狮成长成形(回归)', cat: 'D3', reason: '缺职业加成时按 0 校验基础值' },
     { file: '287-stage-name-source.js', rule: '每关敌方名字来源合法(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' }
 ];
 

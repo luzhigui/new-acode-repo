@@ -1,4 +1,4 @@
-// V6.14.8 | 2026-12-07 第333轮 #128：RULE_MODULES 补登 333/334 两条回放规则（此前文件存在但没进加载表 = 挂着不跑的假绿）；判据/阈值/退码/主代码零改。
+// V6.14.8 | 2026-12-07 第333轮 #128：RULE_MODULES 补登 932/933 两条回放规则（此前文件存在但没进加载表 = 挂着不跑的假绿）；判据/阈值/退码/主代码零改。
 // V6.14.7 | 2026-12-06 第98轮 #147：事实级规则第7参 facts 改从 GlobalStore.battleFacts（原始 step.log）取，不再从渲染后的 battleLog 挖 —— 235/238 成片假红的取数根因；判据/阈值/退码/主代码零改。
 // V6.14.6 | 2026-11-24：报告按钮区上移——「返回游戏+复制报告」并排一行、紧跟体检头（元数据）之下、正文之前（原在报告最底）
 // V6.14.5 | 2026-11-24：① 点 8x 期间临时摘掉 openPerfPanel（不再弹大面板挡画面/暂停游戏）；
@@ -16,11 +16,11 @@
 //   ① 规则一次都没跑（执行0条）时，终局强制补一条「体检有效性」红并给横幅改成 ⚠（旧版只写绿✅完成，用户实跑 240s 得到 0 异常）；
 //   ② GAMEOVER 跑规则不再依赖「必须先看到 RUNNING」（快进/秒切场会漏，规则整批不执行）；
 //   ③ 同一关重开第二场时不再被 lastSampledStage 静默拦掉（旧版第二场起规则全跳过且不计 skip）。
-// V6.13.3 | 2026-11-17：回填 311 到规则表与执行数组（袋中单位不得进惑心换位候选池）
-// V6.13.2 | 2026-11-12 合流 D13 二轮：回填 317/318 到规则表与执行数组
-// V6.13.1 | 2026-11-12 合流 D12/D13：回填 295/296/315/316 到规则表与执行数组
+// V6.13.3 | 2026-11-17：回填 914 到规则表与执行数组（袋中单位不得进惑心换位候选池）
+// V6.13.2 | 2026-11-12 合流 D13 二轮：回填 917/918 到规则表与执行数组
+// V6.13.1 | 2026-11-12 合流 D12/D13：回填 295/296/915/916 到规则表与执行数组
 // 职责：接入 rule70-93 回归体检；GAMEOVER 立即跑规则(日志已完整)；新局识别修复多局连打漏检；战报黑幕/特效池实时检查
-// V6.13.0 | 2026-11-12 迭代：① 快速静态体检拆到独立模块 tests/123static-entry.js
+// V6.13.0 | 2026-11-12 迭代：① 快速静态体检拆到独立模块 tests/937static-entry.js
 //   （本文件不再 import 123static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
@@ -68,8 +68,8 @@ import { collectFacts } from './_lib/fact-collect.mjs';
 // 加新规则仍必须同时补：本表一行 + allRules 数组一处（registration-check 硬卡这一条）。
 // 与原注释里的行号说明（156/170 别名等）保持一致：别名在 from 字段里保留 export 原名。
 const RULE_MODULES = [
-    { local: 'rule70', from: './health-rules/123-claw-heal-spam.js', export: 'rule70' },
-    { local: 'rule71', from: './health-rules/124-aftermiss.js', export: 'rule71' },
+    { local: 'rule70', from: './health-rules/934-claw-heal-spam.js', export: 'rule70' },
+    { local: 'rule71', from: './health-rules/935-aftermiss.js', export: 'rule71' },
     { local: 'rule72', from: './health-rules/125-fortify-timing.js', export: 'rule72' },
     { local: 'rule73', from: './health-rules/126-xuanming-link.js', export: 'rule73' },
     { local: 'rule74', from: './health-rules/127-butterfly-stack.js', export: 'rule74' },
@@ -85,7 +85,7 @@ const RULE_MODULES = [
     { local: 'rule84', from: './health-rules/137-kulian-prompt.js', export: 'rule84' },
     { local: 'rule85', from: './health-rules/138-wind-push.js', export: 'rule85' },
     { local: 'rule86', from: './health-rules/139-spider-butterfly-target.js', export: 'rule86' },
-    { local: 'rule87', from: './health-rules/140-wei-dodge-cloud.js', export: 'rule87' },
+    { local: 'rule87', from: './health-rules/936-wei-dodge-cloud.js', export: 'rule87' },
     { local: 'rule88', from: './health-rules/141-zhangsanfeng-fortify-round.js', export: 'rule88' },
     { local: 'rule89', from: './health-rules/142-zhangsanfeng-endless-roundstart.js', export: 'rule89' },
     { local: 'rule90', from: './health-rules/143-jiuyang-heal-pct.js', export: 'rule90' },
@@ -116,10 +116,10 @@ const RULE_MODULES = [
     { local: 'rule196', from: './health-rules/196-tangwenliang-huichun.js', export: 'rule196' },
     { local: 'rule197', from: './health-rules/197-tangwenliang-tonggui.js', export: 'rule197' },
     { local: 'rule198', from: './health-rules/198-zhangwuji-qiankun.js', export: 'rule198' },
-    { local: 'rule202', from: './health-rules/202-xuanming-poison-dot.js', export: 'rule202' },
-    { local: 'rule203', from: './health-rules/203-xiexun-lion-grow.js', export: 'rule203' },
-    { local: 'rule204', from: './health-rules/204-xiexun-lion-inspire.js', export: 'rule204' },
-    { local: 'rule205', from: './health-rules/205-zhuangzheng-duanchui.js', export: 'rule205' },
+    { local: 'rule202', from: './health-rules/901-xuanming-poison-dot.js', export: 'rule202' },
+    { local: 'rule203', from: './health-rules/902-xiexun-lion-grow.js', export: 'rule203' },
+    { local: 'rule204', from: './health-rules/903-xiexun-lion-inspire.js', export: 'rule204' },
+    { local: 'rule205', from: './health-rules/904-zhuangzheng-duanchui.js', export: 'rule205' },
     { local: 'rule173', from: './health-rules/173-hp-death-revive.js', export: 'rule173' }, // 血量/判死/复活：圣火不熄复活闭环 + 回血账目自洽
     { local: 'rule185', from: './health-rules/185-log-group-consistency.js', export: 'rule185' },
     { local: 'rule186', from: './health-rules/186-display-single-exit.js', export: 'rule186' },
@@ -206,39 +206,39 @@ const RULE_MODULES = [
     { local: 'rule291', from: './health-rules/291-control-trace-on-edge.js', export: 'rule291' },
     { local: 'rule292', from: './health-rules/292-control-stacking-crazy.js', export: 'rule292' },
     { local: 'rule293', from: './health-rules/293-control-cleanup-on-release.js', export: 'rule293' },
-    { local: 'rule301', from: './health-rules/301-disciple-rebound-account.js', export: 'rule301' },
-    { local: 'rule302', from: './health-rules/302-control-window-consistency.js', export: 'rule302' },
-    { local: 'rule307', from: './health-rules/307-hetaichong-liangyi-pair.js', export: 'rule307' },
-    { local: 'rule308', from: './health-rules/308-hetaichong-mark-lifecycle.js', export: 'rule308' },
-    { local: 'rule309', from: './health-rules/309-hetaichong-red-swap-account.js', export: 'rule309' },
-    { local: 'rule303', from: './health-rules/303-damage-printed-vs-hp.js', export: 'rule303' },
-    { local: 'rule304', from: './health-rules/304-break-def-order-and-zero.js', export: 'rule304' },
-    { local: 'rule305', from: './health-rules/305-true-splash-display-source.js', export: 'rule305' },
-    { local: 'rule306', from: './health-rules/306-damage-rounding-granularity.js', export: 'rule306' },
+    { local: 'rule301', from: './health-rules/905-disciple-rebound-account.js', export: 'rule301' },
+    { local: 'rule302', from: './health-rules/906-control-window-consistency.js', export: 'rule302' },
+    { local: 'rule307', from: './health-rules/911-hetaichong-liangyi-pair.js', export: 'rule307' },
+    { local: 'rule308', from: './health-rules/912-hetaichong-mark-lifecycle.js', export: 'rule308' },
+    { local: 'rule309', from: './health-rules/913-hetaichong-red-swap-account.js', export: 'rule309' },
+    { local: 'rule303', from: './health-rules/907-damage-printed-vs-hp.js', export: 'rule303' },
+    { local: 'rule304', from: './health-rules/908-break-def-order-and-zero.js', export: 'rule304' },
+    { local: 'rule305', from: './health-rules/909-true-splash-display-source.js', export: 'rule305' },
+    { local: 'rule306', from: './health-rules/910-damage-rounding-granularity.js', export: 'rule306' },
     { local: 'rule277', from: './health-rules/277-d9-holy-fire-enhance.js', export: 'rule277' },
     { local: 'rule278', from: './health-rules/278-d9-fortify-enhance.js', export: 'rule278' },
     { local: 'rule279', from: './health-rules/279-d9-mind-control-enhance.js', export: 'rule279' },
     { local: 'rule280', from: './health-rules/280-d9-horse-formation-enhance.js', export: 'rule280' },
     { local: 'rule294', from: './health-rules/294-double-face-retarget.js', export: 'rule294' },
-    { local: 'rule319', from: './health-rules/319-d10-mod-mul-truth.js', export: 'rule319' },
-    { local: 'rule320', from: './health-rules/320-d10-decl-ledger-mul.js', export: 'rule320' },
-    { local: 'rule321', from: './health-rules/321-d10-mod-lifecycle.js', export: 'rule321' },
-    { local: 'rule322', from: './health-rules/322-d10-brother-laststand-ledger.js', export: 'rule322' },
-    { local: 'rule323', from: './health-rules/323-d10-flyer-kill-growth.js', export: 'rule323' },
-    { local: 'rule325', from: './health-rules/325-d6-butterfly-host-cleanup.js', export: 'rule325' },
-    { local: 'rule326', from: './health-rules/326-d6-butterfly-window-payload.js', export: 'rule326' },
-    { local: 'rule327', from: './health-rules/327-d6-summon-authorship.js', export: 'rule327' },
-    { local: 'rule328', from: './health-rules/328-d6-summon-death-exit.js', export: 'rule328' },
-    { local: 'rule329', from: './health-rules/329-d6-roster-stats-purity.js', export: 'rule329' },
-    { local: 'rule333', from: './health-rules/333-wipe-must-end.js', export: 'rule333' },
-    { local: 'rule334', from: './health-rules/334-death-has-show.js', export: 'rule334' },
-    { local: 'rule311', from: './health-rules/311-mind-swap-bag-exclusion.js', export: 'rule311' },
+    { local: 'rule319', from: './health-rules/919-d10-mod-mul-truth.js', export: 'rule319' },
+    { local: 'rule320', from: './health-rules/920-d10-decl-ledger-mul.js', export: 'rule320' },
+    { local: 'rule321', from: './health-rules/921-d10-mod-lifecycle.js', export: 'rule321' },
+    { local: 'rule322', from: './health-rules/922-d10-brother-laststand-ledger.js', export: 'rule322' },
+    { local: 'rule323', from: './health-rules/923-d10-flyer-kill-growth.js', export: 'rule323' },
+    { local: 'rule325', from: './health-rules/924-d6-butterfly-host-cleanup.js', export: 'rule325' },
+    { local: 'rule326', from: './health-rules/925-d6-butterfly-window-payload.js', export: 'rule326' },
+    { local: 'rule327', from: './health-rules/926-d6-summon-authorship.js', export: 'rule327' },
+    { local: 'rule328', from: './health-rules/927-d6-summon-death-exit.js', export: 'rule328' },
+    { local: 'rule329', from: './health-rules/928-d6-roster-stats-purity.js', export: 'rule329' },
+    { local: 'rule333', from: './health-rules/932-wipe-must-end.js', export: 'rule333' },
+    { local: 'rule334', from: './health-rules/933-death-has-show.js', export: 'rule334' },
+    { local: 'rule311', from: './health-rules/914-mind-swap-bag-exclusion.js', export: 'rule311' },
     { local: 'rule295', from: './health-rules/295-selfcheck-red-path.js', export: 'rule295' },
     { local: 'rule296', from: './health-rules/296-selfcheck-reverse-sample.js', export: 'rule296' },
-    { local: 'rule315', from: './health-rules/315-rewind-gate-park-runtime.js', export: 'rule315' },
-    { local: 'rule316', from: './health-rules/316-rewind-snapshot-restore-runtime.js', export: 'rule316' },
-    { local: 'rule317', from: './health-rules/317-rewind-cue-interrupt-runtime.js', export: 'rule317' },
-    { local: 'rule318', from: './health-rules/318-rewind-fastforward-cancel-runtime.js', export: 'rule318' },
+    { local: 'rule315', from: './health-rules/915-rewind-gate-park-runtime.js', export: 'rule315' },
+    { local: 'rule316', from: './health-rules/916-rewind-snapshot-restore-runtime.js', export: 'rule316' },
+    { local: 'rule317', from: './health-rules/917-rewind-cue-interrupt-runtime.js', export: 'rule317' },
+    { local: 'rule318', from: './health-rules/918-rewind-fastforward-cancel-runtime.js', export: 'rule318' },
 ];
 
 // 装载结果：local 名 → 规则函数。缺文件/缺导出**不塞 undefined**，一律记进 MISSING_RULE_MODULES。
@@ -470,7 +470,7 @@ export async function initMonitor() {
             btnStartMonitor.click();
         }
     });
-    // V6.13.0 | 2026-11-12：⚡ 快速静态体检已拆到独立模块 tests/123static-entry.js，
+    // V6.13.0 | 2026-11-12：⚡ 快速静态体检已拆到独立模块 tests/937static-entry.js，
     //   由 120test-runner.html 在 await initMonitor() 之前绑定（不等 160 个规则模块）。
     //   此处不再绑定，避免双绑定跑两遍；btnModeStatic 变量一并移除。
     if (btnModeCancel) btnModeCancel.addEventListener('click', () => {
@@ -1323,7 +1323,7 @@ function hookRuntimeErrors(win) {
 }
 
 // 静态体检报告渲染
-// V6.13.0：静态报告渲染已迁至 tests/123static-entry.js（renderStaticReport），此处不再留第二份实现。
+// V6.13.0：静态报告渲染已迁至 tests/937static-entry.js（renderStaticReport），此处不再留第二份实现。
 
 function updateStatusLine() {
     if (!statusLine) return;

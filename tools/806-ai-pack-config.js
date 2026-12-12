@@ -17,7 +17,7 @@
 // V6.0.72 | 2026-11-12 合流 D13 二轮：补登 317/318 规则与 3 个定向用例
 // V6.0.71 | 2026-11-12 合流补登 4 条运行时规则（295/296/315/316），打包清单漏登 4→0。
 // V6.0.70 | 2026-11-12 合流 D12/D13：补登定向用例与扫描器
-// V6.0.69 | 2026-11-12 补登静态体检解耦两件：tests/123static-entry.js（浏览器页运行时要动态
+// V6.0.69 | 2026-11-12 补登静态体检解耦两件：tests/937static-entry.js（浏览器页运行时要动态
 //           import，漏登则手机上点静态体检 404）、tests/static-entry-guard.mjs（已挂 run-all
 //           OBSERVES）。包内容不变，仅补登。
 // V6.0.68 | 2026-11-12 工作区清理（零引用大件归档，包内容不变）：
@@ -246,11 +246,11 @@ export const ALL_PROJECT_FILES = [
     '../tests/120test-runner.html', '../tests/121health-monitor.js', '../tests/122health-utils.js',
     '../tests/123static-scan.js', '../tests/124rule-recipes.js',
     // 2026-11-12：静态体检独立入口 + 解耦守门（手机端不依赖 160 个运行时规则模块）
-    '../tests/123static-entry.js', '../tests/static-entry-guard.mjs',
+    '../tests/937static-entry.js', '../tests/static-entry-guard.mjs',
     // 2026-11-12 合流 D12/D13：域会话定向用例与被挂清单的扫描器
     '../tests/d12-selfcheck-case.mjs', '../tests/d12v2-scan-case.mjs', '../tests/rewind-probe-sandbox-case.mjs', '../tests/rewind-gate-park-probe-case.mjs', '../tests/rewind-snapshot-restore-probe-case.mjs', '../tests/rule-false-green-scan.mjs',
-    '../tests/health-rules/123-claw-heal-spam.js',
-    '../tests/health-rules/124-aftermiss.js',
+    '../tests/health-rules/934-claw-heal-spam.js',
+    '../tests/health-rules/935-aftermiss.js',
     '../tests/health-rules/125-fortify-timing.js',
     '../tests/health-rules/126-xuanming-link.js',
     '../tests/health-rules/127-butterfly-stack.js',
@@ -262,7 +262,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/134-zhang-switch.js', '../tests/health-rules/135-break-def-pos.js',
     '../tests/health-rules/136-meteor-atk.js', '../tests/health-rules/137-kulian-prompt.js',
     '../tests/health-rules/138-wind-push.js', '../tests/health-rules/139-spider-butterfly-target.js',
-    '../tests/health-rules/140-wei-dodge-cloud.js',
+    '../tests/health-rules/936-wei-dodge-cloud.js',
     // 2026-09-21 补登记 141-146：121health-monitor.js 已 import rule88-93、123static-scan.js 已入 SCAN_FILES、124rule-recipes.js 已列规则名，仅打包清单漏登
     '../tests/health-rules/141-zhangsanfeng-fortify-round.js',
     '../tests/health-rules/142-zhangsanfeng-endless-roundstart.js',
@@ -390,8 +390,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/185-log-group-consistency.js', '../tests/health-rules/186-display-single-exit.js', '../tests/health-rules/187-damage-float-same-source.js', '../tests/health-rules/188-multi-attack-count.js',
     '../tests/health-rules/190-zhou-dian-crazy-chain.js', '../tests/health-rules/191-tangwenliang-qishang.js', '../tests/health-rules/192-pengyingyu-doubleface.js', '../tests/health-rules/193-hebiweng-hornstrike.js',
     '../tests/health-rules/194-chengkun-phantom.js', '../tests/health-rules/195-shuobude-bag.js', '../tests/health-rules/196-tangwenliang-huichun.js', '../tests/health-rules/197-tangwenliang-tonggui.js',
-    '../tests/health-rules/198-zhangwuji-qiankun.js', '../tests/health-rules/199-hp-chain-same-source.js', '../tests/health-rules/200-group-entry-order.js', '../tests/health-rules/202-xuanming-poison-dot.js',
-    '../tests/health-rules/203-xiexun-lion-grow.js', '../tests/health-rules/204-xiexun-lion-inspire.js', '../tests/health-rules/205-zhuangzheng-duanchui.js', '../tests/health-rules/227-buff-lifecycle.js',
+    '../tests/health-rules/198-zhangwuji-qiankun.js', '../tests/health-rules/199-hp-chain-same-source.js', '../tests/health-rules/200-group-entry-order.js', '../tests/health-rules/901-xuanming-poison-dot.js',
+    '../tests/health-rules/902-xiexun-lion-grow.js', '../tests/health-rules/903-xiexun-lion-inspire.js', '../tests/health-rules/904-zhuangzheng-duanchui.js', '../tests/health-rules/227-buff-lifecycle.js',
     '../tests/health-rules/228-buff-effect-decl.js', '../tests/health-rules/229-buff-permanent.js', '../tests/health-rules/230-cross-group-hp-trajectory.js', '../tests/health-rules/231-revive-chain.js',
     '../tests/health-rules/232-revive-action-quota.js', '../tests/health-rules/233-battle-end-state.js', '../tests/health-rules/234-round-settlement-order.js', '../tests/health-rules/235-final-unit-consistency.js',
     '../tests/health-rules/236-round-boundary.js', '../tests/health-rules/237-mod-entry-shape.js', '../tests/health-rules/238-decl-vs-ledger.js', '../tests/health-rules/239-qiankun-decl-vs-ledger.js',
@@ -410,22 +410,22 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/278-d9-fortify-enhance.js', '../tests/health-rules/279-d9-mind-control-enhance.js', '../tests/health-rules/280-d9-horse-formation-enhance.js', '../tests/health-rules/286-stage-variant-truth.js',
     '../tests/health-rules/287-stage-name-source.js', '../tests/health-rules/288-enemy-elite-pos.js', '../tests/health-rules/289-control-target-trace.js', '../tests/health-rules/290-control-attacker-identity.js',
     '../tests/health-rules/291-control-trace-on-edge.js', '../tests/health-rules/292-control-stacking-crazy.js', '../tests/health-rules/293-control-cleanup-on-release.js', '../tests/health-rules/294-double-face-retarget.js',
-    '../tests/health-rules/301-disciple-rebound-account.js', '../tests/health-rules/302-control-window-consistency.js', '../tests/health-rules/303-damage-printed-vs-hp.js', '../tests/health-rules/304-break-def-order-and-zero.js',
-    '../tests/health-rules/305-true-splash-display-source.js', '../tests/health-rules/306-damage-rounding-granularity.js', '../tests/health-rules/307-hetaichong-liangyi-pair.js', '../tests/health-rules/308-hetaichong-mark-lifecycle.js',
-    '../tests/health-rules/309-hetaichong-red-swap-account.js', '../tests/health-rules/319-d10-mod-mul-truth.js', '../tests/health-rules/320-d10-decl-ledger-mul.js', '../tests/health-rules/321-d10-mod-lifecycle.js',
-    '../tests/health-rules/322-d10-brother-laststand-ledger.js', '../tests/health-rules/323-d10-flyer-kill-growth.js', '../tests/health-rules/325-d6-butterfly-host-cleanup.js', '../tests/health-rules/326-d6-butterfly-window-payload.js',
-    '../tests/health-rules/327-d6-summon-authorship.js', '../tests/health-rules/328-d6-summon-death-exit.js', '../tests/health-rules/329-d6-roster-stats-purity.js',
+    '../tests/health-rules/905-disciple-rebound-account.js', '../tests/health-rules/906-control-window-consistency.js', '../tests/health-rules/907-damage-printed-vs-hp.js', '../tests/health-rules/908-break-def-order-and-zero.js',
+    '../tests/health-rules/909-true-splash-display-source.js', '../tests/health-rules/910-damage-rounding-granularity.js', '../tests/health-rules/911-hetaichong-liangyi-pair.js', '../tests/health-rules/912-hetaichong-mark-lifecycle.js',
+    '../tests/health-rules/913-hetaichong-red-swap-account.js', '../tests/health-rules/919-d10-mod-mul-truth.js', '../tests/health-rules/920-d10-decl-ledger-mul.js', '../tests/health-rules/921-d10-mod-lifecycle.js',
+    '../tests/health-rules/922-d10-brother-laststand-ledger.js', '../tests/health-rules/923-d10-flyer-kill-growth.js', '../tests/health-rules/924-d6-butterfly-host-cleanup.js', '../tests/health-rules/925-d6-butterfly-window-payload.js',
+    '../tests/health-rules/926-d6-summon-authorship.js', '../tests/health-rules/927-d6-summon-death-exit.js', '../tests/health-rules/928-d6-roster-stats-purity.js',
     // 2026-11-12 合流 D12/D13：4 条运行时规则（漏登则包内 rules-replay 静默丢弃）
     '../tests/health-rules/295-selfcheck-red-path.js', '../tests/health-rules/296-selfcheck-reverse-sample.js',
-    '../tests/health-rules/315-rewind-gate-park-runtime.js', '../tests/health-rules/316-rewind-snapshot-restore-runtime.js',
+    '../tests/health-rules/915-rewind-gate-park-runtime.js', '../tests/health-rules/916-rewind-snapshot-restore-runtime.js',
     // 2026-11-12 合流 D13 二轮：317/318 规则 + 3 个定向用例
-    '../tests/health-rules/317-rewind-cue-interrupt-runtime.js', '../tests/health-rules/318-rewind-fastforward-cancel-runtime.js', '../tests/rewind-cue-interrupt-probe-case.mjs', '../tests/rewind-fastforward-cancel-probe-case.mjs', '../tests/rewind-guard-prereq-case.mjs',
+    '../tests/health-rules/917-rewind-cue-interrupt-runtime.js', '../tests/health-rules/918-rewind-fastforward-cancel-runtime.js', '../tests/rewind-cue-interrupt-probe-case.mjs', '../tests/rewind-fastforward-cancel-probe-case.mjs', '../tests/rewind-guard-prereq-case.mjs',
     // 2026-11-16 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/transfer-block-guard.mjs',
     // 2026-11-17 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/comment-ref-scan.mjs', '../tests/main-number-guard.mjs',
     // 2026-11-17 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/health-rules/311-mind-swap-bag-exclusion.js', '../tests/one-click-health-translation-selfcheck.mjs',
+    '../tests/health-rules/914-mind-swap-bag-exclusion.js', '../tests/one-click-health-translation-selfcheck.mjs',
     // 2026-11-17 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/forced-case-reset-selftest.mjs',
     // 2026-11-19 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
@@ -433,14 +433,14 @@ export const ALL_PROJECT_FILES = [
     // 2026-11-29 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/enum-contract-check.mjs',
     // 2026-11-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/health-rules/330-log-push-guard.js', '../tests/health-rules/331-state-key-tag-guard.js', '../tests/health-rules/332-damage-response-guard.js',
+    '../tests/health-rules/929-log-push-guard.js', '../tests/health-rules/930-state-key-tag-guard.js', '../tests/health-rules/931-damage-response-guard.js',
     // 2026-12-02 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
     // 2026-12-07 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/health-rules/333-wipe-must-end.js', '../tests/health-rules/334-death-has-show.js', '../tests/one-click-health.mjs',
+    '../tests/health-rules/932-wipe-must-end.js', '../tests/health-rules/933-death-has-show.js', '../tests/one-click-health.mjs',
     // tools（开发工具箱）
     '../tools/802-toolkit.html', '../tools/803-toolkit.js',
-    '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/806b-server.js',
+    '../tools/805-shop.html', '../tools/806-ai-pack-config.js', '../tools/938b-server.js',
     '../tools/807-battle-log-viewer.js', '../tools/808-hex-dashboard.js',
     '../tools/809-role-balance.js', '../tools/816-role-balance-worker.js', '../tools/817-shared-worker-runner.js', '../tools/810-role-balance-random.html',
     '../tools/812-elite-eval.js', '../tools/813-stats-check.js',
@@ -458,7 +458,7 @@ export const ALL_PROJECT_FILES = [
     '../tools/833-md-reader.html',
     // 2026-10-22 补登记 134/135：创意摸奖（自带元素池 + 手动维护的外部词条池）与参数扫描
     //（135 依赖 123 V1.2.0 的 stages 多关支持；134 只读 content，不跑战斗）
-    '../tools/834-idea-lab.html', '../tools/834-idea-pool-additions.json',
+    '../tools/834-idea-lab.html', '../tools/939-idea-pool-additions.json',
     // 2026-11-14 移出复制包：834-fetch-pool.mjs（本机 node 维护脚本，网页端不加载）
     '../tools/835-param-scan.html',
     // 2026-10-25 补登记：语音解说从主游戏下线，搬到 tools 存档（136 引擎 / 137 设置面板）

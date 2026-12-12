@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const POOL_FILE = join(HERE, '834-idea-pool-additions.json');
+const POOL_FILE = join(HERE, '939-idea-pool-additions.json');
 
 // 关键词组分 10 批，按日期轮换（每天换一批，10 天一轮）
 const KEYWORD_BATCHES = [

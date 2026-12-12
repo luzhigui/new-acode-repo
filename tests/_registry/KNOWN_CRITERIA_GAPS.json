@@ -42,7 +42,7 @@
     },
     {
       "id": "G5",
-      "rule": "202-xuanming-poison-dot.js",
+      "rule": "901-xuanming-poison-dot.js",
       "name": "玄冥毒叠加与DOT跳数",
       "kind": "按名join配对",
       "evidence": "规则202 L102-105按日志里最近POISONED.fact.stacks(按名join)冒充DOT时刻state.stacks；引擎core/216 L307-310只有一个写入点无偷改",

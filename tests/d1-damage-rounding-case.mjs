@@ -19,11 +19,11 @@ globalThis.self = globalThis;
 
 import { loadGameData, getGameData } from '../core/201-config-5v5-test.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
-import { rule301 } from './health-rules/301-disciple-rebound-account.js';
-import { rule303 } from './health-rules/303-damage-printed-vs-hp.js';
-import { rule304 } from './health-rules/304-break-def-order-and-zero.js';
-import { rule305 } from './health-rules/305-true-splash-display-source.js';
-import { rule306 } from './health-rules/306-damage-rounding-granularity.js';
+import { rule301 } from './health-rules/905-disciple-rebound-account.js';
+import { rule303 } from './health-rules/907-damage-printed-vs-hp.js';
+import { rule304 } from './health-rules/908-break-def-order-and-zero.js';
+import { rule305 } from './health-rules/909-true-splash-display-source.js';
+import { rule306 } from './health-rules/910-damage-rounding-granularity.js';
 
 await loadGameData();
 const mechList = getGameData().characters['反伤弟子'].mechanics;
