@@ -407,7 +407,7 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.SUMMON_BENGBENG]: {
         label: '召唤蹦蹦', stealable: true,
         // 证据：modules/339 summonBengBengHandler：ON_ROUND_START(XIE_SUMMON=16 / XUANMING_POISON+2=12) /
-        //   AFTER_ATTACK(FOLLOW_ATTACK+5=50) / ON_UNIT_DEATH(HOLY_FIRE+2=42 / HOLY_FIRE+1=41) /
+        //   AFTER_ATTACK(FOLLOW_ATTACK+5=50) / ON_UNIT_DEATH(HOLY_FIRE+2=42 / BENG_SUMMON=41) /
         //   afterDamageApplied(SHIELD_DEFEND+1=31)
         trigger: ['onRoundStart', 'afterAttack', 'onUnitDeath', 'afterDamageApplied', 'onRoundStart', 'onUnitDeath'],
         priority: [16, 50, 42, 31, 12, 41], damageType: 'dot',
@@ -578,7 +578,8 @@ export const MECHANIC_META = Object.freeze({
     // 防化弟子：己方全体免疫毒（光环）+ 回合开始解毒转化回奶 + 拦毒记账
     [MECHANIC_TYPES.ANTI_POISON]: {
         label: '防化弟子', stealable: false,
-        // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(XUANMING_POISON-1=9/-2=8/-3=7) / afterDamageApplied(REBOUND=35)
+        // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(ANTI_POISON_IMMUNE=9 / ANTI_POISON_XUANMING_2=8 /
+        //   ANTI_POISON_XUANMING_3=7) / afterDamageApplied(REBOUND=35)
         trigger: ['onRoundStart', 'afterDamageApplied', 'onRoundStart', 'onRoundStart'], priority: [9, 35, 8, 7], damageType: 'na',
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/340-common-mech-disciples.js:126/174/192
@@ -681,7 +682,7 @@ export const MECHANIC_META = Object.freeze({
     // 空性·以武会友：每次命中给目标/自己/随机队友加永久属性
     [MECHANIC_TYPES.KONG_XING_CLAW]: {
         label: '以武会友', stealable: true,
-        // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、DIAN_XUE+1=29)
+        // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、KONG_XING_CLAW_GROW=29)
         trigger: ['afterDamageApplied', 'afterDamageApplied'], priority: [27, 29], damageType: 'na',
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/346-elite-sixsects-kongxing.js:32/118

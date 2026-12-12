@@ -391,7 +391,7 @@ export const banShuXianPoisonHandler = {
 
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_UNIT_ACTED,
-            priority: 56,
+            priority: L.ON_UNIT_ACTED.BAN_SHU_XIAN_POISON,
             handler: (data) => {
                 const unit = data && data.unit;
                 if (!unit || !unit.alive) return;

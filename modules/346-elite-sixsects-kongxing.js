@@ -93,7 +93,7 @@ export const kongXingClawHandler = {
         //   优先级 29（以武会友 27 之后、SHIELD_DEFEND 30 之前）；相邻格统一走 infra/102 getAdjacentPositions。
         registerSettlementHook({
             when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.DIAN_XUE + 1,
+            priority: L.AFTER_DAMAGE_APPLIED.KONG_XING_CLAW_GROW,
             handler: (data) => {
                 if (!self.alive) return;
                 if (data.unit !== self) return;

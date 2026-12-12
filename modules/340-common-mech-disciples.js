@@ -175,7 +175,7 @@ export const antiPoisonHandler = {
                 healOwnTeam(data, self, '防化弟子·解毒转化');
             }
         };
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 2, handler: clearEnemyPoison });
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_XUANMING_2, handler: clearEnemyPoison });
 
         // 拦毒补给统一结算（2026-12-01）：回合开始把上一回合拦下的毒次数兑成全体回奶
         const cashoutBlocked = (data) => {
@@ -186,7 +186,7 @@ export const antiPoisonHandler = {
             self.state._antiPoisonCredits = 0;
             if (credits > 0) healOwnTeam(data, self, '防化弟子·拦毒补给（上回合拦毒 ' + credits + ' 次）', credits);
         };
-        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.XUANMING_POISON - 3, handler: cashoutBlocked });
+        registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.ANTI_POISON_XUANMING_3, handler: cashoutBlocked });
 
         // 毒被拦下（毒已抹掉、抑疗随之消失）→ 每拦一次，明教全体各回 params.healPct 最大生命
         //   直改血 + 自己补 FACT_TYPES.HEAL：ON_ROUND_START 的 declarations 只解析 ROUND_STAT_GRANT

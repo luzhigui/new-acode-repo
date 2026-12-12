@@ -177,7 +177,7 @@ export const summonBengBengHandler = {
         //   阵营判断按死者 camp 对比，不用 allySide 语义（履历 51 该载荷有坑）。
         registerSettlementHook({
             when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.HOLY_FIRE + 1,   // 圣火复活判定之后：被救回的蹦蹦不算死
+            priority: L.ON_UNIT_DEATH.BENG_SUMMON,   // 圣火复活判定之后：被救回的蹦蹦不算死
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
                     if (!dead || !dead.isBengBeng || !dead.state || !dead.state._killerUid) continue;

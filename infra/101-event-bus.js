@@ -1,11 +1,14 @@
+// V6.9.14 | 2026-12-12 再收编 5 个裸偏移值（值全部等于原裸数字，行为零变化；modules 侧同步换成常量名）：
+//   ROUND_START.ANTI_POISON_XUANMING_3(7) / ANTI_POISON_XUANMING_2(8)、AFTER_DAMAGE_APPLIED.KONG_XING_CLAW_GROW(29)、
+//   ON_UNIT_ACTED.BAN_SHU_XIAN_POISON(56)、ON_UNIT_DEATH.BENG_SUMMON(41)
+// 预估字节数：约 15.2 KB（15593 字节，V6.9.14 实测）
 // V6.9.13 | 2026-12-12 收编 modules 里 8 个「不在层表里的裸优先级」（值全部等于原裸数字，行为零变化）：
 //   ROUND_START.ANTI_POISON_IMMUNE(9) / KONGTONG_HUI_CHUN(33) / WU_CHI(900)、ON_UNIT_ACTED.WU_CHI(900)、
 //   AFTER_DAMAGE_APPLIED.CRAZY_CONTAGION(1) / BENG_COLD_POISON(31) / BAG_TRAP_ARM(43)、
 //   ON_UNIT_DEATH.CRAZY_INHERIT(1) / FAN_YAO_FEUD(32) / HU_QING_NIU_SHIELD(33)、
 //   BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND(101)
-// 预估字节数：约 14.3 KB（14695 字节，V6.9.13 实测）
 // V6.9.12 | 2026-12-06 新增 ON_UNIT_ACTED.YANGXIAO_TOKEN(20)、AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG(36) / LION_VOW_SHARE(55)
-export const VER = 'infra/101-event-bus.js V6.9.13';
+export const VER = 'infra/101-event-bus.js V6.9.14';
 
 
 
@@ -122,6 +125,10 @@ export const eventBus = new EventBus();
 export const EXECUTION_LAYER = {
     ROUND_START:      {
         SONG_TRAIN: 5,
+        // 防化弟子·拦毒补给（上回合拦下的毒兑成回奶）/ 清掉敌方身上的毒：都必须早于玄冥毒结算（10），
+        //   故落在 9 之前；收编自 modules/340 的 `XUANMING_POISON - 3 / - 2` 偏移，值不变（modules/340:178/189）
+        ANTI_POISON_XUANMING_3: 7,
+        ANTI_POISON_XUANMING_2: 8,
         // 防化弟子·免疫毒：必须早于玄冥毒结算（10），本回合开始前把免疫挂上（modules/340）
         ANTI_POISON_IMMUNE: 9,
         SPIDER_TRANSFORM: 10, XUANMING_POISON: 10, XINGFEN_GRANT: 10, KULIAN_BUFF: 10,
@@ -151,6 +158,8 @@ export const EXECUTION_LAYER = {
     ON_UNIT_ACTED:     {
         YANGXIAO_TOKEN: 20,
         HE_TAICHONG_RED_BLOOD: 30,
+        // 班淑娴·妒心奇毒：行动组末结算毒发残余；收编自 modules/344 的裸 56，值不变
+        BAN_SHU_XIAN_POISON: 56,
         // 空智·武痴：行动组末就结算，否则积压到下一名攻击者（modules/341）
         WU_CHI: 900
     },
@@ -172,6 +181,8 @@ export const EXECUTION_LAYER = {
         MIEJUE_THIRD_LEECH: 26,
         EAGLE_RESTORE: 27,
         DIAN_XUE: 28,
+        // 崆峒弟子·以武会友：排在点穴（28）之后成长，读得到本次点穴结果；收编自 modules/346 的 `DIAN_XUE + 1`，值不变
+        KONG_XING_CLAW_GROW: 29,
         HOT_BLOOD: 25,
         WIND_ASSAULT: 25,
         METEOR_SHOWER: 25,
@@ -224,7 +235,9 @@ export const EXECUTION_LAYER = {
         HU_QING_NIU_SHIELD: 33,
         // 周颠·癫：死亡传递，本层最先处理（先把死者身上的癫搬走，后续阵亡结算再读就不打架）（modules/333）
         CRAZY_INHERIT: 1,
-        HOLY_FIRE: 40
+        HOLY_FIRE: 40,
+        // 张中·召唤蹦蹦：圣火复活判定之后，被救回的蹦蹦不算死；收编自 modules/339 的 `HOLY_FIRE + 1`，值不变
+        BENG_SUMMON: 41
     },
     BEFORE_STATE_TRANSITION: { MIEJUE_SUMMON: 20, HOLY_FIRE: 30 }
 };
