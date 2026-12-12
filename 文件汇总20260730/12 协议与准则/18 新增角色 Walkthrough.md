@@ -358,8 +358,10 @@ export const rule166 = {
 | 补了体检规则 | `node tests/mutation-teeth.mjs --verify` | 规则能抓到注入的错误（非恒绿） |
 | 基线 | `node tests/rules-replay.mjs` | 与 baseline 无 diff（有 diff 先判断是不是预期的） |
 | 改了 content 池 | `node tools/8029-verify-pools.mjs` | 冻结表顺序无漂移（有漂移先确认是否预期） |
-| 复用机制没触发 | 临时在机制 handler 加 log 跑一局 | 确认 handler 执行 / value / fact 落账三处哪断（诊断完立即撤回 log） |
+| 复用机制没触发 | 机制结果落账检查 | 反伤/溅射/吸血这类结果是**嵌套在攻击组 entries 里的 factType**，不是顶层独立 fact；验触发要查 `log[i].data.entries[].factType`，别数 `step.log` 顶层的 factType（顶层看不到等于没触发，会误判为 bug） |
 | 全量 | `node tests/run-all.mjs` | 全绿 |
+
+> ⚠️ 判「机制生效」要看两处：**数值变了 + 攻击组 entries 里有对应 factType**。只看数值会漏战报问题，只看 entries 会漏数值问题；两处都过才算通。
 
 出红时先看 `console.error` 的 `[EventBus]` / `[fact契约]` / `[core/218]` 前缀——都是直接指出哪一步缺什么。
 
