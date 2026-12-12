@@ -1,5 +1,5 @@
 {
- "ver": "0aadb3d2a114702fd75bb761d4097ff927a0a7434ba6fef6d78576d217498389",
+ "ver": "919f9f01aef7d8b445b9a4f151c0b0bb88dd1cf47019a7a925ccf68618829d10",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -265,7 +265,7 @@
   ],
   [
    "modules/305-elite-helpers.js",
-   "05506a0826d4f2c5f66355aa1a78f56e457bb725f7f6abef29684b9a82f0e5af"
+   "b49ec341110989697fba1a83be252617e167fa40d671c24dccab4b3aac585129"
   ],
   [
    "modules/306-battle-store.js",
@@ -385,7 +385,7 @@
   ],
   [
    "modules/335-common-heal-ally.js",
-   "3ac69fe89656b7633aff28310af0a1912061f8dc419f654d81bf3e171f456256"
+   "2e6cbaabe61a8a59479d00f7319ddb14f805737fe0bf3df7ab7eba43c7d6c475"
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
@@ -405,7 +405,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "7608b86b37759c8bbf8bc9b48b8bc30007e7273e2abdfabd2219714f36b5a2aa"
+   "e9c875911b698885e6374002bf15f156d5d79f5aa5edb184546d1d8707a1832e"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -417,7 +417,7 @@
   ],
   [
    "modules/343-common-shield-steal.js",
-   "f3f61faf4c375c201b36f233e0bb3bc99a01c080da490e97ec5a61022afd7c7e"
+   "056f88f89e1becb06120a286e1844e80cad3729e6fc8a571e283cb330c4d3eba"
   ],
   [
    "modules/344-common-mech-poison-monk.js",
@@ -437,7 +437,7 @@
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
-   "3c561218642a3c0c073fc83d51490e57a3661a8c22be8e8b03b1d566b871cf5b"
+   "60cf3c8772c3427c4859e3151d6e8fd3457cb6e2902610186d1019e90c93cd83"
   ],
   [
    "player/501-player-text.js",

@@ -1,8 +1,11 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
 // V2.1.1 | 2026-12-06 新增 pushGroupTailAnnounce：结果类播报进攻击组末尾（tailEntry 标记，不再被 render/407 提到组首）
+// V2.1.2 | 2026-12-12 回春术战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
+// 截脉/寒毒抑疗原因清单（core/217 导出）：回春术战报要写「回复 N（点穴截脉（回复-33%），原 M）」
+import { healModReasons } from '../core/217-effect-handlers.js';
 // pushFact 实作已下移 infra/102（V6.1.6）：core 层也要推 fact，放 modules 层底层够不到。
 import { pushFact, fmtHp } from '../infra/102-core-utils.js';
 // UNIT_EVENT_TYPES 随 emitHpChange 下移 core/214 一并移除（本文件不再直接发事件）
@@ -15,7 +18,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.1';
+export const VER = 'modules/305-elite-helpers.js V2.1.2';
 
 // 往本击攻击组（ATTACK fact 的 data）里追加一行文本。
 //   攻击组不存在（技能在组外触发）时静默跳过——行为与抽离前 5 份内联实现一致。
@@ -218,9 +221,16 @@ export function tickHuiChun(unit, hc, outLog) {
     const actualTotal = previewHeal(unit, total);
     applyStatChange(unit, 'hp', total, null, '回春术');
     recordHpAudit(unit, 'huiChun', actualTotal, '回春术');
-    if (outLog) outLog.push({ factType: FACT_TYPES.HEAL, data: {
-        unitName: unit.name, unitUid: unit.uid, heal: actualTotal, maxHp: unit.maxHp, stacks: stacks.length,
-        hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpBefore + actualTotal),
-        icon: '🌿', label: '回春术', mode: 'plusTrail'
-    } });
+    if (outLog) {
+        // 回春术名义 heal 落地前会被截脉/寒毒打折，实落 actualTotal 可能更小：
+        //   回写 healActual / healNominal / healMods，战报才会写「回复 N（点穴截脉（回复-33%），原 M）」（2026-12-12 老板报）
+        const mods = healModReasons(unit);
+        outLog.push({ factType: FACT_TYPES.HEAL, data: {
+            unitName: unit.name, unitUid: unit.uid, heal: actualTotal, maxHp: unit.maxHp, stacks: stacks.length,
+            hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpBefore + actualTotal),
+            healActual: actualTotal, healNominal: total,
+            ...(mods.length > 0 ? { healMods: mods } : {}),
+            icon: '🌿', label: '回春术', mode: 'plusTrail'
+        } });
+    }
 }

@@ -24,8 +24,10 @@ import { isEffectivelyAlive } from '../core/203-battle-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
+import { healModReasons } from '../core/217-effect-handlers.js';
 
-export const VER = 'modules/343-common-shield-steal.js V1.2.10';
+// V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
+export const VER = 'modules/343-common-shield-steal.js V1.2.11';
 
 const STEALER_NAME = '张松溪';
 
@@ -69,14 +71,19 @@ function sideOf(thief, A, B) {
 // 抢来的回血也走回血飘字（2026-11-20）：受益者吃血后推一条 HEAL fact（💚 智取），
 //   与目标那侧的「飞行再生/休息回复」动效同源，避免血条无声上涨。
 //   老板澄清：要的是回血数值飘字，不是技能灯泡——icon 用 💚，fx 走 heal 数值。
-function pushZhiQuHeal(log, unit, hpBefore, heal) {
+function pushZhiQuHeal(log, unit, hpBefore, heal, nominal) {
     if (!Array.isArray(log) || !(heal > 0)) return;
+    // heal 是实落值；nominal 是过抑疗前分到的份额。被截脉/寒毒打折时补原因与原值，
+    //   战报才会写「回复 N（点穴截脉（回复-33%），原 M）」（2026-12-12 老板报）
+    const mods = healModReasons(unit);
     log.push({
         factType: FACT_TYPES.HEAL,
         data: {
             unitName: unit.name, unitUid: unit.uid,
             heal, maxHp: unit.maxHp, stacks: 1,
             hpBefore, hpAfter: unit.hp,
+            healActual: heal, healNominal: typeof nominal === 'number' ? nominal : heal,
+            ...(mods.length > 0 ? { healMods: mods } : {}),
             icon: '💚', label: '智取'
         }
     });
@@ -133,7 +140,7 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
             applyStatChange(mate, 'hp', eaten.mate, thief, '智取抢血', true, true);   // 产出者=张松溪：抢来的血算张松溪的治疗产出（214 治疗记账口径）
             actualMate = Math.max(0, Math.round(mate.hp - before));
             recordHpAudit(mate, 'zhiQuHeal', actualMate, '智取抢血');
-            pushZhiQuHeal(ctx && ctx.log, mate, before, actualMate);
+            pushZhiQuHeal(ctx && ctx.log, mate, before, actualMate, eaten.mate);
         }
         toThief += share - eaten.mate;   // 队友满血吃不完的，转给张松溪
     } else {
@@ -145,7 +152,7 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
         applyStatChange(thief, 'hp', eaten.thief, thief, '智取抢血', true, true);
         actualThief = Math.max(0, Math.round(thief.hp - before));
         recordHpAudit(thief, 'zhiQuHeal', actualThief, '智取抢血');
-        pushZhiQuHeal(ctx && ctx.log, thief, before, actualThief);
+        pushZhiQuHeal(ctx && ctx.log, thief, before, actualThief, eaten.thief);
     }
     const pool = toThief - eaten.thief;
     if (pool > 0) {

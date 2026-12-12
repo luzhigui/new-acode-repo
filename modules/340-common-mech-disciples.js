@@ -14,7 +14,8 @@
 // V1.3.5 | 2026-12-02 防化回奶 5%→4%（content 侧），注释去硬编码改读 params.healPct
 // V1.3.6 | 2026-12-05 木桩代受可见化：选目标过滤器把被替换的同列队友名写入 _woodShareFor，core/212 据此出「挡在 X 身前」提示
 // V1.3.7 | 2026-12-08 解毒转化补战报：clearEnemyPoison 收集被清毒的单位名，先播「解除 X、Y 的毒」再结算回血
-export const VER = 'modules/340-common-mech-disciples.js V1.3.7';
+// V1.3.8 | 2026-12-12 防化回奶战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
+export const VER = 'modules/340-common-mech-disciples.js V1.3.8';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -23,6 +24,7 @@ import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp,
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
+import { healModReasons } from '../core/217-effect-handlers.js';
 
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
 const findByName = (data, name) => allOf(data).find(u => u.name === name) || null;
@@ -121,11 +123,16 @@ export const antiPoisonHandler = {
                 // 2026-12-01 老板口径：被奶者不挂 🧪 logo（logo 只有防化弟子自己有），改由 509 飘「回血+N」字
                 const healed = Math.round(Math.max(0, u.hp - hpBefore));
                 if (healed > 0 && ctx.log) {
+                    // 名义 heal 会被截脉/寒毒打折（或被满血夹取）：回写 healNominal / healMods，
+                    //   战报才写「回复 N（点穴截脉（回复-33%），原 M）」（2026-12-12 老板报）
+                    const mods = healModReasons(u);
                     ctx.log.push({
                         factType: FACT_TYPES.HEAL,
                         data: {
                             unitUid: u.uid, unitName: u.name, healUnitUid: u.uid,
                             heal: healed, hpBefore, hpAfter: u.hp,
+                            healActual: healed, healNominal: heal,
+                            ...(mods.length > 0 ? { healMods: mods } : {}),
                             label, icon: '🧪', anchorVerb: '回复',
                             // 全体同时回血，行里必须写清是谁回的血（plusTrail 版式没有名字，2026-11-23 老板点名）
                             mode: 'colonPlain'

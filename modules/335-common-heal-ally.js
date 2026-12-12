@@ -1,7 +1,9 @@
 // modules/335-common-heal-ally.js — 峨眉素问·妙手回春（普通兵机制）
 // 规则：每次攻击或被攻击（结算完伤害后），随机一名存活友方回复 healAmount 点生命值；
 //       溢出部分转为永久防御，单次上限 overflowDefCap（2026-11-18 老板拍板：15 → 10）。
-export const VER = 'modules/335-common-heal-ally.js V1.0.3';
+// V1.0.4 | 2026-12-12 妙手回春战报改印实落值：此前直接打 healAmount（名义），被截脉/寒毒/免疗时出现
+//   「日志写 +15、血条只跳 +10」的假账；补 healActual / healNominal / healMods 写明被砍原因与原值。
+export const VER = 'modules/335-common-heal-ally.js V1.0.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,6 +11,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, FACT_TYPES, CAMP_TYPES } from '../infra/1
 import { getBattleRng, applyStatChange, addMod } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
+import { healModReasons } from '../core/217-effect-handlers.js';
 
 export const healAllyOnHitHandler = {
     fields: { healAmount: 'number', overflowDefCap: 'number' },
@@ -45,6 +48,9 @@ export const healAllyOnHitHandler = {
                 if (healAmount > 0) {
                     applyStatChange(pick, 'hp', healAmount, self, '妙手回春');
                 }
+                // 实落值（截脉/寒毒抑疗、_dmgCap 免疗后会小于名义 healAmount）：战报一律印实落，
+                //   名义与原值靠 healNominal / healMods 补在括号里（2026-12-12 老板报「截脉了还写满额」）
+                const healed = Math.round(Math.max(0, pick.hp - hpBefore));
                 if (overflow > 0) {
                     addMod(pick, 'def', { source: '妙手回春·溢甲', value: overflow, ttl: 'permanent', group: 'healAllyDef', op: 'add' });
                 }
@@ -55,13 +61,16 @@ export const healAllyOnHitHandler = {
                 if (log) {
                     // 只有真回血才推 HEAL fact（溢出全转防御时没有回血数值）
                     if (healAmount > 0) {
+                        const mods = healModReasons(pick);
                         log.push({
                             factType: FACT_TYPES.HEAL,
                             data: {
                                 unitName: pick.name,
-                                heal: healAmount,
+                                heal: healed,
                                 hpBefore: fmtHp(hpBefore),
-                                hpAfter: fmtHp(hpBefore + healAmount),
+                                hpAfter: fmtHp(pick.hp),
+                                healActual: healed, healNominal: healAmount,
+                                ...(mods.length > 0 ? { healMods: mods } : {}),
                                 unitUid: pick.uid,
                                 maxHp: pick.maxHp,
                                 stacks: 1,
@@ -73,10 +82,10 @@ export const healAllyOnHitHandler = {
                         });
                     }
                     const reason = isAttacker ? '攻击后' : '被攻击后';
-                    if (healAmount > 0 && overflow > 0) {
-                        pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 回复 ${fmtNum(healAmount)} 点生命，溢出 ${fmtNum(overflow)} 转防御`, { floatText: defFloat, floatUid: pick.uid });
-                    } else if (healAmount > 0) {
-                        pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 回复 ${fmtNum(healAmount)} 点生命`, { floatText: defFloat, floatUid: pick.uid });
+                    if (healed > 0 && overflow > 0) {
+                        pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 回复 ${fmtNum(healed)} 点生命，溢出 ${fmtNum(overflow)} 转防御`, { floatText: defFloat, floatUid: pick.uid });
+                    } else if (healed > 0) {
+                        pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 回复 ${fmtNum(healed)} 点生命`, { floatText: defFloat, floatUid: pick.uid });
                     } else if (overflow > 0) {
                         pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 满血，溢出 ${fmtNum(overflow)} 转防御`, { floatText: defFloat, floatUid: pick.uid });
                     }
