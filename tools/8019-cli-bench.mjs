@@ -1,0 +1,465 @@
+// tools/8019-cli-bench.mjs V1.0.0 | 2026-11-21
+// 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
+//
+// 用法（在 new-acode-repo 目录下）：
+//   node tools/8019-cli-bench.mjs weak  --runs 100                  # 弱精英：M104/M100/M97 同种子 A/B 替换
+//   node tools/8019-cli-bench.mjs weak  --runs 100 --stages 2,3     # 只跑第2、3关
+//   node tools/8019-cli-bench.mjs weak  --runs 100 --units 唐文亮,素问
+//   node tools/8019-cli-bench.mjs solo  --runs 100                  # 强精英单核（张无忌/韦一笑/小昭姐妹/谢逊/寒离飒）
+//   node tools/8019-cli-bench.mjs elite --runs 100                  # 主表·自然出场（六名精英谁在场记给谁）
+//   node tools/8019-cli-bench.mjs none  --runs 100                  # 无精英基线（明教胜率）
+//   node tools/8019-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
+//   node tools/8019-cli-bench.mjs balance --runs 400                 # 四职业平衡（16 格 × N 场，与 809 同口径，无海克斯）
+//
+// 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）
+//
+// 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
+//   按关分片跑，父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
+
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fork } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ROLE_TYPES } from '../infra/106-battle-enums.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const M_TIERS = [104, 100, 97];
+const CHUNK = 50;
+const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7, 8];
+const SOLO_LIST = ['张无忌', '韦一笑', '小昭·姊', '小昭·妹', '金毛狮王谢逊', '寒离飒'];
+
+const isChild = process.argv.includes('--child');
+
+// ================================ 子进程：等父进程派活 ================================
+if (isChild) {
+    await runChild();
+    await new Promise(() => {});   // 不许自己退：等父进程发 {type:'end'}
+}
+
+async function runChild() {
+    globalThis.window = globalThis;
+    globalThis.self = globalThis;
+    let readyMsg = null;
+    let onReady = null;
+    let onJob = null;
+    globalThis.postMessage = (m) => {
+        if (process.env.MF818_DEBUG) console.error('[child msg]', JSON.stringify(m).slice(0, 200));
+        if (m && m.kind === 'worker-ready') { readyMsg = m; onReady && onReady(m); return; }
+        onJob && onJob(m);
+    };
+    globalThis.fetch = async (u) => {
+        const s = String(u);
+        const rel = s.includes('002-hex') ? 'content/002-hex-enhance.json' : 'content/001-game-data.json';
+        const body = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+
+    await import(pathToFileURL(path.join(HERE, '8017-role-balance-worker.js')).href);
+    if (!readyMsg) {
+        await new Promise((resolve, reject) => {
+            onReady = (m) => (m.ok ? resolve() : reject(new Error('worker 载入失败: ' + m.error)));
+            setTimeout(() => reject(new Error('worker 60s 未就绪')), 60000);
+        });
+    } else if (!readyMsg.ok) {
+        throw new Error('worker 载入失败: ' + readyMsg.error);
+    }
+
+    const send = (msg) => new Promise((resolve, reject) => {
+        onJob = (m) => {
+            if (!m || m.jobId !== msg.jobId) return;
+            onJob = null;
+            m.ok === false ? reject(new Error(m.error)) : resolve(m.result);
+        };
+        self.onmessage({ data: msg });
+    });
+
+    // 子进程兜底：引擎抛出来的未捕获异常不许把进程直接打崩，报给父进程后退出（父进程会重排那片）
+    const fatal = (e) => {
+        const text = String((e && (e.stack || e.message)) || e);
+        try { process.send({ type: 'fatal', error: text }); } catch (err) { /* 父进程没了 */ }
+        setTimeout(() => process.exit(1), 30);
+    };
+    process.on('uncaughtException', fatal);
+    process.on('unhandledRejection', fatal);
+
+    process.on('message', async (m) => {
+        if (!m) return;
+        if (m.type === 'end') process.exit(0);
+        if (m.type !== 'job') return;
+        const t0 = Date.now();
+        try {
+            const result = await send(m.msg);
+            process.send({ type: 'result', key: m.key, stage: m.stage, result, ms: Date.now() - t0 });
+        } catch (e) {
+            process.send({ type: 'result', key: m.key, stage: m.stage, error: String(e && e.message || e), ms: Date.now() - t0 });
+        }
+    });
+    process.send({ type: 'ready' });
+}
+
+// ================================ 父进程 ================================
+const args = parseArgs(process.argv.slice(2));
+const cmd = args._[0];
+if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance'].includes(cmd)) {
+    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 20).join('\n'));
+    process.exit(cmd ? 1 : 0);
+}
+
+const RUNS = Number(args.runs || 100);
+const SEED = Number(args.seed || Date.now());
+const ENEMY_HEX = !!args['enemy-hex'];
+const STAGES = parseStages(args.stages);
+
+// 弱精英候选：与 846 同口径——M104/M100/M97 且有技能，side 由阵营派生
+const gameData = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/001-game-data.json'), 'utf8'));
+const weakUnits = (() => {
+    const want = args.units && args.units !== 'all' ? String(args.units).split(/[,，]/).map(s => s.trim()) : null;
+    const out = [];
+    for (const [name, c] of Object.entries(gameData.characters || {})) {
+        if (c.camp !== '明教' && c.camp !== '六大派') continue;
+        if (Object.keys(c.skills || {}).length === 0) continue;
+        if (!M_TIERS.includes(c.m)) continue;
+        if (want && !want.includes(name)) continue;
+        out.push({ name, side: c.camp === '明教' ? 'ally' : 'enemy' });
+    }
+    return out;
+})();
+
+const t0 = Date.now();
+
+// 先把所有 job 摊平，再按进程数轮转切片：单关也能吃满全部进程（之前按关切片，只跑一关就只有 1 个进程）
+const allJobs = [];
+if (cmd === 'balance') {
+    // 四职业平衡（与 809 同口径）：只取四基础职业（不含 标枪/蝴蝶/蜘蛛/炎魔 等身份职业）
+    const BAL_ROLES = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const positions = {};
+    for (const r of BAL_ROLES) positions[r] = [3, 4, 6, 8];
+    for (let ai = 0; ai < BAL_ROLES.length; ai++) {
+        for (let ei = 0; ei < BAL_ROLES.length; ei++) {
+            for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+                const rounds = Math.min(CHUNK, RUNS - c * CHUNK);
+                if (rounds <= 0) continue;
+                allJobs.push({
+                    key: `${ai}_${ei}`, stage: 0,
+                    msg: {
+                        jobId: 0, kind: 'balance',
+                        ai, ei, allyRole: BAL_ROLES[ai], enemyRole: BAL_ROLES[ei], rounds,
+                        positions, hexEnabled: false, enemyHex: ENEMY_HEX, masterSeed: SEED, pairedSeed: true
+                    }
+                });
+            }
+        }
+    }
+} else for (const stage of STAGES) {
+    if (cmd === 'weak') {
+        for (let u = 0; u < weakUnits.length; u++) {
+            const unit = weakUnits[u];
+            for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+                const runs = Math.min(CHUNK, RUNS - c * CHUNK);
+                if (runs <= 0) continue;
+                allJobs.push({
+                    key: unit.name, stage,
+                    msg: {
+                        jobId: 0, kind: 'unitAB', stage,
+                        seed: SEED + stage * 131 + u * 7717,
+                        startIndex: c * CHUNK, runs, elite: unit.name, side: unit.side, enemyHex: ENEMY_HEX
+                    }
+                });
+            }
+        }
+    } else if (cmd === 'solo') {
+        for (let u = 0; u < SOLO_LIST.length; u++) {
+            for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+                const runs = Math.min(CHUNK, RUNS - c * CHUNK);
+                if (runs <= 0) continue;
+                allJobs.push({
+                    key: SOLO_LIST[u], stage,
+                    msg: {
+                        jobId: 0, kind: 'soloElite', stage,
+                        seed: SEED + stage * 131 + u * 7717,
+                        startIndex: c * CHUNK, runs, elite: SOLO_LIST[u], enemyHex: ENEMY_HEX
+                    }
+                });
+            }
+        }
+    } else {
+        for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+            const runs = Math.min(CHUNK, RUNS - c * CHUNK);
+            if (runs <= 0) continue;
+            allJobs.push({
+                key: '*', stage,
+                msg: {
+                    jobId: 0, kind: cmd === 'none' ? 'noElite' : (cmd === 'variant' ? 'variant' : 'elite'), stage,
+                    seed: SEED + stage * 131, startIndex: c * CHUNK, runs, enemyHex: ENEMY_HEX
+                }
+            });
+        }
+    }
+}
+
+const pool = Math.max(1, Math.min(Number(args.jobs || (os.cpus().length - 1) || 2), allJobs.length));
+console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${ENEMY_HEX ? ' ｜ 双海克斯' : ''}`);
+
+// 动态派活：谁先空出来谁领下一个 job —— 单位之间耗时差很大（35 回合的磨血局能比速杀慢十几倍），
+//   静态切分会把长尾全压在一个进程上（实测 5 进程只快 1.2 倍）；动态派活才能按实际速度摊平。
+const queue = allJobs.map((j, i) => ({ ...j, msg: { ...j.msg, jobId: i + 1 } }));
+const total = queue.length;
+const results = [];
+const procs = [];
+let doneCount = 0;
+const retried = new Set();
+await new Promise((resolve, reject) => {
+    let exited = 0;
+    let failed = false;
+    const state = new Map();   // child -> { alive, current }
+    const assignTo = (child) => {
+        const st = state.get(child);
+        if (!st || !st.alive) return;
+        const job = queue.shift();
+        if (!job) { try { child.send({ type: 'end' }); } catch (e) { /* 已退出 */ } return; }
+        st.current = job;
+        try { child.send({ type: 'job', key: job.key, stage: job.stage, msg: job.msg }); } catch (e) { /* 已退出 */ }
+    };
+    const tick = () => process.stderr.write(`\r进度 ${doneCount}/${total} 片` + (doneCount === total ? '\n' : ''));
+    for (let i = 0; i < pool; i++) {
+        const child = fork(fileURLToPath(import.meta.url), ['--child'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'], execArgv: ['--no-warnings'] });
+        procs.push(child);
+        state.set(child, { alive: true, current: null });
+        // IPC 写失败（子进程已死）是异步 error 事件，不接住会把整个父进程打崩
+        child.on('error', () => { const st = state.get(child); if (st) st.alive = false; });
+        child.on('message', (m) => {
+            if (!m) return;
+            const st = state.get(child);
+            if (m.type === 'ready') { assignTo(child); return; }
+            if (m.type === 'fatal') {
+                const job = st.current;
+                st.current = null;
+                if (job && !retried.has(job.msg.jobId)) {
+                    retried.add(job.msg.jobId);
+                    queue.push(job);
+                } else if (job) {
+                    results.push({ key: job.key, stage: job.stage, error: '子进程崩溃: ' + String(m.error).split('\n')[0].slice(0, 160) });
+                    doneCount++;
+                    tick();
+                }
+                return;
+            }
+            if (m.type === 'result') {
+                st.current = null;
+                results.push(m);
+                doneCount++;
+                tick();
+                assignTo(child);
+            }
+        });
+        child.on('exit', (code) => {
+            const st = state.get(child);
+            st.alive = false;
+            exited++;
+            // 子进程异常退出：把它手上的那片塞回队列重试一次（引擎偶发崩溃不该让整批作废）
+            if (code !== 0 && st.current && !retried.has(st.current.msg.jobId)) {
+                retried.add(st.current.msg.jobId);
+                queue.push(st.current);
+            }
+            if (code !== 0 && !failed) {
+                failed = true;
+                process.stderr.write(`\n[818] 子进程异常退出（code ${code}），已重排手上那片并继续\n`);
+            }
+            if (exited === procs.length) resolve();
+        });
+    }
+    if (!pool) resolve();
+});
+
+printTable(cmd, results);
+console.log(`# 总耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
+// ---------------- 聚合与输出 ----------------
+function sumVariants(result) {
+    // solo/elite 返回 { 变体桶: {runs,wins,...} }；none 是 { variants: {...} }
+    const out = { runs: 0, wins: 0, draws: 0 };
+    const src = result && result.variants ? result.variants : result;
+    for (const v of Object.values(src || {})) {
+        if (!v || typeof v.runs !== 'number') continue;
+        out.runs += v.runs || 0; out.wins += v.wins || 0; out.draws += v.draws || 0;
+    }
+    return out;
+}
+
+function wilson(wins, n) {
+    const p = wins / n, z = 1.96;
+    const d = 1 + z * z / n;
+    const c = p + z * z / (2 * n);
+    const m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+    return [(c - m) / d, (c + m) / d];
+}
+
+// 四职业平衡输出（口径同 809：矩阵 + 双向净强度 + Wilson 95%）
+function printBalance(results) {
+    const roles = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const errs = results.filter(r => r.error);
+    if (errs.length) console.log(`! ${errs.length} 片出错（已重试仍失败），结果可能偏低`);
+    const cell = new Map();
+    for (const r of results) {
+        if (r.error) continue;
+        cell.set(r.key, (cell.get(r.key) || 0) + ((r.result && r.result.wins) || 0));
+    }
+    const win = (ai, ei) => cell.get(`${ai}_${ei}`) || 0;
+    const n = 4 * RUNS;
+
+    console.log('\n## 4×4 对阵矩阵（明教视角胜率，每格 ' + RUNS + ' 场）');
+    console.log('明教 \\ 六大派 | ' + roles.join(' | '));
+    for (let ai = 0; ai < roles.length; ai++) {
+        console.log(roles[ai] + ' | ' + roles.map((_, ei) => (win(ai, ei) / RUNS * 100).toFixed(1) + '%').join(' | '));
+    }
+
+    const rows = roles.map((role, i) => {
+        const allyW = roles.reduce((s, _, ei) => s + win(i, ei), 0);
+        const enemyW = roles.reduce((s, _, ai) => s + win(ai, i), 0);
+        const allyRate = allyW / n, enemyRate = enemyW / n;
+        const net = (allyRate + (1 - enemyRate)) / 2;
+        const ci = wilson(n * net, n);
+        return { role, allyRate, enemyRate, net, ci, ok: ci[0] <= 0.5 && 0.5 <= ci[1] };
+    }).sort((a, b) => b.net - a.net);
+
+    console.log('\n## 净强度（我方第6格 + 敌方第6格 双向平均，每职业 ' + n + ' 场）');
+    console.log('排名 | 职业 | 我方胜率 | 敌方式胜率 | 净强度 | 95%区间 | 判定');
+    rows.forEach((x, idx) => {
+        console.log(`#${idx + 1} | ${x.role} | ${(x.allyRate * 100).toFixed(1)}% | ${(x.enemyRate * 100).toFixed(1)}% | ${(x.net * 100).toFixed(1)}% | ${(x.ci[0] * 100).toFixed(1)}–${(x.ci[1] * 100).toFixed(1)}% | ${x.ok ? '噪声内' : '显著偏离 50%'}`);
+    });
+}
+
+function printTable(cmd, results) {
+    if (cmd === 'balance') { printBalance(results); return; }
+    const errs = results.filter(r => r.error);
+    for (const e of errs.slice(0, 5)) console.log(`! ${e.key}·第${e.stage}关 出错：${e.error}`);
+
+    if (cmd === 'weak') {
+        const agg = new Map();
+        for (const r of results) {
+            if (r.error) continue;
+            const k = r.key + '|' + r.stage;
+            const a = agg.get(k) || { runs: 0, nat: 0, force: 0, fw: 0, fl: 0 };
+            a.runs += r.result.runs || 0;
+            a.nat += r.result.natWins || 0;
+            a.force += r.result.forceWins || 0;
+            a.fw += r.result.flipWin || 0;
+            a.fl += r.result.flipLose || 0;
+            agg.set(k, a);
+        }
+        console.log('\n| 关卡 | 单位 | 阵营 | 自然胜率 | 换入胜率 | Δ | 翻盘↑/↓ | 场次 |');
+        console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
+        const rows = [...agg.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh')).map(([k, a]) => {
+            const [name, stage] = k.split('|');
+            const unit = weakUnits.find(u => u.name === name) || { side: '?' };
+            const nr = a.runs ? a.nat / a.runs * 100 : 0;
+            const fr = a.runs ? a.force / a.runs * 100 : 0;
+            return { name, stage: Number(stage), side: unit.side, nr, fr, d: fr - nr, fw: a.fw, fl: a.fl, runs: a.runs };
+        }).sort((a, b) => a.stage - b.stage || b.d - a.d);
+        for (const r of rows) {
+            const sign = r.d >= 0 ? '+' : '';
+            const nr = r.runs ? r.nr.toFixed(1) + '%' : '—';
+            const fr = r.runs ? r.fr.toFixed(1) + '%' : '—';
+            const d = r.runs ? `${sign}${r.d.toFixed(1)}pp` : '—';
+            console.log(`| ${r.stage} | ${r.name} | ${r.side === 'ally' ? '明教' : '六大派'} | ${nr} | ${fr} | ${d} | ${r.fw}/${r.fl} | ${r.runs} |`);
+        }
+        return;
+    }
+
+    if (cmd === 'solo') {
+        const agg = new Map();
+        for (const r of results) {
+            if (r.error) continue;
+            const s = sumVariants(r.result);
+            const k = r.key + '|' + r.stage;
+            const a = agg.get(k) || { runs: 0, wins: 0, draws: 0 };
+            a.runs += s.runs; a.wins += s.wins; a.draws += s.draws;
+            agg.set(k, a);
+        }
+        console.log('\n| 关卡 | 单核精英 | 胜率 | 场次 |');
+        console.log('| --- | --- | --- | --- |');
+        for (const [k, a] of [...agg.entries()].sort((x, y) => Number(x[0].split('|')[1]) - Number(y[0].split('|')[1]) || x[0].localeCompare(y[0], 'zh'))) {
+            const [name, stage] = k.split('|');
+            console.log(`| ${stage} | ${name} | ${a.runs ? (a.wins / a.runs * 100).toFixed(1) : '0.0'}% | ${a.runs} |`);
+        }
+        return;
+    }
+
+    // 阵容变体胜率（2026-11-24）：明教自然满编 vs 各变体，专看第6关正三角/倒三角差异
+    if (cmd === 'variant') {
+        const agg = new Map();
+        for (const r of results) {
+            if (r.error) continue;
+            const src = (r.result && r.result.variants) || {};
+            for (const [name, v] of Object.entries(src)) {
+                if (!v || typeof v.runs !== 'number') continue;
+                const k = name + '|' + r.stage;
+                const a = agg.get(k) || { runs: 0, wins: 0 };
+                a.runs += v.runs; a.wins += v.wins;
+                agg.set(k, a);
+            }
+        }
+        console.log('\n| 关卡 | 敌方阵容变体 | 明教胜率 | 场次 |');
+        console.log('| --- | --- | --- | --- |');
+        const rows = [...agg.entries()].sort((x, y) => Number(x[0].split('|')[1]) - Number(y[0].split('|')[1]) || x[0].localeCompare(y[0], 'zh'));
+        for (const [k, a] of rows) {
+            const [name, stage] = k.split('|');
+            console.log(`| ${stage} | ${name} | ${a.runs ? (a.wins / a.runs * 100).toFixed(1) + '%' : '—'} | ${a.runs} |`);
+        }
+        return;
+    }
+
+    // elite：结果是「变体桶 → { 精英名: agg }」两层，按精英名汇总；none：变体桶一层
+    const agg = new Map();
+    for (const r of results) {
+        if (r.error) continue;
+        const src = r.result && r.result.variants ? r.result.variants : r.result;
+        for (const [outer, bucket] of Object.entries(src || {})) {
+            if (cmd === 'none') {
+                if (!bucket || typeof bucket.runs !== 'number') continue;
+                const k = '明教|' + r.stage;
+                const a = agg.get(k) || { runs: 0, wins: 0 };
+                a.runs += bucket.runs; a.wins += bucket.wins;
+                agg.set(k, a);
+                continue;
+            }
+            if (!bucket || typeof bucket !== 'object') continue;
+            for (const [name, v] of Object.entries(bucket)) {
+                if (!v || typeof v.runs !== 'number' || v.runs === 0) continue;
+                const k = name + '|' + r.stage;
+                const a = agg.get(k) || { runs: 0, wins: 0 };
+                a.runs += v.runs; a.wins += v.wins;
+                agg.set(k, a);
+            }
+        }
+    }
+    console.log(cmd === 'none' ? '\n| 关卡 | 明教胜率 | 场次 |' : '\n| 关卡 | 在场精英 | 胜率 | 场次 |');
+    console.log(cmd === 'none' ? '| --- | --- | --- |' : '| --- | --- | --- | --- |');
+    for (const [k, a] of agg.entries()) {
+        const [name, stage] = k.split('|');
+        const rate = a.runs ? (a.wins / a.runs * 100).toFixed(1) + '%' : '0.0%';
+        console.log(cmd === 'none' ? `| ${stage} | ${rate} | ${a.runs} |` : `| ${stage} | ${name} | ${rate} | ${a.runs} |`);
+    }
+}
+
+// ---------------- 参数 ----------------
+function parseArgs(argv) {
+    const out = { _: [] };
+    for (let i = 0; i < argv.length; i++) {
+        const a = argv[i];
+        if (a.startsWith('--')) {
+            const k = a.slice(2);
+            const next = argv[i + 1];
+            if (next && !next.startsWith('--')) { out[k] = next; i++; } else out[k] = true;
+        } else out._.push(a);
+    }
+    return out;
+}
+
+function parseStages(v) {
+    if (!v || v === 'all') return ALL_STAGES;
+    // 2026-11-29 上限跟着 ALL_STAGES 走（原写死 <=7，三渡独立第8关后 --stages 8 被静默过滤成 0 片）
+    return String(v).split(/[,，]/).map(Number).filter(n => ALL_STAGES.includes(n));
+}

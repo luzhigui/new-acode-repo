@@ -129,7 +129,7 @@ export function selfCheck() {
     const run = (o) => auditScope({ scope, domainIds, ...o });
 
     // 正路径：域会话只写本域规则 + 申请 + 文档
-    const ok = run({ role: 'domain', domain: 'D9', paths: ['tests/health-rules/277-d9-holy-fire-enhance.js', 'tests/_registry/requests/D9.json', 'tests/known-transfers.md'] });
+    const ok = run({ role: 'domain', domain: 'D9', paths: ['tests/health-rules/9126-d9-holy-fire-enhance.js', 'tests/_registry/requests/D9.json', 'tests/known-transfers.md'] });
     if (ok.fails.length) fails.push('正路径：合规改动本应全绿，实得 ' + ok.fails.join(' / '));
 
     // 负路径 A：域会话改框架面独占文件
@@ -148,7 +148,7 @@ export function selfCheck() {
     const idle = run({ staged: [], paths: ['tests/run-all.mjs'] });
     if (idle.fails.length || !idle.skipped) fails.push('负路径 E：未声明角色竟判红或没跳过 ⇒ 会污染日常体检');
     // 负路径 F：框架面改公共文件合规；合流角色跳过越界判定但通用红线仍生效
-    if (run({ role: 'framework', paths: ['tests/run-all.mjs', 'tools/806-ai-pack-config.js'] }).fails.length) fails.push('负路径 F：框架面改公共文件竟判红 ⇒ 假红');
+    if (run({ role: 'framework', paths: ['tests/run-all.mjs', 'tools/8007-ai-pack-config.js'] }).fails.length) fails.push('负路径 F：框架面改公共文件竟判红 ⇒ 假红');
     const mg = run({ role: 'merge', paths: ['core/203-battle-utils.js'], staged: ['.tmp/x'] });
     if (!mg.fails.some(x => x.includes('临时件'))) fails.push('负路径 F2：合流角色竟连通用红线都跳过 ⇒ 假绿');
     if (mg.fails.some(x => x.includes('禁区'))) fails.push('负路径 F3：合流角色被越界判定误伤 ⇒ 假红');

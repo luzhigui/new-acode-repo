@@ -12,7 +12,7 @@
 //   于是「单场覆盖上限」= 各场执行条数的 max；「轮换 N 局」= 按执行条数贪心累加并集，
 //   看多少场能把可覆盖的规则吃满。
 //
-// 静态侧（可选佐证）：从 tests/124rule-recipes.js 的 RULE_META 拿「规则名→英雄标签」映射，
+// 静态侧（可选佐证）：从 tests/9005rule-recipes.js 的 RULE_META 拿「规则名→英雄标签」映射，
 //   算一场 5v5（我方 5 + 敌方 5）在**最优阵容**下的理论覆盖上限，以及轮换局数下界。
 //
 // 本件是**取证件**：只打印报告，默认不判红（退出码 0）；只有「测量本身跑不起来」才退 1。
@@ -28,7 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { RULE_META } from './124rule-recipes.js';
+import { RULE_META } from './9005rule-recipes.js';
 
 export const VER = 'tests/coverage-ceiling-probe.mjs V1.0.0';
 

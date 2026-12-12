@@ -182,7 +182,7 @@ GlobalStore.set('forceSectUnit', '角色名');   // 六大派指定
 
 | 路线 | 改哪 |
 |---|---|
-| 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都是 0 出场，3 才出现）+ `mingAll:true`。⚠️ 330 候选池代码里未见 `mingOrder` 门槛，机制待核；改 content 后 `tools/829-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
+| 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都是 0 出场，3 才出现）+ `mingAll:true`。⚠️ 330 候选池代码里未见 `mingOrder` 门槛，机制待核；改 content 后 `tools/8029-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
 | 弱精英（明教） | 上面即可；`HERO_FLAGS` 自动从 `flag` 派生，无需改代码 |
 | 弱精英（六大派） | 想让它被「额外混入」抽到，进 `modules/330-battle-init.js` 的 `SIX_SECTS_WEAK_ELITE_POOLS` |
 | 关卡固定 | 改 `content/001 encounters.enemySquads` 对应关卡数组 |
@@ -357,7 +357,7 @@ export const rule166 = {
 | 跑一局 | 浏览器打开 `dev-index.html`，开自动战斗跑 3 局 | 无 console.error、无卡死 |
 | 补了体检规则 | `node tests/mutation-teeth.mjs --verify` | 规则能抓到注入的错误（非恒绿） |
 | 基线 | `node tests/rules-replay.mjs` | 与 baseline 无 diff（有 diff 先判断是不是预期的） |
-| 改了 content 池 | `node tools/829-verify-pools.mjs` | 冻结表顺序无漂移（有漂移先确认是否预期） |
+| 改了 content 池 | `node tools/8029-verify-pools.mjs` | 冻结表顺序无漂移（有漂移先确认是否预期） |
 | 复用机制没触发 | 临时在机制 handler 加 log 跑一局 | 确认 handler 执行 / value / fact 落账三处哪断（诊断完立即撤回 log） |
 | 全量 | `node tests/run-all.mjs` | 全绿 |
 

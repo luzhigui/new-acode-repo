@@ -1,12 +1,12 @@
 // tests/manifest-fresh-selftest.mjs — 清单新鲜度自检（整套预装的兜底规则）
-// 防两件事：① 改了代码忘跑 tools/830-manifest-gen.mjs（指纹对不上）
+// 防两件事：① 改了代码忘跑 tools/8030-manifest-gen.mjs（指纹对不上）
 //          ② 仓库新增/删了代码文件但清单没更新（清单外有漏网文件）
 // 用法：node tests/manifest-fresh-selftest.mjs   （退出码 0=绿 1=红）
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
-import { collectFiles, hashFiles } from '../tools/830-manifest-gen.mjs';
+import { collectFiles, hashFiles } from '../tools/8030-manifest-gen.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const problems = [];
@@ -15,7 +15,7 @@ let manifest;
 try {
     manifest = JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8'));
 } catch (_) {
-    console.error('manifest-fresh ✗ manifest.json 不存在或不是合法 JSON —— 跑一次 node tools/830-manifest-gen.mjs');
+    console.error('manifest-fresh ✗ manifest.json 不存在或不是合法 JSON —— 跑一次 node tools/8030-manifest-gen.mjs');
     process.exit(1);
 }
 if (!manifest.ver || !Array.isArray(manifest.files)) {

@@ -7,7 +7,7 @@
     {
       "id": 265,
       "name": "定格与真播同一落账顺序(单一权威)",
-      "file": "tests/health-rules/265-rewind-settle-same-authority.js",
+      "file": "tests/health-rules/9116-rewind-settle-same-authority.js",
       "state": "merged",
       "note": "号段 259-260 撞 D6 召唤物规则，按「撞号往后顺延」改取 265-266；本域为演出/倒针/回放状态机（非 D7 机制），按号段归属登记在 D7",
       "addedAt": "2026-11-08 19:02",
@@ -17,7 +17,7 @@
     {
       "id": 266,
       "name": "治疗演出数值与字段同源(不许二次取整)",
-      "file": "tests/health-rules/266-heal-amount-same-source.js",
+      "file": "tests/health-rules/9117-heal-amount-same-source.js",
       "state": "merged",
       "note": "同 265：撞号顺延自 260",
       "addedAt": "2026-11-08 19:02",

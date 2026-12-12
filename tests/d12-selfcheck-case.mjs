@@ -8,10 +8,10 @@
 // 用法：node tests/d12-selfcheck-case.mjs    全对 exit 0；任一条判错 exit 1
 export const VER = 'tests/d12-selfcheck-case.mjs V1.1.0';
 
-import { scanRedPath, parseRunAllRegistry, scanExemptDrift } from './health-rules/295-selfcheck-red-path.js';
-import { scanReverseSample, collectHardGates, pickStaleKnows } from './health-rules/296-selfcheck-reverse-sample.js';
-import { rule295 } from './health-rules/295-selfcheck-red-path.js';
-import { rule296 } from './health-rules/296-selfcheck-reverse-sample.js';
+import { scanRedPath, parseRunAllRegistry, scanExemptDrift } from './health-rules/9142-selfcheck-red-path.js';
+import { scanReverseSample, collectHardGates, pickStaleKnows } from './health-rules/9143-selfcheck-reverse-sample.js';
+import { rule295 } from './health-rules/9142-selfcheck-red-path.js';
+import { rule296 } from './health-rules/9143-selfcheck-reverse-sample.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

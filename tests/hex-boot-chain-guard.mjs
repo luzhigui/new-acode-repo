@@ -78,7 +78,7 @@ try {
 // ── ① 启动链静态点名 ────────────────────────────────────────────────────
 const scanDirs = [path.join(root, 'tests'), path.join(root, 'ui'), path.join(root, 'tools')];
 // V1.0.1 | 2026-11-11 夜间第 210 轮：判据面收口——特征词只认「真调用」，不认字符串里提到。
-//   病由（本轮实测）：tests/health-rules/174-ally-roster.js 只在一条报错文案里写了
+//   病由（本轮实测）：tests/health-rules/9052-ally-roster.js 只在一条报错文案里写了
 //   「initBattleTeams 未产出我方单位」，源码全文 `src.includes('initBattleTeams')` 命中 ⇒ 被判成
 //   「消费战局却没有 loadHexEnhanceData」的启动链缺口。该文件实际只读 CONFIG 静态数组、从不建局，
 //   属于纯误报；且这类误报会随「文案提到 API 名」不断增加，把真缺口淹掉。

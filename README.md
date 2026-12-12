@@ -10,7 +10,7 @@
 
 | 你想… | 去 |
 |---|---|
-| 跑起来看效果 | `index.html`（原生 ES Module，需本地静态服务器；`启动工具箱.bat` 或 `tools/938b-server.js`） |
+| 跑起来看效果 | `index.html`（原生 ES Module，需本地静态服务器；`启动工具箱.bat` 或 `tools/8044b-server.js`） |
 | 改英雄数值 / 技能参数 / buff / 阵容 / 关卡 | `content/001-game-data.json` |
 | **读协作规则（AI 助手必读）** | `文件汇总20260730/12 协议与准则/05 IDE协议.md` |
 | 架构约束 + 高频踩坑 13 条 | `12 协议与准则/09 架构铁律13条.md` |
@@ -23,7 +23,7 @@
 | 踩过的坑 / 经验教训 | `文件汇总20260730/11 错题集及履历/01 错误与经验库.md` |
 | 待办与设计想法 | `文件汇总20260730/10 待办事项和想法优化/00 总览.md` |
 | 跑体检 / 回归验证 | `tests/`（说明见 `tests/体检使用说明.md`）；一键全量 `node tests/run-all.mjs`（守门脚本 `tests/d12v2-scan-case.mjs` 依赖 `acorn`，已声明于 `package.json`；新 clone 后先 `npm install`） |
-| 用/写开发工具 | `tools/`（`802-toolkit.html` 工具箱主页；**动手造轮子前先读 `tools/TOOL-AI.md`**） |
+| 用/写开发工具 | `tools/`（`8004-toolkit.html` 工具箱主页；**动手造轮子前先读 `tools/TOOL-AI.md`**） |
 
 ---
 

@@ -91,7 +91,7 @@ node tests/run-all.mjs --jobs 4     # 并发跑（默认 1=顺序），各脚本
 - 迭代轮次里**没有充分理由不要跑全量**：`run-all.mjs` 源码注释也写明「tier=heavy 在 --quick 下跳过，每次开发迭代不必重跑大样本」。慢不是改动大，是跑法选错。
 
 ### C. 手动 / 手机端
-打开 `tests/120test-runner.html` → 🏥 → 选模式。静态体检已拆成独立入口（不等 160 个规则模块），手机端也能即时响应。
+打开 `tests/9001test-runner.html` → 🏥 → 选模式。静态体检已拆成独立入口（不等 160 个规则模块），手机端也能即时响应。
 
 命令速查见 `references/commands.md`。
 

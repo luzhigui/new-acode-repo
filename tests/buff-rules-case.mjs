@@ -18,8 +18,8 @@ await loadGameData();
 await loadHexEnhanceData();
 
 const { FACT_TYPES, CAMP_TYPES, BUFF_TYPES } = await import('../infra/106-battle-enums.js');
-const { rule227 } = await import('./health-rules/227-buff-lifecycle.js');
-const { rule228 } = await import('./health-rules/228-buff-effect-decl.js');
+const { rule227 } = await import('./health-rules/9078-buff-lifecycle.js');
+const { rule228 } = await import('./health-rules/9079-buff-effect-decl.js');
 
 const R = (n) => ({ factType: FACT_TYPES.ROUND_START, data: { round: n } });
 const S = (key, camp, rem) => ({ factType: FACT_TYPES.BUFF_SUMMARY, data: { buff: { key: key, remaining: rem, target: camp } } });

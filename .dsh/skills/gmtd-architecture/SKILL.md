@@ -35,4 +35,4 @@ whenToUse: 要改 core/ infra/ modules/ player/ 的战斗逻辑、新增精英/�
 ## 四、改完的验证
 
 - 动到 `core/10`、`core/11`、`core/12`、`infra/54`、`player/42`、`infra/50-event-bus` → 跑核心链路回归：第 1 关（基本攻击/闪避/回血/死亡）、第 4 关（宋青书 + 周芷若联动）、第 5 关（玄冥二老联动）、随机一局带小昭姐妹。
-- 结构性问题先跑静态扫描 `tests/123static-scan.js`（不跑游戏、秒出 import/枚举类问题），比跑关快。
+- 结构性问题先跑静态扫描 `tests/9004static-scan.js`（不跑游戏、秒出 import/枚举类问题），比跑关快。

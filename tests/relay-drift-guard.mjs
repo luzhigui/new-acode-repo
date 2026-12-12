@@ -6,7 +6,7 @@
 //      改法：baselines/ 里的文件照旧列出来（看得见），但不进指纹。
 //   ② 补一枚主代码指纹：旧口径只扫 tests/，而体检的规则是**对着主代码跑的** —— 主代码在动
 //      （本轮实测 core/modules/render/player + index.html/manifest.json 全在改，还新增了
-//      modules/390-rewind-core.js、ui/726-rewind-panel.js）时，tests/ 指纹纹丝不动，
+//      modules/390-rewind-core.js、ui/8001-rewind-panel.js）时，tests/ 指纹纹丝不动，
 //      下一棒看不到「基线已经漂了」。改法：另出一枚 RELAY-MAIN-<指纹>，覆盖 tests/ 之外的全部改动。
 //   ③ 冲突标记扫描同步扩到主代码侧：主代码里留冲突标记同样没人喊。
 // V1.0.0 | 2026-11-07 新建：并行接力漂移守门（冲突残留硬红 + 工作树指纹显形）

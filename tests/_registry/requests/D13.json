@@ -7,7 +7,7 @@
     {
       "id": 273,
       "name": "进度跳转边界(步拨/段拨/快进不越界)",
-      "file": "tests/health-rules/273-rewind-progress-boundary.js",
+      "file": "tests/health-rules/9124-rewind-progress-boundary.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:35",
       "mergedSha": "93a34ba1",
@@ -16,7 +16,7 @@
     {
       "id": 274,
       "name": "倍速切换边界(进场快照/退出无条件还原)",
-      "file": "tests/health-rules/274-rewind-speed-boundary.js",
+      "file": "tests/health-rules/9125-rewind-speed-boundary.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:35",
       "mergedSha": "93a34ba1",
@@ -25,7 +25,7 @@
     {
       "id": 315,
       "name": "倒针推进闸门与停泊放行(运行时)",
-      "file": "tests/health-rules/915-rewind-gate-park-runtime.js",
+      "file": "tests/health-rules/9158-rewind-gate-park-runtime.js",
       "type": "runtime-rule",
       "state": "pending",
       "assignedAt": "2026-11-12 21:05",
@@ -35,7 +35,7 @@
     {
       "id": 316,
       "name": "倒针回看快照与退出还原终点(运行时)",
-      "file": "tests/health-rules/916-rewind-snapshot-restore-runtime.js",
+      "file": "tests/health-rules/9159-rewind-snapshot-restore-runtime.js",
       "type": "runtime-rule",
       "state": "pending",
       "assignedAt": "2026-11-12 21:05",
@@ -45,7 +45,7 @@
     {
       "id": 317,
       "name": "倒针段拨打断收敛与播放停点释放(运行时)",
-      "file": "tests/health-rules/917-rewind-cue-interrupt-runtime.js",
+      "file": "tests/health-rules/9160-rewind-cue-interrupt-runtime.js",
       "type": "runtime-rule",
       "state": "pending",
       "assignedAt": "2026-11-12 22:40",
@@ -55,7 +55,7 @@
     {
       "id": 318,
       "name": "倒针快进收尾与取消(运行时)",
-      "file": "tests/health-rules/918-rewind-fastforward-cancel-runtime.js",
+      "file": "tests/health-rules/9161-rewind-fastforward-cancel-runtime.js",
       "type": "runtime-rule",
       "state": "pending",
       "assignedAt": "2026-11-12 22:40",

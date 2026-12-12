@@ -1,6 +1,6 @@
 // tests/wei-leech-quota-selftest.mjs | V1.0.0 | 2026-11-08 夜间第 195 轮
 //
-// 干什么：给 tests/health-rules/159-wei-bloodsiphon.js 的判据 A2/A3 装一组**离线自检**。
+// 干什么：给 tests/health-rules/9040-wei-bloodsiphon.js 的判据 A2/A3 装一组**离线自检**。
 //
 // 为什么要有它：第 195 轮把 A2 由「heal ≤ 出手快照缺口」改为「heal ≤ nominal ≤ actual」的额度自洽链，
 //   因为前者证据腿不齐（快照 hp 被 fmtHp 四舍五入；同帧前序吸血已抬 maxHp，快照缺口不等于落账缺口）。
@@ -28,7 +28,7 @@ globalThis.fetch = async (url) => {
     return { ok: true, json: async () => JSON.parse(text) };
 };
 
-import { rule106 } from './health-rules/159-wei-bloodsiphon.js';
+import { rule106 } from './health-rules/9040-wei-bloodsiphon.js';
 import { loadGameData } from '../core/201-config-5v5-test.js';
 
 // 比例上限判据（A4）依赖 gameData 里的韦一笑 mechanics.leech.maxRatio：

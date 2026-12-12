@@ -1,0 +1,1056 @@
+// V1.6.6 | 2026-12-07 第333轮 #128：修 5 条体检侧假红（不放宽任何真实拦截）——① 枚举引用检查改在
+//   字符串掩码副本上跑：330 的 FACT_TYPES.X 只出现在注释与提示模板串里，不是代码引用，旧版把串内
+//   文字当真引用报「未 import/成员未定义」；② 独立 CLI 哨兵（process.argv[1]+import.meta.url+
+//   process.exit(1)+导出 scan*）不要求 test 函数——它们由 run-all 直接执行、有真退码，不进回放器，
+//   不可能被静默算 pass；929/930/931 三条误报消除。③ SCAN_FILES 补登回放规则 333/334。
+// V1.6.5 | 2026-11-30：登记 929/930/931 三个静态守卫到 SCAN_FILES（独立 Node 脚本，非回放规则，
+//   不进 121；此处登记只为让 123 扫到它们的语法/import 断裂）。
+// V1.6.4 | 2026-11-17 第25轮：新增第八类「体检登记的强制开关主代码没有」（scanForceSwitchDrift）。
+//   起因：用户在"按规则体检"勾谢逊/小昭却一个都不强制上场——tests/124 的 RULE_META force 名若拼错，
+//   下发 GlobalStore.set(错名) 会被主代码无视、静默失效（第23轮踩过：小昭须下发字符串 sister 而非 true）。
+//   这类"体检登记的主代码根本没有"的漂移，静态快检原来 7 类一个都不查（330文件/0条），是"白跑"的一块。
+//   判据：扫 124 的 force 名 vs 主代码 modules/330 真实 GlobalStore.get('forceX') —— 登记了却没有即报红；
+//   反方向（主代码有但体检未登记）不报——那是工具按需登记，不是错误。带正负自证各一条。
+// V1.6.3 | 2026-11-17：回填 914 到 SCAN_FILES
+// V1.6.2 | 2026-11-12 合流 D13 二轮：回填 917/918 到 SCAN_FILES
+// V1.6.1 | 2026-11-12 合流 D12/D13：回填 4 条规则到 SCAN_FILES
+// 不跑游戏，直接 fetch 核心文件做结构性检查：
+//   1. 枚举 import 缺失：代码使用了枚举常量（infra/106-battle-enums.js 导出的 13 个）但 import 行缺失
+//   2. import 引用断裂：static import 的相对路径指向不存在的文件
+//   3. 枚举成员未定义：ENUM.KEY 被引用但 infra/56 的枚举表里没有该键（运行时恒 undefined ⇒ 分支静默失效）
+//   4. 去锚定化残留：render/特效层若重新出现已废弃的 fxAnchors 字段即报红（防去锚定化重构回潮）
+// 对应需求：实时体检靠阵容触发机制，当轮没触发就 skip；静态快检秒出结构问题，两者互补
+// 2026-09-24 补登 core/207-target-strategies.js（选敌策略抽取新文件，原先漏登导致本扫描不覆盖）
+// V1.4.9 | ~35000 bytes | 2026-10-26 第 143 轮吸收夜间140：新增第四类「枚举成员未定义」（parseEnumMembers 现场解析 infra/56 为唯一来源 + scanEnumMemberRefs + 三条自证断言），专抓「ENUM.KEY 被引用但键不存在」的静默死分支（正是上游 5818419a 用 BUTTERFLY 顶掉 JAVELIN 的 P0 形态）；回填 158 注册项
+// V1.6.0 | 2026-11-10 新增第七类「运行时消息里的悬空文件编号」（scanStaleRuntimeRefs + 三条自证断言）。
+//   编号口径：本文件「第 N 类」按 result.slots 的**定义顺序**数（现 7 个槽位），与下方「检查 N」的
+//   另一套历史编号不同——两套并存是历史遗留，别把「检查 5」当成「第五类」。
+//   起因：排查 tools/819 全崩时，core/216 抛的 `[core/15] 未知顶层机制 type "dotTick"：未在 core/18 注册`
+//   里两个编号都不存在（真身 core/216-skill-mechanisms.js / core/219-mechanic-registry.js），
+//   照着错误信息去 core/15 找「分发名单」永远找不到，只能先反推编号映射——出故障时指错方向。
+//   只锁运行时消息上下文（throw/console.* 所在行），注释侧 268 处历史叙述不纳入（多为 changelog 留痕，
+//   塞进棘轮既看不懂也守不住）。锁定后基线为 0，规则无需白名单。
+// V1.5.0 | 2026-11-06 D3：SCAN_FILES 退役主代码段——core/infra/modules/player/render/ui/fx 七个目录改为
+//   运行期自动发现（Node 走 fs 遍历、浏览器走 manifest.json 全量清单），显式排除 tools/ tests/ content/ 与 dev 页。
+//   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
+//   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
+//   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
+export const VER = 'tests/9004static-scan.js V1.6.6';
+
+// Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
+export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
+
+// 枚举常量名列表（来自 infra/106-battle-enums.js 导出的 13 个枚举对象）
+export const ENUM_NAMES = [
+    'FACT_TYPES', 'BUFF_TYPES', 'BUFF_SUBTYPES', 'STAGE_ACTION_TYPES',
+    'BUFF_EFFECT_TYPES', 'FLY_MODE_TYPES', 'UNIT_EVENT_TYPES',
+    'DROP_TYPES', 'FLASH_TYPES', 'CAMP_TYPES', 'ROLE_TYPES',
+    'SIGNAL_TYPES', 'STORE_ACTION_TYPES'
+];
+
+// 跨文件共享符号清单（非枚举、由特定文件导出、被大量模块消费的全局引用）。
+// 来源：主代码侧诊断确认的两类高频缺 import 符号；新增共享容器时在此追加。
+// 追加 getUnitCol / getUnitRow：二者由 infra/102-core-utils.js 导出、被 core/03/11/12/14、
+// render/32 等广泛消费。2026-09-21 实测 tests/9003health-utils.js 用了却没 import，
+// 运行时抛 ReferenceError 让圣火令校验静默失效——属同一类"缺 import"隐患，纳入扫描。
+export const SHARED_SYMBOLS = ['eventBus', 'GlobalStore', 'getUnitCol', 'getUnitRow'];
+
+// ============================ 扫描面：主代码自动发现 + tests/ 显式登记 ============================
+// 为什么不再手写主代码清单（V1.5.0）：那是一場「补登长跑」——每加一个文件就要人肉往数组里补一行，
+//   漏一次就永久静默失覆盖，且没人会回头核对。2026-11-06 实测：七个源码目录共 142 个 js/mjs，
+//   旧清单只覆盖 87 个，漏 55 个。
+export const SCAN_DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
+export const SCAN_EXT = /\.(?:js|mjs)$/;
+// 显式排除名单：工具链（tools/）、体检自身（tests/）、非代码数据（content/）、构建产物、开发页（dev-*）
+export const SCAN_EXCLUDE = /^(?:tools|tests|content|node_modules|_site|\.git|\.github|dev-|debug)/;
+const isExcludedSeg = (s) => SCAN_EXCLUDE.test(s);
+
+// 显式登记项（相对 tests/ 页面路径）：tests/ 自身的 runner / 探针 / 体检规则。
+//   registration-check.mjs 靠「本文件文本里是否存在 './health-rules/xxx.js'」对账，
+//   故这些路径必须保持字面量，不能改成运行期拼串。
+export const SCAN_FILES = [
+    // 2026-09-21 扩到体检代码自身：tests/9003health-utils.js 曾漏 import getUnitCol 导致
+    // 圣火令校验运行时抛错却静默"通过"——体检代码同样是 JS，同样会缺 import，必须一并扫。
+    './9002health-monitor.js', './9003health-utils.js', './9004static-scan.js',
+    './9005rule-recipes.js', './9021-baseline.js',
+    // 两个活跃 runner 此前漏登（第 23 轮补）：它们同样 import 主代码符号，改名/删除会断裂，
+    //   不进清单就扫不到。tools/106 打包清单仍未登记这两个（属工具侧，只报不动）。
+    './rules-replay.mjs', './smoke-headless.mjs', './registration-check.mjs', './coverage-report.mjs',
+    // 2026-10-21 第 112 轮补登两个新探针（依据第 113 轮沙箱交接规格主线重写）：
+    //   xinhun-death-targeted-case.mjs（XIN_HUN_DEATH 定向最小触发用例 + 载荷死字段自证对撞）、
+    //   fact-dead-field-scan.mjs（全 fact 载荷死字段普查）。二者 import 引擎符号，漏登则其
+    //   import 断裂扫不到。
+    './xinhun-death-targeted-case.mjs', './fact-dead-field-scan.mjs',
+    // 2026-09-29 新增：skills.params 引擎真读字段漂移守卫。它跨目录 import tools/8025-param-lab-glossary.js，
+    //   入册以便本扫描能发现该 import 路径断裂（改名/删除即断裂）。
+    './param-read-guard.mjs',
+    './health-rules/9177-claw-heal-spam.js', './health-rules/9178-aftermiss.js',
+    './health-rules/9006-fortify-timing.js', './health-rules/9007-xuanming-link.js',
+    './health-rules/9008-butterfly-stack.js', './health-rules/9009-butterfly-return.js',
+    './health-rules/9010-spider-fly-count.js', './health-rules/9011-fortify-overflow.js',
+    './health-rules/9012-separator-duplicate.js', './health-rules/9013-claw-damage.js',
+    './health-rules/9014-death-effect.js', './health-rules/9015-zhang-switch.js',
+    './health-rules/9016-break-def-pos.js', './health-rules/9017-meteor-atk.js',
+    './health-rules/9018-kulian-prompt.js', './health-rules/9019-wind-push.js',
+    './health-rules/9020-spider-butterfly-target.js',     './health-rules/9179-wei-dodge-cloud.js',
+    './health-rules/9022-zhangsanfeng-fortify-round.js',
+    './health-rules/9023-zhangsanfeng-endless-roundstart.js',
+    './health-rules/9024-jiuyang-heal-pct.js',
+    './health-rules/9050-kongjian-jingang.js',
+    './health-rules/9049-tangwenliang-dash.js',
+    // 海克斯锦衣卫（2026-11-08）：002 姊/妹强化配置完整性（键集/字段/概率越界）
+    './health-rules/9057-hex-enhance-contract.js',
+    // 2026-09-21 补登 144（第 2 趟新增时漏登）+ 新增 146
+    './health-rules/9025-xinhun-kuaile.js',
+    './health-rules/9026-fly-miss-aura.js',
+    './health-rules/9027-double-strike.js',
+    // 2026-09-21 第 4 趟新增：拒马阵生成/销毁判据（从上到下"本趟新增"逐条登记，别再漏）
+    './health-rules/9028-horse-destroy.js',
+    // 2026-09-21 第 5 趟新增：carry 五号位队友加成量
+    './health-rules/9029-carry-bonus.js',
+    // 2026-09-21 第 6 趟新增：圣火令行列选取（cols/rows 重掷 + 百分比与配置一致性）
+    './health-rules/9030-holy-flame-cols-rows.js',
+    './health-rules/9041-spider-transform-mastery.js',
+    './health-rules/9042-lion-grow.js',
+    './health-rules/9043-stat-change.js',
+    './health-rules/9044-righteous-face.js',
+    './health-rules/9045-leech-maxhp.js',
+    './health-rules/9046-miejue-redesign.js',
+    // 2026-10-13 第 87 轮新增：惑人心智换位配对/自洽/落地判据
+    './health-rules/9047-mind-control-swap.js',
+    // 2026-09-22 第 7 趟新增：热血奋战攻击回血（回血量取整/上限/重复登记 + 百分比与配置一致性）
+    './health-rules/9031-hot-blood-leech.js',
+    // 2026-09-22 第 8 趟新增：嗜血狂刀吸血（吸血量取整/比例上限/重复登记 + 百分比与配置一致性）
+    './health-rules/9032-bloodthirst-leech.js',
+    // 2026-09-22 第 9 趟新增：宋青书性奋授予/消耗配额（配额守恒/同回合重复/越界人名）
+    './health-rules/9033-xingfen-extra-attack.js',
+    // 2026-09-29 第 43 轮新增：流星溅射成长渲染形态（单位名缺失/同一笔重复渲染/成长量漂移）
+    './health-rules/9034-meteor-growth-render.js',
+    // 2026-09-29 第 43 轮新增：生生不息回血转永久攻防的**数值**（按 content 公式反推，T4 装饰品的补牙）
+    './health-rules/9035-endless-breath-gain.js',
+    // 2026-09-29 第 43 轮新增：流星成长渲染形态（⚡ undefined 单位名 / 同一笔渲染两遍）—— 干净树即红，盯既有 bug
+    './health-rules/9036-meteor-growth-dup.js',
+    './health-rules/9037-desc-truth-drift.js',
+    './health-rules/9038-mechanic-install-reconcile.js',
+    './health-rules/9048-taunts-integrity.js',
+    // 2026-10-26 第143轮：回填 158（第142轮误退役，现改用夜间139重写版 fx 结构判据）
+    './health-rules/9039-fact-anchor-align.js',
+    // 2026-10-07 新增：韦一笑蝠影汲血吸血（rule106：heal 正整数 / 上限恒等 / 比例上限）
+    './health-rules/9040-wei-bloodsiphon.js',
+    // 血量/判死/复活：圣火不熄复活闭环（复活量/名单/名额上限）+ 回血家族账目自洽
+    './health-rules/9051-hp-death-revive.js',
+    // Buff/Debuff 专项：buff 时长递减/到期清理 + 四类乘率加成声明对配置真值（含小昭·姊强化路径）
+    './health-rules/9078-buff-lifecycle.js',
+    './health-rules/9079-buff-effect-decl.js',
+    // 第 186 轮：回合时序 / 目标选择 / 行动顺序（只吃原始 fact 流的结构不变量）
+    './health-rules/9059-round-sequence.js',
+    './health-rules/9060-target-validity.js',
+    './health-rules/9061-action-order.js',
+    // 第 191 轮：死亡/复活行动权归属（同回合口径）+ 同回合多段出手计数口径
+    './health-rules/9062-death-revive-rights.js',
+    './health-rules/9066-multi-attack-count.js',
+    // 第 185 轮：角色技能模块（modules/3xx）补盲 —— 周颠癫传染链 / 唐文亮七伤拳 /
+    //   彭莹玉双面观音 / 鹤笔翁鹿角杖法 / 成昆混元霹雳劲与幻影治疗
+    './health-rules/9067-zhou-dian-crazy-chain.js',
+    './health-rules/9068-tangwenliang-qishang.js',
+    './health-rules/9069-pengyingyu-doubleface.js',
+    './health-rules/9070-hebiweng-hornstrike.js',
+    './health-rules/9071-chengkun-phantom.js',
+    // 第 187 轮：角色技能模块（modules/3xx）第二批 —— 说不得布袋 / 唐文亮回春·同归于尽 /
+    //   张无忌乾坤 / 玄冥毒 DOT / 谢逊狮吼 / 庄铮断锤
+    './health-rules/9072-shuobude-bag.js',
+    './health-rules/9073-tangwenliang-huichun.js',
+    './health-rules/9074-tangwenliang-tonggui.js',
+    './health-rules/9075-zhangwuji-qiankun.js',
+    './health-rules/9144-xuanming-poison-dot.js',
+    './health-rules/9145-xiexun-lion-grow.js',
+    './health-rules/9146-xiexun-lion-inspire.js',
+    './health-rules/9147-zhuangzheng-duanchui.js',
+    // 战报与渲染一致性（分组归属 / 显示取整单一出口 / 飘字与正文同源 / 血量链四处同源 / 组内顺序）
+    './health-rules/9063-log-group-consistency.js',
+    './health-rules/9064-display-single-exit.js',
+    './health-rules/9065-damage-float-same-source.js',
+    './health-rules/9076-hp-chain-same-source.js',
+    './health-rules/9077-group-entry-order.js',
+    './health-rules/9081-cross-group-hp-trajectory.js',
+    // 第 187 轮：框架公共层补登记（并行会话已建文件、未登记）
+    './health-rules/9052-ally-roster.js',
+    './health-rules/9053-ally-anchor-pos.js',
+    './health-rules/9054-enemy-stage-roster.js',
+    './health-rules/9055-enemy-mix-integrity.js',
+    './health-rules/9056-stage3-variant.js',
+    './health-rules/9058-damage-precision.js',
+    './health-rules/9078-buff-lifecycle.js',
+    './health-rules/9079-buff-effect-decl.js',
+    // 第 191 轮补登：229 由并行会话建文件但未登记（逻辑未动）
+    './health-rules/9080-buff-permanent.js',
+    // 第 193 轮·存活/胜负/回合结算链域（号段 231-236）
+    './health-rules/9082-revive-chain.js',
+    './health-rules/9083-revive-action-quota.js',
+    './health-rules/9084-battle-end-state.js',
+    './health-rules/9085-round-settlement-order.js',
+    './health-rules/9086-final-unit-consistency.js',
+    './health-rules/9087-round-boundary.js',
+    // 第 194 轮·存活/胜负/结算链域续（号段 283-288）
+    './health-rules/9130-post-death-action.js',
+    './health-rules/9131-battle-end-race.js',
+    './health-rules/9132-settlement-order.js',
+    // 第 195 轮修正：rewind 挪号 253/254（D5）
+    './health-rules/9104-rewind-write-surface.js',
+    './health-rules/9105-rewind-write-dynamic.js',
+    './health-rules/9124-rewind-progress-boundary.js',
+    './health-rules/9125-rewind-speed-boundary.js',
+    // 第 195 轮仲裁：日志域新件让出 286/287 → D8 271/272
+    './health-rules/9122-absorb-summary-same-source.js',
+    './health-rules/9123-hidden-renderer-outlets.js',
+    // 第 195 轮·D10 续 + D11 控制与意识类（286-293）
+    './health-rules/9133-stage-variant-truth.js',
+    './health-rules/9134-stage-name-source.js',
+    './health-rules/9135-enemy-elite-pos.js',
+    './health-rules/9136-control-target-trace.js',
+    './health-rules/9137-control-attacker-identity.js',
+    './health-rules/9138-control-trace-on-edge.js',
+    './health-rules/9139-control-stacking-crazy.js',
+    './health-rules/9140-control-cleanup-on-release.js',
+    './health-rules/9148-disciple-rebound-account.js',
+    './health-rules/9149-control-window-consistency.js',
+    './health-rules/9154-hetaichong-liangyi-pair.js',
+    './health-rules/9155-hetaichong-mark-lifecycle.js',
+    './health-rules/9156-hetaichong-red-swap-account.js',
+    './health-rules/9157-mind-swap-bag-exclusion.js',
+    './health-rules/9150-damage-printed-vs-hp.js',
+    './health-rules/9151-break-def-order-and-zero.js',
+    './health-rules/9152-true-splash-display-source.js',
+    './health-rules/9153-damage-rounding-granularity.js',
+    './health-rules/9088-mod-entry-shape.js',
+    './health-rules/9089-decl-vs-ledger.js',
+    './health-rules/9090-qiankun-decl-vs-ledger.js',
+    './health-rules/9091-qiankun-accumulation.js',
+    './health-rules/9092-round-entry-duplicate.js',
+    './health-rules/9093-stat-closure.js',
+    './health-rules/9118-growth-decl-vs-ledger.js',
+    './health-rules/9119-growth-curve-quantity.js',
+    './health-rules/9120-panel-stored-vs-ledger.js',
+    './health-rules/9121-ttl-expiry-closure.js',
+    // 第 192 轮·演出/倒针/回放状态机域（255-258 + 撞号顺延 265-266）
+    './health-rules/9106-rewind-silent-switch.js',
+    './health-rules/9107-rewind-account-isolation.js',
+    './health-rules/9108-rewind-play-from-current.js',
+    './health-rules/9109-rewind-state-cleanup.js',
+    './health-rules/9116-rewind-settle-same-authority.js',
+    './health-rules/9117-heal-amount-same-source.js',
+    // 第 D6 域·召唤物/附身/占格（号段 259-264）
+    './health-rules/9110-summon-uid-trace.js',
+    './health-rules/9111-summon-death-closure.js',
+    './health-rules/9112-horse-slot-lifecycle.js',
+    './health-rules/9113-butterfly-window-pairing.js',
+    './health-rules/9114-butterfly-window-no-action.js',
+    './health-rules/9115-lion-grow-timing.js',
+    // 第 192 轮·选目标 / 站位 / 落位（号段 243-248）
+    './health-rules/9094-move-payload-validity.js',
+    './health-rules/9095-push-payload-selfconsistent.js',
+    './health-rules/9096-javelin-range-select.js',
+    './health-rules/9097-empty-target-explicit.js',
+    './health-rules/9098-target-selectable-state.js',
+    './health-rules/9099-landing-snapshot-consistency.js',
+    // 第 193 轮·选目标与站位（249~252）
+    './health-rules/9100-position-bounds-unique.js',
+    './health-rules/9101-swap-permutation-closure.js',
+    './health-rules/9102-post-swap-followup.js',
+    './health-rules/9103-phantom-fact-completeness.js',
+    // D9 海克斯 277-280 / D11 294 / D14 919-923 / D6 补盲段 924-928（2026-11-08 补登）
+    './health-rules/9126-d9-holy-fire-enhance.js',
+    './health-rules/9127-d9-fortify-enhance.js',
+    './health-rules/9128-d9-mind-control-enhance.js',
+    './health-rules/9129-d9-horse-formation-enhance.js',
+    './health-rules/9141-double-face-retarget.js',
+    './health-rules/9162-d10-mod-mul-truth.js',
+    './health-rules/9163-d10-decl-ledger-mul.js',
+    './health-rules/9164-d10-mod-lifecycle.js',
+    './health-rules/9165-d10-brother-laststand-ledger.js',
+    './health-rules/9166-d10-flyer-kill-growth.js',
+    './health-rules/9167-d6-butterfly-host-cleanup.js',
+    './health-rules/9168-d6-butterfly-window-payload.js',
+    './health-rules/9169-d6-summon-authorship.js',
+    './health-rules/9170-d6-summon-death-exit.js',
+    './health-rules/9171-d6-roster-stats-purity.js',
+    // 静态守卫（独立 Node 脚本，非回放规则，不进 121；只在此登记以便扫语法/import）
+    './health-rules/9172-log-push-guard.js',
+    './health-rules/9173-state-key-tag-guard.js',
+    './health-rules/9174-damage-response-guard.js',
+    './health-rules/9175-wipe-must-end.js', './health-rules/9176-death-has-show.js',
+    './health-rules/9142-selfcheck-red-path.js', './health-rules/9143-selfcheck-reverse-sample.js',
+    './health-rules/9158-rewind-gate-park-runtime.js', './health-rules/9159-rewind-snapshot-restore-runtime.js',
+    './health-rules/9160-rewind-cue-interrupt-runtime.js', './health-rules/9161-rewind-fastforward-cancel-runtime.js'
+];
+
+// 去锚定化（第 142 轮）后 fxAnchors 字段全仓清零（render/35-*、render/36、player/* 旧飘字通道已迁到 fx:[{kind,amount}]）。
+// 原 158 规则靠扫 fxAnchors 防「锚文本不在正文」静默失效，现该字段恒空使其恒返 'skip'（假绿）已退役。
+// 此处用一条硬扫取代它：专门盯历史持有 fxAnchors 的渲染/特效层，一旦出现该字段即报红，比 158 的恒 skip 更可靠。
+//   不并入上方 SCAN_FILES 的 3 项 import 检查，以免对渲染层引入无关误报。
+const FX_ANCHOR_WATCH_FILES = [
+    '../render/410-facts-heal.js', '../render/411-facts-misc.js', '../render/408-facts-effect.js',
+    '../render/409-facts-control.js', '../render/412-facts-stat.js', '../render/413-generic-renderers.js',
+    '../player/501-player-text.js', '../player/503-player-core.js', '../player/508-event-handlers.js', '../player/509-attack-group.js',
+    '../core/223-perf-params.js'
+];
+export function scanDeadFxAnchors(code) {
+    // 剥注释后扫，避免注释里提一句触发假红（同 stripComments 口径）
+    return /\bfxAnchors\b/.test(stripComments(code));
+}
+
+// --- 第七类（按 slots 定义顺序）：运行时消息里的悬空文件编号（V1.6.0）---
+// 根因（2026-11-10 实测，排查 tools/819 全崩时当场踩到）：
+//   全仓重编号后，注释与**运行时抛出的错误串**里仍留着旧短编号。注释只是脏，
+//   但错误串里的旧编号是**在出故障时指错方向**——最要命的一类假信息：
+//     core/216-skill-mechanisms.js 抛 `[core/15] 未知顶层机制 type "dotTick"：未在 core/18 注册`，
+//     而 core/15、core/18 都不存在（真身 core/216-skill-mechanisms.js / core/219-mechanic-registry.js）。
+//     照着它去 core/15 找「分发名单」永远找不到，只能先反推编号映射。
+// 判据：**只扫运行时消息上下文**（throw new Error / console.error/warn/log 所在行）里的
+//   `层/编号` 引用，若该层没有该编号的文件即报红。
+//   为什么不扫注释：注释侧存量 268 处、63 种编号（多为 changelog 里的历史叙述，如「从 core/10 拆出」，
+//   属正常留痕）。把 268 条塞进棘轮基线既看不懂也守不住，且噪音会淹没真问题。
+//   锁定运行时消息后基线为 0，规则干净、永不需要白名单。
+const LAYER_NUM_RE = /\b(infra|core|render|modules|fx|player|ui)\/(\d{1,3})\b/g;
+const RUNTIME_MSG_RE = /throw\s+new\s+Error|new\s+Error\s*\(|console\.(?:error|warn|log)\s*\(/;
+
+// layerNums: { core: Set(['201','202',...]), ... } —— 由扫描面文件名现算，不另维护清单
+export function scanStaleRuntimeRefs(code, layerNums) {
+    const out = [];
+    const lines = code.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!RUNTIME_MSG_RE.test(line)) continue;
+        // 该行是纯注释则跳过（注释里的历史叙述不算运行时消息）
+        const t = line.trim();
+        if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) continue;
+        LAYER_NUM_RE.lastIndex = 0;
+        let m;
+        while ((m = LAYER_NUM_RE.exec(line)) !== null) {
+            const layer = m[1], num = m[2];
+            const set = layerNums[layer];
+            if (!set || set.has(num)) continue;
+            out.push({ line: i + 1, ref: layer + '/' + num, text: t.slice(0, 120) });
+        }
+    }
+    return out;
+}
+
+// 自证：扫描器自身腐烂时先把自己报红（否则规则恒绿＝假绿）
+export function selfCheckStaleRuntimeRefs() {
+    const fake = {
+        core: new Set(['216', '219']),
+        infra: new Set(['104'])
+    };
+    // 合成样本用拼接构造：若写字面量 `core/15`，本文件自身会被本规则扫到（自证样本自伤），
+    //   实测就是这么冒出来两条假红的——样本必须拼出来，不能在源码里成形。
+    const S = 'core/';
+    const bad = 'throw new Error(`[' + S + '15] 未知机制 type X：未在 ' + S + '18 注册`);';
+    const good = 'throw new Error(`[' + S + '216] 未知机制 type X：未在 ' + S + '219 注册`);';
+    const cmt = '// 历史：从 ' + S + '15 拆出，见 ' + S + '18';
+    const probs = [];
+    const nBad = scanStaleRuntimeRefs(bad, fake).length;
+    if (nBad !== 2) probs.push('合成样本应命中 2 处悬空编号，实际 ' + nBad + ' 处（抽取器已腐烂）');
+    const nGood = scanStaleRuntimeRefs(good, fake).length;
+    if (nGood !== 0) probs.push('合法编号样本被误报 ' + nGood + ' 处（会制造假红）');
+    const nCmt = scanStaleRuntimeRefs(cmt, fake).length;
+    if (nCmt !== 0) probs.push('纯注释样本被误报 ' + nCmt + ' 处（注释不该计入）');
+    return probs;
+}
+
+// --- 第八类：体检登记的强制开关在主代码是否存在（V1.6.4）---
+// 根因：tests/124 RULE_META 的 force 名若拼错/过期，下发 GlobalStore.set(错名) 会被主代码无视——
+//   勾了规则却一个都不强制上场，规则大面积 skip，用户看到"体检啥也查不到"。静默失效，必须静态拦。
+// 判据：登记名（force 值冒号前部分）必须出现在主代码 modules/330 的 GlobalStore.get('forceX') 里。
+//   只报"登记了却没有"（真错）；反方向"主代码有但没登记"是工具按需登记，合法，不报。
+export function scanForceSwitchDrift(recipeCode, initCode) {
+    const out = [];
+    if (!recipeCode || !initCode) return ['（自证/取数失败）124 或 330 源码为空，漂移检查未生效'];
+    const known = new Set();
+    // 正则/文案里的 GlobalStore 也用拼接，避免本文件被"共享符号 import"槽位自伤（stripComments 不剥字符串）
+    const G = 'GlobalStore';
+    const getRe = new RegExp(G + "\\.get\\(\\s*'([^']+)'\\s*\\)", 'g');
+    for (const m of stripComments(initCode).matchAll(getRe)) known.add(m[1]);
+    if (known.size === 0) return ['（自证/抽取器腐烂）330 里一个 ' + G + '.get 都没解析到，漂移检查未生效'];
+    const seen = new Set();
+    for (const m of stripComments(recipeCode).matchAll(/force:\s*'([^']+)'/g)) {
+        const name = m[1].split(':')[0];
+        if (seen.has(name)) continue;
+        seen.add(name);
+        if (!known.has(name)) out.push(name + '：124 RULE_META 登记了强制开关，但 modules/330 没有 ' + G + ".get('" + name + "')（下发会被静默忽略）");
+    }
+    if (seen.size === 0) return ['（自证/抽取器腐烂）124 里一个 force 登记都没解析到，漂移检查未生效'];
+    return out;
+}
+
+export function selfCheckForceSwitchDrift() {
+    const probs = [];
+    // ★ 样本必须拼出来：若把 GlobalStore 写成字面量，本文件自身会被"共享符号 import"槽位扫到、自伤报红
+    //   （与本文件 selfCheckStaleRuntimeRefs 用 'core/' 拼接避开自伤同一手法）。
+    const G = 'GlobalStore';
+    const init = 'const a = ' + G + ".get('forceZhang'); const b = " + G + ".get('forceXieXun');";
+    const bad = scanForceSwitchDrift("'r': { force: 'forceTypo' }", init);
+    const good = scanForceSwitchDrift("'r': { force: 'forceZhang' }", init);
+    if (bad.length !== 1 || !bad[0].includes('forceTypo')) probs.push('编造开关名应报 1 条，实际 ' + bad.length + ' 条');
+    if (good.length !== 0) probs.push('真实登记的开关被误报 ' + good.length + ' 条');
+    const empty = scanForceSwitchDrift('', init);
+    if (empty.length === 0) probs.push('源码为空必须报"检查未生效"，不能静默放过');
+    return probs;
+}
+
+// --- 规则 test 返回形状守卫（V1.3.0）---
+// 根因：回放器与体检中心只认 `{fail:true,msg}` 这一种形状，返回普通字符串一律算 pass
+//   ⇒ 229 曾 156 场假绿、227/228 上线起一直假绿（直接调 .test 是 fail=70/70、回放却 pass=156）。
+//   「静默计 pass」比报红危险得多，所以在写规则那一刻就拦，不等实测。
+// 判据：test 函数体**顶层**（相对深度 1）的 return 只允许两种形状
+//   ① 对象字面量 `{ ... }`（含 {fail:true/false}）②状态词字符串 'skip' / 'pass'
+//   其余（普通失败文案字符串、数组 join、模板串、变量）一律报红。
+export const LEGAL_TEST_STATUS = ["'skip'", '"skip"', "'pass'", '"pass"'];
+
+// V1.6.6 #128：独立 CLI 哨兵识别——它不进回放器，由 run-all 直接执行、用 process.exit(1) 真退码，
+//   不可能被回放器"静默算 pass"（那条假绿通道的前提根本不存在）。四条件同时满足才放行，缺一仍报红：
+//   ① process.argv[1] 自执行守卫 ② import.meta.url 自比对 ③ process.exit(1) 真退码 ④ 导出 scan* 扫描函数。
+//   只放行"没有 test 函数"这一种形态；有 test 但返回形状错的照旧拦。
+export function isStandaloneCliGuard(code) {
+    const src = stripComments(code);
+    return /process\s*\.\s*argv\s*\[\s*1\s*\]/.test(src)
+        && /import\s*\.\s*meta\s*\.\s*url/.test(src)
+        && /process\s*\.\s*exit\s*\(\s*1\s*\)/.test(src)
+        && /export\s+(?:async\s+)?function\s+scan[A-Za-z0-9_]*\s*\(/.test(src);
+}
+
+export function scanRuleTestShape(code) {
+    const src = stripComments(code);
+    // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
+    const m = src.match(/test\s*:\s*(async\s*)?(function\s*)?[A-Za-z0-9_]*\s*\(/) || src.match(/\n\s*(async\s+)?test\s*\(/);
+    if (!m) return null;
+    let i = m.index + m[0].length - 1;
+    let d = 0;
+    for (; i < src.length; i++) {
+        if (src[i] === '(') d++;
+        else if (src[i] === ')') { d--; if (d === 0) { i++; break; } }
+    }
+    while (i < src.length && /\s/.test(src[i])) i++;
+    if (src[i] !== '{') return [];           // 表达式体（几乎不会出现，放行）
+    const bodyStart = i;
+    let bd = 0;
+    for (; i < src.length; i++) {
+        if (src[i] === '{') bd++;
+        else if (src[i] === '}') { bd--; if (bd === 0) { i++; break; } }
+    }
+    const body = src.slice(bodyStart, i);
+    let line = src.slice(0, bodyStart).split('\n').length;
+    const out = [];
+    let quote = null, depth = 0;
+    for (let k = 0; k < body.length; k++) {
+        const c = body[k];
+        if (c === '\n') { line++; continue; }
+        if (quote) {
+            if (c === '\\') { k++; continue; }
+            if (c === quote) quote = null;
+            continue;
+        }
+        if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+        if (c === '{') { depth++; continue; }
+        if (c === '}') { depth--; continue; }
+        if (depth !== 1) continue;
+        if (!body.startsWith('return', k)) continue;
+        if (/[A-Za-z0-9_$]/.test(body[k - 1] || '')) continue;   // 排除 myreturn 这类标识符
+        if (!/\s/.test(body[k + 6] || '')) continue;             // 排除 returnHp / returnN 这类变量名
+        let j = k + 6;
+        while (j < body.length && /[ \t]/.test(body[j])) j++;
+        const first = body[j];
+        if (first === '{') continue;                             // ✅ 唯一合法形状
+        if (first === '"' || first === "'" || first === '`') {
+            const q = first;
+            let e = j + 1, buf = '';
+            while (e < body.length && body[e] !== q) { buf += body[e]; e++; }
+            if (LEGAL_TEST_STATUS.includes(q + buf.trim() + q)) continue;   // ✅ 合法状态词
+            out.push({ line, shape: '字符串', text: (q + buf.slice(0, 50) + q) });
+            continue;
+        }
+        let e = j;
+        while (e < body.length && !/[;\n]/.test(body[e])) e++;
+        out.push({ line, shape: '非对象表达式', text: body.slice(j, Math.min(e, j + 50)).trim() });
+    }
+    return out;
+}
+
+// 提取文件的 static import 信息（仅静态 import 语句，跳过动态 import()）
+// 剥注释（第 24 轮补）：逐字符走一遍，跟踪引号状态，剔掉 `//` 行注释与 `/* */` 块注释。
+//   为什么必须做：此前直接在原文上匹配"是否使用了某符号"，注释里提一句 BUFF_TYPES 也会被当成使用
+//   → core/06（4 处全在注释）、infra/56:134、health-rules/149:9 全是注释命中，纯假阳性。
+//   为什么不能用正则一行删 `//`：字符串里的 // （如 URL 'http://x'）不是注释，必须跟踪引号才不误伤。
+function stripComments(code) {
+    let out = '', i = 0, quote = null;
+    while (i < code.length) {
+        const c = code[i], next = code[i + 1];
+        if (quote) {
+            out += c;
+            if (c === '\\') { out += code[i + 1] || ''; i += 2; continue; }
+            if (c === quote) quote = null;
+            i++; continue;
+        }
+        if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i++; continue; }
+        if (c === '/' && next === '/') { while (i < code.length && code[i] !== '\n') i++; continue; }
+        if (c === '/' && next === '*') {
+            i += 2;
+            while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i++;
+            i += 2; continue;
+        }
+        out += c; i++;
+    }
+    return out;
+}
+
+// 解构取值也算"已取得该符号"：`{ orig: local }` 记 local、跳 `...rest`、去掉默认值。
+function addDestructuredNames(raw, imported) {
+    String(raw).split(',').forEach(part => {
+        let p = part.trim();
+        if (!p || p.startsWith('...')) return;
+        p = p.split('=')[0].trim();                       // 去掉默认值 `a = 1`
+        const colon = p.indexOf(':');
+        if (colon >= 0) p = p.slice(colon + 1).trim();    // `{ orig: local }` → local
+        if (/^[A-Za-z_$][\w$]*$/.test(p)) imported.add(p);
+    });
+}
+function collectBraceGroups(raw, imported) {
+    const re = /\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(raw)) !== null) addDestructuredNames(m[1], imported);
+}
+
+function collectImports(code) {
+    const imported = new Set();
+    const fromPaths = [];
+    // import { a, b as c } from 'x'
+    let re = /import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+        m[1].split(',').forEach(s => {
+            const name = s.trim().split(/\s+as\s+/)[0].trim();
+            if (name) imported.add(name);
+        });
+        fromPaths.push(m[2]);
+    }
+    // import a from 'x'
+    re = /import\s+(\w[\w$]*)\s+from\s*['"]([^'"]+)['"]/g;
+    while ((m = re.exec(code)) !== null) {
+        imported.add(m[1]);
+        fromPaths.push(m[2]);
+    }
+    // import 'x'（副作用导入）
+    re = /import\s*['"]([^'"]+)['"]/g;
+    while ((m = re.exec(code)) !== null) fromPaths.push(m[1]);
+    // 动态 import 装载表（第 196 轮补）：9002health-monitor.js 把 123 条规则静态 import 改成
+    //   `const RULE_MODULES = [{ local: 'rule70', from: './health-rules/123-...js', export: 'rule70' }, ...]`
+    //   + `Promise.allSettled(RULE_MODULES.map(m => import(m.from)))`。上面几条正则只认静态 import 与
+    //   字面量动态 import，看不到这种「表驱动」的路径 —— 若不补，改写法本身就把 4 条 import 断裂
+    //   顺手抹掉了，等于用换写法换一次绿色。故显式认表里的 from 字面量。
+    //   只认 `from: '相对路径'` 这一种键名（与 RULE_MODULES 表约定一致），不猜其他自定义键。
+    re = /\bfrom\s*:\s*['"](\.[^'"]+)['"]/g;
+    while ((m = re.exec(code)) !== null) fromPaths.push(m[1]);
+    // 解构取值同样算"已取得"（第 24 轮补）：`.mjs` runner 普遍先动态 import 一批模块、再整体解构，
+    //   如 `const [{ renderLog }, { GlobalStore }, { BUFF_TYPES, CAMP_TYPES }] = await Promise.all([...])`
+    //   和 `const { CAMP_TYPES, ROLE_TYPES } = mods.enums;` —— 都不是 `import {} from` 形态，
+    //   旧实现却只认后者 → smoke-headless 3 条、rules-replay 4 条全是这类误报。
+    const objDeclRe = /(?:const|let|var)\s*\{([^{}]*)\}\s*=/g;
+    while ((m = objDeclRe.exec(code)) !== null) addDestructuredNames(m[1], imported);
+    const arrDeclRe = /(?:const|let|var)\s*\[([\s\S]*?)\]\s*=/g;
+    while ((m = arrDeclRe.exec(code)) !== null) collectBraceGroups(m[1], imported);
+    return { imported, fromPaths };
+}
+
+// 检查 1：枚举 used-but-not-imported
+export function scanEnumImport(code) {
+    const { imported, fromPaths } = collectImports(code);
+    // V1.6.6 #128：import 语句本身要保留原码（fromPaths 供断裂检查用），
+    //   但"是否使用枚举"必须在字符串掩码副本上判——提示文案里的 FACT_TYPES.X 不是代码引用。
+    const usageCode = maskStrings(code);
+    const missing = [];
+    for (const en of ENUM_NAMES) {
+        if (imported.has(en)) continue;
+        // 使用形式：ENUM.xxx / ENUM[xxx] / ENUM}（少见于解构结束时），不含裸提及
+        const usageRe = new RegExp('\\b' + en + '\\s*[\\.\\[\\}]');
+        if (usageRe.test(usageCode)) missing.push(en);
+    }
+    return { missing, imported, fromPaths };
+}
+
+// 检查 1.8：枚举成员引用完整性（引用的 ENUM.KEY 必须在 infra/56 里确有定义）
+// 背景（2026-10-27 夜间第 140 轮 P0 取证）：上游 5818419a「小昭·姊身份职业改蝴蝶」在 ROLE_TYPES 里
+//   用 BUTTERFLY:'蝴蝶' **顶掉**了 JAVELIN:'标枪'（是替换不是新增）⇒ ROLE_TYPES.JAVELIN 变 undefined
+//   ⇒ core/07:85 `if (unit.role !== ROLE_TYPES.JAVELIN) return null;` 恒真（标枪专属选靶整条静默失效）、
+//   core/10:151 标枪落位分支恒不进 —— 单元 role 仍是 '标枪'，与 undefined 永远不相等。
+//   既有三类扫描一条都报不出：import 行好端端在，断的是"成员"不是"模块"，属于**覆盖面有洞**。
+//   故补第四类。枚举表的键现场解析 infra/56 源码（唯一来源，不另抄一份清单 —— 第 124 轮通规）。
+export function parseEnumMembers(code) {
+    const clean = maskStrings(stripComments(code));
+    const out = {};
+    for (const name of ENUM_NAMES) {
+        const headRe = new RegExp('export\\s+const\\s+' + name + '\\s*=\\s*Object\\.freeze\\(\\s*\\{');
+        const hm = headRe.exec(clean);
+        if (!hm) continue;
+        const open = hm.index + hm[0].length - 1;
+        let depth = 0;
+        let blockStart = -1;
+        const keys = [];
+        for (let i = open; i < clean.length; i++) {
+            const ch = clean[i];
+            if (ch === '{') { depth++; if (depth === 1) blockStart = i; }
+            else if (ch === '}') { depth--; if (depth === 0) break; }
+            else if (ch === ':' && depth === 1 && blockStart >= 0) {
+                const km = /([A-Za-z_$][\w$]*)\s*$/.exec(clean.slice(blockStart + 1, i));
+                if (km) keys.push(km[1]);
+            }
+        }
+        out[name] = keys;
+    }
+    return out;
+}
+
+// ENUM.x 位置上出现的非成员访问（对象/原型方法名），不算枚举成员引用
+const ENUM_NON_MEMBER_KEYS = ['keys', 'values', 'entries', 'freeze', 'assign', 'hasOwnProperty',
+    'length', 'name', 'prototype', 'toString', 'fromEntries'];
+export function scanEnumMemberRefs(code, members) {
+    const bad = [];
+    for (const name of Object.keys(members)) {
+        const set = new Set(members[name]);
+        const re = new RegExp('(?<![\\w$.])\\b' + name + '\\.([A-Za-z_$][\\w$]*)', 'g');
+        let m;
+        while ((m = re.exec(code)) !== null) {
+            const key = m[1];
+            if (set.has(key)) continue;
+            if (ENUM_NON_MEMBER_KEYS.indexOf(key) >= 0) continue;
+            bad.push(name + '.' + key);
+        }
+    }
+    return bad.filter((v, i, a) => a.indexOf(v) === i);
+}
+
+export function countEnumMemberRefs(code, members) {
+    let n = 0;
+    for (const name of Object.keys(members)) {
+        const set = new Set(members[name]);
+        const re = new RegExp('(?<![\\w$.])\\b' + name + '\\.([A-Za-z_$][\\w$]*)', 'g');
+        let m;
+        while ((m = re.exec(code)) !== null) {
+            if (set.has(m[1]) || ENUM_NON_MEMBER_KEYS.indexOf(m[1]) >= 0) n++;
+        }
+    }
+    return n;
+}
+
+// 自证断言（防本检查自身腐烂后恒绿 —— 解析不出成员表时必须报，不许静悄悄通过）：
+//   ① 至少解析到 10 个枚举（ENUM_NAMES 共 13 个，个别非 freeze 写法可缺）；
+//   ② ROLE_TYPES 成员不少于 5 种（战士/防战/远程/飞行 + 标枪/蝴蝶）；
+//   ③ 全仓合法成员引用不少于 20 处（引用扫描器腐烂 ⇒ 第四类恒 0 条，与不跑同形）。
+export function selfCheckEnumMembers(members, refCount) {
+    const issues = [];
+    const names = Object.keys(members);
+    if (names.length < 10) issues.push('枚举成员表只解析到 ' + names.length + ' 个（下限 10）—— 抽取器已腐烂，第四类检查形同虚设');
+    const roles = members.ROLE_TYPES || [];
+    if (roles.length < 5) issues.push('ROLE_TYPES 只解析到 ' + roles.length + ' 个成员（下限 5）—— 抽取器已腐烂，标枪/蝴蝶类顶替事故将查不出');
+    if (typeof refCount === 'number' && refCount < 20) {
+        issues.push('全仓合法枚举成员引用只扫到 ' + refCount + ' 处（下限 20）—— 引用扫描器已腐烂，第四类恒 0 条与不跑同形');
+    }
+    return issues;
+}
+
+// 检查 1.5：共享符号 used-but-not-imported（eventBus/GlobalStore 等跨文件符号）
+// 排除规则：a) 已 import；b) 本文件自导出/自定义；c) window.xxx 全局挂载引用
+// 挂载缓存：window.X = 形式的全局挂载检测（当前仅 54-global-store 挂 GlobalStore）
+let _mountsCache = null;
+export async function detectWindowMounts() {
+    if (_mountsCache) return _mountsCache;
+    _mountsCache = {};
+    const baseUrl = new URL('./', window.location.href).href;
+    for (const rel of ['../infra/104-global-store.js', '../infra/101-event-bus.js']) {
+        try {
+            const resp = await fetch(new URL(rel, baseUrl).href + '?t=' + Date.now());
+            if (!resp.ok) continue;
+            const code = await resp.text();
+            const re = /window\.(\w[\w$]*)\s*=/g;
+            let m;
+            while ((m = re.exec(code)) !== null) _mountsCache[m[1]] = true;
+        } catch (e) { /* 网络失败按无挂载处理 */ }
+    }
+    return _mountsCache;
+}
+
+// ---- V1.4.0 形参作用域遮蔽三件套（修共享符号 4 条假红）----
+
+// ① 掩码字符串/模板字面量：内容换空格、保留换行。
+//    两个用途：防串内括号把配平带偏；防串内 `eventBus.emit` 被当真使用。
+//    模板字面量整体掩码（`${...}` 内表达式不保留）——串内插值引用共享符号极罕见，宁漏勿错。
+export function maskStrings(code) {
+    let out = '', i = 0;
+    while (i < code.length) {
+        const c = code[i];
+        if (c === "'" || c === '"' || c === '`') {
+            const quote = c;
+            out += ' ';
+            i++;
+            while (i < code.length) {
+                if (code[i] === '\\') { out += '  '; i += 2; continue; }
+                if (code[i] === quote) { out += ' '; i++; break; }
+                out += code[i] === '\n' ? '\n' : ' ';
+                i++;
+            }
+            continue;
+        }
+        out += c;
+        i++;
+    }
+    return out;
+}
+
+// ②a 解析形参绑定名：只取顶层逗号项里 `=` 之前的部分（不吞默认值表达式里的标识符），
+//    简单参数名与解构 `{ a, b }`/`[x]` 内的名字都会收进 binds。
+function parseParamBinds(paramSrc) {
+    const binds = new Set();
+    let depth = 0, item = '';
+    const items = [];
+    for (const ch of paramSrc) {
+        if (ch === '(' || ch === '[' || ch === '{') depth++;
+        else if (ch === ')' || ch === ']' || ch === '}') depth--;
+        if (ch === ',' && depth === 0) { items.push(item); item = ''; }
+        else item += ch;
+    }
+    items.push(item);
+    for (let it of items) {
+        const eq = it.indexOf('=');
+        if (eq >= 0) it = it.slice(0, eq); // 截断默认值（解构体内 `=` 截断也无害：名字在 `=` 前）
+        for (const m of it.matchAll(/[\w$]+/g)) binds.add(m[0]);
+    }
+    return binds;
+}
+
+// ②b 括号栈追踪「形参表 → 块体」区间：返回 [{ start, end, binds }]（start/end 为函数体 `{`..`}` 位置）。
+//    排除 if/for/while/switch/catch/with 的控制语句括号（`if (eventBus)` 不是形参遮蔽）；
+//    箭头表达式体（`=> expr` 非块体）不遮蔽 —— 宁误报不漏报。
+export function collectParamScopes(code) {
+    const scopes = [];
+    const CTRL = new Set(['if', 'for', 'while', 'switch', 'catch', 'with']);
+    for (let i = 0; i < code.length; i++) {
+        if (code[i] !== '(') continue;
+        // 找匹配 ')'
+        let depth = 0, j = -1;
+        for (let k = i; k < code.length; k++) {
+            if (code[k] === '(') depth++;
+            else if (code[k] === ')') { depth--; if (depth === 0) { j = k; break; } }
+        }
+        if (j < 0) return scopes; // 括号失衡（maskStrings 后已罕见），放弃后续
+        // `)` 后跳空白；遇 `=>` 再跳箭头；之后必须是 `{` 才算函数体
+        let k = j + 1;
+        while (k < code.length && /\s/.test(code[k])) k++;
+        if (code[k] === '=' && code[k + 1] === '>') {
+            k += 2;
+            while (k < code.length && /\s/.test(code[k])) k++;
+        }
+        if (code[k] !== '{') continue;
+        // 控制语句排除：看 `(` 前最后一段标识符
+        let p = i - 1;
+        while (p >= 0 && /\s/.test(code[p])) p--;
+        let e = p;
+        while (e >= 0 && /[\w$]/.test(code[e])) e--;
+        if (CTRL.has(code.slice(e + 1, p + 1))) continue;
+        // 找匹配 '}'
+        let bdepth = 0, end = -1;
+        for (let t = k; t < code.length; t++) {
+            if (code[t] === '{') bdepth++;
+            else if (code[t] === '}') { bdepth--; if (bdepth === 0) { end = t; break; } }
+        }
+        if (end < 0) continue;
+        const binds = parseParamBinds(code.slice(i + 1, j));
+        if (binds.size) scopes.push({ start: k, end, binds });
+    }
+    return scopes;
+}
+
+export function scanSharedSymbolImport(code, mounts) {
+    const { imported } = collectImports(code);
+    const missing = [];
+    // V1.4.0：usage 判定跑在掩码副本上，形参遮蔽区间内的命中不算"使用"
+    const masked = maskStrings(code);
+    const scopes = collectParamScopes(masked);
+    for (const sym of SHARED_SYMBOLS) {
+        if (imported.has(sym)) continue;
+        // 本文件自定义/自导出该符号 → 不算缺失
+        const defs = [
+            '(?:^|\\n)\\s*export\\s+const\\s+' + sym + '\\b',
+            '(?:^|\\n)\\s*(?:export\\s+)?function\\s+' + sym + '\\b',
+            '(?:^|\\n)\\s*(?:export\\s+)?class\\s+' + sym + '\\b',
+            '(?:^|\\n)\\s*(?:export\\s+)?(?:const|let|var)\\s+' + sym + '\\s*='
+        ];
+        if (defs.some(re => new RegExp(re, 'm').test(code))) continue;
+        // 使用形式：仅成员访问(.)或调用(( )才算"需要import"；参数位/解构(后跟 , } )不算——
+        // 引擎普遍 register(eventBus,...)/install({ eventBus }) 由调用方注入，无 import 也正确。
+        // V1.4.0 起命中位置落在「绑定含该 sym 的函数体区间」内 = 形参遮蔽，不算缺失（修 4 条假红）。
+        const usageRe = new RegExp('(?<![\\w$.])\\b' + sym + '\\s*[\\.\\(]', 'g');
+        let m, unshadowed = false;
+        while ((m = usageRe.exec(masked)) !== null) {
+            const pos = m.index;
+            const shadowed = scopes.some(s => s.binds.has(sym) && pos >= s.start && pos <= s.end);
+            if (!shadowed) { unshadowed = true; break; }
+        }
+        if (unshadowed) missing.push({ sym, viaWindow: !!(mounts && mounts[sym]) });
+    }
+    return missing;
+}
+
+// 检查 2：import 相对路径存在性（resolve 到目标文件所在目录后 fetch）
+export async function scanImportRefs(code, fileUrl) {
+    const { fromPaths } = collectImports(code);
+    const broken = [];
+    for (const p of fromPaths) {
+        if (!p.startsWith('.')) continue; // 非相对路径（包名/URL）跳过
+        try {
+            const target = new URL(p, fileUrl).href;
+            const resp = await fetch(target, { method: 'GET' });
+            if (!resp.ok) broken.push(p + ' (HTTP ' + resp.status + ')');
+        } catch (e) {
+            broken.push(p + ' (fetch失败 ' + (e.message || e) + ')');
+        }
+    }
+    return broken;
+}
+
+// 扫描面解析：主代码七个目录自动发现 + tests/ 显式登记项。
+//   Node：fs 直接遍历（不依赖 manifest 新鲜度）；
+//   浏览器：列不了目录，改读 manifest.json（全量文件唯一清单）再按同口径过滤。
+//   发现失败不静默吞掉：把错误交给调用方报红，绝不用「扫不到」伪装成「全绿」。
+export async function collectScanFiles(baseUrl) {
+    const files = [];
+    try {
+        if (IS_NODE) {
+            const nodeFs = await import('node:fs');
+            const nodePath = await import('node:path');
+            const { fileURLToPath } = await import('node:url');
+            const root = nodePath.dirname(fileURLToPath(String(baseUrl)));
+            for (const d of SCAN_DIRS) {
+                const dp = nodePath.join(root, d);
+                if (!nodeFs.existsSync(dp)) continue;
+                (function walk(p) {
+                    for (const f of nodeFs.readdirSync(p)) {
+                        if (isExcludedSeg(f)) continue;
+                        const fp = nodePath.join(p, f);
+                        if (nodeFs.statSync(fp).isDirectory()) walk(fp);
+                        else if (SCAN_EXT.test(f)) {
+                            files.push('../' + nodePath.relative(root, fp).split(nodePath.sep).join('/'));
+                        }
+                    }
+                })(dp);
+            }
+        } else {
+            const resp = await fetch(new URL('../manifest.json', baseUrl).href + '?t=' + Date.now());
+            if (!resp.ok) throw new Error('manifest.json HTTP ' + resp.status);
+            const mf = await resp.json();
+            for (const ent of (mf.files || [])) {
+                const p = String(Array.isArray(ent) ? ent[0] : ent);
+                if (!SCAN_EXT.test(p)) continue;
+                const segs = p.split('/');
+                if (!SCAN_DIRS.includes(segs[0])) continue;
+                if (segs.some(isExcludedSeg)) continue;
+                files.push('../' + p);
+            }
+        }
+    } catch (e) {
+        return { files: SCAN_FILES.slice(), error: '扫描面自动发现失败：' + (e.message || e) };
+    }
+    files.sort();
+    // 去重：SCAN_FILES 里已登记的文件多半也会被自动发现，重复扫会重复报 issue
+    return { files: [...new Set(files.concat(SCAN_FILES))], error: null };
+}
+
+// 一键静态扫描：返回结构化结果，供体检中心渲染
+export async function runStaticScan() {
+    const t0 = Date.now();
+    const result = {
+        files: 0,
+        slots: {
+            enumImport: { name: '枚举 import 缺失', issues: [] },
+            sharedImport: { name: '共享符号 import 缺失', issues: [] },
+            importRef: { name: 'import 引用断裂', issues: [] },
+            enumMember: { name: '枚举成员未定义', issues: [] },
+            deadFxAnchors: { name: '去锚定化残留 fxAnchors 字段', issues: [] },
+            ruleTestShape: { name: '规则 test 返回形状', issues: [] },
+            staleRuntimeRef: { name: '运行时消息里的悬空文件编号', issues: [] },
+            forceSwitchDrift: { name: '体检登记的强制开关主代码没有', issues: [] }
+        },
+        enumRefCount: 0,
+        elapsedMs: 0
+    };
+    const baseUrl = new URL('./', window.location.href).href; // tests/ 目录
+    const mounts = await detectWindowMounts();
+    // 扫描面先解析出来：自动发现失败必须报红（扫不到 ≠ 没问题）
+    const scan = await collectScanFiles(baseUrl);
+    if (scan.error) result.slots.importRef.issues.push(scan.error);
+    // 第四类前置：先取 infra/56 源码解析枚举成员表（唯一来源），失败则自证报红而非静默跳过
+    let enumMembers = {};
+    try {
+        const enumResp = await fetch(new URL('../infra/106-battle-enums.js', baseUrl).href + '?t=' + t0);
+        if (enumResp.ok) enumMembers = parseEnumMembers(await enumResp.text());
+    } catch (e) { /* 落空由 selfCheckEnumMembers 接管报红 */ }
+    // 第七类前置：按扫描面文件名现算「每层实际存在哪些编号」，不另维护清单
+    const layerNums = {};
+    for (const rel of scan.files) {
+        const mm = String(rel).replace(/^\.\.\//, '').match(/^([a-z]+)\/(\d{1,3})[^/]*$/);
+        if (!mm) continue;
+        const L = mm[1];
+        if (!SCAN_DIRS.includes(L)) continue;
+        (layerNums[L] || (layerNums[L] = new Set())).add(mm[2]);
+    }
+    // 自证：抽取器腐烂时先把自己报红，否则本类恒绿＝假绿
+    for (const it of selfCheckStaleRuntimeRefs()) {
+        result.slots.staleRuntimeRef.issues.push('（自证）' + it);
+    }
+    // 第八类前置：fetch 体检配方 + 主代码初始化，做强制开关登记一致性对账
+    let recipeSrc = '', initSrc = '';
+    try {
+        const rr = await fetch(new URL('./9005rule-recipes.js', baseUrl).href + '?t=' + t0);
+        if (rr.ok) recipeSrc = await rr.text();
+        const ir = await fetch(new URL('../modules/330-battle-init.js', baseUrl).href + '?t=' + t0);
+        if (ir.ok) initSrc = await ir.text();
+    } catch (e) { /* 落空由 scanForceSwitchDrift 的"检查未生效"报红接管 */ }
+    for (const it of scanForceSwitchDrift(recipeSrc, initSrc)) {
+        result.slots.forceSwitchDrift.issues.push(it);
+    }
+    for (const it of selfCheckForceSwitchDrift()) {
+        result.slots.forceSwitchDrift.issues.push('（自证）' + it);
+    }
+    // 第 196 轮：文件缺失先攒着，收尾时与 import 侧合并判定（见循环内注释）
+    const unreachable = [];
+    for (const rel of scan.files) {
+        const fileUrl = new URL(rel, baseUrl).href;
+        let code;
+        try {
+            const resp = await fetch(fileUrl + '?t=' + t0);
+            if (!resp.ok) {
+                // 第 196 轮：缺文件的「文件读取 404」与「被谁 import 的 404」是同一条事实的两次播报。
+                //   249~252 从未提交，此前各报一条（4+4=8 条），同一件事摊成 8 行，反倒让人以为是
+                //   扫描器坏了。这里先记下缺口，等全仓扫完 import 侧再决定：有引用方 → 由引用方那条
+                //   负责点名（写清被谁引），无人引用 → 才在此单报（真正游离的野登记项）。
+                unreachable.push({ rel, why: '文件读取 HTTP ' + resp.status });
+                continue;
+            }
+            code = await resp.text();
+        } catch (e) {
+            unreachable.push({ rel, why: '文件读取失败 ' + (e.message || e) });
+            continue;
+        }
+        result.files++;
+        // 三项检查统一跑在**剥掉注释**的副本上：注释里提一句枚举/符号不算"使用"（见 stripComments 注释）
+        const scanCode = stripComments(code);
+        // 检查 1：枚举 import 缺失（V1.6.6：函数内部已对 usage 做字符串掩码）
+        const enumScan = scanEnumImport(scanCode);
+        for (const en of enumScan.missing) {
+            // 排除文件自身定义该常量（definitions 不算 usage）
+            const selfDefRe = new RegExp('export\\s+const\\s+' + en + '\\b');
+            if (selfDefRe.test(scanCode)) continue;
+            result.slots.enumImport.issues.push(rel + '：使用 ' + en + ' 但未 import');
+        }
+        // 检查 1.5：共享符号 import 缺失（含 window 挂载的隐患级区分）
+        for (const it of scanSharedSymbolImport(scanCode, mounts)) {
+            result.slots.sharedImport.issues.push(rel + '：使用 ' + it.sym + ' 但未 import ' + (it.viaWindow ? '(走 window 挂载，隐患级)' : '(将运行时报错)'));
+        }
+        // 检查 2：import 引用断裂
+        const broken = await scanImportRefs(scanCode, fileUrl);
+        for (const b of broken) result.slots.importRef.issues.push(rel + ' → ' + b);
+        // 检查 3：枚举成员引用完整性（ENUM.KEY 未在 infra/56 定义 ⇒ 恒 undefined 的静默死分支）
+        //   V1.6.6 #128：同样在掩码副本上跑，字符串里的 FACT_TYPES.X 不算引用。
+        const enumCode = maskStrings(scanCode);
+        for (const bad of scanEnumMemberRefs(enumCode, enumMembers)) {
+            result.slots.enumMember.issues.push(rel + '：引用 ' + bad + '，但 infra/56 未定义该成员'
+                + '（运行时为 undefined，比较恒不等 ⇒ 分支静默失效）');
+        }
+        result.enumRefCount += countEnumMemberRefs(enumCode, enumMembers);
+        // 检查 5：运行时消息里的悬空文件编号（V1.6.0）
+        //   为什么用原始 code 而非 scanCode：错误串就在字符串里，stripComments 会把它剥掉。
+        for (const it of scanStaleRuntimeRefs(code, layerNums)) {
+            result.slots.staleRuntimeRef.issues.push(rel + ' L' + it.line + '：运行时消息引用 ' + it.ref
+                + '，但该层没有这个编号的文件（照着它去找必然找不到）—— ' + it.text);
+        }
+        // 检查 4：规则 test 返回形状（只对 health-rules/ 生效）
+        //   失败返回普通字符串 ⇒ 回放器一律算 pass（229/227/228 假绿的根因），必须当场红。
+        if (/\/health-rules\/[^/]+\.js$/.test(rel)) {
+            const shape = scanRuleTestShape(code);
+            if (shape === null && isStandaloneCliGuard(code)) {
+                // 独立 CLI 哨兵（929/930/931）：真退码通道，不经回放器，无需 test 函数
+            } else if (shape === null) {
+                result.slots.ruleTestShape.issues.push(rel + '：未找到 test 函数定义，静态守卫无法校验返回形状');
+            } else {
+                for (const it of shape) {
+                    result.slots.ruleTestShape.issues.push(rel + ' L' + it.line + '：顶层 return 返回' + it.shape
+                        + ' ' + it.text + ' —— 回放器只认 {fail:boolean,msg}，这种写法失败会被算成 pass（假绿）');
+                }
+            }
+        }
+    }
+    // 自证断言放收尾（引用总数要等全仓扫完才知道）—— 抽取器/扫描器任一腐烂，先把自己报红
+    // 第 196 轮：合并「文件缺失」两处播报。规矩：
+    //   ① 有引用方的缺失文件 → 只保留引用方那条（已写清「被谁引」），不再单报文件读取 404；
+    //   ② 无人引用的缺失文件 → 单报一条，并点名「它只出现在 SCAN_FILES 登记里，全仓无人 import」；
+    //   ③ 数量不变的原则：**没少报任何一个不可达目标**，只是同一目标不再报两遍。
+    const uniq = [];
+    for (const u of unreachable) {
+        const rel = '../' + u.rel.replace(/^\.\//, '').replace(/^\.\.\//, '');
+        const basename = rel.split('/').pop();
+        const hasRef = result.slots.importRef.issues.some(line => line.includes(basename) && line.includes('→'));
+        if (!hasRef) uniq.push(rel + ' (' + u.why + ')：它只出现在 SCAN_FILES 登记里，全仓无人 import');
+    }
+    for (const line of uniq) result.slots.importRef.issues.push(line);
+    for (const it of selfCheckEnumMembers(enumMembers, result.enumRefCount)) {
+        result.slots.enumMember.issues.push('（自证）' + it);
+    }
+    // 去锚定化防回归：专门扫历史持有 fxAnchors 的渲染/特效层（独立于 SCAN_FILES 的 3 项 import 检查）
+    for (const rel of FX_ANCHOR_WATCH_FILES) {
+        const fileUrl = new URL(rel, baseUrl).href;
+        try {
+            const resp = await fetch(fileUrl + '?t=' + t0);
+            if (!resp.ok) { result.slots.deadFxAnchors.issues.push(rel + ' (文件读取 HTTP ' + resp.status + ')'); continue; }
+            const code = await resp.text();
+            if (scanDeadFxAnchors(code)) {
+                result.slots.deadFxAnchors.issues.push(rel + '：检测到已废弃字段 fxAnchors（去锚定化后全仓清零，重新出现即回归）');
+            }
+        } catch (e) {
+            result.slots.deadFxAnchors.issues.push(rel + ' (文件读取失败 ' + (e.message || e) + ')');
+        }
+    }
+    result.elapsedMs = Date.now() - t0;
+    return result;
+}
+
+// --- Node CLI 自举（V1.2.0 补回）---
+// 根因：本文件以往的 node 自举改动没并进 main（此处停在 V1.0.1，纯 export 无执行入口），
+//   `node tests/9004static-scan.js` 什么都不跑却退出码 0 —— 是标准的"静默假绿"，比报红更危险。
+// 修法：node 环境下垫两层浏览器依赖 ①file:// fetch（含去 `?t=` 缓存串）②window.location（指向
+//   本文件所在 tests/ 目录，SCAN_FILES 的相对路径正是相对它解析），再跑全量扫描并打印。
+//   **有 issue 必须退出码 1**，否则 CLI 形同虚设，等于换个姿势继续假绿。
+// 浏览器侧不受影响：整段包在 isNode 分支内，并用 async IIFE 而非顶层 await，模块语义不变。
+const isNode = IS_NODE;
+if (isNode) {
+    (async () => {
+        const nodeFs = await import('node:fs');
+        const { fileURLToPath } = await import('node:url');
+        const toPath = (url) => fileURLToPath(String(url).replace(/\?t=\d+$/, ''));
+        globalThis.window = globalThis;
+        // baseUrl 由 runStaticScan 取 new URL('./', window.location.href)，故必须指向 tests/ 本身
+        globalThis.window.location = { href: import.meta.url };
+        globalThis.fetch = async (url) => {
+            try {
+                const text = nodeFs.readFileSync(toPath(url), 'utf8');
+                return { ok: true, status: 200, text: async () => text, json: async () => JSON.parse(text) };
+            } catch (e) {
+                return { ok: false, status: 404, text: async () => '', json: async () => { throw e; } };
+            }
+        };
+        const r = await runStaticScan();
+        const slots = Object.values(r.slots);
+        for (const s of slots) for (const it of s.issues) console.log('  ✗ [' + s.name + '] ' + it);
+        const total = slots.reduce((n, s) => n + s.issues.length, 0);
+        // 类数由 slots 现数，不写死——V1.6.0 加第七类时这里还印着「六类」，与实际不符。
+        console.log(`静态快检：${r.files} 文件 / ${r.elapsedMs}ms / ${slots.length} 类 issue 合计 ${total} 条`);
+        if (total > 0) process.exit(1);
+    })();
+}

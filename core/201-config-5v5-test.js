@@ -136,7 +136,7 @@ function getSkillName(characterName, skillKey) {
 //   数组（如 dotPercents）一律按「每项 ×scale 后拼 %，用 → 连接」（4%→2%→1%）。
 //
 // 维护：新增「一句话里要显示 mechanics 真值」的技能时，在此补一行；登记后由
-//   tests/health-rules/156-desc-truth-drift.js 守护（技能说明数字必须等于引擎真值）。
+//   tests/health-rules/9037-desc-truth-drift.js 守护（技能说明数字必须等于引擎真值）。
 export const DESC_TRUTH = {
     nineYinClaw: { character: '周芷若', fields: {
         baseDmg:          { type: MECHANIC_TYPES.CHAIN_CLAW, field: 'baseDmg',          scale: 1 },
@@ -281,7 +281,7 @@ export { loadGameData, getGameData, getContentVersion, loadHexEnhanceData, getHe
 // 数据型配置全部直读 gameData（单一数据源，缺失即抛错）；此处仅保留纯规则常量。
 
 // ── 角色池推导：characters 是唯一真源（B 方案，2026-11-07）──
-//   规则/字段口径见 tools/829-verify-pools.mjs 与 05 迁移清单；roster 旧表不再被运行期读取。
+//   规则/字段口径见 tools/8029-verify-pools.mjs 与 05 迁移清单；roster 旧表不再被运行期读取。
 const HERO_ROLE_TAGS = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER,
     ROLE_TYPES.JAVELIN, ROLE_TYPES.BUTTERFLY];
 

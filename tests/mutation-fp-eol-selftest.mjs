@@ -42,7 +42,7 @@ function loadFP(here, repo) {
 const BASE = {
     'tests/health-rules/r1.js': 'const a = 1;\nfunction f() {\n  return a;\n}\n',
     'tests/health-rules/r2.js': 'const b = 2;\n',
-    'tests/122health-utils.js': 'export const u = 3;\n',
+    'tests/9003health-utils.js': 'export const u = 3;\n',
     'core/c1.js': 'export const c = 4;\n',
     'modules/m1.js': 'export const m = 5;\n',
 };

@@ -13,7 +13,7 @@
 //   第 6 步「写入后复查」也走同一个抽取器，避免两处口径分叉。
 //   ★ 必打包集、漏登/陈旧判据、自动补全写入逻辑一字未动；只改「从哪读」。
 // tests/pack-manifest-check.mjs | V1.0.0 | 2026-10-27 第143轮(续)：打包清单(106)完整性自检 + 自动补全
-// 职责：自动帮「工具文件复制器」(tools/806-ai-pack-config.js 的 ALL_PROJECT_FILES 清单) 检测漏登并补上。
+// 职责：自动帮「工具文件复制器」(tools/8007-ai-pack-config.js 的 ALL_PROJECT_FILES 清单) 检测漏登并补上。
 //   必打包集（遗漏 = 包内真问题）：
 //     ① 全部 tests/health-rules/*.js —— rules-replay 走 readdir 自动加载，漏登 ⇒ 包内静默丢弃该规则、无报错无覆盖。
 //     ② run-all.mjs 的 CHECKS/OBSERVES 里 `script:` 指向的 tests/* —— spawnSync 直跑，漏登 ⇒ 包内找不到文件即跳过/报错。
@@ -30,7 +30,7 @@ export const VER = 'tests/pack-manifest-check.mjs V1.2.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
-const MANIFEST = path.join(repoRoot, 'tools/806-ai-pack-config.js');
+const MANIFEST = path.join(repoRoot, 'tools/8007-ai-pack-config.js');
 const RUNALL = path.join(repoRoot, 'tests/run-all.mjs');
 const HR_DIR = path.join(repoRoot, 'tests/health-rules');
 
@@ -84,7 +84,7 @@ function selfTestSamples() {
 function parseManifestVer(text, kind) {
   const re = kind === 'header'
     ? /^\/\/ V(\d+\.\d+\.\d+) \|/gm
-    : /export const VER = 'tools\/806-ai-pack-config\.js V(\d+\.\d+\.\d+)';/g;
+    : /export const VER = 'tools\/8007-ai-pack-config\.js V(\d+\.\d+\.\d+)';/g;
   const all = [...String(text || '').matchAll(re)];
   return all.length ? all[all.length - 1][1] : null;
 }
@@ -103,7 +103,7 @@ function bumpVersionBlock(text, today, count) {
   const parts = base.split('.').map(Number);
   parts[2] += 1;
   const next = parts.join('.');
-  const marker = "export const VER = 'tools/806-ai-pack-config.js V";
+  const marker = "export const VER = 'tools/8007-ai-pack-config.js V";
   const at = String(text || '').indexOf(marker);
   if (at === -1) return { out: String(text || ''), base, next, ok: false };
   const headerLine = `// V${next} | ${today} 自动补全 ${count} 项 run-all 引用但漏登的 tests 顶层脚本`;
@@ -115,7 +115,7 @@ function bumpVersionBlock(text, today, count) {
 /** V1.2.0 纯内存自证：806 真号解析、头/常量漂移取大、旧 106 正则反证。 */
 function versionBumpSamples() {
   const fails = [];
-  const sample = "// V6.0.76 | 旧记录\nexport const VER = 'tools/806-ai-pack-config.js V6.0.78';\n";
+  const sample = "// V6.0.76 | 旧记录\nexport const VER = 'tools/8007-ai-pack-config.js V6.0.78';\n";
   const r = bumpVersionBlock(sample, '2026-12-07', 3);
   if (!r.ok) fails.push('版本抬升：找不到 806 的 VER 锚点');
   if (r.base !== '6.0.78' || r.next !== '6.0.79') {
@@ -124,7 +124,7 @@ function versionBumpSamples() {
   if (!r.out.includes('// V6.0.79 | 2026-12-07 自动补全 3 项')) {
     fails.push('版本抬升：头注释没追加新版本行');
   }
-  if (!r.out.includes("export const VER = 'tools/806-ai-pack-config.js V6.0.79';")) {
+  if (!r.out.includes("export const VER = 'tools/8007-ai-pack-config.js V6.0.79';")) {
     fails.push('版本抬升：VER 常量没对齐到新版本');
   }
   if (/tools\/106-ai-pack-config\.js V/.test(r.out)) {
@@ -246,6 +246,6 @@ if (headerAfter !== bumped.next || constAfter !== bumped.next) {
   process.exit(1);
 }
 console.log(
-  `✅ 已自动补全 ${missing.length} 项进入 tools/806-ai-pack-config.js（V${bumped.base}→V${bumped.next}，头注释/VER 已对齐），请提交。`
+  `✅ 已自动补全 ${missing.length} 项进入 tools/8007-ai-pack-config.js（V${bumped.base}→V${bumped.next}，头注释/VER 已对齐），请提交。`
 );
 process.exit(0);

@@ -1,5 +1,5 @@
 // tests/silent-relocate-judge-selftest.mjs | V1.0.0 | 2026-10-24 第 125 轮
-// 干什么：给 tests/122health-utils.js 的 isSilentRelocate（静默位移白名单判据）装一组**离线自检**，
+// 干什么：给 tests/9003health-utils.js 的 isSilentRelocate（静默位移白名单判据）装一组**离线自检**，
 //   用真实主代码产出的报幕文本 / fact 载荷当样本，逐条断言「该认的认、不该认的不认」。
 // 为什么要有它（这是本轮真正的发现，比修两条判据更重要）：
 //   138 / 166 的「宣告位置是否落地」判据，靠 isSilentRelocate 判断「期望位被第三方合法改写」
@@ -14,7 +14,7 @@
 //   hetaichong.js L128 / L156              「红血：撤退至 N 号位」/「☯ 两仪互换：A ⇄ B」
 //   hanlisa.js L294 / L305 / L310          WIND_ASSAULT_PUSH(behindPos) / PUSH_STUN(pos)
 // 退出码：0 = 全部断言通过；1 = 有断言不符（判据被改坏或被改松）。
-import { isSilentRelocate } from '../tests/122health-utils.js';
+import { isSilentRelocate } from '../tests/9003health-utils.js';
 
 const CASES = [
     // ── 判据③ 箭头落位（第 125 轮补）：冲刺报幕写「唐文亮 5→2」，不带「号位」二字，

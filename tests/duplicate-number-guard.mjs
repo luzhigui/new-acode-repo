@@ -18,8 +18,8 @@ const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'health-rule
 // 冻结区已知同号对（4.7：不动原文件，121 用纯数字别名隔离）。键 = 导出 id，值 = 涉及文件的精确集合。
 // 任何集合变化（多一个文件 / 少一个文件 / 换文件）都不再匹配 ⇒ 照常判红，防止白名单悄悄扩大。
 const KNOWN_ALIAS_PAIRS = {
-    rule179: ['177-enemy-mix-integrity.js', '179-hex-enhance-contract.js'],
-    rule181: ['178-stage3-variant.js', '181-round-sequence.js']
+    rule179: ['9055-enemy-mix-integrity.js', '9057-hex-enhance-contract.js'],
+    rule181: ['9056-stage3-variant.js', '9059-round-sequence.js']
 };
 
 const files = readdirSync(DIR).filter(f => f.endsWith('.js')).sort();

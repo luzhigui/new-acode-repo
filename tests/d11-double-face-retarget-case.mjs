@@ -9,7 +9,7 @@
 // 跑法：node tests/d11-double-face-retarget-case.mjs
 export const VER = 'tests/d11-double-face-retarget-case.mjs V1.0.0';
 
-import { rule294 } from './health-rules/294-double-face-retarget.js';
+import { rule294 } from './health-rules/9141-double-face-retarget.js';
 import { FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 
 const FT = FACT_TYPES;

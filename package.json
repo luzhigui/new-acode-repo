@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "lint:warn": "eslint . --max-warnings=-1",
     "test:health": "node tests/run-all.mjs && npm run verify:tools",
-    "verify:tools": "node tools/828-verify-registry.mjs && node tools/829-verify-pools.mjs && node tools/818-import-export-check.mjs && node tools/check-manifest.mjs --strict"
+    "verify:tools": "node tools/8028-verify-registry.mjs && node tools/8029-verify-pools.mjs && node tools/8020-import-export-check.mjs && node tools/check-manifest.mjs --strict"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0",

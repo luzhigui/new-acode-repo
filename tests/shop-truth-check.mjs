@@ -1,7 +1,7 @@
 // 体检守卫：商店真值（D14 圣火令商店 / 局外养成）
 //
 // 为什么要有这条（2026-11-08 D14 商店真值域）：
-//   商店页 tools/805-shop.html 是「圣火令经济」的唯一实现面，但它的定价 / 折扣 / 宝箱概率 /
+//   商店页 tools/8006-shop.html 是「圣火令经济」的唯一实现面，但它的定价 / 折扣 / 宝箱概率 /
 //   属性点权重分散在「页面文案、设计稿（01 想法和优化.md 第八节）、引擎掉落代码」三处口径。
 //   同一件事写三遍，任何一处改了另外两处不动，玩家看到的价格/概率就和实际扣除/掉落对不上。
 //   本检查器只读不写：页面内逻辑用 node:vm 真跑（不重写一份模型），跨文件口径用静态对账。
@@ -27,7 +27,7 @@ import vm from 'node:vm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
-const SHOP_HTML = join(REPO, 'tools', '805-shop.html');
+const SHOP_HTML = join(REPO, 'tools', '8006-shop.html');
 const SPEC_DOC = join(REPO, '文件汇总20260730', '10 待办事项和想法优化', '01 想法和优化.md');
 const VERBOSE = process.env.VERBOSE === '1';
 
@@ -138,7 +138,7 @@ function boot(dateStr, store) {
         encodeURIComponent, decodeURIComponent, escape, unescape,
     };
     vm.createContext(ctxObj);
-    vm.runInContext(SCRIPT + API_EXPORT, ctxObj, { filename: '805-shop.html' });
+    vm.runInContext(SCRIPT + API_EXPORT, ctxObj, { filename: '8006-shop.html' });
     return ctxObj.__shop;
 }
 
@@ -405,7 +405,7 @@ check('S6', '页面宣称「50 积分 = 1 令」，全库无兑换实现', (d) =
     const hits = [];
     for (const f of files) {
         const src = readFileSync(f, 'utf8');
-        if (f.endsWith('805-shop.html')) continue;   // 页面文案本身
+        if (f.endsWith('8006-shop.html')) continue;   // 页面文案本身
         // 兑换 = 读积分、按 50 扣、加圣火令；三条同时出现在同一文件才可能算实现
         const hasScoreRead = /ming_vote_score|getScore|voteScore/.test(src);
         const hasTokenWrite = /ming_holy_token|setToken|holyToken/.test(src);
@@ -415,7 +415,7 @@ check('S6', '页面宣称「50 积分 = 1 令」，全库无兑换实现', (d) =
     // 复核候选里是否真有 50 → 1 的换算
     let exchange = false;
     for (const f of files) {
-        if (f.endsWith('805-shop.html')) continue;
+        if (f.endsWith('8006-shop.html')) continue;
         const src = readFileSync(f, 'utf8');
         if (/(score|积分)[^\n]{0,40}(-|－)\s*50/.test(src) && /(token|圣火令)[^\n]{0,20}\+\s*1|setToken\([^\n]*\+\s*1/.test(src)) {
             exchange = true;
@@ -469,7 +469,7 @@ for (const r of rows) {
     if (VERBOSE) for (const line of r.details) console.log(`       ${line}`);
 }
 if (reds.length) {
-    console.log('\n红项均为 tools/805-shop.html（主代码）或设计稿/文案侧问题，按体检纪律转交，不在本检查器内改。');
+    console.log('\n红项均为 tools/8006-shop.html（主代码）或设计稿/文案侧问题，按体检纪律转交，不在本检查器内改。');
     console.log('转交块见 tests/known-transfers.md（D14 商店真值）。');
 }
 process.exit(reds.length ? 1 : 0);

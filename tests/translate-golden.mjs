@@ -138,7 +138,7 @@ function selfCheckShape() {
 
 async function main() {
     const update = process.argv.includes('--update');
-    // 引擎 import 放 main 内：垫片必须先就绪（同 tests/140-baseline.js 的做法）
+    // 引擎 import 放 main 内：垫片必须先就绪（同 tests/9021-baseline.js 的做法）
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
         { CAMP_TYPES, BUFF_TYPES }, { translateFactsToStageActions }] = await Promise.all([
         import('../core/201-config-5v5-test.js'),
@@ -160,7 +160,7 @@ async function main() {
     const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1, 2, 3, 4, 5];
     const STAGES = process.env.STAGES ? process.env.STAGES.split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7];
 
-    // 团队 Buff 确定性注入：复刻 tests/140-baseline.js 的 tickAndPickBuffs（seed/round 轮转、
+    // 团队 Buff 确定性注入：复刻 tests/9021-baseline.js 的 tickAndPickBuffs（seed/round 轮转、
     // 不消耗战斗 RNG → 战斗随机序列可复现）。不注入则流星/乘风/连击/巨马这一批由 Buff 门控的
     // fact 一场都跑不到，翻译器覆盖就是空的。GOLDEN_NOBUFFS=1 可关掉做对照。
     const NO_BUFFS = process.env.GOLDEN_NOBUFFS === '1';

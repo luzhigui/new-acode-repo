@@ -46,12 +46,12 @@
 //   —— 收「手写第二份去注释」这一款病（本仓库第四次发作）：
 //     tests 下曾同时存在三份各写一遍的剥注释实现（_lib/rule-branch-extract 的
 //     stripCommentsKeepStrings、rule-binding-drift-selftest 的 stripComments（带行号映射）、
-//     123static-scan.js 的 stripComments）。三份口径互不相同：
+//     9004static-scan.js 的 stripComments）。三份口径互不相同：
 //       · rule-branch-extract 那份会把**多行块注释连同换行一起吃掉**（行结构塌陷）；
 //       · 只有 rule-binding-drift 那份识别**正则字面量**（公共件 stripComments 的已知边界）。
 //     ⇒ 一处收紧、另一处没跟，就是"同一份源码在两个自检里取样面不同"的幽灵事件，
 //       而两边都报绿，谁也看不出来。本轮把带映射+正则感知那一版上提为公共件唯一来源，
-//       两个 .mjs 受体改为复用；123static-scan.js 因被浏览器页面直接 import（121health-monitor
+//       两个 .mjs 受体改为复用；9004static-scan.js 因被浏览器页面直接 import（121health-monitor
 //       跑在页面里），改 import 会影响线上页面，故**点名挂账待拍板**，不擅自收口。
 //   ★ 为什么不动 stripComments 让它也带正则感知：那会一次性改变 5 个既有受体的取样面，
 //     属"顺手改判据"。本轮只做收口，stripComments 一字未动（差异已实测并点名，见 audit 输出）。
@@ -65,7 +65,7 @@
 //   ⑥ stripCommentsMapped / auditStripCopies —— 带行号映射的剥注释（含正则字面量感知）+「第二份快照」点名与棘轮。
 // V1.4.0 | 2026-10-31 夜间第 162 轮：⑲ 跨文件重复函数自证**由单向改双向**。
 //   老写法只盯「该点出的没点出 ⇒ 检测失灵」一个方向，本轮实测就栽在这上面：collectFacts 的第二份
-//   （tests/121health-monitor.js）被上游清掉、重复真消失了，老写法仍报「检测失灵」—— 拿一条已经
+//   （tests/9002health-monitor.js）被上游清掉、重复真消失了，老写法仍报「检测失灵」—— 拿一条已经
 //   不成立的前提当铁证，红得没有真因（与"地基缺失被读成代码退步"同一款病）。改为双向：仍在册的
 //   必须被点出；已核销的必须不被点出（又被点出 ⇒ 重复回归或当初核销是误判）。核销须写明理由与轮次。
 // V1.4.1 | 2026-10-31 第 165 轮(续)：⑲ 探针 readIfAbs 由 expect:true 翻为 expect:false —— 本轮把
@@ -107,7 +107,7 @@
 //   就是欠账单，本轮按「先收最大的两个」口径收掉族 #1 与族 #2：
 //   ① mainSourceDirs —— 7 个主代码目录的清单原本 5 份，全部裸数组零语义、纯手抄。四份可收口的
 //      （contract-binding-drift-selftest / entry-path-guard / hp-death-exit-guard / structural-dead-branch-scan）
-//      改成从本件 import；第五份 123static-scan.js 是浏览器双用模块（121health-monitor.js 在页面里 import 它），
+//      改成从本件 import；第五份 9004static-scan.js 是浏览器双用模块（9002health-monitor.js 在页面里 import 它），
 //      动它就牵动线上页面加载路径，**故不动**，已在 STRIP_COPY_ALLOWLIST 同口径下点名挂账。
 //      收口后本数组的**元素顺序不可再随意改**：原先五份顺序各不相同（fx 有的在首有的在尾），
 //      只靠「集合相同」不报红；现在只剩一份真源，顺序即全局顺序。这不影响任何扫描结果（全是 for-of 遍历），
@@ -357,7 +357,7 @@ export function isClosedOnTruth(src) {
 
 /** 已收口/豁免登记表（唯一来源）：改这里必须写 why，且条数只减不增 */
 export const STRIP_COPY_ALLOWLIST = [
-    { file: '123static-scan.js', why: '浏览器双用：tests/121health-monitor.js 在页面里 import 它，改成 import 本公共件会牵动线上页面加载路径，故点名挂账待拍板（第 151 轮）' }
+    { file: '9004static-scan.js', why: '浏览器双用：tests/9002health-monitor.js 在页面里 import 它，改成 import 本公共件会牵动线上页面加载路径，故点名挂账待拍板（第 151 轮）' }
 ];
 /** 未收口条数棘轮上限（只降不抬；要抬须拍板并写明理由） */
 export const STRIP_COPY_RATCHET = 1;
@@ -1068,7 +1068,7 @@ function runSelfChecks(fails) {
     //   它一坏就表现为"一条都不点名"，而报告依旧 PASS —— 那正是它存在的意义被静默抹掉。
     // ⑲ 真实 tests 目录上必须点出已知的逐字重复（双向棘轮，第 162 轮由单向改双向）
     // ★ 单向的老写法只盯一个方向「该点出的没点出 = 检测失灵」，于是另一侧烂掉没人管：
-    //    第 162 轮实测 collectFacts 的第二份（tests/121health-monitor.js）被上游清掉，重复真消失了，
+    //    第 162 轮实测 collectFacts 的第二份（tests/9002health-monitor.js）被上游清掉，重复真消失了，
     //    老写法却报「检测失灵」—— 拿一条**已经不成立的前提**当铁证，红得没有真因（同"假退步"那款病）。
     //   ⇒ 改双向：仍在册的必须被点出（缺 ⇒ 检测失灵）；已核销的必须**不被**点出（又被点出 ⇒ 重复回归，
     //     或当初的核销依据失效）。两侧都要写清理由与轮次，谁改谁留痕。
@@ -1076,7 +1076,7 @@ function runSelfChecks(fails) {
         { name: 'readIfAbs', expect: false, why: '第 165 轮(续) 收口为 tests/_lib/read-if-abs.mjs 唯一来源（contract-binding-drift / rule-binding-drift 两处内联副本消除，重复真消失；今后 tests 下若再冒出第二份同体 readIfAbs 即判回归）' },
         { name: 'parentDmgOf', expect: false, why: '2026-11-09 核销：第 152 轮点名的两份（health-rules/151 与 159）里 151 那份已不在盘，实测全 tests 仅 159 一处定义 ⇒ 重复真消失，不是检测失灵；今后若再冒出第二份同体定义，本条按「重复回归」报红' },
         { name: 'fail', expect: true, why: '第 152 轮点名至今仍在（三份自检入口）' },
-{ name: 'collectFacts', expect: false, why: '第 163 轮立 tests/_lib/fact-collect.mjs 为唯一收口；本轮消除 121health-monitor.js / rules-replay.mjs 内联副本（含 121 漏 phantomFact 的口径分叉），重复真消失（不是检测失灵）' },
+{ name: 'collectFacts', expect: false, why: '第 163 轮立 tests/_lib/fact-collect.mjs 为唯一收口；本轮消除 9002health-monitor.js / rules-replay.mjs 内联副本（含 121 漏 phantomFact 的口径分叉），重复真消失（不是检测失灵）' },
 { name: 'hasActiveBuff', expect: false, why: '第 171 轮立 tests/_lib/buff-state-query.mjs 为唯一收口；消除 phantom-confuse-brother-case.mjs / xiaozhao-horse-carry-case.mjs 两处内联副本（逐字相同，纯搬迁零行为变化），重复真消失（不是检测失灵）' },
 { name: 'permHas', expect: false, why: '第 171 轮立 tests/_lib/buff-state-query.mjs 为唯一收口；消除 phantom-confuse-brother-case.mjs / xiaozhao-horse-carry-case.mjs 两处内联副本（逐字相同，纯搬迁零行为变化），重复真消失（不是检测失灵）' },
 { name: 'normalizeForces', expect: false, why: '第 172 轮立 tests/_lib/forced-case-normalize.mjs 为唯一收口；消除 fact-emission-census.mjs / stat-decl-vs-actual-check.mjs 两处逐字相同副本，重复真消失（不是检测失灵）' },
@@ -1189,17 +1189,17 @@ function runSelfChecks(fails) {
             { file: 'entry-path-guard.mjs', key: 'mainSourceDirs', vals: 'core,infra,modules,player,render,ui,fx' },
             { file: 'hp-death-exit-guard.mjs', key: 'mainSourceDirs', vals: 'core,infra,modules,player,render,ui,fx' },
             { file: 'structural-dead-branch-scan.mjs', key: 'mainSourceDirs', vals: 'core,infra,modules,player,render,ui,fx' },
-            { file: 'health-rules/182-target-validity.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
-            { file: 'health-rules/183-action-order.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
-            { file: 'health-rules/184-death-revive-rights.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
-            { file: 'health-rules/188-multi-attack-count.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
-            { file: 'health-rules/237-mod-entry-shape.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
-            { file: 'health-rules/242-stat-closure.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
-            { file: 'health-rules/271-absorb-summary-same-source.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
+            { file: 'health-rules/9060-target-validity.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
+            { file: 'health-rules/9061-action-order.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
+            { file: 'health-rules/9062-death-revive-rights.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
+            { file: 'health-rules/9066-multi-attack-count.js', key: 'FACT_TYPE_MISS', vals: 'attack,dodge,immune,miss' },
+            { file: 'health-rules/9088-mod-entry-shape.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
+            { file: 'health-rules/9093-stat-closure.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
+            { file: 'health-rules/9122-absorb-summary-same-source.js', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
             { file: 'mod-source-closure.mjs', key: 'STAT_MOD_KEYS', vals: 'atk,def,maxHp' },
             // 第 204 轮收口：ttl 三档（原 237 / 270 各手抄一份，取值全等、零分叉）
-            { file: 'health-rules/237-mod-entry-shape.js', key: 'MOD_TTLS', vals: 'permanent,round,attached' },
-            { file: 'health-rules/270-ttl-expiry-closure.js', key: 'MOD_TTLS', vals: 'permanent,round,attached' },
+            { file: 'health-rules/9088-mod-entry-shape.js', key: 'MOD_TTLS', vals: 'permanent,round,attached' },
+            { file: 'health-rules/9121-ttl-expiry-closure.js', key: 'MOD_TTLS', vals: 'permanent,round,attached' },
         ];
         const testsDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
         for (const c of CLOSED_RATCHET) {

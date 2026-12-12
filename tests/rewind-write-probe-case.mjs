@@ -51,7 +51,7 @@ const { GlobalStore, getPlayerContext } = await import('../infra/104-global-stor
 const { STATE } = await import('../core/201-config-5v5-test.js');
 const { FACT_TYPES } = await import('../infra/106-battle-enums.js');
 const { startBattleRecording, feedBattleStep } = await import('../player/513-battle-export.js');
-const rw = await import('../ui/727-rewind-core.js');
+const rw = await import('../ui/8002-rewind-core.js');
 
 function check(name, cond, detail) {
     RESULT.push({ name, ok: !!cond, detail: detail || '' });

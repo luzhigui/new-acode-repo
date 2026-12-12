@@ -1,6 +1,6 @@
 // sw.js — 网站本地管家 V3「整套预装·原子切换」· 2026-11-05
 // 原理一句话：代码不再逐文件打暗号，而是按 manifest 清单整套预装——
-//   1) 清单：manifest.json 由 tools/830-manifest-gen.mjs 生成（几 KB，每次 no-store 直拉拿最新）
+//   1) 清单：manifest.json 由 tools/8030-manifest-gen.mjs 生成（几 KB，每次 no-store 直拉拿最新）
 //   2) 后台暂存：页面每次打开发 mf-check → 清单版本对不上就开 mingtop-code-<ver8> 账本整套装，
 //      只拉指纹变过的（?v=指纹 绕开 GitHub Pages 10 分钟 HTTP 缓存），没变的从生效账本复制
 //   3) 装齐才切换：全量指纹核验通过才把生效账本拧到新版并删旧账本（原子动作），通知页面出横幅

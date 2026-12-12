@@ -28,7 +28,7 @@ node tests/run-all.mjs --quick --jobs 4 # 并发跑，实测最快（默认 1=�
 - 全量 `--quick --jobs 1` 约 13 分钟（含观察项），**别为"完整"干等**；日常直接用 `--quick --jobs 4`。
 
 ## 手动 / 手机端
-打开 `tests/120test-runner.html` → 🏥 → 选模式（静态体检已拆独立入口，手机端即时响应）。
+打开 `tests/9001test-runner.html` → 🏥 → 选模式（静态体检已拆独立入口，手机端即时响应）。
 
 ## 单条守门复跑（定位某条红时）
 ```

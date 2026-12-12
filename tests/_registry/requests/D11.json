@@ -4,7 +4,7 @@
     {
       "id": 289,
       "name": "控制改目标事实留痕(回归)",
-      "file": "tests/health-rules/289-control-target-trace.js",
+      "file": "tests/health-rules/9136-control-target-trace.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -12,7 +12,7 @@
     {
       "id": 290,
       "name": "改目标后攻击者身份与加成原样(回归)",
-      "file": "tests/health-rules/290-control-attacker-identity.js",
+      "file": "tests/health-rules/9137-control-attacker-identity.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -20,7 +20,7 @@
     {
       "id": 291,
       "name": "改目标一击边裁分支留痕不丢(回归)",
-      "file": "tests/health-rules/291-control-trace-on-edge.js",
+      "file": "tests/health-rules/9138-control-trace-on-edge.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -28,7 +28,7 @@
     {
       "id": 292,
       "name": "控制叠加一致性·癫必中与报幕(回归)",
-      "file": "tests/health-rules/292-control-stacking-crazy.js",
+      "file": "tests/health-rules/9139-control-stacking-crazy.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -36,7 +36,7 @@
     {
       "id": 293,
       "name": "控制解除后状态清理(回归)",
-      "file": "tests/health-rules/293-control-cleanup-on-release.js",
+      "file": "tests/health-rules/9140-control-cleanup-on-release.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -44,7 +44,7 @@
     {
       "id": 294,
       "name": "女装改目标·不忍下手(回归)",
-      "file": "tests/health-rules/294-double-face-retarget.js",
+      "file": "tests/health-rules/9141-double-face-retarget.js",
       "exportName": "rule294",
       "state": "pending",
       "requestedAt": "2026-11-08 22:12",

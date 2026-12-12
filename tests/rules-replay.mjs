@@ -87,7 +87,7 @@ export const VER = 'tests/rules-replay.mjs V6.16.6';
 //   ⇒ 按自检给出的第三种处置「样本被裁或数据源错位则修」处理：**补样本**，不收缩基线、不放宽判据。
 //   主代码开关依据：modules/330-battle-init.js L140 / L151（forceWei → pushElite(isWei)）。
 // V6.8.0 | 2026-10-30 第 159 轮：新增「定向覆盖场次」（DIRECTED_CASES），规则恒空转 3 条 → 0 条。
-//   动因：124rule-recipes.js 把四条小昭规则登记成「随机精英，**无法强制**，需连打多局碰出」——
+//   动因：9005rule-recipes.js 把四条小昭规则登记成「随机精英，**无法强制**，需连打多局碰出」——
 //     这句 know-how 已过期（主代码 29battle-init L245-262 的 forceXiaoZhao 开关一直在）
 //     ⇒ 依赖小昭形态的规则在 140 场里 pass=0 fail=0 skip=140，常年白挂。详见 DIRECTED_CASES 处注释。
 //   改法：默认 140 场一个不减，在其后**追加** 6 场定向组（brother×2 / sister×4），合计 146 场，
@@ -148,7 +148,7 @@ const registryProblems = new Set();
 // 不变量单一真值源：血量类不变量的唯一实现在 122 的 checkUnitHpValidity（含「maxHp 相对
 // _baseMaxHp 膨胀」判据与 isWei 豁免）。回放侧直接复用，不再另写一份 —— 两处各写一份等于
 // 同一批单位在浏览器体检和回放里跑出两套结论（第 21 轮统一）。
-const { checkUnitHpValidity, checkActionRights } = await import('./122health-utils.js');
+const { checkUnitHpValidity, checkActionRights } = await import('./9003health-utils.js');
 
 // 自动装载 health-rules 下全部规则（文件名序 = 编号序），新增规则无需改本文件
 const ruleDir = fileURLToPath(new URL('./health-rules/', import.meta.url));
@@ -196,7 +196,7 @@ if (_wtg.dirty) {
 // 第 159 轮新增：定向覆盖场次（默认随机阵容凑不齐的前置条件，靠主代码现成的强制开关补）。
 //   与 tests/stat-decl-vs-actual-check.mjs V3.11.0 同款口径、同一条安全边界：逐场设置、开场全键复位、
 //   场次循环结束再复位一次，绝不让 GlobalStore 泄漏到后续场次或其他体检入口。
-//   ★ 动因（本轮最重要的取证）：tests/124rule-recipes.js 里四条小昭规则被登记为
+//   ★ 动因（本轮最重要的取证）：tests/9005rule-recipes.js 里四条小昭规则被登记为
 //     「小昭为随机精英，**无法强制**，需连打多局碰出」（L16 / L17 / L18 / L19 / L70）—— 这句 know-how **已过期**：
 //     主代码 modules/330-battle-init.js L245-262 就有 GlobalStore 'forceXiaoZhao'（取值 'sister' / 'brother'），
 //     tests/xiaozhao-brother-leech-case.mjs 与体检对照器（自第 158 轮）都已在用它。
@@ -251,7 +251,7 @@ const DIRECTED_CASES = [
 // --- 团队海克斯 Buff 注入 ---
 // 为什么要有它：回放器此前 activeBuffs 恒为 []，而流星赶月/乘风突袭/流云身法/概率连击/巨马阵
 //   这一整批机制全部由团队 Buff 门控，于是 11 条规则 120 场一次都跑不到（恒 skip 空转）。
-// 口径来源：tools/816-role-balance-worker.js 的跑批写法 + player/512-battle-flow.js 的全自动选 Buff
+// 口径来源：tools/8017-role-balance-worker.js 的跑批写法 + player/512-battle-flow.js 的全自动选 Buff
 //   口径（过滤已有 key 与 BUFF_ROLE_REQUIREMENTS 的职业要求，duration 取 buff 自带或 BUFF_DURATION）。
 //   每回合递减 remaining（过期淘汰），每 3 回合为明教/六大派各补选一个（与 player/42 的
 //   `round % 3 === 0` 补选节奏一致），并按「已选轮次」轮转键名，让 11 个 Buff 都能轮到。

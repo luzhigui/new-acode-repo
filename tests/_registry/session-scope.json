@@ -26,7 +26,7 @@
     "framework": {
       "desc": "框架面会话：独占四个公共文件、注册表、打包清单；负责登记同步与清单挂载。",
       "requiresDomain": false,
-      "allow": ["^tests/", "^tools/806-ai-pack-config\\.js$"]
+      "allow": ["^tests/", "^tools/8007-ai-pack-config\\.js$"]
     },
     "merge": {
       "desc": "合流会话：三方合并、双推、写合入登记。越界判定对它跳过（合并结果本就横跨多域），通用红线仍生效。",
@@ -37,12 +37,12 @@
   },
   "frameworkOnly": [
     "^tests/run-all\\.mjs$",
-    "^tests/121health-monitor\\.js$",
-    "^tests/123static-scan\\.js$",
-    "^tests/124rule-recipes\\.js$",
+    "^tests/9002health-monitor\\.js$",
+    "^tests/9004static-scan\\.js$",
+    "^tests/9005rule-recipes\\.js$",
     "^tests/_registry/(domains|rule-domains|contract-domains|mechanisms)\\.json$",
     "^tests/coverage-ledger\\.mjs$",
-    "^tools/806-ai-pack-config\\.js$"
+    "^tools/8007-ai-pack-config\\.js$"
   ],
   "commonHardDeny": [
     "^tests/baselines/",

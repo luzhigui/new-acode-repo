@@ -61,20 +61,20 @@ const STRICT = argv.includes('--strict');
 // 只登记「设计口径、复核后不算假绿」的降级写法；真问题一律留在 ❌（等所属域修，扫描器保持红）。
 export const KNOWN = [
     // —— D2 数据未就绪降级为 skip（回归域统一写法：异步 loadGameData 未完成时避免误红；回放器内数据恒就绪）
-    { file: '170-taunts-integrity.js', rule: '台词池双向一致性(taunts)', cat: 'D2', reason: 'getGameData 未就绪 → 明确 return \'skip\'（异步加载竞态，设计口径）' },
-    { file: '174-ally-roster.js', rule: '明教阵容规模与分层(回归)', cat: 'D2', reason: 'getGameData 未就绪 → skip（异步加载竞态，设计口径）' },
-    { file: '174-ally-roster.js', rule: '明教阵容名字来源(回归)', cat: 'D2', reason: '同上' },
-    { file: '176-enemy-stage-roster.js', rule: '六大派关卡固定精英必到(回归)', cat: 'D2', reason: '同上' },
-    { file: '176-enemy-stage-roster.js', rule: '关卡解锁闸·后段精英不得提前(回归)', cat: 'D2', reason: '同上' },
-    { file: '177-enemy-mix-integrity.js', rule: '具名敌方职业与身份一致(回归)', cat: 'D2', reason: '同上' },
-    { file: '178-stage3-variant.js', rule: '关卡变体可辨识性(回归)', cat: 'D2', reason: '同上' },
-    { file: '286-stage-variant-truth.js', rule: '关卡变体抽签真值与阵容互证(回归)', cat: 'D2', reason: '同上' },
+    { file: '9048-taunts-integrity.js', rule: '台词池双向一致性(taunts)', cat: 'D2', reason: 'getGameData 未就绪 → 明确 return \'skip\'（异步加载竞态，设计口径）' },
+    { file: '9052-ally-roster.js', rule: '明教阵容规模与分层(回归)', cat: 'D2', reason: 'getGameData 未就绪 → skip（异步加载竞态，设计口径）' },
+    { file: '9052-ally-roster.js', rule: '明教阵容名字来源(回归)', cat: 'D2', reason: '同上' },
+    { file: '9054-enemy-stage-roster.js', rule: '六大派关卡固定精英必到(回归)', cat: 'D2', reason: '同上' },
+    { file: '9054-enemy-stage-roster.js', rule: '关卡解锁闸·后段精英不得提前(回归)', cat: 'D2', reason: '同上' },
+    { file: '9055-enemy-mix-integrity.js', rule: '具名敌方职业与身份一致(回归)', cat: 'D2', reason: '同上' },
+    { file: '9056-stage3-variant.js', rule: '关卡变体可辨识性(回归)', cat: 'D2', reason: '同上' },
+    { file: '9133-stage-variant-truth.js', rule: '关卡变体抽签真值与阵容互证(回归)', cat: 'D2', reason: '同上' },
     // —— D3 可选配置读取兜底（try 取配置、失败按默认值继续；catch 旁的注释已写明默认值）
-    { file: '170-taunts-integrity.js', rule: '台词池双向一致性(taunts)', cat: 'D3', reason: 'ROLE_TYPES 取不到由下方自证断言接管' },
-    { file: '174-ally-roster.js', rule: '明教阵容名字来源(回归)', cat: 'D3', reason: 'GlobalStore 未就绪按无强制处理' },
-    { file: '176-enemy-stage-roster.js', rule: '关卡解锁闸·后段精英不得提前(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' },
-    { file: '902-xiexun-lion-grow.js', rule: '谢逊幼狮成长成形(回归)', cat: 'D3', reason: '缺职业加成时按 0 校验基础值' },
-    { file: '287-stage-name-source.js', rule: '每关敌方名字来源合法(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' }
+    { file: '9048-taunts-integrity.js', rule: '台词池双向一致性(taunts)', cat: 'D3', reason: 'ROLE_TYPES 取不到由下方自证断言接管' },
+    { file: '9052-ally-roster.js', rule: '明教阵容名字来源(回归)', cat: 'D3', reason: 'GlobalStore 未就绪按无强制处理' },
+    { file: '9054-enemy-stage-roster.js', rule: '关卡解锁闸·后段精英不得提前(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' },
+    { file: '9145-xiexun-lion-grow.js', rule: '谢逊幼狮成长成形(回归)', cat: 'D3', reason: '缺职业加成时按 0 校验基础值' },
+    { file: '9134-stage-name-source.js', rule: '每关敌方名字来源合法(回归)', cat: 'D3', reason: 'forceWeakElite 可选配置，取不到按未强制' }
 ];
 
 // ---------------------------------------------------------------- 六类判据的内嵌反例（自证）

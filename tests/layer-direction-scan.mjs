@@ -36,7 +36,7 @@
 //      --enforce 只拦**新增反向边 / 新增环 / 自证失败**，旧账可以逐条还。
 //   ③ 基线 ID 不含行号：A 类用「from 文件 -> to 文件」，B 类用「整组环边集合」。
 //      环只登记层对不够——往已有环里塞一条新边会被当成旧账放过去。
-//   ④ 解析器自带 node 侧 fs 实现（tests/123static-scan.js 是浏览器 fetch + 白名单 SCAN_FILES，
+//   ④ 解析器自带 node 侧 fs 实现（tests/9004static-scan.js 是浏览器 fetch + 白名单 SCAN_FILES，
 //      不含 tools/，扫不出 player↔tools 那条）。本文件是**普查**，不是抽检。
 //
 // 退出码：--enforce 且存在新增 A/B 类问题或自证失败 → 1；否则 0。--json 输出机器可读结果。
@@ -365,7 +365,7 @@ function diffAgainstBaseline(rev, cycles, baseline) {
 // 与方向检查共用同一解析器，但输出「谁引用了我」，覆盖三类引用点：
 //   ① JS static import / re-export（相对路径解析后比对绝对路径）
 //   ② HTML 的 <script src> / <link href>（条带 query string，如 721-perf-panel.js?v=3.5.1）
-//   ③ tools/806-ai-pack-config.js 的 ALL_PROJECT_FILES 清单条目（字符串形式，非 import）
+//   ③ tools/8007-ai-pack-config.js 的 ALL_PROJECT_FILES 清单条目（字符串形式，非 import）
 // 为什么必须三类齐全：2026-10-29 实测 ui/79 只有 ①类引用，ui/80 只有 ②③类引用——
 //   只做 import 反查会漏掉入口脚本，搬家时正是这类漏项导致线上白屏。
 export function findRefs(targetRel) {
@@ -406,10 +406,10 @@ export function findRefs(targetRel) {
         });
     }
 
-    const manifest = path.join(ROOT, 'tools/806-ai-pack-config.js');
+    const manifest = path.join(ROOT, 'tools/8007-ai-pack-config.js');
     if (fs.existsSync(manifest)) {
         fs.readFileSync(manifest, 'utf8').split('\n').forEach((ln, i) => {
-            if (ln.includes(stem)) hits.manifest.push({ file: 'tools/806-ai-pack-config.js', line: i + 1, text: ln.trim() });
+            if (ln.includes(stem)) hits.manifest.push({ file: 'tools/8007-ai-pack-config.js', line: i + 1, text: ln.trim() });
         });
     }
     return hits;

@@ -24,10 +24,10 @@ async function main() {
            { rule277 }, { rule278 }, { rule279 }, { rule280 }] = await Promise.all([
         import('../core/201-config-5v5-test.js'),
         import('../infra/106-battle-enums.js'),
-        import('./health-rules/277-d9-holy-fire-enhance.js'),
-        import('./health-rules/278-d9-fortify-enhance.js'),
-        import('./health-rules/279-d9-mind-control-enhance.js'),
-        import('./health-rules/280-d9-horse-formation-enhance.js')
+        import('./health-rules/9126-d9-holy-fire-enhance.js'),
+        import('./health-rules/9127-d9-fortify-enhance.js'),
+        import('./health-rules/9128-d9-mind-control-enhance.js'),
+        import('./health-rules/9129-d9-horse-formation-enhance.js')
     ]);
     await loadGameData();
     await loadHexEnhanceData();

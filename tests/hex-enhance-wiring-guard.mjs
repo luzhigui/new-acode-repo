@@ -244,8 +244,8 @@ for (const [rel, needle, label] of guardFiles) {
 
 // ── ③ 单/双海克斯档位接线 ──────────────────────────────────────────────
 const tier = [
-    ['tests/121health-monitor.js', "let hexModeResolved = 'dual'", '体检默认双海克斯'],
-    ['tests/121health-monitor.js', "hexMode=single", '保留 ?hexMode=single 单档入口'],
+    ['tests/9002health-monitor.js', "let hexModeResolved = 'dual'", '体检默认双海克斯'],
+    ['tests/9002health-monitor.js', "hexMode=single", '保留 ?hexMode=single 单档入口'],
     ['ui/702-main-5v5-test.js', 'btnGameEnemyHex', '主游戏双海克斯按钮'],
     ['ui/702-main-5v5-test.js', "enemyAutoHex', true", '按钮置 enemyAutoHex=true'],
     ['core/206-battle-runner.js', 'enemyHexPicker', '跑批双海克斯入口'],

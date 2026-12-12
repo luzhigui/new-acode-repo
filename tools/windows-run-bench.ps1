@@ -35,7 +35,7 @@ while ($true) {
     Write-Host '----------------------------------------------------------------'
     Write-Host ''
 
-    $nodeArgs = @('tools/818-cli-bench.mjs', $cmd, '--runs', $runs)
+    $nodeArgs = @('tools/8019-cli-bench.mjs', $cmd, '--runs', $runs)
     if (-not [string]::IsNullOrWhiteSpace($stages)) { $nodeArgs += @('--stages', $stages) }
     & node @nodeArgs
 

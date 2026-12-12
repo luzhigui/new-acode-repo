@@ -1,6 +1,6 @@
 // tests/meteor-growth-render-selftest.mjs | V1.0.0 | 2026-11-08 夜间第 195 轮
 //
-// 干什么：给 tests/health-rules/155-meteor-growth-dup.js 的两条判据装离线自检
+// 干什么：给 tests/health-rules/9036-meteor-growth-dup.js 的两条判据装离线自检
 //   （信号1 单位名缺失 / 信号2 同一笔成长渲染两遍）。
 //
 // 为什么这轮必须补（这是本轮最值得记的一条）：
@@ -21,7 +21,7 @@
 //   专咬「把正则改回只认 +」与「fact 侧两条信号被摘掉」两类退化。
 export const VER = 'tests/meteor-growth-render-selftest.mjs V1.0.0';
 
-import { rule102, assessFacts } from './health-rules/155-meteor-growth-dup.js';
+import { rule102, assessFacts } from './health-rules/9036-meteor-growth-dup.js';
 
 const LN = (text) => ({ text });
 const run = (lines) => {

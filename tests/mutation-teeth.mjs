@@ -155,7 +155,7 @@
 // V2.9.15 | 2026-10-25 第 134 轮：新鲜度守卫补第⑤项「判据（规则）文件指纹 RULEFP」——
 //   补的是第 129 / 132 轮各改 21 个规则文件、而四项守卫**一项都没响**那个洞（第 133 轮实测
 //   已有 3 条牙口结论对不上当前代码，牙口矩阵顶上却仍写着「新鲜度守卫：通过」⇒ 守卫在说谎）。
-//   ① 新增 ruleFingerprint()：tests/health-rules/*.js（47 个）+ tests/122health-utils.js 的**内容**哈希；
+//   ① 新增 ruleFingerprint()：tests/health-rules/*.js（47 个）+ tests/9003health-utils.js 的**内容**哈希；
 //   ② --emit-run / --merge-results 把 RULEFP 写进 #META 头；③ --report 比对，不符即判陈旧（硬失败退 1）。
 //   用内容哈希而非 mtime：mtime 会被 touch / git checkout 刷新 ⇒ 假阳性，且说不出哪条结论作废。
 //   与 rule-teeth-evidence-selftest 分工：本项是粗粒度预警（判据整体变过没），后者是细粒度实质对账。
@@ -716,7 +716,7 @@ function engineFingerprintVariants() {
 function staleAttribution(metaHead) {
     if (!metaHead || !/^[0-9a-f]{6,40}$/i.test(metaHead)) return '';
     const scope = ['core', 'modules', 'infra', 'player', 'render', 'content',
-                   'tests/health-rules', 'tests/122health-utils.js'];
+                   'tests/health-rules', 'tests/9003health-utils.js'];
     let names;
     try {
         names = execSync(`git diff --name-only ${metaHead} -- ${scope.join(' ')}`,
@@ -817,7 +817,7 @@ function mutFingerprint() {
 //   "可能变了"，说不出"哪条结论作废了"。改用**内容哈希**：内容没变指纹就不变，不受任何文件操作影响。
 //   与 rule-teeth-evidence-selftest 分工：本守卫是**粗粒度快速预警**（判据整体变过没），
 //   后者是**细粒度实质对账**（究竟哪条结论作废）。两者互补，不是替代。
-//   口径（只钉判据，不含被测主代码）：tests/health-rules/*.js（47 个规则文件）+ tests/122health-utils.js
+//   口径（只钉判据，不含被测主代码）：tests/health-rules/*.js（47 个规则文件）+ tests/9003health-utils.js
 //   （判据宿主，V6.x 系列判据都在里头）。改名 / 增删文件同样会改指纹 —— 按设计如此。
 function ruleFingerprint() {
     // V2.9.32：可选第一参数 = 换行变换函数，仅供 ruleFingerprintVariants() 比较侧复算历史口径。
@@ -838,10 +838,10 @@ function ruleFingerprint() {
         h.update(f + '\u0001');
         try { h.update(xf(fs.readFileSync(path.join(dir, f)))); } catch (e) { h.update('\u0002READ_FAIL'); }
     }
-    // 122health-utils.js：静默位移判据 / 行动权不变量等判据的宿主文件，改动同样会让牙口结论作废。
+    // 9003health-utils.js：静默位移判据 / 行动权不变量等判据的宿主文件，改动同样会让牙口结论作废。
     try {
-        h.update('122health-utils.js\u0001');
-        h.update(xf(fs.readFileSync(path.join(HERE, '122health-utils.js'))));
+        h.update('9003health-utils.js\u0001');
+        h.update(xf(fs.readFileSync(path.join(HERE, '9003health-utils.js'))));
     } catch (e) { h.update('\u0002READ_FAIL'); }
     return h.digest('hex').slice(0, 12);
 }
@@ -1325,7 +1325,7 @@ async function main() {
             //     认这三种前缀；旧格式（无前缀）继续按原逻辑兼容，不回改历史文件。
             '  ( cd "$d" && node tests/rules-replay.mjs 2>/dev/null | LC_ALL=C awk \'{ if (obs) next; if ($0 ~ /^=== 观察项/) { obs=1; next } if ($0 ~ /^(❌|⚠️|✅|⏭)/) { print "@S@" $0; next } if ($0 ~ /^[ ]{6,}\\[seed=/) { print "@M@" $0; next } if ($0 ~ /^RESULT:/) { print "@R@" $0 } }\' ) >> "$OUT" || true',
             '  echo "BASELINE:" >> "$OUT"',
-            '  ( cd "$d" && node tests/140-baseline.js --check 2>/dev/null | grep -E "BASELINE-MATCH|回归|场与基线不一致|DIFF" ) >> "$OUT" || true',
+            '  ( cd "$d" && node tests/9021-baseline.js --check 2>/dev/null | grep -E "BASELINE-MATCH|回归|场与基线不一致|DIFF" ) >> "$OUT" || true',
             '  echo "STAT:" >> "$OUT"',
             // V2.9.0：STAT 段补抓「偏差」汇总行 —— TEXT 变异（声明写大 ⇒ 少加/多报）在对照器里
             //   落的是**偏差**计数，不打「检出重复应用」；旧 grep 没抓它 ⇒ 命中恒 0 ⇒ 误判装饰品。

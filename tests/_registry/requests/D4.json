@@ -7,7 +7,7 @@
     {
       "id": 249,
       "name": "站位快照在界与同格双占(回归)",
-      "file": "tests/health-rules/249-position-bounds-unique.js",
+      "file": "tests/health-rules/9100-position-bounds-unique.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -15,7 +15,7 @@
     {
       "id": 250,
       "name": "换位置换闭合(回归)",
-      "file": "tests/health-rules/250-swap-permutation-closure.js",
+      "file": "tests/health-rules/9101-swap-permutation-closure.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -23,7 +23,7 @@
     {
       "id": 251,
       "name": "换位后同回合追打连通(观测)",
-      "file": "tests/health-rules/251-post-swap-followup.js",
+      "file": "tests/health-rules/9102-post-swap-followup.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"
@@ -31,7 +31,7 @@
     {
       "id": 252,
       "name": "幻影事实完整性(观测)",
-      "file": "tests/health-rules/252-phantom-fact-completeness.js",
+      "file": "tests/health-rules/9103-phantom-fact-completeness.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53"

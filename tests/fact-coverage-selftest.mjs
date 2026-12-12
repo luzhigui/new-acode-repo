@@ -132,7 +132,7 @@ function countRefs(files, key) {
 }
 // 体检侧消费的严格形态（第 124 轮反思校准）：
 //   规则消费 fact 的可信标识符只有两种 —— ① FACT_TYPES.X 引用；② 裸键名 'KEY'（factType 字段值）。
-//   此前误把「文件名含关键词」（138-wind-push.js）和「渲染标签字符串」（kind:'splash'）算作消费，
+//   此前误把「文件名含关键词」（9019-wind-push.js）和「渲染标签字符串」（kind:'splash'）算作消费，
 //   造成 PUSH/DESTROY/TRANSFORM/STAT_CHANGE/DASH/SPLASH 六条假悬空引用 —— 这些规则实际消费的是
 //   带前缀变体（WIND_ASSAULT_PUSH / HORSE_DESTROY …），裸 KEY 引擎本就不发。已剔除这两个误判源。
 //   注：规则按 fact.data 字段值 / 渲染后文本消费时，factType 字符串不出现，会落入 gaps 候选

@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const REWIND_SRC = path.join(REPO, 'ui', '727-rewind-core.js');
+export const REWIND_SRC = path.join(REPO, 'ui', '8002-rewind-core.js');
 
 // ---------- ① DOM / 浏览器桩 ----------
 export function installDom() {

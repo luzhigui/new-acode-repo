@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧪 消融实验室 · 机制关停对照</title>
+<style>
+    body { font-family: system-ui, sans-serif; background: #14161c; color: #dfe3ea; margin: 0; padding: 14px; font-size: 14px; }
+    h1 { font-size: 18px; margin: 4px 0 2px; }
+    .sub { color: #8b93a3; font-size: 12px; margin-bottom: 10px; line-height: 1.7; }
+    .card { background: #1c1f27; border: 1px solid #2c313d; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
+    input[type="number"] { width: 70px; background: #14161c; color: #dfe3ea; border: 1px solid #3a4150; border-radius: 6px; padding: 4px 6px; }
+    .chk { display: inline-flex; align-items: center; gap: 4px; background: #232733; border: 1px solid #343b49; border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+    .chk input { accent-color: #d4a24c; }
+    button { background: #d4a24c; color: #14161c; border: none; border-radius: 8px; padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button.ghost { background: #2c313d; color: #dfe3ea; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #bar { height: 10px; background: #232733; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+    #barFill { height: 100%; width: 0%; background: linear-gradient(90deg,#d4a24c,#e6c37b); transition: width .2s; }
+    #progText { font-size: 12px; color: #8b93a3; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { border: 1px solid #2c313d; padding: 6px 8px; text-align: center; }
+    th { background: #232733; color: #c9cfdb; font-weight: 600; }
+    td.small { color: #8b93a3; font-size: 11px; }
+    .delta-pos { color: #7ec97e; font-weight: 600; }
+    .delta-neg { color: #e08b8b; font-weight: 600; }
+    #result { overflow-x: auto; }
+    #attr { font-size: 13px; line-height: 1.9; }
+    .warn { color: #e0b56b; font-size: 12px; }
+    .err { color: #e08b8b; font-size: 13px; white-space: pre-wrap; }
+    .stamp { color: #6f7787; font-size: 11px; margin-top: 8px; }
+    /* ── 角色网格 ── */
+    .campHead { color: #c9cfdb; font-size: 13px; font-weight: 600; margin: 10px 0 6px; }
+    .charGrid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .charChip { background: #232733; border: 1px solid #343b49; border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; user-select: none; }
+    .charChip.hasMech { border-color: #5a4a2e; }
+    .charChip.open { background: #3a3324; border-color: #d4a24c; color: #e6c37b; }
+    .charPanel { margin: 6px 0 4px 0; background: #181b22; border: 1px solid #343b49; border-radius: 8px; padding: 8px 10px; }
+    .mechRow { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px solid #232733; }
+    .mechRow:last-child { border-bottom: none; }
+    .mechRow input { width: 18px; height: 18px; accent-color: #d4a24c; flex: none; }
+    .mechName { font-size: 14px; flex: none; }
+    .mechInfo { font-size: 11px; color: #8b93a3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+    .mechNone { color: #6f7787; font-size: 12px; padding: 4px 2px; }
+    .armChip { display: inline-flex; align-items: center; gap: 6px; background: #3a3324; border: 1px solid #d4a24c; border-radius: 8px; padding: 4px 8px; font-size: 13px; margin: 3px 4px 3px 0; }
+    .armChip button { background: none; color: #e08b8b; padding: 0 2px; font-size: 14px; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>🧪 消融实验室</h1><div class="sub">
+    点角色 → 勾要关掉的机制 → 勾选自动成为消融臂，与基线同种子配对，关前关后差距就是该机制的贡献。<br>
+    敌方精英的机制也能关（关掉=敌方变弱，我方胜率升）。机制分叉后各自演化，属消融固有性质。
+</div>
+
+<div class="card">
+    <div class="row">
+        <span>关卡：</span>
+        <label class="chk"><input type="checkbox" class="stage" value="2" checked>2</label>
+        <label class="chk"><input type="checkbox" class="stage" value="3" checked>3</label>
+        <label class="chk"><input type="checkbox" class="stage" value="4" checked>4</label>
+        <label class="chk"><input type="checkbox" class="stage" value="5" checked>5</label>
+        <label class="chk"><input type="checkbox" class="stage" value="6" checked>6</label>
+        <label class="chk"><input type="checkbox" class="stage" value="7" checked>7</label>
+        <label class="chk"><input type="checkbox" class="stage" value="8" checked>8</label>
+        <span style="margin-left:14px">每臂每关场数：</span>
+        <input type="number" id="runs" value="200" min="20" step="20">
+        <label class="chk"><input type="checkbox" id="enemyHex" checked>双海克斯（六大派也选）</label>
+    </div>
+    <div class="row">
+        <button id="btnRun">▶ 开始</button>
+        <button id="btnStop" class="ghost" disabled>■ 停止</button>
+        <button id="btnSave" class="ghost" disabled>💾 存结果</button>
+        <button id="btnLoad" class="ghost">📂 载入</button>
+        <button id="btnCopy" class="ghost" disabled>📋 复制结果</button>
+    </div>
+    <div id="bar"><div id="barFill"></div></div>
+    <div id="progText">待命</div>
+    <div id="errBox" class="err"></div>
+</div>
+
+<div class="card">
+    <b>角色与机制</b>
+    <div id="charArea"><div class="mechNone">角色加载中…</div></div>
+</div>
+
+<div class="card" id="result" hidden>
+    <table id="tbl"></table>
+    <div id="attr" style="margin-top:10px"></div>
+    <div class="stamp" id="stamp"></div>
+</div>
+
+<script type="module">
+import { ensureGameData, listNumericKnobs } from './8023-param-lab-core.js';
+import { TYPE_GLOSSARY } from './8025-param-lab-glossary.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const WORKER_URL = new URL('./8017-role-balance-worker.js?v=V1_24_10', import.meta.url);
+const STORE_KEY = 'ming_ablation_result';
+const TOOL_VER = '831 V1.4.0';   // V1.4.0（2026-12-04）：过滤 null 假机制；角色 panels 增列 skills——数值技能=params 置零臂，组件技能=引擎门控臂
+                                 // V1.3.0 界面大改（2026-12-04 老板定）：91角色直接铺开、姊专属开关区删除并进姊角色卡、点角色出机制开关、勾选即臂
+                                 // V1.2.0 机制关停臂；V1.1.0 参数臂；V1.0.5 双海克斯默认
+
+// 已接引擎门控的组件式技能（skillKey 白名单）：只有这里列出的才能生成可跑的「关技能」臂，
+//   其余组件技能在界面显示「未接门控」且不可勾，避免出现「勾了没区别」的假臂。
+const GATED_SKILLS = {
+    '张无忌': ['zhangAura', 'nearSwitch', 'poZhang'],
+};
+
+// 姊的硬编码机制开关（引擎现成门控旗；其他角色的硬编码机制待逐个接入引擎门控后进这张表）
+const FLAGS_BY_CHAR = {
+    '小昭·姊': [
+        { id: 'hex',  label: '姐姐海克斯',  flags: { noSisterHex: true } },
+        { id: 'qk',   label: '乾坤衍生',    flags: { noQianKun: true } },
+        { id: 'qkR',  label: '乾坤·减伤',   flags: { noQianKunReduce: true } },
+        { id: 'qkH',  label: '乾坤·回血',   flags: { noQianKunHeal: true } },
+        { id: 'qkA',  label: '乾坤·加攻',   flags: { noQianKunAtk: true } },
+        { id: 'qkU',  label: '乾坤·强化档', flags: { noQianKunUpgrade: true } },
+        { id: 'att',  label: '附身',        flags: { noAttach: true } },
+    ],
+};
+
+let knobRoot = null;
+// 姊妹运行时由 周芷若/小昭 + flag 派生，001 没有这两个键——网格手工注入
+const VIRTUAL_CHARS = ['小昭·姊'];
+const mechSel = new Map();    // '角色名|idx' -> {name, idx, mech} 数据机制勾选（勾=关停）
+const skillSel = new Set();   // '角色名|skillKey' 技能勾选（勾=关停）
+const flagSel = new Set();    // 姊 flags 开关勾选 id（勾=关停）
+let openChar = null;          // 当前展开的角色名（手风琴单开）
+let running = false, stopFlag = false;
+let lastRun = null;
+let workers = [], poolSize = Math.min(4, (navigator.hardwareConcurrency || 4));
+
+function setErr(msg) { $('errBox').textContent = msg || ''; }
+function setProg(txt, done, total) {
+    $('progText').textContent = txt;
+    if (total > 0) $('barFill').style.width = Math.min(100, done / total * 100).toFixed(1) + '%';
+}
+
+// ═══════════ 角色网格（91 角色直接铺开，无搜索） ═══════════
+async function initCharArea() {
+    try {
+        knobRoot = await ensureGameData();
+        renderCharGrid();
+    } catch (e) { $('charArea').innerHTML = '<div class="err">角色加载失败：' + esc(e && e.message || e) + '</div>'; }
+}
+function realMechs(name) {
+    // 过滤 null / 非对象占位（content 里张无忌、韦一笑的 mechanics 是 [null]）
+    return ((knobRoot.characters[name] || {}).mechanics || [])
+        .map((m, i) => ({ m, i }))
+        .filter(x => x.m && typeof x.m === 'object' && x.m.type);
+}
+function charHasMech(name) {
+    const sk = (knobRoot.characters[name] || {}).skills;
+    return realMechs(name).length > 0 || (sk && Object.keys(sk).length > 0) || (FLAGS_BY_CHAR[name] || []).length > 0;
+}
+function renderCharGrid() {
+    // 虚拟角色：姊妹运行时由 周芷若/小昭 + flag 派生，001 里没有'小昭·姊/妹'键——手工注入网格
+    const names = [...Object.keys(knobRoot.characters), ...VIRTUAL_CHARS];
+    const groups = new Map();
+    for (const n of names) {
+        const isVirtual = !knobRoot.characters[n];
+        if (isVirtual) { if (!(FLAGS_BY_CHAR[n] || []).length) continue; }   // 虚拟角色要有 flags 才显示
+        else if (!charHasMech(n)) continue;                                   // 真实角色要有机制才显示
+        const camp = knobRoot.characters[n] ? (knobRoot.characters[n].camp || '其他') : '明教';
+        if (!groups.has(camp)) groups.set(camp, []);
+        groups.get(camp).push(n);
+    }
+    const html = [];
+    for (const [camp, list] of groups) {
+        html.push('<div class="campHead">' + esc(camp) + '（' + list.length + '）</div><div class="charGrid">');
+        for (const n of list) {
+            html.push('<span class="charChip' + (openChar === n ? ' open' : '') + '" data-char="' + esc(n) + '">' + esc(n) + '</span>');
+        }
+        html.push('</div>');
+        if (openChar && list.includes(openChar)) html.push(charPanelHtml(openChar));
+    }
+    $('charArea').innerHTML = html.join('') || '<div class="mechNone">没有可关停机制的角色</div>';
+    $('charArea').querySelectorAll('.charChip').forEach(ch => ch.addEventListener('click', () => {
+        openChar = (openChar === ch.dataset.char) ? null : ch.dataset.char;
+        renderCharGrid();
+    }));
+}
+function charPanelHtml(name) {
+    const mechs = (knobRoot.characters[name] || {}).mechanics || [];
+    const flags = FLAGS_BY_CHAR[name] || [];    const rows = [];
+    for (const f of flags) {
+        rows.push('<div class="mechRow"><input type="checkbox" class="flagChk" data-flag="' + esc(f.id) + '" ' +
+            (flagSel.has(f.id) ? 'checked' : '') + '><span class="mechName">' + esc(f.label) + '</span>' +
+            '<span class="mechInfo">引擎门控 · 勾选=关停</span></div>');
+    }
+    for (const { m, i } of realMechs(name)) {
+        const cname = (TYPE_GLOSSARY[m.type] && TYPE_GLOSSARY[m.type].name) || m.type || '?';
+        const extra = Object.entries(m || {}).filter(([k]) => k !== 'type' && k !== 'camp').map(([k, v]) => k + '=' + v).join(', ');
+        rows.push('<div class="mechRow"><input type="checkbox" class="mechChk" data-mech="' + esc(name) + '|' + i + '" ' +
+            (mechSel.has(name + '|' + i) ? 'checked' : '') + '><span class="mechName">' + esc(cname) + '</span>' +
+            '<span class="mechInfo">[' + esc(m.camp || '?') + '] ' + esc(extra) + '</span></div>');
+    }
+    // 技能清单（V1.4.0）：数值型 → params 置零臂；组件型 → 仅 GATED_SKILLS 白名单可勾，其余标「未接门控」
+    const sk = (knobRoot.characters[name] || {}).skills || {};
+    for (const key of Object.keys(sk)) {
+        const s = sk[key] || {};
+        const cname = s.name || key;
+        const nums = Object.keys(s.params || {}).filter(k => typeof s.params[k] === 'number');
+        const gated = (GATED_SKILLS[name] || []).includes(key);
+        const runnable = nums.length > 0 || gated;
+        const mode = nums.length ? '数值·置零' : (gated ? '组件·门控' : '未接门控');
+        rows.push('<div class="mechRow"><input type="checkbox" class="skillChk" data-skill="' + esc(name) + '|' + esc(key) + '" ' +
+            (skillSel.has(name + '|' + key) ? 'checked' : '') + (runnable ? '' : ' disabled') + '>' +
+            '<span class="mechName">' + esc(cname) + '</span>' +
+            '<span class="mechInfo">' + mode + (nums.length ? ' · ' + esc(nums.join(',')) : '') + '</span></div>');
+    }
+    return '<div class="charPanel">' + (rows.length ? rows.join('') : '<div class="mechNone">该角色暂无可在此关停的机制</div>') + '</div>';
+}
+$('charArea').addEventListener('change', e => {
+    const mechKey = e.target && e.target.dataset && e.target.dataset.mech;
+    if (mechKey) {
+        const [name, idxStr] = mechKey.split('|');
+        if (e.target.checked) mechSel.set(mechKey, { name, idx: +idxStr, mech: knobRoot.characters[name].mechanics[+idxStr] });
+        else mechSel.delete(mechKey);
+        rebuildArms(); return;
+    }
+    const skillKey = e.target && e.target.dataset && e.target.dataset.skill;
+    if (skillKey) {
+        if (e.target.checked) skillSel.add(skillKey); else skillSel.delete(skillKey);
+        rebuildArms(); return;
+    }
+    const flagId = e.target && e.target.dataset && e.target.dataset.flag;
+    if (flagId) {
+        if (e.target.checked) flagSel.add(flagId); else flagSel.delete(flagId);
+        rebuildArms();
+    }
+});
+
+// ═══════════ 臂列表：勾选即臂（自动汇总/移除） ═══════════
+let paramArms = [];   // {id,label,flags,patches} 派生自勾选状态
+function rebuildArms() {
+    const arms = [];
+    // flags 臂：每个勾选的姊开关独立一臂
+    for (const fid of flagSel) {
+        const f = (FLAGS_BY_CHAR['小昭·姊'] || []).find(x => x.id === fid);
+        if (f) arms.push({ id: 'f:' + fid, label: '关小昭·姊·' + f.label, flags: { ...f.flags }, patches: null });
+    }
+    // 数据机制臂：同一角色勾的机制合并为一臂（mechanics 数组整组下发，下标基于原始数组）
+    const byChar = new Map();
+    for (const [key, rec] of mechSel) {
+        if (!byChar.has(rec.name)) byChar.set(rec.name, []);
+        byChar.get(rec.name).push(rec.idx);
+    }
+    for (const [name, idxs] of byChar) {
+        const orig = (knobRoot.characters[name] || {}).mechanics || [];
+        const keep = orig.filter((_, i) => !idxs.includes(i));
+        const cname = (TYPE_GLOSSARY[orig[idxs[0]].type] && TYPE_GLOSSARY[orig[idxs[0]].type].name) || orig[idxs[0]].type;
+        const label = idxs.length === 1 ? ('关' + name + '·' + cname) : ('关' + name + '（' + idxs.length + '个机制）');
+        arms.push({ id: 'm:' + name, label, flags: {}, patches: [{ path: 'characters.' + name + '.mechanics', value: keep }] });
+    }
+    // 技能臂：数值型 = params 全置 0；组件型 = gates（引擎门控，仅白名单）
+    for (const key of skillSel) {
+        const [name, skill] = key.split('|');
+        const s = ((knobRoot.characters[name] || {}).skills || {})[skill] || {};
+        const label = '关' + name + '·' + (s.name || skill);
+        const nums = Object.keys(s.params || {}).filter(k => typeof s.params[k] === 'number');
+        if (nums.length) {
+            const zero = {}; for (const k of nums) zero[k] = 0;
+            arms.push({ id: 's:' + key, label, flags: {}, patches: [{ path: 'characters.' + name + '.skills.' + skill + '.params', value: zero }], gates: null });
+        } else if ((GATED_SKILLS[name] || []).includes(skill)) {
+            arms.push({ id: 's:' + key, label, flags: {}, patches: null, gates: { [name + '.' + skill]: true } });
+        }
+    }
+    paramArms = arms;
+    renderArmChips();
+}
+function renderArmChips() {
+    const area = $('armChips');
+    if (!area) return;
+    area.innerHTML = paramArms.length
+        ? '<div class="stamp" style="margin:6px 0 2px">当前消融臂（' + paramArms.length + '）：每臂与基线同种子配对</div>' +
+          paramArms.map((a, i) => '<span class="armChip">' + esc(a.label) + '<button data-del="' + i + '">✕</button></span>').join('')
+        : '<div class="stamp" style="margin:6px 0 2px">还没勾任何机制——在上面点角色勾机制即可</div>';
+    area.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+        const a = paramArms[+b.dataset.del];
+        if (a.flags && Object.keys(a.flags).length) flagSel.delete(a.id.slice(2));
+        else if (a.id && a.id.startsWith('s:')) skillSel.delete(a.id.slice(2));
+        else if (a.patches) {
+            const name = a.patches[0].path.replace('characters.', '').replace('.mechanics', '');
+            for (const key of [...mechSel.keys()]) if (key.startsWith(name + '|')) mechSel.delete(key);
+        }
+        rebuildArms();
+        if (openChar) renderCharGrid();
+    }));
+}
+
+// ═══════════ 跑批（骨架沿用） ═══════════
+function spawnWorker() {
+    return new Promise((resolve, reject) => {
+        const w = new Worker(WORKER_URL, { type: 'module' });
+        let ready = false;
+        w.onmessage = e => {
+            const d = e.data || {};
+            if (d.kind === 'worker-ready') {
+                ready = true;
+                if (d.ok) resolve(w); else reject(new Error('worker 引擎启动失败: ' + (d.error || '未知')));
+                return;
+            }
+            w._onJob && w._onJob(d);
+        };
+        w.onerror = e => { if (!ready) reject(new Error('worker 加载失败: ' + (e.message || '未知'))); };
+        setTimeout(() => { if (!ready) reject(new Error('worker 启动超时')); }, 30000);
+    });
+}
+function runJobOn(w, payload) {
+    return new Promise((resolve, reject) => {
+        w._onJob = d => {
+            if (d.jobId !== payload.jobId) return;
+            w._onJob = null;
+            if (d.ok) resolve(d.result); else reject(new Error(d.error || 'worker job 失败'));
+        };
+        w.postMessage(payload);
+    });
+}
+const STAGE_ROWS = s => s === 3 ? ['胖远桥', '宋青书'] : ['标准'];
+
+async function runAll() {
+    if (running) return;
+    const stages = [...document.querySelectorAll('.stage:checked')].map(x => +x.value);
+    if (!stages.length) { setErr('至少勾一个关卡'); return; }
+    const runs = Math.max(20, +$('runs').value || 200);
+    const enemyHex = $('enemyHex').checked;
+    const arms = [{ id: 'base', label: '全开（基线）', flags: {}, patches: null }, ...paramArms];
+    if (arms.length === 1) { setErr('先勾角色的机制生成消融臂，再开始'); return; }
+
+    running = true; stopFlag = false;
+    $('btnRun').disabled = true; $('btnStop').disabled = false; $('btnSave').disabled = true;
+    setErr('');
+    const masterSeed = Date.now();
+    const shardRuns = Math.max(40, Math.ceil(runs / poolSize));
+    const jobs = [];
+    for (const arm of arms) for (const st of stages) {
+        const vs = STAGE_ROWS(st);
+        for (let s = 0, i = 0; s * shardRuns < runs; s++) {
+            const n = Math.min(shardRuns, runs - s * shardRuns);
+            jobs.push({ jobId: 'j' + (jobs.length), kind: 'ablation', stage: st, seed: masterSeed,
+                runs: n, flags: arm.flags, patches: arm.patches || null, gates: arm.gates || null, startIndex: i, enemyHex, _arm: arm.id, _stage: st });
+            i += n;
+        }
+    }
+    const total = arms.length * stages.length * runs;
+    let done = 0;
+    const acc = {};
+    for (const a of arms) { acc[a.id] = {}; for (const st of stages) { acc[a.id][st] = {}; for (const v of STAGE_ROWS(st)) acc[a.id][st][v] = { runs: 0, wins: 0, draws: 0, surv: 0 }; } }
+
+    try {
+        workers = await Promise.all(Array.from({ length: poolSize }, () => spawnWorker()));
+        let next = 0;
+        const pump = async w => {
+            while (next < jobs.length && !stopFlag) {
+                const j = jobs[next++];
+                const r = await runJobOn(w, j);
+                for (const [v, a] of Object.entries(r.variants)) {
+                    const stageAgg = acc[j._arm][j._stage];
+                    if (!stageAgg[v]) stageAgg[v] = { runs: 0, wins: 0, draws: 0, surv: 0 };
+                    const t = stageAgg[v];
+                    t.runs += a.runs; t.wins += a.wins; t.draws += (a.draws || 0); t.surv += (a.sumSurv || 0);
+                }
+                done += j.runs;
+                const armLabel = arms.find(x => x.id === j._arm).label;
+                setProg('跑批中：' + armLabel + ' · 第' + j._stage + '关 · 已完成 ' + done + ' / ' + total + ' 场', done, total);
+            }
+        };
+        await Promise.all(workers.map(pump));
+        if (stopFlag) { setProg('已停止（已完成 ' + done + ' / ' + total + '）'); return; }
+        setProg('完成：' + total + ' 场', total, total);
+        lastRun = { ts: Date.now(), masterSeed, runs, enemyHex, armMeta: arms.map(a => ({ id: a.id, label: a.label })), arms: acc };
+        render(lastRun);
+        $('btnSave').disabled = false;
+        $('btnCopy').disabled = false;
+    } catch (e) {
+        setErr('跑批失败：' + (e && e.message || e));
+    } finally {
+        running = false;
+        $('btnRun').disabled = false; $('btnStop').disabled = true;
+        workers.forEach(w => w.terminate()); workers = [];
+    }
+}
+
+const wr = x => x.runs ? (100 * x.wins / x.runs).toFixed(1) + '%' : '—';
+const cellSub = x => x.runs ? x.runs + ' 场' + (x.runs < 100 ? '（样本少）' : '') : '—';
+
+function armsOf(run) {
+    return ((run && run.armMeta) || [{ id: 'base', label: '全开（基线）' }]).filter(a => run.arms[a.id]);
+}
+function render(run) {
+    const arms = armsOf(run);
+    const stages = Object.keys(run.arms[arms[0].id]).map(Number).sort((a, b) => a - b);
+    const rows = [];
+    for (const st of stages) for (const v of STAGE_ROWS(st)) rows.push([st, v]);
+    const agg = {};
+    for (const a of arms) {
+        agg[a.id] = { runs: 0, wins: 0, surv: 0 };
+        for (const st of stages) for (const v of STAGE_ROWS(st)) {
+            const c = (run.arms[a.id][st] && run.arms[a.id][st][v]) || { runs: 0, wins: 0, surv: 0 };
+            agg[a.id].runs += c.runs; agg[a.id].wins += c.wins; agg[a.id].surv += c.surv;
+        }
+    }
+    let html = '<tr><th>关卡</th>' + arms.map(a => '<th>' + esc(a.label) + '</th>').join('') + '</tr>';
+    for (const [st, v] of rows) {
+        const name = st === 3 ? '第3关·' + v : '第' + st + '关';
+        html += '<tr><td>' + name + '</td>' + arms.map(a => {
+            const c = (run.arms[a.id][st] && run.arms[a.id][st][v]) || { runs: 0, wins: 0, surv: 0 };
+            return '<td>' + wr(c) + '<br><span class="td small">' + cellSub(c) + '</span></td>';
+        }).join('') + '</tr>';
+    }
+    html += '<tr><th>总评</th>' + arms.map(a => {
+        const g = agg[a.id];
+        const wrP = g.runs ? (100 * g.wins / g.runs).toFixed(1) + '%' : '—';
+        const sv = g.runs ? (100 * g.surv / (g.runs * 5)).toFixed(1) + '%' : '—';
+        return '<th>' + wrP + '<br><span class="td small">' + g.runs + ' 场</span></th>';
+    }).join('') + '</tr>';
+    $('tbl').innerHTML = html;
+
+    const baseWr = agg[arms[0].id].runs ? 100 * agg[arms[0].id].wins / agg[arms[0].id].runs : null;
+    let attr = '<b>各臂贡献（基线 ' + (baseWr != null ? baseWr.toFixed(1) + '%' : '—') + '）</b><br>';
+    for (const a of arms) {
+        if (a.id === arms[0].id) continue;
+        const g = agg[a.id];
+        if (!g.runs || baseWr == null) continue;
+        const wrP = 100 * g.wins / g.runs;
+        const d = wrP - baseWr;
+        const cls = d <= -0.5 ? 'delta-neg' : 'delta-pos';
+        attr += '<span class="' + cls + '">' + esc(a.label) + '：' + d.toFixed(1) + ' pp（' + baseWr.toFixed(1) + '% → ' + wrP.toFixed(1) + '%）</span><br>';
+    }
+    attr += '<span class="warn">读法：负面降幅=关掉它赔了多少（即该机制的贡献）；正面=关掉它反而赚。平局计分母不计胜场。</span>';
+    $('attr').innerHTML = attr;
+    $('stamp').textContent = '种子 masterSeed=' + run.masterSeed + '｜每臂每关 ' + run.runs + ' 场｜' +
+        (run.enemyHex ? '双海克斯' : '单海克斯') + '｜' + TOOL_VER + '｜完成 ' + new Date(run.ts).toLocaleString('zh-CN');
+    $('result').hidden = false;
+}
+
+function mustSet(key, val) {
+    try { localStorage.setItem(key, val); }
+    catch (e) { throw new Error((e && e.name || 'Error') + '：存档写入失败，结果未保存（' + (e && e.message || '').slice(0, 40) + '）'); }
+}
+$('btnRun').addEventListener('click', runAll);
+$('btnStop').addEventListener('click', () => { stopFlag = true; $('progText').textContent = '停止中…'; });
+$('btnSave').addEventListener('click', () => {
+    if (!lastRun) return;
+    try { mustSet(STORE_KEY, JSON.stringify(lastRun)); setProg('已保存结果'); }
+    catch (e) { setErr(e.message); }
+});
+$('btnLoad').addEventListener('click', () => {
+    try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) { setErr('没有已保存的结果'); return; }
+        lastRun = JSON.parse(raw);
+        render(lastRun);
+        $('btnSave').disabled = false;
+        $('btnCopy').disabled = false;
+        setProg('已载入 ' + new Date(lastRun.ts).toLocaleString('zh-CN'));
+    } catch (e) { setErr('载入失败：' + (e && e.message || e)); }
+});
+
+function buildCopyText(run) {
+    const arms = armsOf(run);
+    const stages = Object.keys(run.arms[arms[0].id]).map(Number).sort((a, b) => a - b);
+    const rows = [];
+    for (const st of stages) for (const v of STAGE_ROWS(st)) rows.push([st, v]);
+    const agg = {};
+    for (const a of arms) {
+        agg[a.id] = { runs: 0, wins: 0, surv: 0 };
+        for (const st of stages) for (const v of STAGE_ROWS(st)) {
+            const c = (run.arms[a.id][st] && run.arms[a.id][st][v]) || { runs: 0, wins: 0, surv: 0 };
+            agg[a.id].runs += c.runs; agg[a.id].wins += c.wins; agg[a.id].surv += c.surv;
+        }
+    }
+    let out = '# 消融实验室\n\n';
+    out += '| 关卡 | ' + arms.map(a => a.label).join(' | ') + ' |\n';
+    out += '| --- | ' + arms.map(() => '---').join(' | ') + ' |\n';
+    for (const [st, v] of rows) {
+        out += '| 第' + st + '关' + (v !== '标准' ? '·' + v : '') + ' | ' + arms.map(a => {
+            const c = (run.arms[a.id][st] && run.arms[a.id][st][v]) || { runs: 0, wins: 0 };
+            return c.runs ? (100 * c.wins / c.runs).toFixed(1) + '% ' + c.runs + '场' : '—';
+        }).join(' | ') + ' |\n';
+    }
+    out += '| 总评 | ' + arms.map(a => agg[a.id].runs ? (100 * agg[a.id].wins / agg[a.id].runs).toFixed(1) + '% ' + agg[a.id].runs + '场' : '—').join(' | ') + ' |\n\n';
+    const base = agg[arms[0].id];
+    if (base.runs) {
+        const baseWr = 100 * base.wins / base.runs;
+        out += '各臂贡献（基线 ' + baseWr.toFixed(1) + '%）：\n';
+        for (const a of arms.slice(1)) {
+            if (!agg[a.id].runs) continue;
+            const d = 100 * agg[a.id].wins / agg[a.id].runs - baseWr;
+            out += '- ' + a.label + '：' + d.toFixed(1) + ' pp\n';
+        }
+        out += '\n';
+    }
+    out += '种子 ' + run.masterSeed + '｜每臂每关 ' + run.runs + ' 场｜' + (run.enemyHex ? '双海克斯' : '单海克斯') + '｜' + TOOL_VER + '｜' + new Date(run.ts).toLocaleString('zh-CN');
+    return out;
+}
+$('btnCopy').addEventListener('click', async () => {
+    if (!lastRun) return;
+    const text = buildCopyText(lastRun);
+    try {
+        await navigator.clipboard.writeText(text);
+        setProg('已复制结果（markdown）');
+    } catch (e) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (!ok) throw new Error('execCommand 返回失败');
+            setProg('已复制结果（markdown）');
+        } catch (e2) { setErr('复制失败：' + (e2 && e2.name || e2) + '——长按结果区域手动复制'); }
+    }
+});
+
+// 臂 chips 容器（角色卡下方）
+(function () {
+    const card = $('charArea').parentElement;
+    const div = document.createElement('div');
+    div.id = 'armChips';
+    card.appendChild(div);
+})();
+renderArmChips();
+initCharArea();
+setProg('待命（worker 池 ' + poolSize + '）');
+</script>
+</body>
+</html>

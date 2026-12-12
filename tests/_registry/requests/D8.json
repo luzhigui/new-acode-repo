@@ -7,7 +7,7 @@
     {
       "id": 271,
       "name": "吸星汇总账实同源且屏上有出处",
-      "file": "tests/health-rules/271-absorb-summary-same-source.js",
+      "file": "tests/health-rules/9122-absorb-summary-same-source.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53",
@@ -16,7 +16,7 @@
     {
       "id": 272,
       "name": "隐藏渲染器出口逐类登记",
-      "file": "tests/health-rules/272-hidden-renderer-outlets.js",
+      "file": "tests/health-rules/9123-hidden-renderer-outlets.js",
       "state": "merged",
       "mergedAt": "2026-11-08 21:40",
       "mergedSha": "c47e6f53",

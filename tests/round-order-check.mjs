@@ -43,8 +43,8 @@ const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG, setBattleState
         import('./_lib/buff-picker.mjs'),
         import('../infra/106-battle-enums.js'),
         import('./_lib/fact-collect.mjs'),
-        import('./health-rules/234-round-settlement-order.js'),
-        import('./health-rules/236-round-boundary.js')
+        import('./health-rules/9085-round-settlement-order.js'),
+        import('./health-rules/9087-round-boundary.js')
     ]);
 await import('./_lib/install-mechanics.mjs');
 await loadGameData();

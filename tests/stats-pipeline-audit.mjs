@@ -73,15 +73,15 @@ const read = (rel) => {
     try { return readFileSync(REPO + '/' + rel, 'utf8'); } catch (e) { return ''; }
 };
 const SRC = {
-    evaluate: read('tools/812-elite-eval.js'),
-    stats: read('tools/813-stats-check.js'),
-    dashboard: read('tools/808-hex-dashboard.js'),
-    worker: read('tools/816-role-balance-worker.js'),
-    roleBalance: read('tools/809-role-balance.js'),
-    alert: read('tools/826-balance-alert.js'),
-    career: read('tools/852-career-log.js'),
-    baseline: read('tools/814-baseline-compare.js'),
-    lineup: read('tools/815-lineup-search.js')
+    evaluate: read('tools/8013-elite-eval.js'),
+    stats: read('tools/8014-stats-check.js'),
+    dashboard: read('tools/8010-hex-dashboard.js'),
+    worker: read('tools/8017-role-balance-worker.js'),
+    roleBalance: read('tools/8011-role-balance.js'),
+    alert: read('tools/8026-balance-alert.js'),
+    career: read('tools/8043-career-log.js'),
+    baseline: read('tools/8015-baseline-compare.js'),
+    lineup: read('tools/8016-lineup-search.js')
 };
 
 function fnBody(src, name) {
@@ -326,16 +326,16 @@ addNote('S6', '排名/结论缺不确定性标注',
 // S14 阈值台账对账：工具里散落的硬编码是否仍与 tests/_lib/stats-thresholds.mjs 一致
 {
     const ownerSrc = {
-        'tools/812-elite-eval.js': SRC.evaluate,
-        'tools/809-role-balance.js': SRC.roleBalance,
-        'tools/826-balance-alert.js': SRC.alert,
-        'tools/852-career-log.js': SRC.career,
-        'tools/814-baseline-compare.js': SRC.baseline
+        'tools/8013-elite-eval.js': SRC.evaluate,
+        'tools/8011-role-balance.js': SRC.roleBalance,
+        'tools/8026-balance-alert.js': SRC.alert,
+        'tools/8043-career-log.js': SRC.career,
+        'tools/8015-baseline-compare.js': SRC.baseline
     };
     const missingSrc = [], drift = [];
     // V1.3.0：允许「已收口」——持有者改为引用 827 的 STATS_TH.<KEY> 时，
     //   只要 827 的数值与台账一致即算对齐；仍写旧字面量的按原文核对。
-    const { STATS_TH } = await import('../tools/827-tool-registry.js');
+    const { STATS_TH } = await import('../tools/8027-tool-registry.js');
     for (const [key, t] of Object.entries(STATS_THRESHOLDS)) {
         const src = ownerSrc[t.owner];
         if (!src) { missingSrc.push(`${key}(${t.owner})`); continue; }
@@ -425,7 +425,7 @@ addNote('S6', '排名/结论缺不确定性标注',
     const alertCoverage = /coverage: \{ cells, emptyCells, emptyRows \}/.test(SRC.alert)
         && /c\.emptyCells > 0 && c\.emptyCells < c\.cells/.test(SRC.alert);
     if (variantStage && mergesOthers && alertAllCells && alertCoverage) {
-        const { NATURAL_ELITES, ENEMY_VARIANTS } = await import('../tools/827-tool-registry.js');
+        const { NATURAL_ELITES, ENEMY_VARIANTS } = await import('../tools/8027-tool-registry.js');
         const S = 7, V = ENEMY_VARIANTS.length, N = NATURAL_ELITES.length;
         const expect = S * V * N;                     // 826 的覆盖分母（7 关 × 3 变体 × 6 名）
         const reachable = ((S - 1) * 1 + 1 * V) * N;  // 812 口径下结构上可能满的格子

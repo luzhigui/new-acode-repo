@@ -447,7 +447,7 @@ modules/27 小昭·妹飞天重做在途）。
 > 14. **第 87 轮（2026-10-13）——惑心换位链路契约化（rule113/166）+ 矩阵剩余项核对清零（纯体检侧）**：
 >     矩阵「剩余待攻」核对发现 **HORSE_DESTROY 早已由 147（V6.1.16）完整覆盖**（roll/success 一致性、roll
 >     越界、减半序列、同马重复、pos 越界）——旧清单未同步；WIND_ASSAULT_PUSH（138）/ ZHANG_TAUNT（134）
->     亦有覆盖。真正空缺仅 **MIND_CONTROL_SWAP**，本轮落地 `tests/health-rules/166-mind-control-swap.js`
+>     亦有覆盖。真正空缺仅 **MIND_CONTROL_SWAP**，本轮落地 `tests/health-rules/9047-mind-control-swap.js`
 >     （rule113，规则数 112→113）。机制取证：AFTER_ATTACK 触发、门控己方最前排、一次执行 = 敌方一条 +
 >     己方一条（SWAP/FAIL，中间夹恒空 BANNER——横幅走 stageAction info 条目）；概率双层（buffs 0.8/0.4 vs
 >     hexEnhance 0.95/0.50，与 desc 一致，无冲突）。五判据：配对完整性 / SWAP 自洽（uidA≠uidB、

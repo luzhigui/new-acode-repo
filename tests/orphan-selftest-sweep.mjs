@@ -15,7 +15,7 @@
 //   在册优先一条用**真实**在册样本断言（首版用虚构 rel + 假 registry 模拟，当场红两条，教训见日志）。
 //   免跑面、退码口径、判据阈值一字未动；spawnSync 面也未改。
 // V1.3.1 | 2026-11-18 夜间第 238 轮：pickKeyLine 关键记号补 ⛔（与 run-all.mjs V1.63.0 同步两处）。
-//   由头：第 238 轮开场 `版本号遗忘抬升绊线` 真红，摘要却挑中一条 `~ …186-display-single-exit.js…（跳过）`
+//   由头：第 238 轮开场 `版本号遗忘抬升绊线` 真红，摘要却挑中一条 `~ …9064-display-single-exit.js…（跳过）`
 //   —— 命中的是文件名里的 exit，而真正的 ⛔ 结论行不在集合里。仅补标记，取行口径与绿路径一字未动。
 // V1.3.0 | 2026-11-06 迭代：pickKeyLine 与 run-all.mjs V1.40.0 同步——新增可选 failed 参数，
 //   调用方已知子进程 exit≠0 时优先挑负向结论行，避免「红脚本末尾打统计尾巴」把孤儿红项
@@ -212,12 +212,12 @@ function classify(rel, importedBases, registry) {
     //   （rule-branch-idle-selftest 就是两兼），先判在册才不会把在册自检误当孤儿。
     if (registry.has(rel)) return { kind: 'registered', why: '已在 run-all 清单（CHECKS 或 OBSERVES）里，有人盯' };
     if (HEAVY_SKIP[rel]) return { kind: 'heavy', why: HEAVY_SKIP[rel] };
-    // ★ 2026-11-04 迭代：tests/health-rules/ 是浏览器宿主运行时规则（tests/121health-monitor.js
+    // ★ 2026-11-04 迭代：tests/health-rules/ 是浏览器宿主运行时规则（tests/9002health-monitor.js
     //   经 readdir 自动加载进 47 条运行时规则套件），node 直跑无意义，由浏览器体检层
-    //   （120test-runner.html?auto=1）盯守，不在 run-all 清单属正常。归 runtimeRule 免跑但点名计入
+    //   （9001test-runner.html?auto=1）盯守，不在 run-all 清单属正常。归 runtimeRule 免跑但点名计入
     //   免跑面（旧版因只扫 tests 顶层，这 48 个文件连"免跑面"都进不去，彻底隐形）。
     if (rel.startsWith('tests/health-rules/')) {
-        return { kind: 'runtimeRule', why: '浏览器宿主运行时规则（tests/121health-monitor.js 经 readdir 自动加载进运行时规则套件），node 直跑无意义；由浏览器体检层（120test-runner.html?auto=1）盯守，不在 run-all 清单属正常' };
+        return { kind: 'runtimeRule', why: '浏览器宿主运行时规则（tests/9002health-monitor.js 经 readdir 自动加载进运行时规则套件），node 直跑无意义；由浏览器体检层（9001test-runner.html?auto=1）盯守，不在 run-all 清单属正常' };
     }
     const base = path.basename(rel);
     if (importedBases.has(base)) return { kind: 'library', why: '被 tests/ 下别的文件 import，是库不是自检' };

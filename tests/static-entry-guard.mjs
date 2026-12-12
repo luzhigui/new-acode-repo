@@ -13,8 +13,8 @@
 // 本守门把这两条修法固化成机器约束（防止后人把静态按钮挪回 initMonitor、或删掉覆盖口径）：
 //   A. 120 html 里静态按钮的绑定必须出现在 await initMonitor() 之前；
 //   B. 120 不得静态 import 121（必须动态 import，否则顶层 await 仍会阻塞整个 script）；
-//   C. 静态入口 937static-entry.js 的 import 链不得包含 121health-monitor.js；
-//   D. 121 不得再绑定静态按钮、不得再 import 123static-scan.js（防双绑定 / 第二份实现）；
+//   C. 静态入口 9180static-entry.js 的 import 链不得包含 9002health-monitor.js；
+//   D. 121 不得再绑定静态按钮、不得再 import 9004static-scan.js（防双绑定 / 第二份实现）；
 //   E. 121 报告必须含 coverage 字段与 COVERAGE_GAP 结论、报告头必须显形「覆盖不足」。
 //
 // 只读、不改任何文件；--self-test 用纯内存字符串跑正负路径，不依赖磁盘。
@@ -52,19 +52,19 @@ export function auditStaticEntry({ html, entry, monitor }) {
     }
 
     // B. 静态 import 121（顶层 await 会阻塞整个 script）
-    if (/^\s*import\s*\{[^}]*initMonitor[^}]*\}\s*from\s*'\.\/121health-monitor\.js'/m.test(htmlCode)) {
-        fails.push('B：120 又改回静态 import 121health-monitor.js ⇒ 顶层 await 会阻塞按钮绑定');
+    if (/^\s*import\s*\{[^}]*initMonitor[^}]*\}\s*from\s*'\.\/9002health-monitor\.js'/m.test(htmlCode)) {
+        fails.push('B：120 又改回静态 import 9002health-monitor.js ⇒ 顶层 await 会阻塞按钮绑定');
     }
-    if (!/import\s*\(\s*'\.\/121health-monitor\.js'\s*\)/.test(htmlCode)) {
-        fails.push('B：120 没有动态 import 121health-monitor.js ⇒ 运行时规则装载路径断了');
+    if (!/import\s*\(\s*'\.\/9002health-monitor\.js'\s*\)/.test(htmlCode)) {
+        fails.push('B：120 没有动态 import 9002health-monitor.js ⇒ 运行时规则装载路径断了');
     }
 
     // C. 静态入口依赖链
-    if (!/from\s*'\.\/123static-scan\.js'/.test(entryCode)) {
-        fails.push('C：静态入口没有 import 123static-scan.js ⇒ 扫描能力断了');
+    if (!/from\s*'\.\/9004static-scan\.js'/.test(entryCode)) {
+        fails.push('C：静态入口没有 import 9004static-scan.js ⇒ 扫描能力断了');
     }
-    if (/from\s*['"]\.\/121health-monitor\.js['"]/.test(entryCode)) {
-        fails.push('C：静态入口 import 了 121health-monitor.js ⇒ 解耦失效，又会等 160 个模块');
+    if (/from\s*['"]\.\/9002health-monitor\.js['"]/.test(entryCode)) {
+        fails.push('C：静态入口 import 了 9002health-monitor.js ⇒ 解耦失效，又会等 160 个模块');
     }
     if (!/setInterval|心跳/.test(entryCode)) {
         fails.push('C：静态入口没有等待心跳 ⇒ 手机端「慢」与「卡死」又分不清了');
@@ -74,8 +74,8 @@ export function auditStaticEntry({ html, entry, monitor }) {
     if (/btnModeStatic/.test(monitorCode)) {
         fails.push('D：121 里仍有 btnModeStatic 引用 ⇒ 双绑定或残留变量');
     }
-    if (/from\s*'\.\/123static-scan\.js'/.test(monitorCode)) {
-        fails.push('D：121 仍 import 123static-scan.js ⇒ 静态实现又抄回第二份');
+    if (/from\s*'\.\/9004static-scan\.js'/.test(monitorCode)) {
+        fails.push('D：121 仍 import 9004static-scan.js ⇒ 静态实现又抄回第二份');
     }
 
     // E. 覆盖口径
@@ -92,15 +92,15 @@ export function selfTest() {
         html: [
             "<script type=\"module\">",
             "document.getElementById('btnModeStatic').addEventListener('click', async () => {",
-            "  const { runQuickStatic } = await import('./937static-entry.js');",
+            "  const { runQuickStatic } = await import('./9180static-entry.js');",
             "  await runQuickStatic();",
             "});",
-            "const { initMonitor } = await import('./121health-monitor.js');",
+            "const { initMonitor } = await import('./9002health-monitor.js');",
             "await initMonitor();",
             "</script>"
         ].join('\n'),
         entry: [
-            "import { runStaticScan, SCAN_FILES } from './123static-scan.js';",
+            "import { runStaticScan, SCAN_FILES } from './9004static-scan.js';",
             "const timer = setInterval(() => {}, 2000);"
         ].join('\n'),
         monitor: [
@@ -123,15 +123,15 @@ export function selfTest() {
             "await initMonitor();\ndocument.getElementById('btnModeStatic').addEventListener('click', () => {});") },
         '静态按钮绑在 await 之后');
     // B：改回静态 import
-    mutate({ html: good.html.replace("const { initMonitor } = await import('./121health-monitor.js');",
-        "import { initMonitor } from './121health-monitor.js';") },
+    mutate({ html: good.html.replace("const { initMonitor } = await import('./9002health-monitor.js');",
+        "import { initMonitor } from './9002health-monitor.js';") },
         '120 静态 import 121');
     // C：静态入口依赖 121 / 丢心跳
-    mutate({ entry: good.entry + "\nimport { x } from './121health-monitor.js';" }, '静态入口 import 121');
+    mutate({ entry: good.entry + "\nimport { x } from './9002health-monitor.js';" }, '静态入口 import 121');
     mutate({ entry: good.entry.replace(/const timer = setInterval[^\n]*/, '') }, '静态入口丢心跳');
     // D：121 双绑定 / 第二份实现
     mutate({ monitor: good.monitor + "\nif (btnModeStatic) btnModeStatic.addEventListener('click', () => {});" }, '121 双绑定');
-    mutate({ monitor: good.monitor + "\nimport { runStaticScan } from './123static-scan.js';" }, '121 抄回静态实现');
+    mutate({ monitor: good.monitor + "\nimport { runStaticScan } from './9004static-scan.js';" }, '121 抄回静态实现');
     // E：删覆盖口径
     mutate({ monitor: good.monitor.replace(/coverage[^\n]*\n/, '').replace(/verdict[^\n]*\n/, '') }, '报告缺 coverage');
     mutate({ monitor: good.monitor.replace('覆盖不足', '覆盖良好') }, '报告头不显形覆盖不足');
@@ -154,9 +154,9 @@ function main() {
         catch (e) { return null; }
     };
     const src = {
-        html: read('tests/120test-runner.html'),
-        entry: read('tests/937static-entry.js'),
-        monitor: read('tests/121health-monitor.js')
+        html: read('tests/9001test-runner.html'),
+        entry: read('tests/9180static-entry.js'),
+        monitor: read('tests/9002health-monitor.js')
     };
     for (const [k, v] of Object.entries(src)) {
         if (v == null) { console.log('⚠ 守卫前提失效：读不到 ' + k); return 2; }

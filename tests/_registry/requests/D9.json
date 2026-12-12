@@ -7,7 +7,7 @@
     {
       "id": "277a",
       "slot": 277,
-      "file": "tests/health-rules/277-d9-holy-fire-enhance.js",
+      "file": "tests/health-rules/9126-d9-holy-fire-enhance.js",
       "name": "圣火不熄复活比例与次数(姊/妹)",
       "group": "海克斯强化对账",
       "covers": ["holyFire"],
@@ -20,7 +20,7 @@
     {
       "id": "278a",
       "slot": 278,
-      "file": "tests/health-rules/278-d9-fortify-enhance.js",
+      "file": "tests/health-rules/9127-d9-fortify-enhance.js",
       "name": "严阵以待反弹姊强化(回血+阵营)",
       "group": "海克斯强化对账",
       "covers": ["fortify"],
@@ -33,7 +33,7 @@
     {
       "id": "279a",
       "slot": 279,
-      "file": "tests/health-rules/279-d9-mind-control-enhance.js",
+      "file": "tests/health-rules/9128-d9-mind-control-enhance.js",
       "name": "惑心换位姊强化扣血比例",
       "group": "海克斯强化对账",
       "covers": ["mindControl"],
@@ -46,7 +46,7 @@
     {
       "id": "280a",
       "slot": 280,
-      "file": "tests/health-rules/280-d9-horse-formation-enhance.js",
+      "file": "tests/health-rules/9129-d9-horse-formation-enhance.js",
       "name": "马阵姊强化反弹值/触发阵营",
       "group": "海克斯强化对账",
       "covers": ["horseFormation"],

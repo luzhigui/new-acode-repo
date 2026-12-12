@@ -21,10 +21,10 @@ pass=120 / fail=0 不等于有牙——规则可能因判据写错、字段路�
 
 | 命令 | 作用 | 备注 |
 |---|---|---|
-| `node tests/123static-scan.js` | import / 注册静态扫描 | 被 `121health-monitor.js` 调用 |
+| `node tests/9004static-scan.js` | import / 注册静态扫描 | 被 `9002health-monitor.js` 调用 |
 | `node tests/registration-check.mjs` | 精英注册完整性 | |
 | `node tests/rules-replay.mjs` | 规则回放，默认 20 种子 × 1~6 关 = **120 场** | `SEEDS=1,2 STAGES=2,4` 可缩范围 |
-| `node tests/140-baseline.js --check` | 18 场种子回归闸门 | 牙齿测试里作为兜底闸门 |
+| `node tests/9021-baseline.js --check` | 18 场种子回归闸门 | 牙齿测试里作为兜底闸门 |
 | `node tests/smoke-headless.mjs` | 冒烟 | |
 
 辅助：`node tests/stat-decl-vs-actual-check.mjs`（账本对照器）、`--scan-groups`（覆盖率权威数字）、`--fingerprint`（战斗指纹）；`node tests/mutation-teeth.mjs` + `--verify`。
@@ -121,7 +121,7 @@ if (S.total > 0)         return '对照器兜住';  // ← 永远轮不到
 
 **根因**：机制（dotTick / damageReflect 等）注册在 `modules/331-custom-effects.js` 的**模块顶层副作用**——不是 `export` 函数，是 **`import 即注册`**。漏 import ⇒ `core/18` 注册表为空 ⇒ `core/15` 安装期校验抛错。
 
-**修法**：三个入口 `tests/stat-decl-vs-actual-check.mjs`、`tests/rules-replay.mjs`、`tests/140-baseline.js` 各补一行：
+**修法**：三个入口 `tests/stat-decl-vs-actual-check.mjs`、`tests/rules-replay.mjs`、`tests/9021-baseline.js` 各补一行：
 ```js
 await import('../modules/331-custom-effects.js');
 ```
@@ -129,7 +129,7 @@ await import('../modules/331-custom-effects.js');
 
 **检查习惯**：主代码新增 `modules/XX-*.js` 且该模块含顶层 `registerMechanicHandler(...)` 时，**grep 体检入口有没有跟着 import**。别只等报错——直接查：
 ```bash
-grep -n "modules/3" tests/stat-decl-vs-actual-check.mjs tests/rules-replay.mjs tests/140-baseline.js
+grep -n "modules/3" tests/stat-decl-vs-actual-check.mjs tests/rules-replay.mjs tests/9021-baseline.js
 ```
 
 ## 九、红线基线不擅自重录

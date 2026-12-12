@@ -58,7 +58,7 @@
 //   由头：手机端实测「快速静态体检点了卡住」——按钮绑在 initMonitor() 里，而 121 顶层
 //   await 160 个规则模块，静态扫描另需 fetch 175 个文件；动态跑 2-7 关只报 1 个问题，
 //   但日志里能看出十几处不对 —— 报告只把 issues 当问题数，规则大面积 skip 不显形。
-//   本轮把静态体检拆到独立模块 937static-entry.js（不 import 121）、报告加 coverage 口径，
+//   本轮把静态体检拆到独立模块 9180static-entry.js（不 import 121）、报告加 coverage 口径，
 //   本守门把两条修法固化成机器约束。挂 OBSERVES + hard:true，不改 CHECKS 分母与退码口径。
 // V1.50.0 | 2026-11-10 迭代：挂「多会话文件所有权守门」tests/session-scope-guard.mjs（新建 V1.0.0）。
 //   多会话并行时最难的不是 AI 能力，而是「公共层由框架会话单写」只是文字约定、没有机器可验；
@@ -276,7 +276,7 @@
 // tests/run-all.mjs | ~4400 bytes | V1.20.0 | 2026-10-31 CHECKS 新增「分层依赖方向(新增闸门)」
 //   （tests/hit-shapes-consistency.mjs，新检查，放在静态契约一致性之后——秒级、纯静态对账）
 // 一键全量体检：串行跑齐 node 侧全套红线（七项常规 + 大样本 fuzz），最后出一页「谁绿谁红」汇总，任一红则退出码 1。
-// 背景：浏览器 120test-runner.html 的「一键体检」只覆盖浏览器那一层（UI/规则/不变量）；
+// 背景：浏览器 9001test-runner.html 的「一键体检」只覆盖浏览器那一层（UI/规则/不变量）；
 //       node 侧回放/账本/基线/覆盖率/fuzz 此前要手敲多条命令、没有总入口，本脚本补上这个总入口。
 // 用法：node tests/run-all.mjs
 //   不含变异牙齿（mutation-teeth 全量约 8 分钟、会生成 tests/.mut 临时树），需要时单独跑。
@@ -310,7 +310,7 @@ const node = process.execPath;
 
 // 十项红线（V1.1.0 起），顺序 = 从快到慢、从结构到数值
 const CHECKS = [
-    { name: '静态扫描(import/枚举)', script: 'tests/123static-scan.js', args: [] },
+    { name: '静态扫描(import/枚举)', script: 'tests/9004static-scan.js', args: [] },
     // V1.58.0 | 2026-11-17：挂「主代码编号守门」+「主代码陈旧引用扫描」（两件均新建 V1.0.0）。
     //   由头：duplicate-number-guard 只守 tests/health-rules/，主代码七层撞号没人拦
     //   （infra/107 两文件长期同号、靠人肉发现）；注释里 366 键旧短编号引用（core/10、player/46…）
@@ -339,11 +339,11 @@ const CHECKS = [
     // V1.15.0 | 2026-10-26 第 140 轮：挂「版本号遗忘抬升绊线」tests/ver-bump-selftest.mjs。
     //   头注释 Vx 与 export const VER 的 Vx 不一致（只抬一头）是体检代码反复踩的坑（夜检 135 立线前已复发 ≥3 次，
     //   本轮初扫出 tests/ 下 16 处漂移）。此线静态扫全部 tests/*.mjs/*.js，两端声明不一致即退码 1，落下即咬。
-    //   140-baseline.js 因 VER 耦合入库基线 JSON（用户挂 hold 待拍板）被豁免，不拦门。
+    //   9021-baseline.js 因 VER 耦合入库基线 JSON（用户挂 hold 待拍板）被豁免，不拦门。
     { name: '版本号遗忘抬升绊线', script: 'tests/ver-bump-selftest.mjs', args: [] },
     { name: '精英注册一致性', script: 'tests/registration-check.mjs', args: [] },
     { name: '规则回放(20seed×7关)', script: 'tests/rules-replay.mjs', args: [] },
-    { name: '胜负基线闸门(18场)', script: 'tests/140-baseline.js', args: ['--check'] },
+    { name: '胜负基线闸门(18场)', script: 'tests/9021-baseline.js', args: ['--check'] },
     { name: '无头冒烟', script: 'tests/smoke-headless.mjs', args: [] },
     { name: '账本对照(声明vs实际)', script: 'tests/stat-decl-vs-actual-check.mjs', args: [] },
     { name: '静默位移判据自检(离线断言)', script: 'tests/silent-relocate-judge-selftest.mjs', args: [] },
@@ -434,7 +434,7 @@ const CHECKS = [
     { name: '大样本fuzz(300seed×7关)', script: 'tests/fuzz-invariants.mjs', args: [], tier: 'heavy' },
     { name: '翻译层golden对照', script: 'tests/translate-golden.mjs', args: [], tier: 'heavy' },
     // V1.16.1 | 2026-10-27 第143轮(续)：挂「打包清单完整性自检+自动补全」tests/pack-manifest-check.mjs。
-    //   自动帮「工具文件复制器」(tools/806-ai-pack-config.js 的 ALL_PROJECT_FILES) 检测漏登：
+    //   自动帮「工具文件复制器」(tools/8007-ai-pack-config.js 的 ALL_PROJECT_FILES) 检测漏登：
     //     ① 全部 tests/health-rules/*.js（rules-replay 走 readdir 自动加载，漏登=包内静默丢弃该规则）
     //     ② run-all CHECKS/OBSERVES 里 script: 指向的 tests/*（spawnSync 直跑，漏登=包内找不到文件即跳过/报错）
     //   任何磁盘有、清单漏登的，它自行补进 106 的 tests 段并抬版本号；反向陈旧条目仅告警不删。
@@ -468,7 +468,7 @@ const OBSERVES = [
     { name: '地基可携化', script: 'tests/foundation-portability.mjs', args: [] },
     // V1.20.0 | 2026-10-28 夜间第 151 轮：第二份快照普查（tests 下手写第二份「剥注释/串掩码」实现
     //   的点名 + 棘轮；本轮已把 _lib/rule-branch-extract 与 rule-binding-drift-selftest 两份收口为
-    //   公共件唯一来源，123static-scan.js 因浏览器双用点名挂账）。挂观察项不改分母，理由同上。
+    //   公共件唯一来源，9004static-scan.js 因浏览器双用点名挂账）。挂观察项不改分母，理由同上。
     { name: '第二份快照普查', script: 'tests/second-source-scan.mjs', args: [] },
     // V1.21.0 | 2026-10-29 夜间第 153 轮：提交声称 vs 落盘对账（提交信息里点名的代码符号 vs
     //   该笔提交实际 diff 的新增代码行；证据只认剥注释后的 .js/.mjs 代码，不认 .md 散文 ——
