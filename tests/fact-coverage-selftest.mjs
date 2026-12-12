@@ -55,7 +55,7 @@ import { judgeSample, checkThreshold, selfCheck } from './_lib/sample-sufficienc
 //   本轮改为 import，判据与数字一字不变（行为等价性由本轮牙四的逐字节 diff 反证）。
 //   ★ 为什么要换：那套逻辑在别处也需要（同轮的 fact-dead-field-scan 已实证同一款病），
 //     留在单个文件里就意味着下一处要"再抄一份"，将来改一处忘一处 = 新分叉。
-import { auditSlice, soloBlockKeys, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
+import { auditSlice, soloBlockKeys, stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
 // 真值口径的枚举来源：与 fact-emission-census 同一取法（直接 import 对象，不做文本切片）。
 //   两套自称同源的面（本文件的文本切片 vs 这个 import）若不一致，就是取样面口径错位 —— 本轮要显形的对象。
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -88,7 +88,14 @@ function walk(dir, exts, out = []) {
 }
 
 // ① FACT_TYPES 全表
-const enumsSrc = readFileSync(path.join(ROOT, 'infra/106-battle-enums.js'), 'utf8');
+// 第 355 轮修「抽取器自己烂了、自证却说一致」的假绿：
+//   infra/106 文件头版本注释里先写 MECHANIC_TYPES(偏移76) 后写 FACT_TYPES(偏移108)，
+//   裸 indexOf('FACT_TYPES') 命中注释 ⇒ slice(108,76) 起点>终点 ⇒ 原口径 FACT_KEYS=0；
+//   公共件 auditSlice 用同样裸锚点也塌成 0 ⇒ 两条坏掉的路径「数出同一份 0」令 metaFails 自证通过（假绿）。
+//   修法只补取样前置：先 stripComments（公共件现成能力、字符级状态机保字符串），锚点才命中真声明。
+//   判据/阈值/退码/候选生成口径一字未动；真值口径（import FACT_TYPES）本就正常，只作对照。
+const enumsRaw = readFileSync(path.join(ROOT, 'infra/106-battle-enums.js'), 'utf8');
+const enumsSrc = stripComments(enumsRaw);
 const factBlock = enumsSrc.slice(enumsSrc.indexOf('FACT_TYPES'), enumsSrc.indexOf('MECHANIC_TYPES'));
 const FACT_KEYS = [...factBlock.matchAll(/([A-Z][A-Z0-9_]+)\s*:\s*'([^']+)'/g)].map(m => ({ key: m[1], val: m[2] }));
 
@@ -253,6 +260,18 @@ if (STAT_DIRTY.emitted !== STAT_CLEAN.emitted || STAT_DIRTY.gaps !== STAT_CLEAN.
 //   ① 两条提取路径数不清同一份 ⇒ infra/56 结构变了，下面的所有结论作废，必须先看这条；
 //   ② 真值口径按对象遍历，天然不得有重复键 —— 若它也有了重复，说明 FACT_TYPES 本身被改坏了。
 const metaFails = [];
+// 第 355 轮补「锚点倒挂」自证：切片前提必须是「剥注释后 FACT_TYPES 锚点 < MECHANIC_TYPES 锚点」且真取出条目。
+//   病态复现：不剥注释时版本注释里 MECHANIC_TYPES(前) / FACT_TYPES(后) 让 slice 起>止 ⇒ FACT_KEYS=0，
+//   而 auditSlice 同样塌 0 ⇒ 两条路径「一致地空」骗过下面的相等自证。此断言专咬这一款。
+const _anchorF = enumsSrc.indexOf('FACT_TYPES');
+const _anchorM = enumsSrc.indexOf('MECHANIC_TYPES');
+if (!(_anchorF >= 0 && _anchorM > _anchorF)) {
+    metaFails.push('取样锚点倒挂/缺失（FACT_TYPES@' + _anchorF + ' / MECHANIC_TYPES@' + _anchorM
+        + '）⇒ 切片为空，须先剥注释再定位真声明');
+}
+if (FACT_KEYS.length === 0) {
+    metaFails.push('原口径 FACT_KEYS 取到 0 条 ⇒ 切片抽取器已腐烂（取不到 FACT_TYPES 段），覆盖结论不作数');
+}
 if (sliceRows.length !== FACT_KEYS.length) {
     metaFails.push('切片的两条提取路径数出不同结果（逐行归属 ' + sliceRows.length + ' 条 vs 正则全量 '
         + FACT_KEYS.length + ' 条）⇒ infra/56 结构已变，本文件取样逻辑需先看这');
