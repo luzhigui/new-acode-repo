@@ -561,7 +561,7 @@
         {
           "camp": "enemy",
           "type": "statAbsorb",
-          "prob": 0.5,
+          "prob": 0.6,
           "ratio": 0.01
         }
       ],
@@ -1203,8 +1203,8 @@
       "skills": {
         "wuChi": {
           "name": "武痴",
-          "desc": "场上任何单位攻防单次变化达到 2 点时，必定顿悟一种（8 种随机）：攻击+1 / 防御+1 / 生命上限+1 / 回复 1 点生命 / 恢复行动力 / 闪避+1% / 命中+1% / 走火入魔（自身眩晕且本回合武痴失效）。",
-          "params": { "triggerDelta": 2, "gain": 1, "dodgePer": 0.01, "dodgeCap": 0.75, "hitPer": 1 }
+          "desc": "场上任何单位攻防单次变化达到 2 点时，必定顿悟一种（8 种随机）：攻击+1 / 防御+1 / 生命上限+{hpGain} / 回复 {healPct}% 最大生命 / 恢复行动力 / 闪避+1% / 命中+1% / 走火入魔（自身眩晕且本回合武痴失效）。",
+          "params": { "triggerDelta": 2, "gain": 1, "hpGain": 2.5, "healPct": 0.025, "dodgePer": 0.01, "dodgeCap": 0.75, "hitPer": 1 }
         },
         "stealSkill": {
           "name": "十一门绝技·偷学",

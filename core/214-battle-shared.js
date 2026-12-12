@@ -513,6 +513,12 @@ export function addMod(unit, stat, mod) {
     if (!unit) return;
     if (!unit._mods) unit._mods = { atk: [], def: [], maxHp: [] };
     if (!unit._mods[stat]) unit._mods[stat] = [];
+    // 偷学回合戳（2026-12-12）：空智·偷学期间（state._stealEpoch 非空），来源命中 _stealSources 白名单的词条打戳，
+    //   供 modules/341 下回合开头精确回收「偷来的永久属性」——否则 ttl:'permanent' 会整局残留。
+    if (mod && mod.stealEpoch == null && mod.source && unit.state && unit.state._stealEpoch != null
+        && Array.isArray(unit.state._stealSources) && unit.state._stealSources.indexOf(mod.source) >= 0) {
+        mod.stealEpoch = unit.state._stealEpoch;
+    }
     unit._mods[stat].push(mod);
 }
 

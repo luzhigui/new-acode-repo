@@ -14,12 +14,13 @@
 // V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
 // V1.4.0 | 2026-12-07 空智专属海克斯「顿悟成佛」：顿悟触发时改为全体同阵营存活单位各独立掷一次（8 种含走火入魔；新增 N-1 次 rng → 基线已过期）
 // V1.4.1 | 2026-12-07 修：空智自己中途掷出走火入魔时不再 return，先让全队掷完再停后续触发（原写法会漏掷排在空智后面的队友）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.4.1';
+// V1.5.0 | 2026-12-12 武痴两项数值改参：生命上限 +{hpGain}=2.5、回复 {healPct}=2.5% 最大生命；偷学永久属性回合末回收（stealEpoch 标记，武痴自身成长除外）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.5.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { getBattleRng, addMod, applyStatChange, refreshMaxHp, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
+import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -71,12 +72,14 @@ export const wuChiHandler = {
                     addMod(unit, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
                     return '防御+1';
                 case 2:
-                    addMod(unit, 'maxHp', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
+                    addMod(unit, 'maxHp', { source: '武痴', value: P.hpGain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
                     refreshMaxHp(unit, null, '武痴');
-                    return '生命上限+1';
-                case 3:
-                    applyStatChange(unit, 'hp', P.gain, null, '武痴');
-                    return '回复1点生命';
+                    return `生命上限+${P.hpGain}`;
+                case 3: {
+                    const heal = Math.max(1, Math.round(unit.maxHp * P.healPct));
+                    applyStatChange(unit, 'hp', heal, null, '武痴');
+                    return `回复${heal}点生命`;
+                }
                 case 4:
                     unit.state._acted = false;
                     return '恢复行动力';
@@ -187,6 +190,32 @@ export const stealSkillHandler = {
         const all = allOf({ A, B });
         const self = all.find(u => u && u.name === decl.name);
         if (!self) return;
+        // 偷学回收（2026-12-12 老板抓）：偷到的永久属性（殷天正莽撞、冷谦寒铁、空性以武会友…）
+        //   此前 addMod 写死 ttl:'permanent'，回合结束没人摘 →「只保一回合」实际变成整局永久收益。
+        //   口径：本回合开头摘掉上一轮带 stealEpoch 戳的永久词条（武痴自身成长 group=wuChi* 除外），
+        //   再把 epoch +1；本回合偷到的词条带新戳，下回合开头统一回收。戳只打在空智身上（见 core/214 addMod）。
+        const reclaimStolenMods = () => {
+            const next = (self.state._stealEpoch || 0) + 1;
+            for (const u of all) {
+                if (!u || !u._mods) continue;
+                let touchedHp = false;
+                for (const stat of Object.keys(u._mods)) {
+                    const before = u._mods[stat];
+                    const kept = before.filter(m => {
+                        if (!m || m.stealEpoch == null) return true;
+                        if (typeof m.group === 'string' && m.group.indexOf('wuChi') === 0) return true;   // 武痴顿悟成长保留
+                        return false;
+                    });
+                    if (kept.length !== before.length) {
+                        u._mods[stat] = kept;
+                        if (stat === 'maxHp') touchedHp = true;
+                    }
+                }
+                if (touchedHp) { refreshMaxHp(u, null, '偷学回收'); emitHpChange(u); }
+            }
+            self.state._stealEpoch = next;
+        };
+        reclaimStolenMods();
         // 偷学残留清理（2026-12-03 老板抓：偷学的潜伏/现身爆发跨回合残留）：偷学语义=本回合全程生效，
         //   上回合偷学范遥现身挂的整场旗（_lurking/_untargetable/永久词条）在本回合开头摘掉。
         //   不走 ROUND_SCHEMA 清理表——_untargetable 是装袋(325)跨回合关押的共享字段，全局清会改坏装袋。
@@ -237,6 +266,17 @@ export const stealSkillHandler = {
         //   当成空智自己的机制再装一遍，跨回合无限累积。
         const originCfg = gd && gd.characters && gd.characters[picked.name];
         const selfCfg = gd && gd.characters && gd.characters[self.name];
+        // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
+        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
+        // type与skills键名错位的机制（如胡青牛 huQingNiuField↔jianSiBuJiu）按type查不到段：
+        // 原主skills恰只有一个带name段时用它兜真名（明教三弟子皆单技能），多段且未命中才退通用叫法
+        const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
+        const skillLabel = (skillCfg && skillCfg.name)
+            || (namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技');
+        // 偷学词条回收白名单（2026-12-12）：被偷机制落账时 source 一般就是原主技能中文名，
+        //   core/214 addMod 只给「source 命中本名单」的词条打 stealEpoch 戳 → 下回合开头精确回收，
+        //   不会误伤同队空性/胖远桥给空智的永久成长。
+        self.state._stealSources = [skillLabel];
         const undoGraft = [];
         if (originCfg && selfCfg) {
             if (originCfg.skills && originCfg.skills[picked.type]) {
@@ -266,13 +306,7 @@ export const stealSkillHandler = {
         } finally {
             for (const undo of undoGraft.reverse()) undo();
         }
-        // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
-        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
-        // type与skills键名错位的机制（如胡青牛 huQingNiuField↔jianSiBuJiu）按type查不到段：
-        // 原主skills恰只有一个带name段时用它兜真名（明教三弟子皆单技能），多段且未命中才退通用叫法
-        const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
-        const skillLabel = (skillCfg && skillCfg.name)
-            || (namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技');
+        // 战报必须写中文已在上方求好（skillLabel），此处只负责播报
         pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
     }
 };

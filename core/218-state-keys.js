@@ -261,6 +261,10 @@ export const BATTLE_STATE_SCHEMA = {
     _kwLv6:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _kwLv9:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _kwLv20:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 空智·偷学回合戳（modules/341 写，core/214 addMod 读）：偷学期间落的永久词条带此戳，下回合开头回收
+    _stealEpoch:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 空智·偷学来源白名单（modules/341 写，core/214 addMod 读）：只有 source 命中名单的词条才打戳
+    _stealSources:           { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 空闻·往生（modules/344 写）：海克斯触发次数（2026-12-12 改为每回合开始必引爆一次）
     _wangShengCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（参数读小昭 mastery，逐层 1→6，6 层封顶）
