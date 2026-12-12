@@ -94,6 +94,23 @@ _myField: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 说�
 
 文件：`modules/3xx-<阵营>-<角色名>.js`（编号找 301 里最大号 +1）。
 
+### 先判机制类型（填参数之前）
+
+同一个 `type` 可能属于两类机制，填 mechanics 的效果完全不同：
+
+| 类型 | 特征 | 填 mechanics 就够吗 | 例 |
+|---|---|---|---|
+| **角色绑定型** | 机制内部靠 `decl.name` 认人，自己注册信号监听 | ✅ 够 | `damageReflect`、各种 onHitEffects |
+| **公共原语型** | 是给别的组件调用的结算器，自己不会启动 | ❌ 不够，还要有"施加方" | `dotTick`、`chainClaw` |
+
+**怎么判**：去 content 找同 `type` 的现成角色，看它除了 `mechanics` 以外，还有没有别的东西在驱动——
+- 如果那个角色的 `unitFlags` 出现在某个模块的组件里，或它的技能触发时另有代码去写 `stateKey`，就是**公共原语型**
+- 如果 mechanics 条目本身就带 `decl.name` 认人（像 `damageReflect` 那样），就是**角色绑定型**
+
+**公共原语型的额外工作**：照抄参数只能保证不炸；还得找到施加方（谁负责写 `stateKey` / 谁调 `chainClaw`），或者自己写一个施加逻辑。否则整局 0 触发，数值全对、战报无声。
+
+判据：跑一局，数你目标 fact 的触发次数——**0 次不是"没触发"，是"没启动"**，先回去找施加方。
+
 **角色绑定型机制的最小骨架**（照抄 `331-custom-effects.js` 的 `damageReflect`）：
 
 ```js
@@ -182,7 +199,7 @@ GlobalStore.set('forceSectUnit', '角色名');   // 六大派指定
 
 | 路线 | 改哪 |
 |---|---|
-| 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都是 0 出场，3 才出现）+ `mingAll:true`。⚠️ 330 候选池代码里未见 `mingOrder` 门槛，机制待核；改 content 后 `tools/8029-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
+| 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都 0 出场，3 时 3 场出 1 场）+ `mingAll:true`。⚠️ 靠前是**提高出场概率**，不是保证出场；想要 100% 必出请走出场通道或 dev 强制。另：改 content 后 `tools/8029-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
 | 弱精英（明教） | 上面即可；`HERO_FLAGS` 自动从 `flag` 派生，无需改代码 |
 | 弱精英（六大派） | 想让它被「额外混入」抽到，进 `modules/330-battle-init.js` 的 `SIX_SECTS_WEAK_ELITE_POOLS` |
 | 关卡固定 | 改 `content/001 encounters.enemySquads` 对应关卡数组 |
