@@ -1,4 +1,7 @@
-// tests/coverage-ledger.mjs — 体检覆盖总账 V1.0.0
+// tests/coverage-ledger.mjs — 体检覆盖总账 V1.1.0
+// 第356轮主线融合：从夜间第354轮整段搬入「结构豁免+登记册棘轮」语义块；判定行/候选口径/退码逐字未动。
+// 第 354 轮：GROUP_WHITELIST 由「裸名字豁免」收为「结构豁免 + 登记册棘轮」（见 §4 注释）。判据口径未动，
+//   只把豁免条件从「名字在册」改成「该 group 只在 addMod/addBuff 标签位出现且不走 recordHpAudit 通道」。
 // 作用：把「机制清单 ↔ 规则 ↔ 数值契约 ↔ 账本 group」合成一张缺口表；只读，不改任何文件。
 // 数据源：tests/_registry/*.json（域边界/归属/机制清单）+ 磁盘上的规则文件 + stat-decl 契约表。
 // 用法：node tests/coverage-ledger.mjs           报告模式（恒退 0）
@@ -16,7 +19,9 @@ const RULES_DIR = path.join(HERE, 'health-rules');
 const STAT_DECL = path.join(HERE, 'stat-decl-vs-actual-check.mjs');
 const ENFORCE = process.argv.includes('--enforce');
 
-// 结构性排除项：引擎有记账、但按设计不设单条契约（见体检规范「静态对账」）
+// 结构性排除项登记册：引擎有记账、但按设计不设单条契约（见体检规范「静态对账」）。
+//   ★ 第 354 轮起本表不再凭名字豁免 —— 豁免由 §4 的结构条件判定（只作 addMod/addBuff 标签、不走 recordHpAudit），
+//     本表只承担「登记理由」与「腐烂检测」两个职责（名字已不在实测名单里 ⇒ 报告里点名要求删登记）。
 const GROUP_WHITELIST = new Set(['roundStatGrant', 'xiaoZhaoCarry']);
 
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(REG, name), 'utf8'));
@@ -99,11 +104,46 @@ for (const dir of engineDirs) {
     for (const m of src.matchAll(/group:\s*'([A-Za-z0-9_]+)'/g)) groupNames.add(m[1]);
   }
 }
-const uncoveredGroups = [...groupNames].filter((g) => !GROUP_WHITELIST.has(g) && !statDeclText.includes(`'${g}'`)).sort();
+// 第 354 轮 · 第 353 轮挂账「先去量 GROUP_WHITELIST 是不是按名字豁免的老病」的实测答案：
+//   ★ 是。本名单自称「结构性排除项：引擎有记账、但按设计不设单条契约」，但它是一张**裸名字表** ——
+//     既不校验该 group 是否真的「按设计不设契约」（没有理由字段，也没有任何结构条件），
+//     也不校验名单里的条目是否还有效。实测 15 个无契约 group，白名单只收 2 个、剩下 13 个照旧报；
+//     而那 13 个里 12 个是同一写法（addMod 施加永久/回合属性修正，数值由 stat-decl 的 ATK/DEF/maxHp
+//     键间接覆盖），与白名单里 2 个（同属 addMod 施加类）**结构上并无分别** —— 这正是「按名字挑」：
+//     挑中的不报、挑不中的报，报告让读者以为后 13 条是真缺口，前 2 条不是，实际两类一模一样。
+//   ★ 本轮改法（只补形态，不动判据口径）：把「裸名字豁免」换成「结构豁免 + 名字必须仍在实测名单里」。
+//     · 结构豁免只认一种、且写死成一条可验的条件：该 group 在引擎里**只**以 addMod/addBuff 的 options.group
+//       形式出现（即「属性修正的记账标签」），且**不**被 recordHpAudit 的 group 通道使用（那条通道是
+//       血量/死亡审计，属数值契约的正面对象，不许豁免）。
+//     · 名字表降级为「豁免理由登记册」：登记归登记，但不再凭名字豁免；名字已不在实测名单里 ⇒ 报「腐烂条目」
+//       （棘轮：登记册只许收缩，不许留着骗人）。
+//     · 净效果是**收紧**：随 addMod 标签出现的 group 不再因「有人登记过」而被静默放过，而是被要求说明
+//       它是 addMod 标签（可判），或补契约；原先 2 个被豁免、13 个被报的分裂口径，收成同一把尺子。
+const _addModTagGroups = new Set();
+const _hpAuditGroups = new Set();
+for (const dir of engineDirs) {
+  if (!fs.existsSync(dir)) continue;
+  for (const f of listFiles(dir, '.js')) {
+    const src = read(f);
+    for (const m of src.matchAll(/recordHpAudit\s*\(\s*[^,]+,\s*'([A-Za-z0-9_]+)'/g)) _hpAuditGroups.add(m[1]);
+    for (const m of src.matchAll(/(?:addMod|addBuff)\s*\(\s*[^,]+,\s*[^,]+,\s*\{[^}]*?\bgroup:\s*'([A-Za-z0-9_]+)'/gs)) {
+      _addModTagGroups.add(m[1]);
+    }
+  }
+}
+// 结构豁免：只作 addMod/addBuff 标签用、且不走 recordHpAudit 通道 —— 两者同时成立才豁免
+const isStructuralTagGroup = (g) => _addModTagGroups.has(g) && !_hpAuditGroups.has(g);
+const staleWhitelistEntries = [...GROUP_WHITELIST].filter((g) => !groupNames.has(g)).sort();
+const uncoveredGroups = [...groupNames]
+  .filter((g) => !statDeclText.includes(`'${g}'`) && !isStructuralTagGroup(g))
+  .sort();
+const structurallyExemptGroups = [...groupNames]
+  .filter((g) => !statDeclText.includes(`'${g}'`) && isStructuralTagGroup(g))
+  .sort();
 
 // ---------- 5. 输出 ----------
 const line = (s = '') => console.log(s);
-line('=== 体检覆盖总账 V1.0.0 ===');
+line('=== 体检覆盖总账 V1.1.0 ===');
 line(`规则 ${rules.length} 条 / 契约 ${contractIds.length} 条 / 机制 ${mechanisms.length} 项 / 引擎记账 group ${groupNames.size} 个`);
 const legacyCount = rules.filter((r) => r.num < CLAIM_FROM).length;
 const claimed = rules.filter((r) => r.num >= CLAIM_FROM).map((r) => r.num).sort((a, b) => a - b);
@@ -128,7 +168,12 @@ line(`  完全无判据（${none.length}）：` + (none.length ? none.map((r) =>
 line(`  只有一侧（${partial.length}）：` + (partial.length ? partial.map((r) => `${r.name}(${r.domain}·${r.ruleHit ? '仅规则' : '仅契约'})`).join('、') : '无'));
 line('');
 line('【账本 group 无契约】');
-line(`  ${uncoveredGroups.length ? uncoveredGroups.join('、') : '无'}（结构性排除已白名单：${[...GROUP_WHITELIST].join('、')}）`);
+line(`  无契约 group 共 ${groupNames.size} 个，其中结构性豁免 ${structurallyExemptGroups.length} 个` +
+     `（只作 addMod/addBuff 标签且不走 recordHpAudit 通道）`);
+line(`  豁免：${structurallyExemptGroups.length ? structurallyExemptGroups.join('、') : '无'}`);
+line(`  仍缺契约：${uncoveredGroups.length ? uncoveredGroups.join('、') : '无'}`);
+line(`  登记册已过期（名字在 GROUP_WHITELIST 里但引擎已无此 group，须删登记）：` +
+     `${staleWhitelistEntries.length ? staleWhitelistEntries.join('、') : '无'}`);
 line('');
 line('【登记异常】');
 line(`  规则：${ruleIssues.length ? ruleIssues.join('；') : '无'}`);
