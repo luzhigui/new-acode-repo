@@ -1,12 +1,25 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.5.0（2026-12-12：新增 ②-5 damageType↔DAMAGE_RESPONSE_TABLE 与 第 5 组 hook 多重集门禁）
-// 预估字节数：约 78.6 KB（80532 字节，V1.5.0 实测）
+// 版本：V1.6.0（2026-12-12：新增 门禁⑤ signalKeys ↔ trigger 一一对应，并把第 5 组还原器扩到「档案驱动写法」）
+// 预估字节数：约 84.1 KB（86118 字节，V1.6.0 实测）
+//
+// 判据（门禁⑤：signalKeys ↔ trigger 一一对应，2026-12-12 新增）
+//   每条档案的 signalKeys 必须是数组、元素是 SIGNAL_TYPES 的**键名**；长度必须等于 trigger；
+//   且逐个 SIGNAL_TYPES[signalKeys[i]] 必须等于 trigger[i]（同长度、同顺序、允许重复值）。
+//   豁免两档：① trigger='always'（无钩子，signalKeys 应为 []）——空数组直接放行；
+//             ② signalKeys=[]（空数组）整条免检（不挂钩子的机制不必写信号键）。
+//   缺失 / 非数组 / 键名不在 SIGNAL_TYPES / 与 trigger 对不上 → 一律判红。
+//   由来：signalKeys 是模块注册钩子时 when 的唯一来源（模块写
+//   `when: SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`），
+//   它一旦和 trigger 脱节，模块挂的信号与档案声明的信号就会静默分叉，第 5 组也失去对照意义。
 //
 // 判据（第 5 组：档案 trigger/priority ↔ 模块真实注册的 (when, priority) 多重集，2026-12-12 新增）
 //   从该机制 handler 对象体内抽出所有 registerSettlementHook / eventBus.on 的 (when 值, priority 数值) 对：
-//     when 支持 SIGNAL_TYPES.X 与字符串字面量；priority 支持数字、`L.<层>.<常量>` 与 `± 偏移`（查 infra/101 层表还原）。
+//     when 支持 SIGNAL_TYPES.X、字符串字面量，以及档案驱动写法
+//       `SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`（查档案翻译，不再另立第四种口径）；
+//     priority 支持数字、`L.<层>.<常量>`、`± 偏移`（查 infra/101 层表还原），以及档案驱动写法
+//       `MECHANIC_META[MECHANIC_TYPES.X].priority` / `.priority[i]`。
 //   与档案 trigger/priority 做多重集比对（重复算重复、顺序不计）；不一致即红，输出「档案有 X / 代码有 Y / 差在哪」。
 //   档案 trigger='always' = 声明「本机制不挂信号钩子」，代码里一旦注册也算红。
 //   还原不出（when/priority 是变量）不猜：列为「还原不出（无法核对）」判红。
@@ -60,7 +73,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.5.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.6.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -353,6 +366,36 @@ export function checkMetaFields(entries, env) {
 }
 
 /**
+ * 门禁⑤：signalKeys ↔ trigger 一一对应（signalKeys 是模块注册钩子时 when 的唯一来源）
+ *   判据：signalKeys 必须是数组、元素是 SIGNAL_TYPES 的键名；长度等于 trigger；
+ *         且 SIGNAL_TYPES[signalKeys[i]] === trigger[i]（同顺序、允许重复）。
+ *   豁免：trigger='always' 与 signalKeys=[]（空数组 = 不挂钩子）整条免检。
+ * @param {{key:string, body:string}[]} entries
+ * @param {Map<string,string>} signalPairs SIGNAL_TYPES 的 键名 → 值
+ * @returns {{key:string, field:string, reason:string}[]} 空数组 = 全绿
+ */
+export function checkSignalKeys(entries, signalPairs) {
+    const problems = [];
+    const bad = (key, reason) => problems.push({ key, field: 'signalKeys', reason });
+    for (const e of entries) {
+        const trig = parseField(e.body, 'trigger');
+        const sk = parseField(e.body, 'signalKeys');
+        if (sk === undefined) { bad(e.key, '缺失或解析不出'); continue; }
+        if (!Array.isArray(sk)) { bad(e.key, `必须是数组（写 SIGNAL_TYPES 键名），实为 ${JSON.stringify(sk)}`); continue; }
+        if (sk.length === 0) continue;                     // 空数组 = 不挂钩子，免检
+        if (trig === 'always') { bad(e.key, `trigger='always'（无钩子）却写了 ${sk.length} 个信号键`); continue; }
+        const tArr = Array.isArray(trig) ? trig : [trig];
+        if (sk.length !== tArr.length) { bad(e.key, `与 trigger 长度不等：signalKeys=${sk.length} / trigger=${tArr.length}`); continue; }
+        for (let i = 0; i < sk.length; i++) {
+            const v = signalPairs.get(sk[i]);
+            if (v === undefined) bad(e.key, `第 ${i} 项 ${JSON.stringify(sk[i])} 不是 SIGNAL_TYPES 的键名`);
+            else if (v !== tArr[i]) bad(e.key, `第 ${i} 项 SIGNAL_TYPES.${sk[i]}='${v}' ≠ trigger[${i}]='${tArr[i]}'`);
+        }
+    }
+    return problems;
+}
+
+/**
  * 第 2 组判据 ②-5：damageType ↔ DAMAGE_RESPONSE_TABLE
  *   damageType 非 'na' 的机制，该伤害类型必须在 infra/106 的伤害响应开关表里有条目——'self' 也必须有
  *   （自损解除同样要过表，查不到 = 这类伤害在引擎里无口径，不许放行）。
@@ -585,12 +628,41 @@ function callArgs(text, openParen) {
     return args;
 }
 
-/** when 表达式 → 信号值（SIGNAL_TYPES.X / '字面量'）；还原不出返回 null */
-function resolveWhen(raw, signalPairs) {
+/** 机制档案局部别名：`const meta = MECHANIC_META[MECHANIC_TYPES.X]` → Map(meta → X)（模块里的推荐写法） */
+export function collectMetaAliases(text) {
+    const out = new Map();
+    const re = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*MECHANIC_META\[\s*MECHANIC_TYPES\.([A-Z][A-Z0-9_]*)\s*\]/g;
+    let m;
+    while ((m = re.exec(stripLineComment(text)))) out.set(m[1], m[2]);
+    return out;
+}
+
+/** 别名表达式 → 档案驱动的完整写法（`meta.signalKeys[0]` → `MECHANIC_META[MECHANIC_TYPES.X].signalKeys[0]`） */
+function expandMetaExpr(t, aliasToKey) {
+    const am = /^([A-Za-z_$][\w$]*)\.(signalKeys|priority)((?:\[ ?\d+ ?\])?)$/.exec(t);
+    if (!am || !aliasToKey || !aliasToKey.has(am[1])) return t;
+    return `MECHANIC_META[MECHANIC_TYPES.${aliasToKey.get(am[1])}].${am[2]}${am[3]}`;
+}
+
+/** when 表达式 → 信号值（SIGNAL_TYPES.X / '字面量' / 档案 signalKeys 驱动：SIGNAL_TYPES[meta.signalKeys[i]]） */
+function resolveWhen(raw, signalPairs, metaByKey, aliasToKey) {
     if (!raw) return null;
-    const t = raw.trim();
+    const t = raw.replace(/\s+/g, ' ').trim();
     const m = /^SIGNAL_TYPES\.([A-Z][A-Z0-9_]*)$/.exec(t);
     if (m) return signalPairs.get(m[1]) === undefined ? null : signalPairs.get(m[1]);
+    // 档案驱动写法：when 取自 MECHANIC_META[机制的 signalKeys[i]]（signalKeys 是键名，再查 SIGNAL_TYPES 换算成值）
+    const br = /^SIGNAL_TYPES\[(.+)\]$/.exec(t);
+    if (br) {
+        const inner = expandMetaExpr(br[1].trim(), aliasToKey);
+        const dm = /^MECHANIC_META\[ ?MECHANIC_TYPES\.([A-Z][A-Z0-9_]*) ?\]\.signalKeys\[ ?(\d+) ?\]$/.exec(inner);
+        if (dm) {
+            const meta = metaByKey ? metaByKey.get(dm[1]) : null;
+            const key = meta && Array.isArray(meta.signalKeys) ? meta.signalKeys[Number(dm[2])] : undefined;
+            if (typeof key !== 'string') return null;
+            return signalPairs.get(key) === undefined ? null : signalPairs.get(key);
+        }
+        return null;
+    }
     const q = /^'([^']+)'$/.exec(t) || /^"([^"]+)"$/.exec(t);
     if (q) return q[1];
     const direct = signalPairs.get(t);
@@ -598,12 +670,26 @@ function resolveWhen(raw, signalPairs) {
     return null;
 }
 
-/** priority 表达式 → 数字（字面量 / 层表常量 / 层表常量 ± 偏移）；还原不出返回 null */
-function resolvePriority(raw, layerConsts) {
+/** priority 表达式 → 数字（字面量 / 层表常量 / ± 偏移 / 档案 priority 驱动：meta.priority[.i]）；还原不出 null */
+function resolvePriority(raw, layerConsts, metaByKey, aliasToKey) {
     if (!raw) return null;
-    const t = raw.replace(/\s+/g, ' ');
-    const num = /^(-?\d+)$/.exec(t);
+    const t0 = raw.replace(/\s+/g, ' ').trim();
+    const num = /^(-?\d+)$/.exec(t0);
     if (num) return Number(num[1]);
+    // 档案驱动写法：priority 取自 MECHANIC_META[机制].priority（标量）或 .priority[i]（多钩子）
+    const t = expandMetaExpr(t0, aliasToKey);
+    const dm = /^MECHANIC_META\[ ?MECHANIC_TYPES\.([A-Z][A-Z0-9_]*) ?\]\.priority(?:\[ ?(\d+) ?\])?$/.exec(t);
+    if (dm) {
+        const meta = metaByKey ? metaByKey.get(dm[1]) : null;
+        if (!meta) return null;
+        const pri = meta.priority;
+        if (dm[2] !== undefined) {
+            if (!Array.isArray(pri)) return null;
+            const v = pri[Number(dm[2])];
+            return typeof v === 'number' ? v : null;
+        }
+        return typeof pri === 'number' ? pri : null;
+    }
     const m = /^(?:L|EXECUTION_LAYER)\.([A-Z][A-Z0-9_]*)\.([A-Z][A-Z0-9_]*)(?:\s*([+-])\s*(\d+))?$/.exec(t);
     if (!m) return null;
     const base = layerConsts.get(m[1] + '.' + m[2]);
@@ -619,9 +705,15 @@ function resolvePriority(raw, layerConsts) {
 export function parseHookRegistrations(bodyText, env) {
     const text = stripLineComment(bodyText);
     const hooks = [];
+    // 机制档案局部别名（`const meta = MECHANIC_META[MECHANIC_TYPES.X]`）：handler 体内声明的优先（同名按内层覆盖），
+    //   否则回退到 env.aliases（整文件扫，管写在文件顶层/helper 的别名）
+    const aliasToKey = new Map([
+        ...(env.aliases instanceof Map ? env.aliases : []),
+        ...collectMetaAliases(bodyText)
+    ]);
     const push = (rawWhen, rawPri) => {
-        const when = resolveWhen(rawWhen, env.signalPairs);
-        const priority = resolvePriority(rawPri, env.layerConsts);
+        const when = resolveWhen(rawWhen, env.signalPairs, env.metaByKey, aliasToKey);
+        const priority = resolvePriority(rawPri, env.layerConsts, env.metaByKey, aliasToKey);
         hooks.push({
             when, priority,
             raw: `${rawWhen || '?'} / ${rawPri || '?'}`,
@@ -935,6 +1027,30 @@ function selfCheck() {
     assert('字段·always 配层号→红', hit('BAD_ALWAYS', 'priority'), JSON.stringify(probs.filter(p => p.key === 'BAD_ALWAYS')));
     assert('字段·坏样本总数=6', probs.length === 6, `实际 ${probs.length}：` + probs.map(p => p.key).join('、'));
 
+    // ── 门禁⑤：signalKeys ↔ trigger（正负都要有牙）──
+    const skPairs = new Map([['ON_ROUND_START', 'onRoundStart'], ['AFTER_DAMAGE_APPLIED', 'afterDamageApplied'], ['AFTER_MISS', 'afterMiss']]);
+    const skEntries = [
+        { key: 'SK_OK', body: "trigger: ['onRoundStart', 'afterDamageApplied'], signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED']" },
+        { key: 'SK_DUP_OK', body: "trigger: ['onRoundStart', 'afterDamageApplied', 'afterDamageApplied'], signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED']" },
+        { key: 'SK_ALWAYS_OK', body: "trigger: 'always', signalKeys: []" },
+        { key: 'SK_LEN', body: "trigger: ['onRoundStart', 'afterDamageApplied'], signalKeys: ['ON_ROUND_START']" },
+        { key: 'SK_WRONG', body: "trigger: ['onRoundStart', 'afterDamageApplied'], signalKeys: ['ON_ROUND_START', 'AFTER_MISS']" },
+        { key: 'SK_GHOST', body: "trigger: ['onRoundStart'], signalKeys: ['ON_ROUND_START_X']" },
+        { key: 'SK_MISSING', body: "trigger: 'onRoundStart'" },
+        { key: 'SK_NOT_ARRAY', body: "trigger: 'onRoundStart', signalKeys: 'ON_ROUND_START'" },
+    ];
+    const skProbs = checkSignalKeys(skEntries, skPairs);
+    const skHit = k => skProbs.some(p => p.key === k);
+    assert('signalKeys·逐项对上→绿（含重复值）', !skHit('SK_OK') && !skHit('SK_DUP_OK'),
+        JSON.stringify(skProbs.filter(p => p.key === 'SK_OK' || p.key === 'SK_DUP_OK')));
+    assert('signalKeys·always + 空数组→绿', !skHit('SK_ALWAYS_OK'), JSON.stringify(skProbs.filter(p => p.key === 'SK_ALWAYS_OK')));
+    assert('signalKeys·长度与 trigger 不等→红', skHit('SK_LEN'), JSON.stringify(skProbs.filter(p => p.key === 'SK_LEN')));
+    assert('signalKeys·键名换算后 ≠ trigger→红', skHit('SK_WRONG'), JSON.stringify(skProbs.filter(p => p.key === 'SK_WRONG')));
+    assert('signalKeys·键名不在 SIGNAL_TYPES→红', skHit('SK_GHOST'), JSON.stringify(skProbs.filter(p => p.key === 'SK_GHOST')));
+    assert('signalKeys·缺失→红', skHit('SK_MISSING'), JSON.stringify(skProbs.filter(p => p.key === 'SK_MISSING')));
+    assert('signalKeys·非数组→红', skHit('SK_NOT_ARRAY'), JSON.stringify(skProbs.filter(p => p.key === 'SK_NOT_ARRAY')));
+    assert('signalKeys·坏样本总数=5', skProbs.length === 5, `实际 ${skProbs.length}：` + skProbs.map(p => p.key).join('、'));
+
     // ── ②-5 damageType ↔ DAMAGE_RESPONSE_TABLE（正负都要有牙；'self' 也必须在表里）──
     const respSrc = [
         'export const DAMAGE_TYPES = Object.freeze({',
@@ -1130,6 +1246,29 @@ function selfCheck() {
         JSON.stringify(rH.problems.find(p => p.key === 'H_UNRESOLVED')));
     assert('hook·坏样本总数=5', rH.problems.length === 5, `实际 ${rH.problems.length}：` + rH.problems.map(p => p.key).join('、'));
 
+    // 档案驱动写法：when=SIGNAL_TYPES[MECHANIC_META[X].signalKeys[i]] / priority=MECHANIC_META[X].priority[.i]
+    const metaDrivenSrc = [
+        'install() {',
+        '    const meta = MECHANIC_META[MECHANIC_TYPES.DOT_TICK];',
+        '    registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[0]], priority: meta.priority, handler: () => {} });',
+        '    registerSettlementHook({ when: SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.MULTI].signalKeys[1]], priority: MECHANIC_META[MECHANIC_TYPES.MULTI].priority[1], handler: () => {} });',
+        '    registerSettlementHook({ when: SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.GHOST].signalKeys[0]], priority: MECHANIC_META[MECHANIC_TYPES.GHOST].priority, handler: () => {} });',
+        '}',
+    ].join('\n');
+    const mdHooks = parseHookRegistrations(metaDrivenSrc, {
+        signalPairs: hookEnv2.signalPairs, layerConsts: hookEnv2.layerConsts,
+        metaByKey: new Map([
+            ['DOT_TICK', { signalKeys: ['ON_ROUND_START'], priority: 10 }],
+            ['MULTI', { signalKeys: ['ON_DODGE', 'AFTER_DAMAGE_APPLIED'], priority: [1, 35] }],
+        ])
+    });
+    assert('hook·档案驱动写法能还原 (when, priority)',
+        mdHooks.length === 3 && mdHooks[0].when === 'onRoundStart' && mdHooks[0].priority === 10
+        && mdHooks[1].when === 'afterDamageApplied' && mdHooks[1].priority === 35
+        && !mdHooks[0].unresolved && !mdHooks[1].unresolved,
+        JSON.stringify(mdHooks));
+    assert('hook·档案驱动写法查不到机制→还原不出（不猜）', mdHooks[2].unresolved, JSON.stringify(mdHooks[2]));
+
     const allowN = RAW_PRIORITY_ALLOW.size;
     console.log(allowN === 0
         ? '[提示] 裸优先级白名单已清空（无待收编裸数字）'
@@ -1232,6 +1371,21 @@ function main() {
 
     console.log(`✅ MECHANIC_META 覆盖守门通过：已建档 ${r.covered.length} / 类型总数 ${r.total} / 基线豁免 ${r.exempted.length}`);
     console.log(`✅ 字段枚举守门通过：${entries.length} 条档案的 trigger/priority/damageType 全部命中 SIGNAL_TYPES / EXECUTION_LAYER / DAMAGE_TYPES（'always' 与 'na' 按契约放行）`);
+
+    // 门禁⑤：signalKeys ↔ trigger 一一对应（signalKeys 是模块注册钩子时 when 的唯一来源）
+    const signalPairs = parseEnumPairs(src, DECL_SIGNALS);
+    if (signalPairs === null) {
+        console.log('[前提失效] infra/106 里找不到 SIGNAL_TYPES 声明（signalKeys 要对照键名）');
+        return 2;
+    }
+    const skProblems = checkSignalKeys(entries, signalPairs);
+    if (skProblems.length > 0) {
+        console.log(`❌ signalKeys 与 trigger 对不上 ${skProblems.length} 处（signalKeys 必须是与 trigger 等长的 SIGNAL_TYPES 键名，且逐项换算等于 trigger）：`);
+        for (const p of skProblems) console.log(`   - MECHANIC_TYPES.${p.key} · ${p.field}：${p.reason}`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / signalKeys 不一致 ${skProblems.length}`);
+        return 1;
+    }
+    console.log(`✅ signalKeys 守门通过：${entries.length} 条档案的 signalKeys 与 trigger 逐项一一对应（SIGNAL_TYPES 键名 → 值 = trigger[i]）`);
     if (RAW_PRIORITY_ALLOW.size > 0) {
         console.log(`[提示] 还有裸数字未收编：白名单仍有 ${RAW_PRIORITY_ALLOW.size} 条（正确做法是加 infra/101 层表常量，不是加白名单）`);
         for (const [v, why] of RAW_PRIORITY_ALLOW) console.log(`   • ${v} ← ${why}`);
@@ -1364,19 +1518,24 @@ function main() {
     console.log(`✅ factTypes 双向核对通过：声明的键名均在 FACT_TYPES + FACT_SPECS 登记，且在该机制模块文件里真实出现；onScreen='fact' 的机制无一条空数组`);
 
     // 第 5 组判据：档案 trigger/priority ↔ 模块真实注册的 (when, priority) 多重集
-    const signalPairs = parseEnumPairs(src, DECL_SIGNALS);
     const layerConsts = parseLayerConsts(layerSrc);
-    if (signalPairs === null || layerConsts === null) {
-        console.log('[前提失效] 取不到 SIGNAL_TYPES 键→值表或 EXECUTION_LAYER 常量表（hook 还原成信号值/数字需要）');
+    if (layerConsts === null) {
+        console.log('[前提失效] 取不到 EXECUTION_LAYER 常量表（hook 还原成数字需要）');
         return 2;
     }
-    const hookEnv = { signalPairs, layerConsts };
+    // 档案索引：模块可写「档案驱动」的 when/priority，还原时按机制键查这张表（signalKeys 键名 / priority 数值）
+    const metaByKey = new Map(entries.map(e => [e.key, {
+        signalKeys: parseField(e.body, 'signalKeys'),
+        priority: parseField(e.body, 'priority')
+    }]));
+    const hookEnv = { signalPairs, layerConsts, metaByKey };
     const HOOK_CALL_RE = /registerSettlementHook\s*\(|eventBus\.on\s*\(/g;
     const hooksOf = key => {
         const out = [];
         for (const one of regs.get(key) || []) {
             const body = sliceBraces(one.text, one.open) || '';
-            for (const h of parseHookRegistrations(body, hookEnv)) out.push({ ...h, rel: one.rel });
+            const env = { ...hookEnv, aliases: collectMetaAliases(one.text) };
+            for (const h of parseHookRegistrations(body, env)) out.push({ ...h, rel: one.rel });
         }
         return out;
     };

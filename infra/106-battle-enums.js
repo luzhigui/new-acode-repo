@@ -1,5 +1,9 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 66.9 KB（68527 字节，V1.13.4 实测）
+// 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
+// V1.13.5（2026-12-12）：MECHANIC_META 每条新增 signalKeys（写 SIGNAL_TYPES 的**键名**，与 trigger 一一对应：
+//   同长度、同顺序、允许重复；trigger='always' 的 3 条填 []）。它是模块注册钩子时 when 的唯一来源——
+//   模块改读 `SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`，不再手写信号常量。
+//   守门 tests/mechanic-meta-coverage.mjs V1.6.0：signalKeys 长度必须等于 trigger，且 SIGNAL_TYPES[key] 必须等于 trigger[i]。
 // V1.13.4（2026-12-12）：按 modules 真实注册补齐 11 条档案漏登记的 hook（trigger/priority 多重集，重复值逐个登记）：
 //   DAMAGE_REFLECT +onRoundStart|10；DUAN_CHUI +onUnitStateChange|5；MONK_FIXED_BUFF +onRoundStart|22；
 //   SUMMON_BENGBENG +onRoundStart|12、+onUnitDeath|41；PHANTOM_DISGUISE +beforeSelectTarget|25；
@@ -26,7 +30,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.4';
+export const VER = 'infra/106-battle-enums.js V1.13.5';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -341,6 +345,11 @@ export const MECHANIC_TYPES = Object.freeze({
  *              （机制没有任何信号钩子、install 期常驻生效），守门单独放行；其它非信号值一律红。
  *     priority：数字，取 EXECUTION_LAYER 的实际值；数组与 trigger 等长；
  *              trigger 为 'always'（无钩子）时填 'na'。
+ *     signalKeys：SIGNAL_TYPES 的**键名**数组，与 trigger 一一对应（同长度、同顺序、允许重复），
+ *              trigger='always' 填 []。消费方 = modules 注册钩子时的 when：
+ *              `when: SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`（priority 同理取本表）——
+ *              这样「挂哪个信号 / 第几层」只有本表一处真源，模块里不再手写信号常量与层号。
+ *              守门 tests/mechanic-meta-coverage.mjs：长度必须等于 trigger，且 SIGNAL_TYPES[key] 必须等于 trigger[i]。
  *     damageType：DAMAGE_TYPES 的实际值；该机制不造成伤害（纯属性 / 治疗 / 免疫 / 关押）填 'na'。
  *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
  *       ⚠ live 状态（2026-12-12 如实标注）：stacking 目前**仅档案、无消费方**——运行期没有任何代码读这一栏，
@@ -366,6 +375,7 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
         //   + 抑疗递减(onRoundStart, L.ROUND_START.XUANMING_POISON=10)（modules/331-custom-effects.js:122）
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'reflect',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/331-custom-effects.js:115
         factTypes: ['DISCIPLE_REBOUND']
@@ -378,6 +388,7 @@ export const MECHANIC_META = Object.freeze({
         //   ON_UNIT_STATE_CHANGE(5 ×2：337:261 击晕、337:272 被送回)
         trigger: ['beforeDamageApply', 'clawHitApplied', 'executeApplied', 'afterAttackImmune', 'afterAttack', 'onUnitStateChange', 'onUnitStateChange'],
         priority: [101, 5, 5, 45, 40, 5, 5], damageType: 'formula',
+        signalKeys: ['BEFORE_DAMAGE_APPLY', 'CLAW_HIT_APPLIED', 'EXECUTE_APPLIED', 'AFTER_ATTACK_IMMUNE', 'AFTER_ATTACK', 'ON_UNIT_STATE_CHANGE', 'ON_UNIT_STATE_CHANGE'],
         stacking: 'once', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/337-elite-mingjiao-zhuangzheng.js:195/245
         factTypes: ['SKILL_ANNOUNCE']
@@ -389,6 +400,7 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号每个钩子逐个登记（trigger 允许重复值，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
         priority: [22, 19, 18, 22, 21, 24, 20, 20], damageType: 'reflect',
+        signalKeys: ['ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'AFTER_DAMAGE_APPLIED', 'AFTER_ATTACK', 'AFTER_MISS'],
         stacking: 'na', consumeAction: 'yes', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:273/299/217
         factTypes: ['FORTIFY_REBOUND', 'DOUBLE_STRIKE', 'SKILL_ANNOUNCE']
@@ -399,6 +411,7 @@ export const MECHANIC_META = Object.freeze({
         label: '九阴白骨爪', stealable: true,
         // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
         trigger: 'afterAttack', priority: 40, damageType: 'true',
+        signalKeys: ['AFTER_ATTACK'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/310-elite-sixsects-songqingshu.js:313/327/348/352/342
         factTypes: ['CLAW_HIT', 'CLAW_EXECUTE', 'CLAW_HEAL', 'CLAW_NO_HEAL', 'SKILL_ANNOUNCE']
@@ -411,6 +424,7 @@ export const MECHANIC_META = Object.freeze({
         //   afterDamageApplied(SHIELD_DEFEND+1=31)
         trigger: ['onRoundStart', 'afterAttack', 'onUnitDeath', 'afterDamageApplied', 'onRoundStart', 'onUnitDeath'],
         priority: [16, 50, 42, 31, 12, 41], damageType: 'dot',
+        signalKeys: ['ON_ROUND_START', 'AFTER_ATTACK', 'ON_UNIT_DEATH', 'AFTER_DAMAGE_APPLIED', 'ON_ROUND_START', 'ON_UNIT_DEATH'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/339-elite-mingjiao-zhangzhong.js:39/133
         factTypes: ['SUMMON_UNIT', 'SKILL_ANNOUNCE']
@@ -423,6 +437,7 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
         //   eventBus.on(BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY=10)
         trigger: ['onRoundStart', 'beforeActionSelect'], priority: [10, 10], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'BEFORE_ACTION_SELECT'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/310-elite-sixsects-songqingshu.js:384/388
         factTypes: ['KU_LIAN_PRIORITY', 'KU_LIAN']
@@ -432,6 +447,7 @@ export const MECHANIC_META = Object.freeze({
         label: '新婚', stealable: true,
         // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
         trigger: 'afterDamageApplied', priority: 40, damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/310-elite-sixsects-songqingshu.js:415/416
         factTypes: ['XIN_HUN', 'XIN_HUN_DEATH']
@@ -443,6 +459,7 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA=40) / AFTER_MISS(XINGFEN_RETRY=50)
         trigger: ['onRoundStart', 'afterAttack', 'afterAttackImmune', 'afterMiss'],
         priority: [10, 40, 40, 50], damageType: 'formula',
+        signalKeys: ['ON_ROUND_START', 'AFTER_ATTACK', 'AFTER_ATTACK_IMMUNE', 'AFTER_MISS'],
         stacking: 'na', consumeAction: 'yes', onScreen: 'fact',
         // 出处：modules/310-elite-sixsects-songqingshu.js:219/207/447/472/435
         factTypes: ['XING_FEN_GRANT', 'KUAI_LE_HEAL', 'XING_FEN_EXTRA_ATTACK', 'XING_FEN_RETRY', 'XING_FEN_COST']
@@ -454,6 +471,7 @@ export const MECHANIC_META = Object.freeze({
         label: '持续伤害', stealable: true,
         // 证据：modules/331 DOT_TICK → registerSettlementHook(ON_ROUND_START, L.ROUND_START.XUANMING_POISON=10)
         trigger: 'onRoundStart', priority: 10, damageType: 'dot',
+        signalKeys: ['ON_ROUND_START'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/331-custom-effects.js:24（动态 FACT_TYPES[decl.factKey]）
         factTypes: ['XUAN_MING_DOT']
@@ -464,6 +482,7 @@ export const MECHANIC_META = Object.freeze({
         label: '跟随攻击', stealable: true,
         // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
         trigger: 'afterAttack', priority: 45, damageType: 'formula',
+        signalKeys: ['AFTER_ATTACK'],
         stacking: 'na', consumeAction: 'no', onScreen: 'logOnly',
         // 出处：modules/313-elite-sixsects-miejueshitai.js:256（只推 group.data.entries info 行，无 fact）
         factTypes: []
@@ -475,6 +494,7 @@ export const MECHANIC_META = Object.freeze({
         label: '玄冥联动', stealable: true,
         // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
         trigger: 'afterAttack', priority: 10, damageType: 'formula',
+        signalKeys: ['AFTER_ATTACK'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/307-elite-imperial.js:114
         factTypes: ['XUAN_MING_LINK_ATTACK']
@@ -486,6 +506,7 @@ export const MECHANIC_META = Object.freeze({
         //   PHANTOM_CLEAR=25) / AFTER_ATTACK(PHANTOM_REROLL=20) / AFTER_MISS(PHANTOM_REROLL=20)
         trigger: ['afterDamageApplied', 'beforeSelectTarget', 'beforeSelectTarget', 'afterAttack', 'afterMiss'],
         priority: [40, 30, 25, 20, 20], damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'BEFORE_SELECT_TARGET', 'BEFORE_SELECT_TARGET', 'AFTER_ATTACK', 'AFTER_MISS'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/307-elite-imperial.js:198/237/246
         factTypes: ['PHANTOM_DISGUISE_HEAL', 'PHANTOM_REVEAL', 'PHANTOM_CONFUSE']
@@ -499,6 +520,7 @@ export const MECHANIC_META = Object.freeze({
         //   ON_ROUND_START(BAG_TRAP_READY=20)
         trigger: ['afterDamageApplied', 'onRoundEnd', 'onRoundStart'],
         priority: [43, 20, 20], damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_END', 'ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/325-elite-mingjiao-shuobude.js:92/114/121/181
         factTypes: ['SKILL_ANNOUNCE']
@@ -510,6 +532,7 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK_IMMUNE(10) / ON_UNIT_DEATH(1)
         trigger: ['beforeSelectTarget', 'afterDamageApplied', 'afterAttackImmune', 'onUnitDeath'],
         priority: [20, 1, 10, 1], damageType: 'na',
+        signalKeys: ['BEFORE_SELECT_TARGET', 'AFTER_DAMAGE_APPLIED', 'AFTER_ATTACK_IMMUNE', 'ON_UNIT_DEATH'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/333-elite-mingjiao-crazy.js:155/174/204/223/251
         factTypes: ['SKILL_ANNOUNCE']
@@ -519,6 +542,7 @@ export const MECHANIC_META = Object.freeze({
         label: '吸星大法', stealable: true,
         // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
         trigger: 'onRoundStart', priority: 50, damageType: 'na',
+        signalKeys: ['ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/334-common-absorb.js:24/94/107/111
         factTypes: ['ABSORB_SUMMARY', 'SKILL_ANNOUNCE']
@@ -528,6 +552,7 @@ export const MECHANIC_META = Object.freeze({
         label: '妙手回春', stealable: true,
         // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
         trigger: 'afterDamageApplied', priority: 45, damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/335-common-heal-ally.js:66/86/88/90
         factTypes: ['HEAL', 'SKILL_ANNOUNCE']
@@ -540,6 +565,7 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
         //   afterDamageApplied(DISGUISE+6=46)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [18, 46], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED'],
         stacking: 'once', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/336-elite-sixsects-yuanzhen.js:72
         factTypes: ['SKILL_ANNOUNCE']
@@ -551,6 +577,7 @@ export const MECHANIC_META = Object.freeze({
         //   BEFORE_DAMAGE_CALC(HE_TAICHONG_MARK+5=27) / AFTER_SELECT_TARGET(DOUBLE_FACE_RETARGET=20)
         trigger: ['onRoundStart', 'beforeDamageCalc', 'afterSelectTarget'],
         priority: [17, 27, 20], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'BEFORE_DAMAGE_CALC', 'AFTER_SELECT_TARGET'],
         stacking: 'refresh', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/338-elite-mingjiao-pengyingyu.js:48/61/70/78/126
         factTypes: ['PHANTOM_CONFUSE', 'SKILL_ANNOUNCE']
@@ -562,6 +589,7 @@ export const MECHANIC_META = Object.freeze({
         label: '木桩弟子', stealable: true,
         // 证据：modules/340 woodenDummyHandler 无任何信号钩子——install 期改 baseAtk/def/maxHp + registerTargetFilter
         trigger: 'always', priority: 'na', damageType: 'na',
+        signalKeys: [],
         stacking: 'na', consumeAction: 'no', onScreen: 'none',
         // 出处：modules/340-common-mech-disciples.js:68（install 期改面板 + registerTargetFilter，零 fact）
         factTypes: []
@@ -571,6 +599,7 @@ export const MECHANIC_META = Object.freeze({
         label: '拼命弟子', stealable: true,
         // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/340-common-mech-disciples.js:53
         factTypes: ['DESPERATE_APPLY']
@@ -581,6 +610,7 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(ANTI_POISON_IMMUNE=9 / ANTI_POISON_XUANMING_2=8 /
         //   ANTI_POISON_XUANMING_3=7) / afterDamageApplied(REBOUND=35)
         trigger: ['onRoundStart', 'afterDamageApplied', 'onRoundStart', 'onRoundStart'], priority: [9, 35, 8, 7], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED', 'ON_ROUND_START', 'ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/340-common-mech-disciples.js:126/174/192
         factTypes: ['HEAL', 'SKILL_ANNOUNCE']
@@ -592,6 +622,7 @@ export const MECHANIC_META = Object.freeze({
         label: '武痴', stealable: false,
         // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
         trigger: ['afterDamageApplied', 'onRoundStart', 'onUnitActed', 'onRoundStart'], priority: [35, 900, 900, 10], damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START', 'ON_UNIT_ACTED', 'ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/341-common-mech-kongzhi.js:135/152
         factTypes: ['SKILL_ANNOUNCE']
@@ -601,6 +632,7 @@ export const MECHANIC_META = Object.freeze({
         label: '十一门绝技·偷学', stealable: false,
         // 证据：modules/341 stealSkillHandler 只在 install() 里偷装（无信号钩子，见模块注释：原挂 ON_ROUND_START 的坑）
         trigger: 'always', priority: 'na', damageType: 'na',
+        signalKeys: [],
         stacking: 'once', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/341-common-mech-kongzhi.js:312
         factTypes: ['SKILL_ANNOUNCE']
@@ -612,6 +644,7 @@ export const MECHANIC_META = Object.freeze({
         label: '炎爆', stealable: false,
         // 证据：modules/342 blazeLionKingHandler：ON_ROUND_START(24) / ON_UNIT_ACTED(24) / ROUND_SETTLED(24)
         trigger: ['onRoundStart', 'onUnitActed', 'roundSettled'], priority: [24, 24, 24], damageType: 'true',
+        signalKeys: ['ON_ROUND_START', 'ON_UNIT_ACTED', 'ROUND_SETTLED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:386/396/429
         factTypes: ['SKILL_ANNOUNCE']
@@ -623,6 +656,7 @@ export const MECHANIC_META = Object.freeze({
         //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号每个钩子逐个登记（trigger 可重复，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
         priority: [24, 17, 24, 24, 26, 23], damageType: 'true',
+        signalKeys: ['ON_ROUND_START', 'ON_ROUND_START', 'BEFORE_ACTION_SELECT', 'AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED', 'ROUND_SETTLED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:530/546/556/589/648/671
         factTypes: ['SKILL_ANNOUNCE']
@@ -636,6 +670,7 @@ export const MECHANIC_META = Object.freeze({
         //   BEFORE_DAMAGE_CALC(TRUE_DMG-5=25) / BEFORE_ATTACK(40)
         trigger: ['onUnitDeath', 'onRoundStart', 'beforeDamageCalc', 'beforeAttack'],
         priority: [35, 45, 25, 40], damageType: 'true',
+        signalKeys: ['ON_UNIT_DEATH', 'ON_ROUND_START', 'BEFORE_DAMAGE_CALC', 'BEFORE_ATTACK'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/344-common-mech-poison-monk.js:113/124/129/149/163/193
         factTypes: ['SKILL_ANNOUNCE']
@@ -646,6 +681,7 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/344 banShuXianPoisonHandler：ON_ROUND_START(25) / ROUND_SETTLED(40) / ON_UNIT_DEATH(30) /
         //   ON_UNIT_ACTED(56，344:393)
         trigger: ['onRoundStart', 'roundSettled', 'onUnitDeath', 'onUnitActed'], priority: [25, 40, 30, 56], damageType: 'dot',
+        signalKeys: ['ON_ROUND_START', 'ROUND_SETTLED', 'ON_UNIT_DEATH', 'ON_UNIT_ACTED'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/344-common-mech-poison-monk.js:288/341/363/386/412
         factTypes: ['SUMMON_UNIT', 'SKILL_ANNOUNCE']
@@ -655,6 +691,7 @@ export const MECHANIC_META = Object.freeze({
         label: '毁容潜伏', stealable: true,
         // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [20, 32], damageType: 'true',
+        signalKeys: ['ON_ROUND_START', 'ON_UNIT_DEATH'],
         stacking: 'once', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/345-common-mech-ming-three.js:97/248
         factTypes: ['SKILL_ANNOUNCE']
@@ -664,6 +701,7 @@ export const MECHANIC_META = Object.freeze({
         label: '冷面寒铁', stealable: true,
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LENG_QIAN_COUNTER=60)
         trigger: 'afterDamageApplied', priority: 60, damageType: 'formula',
+        signalKeys: ['AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/345-common-mech-ming-three.js:219
         factTypes: ['SKILL_ANNOUNCE']
@@ -673,6 +711,7 @@ export const MECHANIC_META = Object.freeze({
         label: '见死不救', stealable: false,
         // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [18, 33], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'ON_UNIT_DEATH'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/345-common-mech-ming-three.js:248/283/289
         factTypes: ['SKILL_ANNOUNCE']
@@ -684,6 +723,7 @@ export const MECHANIC_META = Object.freeze({
         label: '以武会友', stealable: true,
         // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、KONG_XING_CLAW_GROW=29)
         trigger: ['afterDamageApplied', 'afterDamageApplied'], priority: [27, 29], damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/346-elite-sixsects-kongxing.js:32/118
         factTypes: ['HEAL', 'SKILL_ANNOUNCE']
@@ -693,6 +733,7 @@ export const MECHANIC_META = Object.freeze({
         label: '太极推手', stealable: true,
         // 证据：modules/347 taijiPushHandler：afterDamageApplied(YIN_COUNTER=16 反击 / YIN_GROW=21 反击命中回血)
         trigger: ['afterDamageApplied', 'afterDamageApplied'], priority: [16, 21], damageType: 'formula',
+        signalKeys: ['AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/347-elite-sixsects-m97.js:66/87/89
         factTypes: ['TAIJI_PUSH_COUNTER', 'TAIJI_PUSH_HEAL', 'SKILL_ANNOUNCE']
@@ -705,6 +746,7 @@ export const MECHANIC_META = Object.freeze({
         //   ON_ROUND_START(33) / ON_UNIT_ACTED(55)
         trigger: ['beforeAttack', 'beforeDamageCalc', 'afterDamageApplied', 'onRoundStart', 'onUnitActed'],
         priority: [50, 21, 36, 33, 55], damageType: 'self',
+        signalKeys: ['BEFORE_ATTACK', 'BEFORE_DAMAGE_CALC', 'AFTER_DAMAGE_APPLIED', 'ON_ROUND_START', 'ON_UNIT_ACTED'],
         stacking: 'stack', consumeAction: 'yes', onScreen: 'none',
         // 出处：modules/347-elite-sixsects-m97.js:133/145（出手前自损 + 改本次倍率，零 fact）
         factTypes: []
@@ -714,6 +756,7 @@ export const MECHANIC_META = Object.freeze({
         label: '峨眉剑意', stealable: true,
         // 证据：modules/347 emeiSwordIntentHandler：afterDamageApplied(RANGED_GROWTH=20)
         trigger: 'afterDamageApplied', priority: 20, damageType: 'na',
+        signalKeys: ['AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/347-elite-sixsects-m97.js:229
         factTypes: ['SKILL_ANNOUNCE']
@@ -723,6 +766,7 @@ export const MECHANIC_META = Object.freeze({
         label: '同门同心', stealable: false,
         // 证据：modules/347 sectBondHandler 无信号钩子——install 期按开局同门数一次性锁定（_sectBondApplied）
         trigger: 'always', priority: 'na', damageType: 'na',
+        signalKeys: [],
         stacking: 'once', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/347-elite-sixsects-m97.js:286/287
         factTypes: ['SECT_BOND', 'SKILL_ANNOUNCE']
@@ -732,6 +776,7 @@ export const MECHANIC_META = Object.freeze({
         label: '易筋经·洗髓', stealable: true,
         // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / afterDamageApplied(RANGED_GROWTH=20)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [35, 20], damageType: 'na',
+        signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/347-elite-sixsects-m97.js:314/333/315
         factTypes: ['SHAOLIN_YIJIN_HEAL', 'SHAOLIN_YIJIN_HARDEN', 'SKILL_ANNOUNCE']

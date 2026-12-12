@@ -6,7 +6,7 @@ import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
@@ -237,9 +237,10 @@ export const followAttackHandler = {
     // 契约与原 LOCAL_MECHANIC_FIELDS 一致：dmgRatio 是可选字段（不配 = 全额），不进 schema 强校验
     fields: { chance: 'number' },
     install({ decl }) {
+        const meta = MECHANIC_META[MECHANIC_TYPES.FOLLOW_ATTACK];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK,
-            priority: L.AFTER_ATTACK.FOLLOW_ATTACK,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             handler: (data) => { submitFollowAttack(data, decl); }
         });
     }

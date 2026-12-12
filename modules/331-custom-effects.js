@@ -4,7 +4,7 @@ export const VER = 'modules/331-custom-effects.js V1.2.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { recordHpAudit, poisonBlockedByHook, addMod } from '../core/214-battle-shared.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -23,9 +23,10 @@ registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {
     install({ eventBus, decl }) {
         const factType = FACT_TYPES[decl.factKey];
         if (!factType) throw new Error(`[dotTick] 未知 factKey: ${decl.factKey}`);
+        const meta = MECHANIC_META[MECHANIC_TYPES.DOT_TICK];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XUANMING_POISON,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             handler: (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
                 const source = decl.sourceName ? allUnits.find(u => u.name === decl.sourceName) : null;
@@ -79,9 +80,10 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
         // 反弹率唯一来源：内容表 characters.反伤弟子.mechanics.damageReflect.reflectRatio（1 = 100%）
         const ratio = decl && decl.reflectRatio;
         if (typeof ratio !== 'number') throw new Error('缺机制参数: damageReflect.reflectRatio');
+        const meta = MECHANIC_META[MECHANIC_TYPES.DAMAGE_REFLECT];
         registerSettlementHook({
-            when: 'afterDamageApplied',
-            priority: L.AFTER_DAMAGE_APPLIED.REBOUND,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 const { unit, target, dmg } = data || {};
                 // 仅反伤弟子存活并实际承伤时触发。去名字字面量：用声明自带的 decl.name
@@ -120,8 +122,8 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
         });
         // 反伤抑疗递减：只减本机制自己的字段；每单位每回合只减一次（防多个反伤弟子各减一遍）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: L.ROUND_START.XUANMING_POISON,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 [...(data.A || []), ...(data.B || [])].forEach(u => {
                     if (!u || !u.alive || !u.state) return;
