@@ -1,6 +1,4 @@
-export const VER = 'tools/803-toolkit.js V6.4.3';
-// V6.4.3 | 2026-12-12 按序号复制消歧：优先级从 tools 优先推广为 tools>主代码>tests，修 33 组主代码/health-rules 撞号（test-only 号仍可选中）
-// V6.4.2 | 2026-11-30 引擎组拆为高频(T0 43)/中频，弃用「载入 T0 默认包」按钮，改用全选组（据 git dccb4b5c）
+export const VER = 'tools/803-toolkit.js V6.4.2';
 // V6.4.0 | 2026-11-13 ① 新增「按序号复制单文件」输入框（803 / 803,806 / 808-hex，tools/ 优先，内容现读不缓存）；
 //           ② 存档组下面新增「📚 文档（汇总·不进复制包）」组：50 份 .md 一次性连路径复制，
 //              给网页端判断哪份该删该留；名单在 806 的 DOC_FILES，与「全选」隔离（全选不勾文档组）。
@@ -191,10 +189,8 @@ function escapeHtml(text) {
     const byNumberInput = document.getElementById('fcByNumberInput');
     const byNumberBtn = document.getElementById('fcBtnCopyByNumber');
 
-    // 同名序号会跨目录撞（infra/102、tools/102、tests/126…），故按 tools > 主代码 > tests 三级优先：
-    //   ① tools/ 命中直接用；② 否则取非 tests/ 的主代码命中（health-rules 与主代码系统性撞号 33 组，
-    //   主代码优先，避免「331」被 tests/331 顶成不唯一）；③ 都不中才退回全清单——140 个 test-only
-    //   号（如 159/123）只在 tests/，必须仍可选中，故不能一刀切排除 tests。
+    // 同名序号会跨目录撞（infra/102、tools/102、tests/126…），所以 tools/ 优先：
+    //   tools 里唯一命中就直接用；tools 里多个或没有，再退回全清单判断唯一性。
     function matchByKey(key) {
         const k = key.trim().toLowerCase();
         if (!k) return [];
@@ -208,9 +204,7 @@ function escapeHtml(text) {
             return base.includes(k);
         });
         const inTools = all.filter(f => f.includes('/tools/'));
-        if (inTools.length) return inTools;
-        const inCode = all.filter(f => !f.includes('/tests/'));
-        return inCode.length ? inCode : all;
+        return inTools.length ? inTools : all;
     }
 
     async function copyFileByNumber() {
