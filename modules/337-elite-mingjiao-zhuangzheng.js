@@ -14,7 +14,7 @@ export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.17';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { applyLastStandBonus } from '../core/204-buff-system.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
@@ -129,9 +129,10 @@ export const duanChuiHandler = {
         };
 
         // ① 首击保命：先把血收到 keepHp，再挂 _dmgCap —— 顺序反了会把自己这一收截成只掉 cap 点。
+        const meta = MECHANIC_META[MECHANIC_TYPES.DUAN_CHUI];
         registerSettlementHook({
-            when: SIGNAL_TYPES.BEFORE_DAMAGE_APPLY,
-            priority: L.BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
                 if (self.state._duanChuiTriggered) {
@@ -155,7 +156,7 @@ export const duanChuiHandler = {
         //   这里挂在「先广播后扣血」的 CLAW_HIT_APPLIED 上，致死时把本爪整爪减伤掉（reduce 拉满），
         //   再由 triggerDuanChui 把血收到 keepHp；此后每爪由 _dmgCap 截到 1 点，可被连击磨死。
         //   白骨爪分支不触发反手（连击中插反击会打断链条），与普通伤害分支的差异仅此一处。
-        eventBus.on(SIGNAL_TYPES.CLAW_HIT_APPLIED, 5, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => {
             if (!data || data.target !== self || !self.alive) return;
             if (self.state._duanChuiTriggered) {
                 if (!(self.state._dmgCap > 0)) self.state._dmgCap = cap;   // 同上：上限丢失自愈
@@ -171,7 +172,7 @@ export const duanChuiHandler = {
         //   未触发断锤时会被直接清零（实机：庄铮被素问打到 5.8 血，紧接「战士斩杀」当场带走，断锤一次没触发）。
         //   这里把本次斩杀拦下，照常走 triggerDuanChui 保命（收血到 keepHp + 挂免疫/减半）；
         //   不反手，与白骨爪分支同口径（斩杀在结算管线内部，插反手会打乱本击的账）。
-        eventBus.on(SIGNAL_TYPES.EXECUTE_APPLIED, 5, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[2]], meta.priority[2], (data) => {
             if (!data || data.target !== self || !self.alive) return;
             if (self.state._duanChuiTriggered) return;
             triggerDuanChui();
@@ -182,8 +183,8 @@ export const duanChuiHandler = {
 
         // ①-反击：只在免疫分支（保命那一下必然走这里），锁攻击者为目标直接出手一次。
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK_IMMUNE,
-            priority: L.AFTER_ATTACK_IMMUNE.XINGFEN_EXTRA + 5,
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 if (data.target !== self || !data.unit || data.unit.name === self.name) return;
                 if (!self.state._duanChuiTriggered || self.state._duanChuiCountering || !self.alive) return;
@@ -231,8 +232,8 @@ export const duanChuiHandler = {
 
         // ③ 出手后成长：攻击永久 +N、防御永久 +M（触发时各自减半的量），生命 -selfCost（hp≤1 不扣，被动出手同样算一次出手）
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_ATTACK,
-            priority: L.AFTER_ATTACK.PANG_TAUNT + 5,
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (!self.state._duanChuiTriggered) return;
@@ -258,7 +259,7 @@ export const duanChuiHandler = {
 
         // 霸体免疫眩晕：任何路径设 _stunned（杨逍点穴 / 寒离飒撞边 / 惑心换位等）都即时清掉。
         //   只在自己身上生效；以 _ctrlImmune 标记为判据——没触发断锤就不会被清。
-        eventBus.on(SIGNAL_TYPES.ON_UNIT_STATE_CHANGE, 5, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[5]], meta.priority[5], (data) => {
             if (!data || data.unitUid !== self.uid) return;
             if (data.changeType !== STATE_CHANGE_TYPES.STUNNED) return;
             if (!self.state._ctrlImmune) return;
@@ -269,7 +270,7 @@ export const duanChuiHandler = {
         // 姐姐附身飞回时血量回退：附身期间 refreshMaxHp「上限升则等量加血」
         //   绕过拒绝回血给了庄铮加血（isHeal=false），飞回后按契约「超 keepHp 保留 keepHp，
         //   低于保留当前值」收口。宿主 uid 靠组六/七 让 RETURNED 信号带上 hostUid 识别。
-        eventBus.on(SIGNAL_TYPES.ON_UNIT_STATE_CHANGE, 5, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[6]], meta.priority[6], (data) => {
             if (!data || data.changeType !== STATE_CHANGE_TYPES.RETURNED) return;
             if (data.hostUid !== self.uid) return;
             if (!self.state._duanChuiTriggered) return;
