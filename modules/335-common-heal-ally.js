@@ -7,7 +7,7 @@ export const VER = 'modules/335-common-heal-ally.js V1.0.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, applyStatChange, addMod } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
@@ -16,9 +16,10 @@ import { healModReasons } from '../core/217-effect-handlers.js';
 export const healAllyOnHitHandler = {
     fields: { healAmount: 'number', overflowDefCap: 'number' },
     install({ eventBus, A, B, decl }) {
+        const meta = MECHANIC_META[MECHANIC_TYPES.HEAL_ALLY_ON_HIT];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.LEECH + 5, // 排在吸血/反伤之后
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             handler: (data) => {
                 const { unit, target, log } = data;
                 const isAttacker = unit && unit.alive && unit.name === decl.name;

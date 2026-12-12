@@ -3,7 +3,7 @@ export const VER = 'modules/334-common-absorb.js V1.5.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, SKILL_CUE_KINDS, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, SKILL_CUE_KINDS, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, getStat, refreshMaxHp, statMulFactor } from '../core/214-battle-shared.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
@@ -11,9 +11,10 @@ import { pushSkillAnnounce } from './305-elite-helpers.js';
 export const statAbsorbHandler = {
     fields: { prob: 'number', ratio: 'number' },
     install({ eventBus, A, B, decl }) {
+        const meta = MECHANIC_META[MECHANIC_TYPES.STAT_ABSORB];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 50,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             handler: (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
                 const self = allUnits.find(u => u.name === decl.name && u.alive);

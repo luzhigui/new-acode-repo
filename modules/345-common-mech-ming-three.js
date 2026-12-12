@@ -30,7 +30,7 @@ export const VER = 'modules/345-common-mech-ming-three.js V1.2.2';   // V1.2.2 ç
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_SOURCES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_SOURCES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
@@ -176,9 +176,10 @@ export const lengQianReboundHandler = {
             return src === DAMAGE_SOURCES.SKILL || src === DAMAGE_SOURCES.PASSIVE;
         };
 
+        const meta = MECHANIC_META[MECHANIC_TYPES.LENG_QIAN_REBOUND];
         registerSettlementHook({
-            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-            priority: L.AFTER_DAMAGE_APPLIED.LENG_QIAN_COUNTER,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority,
             handler: (data) => {
                 if (!self.alive) return;
                 if (self.state._pendingDeath) return;
