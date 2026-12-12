@@ -15,11 +15,12 @@
 // V1.4.0 | 2026-12-07 空智专属海克斯「顿悟成佛」：顿悟触发时改为全体同阵营存活单位各独立掷一次（8 种含走火入魔；新增 N-1 次 rng → 基线已过期）
 // V1.4.1 | 2026-12-07 修：空智自己中途掷出走火入魔时不再 return，先让全队掷完再停后续触发（原写法会漏掷排在空智后面的队友）
 // V1.5.0 | 2026-12-12 武痴两项数值改参：生命上限 +{hpGain}=2.5、回复 {healPct}=2.5% 最大生命；偷学永久属性回合末回收（stealEpoch 标记，武痴自身成长除外）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.5.0';
+// V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
+export const VER = 'modules/341-common-mech-kongzhi.js V1.5.1';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
@@ -248,11 +249,9 @@ export const stealSkillHandler = {
                 if (!m || !m.type) return;
                 // 不偷同类机制，防无限套娃
                 if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
-                // 机制自己在处理器上声明不可被偷（stealable:false）——如胡青牛·见死不救这类
-                //   阵营绑定光环：偷来会按偷学者阵营绑队，把护盾发给对面（2026-12-03 老板抓）。
-                //   不用类型黑名单：由机制自己声明能力，新光环在各自处理器上标一行即可。
-                const mechanic = getMechanicHandler(m.type);
-                if (mechanic && mechanic.stealable === false) return;
+                // 真源 = MECHANIC_META（2026-12-12 老板拍板「表为真源，341 改读表」）：
+                //   表里 stealable:false → 不进偷学候选池。处理器侧的 stealable 声明暂作备份保留，跑稳一轮后再清。
+                if (MECHANIC_META[m.type] && MECHANIC_META[m.type].stealable === false) return;
                 pool.push({ name: u.name, ...m });
             });
         });
