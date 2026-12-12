@@ -123,16 +123,17 @@ export const fanYaoLurkHandler = {
         };
 
         // 每回合重挂潜伏
+        const meta = MECHANIC_META[MECHANIC_TYPES.FAN_YAO_LURK];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 20,
+            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            priority: meta.priority[0],
             handler: () => { hang(); }
         });
 
         // 血仇：己方阵亡累加；满 3 层或只剩自己 → 现身
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.FAN_YAO_FEUD,
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive || self.state._fanYaoRevealed) return;
                 const dead = (data && data.deadUnits) || [];
@@ -252,16 +253,17 @@ export const huQingNiuFieldHandler = {
         };
         hang(null);
 
+        const metaField = MECHANIC_META[MECHANIC_TYPES.HU_QING_NIU_FIELD];
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_ROUND_START,
-            priority: 18,
+            when: SIGNAL_TYPES[metaField.signalKeys[0]],
+            priority: metaField.priority[0],
             handler: hang
         });
 
         // 任一角色阵亡 → 明教全体存活者获得「阵亡者最大生命 20%」限时护盾（2 回合，每笔独立记账）
         registerSettlementHook({
-            when: SIGNAL_TYPES.ON_UNIT_DEATH,
-            priority: L.ON_UNIT_DEATH.HU_QING_NIU_SHIELD,
+            when: SIGNAL_TYPES[metaField.signalKeys[1]],
+            priority: metaField.priority[1],
             handler: (data) => {
                 if (!self.alive) return;
                 const dead = (data && data.deadUnits) || [];

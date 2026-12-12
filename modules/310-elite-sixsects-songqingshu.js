@@ -361,7 +361,8 @@ export const kuLianHandler = {
     fields: { atkBonus: 'number', defBonus: 'number', hpBonus: 'number' },
     install({ eventBus, decl }) {
         const s = { atkBonus: decl.atkBonus, defBonus: decl.defBonus, hpBonus: decl.hpBonus };
-        eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.KULIAN_BUFF, (data) => {
+        const meta = MECHANIC_META[MECHANIC_TYPES.KU_LIAN];
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
             const B = data.B;
             const kuLianSong = checkKuLian(B);
             if (!kuLianSong) return;
@@ -388,7 +389,7 @@ export const kuLianHandler = {
             // 坑点：原来只发未乘 mult 的原始值，本人那一份（×2）会被对照器判成翻倍，故必须走 targets。
             data.log.push({ factType: FACT_TYPES.KU_LIAN, data: { unitName: kuLianSong.name, atkBonus: s.atkBonus, defBonus: s.defBonus, hpBonus: s.hpBonus, targets: kuLianTargets } });
         });
-        eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY, (data) => {
+        eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => {
             if (!data.unit.isSongQingshu || !data.unit.alive) return;
             const zhou = data.allySide && findAlive(data.allySide, 'isZhouZhiruo');
             if (!zhou) data.declaration.priority = 1;
