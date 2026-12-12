@@ -1,5 +1,8 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 49.7 KB（50740+ 字节，V1.12.9 实测）
+// 预估字节数：约 58.5 KB（59900+ 字节，V1.13.0 实测）
+// V1.13.0（2026-12-12）：MECHANIC_META 升级为「门禁表」——trigger 改引用 SIGNAL_TYPES 实际值（无钩子才可填 'always'）、
+//   新增 priority（引用 infra/101 EXECUTION_LAYER 实际值，数组与 trigger 一一对应）与 damageType（引用 DAMAGE_TYPES）；
+//   36 条全部按 modules 注册处实读回填并逐条留证据注释；守门 tests/mechanic-meta-coverage.mjs V1.1.0 同步加三条判据。
 // V1.12.9（2026-12-12）：MECHANIC_META 从 5 条铺满到全部 36 条（每条 6 栏均按注册 handler 实读填写），
 //   tests/mechanic-meta-baseline.json 同步清空为 []，mechanic-meta-coverage 基线豁免归零。
 // V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
@@ -7,7 +10,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.12.9';
+export const VER = 'infra/106-battle-enums.js V1.13.0';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -309,13 +312,20 @@ export const MECHANIC_TYPES = Object.freeze({
 /**
  * 机制属性表（MECHANIC_META）：每个机制的行为契约，不是分类标签——每一栏都有消费方。
  *   消费方：label/stealable → modules/341 偷学取名与候选；trigger → 挂哪个信号钩子；
+ *           priority → 同信号内执行层（infra/101 EXECUTION_LAYER）；damageType → 该机制造成哪种伤害；
  *           consumeAction → core/209 PASSIVE_ATTACK_POLICY；onScreen → fact 是否上屏 / render。
  * 分期：V1.12.9 起 MECHANIC_TYPES 36 条已全部建档（原只填 5 条代表性机制）。
+ *   V1.13.0 起 trigger/priority/damageType 三栏一律引用真枚举（SIGNAL_TYPES / EXECUTION_LAYER / DAMAGE_TYPES），
+ *   由 tests/mechanic-meta-coverage.mjs 守门，禁止再填自定义词；每条 trigger 上方注释给出 modules 注册证据。
  *   stacking 判据：有显式层数字段且效果随层数变化 → stack；时长被顺延 → refresh；
  *   整场/整回合只一次的开关 → once；只是「重复触发」而无层数 → na。
  *   枚举口径：
- *     trigger：always 常驻 / selfAction 自身行动时 / onHit 命中时 / onDamaged 受击时 / onDeath 死亡时 /
- *              roundStart 回合开始 / roundEnd 回合结束 / onSummon 单位登场时；多时机用数组（如召唤蹦蹦三处触发）
+ *     trigger：SIGNAL_TYPES 的实际值（如 afterDamageApplied）。一个机制挂多个信号用数组，
+ *              与 priority 等长一一对应。唯一合法非信号值 = 字面量 'always'
+ *              （机制没有任何信号钩子、install 期常驻生效），守门单独放行；其它非信号值一律红。
+ *     priority：数字，取 EXECUTION_LAYER 的实际值；数组与 trigger 等长；
+ *              trigger 为 'always'（无钩子）时填 'na'。
+ *     damageType：DAMAGE_TYPES 的实际值；该机制不造成伤害（纯属性 / 治疗 / 免疫 / 关押）填 'na'。
  *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
  *     consumeAction：yes 耗行动权 / no 不耗 / conditional 视情况
  *     onScreen：fact 有 fact 上屏 / logOnly 只战报 / none 纯内部
@@ -324,204 +334,302 @@ export const MECHANIC_META = Object.freeze({
     // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）
     [MECHANIC_TYPES.DAMAGE_REFLECT]: {
         label: '反伤', stealable: true,
-        trigger: 'onDamaged', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
+        trigger: 'afterDamageApplied', priority: 35, damageType: 'reflect',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 庄铮·断锤三式：致命伤保命 + 反击退避，一场只触发一次（modules/337，_duanChuiTriggered）
     [MECHANIC_TYPES.DUAN_CHUI]: {
         label: '断锤三式', stealable: true,
-        trigger: 'onDamaged', stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/337 duanChuiHandler：BEFORE_DAMAGE_APPLY(SPIDER_IMMUNE+1=101) / CLAW_HIT_APPLIED(5) /
+        //   EXECUTE_APPLIED(5) / AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA+5=45) / AFTER_ATTACK(PANG_TAUNT+5=40) /
+        //   ON_UNIT_STATE_CHANGE(5)
+        trigger: ['beforeDamageApply', 'clawHitApplied', 'executeApplied', 'afterAttackImmune', 'afterAttack', 'onUnitStateChange'],
+        priority: [101, 5, 5, 45, 40, 5], damageType: 'formula',
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
     },
     // 三渡·固定被动：install 即挂常驻状态（免疫控制 + 队伍圣火不熄），无播报（modules/342）
     [MECHANIC_TYPES.MONK_FIXED_BUFF]: {
         label: '三渡固定被动', stealable: false,
-        trigger: 'always', stacking: 'na', consumeAction: 'no', onScreen: 'none'
+        // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/18/21) / afterDamageApplied(24) /
+        //   AFTER_ATTACK(20) / AFTER_MISS(20)（多钩子同信号取首个层号，细节见模块）
+        trigger: ['onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
+        priority: [22, 24, 20, 20], damageType: 'reflect',
+        stacking: 'na', consumeAction: 'no', onScreen: 'none'
     },
     // 周芷若·九阴白骨爪：普攻命中后追打连锁爪（modules/310 AFTER_ATTACK）；
     //   每次命中追加一爪属「重复触发」，不是同状态叠层，故 stacking=na（上限由 chainProcMax 参数控制）
     [MECHANIC_TYPES.CHAIN_CLAW]: {
         label: '九阴白骨爪', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
+        trigger: 'afterAttack', priority: 40, damageType: 'true',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 张中·召唤蹦蹦：回合开始召唤 / 攻击命中召唤 / 死亡补召 三处触发（modules/339）——多时机用数组
     [MECHANIC_TYPES.SUMMON_BENGBENG]: {
         label: '召唤蹦蹦', stealable: true,
-        trigger: ['roundStart', 'onHit', 'onDeath'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/339 summonBengBengHandler：ON_ROUND_START(XIE_SUMMON=16) / AFTER_ATTACK(FOLLOW_ATTACK+5=50) /
+        //   ON_UNIT_DEATH(HOLY_FIRE+2=42) / afterDamageApplied(SHIELD_DEFEND+1=31)
+        trigger: ['onRoundStart', 'afterAttack', 'onUnitDeath', 'afterDamageApplied'],
+        priority: [16, 50, 42, 31], damageType: 'dot',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 宋青书（modules/310） ──
     // 苦练：ON_ROUND_START 给全队挂 permanent addMod + BEFORE_ACTION_SELECT 抬优先出手
     [MECHANIC_TYPES.KU_LIAN]: {
         label: '苦练', stealable: true,
-        trigger: ['roundStart', 'selfAction'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
+        //   eventBus.on(BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY=10)
+        trigger: ['onRoundStart', 'beforeActionSelect'], priority: [10, 10], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 新婚：自身命中后扣周芷若血并给她 push 一层 _kuaiLeStack（层数累加）→ stack
     [MECHANIC_TYPES.XIN_HUN]: {
         label: '新婚', stealable: true,
-        trigger: 'onHit', stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
+        trigger: 'afterDamageApplied', priority: 40, damageType: 'na',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
     },
     // 性奋：回合开始授予次数 + 命中后/被免疫后额外一击 + 未命中重试（重复触发，次数消耗非叠层）
     [MECHANIC_TYPES.XING_FEN]: {
         label: '性奋', stealable: true,
-        trigger: ['roundStart', 'onHit'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/310 xingFenHandler：ON_ROUND_START(XINGFEN_GRANT=10) / AFTER_ATTACK(XINGFEN_EXTRA=40) /
+        //   AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA=40) / AFTER_MISS(XINGFEN_RETRY=50)
+        trigger: ['onRoundStart', 'afterAttack', 'afterAttackImmune', 'afterMiss'],
+        priority: [10, 40, 40, 50], damageType: 'formula',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 通用 / 六大派（modules/331、308、313） ──
     // 通用 DOT 逐回合：ON_ROUND_START 按 state[stateKey].stacks 倍乘扣血 → stack
     [MECHANIC_TYPES.DOT_TICK]: {
         label: '持续伤害', stealable: true,
-        trigger: 'roundStart', stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/331 DOT_TICK → registerSettlementHook(ON_ROUND_START, L.ROUND_START.XUANMING_POISON=10)
+        trigger: 'onRoundStart', priority: 10, damageType: 'dot',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
     },
     // 灭绝师太·跟随攻击：队友命中后概率跟随一击（actedMode restore，不占行动权）；
     //   只往 group.data.entries 推 info 行，未推 fact
     [MECHANIC_TYPES.FOLLOW_ATTACK]: {
         label: '跟随攻击', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'logOnly'
+        // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
+        trigger: 'afterAttack', priority: 45, damageType: 'formula',
+        stacking: 'na', consumeAction: 'no', onScreen: 'logOnly'
     },
 
     // ── 元朝朝廷（modules/307） ──
     // 玄冥联动：自身命中后带动搭档补一击（_linkTriggered 每击去重，防乒乓）
     [MECHANIC_TYPES.LINK_ATTACK]: {
         label: '玄冥联动', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
+        trigger: 'afterAttack', priority: 10, damageType: 'formula',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 幻影伪装：命中回血 + 攻击后重 roll 模仿，另挂 BEFORE_SELECT_TARGET 常驻干扰敌方选目标
     [MECHANIC_TYPES.PHANTOM_DISGUISE]: {
         label: '幻影伪装', stealable: true,
-        trigger: ['onHit', 'always'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/307 phantomDisguiseHandler：afterDamageApplied(DISGUISE=40) / BEFORE_SELECT_TARGET(DISGUISE=30、
+        //   PHANTOM_CLEAR=25) / AFTER_ATTACK(PHANTOM_REROLL=20) / AFTER_MISS(PHANTOM_REROLL=20)
+        trigger: ['afterDamageApplied', 'beforeSelectTarget', 'afterAttack', 'afterMiss'],
+        priority: [40, 30, 20, 20], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 普通兵机制（modules/317、333、334、335） ──
     // 说不得·布袋：命中装袋 / 回合末放出 / 回合开始重新上锁（bag 是关押状态，不是层数）
     [MECHANIC_TYPES.BAG_TRAP]: {
         label: '布袋', stealable: true,
-        trigger: ['onHit', 'roundStart', 'roundEnd'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/325 bagTrapHandler：afterDamageApplied(LEECH+3=43) / ON_ROUND_END(BAG_TRAP_RELEASE=20) /
+        //   ON_ROUND_START(BAG_TRAP_READY=20)
+        trigger: ['afterDamageApplied', 'onRoundEnd', 'onRoundStart'],
+        priority: [43, 20, 20], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 周颠·癫：选敌随机（自身行动）+ 命中后传染 + 死亡传递；传染是「移动」且互斥不叠加
     [MECHANIC_TYPES.CRAZY]: {
         label: '癫', stealable: true,
-        trigger: ['selfAction', 'onHit', 'onDeath'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/333 crazyHandler：BEFORE_SELECT_TARGET(20) / afterDamageApplied(1) /
+        //   AFTER_ATTACK_IMMUNE(10) / ON_UNIT_DEATH(1)
+        trigger: ['beforeSelectTarget', 'afterDamageApplied', 'afterAttackImmune', 'onUnitDeath'],
+        priority: [20, 1, 10, 1], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 李莲舟·吸星大法：ON_ROUND_START 概率吸全场攻/防/血上限（permanent 累加，无层字段）
     [MECHANIC_TYPES.STAT_ABSORB]: {
         label: '吸星大法', stealable: true,
-        trigger: 'roundStart', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
+        trigger: 'onRoundStart', priority: 50, damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 素问·妙手回春：自身攻击命中或被攻击后随机奶一名友方，溢出转永久防御
     [MECHANIC_TYPES.HEAL_ALLY_ON_HIT]: {
         label: '妙手回春', stealable: true,
-        trigger: ['onHit', 'onDamaged'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
+        trigger: 'afterDamageApplied', priority: 45, damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 四角色（modules/336~339） ──
     // 圆真·现原形：开局掷一次 + 此后受击掷（_yuanzhenRevealed 整场只现一次）
     [MECHANIC_TYPES.YUANZHEN_REVEAL]: {
         label: '现原形', stealable: true,
-        trigger: ['roundStart', 'onDamaged'], stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
+        //   afterDamageApplied(DISGUISE+6=46)
+        trigger: ['onRoundStart', 'afterDamageApplied'], priority: [18, 46], damageType: 'na',
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
     },
     // 彭莹玉·双面观音：回合开始女装轮转（_crossdressRounds 递减，掷中则 +1 延长 = 刷新时长）
     [MECHANIC_TYPES.DOUBLE_FACE]: {
         label: '双面观音', stealable: true,
-        trigger: 'roundStart', stacking: 'refresh', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/338 doubleFaceHandler：ON_ROUND_START(XIE_SUMMON+1=17) /
+        //   BEFORE_DAMAGE_CALC(HE_TAICHONG_MARK+5=27) / AFTER_SELECT_TARGET(DOUBLE_FACE_RETARGET=20)
+        trigger: ['onRoundStart', 'beforeDamageCalc', 'afterSelectTarget'],
+        priority: [17, 27, 20], damageType: 'na',
+        stacking: 'refresh', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── M97 机制弟子（modules/340） ──
     // 木桩弟子：install 期把攻击并入防/血上限 + registerTargetFilter 同列代受（无信号钩子、无播报）
     [MECHANIC_TYPES.WOODEN_DUMMY]: {
         label: '木桩弟子', stealable: true,
-        trigger: 'always', stacking: 'na', consumeAction: 'no', onScreen: 'none'
+        // 证据：modules/340 woodenDummyHandler 无任何信号钩子——install 期改 baseAtk/def/maxHp + registerTargetFilter
+        trigger: 'always', priority: 'na', damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'none'
     },
     // 拼命弟子：禁疗 + 按已损生命每 5% 一层加攻（_desperateStacks 层数）→ stack
     [MECHANIC_TYPES.DESPERATE]: {
         label: '拼命弟子', stealable: true,
-        trigger: ['onDamaged', 'roundStart'], stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
+        trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'na',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
     },
     // 防化弟子：己方全体免疫毒（光环）+ 回合开始解毒转化回奶 + 拦毒记账
     [MECHANIC_TYPES.ANTI_POISON]: {
         label: '防化弟子', stealable: false,
-        trigger: ['roundStart', 'onDamaged'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(XUANMING_POISON-1=9/-2=8/-3=7) / afterDamageApplied(REBOUND=35)
+        trigger: ['onRoundStart', 'afterDamageApplied'], priority: [9, 35], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 空智（modules/341） ──
     // 武痴：他人攻防单次变化达阈值即顿悟（挂 AFTER_DAMAGE_APPLIED / ROUND_START / UNIT_ACTED）
     [MECHANIC_TYPES.WU_CHI]: {
         label: '武痴', stealable: false,
-        trigger: ['roundStart', 'onHit', 'selfAction'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
+        trigger: ['afterDamageApplied', 'onRoundStart', 'onUnitActed'], priority: [35, 900, 900], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 十一门绝技·偷学：install 期（等效回合开始）从敌方机制池偷一种，只保本回合 → once
     [MECHANIC_TYPES.STEAL_SKILL]: {
         label: '十一门绝技·偷学', stealable: false,
-        trigger: 'roundStart', stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/341 stealSkillHandler 只在 install() 里偷装（无信号钩子，见模块注释：原挂 ON_ROUND_START 的坑）
+        trigger: 'always', priority: 'na', damageType: 'na',
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 第6关·少林三渡（modules/342） ──
     // 炎魔狮王：回合开始固定一发 + 轮到自己蓄力 + 回合收尾爆发（Boss 锁死，不可偷）
     [MECHANIC_TYPES.BLAZE_LION_KING]: {
         label: '炎爆', stealable: false,
-        trigger: ['roundStart', 'selfAction', 'roundEnd'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/342 blazeLionKingHandler：ON_ROUND_START(24) / ON_UNIT_ACTED(24) / ROUND_SETTLED(24)
+        trigger: ['onRoundStart', 'onUnitActed', 'roundSettled'], priority: [24, 24, 24], damageType: 'true',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 魔化谢逊：回合开始锁死 + 第一个单位行动前开轰 + 回合收尾真伤（Boss 锁死，不可偷）
     [MECHANIC_TYPES.DEMON_XIEXUN]: {
         label: '魔化·枯禅真伤', stealable: false,
-        trigger: ['roundStart', 'roundEnd'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24) / BEFORE_ACTION_SELECT(24) /
+        //   afterDamageApplied(24、26) / ROUND_SETTLED(23)
+        trigger: ['onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'roundSettled'],
+        priority: [24, 24, 24, 23], damageType: 'true',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── 六大派弱精英 / 明教三弟子（modules/344、345） ──
     // 空闻·业火轮回：任一角色阵亡引爆 + 往生海克斯在回合开始引爆；_yeHuoCount 累加推进六/九/二十重
     [MECHANIC_TYPES.KONG_WEN_FIRE]: {
         label: '业火轮回', stealable: true,
-        trigger: ['onDeath', 'roundStart'], stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/344 kongWenFireHandler：ON_UNIT_DEATH(35) / ON_ROUND_START(45) /
+        //   BEFORE_DAMAGE_CALC(TRUE_DMG-5=25) / BEFORE_ATTACK(40)
+        trigger: ['onUnitDeath', 'onRoundStart', 'beforeDamageCalc', 'beforeAttack'],
+        priority: [35, 45, 25, 40], damageType: 'true',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
     },
     // 班淑娴·妒心奇毒：回合开始下毒（_duJiPoison.layers 叠层）+ 回合收尾毒发 + 何太冲阵亡狂怒
     [MECHANIC_TYPES.BAN_SHU_XIAN_POISON]: {
         label: '妒心奇毒', stealable: true,
-        trigger: ['roundStart', 'roundEnd', 'onDeath'], stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/344 banShuXianPoisonHandler：ON_ROUND_START(25) / ROUND_SETTLED(40) / ON_UNIT_DEATH(30)
+        trigger: ['onRoundStart', 'roundSettled', 'onUnitDeath'], priority: [25, 40, 30], damageType: 'dot',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
     },
     // 范遥·毁容潜伏：install/回合开始重挂潜伏 + 己方阵亡累血仇，满层或独存即现身（整场只现一次）
     [MECHANIC_TYPES.FAN_YAO_LURK]: {
         label: '毁容潜伏', stealable: true,
-        trigger: ['roundStart', 'onDeath'], stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
+        trigger: ['onRoundStart', 'onUnitDeath'], priority: [20, 32], damageType: 'true',
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
     },
     // 冷谦·冷面寒铁：敌方以技能/被动出手后反噬并永久成长（一次出手只咬一口）
     [MECHANIC_TYPES.LENG_QIAN_REBOUND]: {
         label: '冷面寒铁', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LENG_QIAN_COUNTER=60)
+        trigger: 'afterDamageApplied', priority: 60, damageType: 'formula',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 胡青牛·见死不救：全场减疗光环 + 任一角色阵亡给己方限时护盾（阵营绑定光环，不可偷）
     [MECHANIC_TYPES.HU_QING_NIU_FIELD]: {
         label: '见死不救', stealable: false,
-        trigger: ['roundStart', 'onDeath'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
+        trigger: ['onRoundStart', 'onUnitDeath'], priority: [18, 33], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
 
     // ── M100 / M97 六大派弟子（modules/346、347） ──
     // 空性·以武会友：每次命中给目标/自己/随机队友加永久属性
     [MECHANIC_TYPES.KONG_XING_CLAW]: {
         label: '以武会友', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、DIAN_XUE+1=29)
+        trigger: 'afterDamageApplied', priority: 27, damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 武当弟子·太极推手：被攻击后概率反击（actedMode restore）+ 反击命中回血
     [MECHANIC_TYPES.TAIJI_PUSH]: {
         label: '太极推手', stealable: true,
-        trigger: 'onDamaged', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/347 taijiPushHandler：afterDamageApplied(YIN_COUNTER=16 反击 / YIN_GROW=21 反击命中回血)
+        trigger: 'afterDamageApplied', priority: 16, damageType: 'formula',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 崆峒弟子·七伤拳：出手前自损并叠层、被击再叠层（_ktStacks 上限 5）→ stack；机制本身无播报行
     [MECHANIC_TYPES.KONGTONG_QI_SHANG]: {
         label: '七伤拳', stealable: true,
-        trigger: ['selfAction', 'onDamaged'], stacking: 'stack', consumeAction: 'no', onScreen: 'none'
+        // 证据：modules/347 kongtongQiShangHandler：BEFORE_ATTACK(50，层表为空对象用裸数字) /
+        //   BEFORE_DAMAGE_CALC(QISHANG+1=21) / afterDamageApplied(KONGTONG_QI_SHANG=36) /
+        //   ON_ROUND_START(33) / ON_UNIT_ACTED(55)
+        trigger: ['beforeAttack', 'beforeDamageCalc', 'afterDamageApplied', 'onRoundStart', 'onUnitActed'],
+        priority: [50, 21, 36, 33, 55], damageType: 'self',
+        stacking: 'stack', consumeAction: 'no', onScreen: 'none'
     },
     // 峨眉弟子·峨眉剑意：每次命中自身永久成长（无层字段，重复触发）
     [MECHANIC_TYPES.EMEI_SWORD_INTENT]: {
         label: '峨眉剑意', stealable: true,
-        trigger: 'onHit', stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/347 emeiSwordIntentHandler：afterDamageApplied(RANGED_GROWTH=20)
+        trigger: 'afterDamageApplied', priority: 20, damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     },
     // 同门同心：install 期按开局同门数量一次性锁定（_sectBondApplied），层数上限 2 但不累加 → once
     [MECHANIC_TYPES.SECT_BOND]: {
         label: '同门同心', stealable: false,
-        trigger: 'always', stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/347 sectBondHandler 无信号钩子——install 期按开局同门数一次性锁定（_sectBondApplied）
+        trigger: 'always', priority: 'na', damageType: 'na',
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
     },
     // 少林弟子·易筋经洗髓：回合开始回已损生命 + 每次被命中永久叠防/血上限
     [MECHANIC_TYPES.SHAOLIN_YI_JIN]: {
         label: '易筋经·洗髓', stealable: true,
-        trigger: ['roundStart', 'onDamaged'], stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / afterDamageApplied(RANGED_GROWTH=20)
+        trigger: ['onRoundStart', 'afterDamageApplied'], priority: [35, 20], damageType: 'na',
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
     }
 });
 
