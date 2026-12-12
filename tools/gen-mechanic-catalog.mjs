@@ -4,14 +4,14 @@
 //   每机制一行：中文名 / 所属角色 / 模块文件 / 信号 / 层号 / 伤害类型 / 可偷。
 //   产物写进《02 数据与角色.md》末尾的「机制分类总表」小节（marker 块整段替换，可重复执行、结果幂等）。
 //
-// 版本：V1.0.0（2026-12-12 首版）
-// 预估字节数：约 11.5 KB（11753 字节，V1.0.0 实测）
+// 版本：V1.1.0（2026-12-12：每个 trigger 分组都显式标条数，空分组写「0 条」不再整组省略）
+// 预估字节数：约 12.0 KB（12299 字节，V1.1.0 实测）
 //
 // 用法：
 //   node tools/gen-mechanic-catalog.mjs           # 生成并写盘（幂等）
 //   node tools/gen-mechanic-catalog.mjs --dry     # 只打印不写盘
 //   node tools/gen-mechanic-catalog.mjs --doc=<路径>  # 指定目标文档（默认 文件汇总20260730/15 机制复原/02 数据与角色.md）
-export const VER = 'tools/gen-mechanic-catalog.mjs V1.0.0';
+export const VER = 'tools/gen-mechanic-catalog.mjs V1.1.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -201,13 +201,18 @@ function buildCatalog(meta, regFiles, owners) {
     lines.push('> 真源：`infra/106-battle-enums.js` 的 `MECHANIC_META`（中文名 / 信号 / 层号 / 伤害类型 / 可偷）、');
     lines.push('> `content/001-game-data.json` 的 `characters.*.mechanics`（所属角色）、`modules/*.js` 的 `registerMechanicHandler`（模块文件）。');
     lines.push(`> 共 ${meta.length} 条机制；分组口径 = trigger 首项（一机制多信号时首项即主时机，其余信号照实列在「信号」栏）。`);
+    lines.push(`> 分组固定六栏全列（常驻 / 回合开始 / 死亡 / 受击 / 命中 / 其它），没有机制的分组照样占位写「0 条」。`);
     lines.push('');
     lines.push(BEGIN);
+    const groupCounts = [];
+    for (const [title, rows] of buckets) groupCounts.push(`${title.split('（')[0]} ${rows.length} 条`);
+    lines.push('');
+    lines.push(`> 分组条数：${groupCounts.join('｜')}`);
     for (const [title, rows] of buckets) {
-        if (rows.length === 0) continue;
         lines.push('');
         lines.push(`### ${title}（${rows.length} 条）`);
         lines.push('');
+        if (rows.length === 0) { lines.push('（本分组 0 条：没有任何机制以该时机为主时机）'); continue; }
         lines.push('| 机制 | 中文名 | 所属角色 | 模块文件 | 信号 | 层号 | 伤害类型 | 可偷 |');
         lines.push('|---|---|---|---|---|---|---|---|');
         for (const e of rows) {

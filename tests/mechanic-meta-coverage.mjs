@@ -1,20 +1,26 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.3.0（2026-12-12：consumeAction 接 core/209 PASSIVE_ATTACK_POLICY、onScreen 接 infra/107 FACT_SPECS，两栏从「标签」升级为「真消费方」）
-// 预估字节数：约 48.5 KB（49699 字节，V1.3.0 实测）
+// 版本：V1.4.0（2026-12-12：第 4 组改为 factTypes 显式映射三条门禁，原自动扫描降级为「仅提示」反查工具）
+// 预估字节数：约 55.1 KB（56389 字节，V1.4.0 实测）
+//
+// 判据（第 4 组：factTypes 显式映射，档案例 = 唯一真源；原 handler+helper 自动扫描降级为「仅提示」）
+//   ① 声明的每个 factType 键名必须存在于 infra/106 的 FACT_TYPES，且已在 infra/107 的 FACT_SPECS 登记
+//      （口径以 FACT_SPECS 为准：它是 fact 的唯一事实源，FACT_TYPES 只是键名字典）。
+//   ② 反向验证：声明的每个 factType 必须在该机制的对应模块文件里真实出现（FACT_TYPES.X 字面量）——
+//      对应模块 = registerMechanicHandler 所在文件 + handler 对象常量声明所在文件（308 只做转发注册，
+//      handler 实现常在 310/313/336 等角色文件里）。唯一例外：模块走动态 FACT_TYPES[decl.factKey]
+//      且该键在 content/001 里真有 factKey 声明（出处 modules/331:24）——这条例外有证据才放行，不是白名单。
+//   ③ onScreen='fact' 的机制，factTypes 必须非空（标 fact 却零 fact = 分类与事实不符）。
+//   反查工具（仅提示，不判红绿）：模块 handler+helper 里扫到的 fact 若档案未声明，打「仅提示·可能漏声明」。
 //
 // 判据（第 3 组：consumeAction 的真消费方是 core/209 的 PASSIVE_ATTACK_POLICY）
 //   机制档案 consumeAction='no'（= 这一手不耗行动权）却挂了 policy=「允许链式」的被动出手 ⇒ 红：
 //   允许链式 = 引擎不打 _isLinkAttack 标记，这一手会再触发同类，行动权口径与「不耗」自相矛盾，要求人核对。
 //   机制 → 209 reason 的对应关系见 MECHANIC_209_REASON（逐条带 modules 出处，禁止猜）。
 //   无论红绿都打印「核对清单」（机制 / 信号 / 209 reason / policy 原文 / 出处行号），供人肉眼过一遍。
-// 判据（第 4 组：onScreen 的真消费方是 infra/107 的 FACT_SPECS）
-//   档案 onScreen='fact' 的机制，其实产出的 factType 必须全部在 FACT_SPECS 登记；缺一条 ⇒ 红。
-//   档案 onScreen='fact' 但 handler 体内查不到任何 fact ⇒ 红（分类与事实不符）。
-//   factType 来源：扫该机制注册 handler 的函数体（modules/*.js），
-//     FACT_TYPES.X 字面量 / pushSkillAnnounce(...)（= SKILL_ANNOUNCE，modules/305:129）全部计入；
-//     FACT_TYPES[decl.factKey] 这种动态取的，用 content/001 里该机制声明的 factKey 补齐（出处 content/001）。
+// 判据（第 4 组旧口径，V1.4.0 已废止，仅留记录）：原来按 handler+helper 深度 2 自动扫 fact 判红——
+//   扫描有噪声（同文件共享 helper 会把别人的 fact 算进来），现降级为「仅提示」的反查工具，不判红绿。
 //
 // 判据（第 1 组：覆盖）
 //   infra/106-battle-enums.js 的 MECHANIC_TYPES 里每一个键，都必须在同文件 MECHANIC_META 里有档案。
@@ -42,7 +48,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.3.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.4.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,6 +69,7 @@ const MODULES_DIR = path.join(ROOT, 'modules');
 const CONTENT_FILE = path.join(ROOT, 'content', '001-game-data.json');
 const DECL_POLICY = 'const PASSIVE_ATTACK_POLICY = {';
 const DECL_FACT_SPECS = 'export const FACT_SPECS = Object.freeze({';
+const DECL_FACT_TYPES = 'export const FACT_TYPES = Object.freeze({';
 
 /**
  * 机制键 → core/209 PASSIVE_ATTACK_POLICY 的 reason 标识（consumeAction 的真消费方）。
@@ -341,6 +348,15 @@ export function parseFactSpecKeys(src) {
     return keys;
 }
 
+/** infra/106 FACT_TYPES 的键集（键名字典；`KEY: 'value',` 里的 KEY） */
+export function parseFactTypeKeys(src) {
+    const body = extractObjectBody(src, DECL_FACT_TYPES);
+    if (body === null) return null;
+    const keys = new Set();
+    for (const m of stripLineComment(body).matchAll(/(?:^|[\s{,])([A-Z][A-Z0-9_]*)\s*:\s*'[^']*'/g)) keys.add(m[1]);
+    return keys;
+}
+
 /** MECHANIC_TYPES 的 键→值 映射（content 里 mechanics.type 用的是「值」） */
 export function parseTypePairs(src) {
     const body = extractObjectBody(src, DECL_TYPES);
@@ -500,30 +516,68 @@ export function checkConsumeAction(entries, policyTable, mapping) {
 }
 
 /**
- * 第 4 组判定：onScreen ↔ infra/107 FACT_SPECS
- *   onScreen='fact' 却零 fact ⇒ 红；产出的 factType 任一不在 FACT_SPECS ⇒ 红。
- * @returns {{problems:{key:string,field:string,reason:string}[], rows:{key:string,screen:any,facts:string[]}[]}}
+ * 第 4 组判定：factTypes 显式映射（档案例唯一真源）
+ *   ① 键名必须在 FACT_TYPES 且已在 FACT_SPECS 登记；
+ *   ② 反向验证：键名必须在「该机制的模块文件」（注册文件 + handler 声明文件）里以 FACT_TYPES.X 出现；
+ *   ③ onScreen='fact' ⇒ factTypes 非空。
+ *   反查（仅提示）：模块 handler+helper 扫到的 fact 未在档案声明 ⇒ hints，不判红。
+ * @param {{key:string, body:string}[]} entries
+ * @param {{factKeys:Set<string>, factSpecs:Set<string>, filesOf:(key:string)=>Set<string>,
+ *          textOf:(rel:string)=>string, contentFacts:Map<string,Map<string,string>>,
+ *          scanned:Map<string,{keys:Map<string,number[]>}>}} env
+ * @returns {{problems:{key:string,field:string,reason:string}[], rows:object[], hints:{key:string,facts:string[]}[]}}
  */
-export function checkOnScreenFacts(entries, factSpecs, factUses, contentFacts) {
+export function checkFactTypes(entries, env) {
     const problems = [];
     const rows = [];
+    const hints = [];
     for (const e of entries) {
         const screen = parseField(e.body, 'onScreen');
-        const use = factUses.get(e.key);
-        const fromCode = use ? [...use.keys.keys()] : [];
-        const fromContent = contentFacts.has(e.key) ? [...contentFacts.get(e.key).keys()] : [];
-        const facts = [...new Set([...fromCode, ...fromContent])];
-        rows.push({ key: e.key, screen, facts });
-        if (screen !== 'fact') continue;
-        if (facts.length === 0) {
-            problems.push({ key: e.key, field: 'onScreen', reason: '档案标 onScreen=\'fact\'，但注册 handler 体内查不到任何 FACT_TYPES / pushSkillAnnounce' });
+        const declared = parseField(e.body, 'factTypes');
+        const scan = env.scanned ? env.scanned.get(e.key) : null;
+        const scannedKeys = scan ? [...scan.keys.keys()] : [];
+        if (!Array.isArray(declared)) {
+            problems.push({ key: e.key, field: 'factTypes', reason: '缺失或解析不出（必须是数组；不产 fact 也要写 []）' });
+            rows.push({ key: e.key, screen, declared: [], dyn: false });
             continue;
         }
-        for (const f of facts) {
-            if (!factSpecs.has(f)) problems.push({ key: e.key, field: 'onScreen', reason: `产出的 factType ${f} 未在 infra/107 FACT_SPECS 登记` });
+        const rels = env.filesOf(e.key);
+        const texts = [...rels].map(rel => env.textOf(rel) || '');
+        const hasDynRead = texts.some(t => /FACT_TYPES\s*\[/.test(t));
+        const dynOk = env.contentFacts && env.contentFacts.has(e.key)
+            ? new Set(env.contentFacts.get(e.key).keys()) : new Set();
+        let dyn = false;
+        for (const t of declared) {
+            if (typeof t !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(t)) {
+                problems.push({ key: e.key, field: 'factTypes', reason: `不是 FACT_TYPES 键名：${JSON.stringify(t)}` });
+                continue;
+            }
+            if (!env.factKeys.has(t)) {
+                problems.push({ key: e.key, field: 'factTypes', reason: `键名 ${t} 在 infra/106 FACT_TYPES 里不存在` });
+                continue;
+            }
+            if (!env.factSpecs.has(t)) {
+                problems.push({ key: e.key, field: 'factTypes', reason: `FACT_TYPES.${t} 未在 infra/107 FACT_SPECS 登记` });
+                continue;
+            }
+            const literal = texts.some(t2 => new RegExp('FACT_TYPES\\.' + t + '\\b').test(t2));
+            // SKILL_ANNOUNCE 的仓内写法是 helper：pushSkillAnnounce(...)（modules/305:129 内部 push FACT_TYPES.SKILL_ANNOUNCE）
+            const viaHelper = t === 'SKILL_ANNOUNCE' && texts.some(t2 => /pushSkillAnnounce\s*\(/.test(t2));
+            if (literal || viaHelper) continue;
+            if (hasDynRead && dynOk.has(t)) { dyn = true; continue; }
+            problems.push({
+                key: e.key, field: 'factTypes',
+                reason: `模块里查不到 FACT_TYPES.${t}（模块：${[...rels].join('、') || '无注册文件'}）`
+            });
         }
+        if (screen === 'fact' && declared.length === 0) {
+            problems.push({ key: e.key, field: 'onScreen', reason: "档案标 onScreen='fact'，但 factTypes 是空数组（标 fact 却零 fact）" });
+        }
+        rows.push({ key: e.key, screen, declared, dyn });
+        const missed = scannedKeys.filter(k => !declared.includes(k));
+        if (missed.length > 0) hints.push({ key: e.key, facts: missed });
     }
-    return { problems, rows };
+    return { problems, rows, hints };
 }
 
 // ── 自证（--selfcheck）：覆盖 + 字段枚举，正负路径都要过 ────────────────────────
@@ -700,36 +754,50 @@ function selfCheck() {
     assert('consume·核对清单 4 条（未映射的不列）', r6.rows.length === 4, `实际 ${r6.rows.length}`);
     assert('consume·映射陈旧可显形', r6.stale.length === 1 && r6.stale[0] === 'GHOST_KEY', JSON.stringify(r6.stale));
 
-    // ── 第 4 组：onScreen ↔ FACT_SPECS（含动态 factKey 补齐）──
-    const specs = new Set(['KU_LIAN', 'SKILL_ANNOUNCE', 'DOUBLE_STRIKE', 'XUAN_MING_DOT']);
-    const fUses = new Map([
-        ['OK_FACT', { keys: new Map([['KU_LIAN', [10]]]), dynamic: [] }],
-        ['BAD_UNREG', { keys: new Map([['GHOST_FACT', [11]]]), dynamic: [] }],
-        ['NO_FACT', { keys: new Map(), dynamic: [] }],
-        ['DYN_OK', { keys: new Map(), dynamic: [12] }],
-        ['DYN_BAD', { keys: new Map(), dynamic: [13] }],
+    // ── 第 4 组：factTypes 三条门禁（假键名 / 未登记 / 模块里没有 / fact 却空数组，四条真负样本）──
+    const fKeys = new Set(['KU_LIAN', 'SKILL_ANNOUNCE', 'XUAN_MING_DOT', 'NO_SPEC_KEY']);
+    const fSpecs = new Set(['KU_LIAN', 'SKILL_ANNOUNCE', 'XUAN_MING_DOT']);   // NO_SPEC_KEY 故意不登记
+    const fTexts = new Map([
+        ['modules/a.js', 'log.push({ factType: FACT_TYPES.KU_LIAN, data: {} });'],
+        ['modules/b.js', 'const k = FACT_TYPES[decl.factKey];'],
     ]);
-    const fEntries = [
-        { key: 'OK_FACT', body: "onScreen: 'fact'" },
-        { key: 'BAD_UNREG', body: "onScreen: 'fact'" },
-        { key: 'NO_FACT', body: "onScreen: 'fact'" },
-        { key: 'DYN_OK', body: "onScreen: 'fact'" },
-        { key: 'DYN_BAD', body: "onScreen: 'fact'" },
-        { key: 'LOG_ONLY', body: "onScreen: 'logOnly'" },
+    const fFiles = new Map([
+        ['OK_FACT', new Set(['modules/a.js'])], ['BAD_KEY', new Set(['modules/a.js'])],
+        ['BAD_SPEC', new Set(['modules/a.js'])], ['BAD_MODULE', new Set(['modules/a.js'])],
+        ['NO_FACT', new Set(['modules/a.js'])], ['DYN_OK', new Set(['modules/b.js'])],
+        ['DYN_BAD', new Set(['modules/b.js'])],
+    ]);
+    const ftEntries = [
+        { key: 'OK_FACT', body: "onScreen: 'fact', factTypes: ['KU_LIAN']" },
+        { key: 'BAD_KEY', body: "onScreen: 'fact', factTypes: ['GHOST_KEY']" },
+        { key: 'BAD_SPEC', body: "onScreen: 'fact', factTypes: ['NO_SPEC_KEY']" },
+        { key: 'BAD_MODULE', body: "onScreen: 'fact', factTypes: ['SKILL_ANNOUNCE']" },
+        { key: 'NO_FACT', body: "onScreen: 'fact', factTypes: []" },
+        { key: 'DYN_OK', body: "onScreen: 'logOnly', factTypes: ['XUAN_MING_DOT']" },
+        { key: 'DYN_BAD', body: "onScreen: 'logOnly', factTypes: ['KU_LIAN']" },
+        { key: 'NO_DECL', body: "onScreen: 'none'" },
     ];
-    const contentFacts = new Map([
-        ['DYN_OK', new Map([['XUAN_MING_DOT', '周芷若.dotTick']])],
-        ['DYN_BAD', new Map([['GHOST_DYN', '张三.dotTick']])],
-    ]);
-    const r7 = checkOnScreenFacts(fEntries, specs, fUses, contentFacts);
-    const fHit = k => r7.problems.some(p => p.key === k && p.field === 'onScreen');
-    assert('onScreen·fact 且已登记→绿', !fHit('OK_FACT'), JSON.stringify(r7.problems));
-    assert('onScreen·factType 未登记→红', fHit('BAD_UNREG'), JSON.stringify(r7.problems));
-    assert('onScreen·标 fact 但零 fact→红', fHit('NO_FACT'), JSON.stringify(r7.problems));
-    assert('onScreen·动态 factKey 补齐→绿', !fHit('DYN_OK'), JSON.stringify(r7.problems));
-    assert('onScreen·动态 factKey 未登记→红', fHit('DYN_BAD'), JSON.stringify(r7.problems));
-    assert('onScreen·非 fact 不判红', !fHit('LOG_ONLY'), JSON.stringify(r7.problems));
-    assert('onScreen·坏样本总数=3', r7.problems.length === 3, `实际 ${r7.problems.length}`);
+    const ftContent = new Map([['DYN_OK', new Map([['XUAN_MING_DOT', '周芷若.dotTick']])]]);
+    const ftScanned = new Map([['OK_FACT', { keys: new Map([['KU_LIAN', [5]], ['SKILL_ANNOUNCE', [6]]]) }]]);
+    const r8 = checkFactTypes(ftEntries, {
+        factKeys: fKeys, factSpecs: fSpecs,
+        filesOf: k => fFiles.get(k) || new Set(),
+        textOf: rel => fTexts.get(rel) || '',
+        contentFacts: ftContent, scanned: ftScanned
+    });
+    const ftHit = k => r8.problems.some(p => p.key === k);
+    assert('factTypes·声明齐全且模块有→绿', !ftHit('OK_FACT'), JSON.stringify(r8.problems.filter(p => p.key === 'OK_FACT')));
+    assert('factTypes·假键名（不在 FACT_TYPES）→红', ftHit('BAD_KEY'), JSON.stringify(r8.problems.filter(p => p.key === 'BAD_KEY')));
+    assert('factTypes·键存在但 FACT_SPECS 未登记→红', ftHit('BAD_SPEC'), JSON.stringify(r8.problems.filter(p => p.key === 'BAD_SPEC')));
+    assert('factTypes·模块里查不到该 fact→红', ftHit('BAD_MODULE'), JSON.stringify(r8.problems.filter(p => p.key === 'BAD_MODULE')));
+    assert('factTypes·onScreen=fact 却空数组→红', ftHit('NO_FACT'), JSON.stringify(r8.problems.filter(p => p.key === 'NO_FACT')));
+    assert('factTypes·field 缺失→红', ftHit('NO_DECL'), JSON.stringify(r8.problems.filter(p => p.key === 'NO_DECL')));
+    assert('factTypes·动态 factKey 按 content 补齐→绿', !ftHit('DYN_OK'), JSON.stringify(r8.problems.filter(p => p.key === 'DYN_OK')));
+    assert('factTypes·动态读也不能瞎写（content 没声明）→红', ftHit('DYN_BAD'), JSON.stringify(r8.problems.filter(p => p.key === 'DYN_BAD')));
+    assert('factTypes·坏样本总数=6', r8.problems.length === 6, `实际 ${r8.problems.length}：` + r8.problems.map(p => p.key).join('、'));
+    assert('factTypes·模块有 fact 但未声明只出提示、不判红',
+        r8.hints.length === 1 && r8.hints[0].key === 'OK_FACT' && r8.hints[0].facts.includes('SKILL_ANNOUNCE') && !ftHit('OK_FACT'),
+        JSON.stringify(r8.hints));
 
 
     const allowN = RAW_PRIORITY_ALLOW.size;
@@ -740,7 +808,7 @@ function selfCheck() {
     for (const r of rows) console.log(`${r.ok ? '[绿]' : '[红]'} ${r.name}｜${r.detail}`);
     const bad = rows.filter(r => !r.ok).length;
     console.log(bad === 0
-        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + consumeAction↔209 policy + onScreen↔FACT_SPECS，正负均有牙）`
+        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + consumeAction↔209 policy + factTypes 三条门禁（假键名 / 未登记 / 模块无 / fact 空数组 / 动态 factKey）+ 反查只提示不判红，正负均有牙）`
         : `[红] --selfcheck 失败 ${bad}/${rows.length}`);
     return bad === 0;
 }
@@ -909,23 +977,45 @@ function main() {
     }
     console.log(`✅ consumeAction 守门通过：${c3.rows.length} 条登记 209 被动出手的机制，policy 口径与 consumeAction='no' 无冲突`);
 
-    // 第 4 组判据：onScreen ↔ infra/107 FACT_SPECS
-    const c4 = checkOnScreenFacts(entries, factSpecs, factUses, contentFacts);
-    const factRows = c4.rows.filter(x => x.screen === 'fact');
-    console.log(`[核对清单] onScreen ↔ infra/107 FACT_SPECS：${factRows.length} 条机制标 onScreen='fact'，逐条 factType 均须在 FACT_SPECS 登记`);
+    // 第 4 组判据：factTypes 显式映射（档案例唯一真源；模块扫描只做「仅提示」反查）
+    const factKeys = parseFactTypeKeys(src);
+    if (factKeys === null) {
+        console.log('[前提失效] infra/106 里找不到 FACT_TYPES 声明（factTypes 要对照键名字典）');
+        return 2;
+    }
+    const textByRel = new Map(moduleSources.map(s => [s.rel, s.text]));
+    const filesOf = key => {
+        const out = new Set();
+        for (const one of regs.get(key) || []) {
+            out.add(one.rel);
+            if (!one.handler) continue;
+            const re = new RegExp('(?:export\\s+)?const\\s+' + one.handler + '\\s*=\\s*\\{');
+            for (const s of moduleSources) if (re.test(s.text)) out.add(s.rel);
+        }
+        return out;
+    };
+    const c4 = checkFactTypes(entries, {
+        factKeys, factSpecs, filesOf,
+        textOf: rel => textByRel.get(rel) || '',
+        contentFacts, scanned: factUses
+    });
+    console.log(`[核对清单] factTypes 显式映射：${entries.length} 条档案逐条核对（键名 → FACT_TYPES / FACT_SPECS / 模块字面量）`);
     for (const row of c4.rows) {
-        if (row.screen !== 'fact') continue;
-        const use = factUses.get(row.key);
-        const dyn = use && use.dynamic.length > 0 ? `（含动态 factKey，出处 ${use.dynamic.join('、')}）` : '';
-        console.log(`   · ${row.key}（${labelOf.get(row.key)}）｜fact ${row.facts.length} 种：${row.facts.join('、')}${dyn}`);
+        const list = row.declared.length > 0 ? row.declared.join('、') : '（空数组：不发 fact）';
+        console.log(`   · ${row.key}（${labelOf.get(row.key)}）｜onScreen=${row.screen}｜factTypes ${row.declared.length} 种：${list}${row.dyn ? '（含动态 factKey，按 content/001 补齐）' : ''}`);
+    }
+    for (const h of c4.hints) {
+        console.log(`   [仅提示] ${h.key}（${labelOf.get(h.key)}）：模块里有 fact 但档案未声明：${h.facts.join('、')}（可能漏声明；仅提示，不判红绿）`);
     }
     if (c4.problems.length > 0) {
-        console.log(`❌ onScreen 与 infra/107 fact 契约冲突 ${c4.problems.length} 处（门禁只报不改，等人拍板）：`);
+        console.log(`❌ factTypes 与 FACT_TYPES / FACT_SPECS / 模块字面量冲突 ${c4.problems.length} 处（门禁只报不改，等人拍板）：`);
         for (const p of c4.problems) console.log(`   - MECHANIC_TYPES.${p.key}（${labelOf.get(p.key)}）· ${p.field}：${p.reason}`);
-        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / onScreen 冲突 ${c4.problems.length}`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / factTypes 冲突 ${c4.problems.length}`);
         return 1;
     }
-    console.log(`✅ onScreen 守门通过：${factRows.length} 条 onScreen='fact' 机制产出的 factType 全部在 FACT_SPECS 登记，且无「标 fact 却零 fact」`);
+    const emptyFactRows = c4.rows.filter(x => x.declared.length === 0);
+    console.log(`✅ factTypes 守门通过：${entries.length} 条档案全部显式声明（其中 ${emptyFactRows.length} 条为空数组=不发 fact：${emptyFactRows.map(x => x.key).join('、') || '无'}）`);
+    console.log(`✅ factTypes 双向核对通过：声明的键名均在 FACT_TYPES + FACT_SPECS 登记，且在该机制模块文件里真实出现；onScreen='fact' 的机制无一条空数组`);
     return 0;
 }
 

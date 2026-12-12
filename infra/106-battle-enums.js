@@ -1,5 +1,9 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 60.2 KB（61632 字节，V1.13.2 实测）
+// 预估字节数：约 65.7 KB（67246 字节，V1.13.3 实测）
+// V1.13.3（2026-12-12）：MECHANIC_META 每条新增 factTypes（写 FACT_TYPES 键名，空数组=不发 fact，注释给出处
+//   modules/xxx.js:行号）；consumeAction 36 条全部按模块代码重判（3 yes / 33 no），不再沿用旧值。
+//   守门 tests/mechanic-meta-coverage.mjs V1.4.0 新增三条判据（键存在 / 模块里真出现 / onScreen='fact' 必须非空），
+//   原「handler+helper 深度 2 自动扫描」降级为「仅提示」的反查工具。
 // V1.13.2（2026-12-12）：MECHANIC_META 注释如实标注——stacking 仅档案、无消费方；
 //   consumeAction 的真消费方 = core/209 PASSIVE_ATTACK_POLICY、onScreen = infra/107 FACT_SPECS，
 //   两者由 tests/mechanic-meta-coverage.mjs V1.3.0 第 3/4 组判据守门（只查不拦运行）。
@@ -16,7 +20,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.2';
+export const VER = 'infra/106-battle-enums.js V1.13.3';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -342,6 +346,12 @@ export const MECHANIC_TYPES = Object.freeze({
  *     onScreen：fact 有 fact 上屏 / logOnly 只战报 / none 纯内部
  *       消费方 = infra/107 FACT_SPECS：标 'fact' 的机制产出的 factType 必须全部在 FACT_SPECS 登记，
  *       守门见 tests/mechanic-meta-coverage.mjs 第 4 组判据。
+ *     factTypes：该机制自己产出的 fact 清单，写 FACT_TYPES 的**键名**（如 'SKILL_ANNOUNCE'，不是 'skillAnnounce'）；
+ *       空数组 [] = 该机制不产 fact（如 FOLLOW_ATTACK / WOODEN_DUMMY / KONGTONG_QI_SHANG）。
+ *       每条上方注释给出处 modules/xxx.js:行号。守门（V1.4.0 第 4 组）：① 键名必须在 FACT_TYPES 且在
+ *       FACT_SPECS 登记；② 反向验证——键名必须在该机制模块文件里真实出现（SKILL_ANNOUNCE 认
+ *       pushSkillAnnounce(...)；动态 FACT_TYPES[decl.factKey] 认 content/001 的 factKey 声明）；
+ *       ③ onScreen='fact' 的机制必须非空。模块扫描（handler+helper 深度 2）已降级为「仅提示」反查工具。
  */
 export const MECHANIC_META = Object.freeze({
     // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）
@@ -349,7 +359,9 @@ export const MECHANIC_META = Object.freeze({
         label: '反伤', stealable: true,
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
         trigger: 'afterDamageApplied', priority: 35, damageType: 'reflect',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/331-custom-effects.js:115
+        factTypes: ['DISCIPLE_REBOUND']
     },
     // 庄铮·断锤三式：致命伤保命 + 反击退避，一场只触发一次（modules/337，_duanChuiTriggered）
     [MECHANIC_TYPES.DUAN_CHUI]: {
@@ -359,7 +371,9 @@ export const MECHANIC_META = Object.freeze({
         //   ON_UNIT_STATE_CHANGE(5)
         trigger: ['beforeDamageApply', 'clawHitApplied', 'executeApplied', 'afterAttackImmune', 'afterAttack', 'onUnitStateChange'],
         priority: [101, 5, 5, 45, 40, 5], damageType: 'formula',
-        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/337-elite-mingjiao-zhuangzheng.js:195/245
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 三渡·固定被动：install 即挂常驻状态（免疫控制 + 队伍圣火不熄），无播报（modules/342）
     [MECHANIC_TYPES.MONK_FIXED_BUFF]: {
@@ -368,7 +382,9 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号四个钩子逐一登记（trigger 允许重复值，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
         priority: [22, 19, 18, 21, 24, 20, 20], damageType: 'reflect',
-        stacking: 'na', consumeAction: 'no', onScreen: 'none'
+        stacking: 'na', consumeAction: 'yes', onScreen: 'none',
+        // 出处：modules/342-elite-sixsects-san-du.js:273/299/217
+        factTypes: ['FORTIFY_REBOUND', 'DOUBLE_STRIKE', 'SKILL_ANNOUNCE']
     },
     // 周芷若·九阴白骨爪：普攻命中后追打连锁爪（modules/310 AFTER_ATTACK）；
     //   每次命中追加一爪属「重复触发」，不是同状态叠层，故 stacking=na（上限由 chainProcMax 参数控制）
@@ -376,7 +392,9 @@ export const MECHANIC_META = Object.freeze({
         label: '九阴白骨爪', stealable: true,
         // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
         trigger: 'afterAttack', priority: 40, damageType: 'true',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/310-elite-sixsects-songqingshu.js:313/327/348/352/342
+        factTypes: ['CLAW_HIT', 'CLAW_EXECUTE', 'CLAW_HEAL', 'CLAW_NO_HEAL', 'SKILL_ANNOUNCE']
     },
     // 张中·召唤蹦蹦：回合开始召唤 / 攻击命中召唤 / 死亡补召 三处触发（modules/339）——多时机用数组
     [MECHANIC_TYPES.SUMMON_BENGBENG]: {
@@ -385,7 +403,9 @@ export const MECHANIC_META = Object.freeze({
         //   ON_UNIT_DEATH(HOLY_FIRE+2=42) / afterDamageApplied(SHIELD_DEFEND+1=31)
         trigger: ['onRoundStart', 'afterAttack', 'onUnitDeath', 'afterDamageApplied'],
         priority: [16, 50, 42, 31], damageType: 'dot',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/339-elite-mingjiao-zhangzhong.js:39/133
+        factTypes: ['SUMMON_UNIT', 'SKILL_ANNOUNCE']
     },
 
     // ── 宋青书（modules/310） ──
@@ -395,14 +415,18 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
         //   eventBus.on(BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY=10)
         trigger: ['onRoundStart', 'beforeActionSelect'], priority: [10, 10], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/310-elite-sixsects-songqingshu.js:384/388
+        factTypes: ['KU_LIAN_PRIORITY', 'KU_LIAN']
     },
     // 新婚：自身命中后扣周芷若血并给她 push 一层 _kuaiLeStack（层数累加）→ stack
     [MECHANIC_TYPES.XIN_HUN]: {
         label: '新婚', stealable: true,
         // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
         trigger: 'afterDamageApplied', priority: 40, damageType: 'na',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/310-elite-sixsects-songqingshu.js:415/416
+        factTypes: ['XIN_HUN', 'XIN_HUN_DEATH']
     },
     // 性奋：回合开始授予次数 + 命中后/被免疫后额外一击 + 未命中重试（重复触发，次数消耗非叠层）
     [MECHANIC_TYPES.XING_FEN]: {
@@ -411,7 +435,9 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA=40) / AFTER_MISS(XINGFEN_RETRY=50)
         trigger: ['onRoundStart', 'afterAttack', 'afterAttackImmune', 'afterMiss'],
         priority: [10, 40, 40, 50], damageType: 'formula',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'yes', onScreen: 'fact',
+        // 出处：modules/310-elite-sixsects-songqingshu.js:219/207/447/472/435
+        factTypes: ['XING_FEN_GRANT', 'KUAI_LE_HEAL', 'XING_FEN_EXTRA_ATTACK', 'XING_FEN_RETRY', 'XING_FEN_COST']
     },
 
     // ── 通用 / 六大派（modules/331、308、313） ──
@@ -420,7 +446,9 @@ export const MECHANIC_META = Object.freeze({
         label: '持续伤害', stealable: true,
         // 证据：modules/331 DOT_TICK → registerSettlementHook(ON_ROUND_START, L.ROUND_START.XUANMING_POISON=10)
         trigger: 'onRoundStart', priority: 10, damageType: 'dot',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/331-custom-effects.js:24（动态 FACT_TYPES[decl.factKey]）
+        factTypes: ['XUAN_MING_DOT']
     },
     // 灭绝师太·跟随攻击：队友命中后概率跟随一击（actedMode restore，不占行动权）；
     //   只往 group.data.entries 推 info 行，未推 fact
@@ -428,7 +456,9 @@ export const MECHANIC_META = Object.freeze({
         label: '跟随攻击', stealable: true,
         // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
         trigger: 'afterAttack', priority: 45, damageType: 'formula',
-        stacking: 'na', consumeAction: 'no', onScreen: 'logOnly'
+        stacking: 'na', consumeAction: 'no', onScreen: 'logOnly',
+        // 出处：modules/313-elite-sixsects-miejueshitai.js:256（只推 group.data.entries info 行，无 fact）
+        factTypes: []
     },
 
     // ── 元朝朝廷（modules/307） ──
@@ -437,7 +467,9 @@ export const MECHANIC_META = Object.freeze({
         label: '玄冥联动', stealable: true,
         // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
         trigger: 'afterAttack', priority: 10, damageType: 'formula',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/307-elite-imperial.js:114
+        factTypes: ['XUAN_MING_LINK_ATTACK']
     },
     // 幻影伪装：命中回血 + 攻击后重 roll 模仿，另挂 BEFORE_SELECT_TARGET 常驻干扰敌方选目标
     [MECHANIC_TYPES.PHANTOM_DISGUISE]: {
@@ -446,7 +478,9 @@ export const MECHANIC_META = Object.freeze({
         //   PHANTOM_CLEAR=25) / AFTER_ATTACK(PHANTOM_REROLL=20) / AFTER_MISS(PHANTOM_REROLL=20)
         trigger: ['afterDamageApplied', 'beforeSelectTarget', 'afterAttack', 'afterMiss'],
         priority: [40, 30, 20, 20], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/307-elite-imperial.js:198/237/246
+        factTypes: ['PHANTOM_DISGUISE_HEAL', 'PHANTOM_REVEAL', 'PHANTOM_CONFUSE']
     },
 
     // ── 普通兵机制（modules/317、333、334、335） ──
@@ -457,7 +491,9 @@ export const MECHANIC_META = Object.freeze({
         //   ON_ROUND_START(BAG_TRAP_READY=20)
         trigger: ['afterDamageApplied', 'onRoundEnd', 'onRoundStart'],
         priority: [43, 20, 20], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/325-elite-mingjiao-shuobude.js:92/114/121/181
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 周颠·癫：选敌随机（自身行动）+ 命中后传染 + 死亡传递；传染是「移动」且互斥不叠加
     [MECHANIC_TYPES.CRAZY]: {
@@ -466,21 +502,27 @@ export const MECHANIC_META = Object.freeze({
         //   AFTER_ATTACK_IMMUNE(10) / ON_UNIT_DEATH(1)
         trigger: ['beforeSelectTarget', 'afterDamageApplied', 'afterAttackImmune', 'onUnitDeath'],
         priority: [20, 1, 10, 1], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/333-elite-mingjiao-crazy.js:155/174/204/223/251
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 李莲舟·吸星大法：ON_ROUND_START 概率吸全场攻/防/血上限（permanent 累加，无层字段）
     [MECHANIC_TYPES.STAT_ABSORB]: {
         label: '吸星大法', stealable: true,
         // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
         trigger: 'onRoundStart', priority: 50, damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/334-common-absorb.js:24/94/107/111
+        factTypes: ['ABSORB_SUMMARY', 'SKILL_ANNOUNCE']
     },
     // 素问·妙手回春：自身攻击命中或被攻击后随机奶一名友方，溢出转永久防御
     [MECHANIC_TYPES.HEAL_ALLY_ON_HIT]: {
         label: '妙手回春', stealable: true,
         // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
         trigger: 'afterDamageApplied', priority: 45, damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/335-common-heal-ally.js:66/86/88/90
+        factTypes: ['HEAL', 'SKILL_ANNOUNCE']
     },
 
     // ── 四角色（modules/336~339） ──
@@ -490,7 +532,9 @@ export const MECHANIC_META = Object.freeze({
         // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
         //   afterDamageApplied(DISGUISE+6=46)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [18, 46], damageType: 'na',
-        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/336-elite-sixsects-yuanzhen.js:72
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 彭莹玉·双面观音：回合开始女装轮转（_crossdressRounds 递减，掷中则 +1 延长 = 刷新时长）
     [MECHANIC_TYPES.DOUBLE_FACE]: {
@@ -499,7 +543,9 @@ export const MECHANIC_META = Object.freeze({
         //   BEFORE_DAMAGE_CALC(HE_TAICHONG_MARK+5=27) / AFTER_SELECT_TARGET(DOUBLE_FACE_RETARGET=20)
         trigger: ['onRoundStart', 'beforeDamageCalc', 'afterSelectTarget'],
         priority: [17, 27, 20], damageType: 'na',
-        stacking: 'refresh', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'refresh', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/338-elite-mingjiao-pengyingyu.js:48/61/70/78/126
+        factTypes: ['PHANTOM_CONFUSE', 'SKILL_ANNOUNCE']
     },
 
     // ── M97 机制弟子（modules/340） ──
@@ -508,21 +554,27 @@ export const MECHANIC_META = Object.freeze({
         label: '木桩弟子', stealable: true,
         // 证据：modules/340 woodenDummyHandler 无任何信号钩子——install 期改 baseAtk/def/maxHp + registerTargetFilter
         trigger: 'always', priority: 'na', damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'none'
+        stacking: 'na', consumeAction: 'no', onScreen: 'none',
+        // 出处：modules/340-common-mech-disciples.js:68（install 期改面板 + registerTargetFilter，零 fact）
+        factTypes: []
     },
     // 拼命弟子：禁疗 + 按已损生命每 5% 一层加攻（_desperateStacks 层数）→ stack
     [MECHANIC_TYPES.DESPERATE]: {
         label: '拼命弟子', stealable: true,
         // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'na',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/340-common-mech-disciples.js:53
+        factTypes: ['DESPERATE_APPLY']
     },
     // 防化弟子：己方全体免疫毒（光环）+ 回合开始解毒转化回奶 + 拦毒记账
     [MECHANIC_TYPES.ANTI_POISON]: {
         label: '防化弟子', stealable: false,
         // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(XUANMING_POISON-1=9/-2=8/-3=7) / afterDamageApplied(REBOUND=35)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [9, 35], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/340-common-mech-disciples.js:126/174/192
+        factTypes: ['HEAL', 'SKILL_ANNOUNCE']
     },
 
     // ── 空智（modules/341） ──
@@ -531,14 +583,18 @@ export const MECHANIC_META = Object.freeze({
         label: '武痴', stealable: false,
         // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
         trigger: ['afterDamageApplied', 'onRoundStart', 'onUnitActed'], priority: [35, 900, 900], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/341-common-mech-kongzhi.js:135/152
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 十一门绝技·偷学：install 期（等效回合开始）从敌方机制池偷一种，只保本回合 → once
     [MECHANIC_TYPES.STEAL_SKILL]: {
         label: '十一门绝技·偷学', stealable: false,
         // 证据：modules/341 stealSkillHandler 只在 install() 里偷装（无信号钩子，见模块注释：原挂 ON_ROUND_START 的坑）
         trigger: 'always', priority: 'na', damageType: 'na',
-        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/341-common-mech-kongzhi.js:312
+        factTypes: ['SKILL_ANNOUNCE']
     },
 
     // ── 第6关·少林三渡（modules/342） ──
@@ -547,7 +603,9 @@ export const MECHANIC_META = Object.freeze({
         label: '炎爆', stealable: false,
         // 证据：modules/342 blazeLionKingHandler：ON_ROUND_START(24) / ON_UNIT_ACTED(24) / ROUND_SETTLED(24)
         trigger: ['onRoundStart', 'onUnitActed', 'roundSettled'], priority: [24, 24, 24], damageType: 'true',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/342-elite-sixsects-san-du.js:386/396/429
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 魔化谢逊：回合开始锁死 + 第一个单位行动前开轰 + 回合收尾真伤（Boss 锁死，不可偷）
     [MECHANIC_TYPES.DEMON_XIEXUN]: {
@@ -556,7 +614,9 @@ export const MECHANIC_META = Object.freeze({
         //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号两个钩子逐一登记（trigger 可重复，priority 一一对应）
         trigger: ['onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
         priority: [24, 24, 24, 26, 23], damageType: 'true',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/342-elite-sixsects-san-du.js:530/546/556/589/648/671
+        factTypes: ['SKILL_ANNOUNCE']
     },
 
     // ── 六大派弱精英 / 明教三弟子（modules/344、345） ──
@@ -567,35 +627,45 @@ export const MECHANIC_META = Object.freeze({
         //   BEFORE_DAMAGE_CALC(TRUE_DMG-5=25) / BEFORE_ATTACK(40)
         trigger: ['onUnitDeath', 'onRoundStart', 'beforeDamageCalc', 'beforeAttack'],
         priority: [35, 45, 25, 40], damageType: 'true',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/344-common-mech-poison-monk.js:113/124/129/149/163/193
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 班淑娴·妒心奇毒：回合开始下毒（_duJiPoison.layers 叠层）+ 回合收尾毒发 + 何太冲阵亡狂怒
     [MECHANIC_TYPES.BAN_SHU_XIAN_POISON]: {
         label: '妒心奇毒', stealable: true,
         // 证据：modules/344 banShuXianPoisonHandler：ON_ROUND_START(25) / ROUND_SETTLED(40) / ON_UNIT_DEATH(30)
         trigger: ['onRoundStart', 'roundSettled', 'onUnitDeath'], priority: [25, 40, 30], damageType: 'dot',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/344-common-mech-poison-monk.js:288/341/363/386/412
+        factTypes: ['SUMMON_UNIT', 'SKILL_ANNOUNCE']
     },
     // 范遥·毁容潜伏：install/回合开始重挂潜伏 + 己方阵亡累血仇，满层或独存即现身（整场只现一次）
     [MECHANIC_TYPES.FAN_YAO_LURK]: {
         label: '毁容潜伏', stealable: true,
         // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [20, 32], damageType: 'true',
-        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/345-common-mech-ming-three.js:97/248
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 冷谦·冷面寒铁：敌方以技能/被动出手后反噬并永久成长（一次出手只咬一口）
     [MECHANIC_TYPES.LENG_QIAN_REBOUND]: {
         label: '冷面寒铁', stealable: true,
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LENG_QIAN_COUNTER=60)
         trigger: 'afterDamageApplied', priority: 60, damageType: 'formula',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/345-common-mech-ming-three.js:219
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 胡青牛·见死不救：全场减疗光环 + 任一角色阵亡给己方限时护盾（阵营绑定光环，不可偷）
     [MECHANIC_TYPES.HU_QING_NIU_FIELD]: {
         label: '见死不救', stealable: false,
         // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [18, 33], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/345-common-mech-ming-three.js:248/283/289
+        factTypes: ['SKILL_ANNOUNCE']
     },
 
     // ── M100 / M97 六大派弟子（modules/346、347） ──
@@ -604,14 +674,18 @@ export const MECHANIC_META = Object.freeze({
         label: '以武会友', stealable: true,
         // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、DIAN_XUE+1=29)
         trigger: 'afterDamageApplied', priority: 27, damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/346-elite-sixsects-kongxing.js:32/118
+        factTypes: ['HEAL', 'SKILL_ANNOUNCE']
     },
     // 武当弟子·太极推手：被攻击后概率反击（actedMode restore）+ 反击命中回血
     [MECHANIC_TYPES.TAIJI_PUSH]: {
         label: '太极推手', stealable: true,
         // 证据：modules/347 taijiPushHandler：afterDamageApplied(YIN_COUNTER=16 反击 / YIN_GROW=21 反击命中回血)
         trigger: 'afterDamageApplied', priority: 16, damageType: 'formula',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/347-elite-sixsects-m97.js:66/87/89
+        factTypes: ['TAIJI_PUSH_COUNTER', 'TAIJI_PUSH_HEAL', 'SKILL_ANNOUNCE']
     },
     // 崆峒弟子·七伤拳：出手前自损并叠层、被击再叠层（_ktStacks 上限 5）→ stack；机制本身无播报行
     [MECHANIC_TYPES.KONGTONG_QI_SHANG]: {
@@ -621,28 +695,36 @@ export const MECHANIC_META = Object.freeze({
         //   ON_ROUND_START(33) / ON_UNIT_ACTED(55)
         trigger: ['beforeAttack', 'beforeDamageCalc', 'afterDamageApplied', 'onRoundStart', 'onUnitActed'],
         priority: [50, 21, 36, 33, 55], damageType: 'self',
-        stacking: 'stack', consumeAction: 'no', onScreen: 'none'
+        stacking: 'stack', consumeAction: 'yes', onScreen: 'none',
+        // 出处：modules/347-elite-sixsects-m97.js:133/145（出手前自损 + 改本次倍率，零 fact）
+        factTypes: []
     },
     // 峨眉弟子·峨眉剑意：每次命中自身永久成长（无层字段，重复触发）
     [MECHANIC_TYPES.EMEI_SWORD_INTENT]: {
         label: '峨眉剑意', stealable: true,
         // 证据：modules/347 emeiSwordIntentHandler：afterDamageApplied(RANGED_GROWTH=20)
         trigger: 'afterDamageApplied', priority: 20, damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/347-elite-sixsects-m97.js:229
+        factTypes: ['SKILL_ANNOUNCE']
     },
     // 同门同心：install 期按开局同门数量一次性锁定（_sectBondApplied），层数上限 2 但不累加 → once
     [MECHANIC_TYPES.SECT_BOND]: {
         label: '同门同心', stealable: false,
         // 证据：modules/347 sectBondHandler 无信号钩子——install 期按开局同门数一次性锁定（_sectBondApplied）
         trigger: 'always', priority: 'na', damageType: 'na',
-        stacking: 'once', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'once', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/347-elite-sixsects-m97.js:286/287
+        factTypes: ['SECT_BOND', 'SKILL_ANNOUNCE']
     },
     // 少林弟子·易筋经洗髓：回合开始回已损生命 + 每次被命中永久叠防/血上限
     [MECHANIC_TYPES.SHAOLIN_YI_JIN]: {
         label: '易筋经·洗髓', stealable: true,
         // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / afterDamageApplied(RANGED_GROWTH=20)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [35, 20], damageType: 'na',
-        stacking: 'na', consumeAction: 'no', onScreen: 'fact'
+        stacking: 'na', consumeAction: 'no', onScreen: 'fact',
+        // 出处：modules/347-elite-sixsects-m97.js:314/333/315
+        factTypes: ['SHAOLIN_YIJIN_HEAL', 'SHAOLIN_YIJIN_HARDEN', 'SKILL_ANNOUNCE']
     }
 });
 
