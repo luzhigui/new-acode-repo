@@ -1261,8 +1261,8 @@ function openChest() {
         setToken(getToken() + 1);
         showToast('宝箱开出 圣火令 +1');
     }
-    setChests(c - 1);             // 产出落账并存档成功后才扣箱
-    saveShop();
+    saveShop();                   // 产出先落盘（写失败会抛到 catch，宝箱还没扣）
+    setChests(c - 1);             // 存档成功后才扣箱
     renderAll();
     } catch (e) {
         console.warn('[shop] 开箱异常:', e);

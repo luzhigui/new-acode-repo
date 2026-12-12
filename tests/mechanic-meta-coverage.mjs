@@ -1,8 +1,20 @@
 #!/usr/bin/env node
-// tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举守门（纯静态，只读 infra/106 + infra/101，不碰主代码）
+// tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.2.0（2026-12-12 升级：8 个裸优先级已收编进 infra/101 EXECUTION_LAYER，RAW_PRIORITY_ALLOW 清空为「棘轮空表」）
-// 预估字节数：约 25.1 KB（25750 字节，V1.2.0 实测）
+// 版本：V1.3.0（2026-12-12：consumeAction 接 core/209 PASSIVE_ATTACK_POLICY、onScreen 接 infra/107 FACT_SPECS，两栏从「标签」升级为「真消费方」）
+// 预估字节数：约 37 KB（见文件尾注释，V1.3.0 实测）
+//
+// 判据（第 3 组：consumeAction 的真消费方是 core/209 的 PASSIVE_ATTACK_POLICY）
+//   机制档案 consumeAction='no'（= 这一手不耗行动权）却挂了 policy=「允许链式」的被动出手 ⇒ 红：
+//   允许链式 = 引擎不打 _isLinkAttack 标记，这一手会再触发同类，行动权口径与「不耗」自相矛盾，要求人核对。
+//   机制 → 209 reason 的对应关系见 MECHANIC_209_REASON（逐条带 modules 出处，禁止猜）。
+//   无论红绿都打印「核对清单」（机制 / 信号 / 209 reason / policy 原文 / 出处行号），供人肉眼过一遍。
+// 判据（第 4 组：onScreen 的真消费方是 infra/107 的 FACT_SPECS）
+//   档案 onScreen='fact' 的机制，其实产出的 factType 必须全部在 FACT_SPECS 登记；缺一条 ⇒ 红。
+//   档案 onScreen='fact' 但 handler 体内查不到任何 fact ⇒ 红（分类与事实不符）。
+//   factType 来源：扫该机制注册 handler 的函数体（modules/*.js），
+//     FACT_TYPES.X 字面量 / pushSkillAnnounce(...)（= SKILL_ANNOUNCE，modules/305:129）全部计入；
+//     FACT_TYPES[decl.factKey] 这种动态取的，用 content/001 里该机制声明的 factKey 补齐（出处 content/001）。
 //
 // 判据（第 1 组：覆盖）
 //   infra/106-battle-enums.js 的 MECHANIC_TYPES 里每一个键，都必须在同文件 MECHANIC_META 里有档案。
@@ -30,7 +42,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.2.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.3.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,6 +57,29 @@ const DECL_META = 'export const MECHANIC_META = Object.freeze({';
 const DECL_SIGNALS = 'export const SIGNAL_TYPES = Object.freeze({';
 const DECL_DAMAGE = 'export const DAMAGE_TYPES = Object.freeze({';
 const DECL_LAYERS = 'export const EXECUTION_LAYER = {';
+const ATTACK_FILE = path.join(ROOT, 'core', '209-battle-attack.js');
+const FACT_FILE = path.join(ROOT, 'infra', '107-fact-contract.js');
+const MODULES_DIR = path.join(ROOT, 'modules');
+const CONTENT_FILE = path.join(ROOT, 'content', '001-game-data.json');
+const DECL_POLICY = 'const PASSIVE_ATTACK_POLICY = {';
+const DECL_FACT_SPECS = 'export const FACT_SPECS = Object.freeze({';
+
+/**
+ * 机制键 → core/209 PASSIVE_ATTACK_POLICY 的 reason 标识（consumeAction 的真消费方）。
+ *   只登记「该机制自己的注册 handler 里真的会往 data.extraRequests push 的那一条 reason」。
+ *   不属于任何 MECHANIC_TYPES 的 reason 不在此表（不是漏登记）：
+ *     chaseAttack（灭绝的技能追击，modules/313）、miejueGuardCounter（专属海克斯）、
+ *     lickerCounter（宋青书海克斯）、liangYiLink（何太冲海克斯）、dashStrike（唐文亮反手一拳）、
+ *     lionFollow（谢逊母狮）、brotherLastStrike / xiaoZhaoDoubleMiss / hanlisaDouble / zhangProdigyStrike（均非机制）。
+ *   出处逐条给出（modules 里 `reason: '<key>'` 所在行）：
+ */
+export const MECHANIC_209_REASON = new Map([
+    ['FOLLOW_ATTACK', 'followAttack'],       // modules/313-elite-sixsects-miejueshitai.js:262
+    ['LINK_ATTACK', 'xuanmingLink'],         // modules/307-elite-imperial.js:116
+    ['XING_FEN', 'xingFenRetry'],            // modules/310-elite-sixsects-songqingshu.js:479
+    ['MONK_FIXED_BUFF', 'doubleStrike'],     // modules/342-elite-sixsects-san-du.js:308（渡劫·概率连击）
+    ['TAIJI_PUSH', 'counterAttack'],         // modules/347-elite-sixsects-m97.js:57
+]);
 
 /**
  * 层表未收编、但 modules 里真实存在的裸数字 / 偏移值。
@@ -261,7 +296,203 @@ export function checkMetaFields(entries, env) {
     return problems;
 }
 
+// ── 第 3/4 组的取证层（解析 core/209 · infra/107 · modules 注册 · content 声明） ─────
+
+/** 行号（1 起）：idx 之前的换行数 + 1 */
+function lineOf(text, idx) {
+    let n = 1;
+    for (let i = 0; i < idx && i < text.length; i++) if (text[i] === '\n') n++;
+    return n;
+}
+
+/** 从 `{` 起做花括号配对，返回花括号内文本；不配对返回 null */
+function sliceBraces(text, open) {
+    let depth = 0;
+    for (let i = open; i < text.length; i++) {
+        const c = text[i];
+        if (c === '{') depth++;
+        else if (c === '}') {
+            depth--;
+            if (depth === 0) return text.slice(open + 1, i);
+        }
+    }
+    return null;
+}
+
+/** core/209 PASSIVE_ATTACK_POLICY：Map(reason → { label, policy, line }) */
+export function parsePassivePolicy(src) {
+    const body = extractObjectBody(src, DECL_POLICY);
+    if (body === null) return null;
+    const at = src.indexOf(DECL_POLICY);
+    const bodyStart = src.indexOf('{', at + DECL_POLICY.length - 1) + 1;
+    const table = new Map();
+    for (const m of stripLineComment(body).matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:\s*\{\s*label:\s*'([^']*)'\s*,\s*policy:\s*'([^']*)'\s*\}/gm)) {
+        table.set(m[1], { label: m[2], policy: m[3], line: lineOf(src, bodyStart + m.index) });
+    }
+    return table;
+}
+
+/** infra/107 FACT_SPECS 已登记的 fact 键集（`[FACT_TYPES.X]:` 里 X 的集合） */
+export function parseFactSpecKeys(src) {
+    const body = extractObjectBody(src, DECL_FACT_SPECS);
+    if (body === null) return null;
+    const keys = new Set();
+    for (const m of stripLineComment(body).matchAll(/\[\s*FACT_TYPES\.([A-Z][A-Z0-9_]*)\s*\]/g)) keys.add(m[1]);
+    return keys;
+}
+
+/** MECHANIC_TYPES 的 键→值 映射（content 里 mechanics.type 用的是「值」） */
+export function parseTypePairs(src) {
+    const body = extractObjectBody(src, DECL_TYPES);
+    if (body === null) return null;
+    const pairs = new Map();
+    for (const m of stripLineComment(body).matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:\s*'([^']+)'/gm)) pairs.set(m[1], m[2]);
+    return pairs;
+}
+
+/**
+ * modules/*.js 里的机制注册：Map(机制键 → [{ rel, text, open, handler }])
+ *   两种写法都收：registerMechanicHandler(MECHANIC_TYPES.X, fooHandler) / (…, { 内联对象 })
+ *   handler 变量在别的模块文件里声明时，回退到全部 sources 里找。
+ */
+export function parseRegistrations(sources) {
+    const out = new Map();
+    for (const s of sources) {
+        const re = /registerMechanicHandler\(\s*MECHANIC_TYPES\.([A-Z][A-Z0-9_]*)\s*,\s*(?:\{|([A-Za-z_$][\w$]*))/g;
+        let m;
+        while ((m = re.exec(s.text))) {
+            const key = m[1];
+            const handler = m[2] || null;
+            let open = -1;
+            if (!handler) {
+                open = s.text.indexOf('{', m.index + m[0].length - 1);
+            } else {
+                const declRe = new RegExp('(?:export\\s+)?const\\s+' + handler + '\\s*=\\s*\\{');
+                const dm = declRe.exec(s.text);
+                if (dm) open = s.text.indexOf('{', dm.index + dm[0].length - 1);
+                else {
+                    for (const other of sources) {
+                        if (other === s) continue;
+                        const om = declRe.exec(other.text);
+                        if (!om) continue;
+                        const oopen = other.text.indexOf('{', om.index + om[0].length - 1);
+                        if (oopen >= 0 && !out.has(key)) {
+                            const body = sliceBraces(other.text, oopen);
+                            if (body !== null) {
+                                out.set(key, []);
+                                out.get(key).push({ rel: other.rel, text: other.text, open: oopen, handler });
+                            }
+                        }
+                        break;
+                    }
+                    continue;
+                }
+            }
+            if (open < 0) continue;
+            if (!out.has(key)) out.set(key, []);
+            out.get(key).push({ rel: s.rel, text: s.text, open, handler });
+        }
+    }
+    return out;
+}
+
+/**
+ * handler 体内的 fact 用法：{ keys: Map(fact键 → [行号]), dynamic: [行号] }
+ *   FACT_TYPES.X 字面量 + pushSkillAnnounce(...)（恒定 FACT_TYPES.SKILL_ANNOUNCE，见 modules/305:129）
+ *   FACT_TYPES[...] 动态取键单独记 dynamic（由 content 的 factKey 补齐）
+ */
+export function scanFactUses(text, open, body) {
+    const keys = new Map();
+    const bump = (k, i) => {
+        const line = lineOf(text, i);
+        if (!keys.has(k)) keys.set(k, []);
+        keys.get(k).push(line);
+    };
+    for (const m of body.matchAll(/FACT_TYPES\.([A-Z][A-Z0-9_]*)/g)) bump(m[1], open + 1 + m.index);
+    for (const m of body.matchAll(/pushSkillAnnounce\s*\(/g)) bump('SKILL_ANNOUNCE', open + 1 + m.index);
+    const dynamic = [];
+    for (const m of body.matchAll(/FACT_TYPES\s*\[/g)) dynamic.push(lineOf(text, open + 1 + m.index));
+    return { keys, dynamic };
+}
+
+/** content/001：机制键 → content 里声明的 factKey 集合（动态 FACT_TYPES[decl.factKey] 的补齐来源） */
+export function parseContentFactKeys(json, typePairs) {
+    const byValue = new Map();
+    for (const [k, v] of typePairs) byValue.set(v, k);
+    const out = new Map();
+    const chars = (json && json.characters) || {};
+    for (const [name, rec] of Object.entries(chars)) {
+        for (const mech of (rec && rec.mechanics) || []) {
+            if (!mech || typeof mech.type !== 'string' || typeof mech.factKey !== 'string') continue;
+            const key = byValue.get(mech.type);
+            if (!key) continue;
+            if (!out.has(key)) out.set(key, new Map());
+            out.get(key).set(mech.factKey, `${name}.${mech.type}`);
+        }
+    }
+    return out;
+}
+
+/**
+ * 第 3 组判定：consumeAction ↔ core/209 PASSIVE_ATTACK_POLICY
+ *   consumeAction='no' 且 policy='允许链式' ⇒ 红（允许链式 = 不防连锁，与「不耗行动权」口径矛盾）。
+ * @returns {{problems:{key:string,field:string,reason:string}[], rows:{key:string,signal:any,reason:string,policy:string,line:number,consume:any}[], stale:string[]}}
+ */
+export function checkConsumeAction(entries, policyTable, mapping) {
+    const problems = [];
+    const rows = [];
+    const known = new Set(entries.map(e => e.key));
+    const stale = [...mapping.keys()].filter(k => !known.has(k));
+    for (const e of entries) {
+        const reason = mapping.get(e.key);
+        if (!reason) continue;
+        const p = policyTable.get(reason);
+        const signal = parseField(e.body, 'trigger');
+        const consume = parseField(e.body, 'consumeAction');
+        if (!p) {
+            problems.push({ key: e.key, field: 'consumeAction', reason: `映射到 209 reason '${reason}'，但 PASSIVE_ATTACK_POLICY 没有这条` });
+            continue;
+        }
+        rows.push({ key: e.key, signal, reason, policy: p.policy, line: p.line, consume });
+        if (consume === 'no' && p.policy === '允许链式') {
+            problems.push({
+                key: e.key, field: 'consumeAction',
+                reason: `core/209:${p.line} reason='${reason}' policy=「允许链式」却标 consumeAction='no'（不耗行动权）`
+            });
+        }
+    }
+    return { problems, rows, stale };
+}
+
+/**
+ * 第 4 组判定：onScreen ↔ infra/107 FACT_SPECS
+ *   onScreen='fact' 却零 fact ⇒ 红；产出的 factType 任一不在 FACT_SPECS ⇒ 红。
+ * @returns {{problems:{key:string,field:string,reason:string}[], rows:{key:string,screen:any,facts:string[]}[]}}
+ */
+export function checkOnScreenFacts(entries, factSpecs, factUses, contentFacts) {
+    const problems = [];
+    const rows = [];
+    for (const e of entries) {
+        const screen = parseField(e.body, 'onScreen');
+        const use = factUses.get(e.key);
+        const fromCode = use ? [...use.keys.keys()] : [];
+        const fromContent = contentFacts.has(e.key) ? [...contentFacts.get(e.key).keys()] : [];
+        const facts = [...new Set([...fromCode, ...fromContent])];
+        rows.push({ key: e.key, screen, facts });
+        if (screen !== 'fact') continue;
+        if (facts.length === 0) {
+            problems.push({ key: e.key, field: 'onScreen', reason: '档案标 onScreen=\'fact\'，但注册 handler 体内查不到任何 FACT_TYPES / pushSkillAnnounce' });
+            continue;
+        }
+        for (const f of facts) {
+            if (!factSpecs.has(f)) problems.push({ key: e.key, field: 'onScreen', reason: `产出的 factType ${f} 未在 infra/107 FACT_SPECS 登记` });
+        }
+    }
+    return { problems, rows };
+}
+
 // ── 自证（--selfcheck）：覆盖 + 字段枚举，正负路径都要过 ────────────────────────
+
 
 function selfCheck() {
     const rows = [];

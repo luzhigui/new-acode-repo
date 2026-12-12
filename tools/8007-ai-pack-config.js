@@ -36,7 +36,8 @@
 // V6.0.77 | 2026-11-29 清僵尸条目：删 ui/8001-rewind-panel.js、ui/8002-rewind-core.js 与 archive/ 四条
 //   （archive 目录已不在仓库，git ls-files archive 为空；726/727 仓库与磁盘均无）→ 清单 478 → 472 条。
 // V6.0.79 | 2026-12-07 自动补全 3 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.79';
+// V6.0.80 | 2026-12-12 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.0.80';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -438,6 +439,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
     // 2026-12-07 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-rules/9175-wipe-must-end.js', '../tests/health-rules/9176-death-has-show.js', '../tests/one-click-health.mjs',
+    // 2026-12-12 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/mechanic-meta-coverage.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',

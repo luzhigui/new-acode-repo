@@ -11,7 +11,7 @@ import { StateMachine } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
+import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
 import { isControlled } from '../core/218-state-keys.js';
 
 // 宿主死亡观察：sister.uid -> token。宿主一死立刻触发飞回（不必等回合末的 BUTTERFLY_RETURN 声明）
@@ -390,9 +390,7 @@ export function createXiaoZhaoSisterComponent() {
                 hp: sister.hp, maxHp: sister.maxHp, alive: sister.alive,
                 atk: sister.atk, def: sister.def, _flyMode: null, _butterflyHost: null
             });
-            log.push({
-                factType: FACT_TYPES.BUTTERFLY_RETURN,
-                data: {
+            pushFact(log, FACT_TYPES.BUTTERFLY_RETURN, {
                     sisterName: sister.name,
                     sisterUid: sister.uid,
                     hostName: host ? host.name : '宿主',
@@ -400,8 +398,7 @@ export function createXiaoZhaoSisterComponent() {
                     sisterAtk: sister.atk,
                     sisterDef: sister.def,
                     sisterHp: sister.hp
-                }
-            });
+                });
             emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostUid: host ? host.uid : null }, log);
         },
         executeAttach(A, log) {

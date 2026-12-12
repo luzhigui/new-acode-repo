@@ -437,25 +437,27 @@ check('S7', '购买链先扣圣火令、后写存档；存档写失败 catch 不
     const pointBody = (SHOP_SRC.match(/function buyPoint[\s\S]*?\n\}\r?\n/) || [''])[0];
     ok(!!heroBody && !!pointBody, '能定位 buyHero / buyPoint 函数体', d);
 
+    // 2026-12-12 修判据方向：本条要证明的是「落货并存档成功之后才扣款」，
+    //   旧版写成 iToken < iSave（扣款在前）反而是在要求缺陷形态 —— 代码早已改成先存档后扣款，
+    //   于是旧判据把「修好的代码」判红、把「有缺陷的代码」判绿。方向已翻正。
     for (const [name, body] of [['buyHero', heroBody], ['buyPoint', pointBody]]) {
         const iToken = body.indexOf('setToken(token - price)');
-        const iSave = Math.max(body.indexOf('saveCultivated()'), body.indexOf('saveShop()'));
-        ok(iToken >= 0 && iSave >= 0 && iToken < iSave, `${name}：先 setToken 扣款，后写存档`, d);
-        // catch 块里是否有回滚（把 token 加回去）
+        // 货先落盘：buyHero 落「已解锁列表」saveCultivated；buyPoint 落「背包」saveShop。
+        //   计数/折扣的第二次 saveShop 在扣款之后，属附带记账，不作为事务边界。
+        const iSave = body.indexOf(name === 'buyHero' ? 'saveCultivated()' : 'saveShop()');
+        ok(iToken >= 0 && iSave >= 0 && iSave < iToken, `${name}：先落货并存档、成功后才扣圣火令`, d);
+        // catch 必须把令牌还原到进函数时的快照（不是 +price，也不是归零）
         const catchPart = body.slice(body.indexOf('catch'));
-        ok(!/setToken\s*\(\s*token\s*\)/.test(catchPart) && !/setToken\s*\(\s*getToken\(\)\s*\+\s*price/.test(catchPart),
-            `${name}：catch 块没有回滚圣火令`, d);
+        ok(/setToken\s*\(\s*snapToken\s*\)/.test(catchPart), `${name}：catch 回滚到 snapToken`, d);
     }
-    // openChest 同款：先扣宝箱，再 saveShop
+    // openChest 同款：产出落账 → saveShop 成功 → 再扣宝箱
     const chestBody = (SHOP_SRC.match(/function openChest[\s\S]*?\n\}\r?\n/) || [''])[0];
     const iChest = chestBody.indexOf('setChests(c - 1)');
     const iChestSave = chestBody.indexOf('saveShop()');
-    ok(iChest >= 0 && iChestSave >= 0 && iChest < iChestSave, 'openChest：先扣宝箱，后写存档（同款无回滚）', d);
-    return {
-        pass: false,
-        note: 'localStorage 写失败（配额满/隐私模式）时：token/宝箱已写盘扣掉，养成/背包没写进去，' +
-            'catch 只弹错误提示不回滚 ⇒ 扣钱不给货。归主代码侧：把扣款放到存档成功之后，或 catch 里回滚。',
-    };
+    ok(iChest >= 0 && iChestSave >= 0 && iChestSave < iChest, 'openChest：先存档成功、后扣宝箱', d);
+    const chestCatch = chestBody.slice(chestBody.indexOf('catch'));
+    ok(/setChests\s*\(\s*c\s*\)|setChests\s*\(\s*snapChest\s*\)/.test(chestCatch), 'openChest：catch 归还宝箱', d);
+    return { pass: true, note: '三条购买链均为「先落货/存档、后扣币」，catch 回滚到快照。' };
 });
 
 // ==================== 汇总 ====================

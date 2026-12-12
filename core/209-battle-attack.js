@@ -426,7 +426,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             // 幻影/迷心改目标的那一击被闪避/打空时，命中组不存在，phantomFact 只能挂在 MISS 上；
             //   否则流水里只剩「未命中」，查不到这次改的是幻影目标（体检「声明 vs 实际」丢一条）。
             if (phantomFact) hitResult.missFact.phantomFact = phantomFact;
-            log.push({ factType: FACT_TYPES.MISS, data: hitResult.missFact });
+            pushFact(log, FACT_TYPES.MISS, hitResult.missFact);
             // 未命中声明类 fact（连击 / 连蛛 / 性奋重试）紧跟 MISS 之后落账：
             //   它们在 AFTER_MISS 期间先暂存进 deferredFacts，避免排到 MISS 之前
             if (Array.isArray(hitResult.pendingMissFacts)) {
@@ -444,7 +444,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 if (!unit.state._deathTime) unit.state._deathTime = Date.now();
                 emitEvent(unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: unit.hp, maxHp: unit.maxHp, alive: unit.alive, atk: unit.atk, def: unit.def, _isDead: false });
             }
-            log.push({ factType: FACT_TYPES.DODGE, data: dodgeFact });
+            pushFact(log, FACT_TYPES.DODGE, dodgeFact);
         }
         // 打空/被闪避后的补刀请求：双击 uid 传下去归并同一次双击；补刀不判遮挡（旧账）
         runExtraAttackRequests(hitResult.extraRequests, { log, A, B, state, allySide, enemySide, target, doubleStrikeUnitUid });

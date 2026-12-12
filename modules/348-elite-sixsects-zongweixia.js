@@ -23,7 +23,7 @@ import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.
 import { getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：战报要写「回复 21（点穴截脉（回复-33%），原 32）」
 import { healModReasons } from '../core/217-effect-handlers.js';
-import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
+import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 
 const SKILL_KEY = 'qiShi';
 const SKILL_NAME = '起势';
@@ -113,15 +113,12 @@ export function createZongWeiXiaComponent() {
                         //   必须回写 healNominal / healMods，render/413 才会写「回复 21（点穴截脉（回复-33%），原 32）」
                         //   （2026-12-12 老板报：只写「回复 21 点生命」，看不出被截了脉、该回多少）。
                         const mods = healModReasons(unit);
-                        outLog.push({
-                            factType: FACT_TYPES.HEAL,
-                            data: {
+                        pushFact(outLog, FACT_TYPES.HEAL, {
                                 unitUid: unit.uid, unitName: unit.name, healUnitUid: unit.uid,
                                 heal: healed, hpBefore, hpAfter: unit.hp,
                                 healActual: healed, healNominal: heal,
                                 ...(mods.length > 0 ? { healMods: mods } : {}),
                                 label: '起势·愈', icon: '🏔️', anchorVerb: '回复', mode: 'colonPlain'
-                            }
                         });
                     }
                 }

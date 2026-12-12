@@ -1,4 +1,5 @@
-﻿// V1.2.10 | 2026-11-26 文件改号 341→343（与 341-common-mech-kongzhi 撞号，main-number-guard 红），逻辑未动
+﻿// V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
+// V1.2.10 | 2026-11-26 文件改号 341→343（与 341-common-mech-kongzhi 撞号，main-number-guard 红），逻辑未动
 // V1.2.9 | 2026-11-22 智取抢盾改钩子出口：core/216 不再反向 import 本模块（T-LAYER-260），本模块 setShieldStealHook 自注册
 // V1.2.8 | 2026-11-21 智取抢量下调：护盾/回血由「总量 60%（各 0.3）」降到「总量 40%（各 0.2）」，目标实得 60%。
 // V1.2.6 | 2026-11-20 智取抢来的回血补飘字：张松溪/受益队友吃血后推 HEAL fact（💡 智取），血条不再无声上涨。
@@ -21,7 +22,7 @@
 
 import { applyStatChange, addMod, refreshMaxHp, recordHpAudit, setHealStealHook, setShieldStealHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
-import { pushSkillAnnounce } from './305-elite-helpers.js';
+import { pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -76,16 +77,13 @@ function pushZhiQuHeal(log, unit, hpBefore, heal, nominal) {
     // heal 是实落值；nominal 是过抑疗前分到的份额。被截脉/寒毒打折时补原因与原值，
     //   战报才会写「回复 N（点穴截脉（回复-33%），原 M）」（2026-12-12 老板报）
     const mods = healModReasons(unit);
-    log.push({
-        factType: FACT_TYPES.HEAL,
-        data: {
+    pushFact(log, FACT_TYPES.HEAL, {
             unitName: unit.name, unitUid: unit.uid,
             heal, maxHp: unit.maxHp, stacks: 1,
             hpBefore, hpAfter: unit.hp,
             healActual: heal, healNominal: typeof nominal === 'number' ? nominal : heal,
             ...(mods.length > 0 ? { healMods: mods } : {}),
             icon: '💚', label: '智取'
-        }
     });
 }
 

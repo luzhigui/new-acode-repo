@@ -18,7 +18,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAG
 import { addMod, refreshMaxHp, getBattleRng, getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 import { fmtHp, getAdjacentPositions } from '../infra/102-core-utils.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
-import { requireSkillParams, pushSkillAnnounce } from './305-elite-helpers.js';
+import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 
 const KONG_XING_SKILL = 'kongXingClaw';
 
@@ -29,9 +29,7 @@ const pushMaxHpHeal = (log, unit, hpBefore, atkGain, defGain, hpGain) => {
     if (!log || !unit) return;
     const healed = Math.round(Math.max(0, unit.hp - hpBefore));
     if (healed <= 0) return;
-    log.push({
-        factType: FACT_TYPES.HEAL,
-        data: {
+    pushFact(log, FACT_TYPES.HEAL, {
             unitName: unit.name, unitUid: unit.uid,
             heal: healed, hpBefore, hpAfter: unit.hp,
             maxHp: getStat(unit, 'maxHp'), stacks: 1,
@@ -39,7 +37,6 @@ const pushMaxHpHeal = (log, unit, hpBefore, atkGain, defGain, hpGain) => {
             // 一行写全（名字 + 攻防 + 血上限 + 血量变化）：走 render/410 的 customText 口子，
             //   避免「三条只有血量的行 + 一条汇总行」四行冗余（2026-12-01 老板报）
             customText: `🐉 以武会友：${unit.name} +${atkGain}攻 +${defGain}防 +${hpGain}血上限，回复${healed}（${fmtHp(hpBefore)}→${fmtHp(unit.hp)}）`
-        }
     });
 };
 

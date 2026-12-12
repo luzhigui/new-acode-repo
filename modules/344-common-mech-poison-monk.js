@@ -31,6 +31,7 @@
 // V1.3.1 | 2026-12-07 修 P0：banShuXianPoisonHandler.install 漏解构 log，触发「大度」召唤时 ReferenceError: log is not defined（双海克斯下整场中止）
 // V1.3.0 | 2026-12-07 班淑娴专属海克斯「大度」：召唤 M97 峨眉弟子 + 弟子每次行动（攻击/休息，走 ON_UNIT_ACTED）给何太冲回 20% 最大生命
 // V1.4.0 | 2026-12-07 空闻专属海克斯「往生」：同阵营每阵亡 1 人，全体存活同门回复空闻最大生命 5%（空闻阵亡即失效）
+// V1.5.1 | 2026-12-12 补版本日志行（VER 早已抬到 V1.5.1，日志只到 V1.5.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.5.0 | 2026-12-12 空闻三档成长重做：破防 20→30；新增六重（6 次，一次性 +10 防/+30 血上限）；九重改每次出手 +10 防/+10 血上限；二十重改每次出手 +10 攻/+20 防/+30 血上限。往生改版：删除阵亡回血，抽到后每回合开始必引爆一次业火并计入业火次数
 export const VER = 'modules/344-common-mech-poison-monk.js V1.5.1';
 
@@ -40,7 +41,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, CAMP_TYPES, DAMAGE_TYPES, BUFF_TYPES, FAC
 import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeModsByGroup, getBattleRng, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
-import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 
 // ── 数值唯一来源（改数值只改这里）──
@@ -382,7 +383,7 @@ export const banShuXianPoisonHandler = {
                 disciple.state._daDuOwnerUid = self.uid;
                 daDuBuff._daDuSummoned = true;
                 if (log) {
-                    log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: DA_DU_DISCIPLE, summonUid: disciple.uid, pos, byName: self.name, byUid: self.uid } });
+                    pushFact(log, FACT_TYPES.SUMMON_UNIT, { summonName: DA_DU_DISCIPLE, summonUid: disciple.uid, pos, byName: self.name, byUid: self.uid });
                     pushSkillAnnounce(log, self, '大度', `🌿 大度：${self.name} 召唤了 ${DA_DU_DISCIPLE}（${pos} 号位）`, { floatText: '🌿', floatUid: self.uid });
                 }
             }

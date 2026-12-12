@@ -800,7 +800,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         const winner = verdict.winner;
         const done = verdict.done;
         if (verdict.noContendNames) {
-            log.push({ factType: FACT_TYPES.NO_CONTEND, data: { unitName: verdict.noContendNames } });
+            pushFact(log, FACT_TYPES.NO_CONTEND, { unitName: verdict.noContendNames });
         }
 
         if (winner) {
@@ -919,10 +919,10 @@ function finalizeRoundEnd(A, B, ctx) {
             u.state._isDead = true;
             emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: 0, maxHp: u.maxHp, alive: false, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _isDead: true });
             if (wasAlive) {
-                ctx.log.push({ factType: FACT_TYPES.UNIT_DEATH, data: {
+                pushFact(ctx.log, FACT_TYPES.UNIT_DEATH, {
                     uid: u.uid, name: u.name, camp: u.camp,
                     reason: '终局清场', hpBefore, hpAfter: u.hp
-                } });
+                });
             }
         });
     }

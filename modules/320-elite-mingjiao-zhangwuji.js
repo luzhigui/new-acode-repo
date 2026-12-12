@@ -186,7 +186,7 @@ export function createZhangWujiComponent() {
                 target.state._shield = 0;
                 target.state._shieldExtra = 0;
                 target.state._permShield = 0;
-                emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
+                emitHpChange(target, {
                     hp: target.hp, maxHp: target.maxHp, alive: target.alive,
                     atk: getStat(target, 'atk'), def: getStat(target, 'def')
                 });
