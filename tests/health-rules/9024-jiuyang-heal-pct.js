@@ -46,7 +46,13 @@
 //     · 期望值改为**落地口径** min(floor(maxHp×12%), 缺口)，抑疗档另算 round(落地值×0.5)，逐档精确比对；
 //     · 回退检测（12%→10%/8%）保留，且只在"夹取与抑疗都解释不了"时才报，杜绝拿旧比例冒充回退；
 //     · 截脉 ratio 取自 content（本规则读不到），命中该档时按"有抑疗信号且低于落地期望"降级不误报。
-export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.5';
+// V6.3.6 | 2026-12-13 第 338 轮：满血也发回血声明的口径（core/216 L282-288 恒发 heal=0，
+//   core/217 L206-217 把应发额度转成永久护盾，fact 流里是 SKILL_ANNOUNCE「九阳神功：溢出转盾 +N」）。
+//   旧版 L230 无条件判 heal>0 ⇒ 满血吃一发九阳必报「回复量为 0」假红。本版加**可证豁免**：
+//   ① heal 恰为 0 ② 血线没动(hpBefore===hpAfter) ③ 当时已满血(触到终局/开局上限，容差2)
+//   ④ 同 unitUid、±3 条内存在九阳溢出转盾事实且额度>0；四条同时成立才放过。
+//   只放 heal=0，负数/其它非正数照旧报红；非满血 heal=0（真·结算没落地）不会误放（无"满血"证据）。
+export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.6';
 // 旧 V6.3.4 残留说明（本轮已并入 V6.3.5，编号不再单列，避免版本绊线取到旧号）：
 //   随上游「引擎内部一律实数」（9cc40588）+ fmtHp 改 Math.round 重定标容差 ——
 //   ① 血线一致性：hpBefore/hpAfter 为四舍五入显示值、heal 是精确值，两边各 ±0.5 ⇒ 容差 1 → 2。
@@ -75,6 +81,42 @@ export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.5';
 
 import { entryTextsDeep } from '../9003health-utils.js';
 
+// 九阳溢出转盾事实（core/217 L206-217）：满血时回血声明 heal=0，应发额度转永久护盾，
+//   事实流里是一条 SKILL_ANNOUNCE「☀️ 九阳神功：溢出转盾 +N」。只取数，不改判据；
+//   取不到返回空数组（调用方照旧报红，不会因此变假绿）。
+export function overflowShieldFacts(facts) {
+    var out = [];
+    if (!Array.isArray(facts)) return out;
+    for (var i = 0; i < facts.length; i++) {
+        var f = facts[i], d = f && f.data;
+        if (!d) continue;
+        var txt = String(d.note || '') + ' ' + String(d.skillName || '') + ' ' + String(d.text || '');
+        if (txt.indexOf('九阳') === -1) continue;
+        var m = txt.match(/溢出转盾\s*\+(\d+(?:\.\d+)?)/);
+        if (!m) continue;
+        var amt = parseFloat(m[1]);
+        if (!(amt > 0)) continue;
+        out.push({ fidx: i, uid: d.unitUid || null, amount: amt });
+    }
+    return out;
+}
+
+// 满血溢出转盾的可证豁免（四条同时成立）：只用于 heal===0 这一种形态。
+function fullHpOverflowShielded(pin, h, factHeals, shields, maxHp, startMaxHp) {
+    if (h.heal !== 0) return false;
+    if (h.hpBefore !== h.hpAfter) return false;   // 血线动了却报 0 = 真矛盾，不许放
+    var atFull = (maxHp > 0 && h.hpAfter >= maxHp - 2) || (startMaxHp > 0 && h.hpAfter >= startMaxHp - 2);
+    if (!atFull) return false;                    // 非满血没有"溢出"可言（防掩盖真结算 bug）
+    var hf = factHeals[pin];
+    if (!hf || typeof hf.fidx !== 'number') return false;
+    for (var i = 0; i < shields.length; i++) {
+        var s = shields[i];
+        if (hf.uid && s.uid && hf.uid !== s.uid) continue;
+        if (Math.abs(s.fidx - hf.fidx) <= 3) return true;
+    }
+    return false;
+}
+
 // V6.1.12 后的现行比例（content/200 张无忌 mechanics healMaxHpPct.pct）
 var NINE_YANG_PCT = 0.12;
 // V6.1.8~V6.1.11 的上一版比例，用于精确识别"被回退"
@@ -98,6 +140,8 @@ export function factHealValues(facts) {
         if (!d || typeof d.label !== 'string' || d.label.indexOf('九阳神功回复') === -1) continue;
         if (typeof d.heal !== 'number') continue;
         out.push({
+            fidx: i,
+            uid: d.unitUid || null,
             heal: d.heal,
             actual: (typeof d.healActual === 'number' && d.healActual > 0) ? d.healActual : d.heal,
             mods: Array.isArray(d.healMods) ? d.healMods : null,
@@ -161,6 +205,7 @@ export const rule90 = {
         //   · 血线一致性比的是 healActual，而不是文案里那个预演 heal；
         //   · 比例判定用 healActual 对 12%/10%/8% 三档精确比对（旧版用的是失真的文案值）。
         var factHeals = factHealValues(facts);
+        var shields = overflowShieldFacts(facts);
         // 逐条与 heals 顺序对齐（两者都按战斗推进顺序产出），把落地真值挂到 h.landed 上。
         //   ★ 落地值口径（第 185 轮定案，三层取数，逐层取证过）：
         //     ① 首选 hpAfter - hpBefore（战报血线显示差）—— 玩家看到的就是它，且实测 945/945 条
@@ -226,9 +271,13 @@ export const rule90 = {
         for (var j = 0; j < heals.length; j++) {
             var h = heals[j];
 
-            // 断言3（无条件）：回复量与血线必须同步
+            // 断言3（无条件）：回复量与血线必须同步。
+            //   满血也发 heal=0 声明是现行设计（core/216 L282-288 恒发），溢出转护盾由 core/217 结算；
+            //   只有「满血 + 血线没动 + 同一张无忌 ±3 条内有溢出转盾事实」三条证据齐了才放过。
             if (!(h.heal > 0)) {
-                return { fail: true, msg: '复发：九阳神功回复量为' + h.heal + '（应 >0，出现非正回复说明 healMaxHpPct 结算异常）' };
+                if (!fullHpOverflowShielded(j, h, factHeals, shields, maxHp, startMaxHp)) {
+                    return { fail: true, msg: '复发：九阳神功回复量为' + h.heal + '（应 >0，出现非正回复说明 healMaxHpPct 结算异常）' };
+                }
             }
             // 断言3b（第 185 轮新增，比旧版更严）：文案 heal 必须与血线显示差自洽。
             //   旧版比的是「文案 heal vs 文案血线差」，但两边都来自 core/216 的同一预演式，

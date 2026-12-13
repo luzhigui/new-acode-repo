@@ -1,3 +1,5 @@
+// V1.1.0 | 2026-12-13 第 338 轮 #179：完成行按真实 issue 数报 ❌/✅。旧版无论扫出多少 ❌ 都报「完成 ✅」，
+//   是用户视角最刺眼的假绿（第一屏 4 条 ❌、结尾照样 ✅）。渲染逻辑与判据一字未改，只改播报。
 // tests/9180static-entry.js | V1.0.0 | 2026-11-12
 //
 // 独立静态体检入口（模块化：与运行时规则装载彻底解耦）。
@@ -19,7 +21,7 @@
 
 import { runStaticScan, SCAN_FILES } from './9004static-scan.js';
 
-export const VER = 'tests/9180static-entry.js V1.0.0';
+export const VER = 'tests/9180static-entry.js V1.1.0';
 
 const STATIC_TITLE = '⚡ 快速静态体检（不跑游戏）';
 
@@ -98,8 +100,11 @@ export async function runQuickStatic(opts = {}) {
 
     try {
         const result = await runStaticScan();
-        renderStaticReport(result, STATIC_TITLE, reportArea);
-        say('静态体检完成 ✅ ' + result.files + '个文件 ' + result.elapsedMs + 'ms');
+        const total = renderStaticReport(result, STATIC_TITLE, reportArea) || 0;
+        // V1.1.0 | 2026-12-13：完成行必须反映真实结果——旧版不管扫出多少 ❌ 都报「完成 ✅」，
+        //   用户视角最刺眼的假绿（第一屏 4 条 ❌、结尾却是 ✅）。有 issue 就报 ❌ 并给条数。
+        if (total > 0) say('静态体检完成 ❌ 发现 ' + total + ' 条问题（' + result.files + '个文件 ' + result.elapsedMs + 'ms）');
+        else say('静态体检完成 ✅ ' + result.files + '个文件 ' + result.elapsedMs + 'ms');
         return result;
     } catch (e) {
         const msg = String((e && e.message) || e);
