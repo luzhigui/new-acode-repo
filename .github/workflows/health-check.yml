@@ -22,11 +22,15 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          # 2026-12-13：manifest-fresh 要拿 git 基准判「本轮引入 / 上游遗留」，浅克隆缺引用会
+          #   fail-closed 把全部过期判成本轮引入（每笔推送必红）。拉全历史 + 下面给 MF_BASELINE_REF。
+          fetch-depth: 0
 
       - name: 安装 Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       # 2026-10-28 push 门禁先只挂 ESLint：run-all 当前 8 项真红（fa6f206f 蝴蝶批的行为性破坏，分诊中）
       #   + 1 项环境红（牙口证据链读本地 tests/.mut/ 变异树产物，CI checkout 里永远没有）——现在挂着
@@ -38,6 +42,10 @@ jobs:
       # 2026-11-06 push 门禁加挂两个秒级守门（清单新鲜度+规则语法扫）——11-05 三个新模块漏登清单
       #   就是「最后一笔没跑 run-all」漏的，这两个挂上后漏登/语法雷在 push 当场拦截。
       - name: 秒级守门（清单新鲜度 + 规则语法扫 + 枚举契约表）
+        env:
+          # CI 只有 origin，没有 gitee 远端；显式用推送前的那一笔当基准（手动触发没有 before 就退 origin/main），
+          #   避免脚本兜底把全部过期判成「本轮引入」而每笔必红（2026-12-13）
+          MF_BASELINE_REF: ${{ github.event.before || 'origin/main' }}
         run: |
           node tests/manifest-fresh-selftest.mjs
           node tests/health-rules-syntax-sweep.mjs
