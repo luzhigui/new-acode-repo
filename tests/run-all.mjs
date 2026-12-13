@@ -712,7 +712,11 @@ const OBSERVES = [
     //   ③ 359：无出口状态键（16 牙）。三件咬的是“判据被写松/写反”，观察桶本身不判红。
     { name: '共享识别词/命中落点自证(离线断言)', script: 'tests/mech-shared-kw-357-case.mjs', args: [], hard: true },
     { name: '值/名分离自证(离线断言)', script: 'tests/mech-value-vs-name-358-case.mjs', args: [], hard: true },
-    { name: '无出口状态键自证(离线断言)', script: 'tests/state-key-outlet-359-case.mjs', args: [], hard: true }
+    { name: '无出口状态键自证(离线断言)', script: 'tests/state-key-outlet-359-case.mjs', args: [], hard: true },
+    // 第361轮：观测值文案跟随自证 —— 上轮只改了三份 case 的断言快照数字，头注释「牙」清单还留旧值，
+    //   判据全绿但文档说谎（skill §6.6「判据键文案跟随」那一族病）。本件把「声明行数字 ↔ 断言数字双向对齐」
+    //   做成常驻守门：重录快照却忘改注释即红。仍挂 OBSERVES + hard:true，不改 CHECKS 分母/退码。
+    { name: '观测值文案跟随自证(离线断言)', script: 'tests/snapshot-doc-followup-361-case.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
