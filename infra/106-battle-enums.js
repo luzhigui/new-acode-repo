@@ -1,5 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
+// V1.13.8（2026-12-13）：LENG_QIAN_REBOUND 档案与代码同步——阶段 B 冷面寒铁已改挂 SKILL_ACTIVATED，
+//   META 由 afterDamageApplied|60 改为 skillActivated|60，signalKeys 同步为 ['SKILL_ACTIVATED']，priority 不变。
 // V1.13.5（2026-12-12）：MECHANIC_META 每条新增 signalKeys（写 SIGNAL_TYPES 的**键名**，与 trigger 一一对应：
 //   同长度、同顺序、允许重复；trigger='always' 的 3 条填 []）。它是模块注册钩子时 when 的唯一来源——
 //   模块改读 `SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`，不再手写信号常量。
@@ -30,7 +32,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.7';
+export const VER = 'infra/106-battle-enums.js V1.13.8';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -696,12 +698,12 @@ export const MECHANIC_META = Object.freeze({
         // 出处：modules/345-common-mech-ming-three.js:97/248
         factTypes: ['SKILL_ANNOUNCE']
     },
-    // 冷谦·冷面寒铁：敌方以技能/被动出手后反噬并永久成长（一次出手只咬一口）
+    // 冷谦·冷面寒铁：敌方技能真正发动时反噬并永久成长（一次发动只咬一口）
     [MECHANIC_TYPES.LENG_QIAN_REBOUND]: {
         label: '冷面寒铁', stealable: true,
-        // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LENG_QIAN_COUNTER=60)
-        trigger: 'afterDamageApplied', priority: 60, damageType: 'formula',
-        signalKeys: ['AFTER_DAMAGE_APPLIED'],
+        // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(SKILL_ACTIVATED, priority=meta.priority=60)
+        trigger: 'skillActivated', priority: 60, damageType: 'formula',
+        signalKeys: ['SKILL_ACTIVATED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/345-common-mech-ming-three.js:219
         factTypes: ['SKILL_ANNOUNCE']
