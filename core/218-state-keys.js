@@ -36,7 +36,8 @@
 // V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
 // V2.13.16 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
 // V2.13.19 | 2026-12-09 补登记 _bagged（布袋装袋中：325 写，core/203 前排/遮挡判定读——袋中人不再挡身后单位）
-export const VER = 'core/218-state-keys.js V2.13.19';
+// V2.13.20 | 2026-12-13 回合级补登记 _counterBySource（反击上限：每回合对同一施法者最多 2 次，313/328 写）
+export const VER = 'core/218-state-keys.js V2.13.20';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -113,6 +114,11 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     //   登记为回合级：即使异常（后续监听抛错导致消费没走到）残留 true，回合开始也自动清零，
     //   不会把「上回合的免费出手」带到下回合误判。
     _xianJiFreePending:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 反击上限计数（modules/313 灭绝 / modules/328 殷天正 写）：{ 施法者uid: 本回合已反击次数 }，
+    //   每回合开始随本 schema 一起清空；上限 2 次/回合/同一施法者。
+    //   default 取 null（与本文件所有 OBJECT 条目同写法；schema.default 由 createInitialState/resetStateFields
+    //   直接赋值，写函数会被当成函数对象落地并被全场共享），使用时模块侧按 `state._counterBySource || {}` 现建。
+    _counterBySource:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [FLAG]
 });
 
 // 整场状态：跨回合持续，不重置

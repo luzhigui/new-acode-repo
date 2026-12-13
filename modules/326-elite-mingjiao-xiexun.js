@@ -1,5 +1,6 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.3';
+// V1.2.4 | 2026-12-13 雄狮振奋/母狮随动：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.4';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -83,7 +84,8 @@ export function createXieXunComponent() {
                 const lion = data.unit;
                 if (!lion || !lion.isLionMale || !lion.alive) return;
                 if (lion.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的雄狮，防双谢逊双倍振奋
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const gain = inspire.atkPerHit;
                 // 振奋受益池统一走 canBeTargeted + 排拒马：天上蝶/蛛不白吃加攻，拒马不加攻
                 // 收编进 03 的 getBenefitTargets 裁判（行为不变，口径一处管）
@@ -124,7 +126,8 @@ export function createXieXunComponent() {
                 if (!lioness || !lioness.isLioness || !lioness.alive) return;
                 if (lioness.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的母狮，防双谢逊双份随动请求
                 if (lioness.state._isLinkAttack) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const target = data.target;
                 if (!target || !target.alive || target.state._pendingDeath) return;
                 // 顺序改按站位：原来直接沿用队伍数组顺序（建队/召唤先后），

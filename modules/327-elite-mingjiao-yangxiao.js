@@ -1,5 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：组件工厂（弹指/选敌/先机）
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.1';
+// V1.2.2 | 2026-12-13 点穴/截脉：护罩挡下仍判定（dmg=0 但打中成立，见 19 号文档 §4.2）
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.2';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -52,7 +53,9 @@ export function createYangXiaoComponent() {
                 if (!unit || !unit.isYangXiao || !unit.alive) return;
                 if (unit.uid !== yangxiao.uid) return;   // 多实例守卫：防双杨逍对同一次命中双掷骰/双点穴
                 const target = data.target;
-                if (!target || !target.alive || !data.dmg || data.dmg <= 0) return;
+                if (!target || !target.alive) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 if (target.state._dianXueCd > 0) {                // 冷却中：cdRounds 回合内不再被点（老板拍板：失败也要有动静）
                     if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `👆 ${unit.name} 弹指神通：${target.name} 穴道还麻着（冷却 ${target.state._dianXueCd} 回合），本次未发动`);
                     return;

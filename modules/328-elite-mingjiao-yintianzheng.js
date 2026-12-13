@@ -1,5 +1,6 @@
 // modules/328-elite-mingjiao-yintianzheng.js — 明教精英「殷天正」：组件工厂（白眉鹰王·防战·反击三段）
-export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.0';
+// V1.3.1 | 2026-12-13 护罩挡下仍算打中（威压/反击/成长）+ 反击上限：每回合对同一施法者最多 2 次
+export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.1';
 
 import { getBattleRng, addMod, refreshMaxHp } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -22,7 +23,8 @@ export function createYinTianZhengComponent() {
             // ② 鹰王威压（16→此处 18）：反击命中后削目标攻防（永久，跨回合延续）
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.YIN_PRESSURE, (data) => {
                 if (data.unit !== yin || !yin.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 // 收窄为「仅反击命中」（老板拍板）：靠 core/10 runExtraAttackRequests 执行期写在攻击者
                 //   state 上的 _linkReason 识别本次出手是不是鹰爪功反击——普攻命中不再削人
                 if (data.unit.state._linkReason !== 'counterAttack') return;
@@ -49,11 +51,16 @@ export function createYinTianZhengComponent() {
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.YIN_COUNTER, (data) => {
                 if (data.target !== yin || !yin.alive) return;
                 if (yin.state._pendingDeath) return;                 // 本击已把他打进待死，不再反击
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === yin) return;
+                // 反击上限：每回合对同一施法者最多 2 次（_counterBySource 回合级清零）
+                const cbs = yin.state._counterBySource || (yin.state._counterBySource = {});
+                if ((cbs[attacker.uid] || 0) >= 2) return;
                 const prob = Math.min(0.9, (counter.counterProb ?? 0) + (yin.state._counterProbBonus || 0));
                 if (getBattleRng().next() >= prob) return;
+                cbs[attacker.uid] = (cbs[attacker.uid] || 0) + 1;
                 yin.state._yinCounterPending = {
                     attackerUid: attacker.uid,
                     attackerName: attacker.name,
@@ -86,7 +93,8 @@ export function createYinTianZhengComponent() {
             // ③ 老当益壮：反击命中后自身永久成长，反击概率累计（封顶由上面 prob 的 min 0.9 兜住）
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.YIN_GROW, (data) => {
                 if (data.unit !== yin || !yin.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 // 同②：仅反击命中才成长（普攻命中不再滚雪球）
                 if (data.unit.state._linkReason !== 'counterAttack') return;
                 addMod(yin, 'atk', { source: '老当益壮', value: grow.atkGain, op: 'add', ttl: 'permanent', group: 'laoDangYiZhuang' });

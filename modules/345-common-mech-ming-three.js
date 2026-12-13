@@ -195,7 +195,7 @@ export const lengQianReboundHandler = {
                 // 咬 = 施法者最大生命 8% 真伤
                 if (process.env.B2_INSTRUMENT) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
                 const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
-                if (dmg <= 0) return;
+                if (dmg <= 0) { if (process.env.B2_INSTRUMENT) console.error(`[零] ${unit.name} skillKey=${data && data.skillKey}`); return; }
                 const before = Math.round(unit.hp);
                 applyStatChange(unit, 'hp', -dmg, self, '冷面寒铁反噬', true, true, false, false, DAMAGE_TYPES.TRUE);
                 emitHpChange(unit);

@@ -3,7 +3,8 @@
 // V6.29.15 | 2026-11-29 霸体免疫嘲讽：PANG_TAUNT_FORCE 开头加 isCCImmune 拦截（老板拍板）
 // V6.29.16 | 2026-12-06 莽撞播报改走 pushGroupTailAnnounce，挂本击攻击组末尾（原并进上一个单位组）
 // V6.29.17 | 2026-12-06 攻击回血战报文案：标签「蓄力回复」→「攻击回血」，带标称值 20（healRaw），实回不足时由结算期写原因（减疗/接近满血）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.17';
+// V6.29.18 | 2026-12-13 莽撞/攻击回血：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.18';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -56,7 +57,8 @@ export function createPangYuanQiaoComponent() {
             // 技能1 莽撞（被动）：每次被攻击后自身攻击 +atkPerHit，永久累计、无上限
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.PANG_RAGE, (data) => {
                 if (data.target !== pang || !pang.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' });
                 // 飘字：加攻量随本击 fact 走一格（此前只有金色战报行、头顶零飘字）。
                 //   group.data === 本击 ATTACK fact 的 data（core/12 buildAttackGroup 同一对象），render/38 据此产
@@ -176,7 +178,8 @@ export function createPangYuanQiaoComponent() {
             //   战报绿字由 render/35 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 60, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 // 声明量填原值（core/16 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
                 //   preview 只用于飘字/审计的实际落地值
                 const rawHeal = Math.min(face.healPerAttack, pang.maxHp - pang.hp);

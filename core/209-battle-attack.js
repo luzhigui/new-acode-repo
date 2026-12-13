@@ -15,7 +15,9 @@
 // V6.4.27 | 2026-12-13 阶段 A：新增 HIT_CONFIRMED（打中确认）广播——常规路径在 group 建成后、AFTER_DAMAGE_APPLIED 前发；
 //   免疫分支仅 absorb='shield'（护罩）发（dmg:0、shieldAbsorbed=原伤害）；闪避/走空/飞天/断锤不发。
 //   行为零变化：本版无任何监听器挂载，只补信号（19 号文档 §三 层③ 的硬缺口）。
-export const VER = 'core/209-battle-attack.js V6.4.27';
+// V6.4.28 | 2026-12-13 阶段 C：护罩挡下的一击补发 AFTER_DAMAGE_APPLIED（dmg:0、shielded:true、
+//   shieldAbsorbed=原伤害），顺序 HIT_CONFIRMED → AFTER_DAMAGE_APPLIED → AFTER_ATTACK；extraRequests 空数组不执行。
+export const VER = 'core/209-battle-attack.js V6.4.28';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -573,6 +575,15 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 unit, target, dmg: 0, hpLossApplied: 0, shieldAbsorbed: dmgCalc.dmg,
                 group: shieldGroup, allySide, enemySide, log, A, B, state,
                 immune: true, absorb: 'shield'
+            });
+            // 护罩挡下仍算打中，放开 on-hit 机制，见 19 号文档 §4.2
+            //   常规路径的 AFTER_DAMAGE_APPLIED 在 HIT_CONFIRMED 之后、AFTER_ATTACK 之前发，顺序对齐；
+            //   dmg 恒 0（护罩全吸收）、shielded=true 供各模块放宽「dmg<=0 即没打中」的早退。
+            //   extraRequests 只给空数组、不执行：护罩击不新增任何额外攻击（防刷屏）。
+            eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, {
+                unit, target, dmg: 0, group: shieldGroup, allySide, enemySide, log, A, B, state,
+                shielded: true, shieldAbsorbed: dmgCalc.dmg,
+                declarations: [], extraRequests: []
             });
             eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK, shieldAfterAttack);
             if (shieldAfterAttack.declarations.length > 0) {

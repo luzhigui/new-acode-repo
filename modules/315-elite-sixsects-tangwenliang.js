@@ -6,7 +6,8 @@
 // V7.1.10 | 2026-12-01 补战斗掉血飘字数字：冲刺·七伤齐发 ⚡ → ⚡-N、同归于尽 💥 → 💥-N
 // V7.2.0 | 2026-12-02 回春术叠层/结算抽到 modules/305 共用（崆峒弟子复用同一份），本文件行为不变
 // V7.3.0 | 2026-12-07 唐文亮专属海克斯「伤己养众」：回合开始把上回合自损总量（冲刺 45% + 七伤拳）转成全队等量护盾
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.0';   // V7.3.0 伤己养众（_selfDamageLastRound 累计 → 回合开始全队限时护盾）
+// V7.3.1 | 2026-12-13 被击涨七伤：护罩挡下仍计数（dmg=0 但打中成立，见 19 号文档 §4.2）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.1';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -363,7 +364,8 @@ export function createTangWenLiangComponent() {
                 // 与 core/209 行动入口同口径：hp 已归零（含本击刚打到 0、alive 尚未落地的窗口）不许再冲刺；
                 //   本击已排队斩杀（EXECUTE 声明尚未执行）同样算已判死——被击反应也不许再有，直接停手。
                 if (dashBlocked(data.declarations)) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === tw) return;
 

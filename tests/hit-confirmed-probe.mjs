@@ -40,7 +40,7 @@ const { eventBus } = await import('../infra/101-event-bus.js');
 const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js');
 // 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
 process.env.B2_INSTRUMENT = '1';
-const instr = { fa: {}, yao: {}, block: {}, blockReason: {}, push: {} };
+const instr = { fa: {}, yao: {}, block: {}, blockReason: {}, push: {}, zero: {} };
 // 窗口期探针：跟踪 SKILL_ACTIVATED 上「此刻在册的监听器数」（clearAll 会清零、register 再加）
 const hookState = { count: 0 };
 const rawOn = eventBus.on.bind(eventBus);
@@ -78,6 +78,9 @@ console.error = (...a) => {
             const rk = `${m[1]}:${m[3]}`;
             instr.blockReason[rk] = (instr.blockReason[rk] || 0) + 1;
         }
+    } else if (s.startsWith('[零]')) {
+        const m = /^\[零\] (\S+) skillKey=(\S+)/.exec(s);
+        if (m) instr.zero[m[2]] = (instr.zero[m[2]] || 0) + 1;
     } else if (s.startsWith('[推]')) {
         // 全通道推送计数（305 统一出口），用来抓「没被三处插桩覆盖的第 4 个发动源」
         const m = /^\[推\] (\S+) (\S*)/.exec(s);
@@ -168,12 +171,13 @@ const normalHits = hits.filter(h => h.immune === false);
 console.log(`\n=== HIT_CONFIRMED 探针 ｜ 共 ${hits.length} 次打中（护罩挡下 ${shieldHits.length} / 常规 ${normalHits.length}）===`);
 
 // P1 护罩挡下
-const p1 = shieldHits.find(h => h.dmg === 0 && h.shieldAbsorbed > 0 && !h.followedByADA);
+// P1 护罩挡下（C 阶段口径）：HIT_CONFIRMED 有、dmg=0、shieldAbsorbed>0、且 AFTER_DAMAGE_APPLIED 也发（带 shielded）
+const p1 = shieldHits.find(h => h.dmg === 0 && h.shieldAbsorbed > 0 && h.followedByADA);
 if (p1) {
-    console.log(`PASS  P1 护罩挡下：${p1.unit} → ${p1.target} ｜ dmg=0 shieldAbsorbed=${p1.shieldAbsorbed} ｜ 后续无 AFTER_DAMAGE_APPLIED`);
+    console.log(`PASS  P1 护罩挡下：${p1.unit} → ${p1.target} ｜ dmg=0 shieldAbsorbed=${p1.shieldAbsorbed} ｜ 后续有 AFTER_DAMAGE_APPLIED（shielded）`);
 } else {
     fail.push('P1');
-    console.log(`FAIL  P1 护罩挡下：样本 ${shieldHits.length} 条，均不满足「dmg=0 且 shieldAbsorbed>0 且 后续无 AFTER_DAMAGE_APPLIED」`);
+    console.log(`FAIL  P1 护罩挡下：样本 ${shieldHits.length} 条，均不满足「dmg=0 且 shieldAbsorbed>0 且 后续有 AFTER_DAMAGE_APPLIED」`);
     for (const h of shieldHits.slice(0, 3)) console.log(`      反例：${h.unit} → ${h.target} dmg=${h.dmg} absorbed=${h.shieldAbsorbed} followedByADA=${h.followedByADA}`);
 }
 
@@ -204,9 +208,10 @@ for (const k of keys) {
     const fa = instr.fa[k] || 0;
     const yao = instr.yao[k] || 0;
     const block = instr.block[k] || 0;
-    const ok = fa === yao + block && fa > 0;
+    const zero = instr.zero[k] || 0;
+    const ok = fa === yao + block + zero && fa > 0;
     if (!ok) p3ok = false;
-    detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦${ok ? '✅' : '❌'}`);
+    detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦+${zero}零${ok ? '✅' : '❌'}`);
 }
 console.log('  发动序列：' + faLog.map(e => `#${e.n}[r${e.r}${e.hook > 0 ? '' : ',钩子0'}${e.alive ? '' : ',✝'}]`).join(' ') + (deathSeq !== null ? `（观测到冷谦阵亡：第 ${deathSeq} 次发动后）` : '（冷谦全程存活）'));
 const noHook = faLog.filter(e => e.hook === 0).length;

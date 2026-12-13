@@ -7,7 +7,8 @@
 // V6.27.5 | 2026-12-06 箭靶标记播报改走 pushGroupTailAnnounce，挂命中那一击的组末尾
 // V6.27.6 | 2026-12-06 两仪互换分支末尾给双方各回复 10% 最大生命（老板口径，content redBlood.swapHealPct）
 // V6.27.7 | 2026-12-07 挂标补目标阵营校验：此前只判出手方 camp===he.camp，癫/误伤打自己人时会把队友当箭靶挂标（转交块 2）。
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.7';
+// V6.27.8 | 2026-12-13 两仪同心/箭靶标记：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.8';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -106,7 +107,9 @@ export function createHeTaichongComponent() {
             //   所以不复用 linkAttack（那个按 partnerNames 固定配对）。搭档阵亡即联动停。
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.HE_TAICHONG_MARK + 1, (data) => {
                 const unit = data.unit;
-                if (!unit || !he.alive || !data.dmg || data.dmg <= 0) return;
+                if (!unit || !he.alive) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const p = partnerOf(he);
                 if (!p || !p.alive) return;
                 if (unit.uid !== he.uid && unit.uid !== p.uid) return;
@@ -128,7 +131,8 @@ export function createHeTaichongComponent() {
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.HE_TAICHONG_MARK, (data) => {
                 const unit = data.unit;
                 if (!unit || unit.camp !== he.camp || !he.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 const t = data.target;
                 if (!t || !t.alive || !t.state) return;
                 if (t.camp === he.camp) return;   // 同阵营（癫误伤/自己人）不挂标：挂标语义只对敌方生效
