@@ -40,17 +40,30 @@ const { eventBus } = await import('../infra/101-event-bus.js');
 const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js');
 // 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
 process.env.B2_INSTRUMENT = '1';
-const instr = { fa: {}, yao: {} };
+const instr = { fa: {}, yao: {}, block: {} };
+// 发动时刻的存活标记：每次 [发] 记一条 {n, key, alive}；冷谦首次被观测到阵亡时打 [亡]
+const faLog = [];
+let lqLive = null;
+let deathSeq = null;
 const origErr = console.error.bind(console);
 console.error = (...a) => {
     const s = String(a[0] || '');
     if (s.startsWith('[发]')) {
         const k = s.split(' ')[1] || '?';
+        const alive = !!(lqLive && lqLive.alive);
+        if (!alive && deathSeq === null && lqLive) {
+            deathSeq = faLog.length;
+            origErr(`[亡] 第 ${faLog.length} 次发动后（冷谦阵亡）`);
+        }
+        faLog.push({ n: faLog.length + 1, key: k, alive });
         instr.fa[k] = (instr.fa[k] || 0) + 1;
     } else if (s.startsWith('[咬]')) {
         // 只数「冷谦本人」的咬：空智会偷学冷面寒铁，造成第二个执行者（同一信号咬第二口）
         const m = /^\[咬\] (\S+) skillKey=(\S+)/.exec(s);
         if (m && m[1] === '冷谦') instr.yao[m[2]] = (instr.yao[m[2]] || 0) + 1;
+    } else if (s.startsWith('[拦]')) {
+        const m = /skillKey=(\S+)/.exec(s);
+        if (m) instr.block[m[1]] = (instr.block[m[1]] || 0) + 1;
     } else origErr(...a);
 };
 const cfgMod = await import('../core/201-config-5v5-test.js');
@@ -92,6 +105,7 @@ const allyNames = ['冷谦', ...C.MING_ALL.filter(n => C.MING_M[n] && n !== '冷
 const rng = new SeededRNG(Number(process.env.PROBE_SEED || 20261213));
 const ally = makeTeam(allyNames, CAMP_TYPES.ALLY, rng, C.MING_M);
 const lqUnit = ally.find(u => u.name === '冷谦');
+lqLive = lqUnit;
 const enemy = makeTeam(enemyNames, CAMP_TYPES.ENEMY, rng, C.ENEMY_M);
 
 const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
@@ -101,6 +115,9 @@ for (let r = 0; r < 40; r++) {
     let last = null;
     for (const step of stepper) {
         if (step.log) roundLogs.push(step.log);
+        // 每步结束后刷新「当回合的冷谦实例」（单位每回合是新克隆，初始引用读不到存活）
+        const nextLq = (step.ally || []).find(u => u && u.name === '冷谦');
+        if (nextLq) lqLive = nextLq;
         if (step.winner) { last = step; break; }
         last = step;
     }
@@ -151,24 +168,35 @@ if (p2) {
     for (const h of normalHits.slice(0, 3)) console.log(`      反例：${h.unit} → ${h.target} dmg=${h.dmg} absorbed=${h.shieldAbsorbed} followedByADA=${h.followedByADA}`);
 }
 
-// —— P3：阶段 B 验收——冷谦咬的次数 === 各机制发动次数（按 skillKey 逐项比对） ——
-//   计数走插桩（316/341/313 打 [发] <skillKey>，345 打 [咬] skillKey=<key>），由 B2_INSTRUMENT 门控；
-//   不数战报文本（反噬播报进的是发动方的 outLog，不保证落进 step.log）。
-const keys = [...new Set([...Object.keys(instr.fa), ...Object.keys(instr.yao)])].sort();
+// —— P3：阶段 B 验收（按「冷谦存活期」过滤后严格相等） ——
+//   死后的发动不比对：冷谦阵亡 → handler 的 `if (!self.alive) return` 必然不咬，属预期。
+const aliveFa = {};
+const deadFa = {};
+for (const e of faLog) {
+    const tgt = e.alive ? aliveFa : deadFa;
+    tgt[e.key] = (tgt[e.key] || 0) + 1;
+}
+// —— P3：阶段 B 验收（账目恒等式：发 = 咬 + 拦，逐发动源） ——
+//   [拦] 只报「冷谦已阵亡 / _pendingDeath」两种合法跳过，所以恒等式成立即证明「差的那几次都在阵亡后」，不靠推断。
+const keys = [...new Set([...Object.keys(instr.fa), ...Object.keys(instr.yao), ...Object.keys(instr.block)])].sort();
 let p3ok = keys.length > 0;
 const detail = [];
 for (const k of keys) {
     const fa = instr.fa[k] || 0;
     const yao = instr.yao[k] || 0;
-    if (fa !== yao || fa === 0) p3ok = false;
-    detail.push(`${k} ${fa}发/${yao}咬${fa === yao && fa > 0 ? '✅' : '❌'}`);
+    const block = instr.block[k] || 0;
+    const ok = fa === yao + block && fa > 0;
+    if (!ok) p3ok = false;
+    detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦${ok ? '✅' : '❌'}`);
 }
+console.log('  发动序列：' + faLog.map(e => `#${e.n}${e.alive ? '' : '✝'}`).join(' ') + (deathSeq !== null ? `（观测到冷谦阵亡：第 ${deathSeq} 次发动后）` : '（冷谦全程存活）'));
+const deadTotal = Object.values(deadFa).reduce((a, b) => a + b, 0);
+if (deadTotal > 0) console.log(`  死后 ${deadTotal} 次发动不咬（预期，已计入 [拦]）`);
 if (p3ok) {
     console.log(`PASS  P3 ${detail.join('｜')}`);
 } else {
     fail.push('P3');
     console.log(`FAIL  P3 ${detail.join('｜')}`);
-    console.log(`      冷谦 alive=${lqUnit ? lqUnit.alive : 'null'}`);
 }
 
 const passCount = 3 - fail.length;

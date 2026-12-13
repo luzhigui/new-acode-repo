@@ -179,14 +179,15 @@ export const lengQianReboundHandler = {
             when: SIGNAL_TYPES.SKILL_ACTIVATED,
             priority: meta.priority,
             handler: (data) => {
-                if (process.env.B2_INSTRUMENT) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
-                if (!self.alive) return;
-                if (self.state._pendingDeath) return;
+                // 拦截原因也打出来：发 = 咬 + 拦，才能证明「差的那几次都落在阵亡后」而不靠推断
+                if (!self.alive) { if (process.env.B2_INSTRUMENT) console.error(`[拦] dead skillKey=${data && data.skillKey}`); return; }
+                if (self.state._pendingDeath) { if (process.env.B2_INSTRUMENT) console.error(`[拦] pendingDeath skillKey=${data && data.skillKey}`); return; }
                 const unit = data && data.unit;
                 if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
                 if (unit.camp === self.camp) return;                          // 只咬敌方施法者
 
                 // 咬 = 施法者最大生命 8% 真伤
+                if (process.env.B2_INSTRUMENT) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
                 const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
                 if (dmg <= 0) return;
                 const before = Math.round(unit.hp);
