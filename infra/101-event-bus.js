@@ -8,7 +8,7 @@
 //   ON_UNIT_DEATH.CRAZY_INHERIT(1) / FAN_YAO_FEUD(32) / HU_QING_NIU_SHIELD(33)、
 //   BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND(101)
 // V6.9.12 | 2026-12-06 新增 ON_UNIT_ACTED.YANGXIAO_TOKEN(20)、AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG(36) / LION_VOW_SHARE(55)
-export const VER = 'infra/101-event-bus.js V6.9.14';
+export const VER = 'infra/101-event-bus.js V6.9.15';
 
 
 
@@ -163,6 +163,8 @@ export const EXECUTION_LAYER = {
         // 空智·武痴：行动组末就结算，否则积压到下一名攻击者（modules/341）
         WU_CHI: 900
     },
+    // 打中确认层（2026-12-13 阶段 A）：暂无机制挂号，先占位并保证相位键纪律可被引用
+    HIT_CONFIRMED: {},
     AFTER_DAMAGE_APPLIED: {
         // 周颠·癫：本击最先处理（先落狂性成长、再传染），免得结算中途死人（modules/333）
         CRAZY_CONTAGION: 1,

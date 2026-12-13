@@ -30,7 +30,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.5';
+export const VER = 'infra/106-battle-enums.js V1.13.6';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -934,6 +934,11 @@ export const SIGNAL_TYPES = Object.freeze({
     BEFORE_DAMAGE_APPLY: 'beforeDamageApply',
     ON_DODGE: 'onDodge',
     AFTER_DAMAGE_APPLIED: 'afterDamageApplied',
+    // 打中确认（2026-12-13 阶段 A）：这一下「落到目标身上」成立，独立于「掉了多少血」。
+    //   常规路径在 buildAttackGroup 之后、AFTER_DAMAGE_APPLIED 之前发；护罩挡下（absorb='shield'）也发（dmg: 0）。
+    //   闪避 / 走空 / 飞天·断锤（absorb='immune'）不发——那些语义是「没落到身上」。
+    //   分类依据见 文件汇总20260730/12 协议与准则/19 技能分类体系.md §三 层③。
+    HIT_CONFIRMED: 'hitConfirmed',
     AFTER_ATTACK: 'afterAttack',
     AFTER_MISS: 'afterMiss',
     // 本击被免疫（小昭·妹飞天等）：core/10 免疫分支提前 return、不广播 AFTER_ATTACK；

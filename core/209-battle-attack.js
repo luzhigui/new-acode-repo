@@ -12,7 +12,10 @@
 // V6.4.26 | 2026-12-13 免疫声明分流（absorb）+ 第 1 步补发：护罩（absorb='shield'：316 空见 / 本文件保底）
 //   挡下的一击也算「出过一次手」，免疫分支补发 AFTER_ATTACK（dmg:0、最小 attack-group、照常消费 declarations）；
 //   飞天（323）/ 断锤（337）声明 absorb='immune'，保持断链。本步不补 AFTER_DAMAGE_APPLIED（第 2 步待拍板）。
-export const VER = 'core/209-battle-attack.js V6.4.26';
+// V6.4.27 | 2026-12-13 阶段 A：新增 HIT_CONFIRMED（打中确认）广播——常规路径在 group 建成后、AFTER_DAMAGE_APPLIED 前发；
+//   免疫分支仅 absorb='shield'（护罩）发（dmg:0、shieldAbsorbed=原伤害）；闪避/走空/飞天/断锤不发。
+//   行为零变化：本版无任何监听器挂载，只补信号（19 号文档 §三 层③ 的硬缺口）。
+export const VER = 'core/209-battle-attack.js V6.4.27';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -484,6 +487,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   实际扣多少退多少：被挡掉时退 0，真正的免疫回退场景退真实损失。
     const hpBeforeApply = target.hp;
     let dmgResult = applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid });
+    // 打中确认的实扣量：必须在 applyAttackResult 之后立刻取（后续回血/回退会改 target.hp）
+    const hitHpLossApplied = Math.max(0, hpBeforeApply - target.hp);
     const immuneResult = resolveDamageImmune(immuneDeclarations);
     // 暴击计数移到免疫判定之后：暴击掷骰发生在 calcFinalDamage（RNG 序不能挪），但被护罩/无敌挡下的一击
     //   不该记暴击——否则战报零暴击、面板 +1（体检实测 33/156 场）。
@@ -563,6 +568,12 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 declarations: [], extraRequests: [],
                 immune: true, absorb: 'shield'
             };
+            // 阶段 A：护罩挡下也算「打中」——HIT_CONFIRMED 发、AFTER_DAMAGE_APPLIED 仍不发（第 2 步再放开）
+            eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
+                unit, target, dmg: 0, hpLossApplied: 0, shieldAbsorbed: dmgCalc.dmg,
+                group: shieldGroup, allySide, enemySide, log, A, B, state,
+                immune: true, absorb: 'shield'
+            });
             eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK, shieldAfterAttack);
             if (shieldAfterAttack.declarations.length > 0) {
                 // 与常规 AFTER_ATTACK 段同口径：先回合级授予，再走八类结算
@@ -698,6 +709,14 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             group.data.entries.push(entry);
         }
     }
+
+    // 阶段 A：打中确认。常规路径下「打中」必然成立（能走到这里 = 没被闪避/遮挡/免疫拦下），
+    //   与「掉了多少血」解耦：shieldAbsorbed 恒 0（本路径不经过护罩），实扣取 applyAttackResult 后的差值。
+    eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
+        unit, target, dmg: dmgCalc.dmg, hpLossApplied: hitHpLossApplied, shieldAbsorbed: 0,
+        group, allySide, enemySide, log, A, B, state,
+        immune: false, absorb: null
+    });
 
     const afterDamageExtraRequests = [];
     const afterDamageDeclarations = [];

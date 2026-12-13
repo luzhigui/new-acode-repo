@@ -1,5 +1,5 @@
 {
- "ver": "2e36750e888cb0f0c55c759ea129f2cff7dbd4408f586797028b6bc442ac3ae6",
+ "ver": "471b0d265254567ddc1e0ff0b5fec3701bf20ff26fb78d44e835845877bf4eb4",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -49,7 +49,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "cd5a41f1fee5886c2754358b0cce269d0dcfec4dce3e1a2e56ffddc18a1638b7"
+   "c2b719d450ca8512020e7d3a870ee352a7dfceedeea11a1f0e5f691425ab9985"
   ],
   [
    "core/210-battle-round.js",
@@ -197,7 +197,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "fe72373206ba06ce9e87e77fb48c003c0461ebc5872baa533dc6076a762f678e"
+   "3f9ff3a8e15c9c9e7033b33a007ddbcd888445d4e24c1dbc20ae50848e0f453d"
   ],
   [
    "infra/102-core-utils.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "0cec23c21c183c7a197410ecf9977e04c77953777e2d27575328f139ad6dfce2"
+   "e30243dc62f6bb5a5e7efbeeee799645b6a8df4c8165e14474788040f16f5ed5"
   ],
   [
    "infra/107-fact-contract.js",
