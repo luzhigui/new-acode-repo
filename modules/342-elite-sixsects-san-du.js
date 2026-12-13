@@ -262,7 +262,8 @@ export const monkFixedBuffHandler = {
                     // V2.7.8：倒三角里渡厄的个人「严阵以待」也置同一个旗，反弹口径一致
                     // V2.7.13：倒三角内不认站位（三渡站 1/3/8）；其它阵（正三角）仍只认 2 号位
                     if (!kuchanActive && target.pos !== 2) return;
-                    if (!dmg || dmg <= 0) return;
+                    // 护罩挡下仍触发，见 19 号文档 §4.2
+                    if ((!dmg || dmg <= 0) && !data.shielded) return;
                     const value = Math.floor(dmg * SAN_DU_FORTIFY_REBOUND);
                     if (value <= 0) return;
                     if (!data.declarations) data.declarations = [];

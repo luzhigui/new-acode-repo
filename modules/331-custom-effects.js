@@ -89,7 +89,8 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                 // 仅反伤弟子存活并实际承伤时触发。去名字字面量：用声明自带的 decl.name
                 //   （buildMechanicDeclarations 注入的角色名），不再硬编码「反伤弟子」
                 if (!target || target.name !== decl.name || !target.alive) return;
-                if (!dmg || dmg <= 0) return;
+                // 护罩挡下仍触发，见 19 号文档 §4.2
+                if ((!dmg || dmg <= 0) && !data.shielded) return;
                 const value = Math.floor(dmg * ratio);
                 if (value <= 0) return;
                 // 2026-12-02 老板拍板：反伤同时削弱攻击者——抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）

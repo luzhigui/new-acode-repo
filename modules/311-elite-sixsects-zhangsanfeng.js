@@ -351,7 +351,8 @@ export function createZhangSanfengComponent() {
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
                 if (!zhang.state._tenRoundFired || !zhang.alive) return;
                 if (data.target !== zhang) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 护罩挡下仍触发，见 19 号文档 §4.2
+                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
                 // 去重：六大派有团队版严阵以待时，core/12 的通用逻辑已经弹一条，这里不再重复弹
                 const teamBuffs = (B || [])._activeBuffs || [];
                 if (teamBuffs.some(b => b.key === BUFF_TYPES.FORTIFY)) return;
