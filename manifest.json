@@ -1,5 +1,5 @@
 {
- "ver": "11efd083575ad16555b5a1ad06886ab5ee6bdd34daaada6ded5d24334477b382",
+ "ver": "2e36750e888cb0f0c55c759ea129f2cff7dbd4408f586797028b6bc442ac3ae6",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -49,7 +49,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "b3a7c54f848285a8151590ee601d02784b610a980529c7ee58bd8ddf9165f47a"
+   "cd5a41f1fee5886c2754358b0cce269d0dcfec4dce3e1a2e56ffddc18a1638b7"
   ],
   [
    "core/210-battle-round.js",
@@ -309,7 +309,7 @@
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
-   "a4a8440768b6e61d727eadb50bde55c69f62ee1e6e02b25e21ea8bd2f272ff24"
+   "3ec3684ed557e10bd21b6bb74c62eaee29bcbc09b56dff52b3cbfd3e99559a37"
   ],
   [
    "modules/317-elite-mingjiao.js",
@@ -337,7 +337,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "e4daa528aadc41d56f8b5e9f77e7c124516810fcbba5f391b62c4a7b2f6b0ce1"
+   "e857e54924b7a544e5c796474ce71e22fa398e6fadc330d096935e7f9886963b"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -393,7 +393,7 @@
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
-   "519b20373f362a7485b745c125076bc90755b3a687a32e4b6a06515205235812"
+   "ce8c722e38934ab29cd77d0886bd200c5a46c0614e36d5e7a973ecf04fb8817f"
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",

@@ -9,7 +9,10 @@
 // V6.4.23 | 2026-12-06 乾坤衍生声明兜底：免疫分支在 buildAttackGroup 前 return，改在顶层 log 补
 //   QIAN_KUN_DERIVED（HEALTH_BOARD #155 / 规则239「账本多1条」；常规路径仍走组内 entries，不重复）
 // V6.4.25 | 2026-12-08 组内 entry 透传 decl.tailEntry：结果类 SKILL_ANNOUNCE（青翼追魂）留在组尾，不再被提到组首
-export const VER = 'core/209-battle-attack.js V6.4.25';
+// V6.4.26 | 2026-12-13 免疫声明分流（absorb）+ 第 1 步补发：护罩（absorb='shield'：316 空见 / 本文件保底）
+//   挡下的一击也算「出过一次手」，免疫分支补发 AFTER_ATTACK（dmg:0、最小 attack-group、照常消费 declarations）；
+//   飞天（323）/ 断锤（337）声明 absorb='immune'，保持断链。本步不补 AFTER_DAMAGE_APPLIED（第 2 步待拍板）。
+export const VER = 'core/209-battle-attack.js V6.4.26';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -472,7 +475,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   旧 reason 是 `🛡️ ${sourceName}：护罩挡下这一击`（含空见名、不含「金刚不坏」），
     //   空见活着时走 316 正常，死后走本保底 → fx 分支整段跳过 → 偶发「打着打着没有飞撞飞箭」。
     if (target.state && target.state._immuneShield && !immuneDeclarations.some(d => d.immune)) {
-        immuneDeclarations.push({ immune: true, reason: '🛡️ 金刚不坏：护罩挡下这一击' });
+        immuneDeclarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
         target.state._immuneShield = null;
     }
 
@@ -532,6 +535,55 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         // 免疫专属广播：本击被免疫时上面 AFTER_ATTACK 分支提前 return 不广播，挂在那里的机制
         //   （宋青书性奋额外攻击）会被整段吞掉。补一条只服务「本击虽未落地、但仍算一次出手」的信号。
         eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, { unit, target, allySide, enemySide, log, A, B, state });
+        // 第 1 步（2026-12-13 老板拍板）：护罩挡数字、不挡"这一击发生过"——
+        //   absorb==='shield' 的声明（金刚不坏）补发常规路径的 AFTER_ATTACK，让白骨爪/攻盾/追命
+        //   这类"后置连击 + 回合授予"照常落地，_acted=true 与信号链不再自相矛盾。
+        //   飞天（323）/ 断锤（337）声明的是 absorb==='immune'，语义是"没打中/不该算受伤"，
+        //   继续断链——补发会被它们自己的 onHurt 当成真受伤。
+        //   本步不补 AFTER_DAMAGE_APPLIED（on-hit 类放开清单待第 2 步拍板），
+        //   故 extraRequests 只入不跑：不新增任何额外攻击，先保证零刷屏。
+        if ((immuneResult.absorb || '') === 'shield') {
+            const shieldEntries = [];
+            const shieldGroup = {
+                type: 'attack-group',
+                uidA: unit.uid,
+                uidD: target.uid,
+                attacker: { uid: unit.uid, name: unit.name, camp: unit.camp, pos: unit.pos, atk: Math.floor(unit.atk), hp: fmtHp(unit.hp) },
+                target: { uid: target.uid, name: target.name, camp: target.camp, pos: target.pos, def: Math.floor(target.def), hp: fmtHp(target.hp) },
+                // data.entries 是 AFTER_ATTACK 监听器的落行口（305 pushGroupTailAnnounce / 313 / 333 都读它），
+                //   顶层 entries 是日志渲染口（与 immuneBreakGroup 同形）。同一数组两处引用，渲染只走其中一处。
+                data: { entries: shieldEntries, immune: true, absorb: 'shield' },
+                entries: shieldEntries,
+                immuneShield: true,
+                events: [],
+                _events: []
+            };
+            const shieldAfterAttack = {
+                unit, target, dmg: 0, group: shieldGroup, allySide, enemySide, log, A, B, state,
+                declarations: [], extraRequests: [],
+                immune: true, absorb: 'shield'
+            };
+            eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK, shieldAfterAttack);
+            if (shieldAfterAttack.declarations.length > 0) {
+                // 与常规 AFTER_ATTACK 段同口径：先回合级授予，再走八类结算
+                resolveRoundStatGrants(shieldAfterAttack.declarations);
+                const shieldExecuted = resolveAfterDamageEffects(shieldAfterAttack.declarations, unit, target, shieldGroup, allySide, unitActiveBuffs, log, enemySide);
+                for (const decl of shieldExecuted) {
+                    if (decl._events && decl._events.length > 0) {
+                        if (!shieldGroup._events) shieldGroup._events = [];
+                        shieldGroup._events.push(...decl._events);
+                    }
+                    if (decl.logText || decl.factType) {
+                        shieldEntries.push(decl.factType
+                            ? { factType: decl.factType, data: decl.factData, ...(decl.tailEntry ? { tailEntry: true } : {}) }
+                            : { type: decl.type === EFFECT_TYPES.SPLASH ? 'buff-splash' : 'info', text: decl.logText });
+                    }
+                }
+            }
+            if (shieldGroup._events.length > 0) shieldGroup._events = shieldGroup._events.concat(flushBattleEvents());
+            // 空组不入日志：没任何落地内容时补一个空攻击组只会在战报里多一条空行
+            if (shieldEntries.length > 0 || shieldGroup._events.length > 0) log.push(shieldGroup);
+        }
         // 免疫分支账实一致：破防 modifier 已在 BEFORE_DAMAGE_CALC 执行（账本有词条），但本分支不走 buildAttackGroup，
         //   破防 fact 不落 →「账上扣了、战报没显示」。补一个最小 attack-group 只装破防条目
         //   （规则 135 要求破防行必须在攻击组内；直接建成带 text 的日志条目，避免裸 fact 流入 player/46 崩）。

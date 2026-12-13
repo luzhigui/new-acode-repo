@@ -9,7 +9,7 @@
 //   _duanChuiTriggered/_dmgCap/攻防减半/免疫/反击退避全部成死代码；return 移到函数末尾。
 //   同时战报/斩杀文案改读 _maxHpLock（有背水时为 36，原文案写死 6 与实际血量不符）。
 // V1.0.17 | 2026-12-03 | 删 install 期误挂的 _ctrlImmune：霸体归断锤形态（triggerDuanChui），未触发不再免疫嘲讽/控制
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.17';
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.18';   // V1.0.18 断锤免疫声明补 absorb:'immune'（语义=不该算受伤，core/209 不补发 AFTER_ATTACK）
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -145,7 +145,7 @@ export const duanChuiHandler = {
                 // 拒绝回血/吸血不额外挂标记：_dmgCap > 0 已由 core/214 拦正向治疗；
                 //   姐姐附身 isHeal=false 不受拦，仍可加血 → 组五按契约回退到 keepHp。
                 const lastStandCombo = triggerDuanChui();
-                data.declarations.push({ immune: true, reason: lastStandCombo
+                data.declarations.push({ immune: true, absorb: 'immune', reason: lastStandCombo
                     ? `🔨 断锤三式：${self.name} 屹立不倒（背水一战同刀触发，血锁 6+30=36）`
                     : `🔨 断锤三式：${self.name} 屹立不倒` });
             }

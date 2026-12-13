@@ -8,7 +8,7 @@ import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-ba
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.0';   // V1.2.0 空见专属海克斯「渡人渡己」：补齐护罩 + 即时加成 + 每回合叠加
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.1';   // V1.2.1 护罩声明补 absorb:'shield'（core/209 据此补发 AFTER_ATTACK，飞天/断锤仍断链）
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -195,7 +195,7 @@ export function createKongJianComponent() {
                 if (!t || !t.state || !t.state._immuneShield) return;
                 if (Array.isArray(data.declarations) && data.declarations.some(d => d.immune)) return;
                 if (!data.declarations) data.declarations = [];
-                data.declarations.push({ immune: true, reason: '🛡️ 金刚不坏：护罩挡下这一击' });
+                data.declarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
                 t.state._immuneShield = null;
             });
         }

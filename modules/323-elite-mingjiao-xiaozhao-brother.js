@@ -3,7 +3,7 @@
 //   state 各算各的、互不占用。此前 V1.2.7 为修复制体重复注册，把召唤体从飞天/结卵整条排除，导致召唤出来的
 //   妹妹只会当普通兵被打死（12-05 老板报「召唤出来的妹妹不能飞天、也不能变卵」）。
 //   团队机制（蛛变/永久海克斯/死亡计数/惑心）仍只挂本体，召唤体只补飞天/结卵/蛛落。
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.8';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.9';   // V1.2.9 飞天免疫声明补 absorb:'immune'（语义=没打中，core/209 不补发 AFTER_ATTACK）
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -184,7 +184,7 @@ export function createXiaoZhaoBrotherComponent() {
                     if (!data.declarations) data.declarations = [];
                     const flyData = { tier, reason: SPIDER_TIER_REASON[tier], incomingDmg: data.dmg, log: data.log || log };
                     ufsm.transition('flying', flyData);
-                    data.declarations.push({ immune: true, flyData: flyData._flyFactData || null, reason: flyData._flyFactData ? null : '🕷️ 飞天：免疫本次伤害' });
+                    data.declarations.push({ immune: true, absorb: 'immune', flyData: flyData._flyFactData || null, reason: flyData._flyFactData ? null : '🕷️ 飞天：免疫本次伤害' });
                 }
             }
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE, (data) => {
