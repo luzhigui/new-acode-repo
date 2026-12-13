@@ -35,6 +35,37 @@ const mechanisms = readJson('mechanisms.json').mechanisms;
 const listFiles = (dir, ext) => fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => path.join(dir, f));
 const read = (f) => fs.readFileSync(f, 'utf8');
 
+// ---------- 去注释（第358轮主线融合自夜间356轮，供机制覆盖计数用） ----------
+// 只认「代码里的命中」：// 行注释与 /* */ 块注释一律剥掉；字符串里的 // 不当注释（否则 URL 之类会吃掉后续代码）。
+// 不做 AST 级解析 —— 本文件只需要「注释不计数」这一个性质，保守剥离足以支撑，且不引入新依赖。
+//   ★ 已知边界：正则字面量里的 /* 会被误剥（本仓规则文件与 stat-decl 均未出现）。属可接受近似，已在报告里如实标注口径。
+const stripComments = (src) => {
+  let out = '';
+  let i = 0;
+  let st = 0; // 0=代码 1=行注释 2=块注释
+  let quote = null;
+  while (i < src.length) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (st === 0) {
+      if (quote) {
+        out += c;
+        if (c === '\\') { out += n === undefined ? '' : n; i += 2; continue; }
+        if (c === quote) quote = null;
+        i += 1; continue;
+      }
+      if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i += 1; continue; }
+      if (c === '/' && n === '/') { st = 1; i += 2; continue; }
+      if (c === '/' && n === '*') { st = 2; i += 2; continue; }
+      out += c; i += 1; continue;
+    }
+    if (st === 1) { if (c === '\n') { st = 0; out += c; } i += 1; continue; }
+    if (c === '*' && n === '/') { st = 0; i += 2; continue; }
+    i += 1;
+  }
+  return out;
+};
+
 // 域归属：主段 slots + 补盲段 extraSlots 都要读（V1.0.1 修 301-309 误报「不属于任何域」）
 const inRange = (num, seg) => Array.isArray(seg) && num >= seg[0] && num <= seg[1];
 const domainOfSlot = (num) => (domains.find((d) =>
@@ -85,13 +116,31 @@ for (const id of contractIds) if (!contractDomains[id]) contractIssues.push(`契
 for (const id of Object.keys(contractDomains)) if (!contractIds.includes(id)) contractIssues.push(`contract-domains.json 登记了不存在的契约 ${id}`);
 
 // ---------- 3. 机制覆盖 ----------
-const ruleText = rules.map((r) => read(path.join(ROOT, r.file))) .join('\n');
+// 第358轮主线融合自夜间356轮：计数文本改为「去注释后的代码」。旧写法对整段文本（含注释）计数，
+//   任一词命中一次即算有判据 —— 实测多条机制的「覆盖」只在 stat-decl / 规则头部历史叙述注释里出现，
+//   代码口径下命中为 0，属注释撑起来的假绿。本轮保留 raw（含注释）计数，只用于报告「仅注释命中」这一观察桶，
+//   不再参与 status 判定。判定口径、候选生成、group 契约口径一字未动。
+const ruleRawText = rules.map((r) => read(path.join(ROOT, r.file))).join('\n');
+const ruleCodeText = rules.map((r) => stripComments(read(path.join(ROOT, r.file)))).join('\n');
+const declRawText = statDeclText;
+const declCodeText = stripComments(statDeclText);
+const countKw = (text, kws) => kws.reduce((n, kw) => n + (text.split(kw).length - 1), 0);
 const mechRows = mechanisms.map((m) => {
-  const ruleHit = (m.scan || [m.name]).reduce((n, kw) => n + ruleText.split(kw).length - 1, 0);
-  const contractHit = (m.scan || [m.name]).reduce((n, kw) => n + statDeclText.split(kw).length - 1, 0);
+  const kws = (m.scan && m.scan.length ? m.scan : [m.name]);
+  const ruleHit = countKw(ruleCodeText, kws);
+  const contractHit = countKw(declCodeText, kws);
+  const ruleHitRaw = countKw(ruleRawText, kws);
+  const contractHitRaw = countKw(declRawText, kws);
   const status = ruleHit > 0 && contractHit > 0 ? 'full' : ruleHit > 0 || contractHit > 0 ? 'partial' : 'none';
-  return { ...m, ruleHit, contractHit, status };
+  const statusRaw = ruleHitRaw > 0 && contractHitRaw > 0 ? 'full' : ruleHitRaw > 0 || contractHitRaw > 0 ? 'partial' : 'none';
+  // 仅注释命中：旧口径算命中、代码口径为 0 —— 旧口径的「覆盖」实际只有注释撑腰（观察桶，不判红）
+  const commentOnly = {
+    rule: ruleHitRaw > 0 && ruleHit === 0,
+    contract: contractHitRaw > 0 && contractHit === 0,
+  };
+  return { ...m, ruleHit, contractHit, status, ruleHitRaw, contractHitRaw, statusRaw, commentOnly };
 });
+const commentOnlyMechs = mechRows.filter((r) => r.commentOnly.rule || r.commentOnly.contract);
 
 // ---------- 4. 账本 group 静态对账 ----------
 const engineDirs = ['core', 'modules', 'infra'].map((d) => path.join(ROOT, d));
@@ -161,11 +210,18 @@ for (const d of domains) {
   line(`     新段 ${segs.map((s) => `${s[0]}–${s[1]}`).join(' / ')}  已占 ${used}  剩余 ${total - used}`);
 }
 line('');
-line('【机制覆盖缺口】');
+line('【机制覆盖缺口】（第358轮起按「代码命中」判定，注释里的提及不计）');
 const none = mechRows.filter((r) => r.status === 'none');
 const partial = mechRows.filter((r) => r.status === 'partial');
+const full = mechRows.filter((r) => r.status === 'full');
+line(`  口径：full ${full.length} / partial ${partial.length} / none ${none.length}（共 ${mechRows.length} 项）`);
+const fullRaw = mechRows.filter((r) => r.statusRaw === 'full');
+line(`  同树旧口径对照（含注释）：full ${fullRaw.length} / partial ${mechRows.filter((r) => r.statusRaw === 'partial').length} / none ${mechRows.filter((r) => r.statusRaw === 'none').length}` +
+     ` ⇒ 差 ${fullRaw.length - full.length} 项原先是「注释撑起来的覆盖」`);
 line(`  完全无判据（${none.length}）：` + (none.length ? none.map((r) => `${r.name}(${r.domain})`).join('、') : '无'));
 line(`  只有一侧（${partial.length}）：` + (partial.length ? partial.map((r) => `${r.name}(${r.domain}·${r.ruleHit ? '仅规则' : '仅契约'})`).join('、') : '无'));
+line(`  仅注释命中（${commentOnlyMechs.length}，观察不判红）：` +
+     (commentOnlyMechs.length ? commentOnlyMechs.map((r) => `${r.name}(${r.domain}·${r.commentOnly.rule ? '规则' : ''}${r.commentOnly.rule && r.commentOnly.contract ? '+' : ''}${r.commentOnly.contract ? '契约' : ''})`).join('、') : '无'));
 line('');
 line('【账本 group 无契约】');
 line(`  无契约 group 共 ${groupNames.size} 个，其中结构性豁免 ${structurallyExemptGroups.length} 个` +
