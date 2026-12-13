@@ -40,13 +40,18 @@ const { eventBus } = await import('../infra/101-event-bus.js');
 const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js');
 // 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
 process.env.B2_INSTRUMENT = '1';
-const instr = { fa: 0, yao: 0 };
+const instr = { fa: {}, yao: {} };
 const origErr = console.error.bind(console);
 console.error = (...a) => {
     const s = String(a[0] || '');
-    if (s.startsWith('[发]')) instr.fa++;
-    else if (s.startsWith('[咬]')) instr.yao++;
-    else origErr(...a);
+    if (s.startsWith('[发]')) {
+        const k = s.split(' ')[1] || '?';
+        instr.fa[k] = (instr.fa[k] || 0) + 1;
+    } else if (s.startsWith('[咬]')) {
+        // 只数「冷谦本人」的咬：空智会偷学冷面寒铁，造成第二个执行者（同一信号咬第二口）
+        const m = /^\[咬\] (\S+) skillKey=(\S+)/.exec(s);
+        if (m && m[1] === '冷谦') instr.yao[m[2]] = (instr.yao[m[2]] || 0) + 1;
+    } else origErr(...a);
 };
 const cfgMod = await import('../core/201-config-5v5-test.js');
 const { Unit } = await import('../core/202-unit.js');
@@ -80,9 +85,9 @@ function makeTeam(names, camp, rng, mTable) {
 }
 
 // 六大派：空见必须在场（护罩来源）；其余从 ENEMY_M 里挑 4 个
-// 六大派：空见必须在场（护罩来源）；其余从 ENEMY_M 里挑 4 个——必须排除空智（他会偷学冷面寒铁，
-//   让「咬次数」出现第二个执行者，干扰 P3 的 1:1 计数）
-const enemyNames = ['空见', ...Object.keys(C.ENEMY_M).filter(n => n !== '空见' && n !== '空智').slice(0, 4)];
+// 六大派：空见（护罩）+ 空智（偷学）+ 灭绝师太（三击）三个发动源必须在场，其余补 2 人凑满
+const enemyNames = ['空见', '空智', '灭绝师太',
+    ...Object.keys(C.ENEMY_M).filter(n => !['空见', '空智', '灭绝师太'].includes(n)).slice(0, 2)];
 const allyNames = ['冷谦', ...C.MING_ALL.filter(n => C.MING_M[n] && n !== '冷谦').slice(0, 4)];
 const rng = new SeededRNG(Number(process.env.PROBE_SEED || 20261213));
 const ally = makeTeam(allyNames, CAMP_TYPES.ALLY, rng, C.MING_M);
@@ -146,20 +151,24 @@ if (p2) {
     for (const h of normalHits.slice(0, 3)) console.log(`      反例：${h.unit} → ${h.target} dmg=${h.dmg} absorbed=${h.shieldAbsorbed} followedByADA=${h.followedByADA}`);
 }
 
-// —— P3：阶段 B 验收——冷谦咬的次数 === 空见推 SKILL_ACTIVATED(kongJianShield) 的次数 ——
-//   计数走插桩（316 打 [发] / 345 打 [咬]，由 B2_INSTRUMENT 门控），不数战报文本：
-//   反噬播报进的是空见那一路的 outLog，不保证落在 step.log 里（实测文本口径恒 0）。
-const shieldActivations = instr.fa;
-const bites = instr.yao;
-if (shieldActivations > 0 && bites === shieldActivations) {
-    console.log(`PASS  P3 冷谦咬 ${bites} 次 = 空见挂护罩 ${shieldActivations} 次`);
+// —— P3：阶段 B 验收——冷谦咬的次数 === 各机制发动次数（按 skillKey 逐项比对） ——
+//   计数走插桩（316/341/313 打 [发] <skillKey>，345 打 [咬] skillKey=<key>），由 B2_INSTRUMENT 门控；
+//   不数战报文本（反噬播报进的是发动方的 outLog，不保证落进 step.log）。
+const keys = [...new Set([...Object.keys(instr.fa), ...Object.keys(instr.yao)])].sort();
+let p3ok = keys.length > 0;
+const detail = [];
+for (const k of keys) {
+    const fa = instr.fa[k] || 0;
+    const yao = instr.yao[k] || 0;
+    if (fa !== yao || fa === 0) p3ok = false;
+    detail.push(`${k} ${fa}发/${yao}咬${fa === yao && fa > 0 ? '✅' : '❌'}`);
+}
+if (p3ok) {
+    console.log(`PASS  P3 ${detail.join('｜')}`);
 } else {
     fail.push('P3');
-    console.log(`FAIL  P3 冷谦咬 ${bites} 次 ≠ 空见挂护罩 ${shieldActivations} 次`);
-    // 诊断：逐条列出挂护罩发生在第几回合、当时冷谦是否还活着（定位少咬的那一口）
-    for (const s of seq.filter(x => x.signal === SIGNAL_TYPES.SKILL_ACTIVATED && x.payload.skillKey === 'kongJianShield')) {
-        console.log(`      护罩发动 r=${s.r} ｜ 冷谦 alive=${lqUnit ? lqUnit.alive : 'null'}`);
-    }
+    console.log(`FAIL  P3 ${detail.join('｜')}`);
+    console.log(`      冷谦 alive=${lqUnit ? lqUnit.alive : 'null'}`);
 }
 
 const passCount = 3 - fail.length;

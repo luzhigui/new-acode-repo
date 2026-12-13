@@ -45,7 +45,7 @@ export function createKongJianComponent() {
                 pick.state._immuneShield = { sourceUid: kj.uid, sourceName: kj.name };
                 kj.state._kongJianUsed = (kj.state._kongJianUsed || 0) + 1;
                 // 阶段 B（2026-12-13）：护罩「真的挂到目标身上」= 金刚不坏发动完成 → 推一次技能发动（冷谦据此咬）
-                if (process.env.B2_INSTRUMENT) console.error(`[发] ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
+                if (process.env.B2_INSTRUMENT) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
                 emitSkillActivated(kj, 'kongJianShield', outLog, { targetUid: pick.uid });
                 // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
                 addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai' });

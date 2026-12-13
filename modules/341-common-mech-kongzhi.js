@@ -23,7 +23,7 @@ import { registerMechanicHandler, installMechanicByType, getMechanicHandler } fr
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
-import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
@@ -62,7 +62,7 @@ export const wuChiHandler = {
 
         // 掷一次顿悟（8 种：7 种顿悟 + 1 种走火入魔），对 unit 生效，返回效果短语（不含前缀/原因）。
         //   「顿悟成佛」分支对每个同门各调一次本函数，保证每人独立掷骰（8 种全保留）。
-        const rollOnce = (unit) => {
+        const rollOnce = (unit, owner) => {
             const rng = getBattleRng();
             const roll = rng.nextInt(0, 7);
             switch (roll) {
@@ -95,7 +95,7 @@ export const wuChiHandler = {
                 default:
                     unit.state._stunned = true;
                     // 只有空智自己有「本回合武痴失效」；同门吃了走火入魔只是眩晕
-                    if (unit === self) { unit.state._wuChiDisabled = true; return '走火入魔：眩晕且本回合武痴失效'; }
+                    if (unit === owner) { unit.state._wuChiDisabled = true; return '走火入魔：眩晕且本回合武痴失效'; }
                     return '走火入魔：眩晕';
             }
         };
@@ -131,7 +131,7 @@ export const wuChiHandler = {
                 if (buffOn) {
                     // 全体各掷一次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
                     for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
-                        const effect = rollOnce(mate);
+                        const effect = rollOnce(mate, self);
                         pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
                             floatText: '🧘',
                             floatUid: mate.uid,
@@ -145,7 +145,7 @@ export const wuChiHandler = {
                     continue;
                 }
                 // 常规：只有空智自己掷一次
-                const effect = rollOnce(self);
+                const effect = rollOnce(self, self);
                 const text = (effect.indexOf('走火入魔') === 0 ? '😵 ' : '⚔️ 武痴顿悟：') + effect + causeText;
                 // 回复生命 / 恢复行动力 → 绿色（tone:'heal'）；恢复行动力另带 restoreActed，
                 //   由 render/419 产 RESTORE_ACTED 动作把格子从灰变回可行动绿（清 _renderActed 镜像）。
@@ -309,6 +309,9 @@ export const stealSkillHandler = {
         } finally {
             for (const undo of undoGraft.reverse()) undo();
         }
+        // 阶段 B2（2026-12-13）：偷学「真的嫁接完成」这一刻推技能发动（try 正常走完才算成功，抛错不会到这里）
+        if (process.env.B2_INSTRUMENT) console.error(`[发] kongZhiSteal ${self.name}`);
+        emitSkillActivated(self, 'kongZhiSteal', log);
         // 战报必须写中文已在上方求好（skillLabel），此处只负责播报
         pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
     }
