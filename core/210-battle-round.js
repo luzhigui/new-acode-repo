@@ -243,6 +243,12 @@ function installRoundMechanics(A, B, state, ctx, ds) {
     //   （数值加血正常、日志/弹幕全无）。改用广播随包的 data.log（当步真 log）。
     eventBus.on(SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); });
 
+    // 元机制 / 技能机制先装（2026-12-13 阶段 B 修）：冷谦这类「监听全场发动」的机制由 installFromGameData 注册，
+    //   原先排在组件工厂循环之后 —— 空见在自己的 register() 里就挂护罩并推 SKILL_ACTIVATED，
+    //   那一刻冷谦的钩子还没注册，第 1 口的发动直接漏掉（实测 8 发 7 咬，差的正是安装期那一条）。
+    //   先装机制、再装组件：监听全场者先就位，组件在自己 install 期产生的信号也能被接住。
+    installFromGameData(eventBus, A, B, ctx.log, getGameData());
+
     // 工厂循环：回合组件标记在 modules 侧注册（core/08 注册面），引擎按「工厂名+camp」识别——
     //   每轮首个存活同名单位实例化一次、每个同名单位都 register，实例保留供主循环相位调度（不收 declarations）。
     const factories = getEliteFactories();
@@ -273,7 +279,6 @@ function installRoundMechanics(A, B, state, ctx, ds) {
         }
     }
     installDeclaredSkills(eventBus, A, B, ctx.log, declaredSkills);
-    installFromGameData(eventBus, A, B, ctx.log, getGameData());
 
     return { roundComps };
 }

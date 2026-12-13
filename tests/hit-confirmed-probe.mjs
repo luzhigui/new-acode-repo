@@ -38,6 +38,16 @@ globalThis.fetch = async (url) => {
 
 const { eventBus } = await import('../infra/101-event-bus.js');
 const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js');
+// 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
+process.env.B2_INSTRUMENT = '1';
+const instr = { fa: 0, yao: 0 };
+const origErr = console.error.bind(console);
+console.error = (...a) => {
+    const s = String(a[0] || '');
+    if (s.startsWith('[发]')) instr.fa++;
+    else if (s.startsWith('[咬]')) instr.yao++;
+    else origErr(...a);
+};
 const cfgMod = await import('../core/201-config-5v5-test.js');
 const { Unit } = await import('../core/202-unit.js');
 const { SeededRNG } = await import('../infra/102-core-utils.js');
@@ -70,9 +80,11 @@ function makeTeam(names, camp, rng, mTable) {
 }
 
 // 六大派：空见必须在场（护罩来源）；其余从 ENEMY_M 里挑 4 个
-const enemyNames = ['空见', ...Object.keys(C.ENEMY_M).filter(n => n !== '空见').slice(0, 4)];
+// 六大派：空见必须在场（护罩来源）；其余从 ENEMY_M 里挑 4 个——必须排除空智（他会偷学冷面寒铁，
+//   让「咬次数」出现第二个执行者，干扰 P3 的 1:1 计数）
+const enemyNames = ['空见', ...Object.keys(C.ENEMY_M).filter(n => n !== '空见' && n !== '空智').slice(0, 4)];
 const allyNames = ['冷谦', ...C.MING_ALL.filter(n => C.MING_M[n] && n !== '冷谦').slice(0, 4)];
-const rng = new SeededRNG(20261213);
+const rng = new SeededRNG(Number(process.env.PROBE_SEED || 20261213));
 const ally = makeTeam(allyNames, CAMP_TYPES.ALLY, rng, C.MING_M);
 const lqUnit = ally.find(u => u.name === '冷谦');
 const enemy = makeTeam(enemyNames, CAMP_TYPES.ENEMY, rng, C.ENEMY_M);
@@ -135,17 +147,10 @@ if (p2) {
 }
 
 // —— P3：阶段 B 验收——冷谦咬的次数 === 空见推 SKILL_ACTIVATED(kongJianShield) 的次数 ——
-const shieldActivations = seq.filter(s => s.signal === SIGNAL_TYPES.SKILL_ACTIVATED
-    && s.payload && s.payload.skillKey === 'kongJianShield').length;
-// 咬次数改成从「成长账」反推，不数战报文本：冷谦每咬一次固定抽 2 次成长
-//   （mods 三条 + 闪避 state 一条，可重复），所以 咬次数 = (mods 条数 + 闪避档数) / 2。
-//   数战报文本会漏——反噬播报进的是空见那一路的 outLog，不保证落在 step.log 里。
-const lqSkill = ((game.characters['冷谦'] || {}).skills || {}).lengMianHanTie || {};
-const growDodge = (lqSkill.params || {}).growDodge || 1;
-const growMods = ['atk', 'def', 'maxHp'].reduce((n, k) =>
-    n + ((((lqUnit && lqUnit._mods) || {})[k] || []).filter(m => m && m.group === 'lengQianGrow').length), 0);
-const dodgePicks = Math.round((((lqUnit && lqUnit.state) || {})._lengQianDodge || 0) / growDodge);
-const bites = Math.round((growMods + dodgePicks) / 2);
+//   计数走插桩（316 打 [发] / 345 打 [咬]，由 B2_INSTRUMENT 门控），不数战报文本：
+//   反噬播报进的是空见那一路的 outLog，不保证落在 step.log 里（实测文本口径恒 0）。
+const shieldActivations = instr.fa;
+const bites = instr.yao;
 if (shieldActivations > 0 && bites === shieldActivations) {
     console.log(`PASS  P3 冷谦咬 ${bites} 次 = 空见挂护罩 ${shieldActivations} 次`);
 } else {

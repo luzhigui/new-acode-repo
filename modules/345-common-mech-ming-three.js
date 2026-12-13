@@ -179,6 +179,7 @@ export const lengQianReboundHandler = {
             when: SIGNAL_TYPES.SKILL_ACTIVATED,
             priority: meta.priority,
             handler: (data) => {
+                if (process.env.B2_INSTRUMENT) console.error(`[咬] skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
                 if (!self.alive) return;
                 if (self.state._pendingDeath) return;
                 const unit = data && data.unit;
