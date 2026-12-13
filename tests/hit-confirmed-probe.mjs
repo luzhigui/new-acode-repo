@@ -41,6 +41,15 @@ const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js'
 // 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
 process.env.B2_INSTRUMENT = '1';
 const instr = { fa: {}, yao: {}, block: {}, blockReason: {}, push: {} };
+// 窗口期探针：跟踪 SKILL_ACTIVATED 上「此刻在册的监听器数」（clearAll 会清零、register 再加）
+const hookState = { count: 0 };
+const rawOn = eventBus.on.bind(eventBus);
+const rawClear = eventBus.clearAll.bind(eventBus);
+eventBus.on = (sig, pri, fn) => {
+    if (sig === SIGNAL_TYPES.SKILL_ACTIVATED) hookState.count++;
+    return rawOn(sig, pri, fn);
+};
+eventBus.clearAll = (...a) => { hookState.count = 0; return rawClear(...a); };
 // 发动时刻的存活标记：每次 [发] 记一条 {n, key, alive}；冷谦首次被观测到阵亡时打 [亡]
 const faLog = [];
 let lqLive = null;
@@ -55,7 +64,7 @@ console.error = (...a) => {
             deathSeq = faLog.length;
             origErr(`[亡] 第 ${faLog.length} 次发动后（冷谦阵亡）`);
         }
-        faLog.push({ n: faLog.length + 1, key: k, alive });
+        faLog.push({ n: faLog.length + 1, key: k, alive, r: curRound, hook: hookState.count });
         instr.fa[k] = (instr.fa[k] || 0) + 1;
     } else if (s.startsWith('[咬]')) {
         // 只数「冷谦本人」的咬：空智会偷学冷面寒铁，造成第二个执行者（同一信号咬第二口）
@@ -120,6 +129,7 @@ const enemy = makeTeam(enemyNames, CAMP_TYPES.ENEMY, rng, C.ENEMY_M);
 const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
 const roundLogs = [];
 for (let r = 0; r < 40; r++) {
+    curRound = r + 1;
     const stepper = createRoundStepper(state, { ui: false });
     let last = null;
     for (const step of stepper) {
@@ -198,7 +208,9 @@ for (const k of keys) {
     if (!ok) p3ok = false;
     detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦${ok ? '✅' : '❌'}`);
 }
-console.log('  发动序列：' + faLog.map(e => `#${e.n}${e.alive ? '' : '✝'}`).join(' ') + (deathSeq !== null ? `（观测到冷谦阵亡：第 ${deathSeq} 次发动后）` : '（冷谦全程存活）'));
+console.log('  发动序列：' + faLog.map(e => `#${e.n}[r${e.r}${e.hook > 0 ? '' : ',钩子0'}${e.alive ? '' : ',✝'}]`).join(' ') + (deathSeq !== null ? `（观测到冷谦阵亡：第 ${deathSeq} 次发动后）` : '（冷谦全程存活）'));
+const noHook = faLog.filter(e => e.hook === 0).length;
+console.log(`  钩子数=0 的发动：${noHook} 条${noHook > 0 ? ' ← 窗口期确证' : ''}`);
 const deadTotal = Object.values(deadFa).reduce((a, b) => a + b, 0);
 if (deadTotal > 0) console.log(`  死后 ${deadTotal} 次发动不咬（预期，已计入 [拦]）`);
 if (p3ok) {
