@@ -49,9 +49,10 @@ const game = await cfgMod.loadGameData();
 
 // —— 记录信号序列（只包 emit，不改行为）——
 const seq = [];
+let curRound = 1;
 const rawEmit = eventBus.emit.bind(eventBus);
 eventBus.emit = (signal, payload) => {
-    seq.push({ signal, payload });
+    seq.push({ signal, payload, r: curRound });
     return rawEmit(signal, payload);
 };
 
@@ -70,16 +71,19 @@ function makeTeam(names, camp, rng, mTable) {
 
 // 六大派：空见必须在场（护罩来源）；其余从 ENEMY_M 里挑 4 个
 const enemyNames = ['空见', ...Object.keys(C.ENEMY_M).filter(n => n !== '空见').slice(0, 4)];
-const allyNames = C.MING_ALL.filter(n => C.MING_M[n]).slice(0, 5);
+const allyNames = ['冷谦', ...C.MING_ALL.filter(n => C.MING_M[n] && n !== '冷谦').slice(0, 4)];
 const rng = new SeededRNG(20261213);
 const ally = makeTeam(allyNames, CAMP_TYPES.ALLY, rng, C.MING_M);
+const lqUnit = ally.find(u => u.name === '冷谦');
 const enemy = makeTeam(enemyNames, CAMP_TYPES.ENEMY, rng, C.ENEMY_M);
 
 const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
+const roundLogs = [];
 for (let r = 0; r < 40; r++) {
     const stepper = createRoundStepper(state, { ui: false });
     let last = null;
     for (const step of stepper) {
+        if (step.log) roundLogs.push(step.log);
         if (step.winner) { last = step; break; }
         last = step;
     }
@@ -130,5 +134,30 @@ if (p2) {
     for (const h of normalHits.slice(0, 3)) console.log(`      反例：${h.unit} → ${h.target} dmg=${h.dmg} absorbed=${h.shieldAbsorbed} followedByADA=${h.followedByADA}`);
 }
 
-console.log(fail.length === 0 ? '\nRESULT: PASS（2/2）' : `\nRESULT: FAIL（${fail.join(',')}）`);
+// —— P3：阶段 B 验收——冷谦咬的次数 === 空见推 SKILL_ACTIVATED(kongJianShield) 的次数 ——
+const shieldActivations = seq.filter(s => s.signal === SIGNAL_TYPES.SKILL_ACTIVATED
+    && s.payload && s.payload.skillKey === 'kongJianShield').length;
+// 咬次数改成从「成长账」反推，不数战报文本：冷谦每咬一次固定抽 2 次成长
+//   （mods 三条 + 闪避 state 一条，可重复），所以 咬次数 = (mods 条数 + 闪避档数) / 2。
+//   数战报文本会漏——反噬播报进的是空见那一路的 outLog，不保证落在 step.log 里。
+const lqSkill = ((game.characters['冷谦'] || {}).skills || {}).lengMianHanTie || {};
+const growDodge = (lqSkill.params || {}).growDodge || 1;
+const growMods = ['atk', 'def', 'maxHp'].reduce((n, k) =>
+    n + ((((lqUnit && lqUnit._mods) || {})[k] || []).filter(m => m && m.group === 'lengQianGrow').length), 0);
+const dodgePicks = Math.round((((lqUnit && lqUnit.state) || {})._lengQianDodge || 0) / growDodge);
+const bites = Math.round((growMods + dodgePicks) / 2);
+if (shieldActivations > 0 && bites === shieldActivations) {
+    console.log(`PASS  P3 冷谦咬 ${bites} 次 = 空见挂护罩 ${shieldActivations} 次`);
+} else {
+    fail.push('P3');
+    console.log(`FAIL  P3 冷谦咬 ${bites} 次 ≠ 空见挂护罩 ${shieldActivations} 次`);
+    // 诊断：逐条列出挂护罩发生在第几回合、当时冷谦是否还活着（定位少咬的那一口）
+    for (const s of seq.filter(x => x.signal === SIGNAL_TYPES.SKILL_ACTIVATED && x.payload.skillKey === 'kongJianShield')) {
+        console.log(`      护罩发动 r=${s.r} ｜ 冷谦 alive=${lqUnit ? lqUnit.alive : 'null'}`);
+    }
+}
+
+const passCount = 3 - fail.length;
+console.log(fail.length === 0 ? `\nRESULT: PASS（${passCount}/3）` : `\nRESULT: FAIL（${fail.join(',')}）`);
+
 process.exit(fail.length === 0 ? 0 : 1);

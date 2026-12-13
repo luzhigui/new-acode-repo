@@ -30,7 +30,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.6';
+export const VER = 'infra/106-battle-enums.js V1.13.7';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -939,6 +939,11 @@ export const SIGNAL_TYPES = Object.freeze({
     //   闪避 / 走空 / 飞天·断锤（absorb='immune'）不发——那些语义是「没落到身上」。
     //   分类依据见 文件汇总20260730/12 协议与准则/19 技能分类体系.md §三 层③。
     HIT_CONFIRMED: 'hitConfirmed',
+    // 技能发动（2026-12-13 阶段 B）：某机制的「核心效果真正落地」那一刻——
+    //   不是播报、不是条件满足、不是命中。例：空见护罩真的挂到目标身上、空智偷学真的嫁接完成、
+    //   灭绝第三击倍率真的写进伤害。冷谦「冷面寒铁」只咬这个信号（不再用 AFTER_DAMAGE_APPLIED 猜）。
+    //   统一入口 modules/305 emitSkillActivated()，禁止机制各自 eventBus.emit。
+    SKILL_ACTIVATED: 'skillActivated',
     AFTER_ATTACK: 'afterAttack',
     AFTER_MISS: 'afterMiss',
     // 本击被免疫（小昭·妹飞天等）：core/10 免疫分支提前 return、不广播 AFTER_ATTACK；

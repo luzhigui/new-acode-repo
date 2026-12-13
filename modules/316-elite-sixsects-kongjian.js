@@ -7,8 +7,8 @@
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.1';   // V1.2.1 护罩声明补 absorb:'shield'（core/209 据此补发 AFTER_ATTACK，飞天/断锤仍断链）
+import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.2';   // V1.2.2 护罩挂载成功即推 SKILL_ACTIVATED（skillKey=kongJianShield）
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -44,6 +44,8 @@ export function createKongJianComponent() {
                 const pick = candidates[rng.nextInt(0, candidates.length - 1)];
                 pick.state._immuneShield = { sourceUid: kj.uid, sourceName: kj.name };
                 kj.state._kongJianUsed = (kj.state._kongJianUsed || 0) + 1;
+                // 阶段 B（2026-12-13）：护罩「真的挂到目标身上」= 金刚不坏发动完成 → 推一次技能发动（冷谦据此咬）
+                emitSkillActivated(kj, 'kongJianShield', outLog, { targetUid: pick.uid });
                 // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
                 addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai' });
                 if (outLog) {

@@ -25,7 +25,9 @@
 // V1.1.1 | 2026-12-02 冷面寒铁反噬图标恢复 💢（❄️ 是寒冰专属，不是冷谦的 logo；7c9528f9 曾改 💢，aca3f240 重做时被带回 ❄️）
 // V1.2.0 | 2026-12-02 范遥/冷谦/胡青牛数值收口到 content params，代码不再写死
 // V1.2.2 | 2026-12-03 现身播报用实际触发者名字（空智偷学后不再写死范遥）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.2';   // V1.2.2 现身播报用实际触发者名字（空智偷学后不再写死范遥）
+// V1.2.3 | 2026-12-13 阶段 B：冷面寒铁改挂 SKILL_ACTIVATED（不再从 AFTER_DAMAGE_APPLIED 的伤害来源反推、
+//   不再按 group 去重）；首次安装的过渡态下无人推信号 → 冷谦不咬（预期中间态）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.3';   // V1.2.3 冷面寒铁改挂 SKILL_ACTIVATED
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -170,16 +172,11 @@ export const lengQianReboundHandler = {
         // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
         registerDodgeRule((target) => (target && target.alive && target.state && target.state._lengQianDodge) || 0);
 
-        // 只咬「技能 / 被动出手」（普攻不咬）
-        const usedSkill = (data) => {
-            const dc = data && data.group && data.group.data && data.group.data.dmgCalc;
-            const src = dc ? dc.damageSource : null;
-            return src === DAMAGE_SOURCES.SKILL || src === DAMAGE_SOURCES.PASSIVE;
-        };
-
         const meta = MECHANIC_META[MECHANIC_TYPES.LENG_QIAN_REBOUND];
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[0]],
+            // 阶段 B（2026-12-13）：改挂 SKILL_ACTIVATED——只认「技能发动」，不再从 AFTER_DAMAGE_APPLIED
+            //   的伤害来源反推（普攻不咬、溅射不连环、也不需要按 group 去重：一次发动只推一条）。
+            when: SIGNAL_TYPES.SKILL_ACTIVATED,
             priority: meta.priority,
             handler: (data) => {
                 if (!self.alive) return;
@@ -187,13 +184,6 @@ export const lengQianReboundHandler = {
                 const unit = data && data.unit;
                 if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
                 if (unit.camp === self.camp) return;                          // 只咬敌方施法者
-                // 一次出手只咬一口：流星溅射会发多次 AFTER_DAMAGE_APPLIED，按 group 去重（连击是不同 group，不拦）
-                const g = data.group;
-                if (g && g.data) {
-                    if (g.data._lengQianBitten) return;
-                    g.data._lengQianBitten = true;
-                }
-                if (!usedSkill(data)) return;
 
                 // 咬 = 施法者最大生命 8% 真伤
                 const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);

@@ -9,7 +9,8 @@ import { healModReasons } from '../core/217-effect-handlers.js';
 // pushFact 实作已下移 infra/102（V6.1.6）：core 层也要推 fact，放 modules 层底层够不到。
 import { pushFact, fmtHp } from '../infra/102-core-utils.js';
 // UNIT_EVENT_TYPES 随 emitHpChange 下移 core/214 一并移除（本文件不再直接发事件）
-import { STATE_CHANGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { STATE_CHANGE_TYPES, FACT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { eventBus } from '../infra/101-event-bus.js';
 // 战报归组作用域（113 规范）：回合开始/收尾段第一条播报自动独立成段
 import { consumeBreakFlag } from '../infra/113-report-scope.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -18,7 +19,23 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.2';
+export const VER = 'modules/305-elite-helpers.js V2.1.3';
+
+// 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
+//   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
+//   不占位不兜底：unit 死了/为空直接不推，避免死亡单位触发二次结算。
+export function emitSkillActivated(unit, skillKey, log, extra) {
+    if (!unit || !unit.alive) return;
+    eventBus.emit(SIGNAL_TYPES.SKILL_ACTIVATED, {
+        unit,
+        unitUid: unit.uid,
+        unitName: unit.name,
+        camp: unit.camp,
+        skillKey,
+        log,
+        ...(extra || {})
+    });
+}
 
 // 往本击攻击组（ATTACK fact 的 data）里追加一行文本。
 //   攻击组不存在（技能在组外触发）时静默跳过——行为与抽离前 5 份内联实现一致。
