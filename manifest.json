@@ -1,5 +1,5 @@
 {
- "ver": "ece621d7c8ba39f15e600beb8d547398f5b9f0973cd14f13390a0c092662cb80",
+ "ver": "11efd083575ad16555b5a1ad06886ab5ee6bdd34daaada6ded5d24334477b382",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -29,7 +29,7 @@
   ],
   [
    "core/204-buff-system.js",
-   "0aa19e5d52894a4a32c18a6f74aac5652b3049091c7a9c7f870e1dcbd9c80655"
+   "62138edacf4b7560ce45c0e2eac8d60302e43987cfee60af725bfb48c01406c4"
   ],
   [
    "core/205-battle-horse.js",
