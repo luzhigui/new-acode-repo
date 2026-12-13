@@ -40,7 +40,7 @@ const { eventBus } = await import('../infra/101-event-bus.js');
 const { SIGNAL_TYPES, CAMP_TYPES } = await import('../infra/106-battle-enums.js');
 // 阶段 B 计数插桩：316 打 [发]、345 打 [咬]（均由 B2_INSTRUMENT 门控），这里截流成计数器
 process.env.B2_INSTRUMENT = '1';
-const instr = { fa: {}, yao: {}, block: {} };
+const instr = { fa: {}, yao: {}, block: {}, blockReason: {}, push: {} };
 // 发动时刻的存活标记：每次 [发] 记一条 {n, key, alive}；冷谦首次被观测到阵亡时打 [亡]
 const faLog = [];
 let lqLive = null;
@@ -62,8 +62,17 @@ console.error = (...a) => {
         const m = /^\[咬\] (\S+) skillKey=(\S+)/.exec(s);
         if (m && m[1] === '冷谦') instr.yao[m[2]] = (instr.yao[m[2]] || 0) + 1;
     } else if (s.startsWith('[拦]')) {
-        const m = /skillKey=(\S+)/.exec(s);
-        if (m) instr.block[m[1]] = (instr.block[m[1]] || 0) + 1;
+        // 只认冷谦本人的拦截：空智偷学的冷面寒铁会把同阵营的发动判成 camp 拦，混进来就永远对不上账
+        const m = /^\[拦\] (\S+) (\S+) skillKey=(\S+)/.exec(s);
+        if (m && m[2] === '冷谦') {
+            instr.block[m[3]] = (instr.block[m[3]] || 0) + 1;
+            const rk = `${m[1]}:${m[3]}`;
+            instr.blockReason[rk] = (instr.blockReason[rk] || 0) + 1;
+        }
+    } else if (s.startsWith('[推]')) {
+        // 全通道推送计数（305 统一出口），用来抓「没被三处插桩覆盖的第 4 个发动源」
+        const m = /^\[推\] (\S+) (\S*)/.exec(s);
+        if (m) instr.push[m[1]] = (instr.push[m[1]] || 0) + 1;
     } else origErr(...a);
 };
 const cfgMod = await import('../core/201-config-5v5-test.js');
@@ -198,6 +207,8 @@ if (p3ok) {
     fail.push('P3');
     console.log(`FAIL  P3 ${detail.join('｜')}`);
 }
+// 诊断口（仅输出，不参与判绿）：推送总量 vs 三处插桩、以及拦截原因分布
+console.log(`  推送[推] ${JSON.stringify(instr.push)} ｜ 插桩[发] ${JSON.stringify(instr.fa)} ｜ 拦截原因 ${JSON.stringify(instr.blockReason)}`);
 
 const passCount = 3 - fail.length;
 console.log(fail.length === 0 ? `\nRESULT: PASS（${passCount}/3）` : `\nRESULT: FAIL（${fail.join(',')}）`);

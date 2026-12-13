@@ -1,4 +1,4 @@
-// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
+﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
 // 定位：明教自家单位（modules/330 明教队池），不进六大派弱精英池、不改 squadVariants。
 // 玩家口径（网页端终版任务书 2026-11-28，老板选 c 方案）：
 //   范遥：潜伏期无法被选为目标（复用既有 _untargetable，core/203 canBeTargeted 消费）、且不出手；
@@ -180,11 +180,17 @@ export const lengQianReboundHandler = {
             priority: meta.priority,
             handler: (data) => {
                 // 拦截原因也打出来：发 = 咬 + 拦，才能证明「差的那几次都落在阵亡后」而不靠推断
-                if (!self.alive) { if (process.env.B2_INSTRUMENT) console.error(`[拦] dead skillKey=${data && data.skillKey}`); return; }
-                if (self.state._pendingDeath) { if (process.env.B2_INSTRUMENT) console.error(`[拦] pendingDeath skillKey=${data && data.skillKey}`); return; }
+                if (!self.alive) { if (process.env.B2_INSTRUMENT) console.error(`[拦] dead ${self.name} skillKey=${data && data.skillKey}`); return; }
+                if (self.state._pendingDeath) { if (process.env.B2_INSTRUMENT) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.skillKey}`); return; }
                 const unit = data && data.unit;
-                if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
-                if (unit.camp === self.camp) return;                          // 只咬敌方施法者
+                if (!unit || unit.uid === self.uid || !unit.alive) {
+                    if (process.env.B2_INSTRUMENT) console.error(`[拦] self ${self.name} skillKey=${data && data.skillKey}`);
+                    return;   // 排除自己
+                }
+                if (unit.camp === self.camp) {
+                    if (process.env.B2_INSTRUMENT) console.error(`[拦] camp ${self.name} skillKey=${data && data.skillKey}`);
+                    return;   // 只咬敌方施法者
+                }
 
                 // 咬 = 施法者最大生命 8% 真伤
                 if (process.env.B2_INSTRUMENT) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
