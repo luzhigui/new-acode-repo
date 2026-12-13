@@ -17,7 +17,11 @@
 //   行为零变化：本版无任何监听器挂载，只补信号（19 号文档 §三 层③ 的硬缺口）。
 // V6.4.28 | 2026-12-13 阶段 C：护罩挡下的一击补发 AFTER_DAMAGE_APPLIED（dmg:0、shielded:true、
 //   shieldAbsorbed=原伤害），顺序 HIT_CONFIRMED → AFTER_DAMAGE_APPLIED → AFTER_ATTACK；extraRequests 空数组不执行。
-export const VER = 'core/209-battle-attack.js V6.4.28';
+// V6.4.29 | 2026-12-13 阶段 D：护罩挡下补反伤结算——AFTER_DAMAGE_APPLIED 的 declarations 改为具名数组
+//   （此前传字面量 []，监听器写的声明无人消费），并把 core/212 applyAttackResult 已算好的
+//   fortifyDeclarations（严阵以待）/ horseReboundDeclarations（马阵）推回同一数组，按常规路径位置
+//   （AFTER_DAMAGE_APPLIED 之后、AFTER_ATTACK 之前）交 resolveAfterDamageEffects 结算。
+export const VER = 'core/209-battle-attack.js V6.4.29';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -580,11 +584,41 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             //   常规路径的 AFTER_DAMAGE_APPLIED 在 HIT_CONFIRMED 之后、AFTER_ATTACK 之前发，顺序对齐；
             //   dmg 恒 0（护罩全吸收）、shielded=true 供各模块放宽「dmg<=0 即没打中」的早退。
             //   extraRequests 只给空数组、不执行：护罩击不新增任何额外攻击（防刷屏）。
+            //   declarations 必须是具名数组：监听器（反伤弟子/妙手回春等）往这里 push，
+            //   旧版传字面量 [] 传完就丢，写进去的声明没有消费方。
+            const shieldAfterDamageDeclarations = [];
             eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, {
                 unit, target, dmg: 0, group: shieldGroup, allySide, enemySide, log, A, B, state,
                 shielded: true, shieldAbsorbed: dmgCalc.dmg,
-                declarations: [], extraRequests: []
+                declarations: shieldAfterDamageDeclarations, extraRequests: []
             });
+            // 反伤是「被打了」的回应，不是掉血映射：护罩把数字挡成 0，「这一下落到我身上」仍然成立，
+            //   所以反伤照旧结算，金额取被挡前的原始伤害 dmgCalc.dmg（不是 0）。
+            //   两串声明由 core/212 applyAttackResult 就近算好（同一口径：严阵以待/马阵破裂），
+            //   此处只把它们推回同一数组消费，不在本文件另抄一份构造逻辑。
+            if (Array.isArray(dmgResult.fortifyDeclarations)) shieldAfterDamageDeclarations.push(...dmgResult.fortifyDeclarations);
+            if (Array.isArray(dmgResult.horseReboundDeclarations)) shieldAfterDamageDeclarations.push(...dmgResult.horseReboundDeclarations);
+            if (shieldAfterDamageDeclarations.length > 0) {
+                // 与常规路径同位置同顺序：紧随 AFTER_DAMAGE_APPLIED，早于 AFTER_ATTACK
+                const shieldDamageExecuted = resolveAfterDamageEffects(shieldAfterDamageDeclarations, unit, target, shieldGroup, allySide, unitActiveBuffs, log, enemySide);
+                for (const decl of shieldDamageExecuted) {
+                    if (decl._events && decl._events.length > 0) {
+                        if (!shieldGroup._events) shieldGroup._events = [];
+                        shieldGroup._events.push(...decl._events);
+                    }
+                    if (decl.logText || decl.factType) {
+                        const entry = decl.factType
+                            ? { factType: decl.factType, data: decl.factData, ...(decl.tailEntry ? { tailEntry: true } : {}) }
+                            : { type: decl.type === EFFECT_TYPES.SPLASH ? 'buff-splash' : 'info', text: decl.logText };
+                        if (decl.type === EFFECT_TYPES.LEECH || decl.type === EFFECT_TYPES.HEAL) {
+                            entry.isHealEntry = true;
+                            entry.healAmount = decl.value || 0;
+                            entry.healUnitUid = decl.source ? decl.source.uid : null;
+                        }
+                        shieldEntries.push(entry);
+                    }
+                }
+            }
             eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK, shieldAfterAttack);
             if (shieldAfterAttack.declarations.length > 0) {
                 // 与常规 AFTER_ATTACK 段同口径：先回合级授予，再走八类结算
