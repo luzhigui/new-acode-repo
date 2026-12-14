@@ -1,8 +1,17 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.6.0（2026-12-12：新增 门禁⑤ signalKeys ↔ trigger 一一对应，并把第 5 组还原器扩到「档案驱动写法」）
-// 预估字节数：约 84.1 KB（86118 字节，V1.6.0 实测）
+// 版本：V1.7.0（2026-12-14：新增 第 6 组 angles ↔ ANGLE_SIGNALS 信号支撑）
+// 预估字节数：约 96.1 KB（98382 字节，V1.7.0 实测）
+//
+// 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
+//   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
+//   声明了某角度，其 trigger 里必须至少有一条信号落在 ANGLE_SIGNALS[该角度] 内
+//   （对照表 = 19 号文档 §1「对应信号」列 + §4.2 已登记的合并缺口，见 106 的 ANGLE_SIGNALS 注释）。
+//   豁免两档：① trigger='always'（无钩子）跳过信号对齐，只校验枚举与非空；
+//             ② 带 anglePending（待核一句话）的条目跳过对齐、单独列清单，不判红——
+//                用于「该角度在当前实现里确实没有独立信号承载」（如 DOT 只在 onRoundStart 直扣血）。
+//   缺字段 / 空数组 / 非法角度 / 声明角度无信号支撑 → 一律判红。
 //
 // 判据（门禁⑤：signalKeys ↔ trigger 一一对应，2026-12-12 新增）
 //   每条档案的 signalKeys 必须是数组、元素是 SIGNAL_TYPES 的**键名**；长度必须等于 trigger；
@@ -85,6 +94,9 @@ const LAYER_FILE = path.join(ROOT, 'infra', '101-event-bus.js');
 const BASELINE_FILE = path.join(ROOT, 'tests', 'mechanic-meta-baseline.json');
 const DECL_TYPES = 'export const MECHANIC_TYPES = Object.freeze({';
 const DECL_META = 'export const MECHANIC_META = Object.freeze({';
+// 8 角度（2026-12-14）：ANGLE_TYPES 是角度名真源，ANGLE_SIGNALS 是「角度 → 覆盖信号」对照表
+const DECL_ANGLES = 'export const ANGLE_TYPES = Object.freeze({';
+const DECL_ANGLE_SIGNALS = 'export const ANGLE_SIGNALS = Object.freeze({';
 const DECL_SIGNALS = 'export const SIGNAL_TYPES = Object.freeze({';
 const DECL_DAMAGE = 'export const DAMAGE_TYPES = Object.freeze({';
 const DECL_RESPONSE = 'export const DAMAGE_RESPONSE_TABLE = Object.freeze({';
@@ -284,6 +296,107 @@ function parseValue(raw) {
     const num = /^-?\d+(?:\.\d+)?/.exec(s);
     if (num) return Number(num[0]);
     return undefined;
+}
+
+// ── 角度层（8 角度，2026-12-14 新增） ────────────────────────────────────────
+
+/** 取某个 `KEY: 'value'` 枚举对象的 键→值 映射（ANGLE_TYPES / SIGNAL_TYPES 通用） */
+export function parseEnumMap(src, decl) {
+    const body = extractObjectBody(src, decl);
+    if (body === null) return null;
+    const text = stripLineComment(body);
+    const out = {};
+    const re = /(^|[\s,{])([A-Z][A-Z0-9_]*)\s*:\s*'([A-Za-z0-9_]+)'/g;
+    let m;
+    while ((m = re.exec(text))) out[m[2]] = m[3];
+    return out;
+}
+
+/** ANGLE_SIGNALS：角度键 → 该角度覆盖的 SIGNAL_TYPES 键名数组（出现非 SIGNAL_TYPES.X 写法 → 该角度记 null） */
+export function parseAngleSignals(src) {
+    const body = extractObjectBody(src, DECL_ANGLE_SIGNALS);
+    if (body === null) return null;
+    const text = stripLineComment(body);
+    const out = {};
+    const re = /\[\s*ANGLE_TYPES\.([A-Z][A-Z0-9_]*)\s*\]\s*:\s*\[([^\]]*)\]/g;
+    let m;
+    while ((m = re.exec(text))) {
+        const keys = m[2].split(',').map(t => t.trim()).filter(t => t.length > 0).map(t => {
+            const k = /^SIGNAL_TYPES\.([A-Z][A-Z0-9_]*)$/.exec(t);
+            return k ? k[1] : null;
+        });
+        out[m[1]] = keys.some(x => x === null) ? null : keys;
+    }
+    return out;
+}
+
+/**
+ * 第 6 组：angles ↔ ANGLE_SIGNALS 信号支撑
+ *   ① 每条档案必须有 angles 且为非空数组（空数组 = 没填，判红）；
+ *   ② 每个角度必须存在于 ANGLE_TYPES；
+ *   ③ trigger='always'（无钩子）跳过信号对齐；
+ *      带 anglePending（待核）的跳过对齐但单独列清单，不判红；
+ *      其余：声明了某角度，trigger 里必须至少有一条信号落在 ANGLE_SIGNALS[该角度] 内。
+ */
+export function checkAngles(entries, angleDef, angleSignals, signalDef) {
+    const problems = [];
+    const pending = [];
+    const rows = [];
+    for (const e of entries) {
+        const label = parseField(e.body, 'label');
+        const raw = parseField(e.body, 'angles');
+        const trigRaw = parseField(e.body, 'trigger');
+        const trig = Array.isArray(trigRaw) ? trigRaw : (trigRaw === undefined ? [] : [trigRaw]);
+        const pend = parseField(e.body, 'anglePending');
+        const row = { key: e.key, label, angles: [], trigger: trig, note: '' };
+        if (raw === undefined) {
+            problems.push({ key: e.key, label, why: '缺 angles 字段' });
+            row.note = '❌ 缺 angles 字段';
+            rows.push(row);
+            continue;
+        }
+        const keys = (Array.isArray(raw) ? raw : [raw]).map(t => String(t).replace(/^ANGLE_TYPES\./, ''));
+        row.angles = keys;
+        if (keys.length === 0) {
+            problems.push({ key: e.key, label, why: 'angles 为空数组' });
+            row.note = '❌ 空数组';
+            rows.push(row);
+            continue;
+        }
+        const badKeys = keys.filter(k => !(angleDef && Object.prototype.hasOwnProperty.call(angleDef, k)));
+        if (badKeys.length) {
+            problems.push({ key: e.key, label, why: `不在 ANGLE_TYPES：${badKeys.join('、')}` });
+            row.note = `❌ 非法角度 ${badKeys.join('、')}`;
+            rows.push(row);
+            continue;
+        }
+        if (trig.length === 1 && trig[0] === 'always') {
+            row.note = '— 无钩子（always），跳过信号对齐';
+            rows.push(row);
+            continue;
+        }
+        if (pend) {
+            pending.push({ key: e.key, label, why: pend });
+            row.note = `⚠ 待核（${pend}）`;
+            rows.push(row);
+            continue;
+        }
+        const miss = [];
+        for (const k of keys) {
+            const sigKeys = angleSignals ? angleSignals[k] : null;
+            if (!sigKeys) { miss.push(`${angleDef[k]}（ANGLE_SIGNALS 无此角度或解析失败）`); continue; }
+            const allowed = new Set(sigKeys.map(sk => (signalDef ? signalDef[sk] : undefined)).filter(Boolean));
+            if (!trig.some(s => allowed.has(s))) miss.push(angleDef[k]);
+        }
+        if (miss.length) {
+            problems.push({ key: e.key, label, why: `trigger 里没有支撑这些角度的信号：${miss.join('、')}` });
+            row.note = `❌ 无信号支撑：${miss.join('、')}`;
+        } else {
+            row.note = '✅ 一致';
+        }
+        rows.push(row);
+    }
+    return { problems, pending, rows };
 }
 
 // ── 判定层（纯函数） ──────────────────────────────────────────────────────────
@@ -1579,6 +1692,28 @@ function main() {
         return 1;
     }
     console.log(`✅ hook 多重集守门通过：${entries.length} 条档案的 trigger/priority 与模块真实注册的 (when, priority) 逐条对上`);
+
+    // ── 第 6 组：angles ↔ ANGLE_SIGNALS 信号支撑（2026-12-14 新增）──
+    const angleDef = parseEnumMap(src, DECL_ANGLES);
+    const angleSignals = parseAngleSignals(src);
+    const signalDef = parseEnumMap(src, DECL_SIGNALS);
+    const c6 = checkAngles(entries, angleDef, angleSignals, signalDef);
+    console.log(`[核对清单] angles ↔ 8 角度信号支撑（ANGLE_SIGNALS）：${entries.length} 条档案逐条比对`);
+    for (const row of c6.rows) {
+        const t = row.trigger.length ? row.trigger.join(' , ') : '（无钩子）';
+        console.log(`   · ${row.key}（${row.label}）｜angles ${row.angles.length ? row.angles.join(', ') : '（空）'}｜trigger ${t}｜${row.note}`);
+    }
+    if (c6.pending.length > 0) {
+        console.log(`[待核] ${c6.pending.length} 条：该角度在当前实现里没有独立信号承载，已跳过信号对齐（门禁不判红，等实现补齐后去掉 anglePending）`);
+        for (const p of c6.pending) console.log(`   - MECHANIC_TYPES.${p.key}（${p.label}）：${p.why}`);
+    }
+    if (c6.problems.length > 0) {
+        console.log(`❌ angles 守门失败 ${c6.problems.length} 处（缺字段 / 空数组 / 非法角度 / 声明的角度没有 trigger 信号支撑）：`);
+        for (const p of c6.problems) console.log(`   - MECHANIC_TYPES.${p.key}（${p.label}）：${p.why}`);
+        console.log(`RESULT=FAIL 已建档 ${r.covered.length} / 类型总数 ${r.total} / angles 问题 ${c6.problems.length}`);
+        return 1;
+    }
+    console.log(`✅ angles 守门通过：${entries.length} 条档案的 angles 均在 ANGLE_TYPES 内且非空，声明角度都能由 trigger 信号支撑（待核豁免 ${c6.pending.length} 条）`);
     return 0;
 }
 

@@ -1,5 +1,8 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
+// V1.13.9（2026-12-14）：新增 ANGLE_TYPES（8 角度，对应 19 号文档 §1）+ ANGLE_SIGNALS（角度→信号对照表）；
+//   MECHANIC_META 36 条全部补 angles（实际绑定角度，非描述文字），4 条无法用信号校验的带 anglePending。
+//   守门 tests/mechanic-meta-coverage.mjs 新增第 6 组：枚举合法 / 非空 / 声明角度能由 trigger 信号支撑。
 // V1.13.8（2026-12-13）：LENG_QIAN_REBOUND 档案与代码同步——阶段 B 冷面寒铁已改挂 SKILL_ACTIVATED，
 //   META 由 afterDamageApplied|60 改为 skillActivated|60，signalKeys 同步为 ['SKILL_ACTIVATED']，priority 不变。
 // V1.13.5（2026-12-12）：MECHANIC_META 每条新增 signalKeys（写 SIGNAL_TYPES 的**键名**，与 trigger 一一对应：
@@ -32,7 +35,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.8';
+export const VER = 'infra/106-battle-enums.js V1.13.9';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -332,6 +335,23 @@ export const MECHANIC_TYPES = Object.freeze({
 });
 
 /**
+ * 技能分类的 8 个角度：名字与 `文件汇总20260730/12 协议与准则/19 技能分类体系.md` §1 总表一一对应。
+ *   作用：MECHANIC_META 每条用 `angles` 声明「这个机制实际绑在哪些角度上」，由
+ *   tests/mechanic-meta-coverage.mjs 第 6 组判据拿 ANGLE_SIGNALS 反查 trigger 是否支撑。
+ *   禁止新增第 9 个（19 号 §4.1：现有信号装得下 8 个角度）。
+ */
+export const ANGLE_TYPES = Object.freeze({
+    ATTACK: 'attack',       // 攻击 / 出手：这一回合真的挥出去了（不看打没打中、掉不掉血）
+    HIT: 'hit',             // 命中：这一下有没有落到对方身上
+    DAMAGE: 'damage',       // 伤害：让对方实际掉了多少血（含真伤、含自损）
+    SUSTAIN: 'sustain',     // 治疗 / 吸血：谁的血条往上走了
+    SHIELD: 'shield',       // 护盾 / 免疫：这一下被拦下来、伤害归零
+    STATE: 'state',         // 控制 / 状态：某个单位的状态被改了（眩晕/禁疗/毒层/变身/换位/飞天）
+    TRIGGER: 'trigger',     // 触发 / 被动：等到了别人给的时机，自己动了一次
+    VALIDATE: 'validate'    // 验证：这一下能不能发生（选得到吗、算得出吗、会不会被拦）
+});
+
+/**
  * 机制属性表（MECHANIC_META）：每个机制的行为契约，不是分类标签——每一栏都有消费方。
  *   消费方：label/stealable → modules/341 偷学取名与候选；trigger → 挂哪个信号钩子；
  *           priority → 同信号内执行层（infra/101 EXECUTION_LAYER）；damageType → 该机制造成哪种伤害；
@@ -369,11 +389,18 @@ export const MECHANIC_TYPES = Object.freeze({
  *       FACT_SPECS 登记；② 反向验证——键名必须在该机制模块文件里真实出现（SKILL_ANNOUNCE 认
  *       pushSkillAnnounce(...)；动态 FACT_TYPES[decl.factKey] 认 content/001 的 factKey 声明）；
  *       ③ onScreen='fact' 的机制必须非空。模块扫描（handler+helper 深度 2）已降级为「仅提示」反查工具。
+ *     angles：该机制绑在 8 角度（ANGLE_TYPES，见 19 号文档 §1）的哪几个上——数组，至少 1 个。
+ *       判据是「实际绑在什么信号上」，不是描述文字：声明某角度 → trigger 里必须至少有一条信号
+ *       落在 ANGLE_SIGNALS[该角度] 内（对照表见本文件 ANGLE_SIGNALS，来源 19 号 §1 + §4.2 合并缺口）。
+ *       trigger='always'（无钩子）的条目不做信号对齐，只校验枚举与非空。
+ *       填不出（该角度在实现里没有独立信号承载）时保留角度但加 `anglePending`：一句话写清缺什么；
+ *       守门跳过该条的信号对齐、单独列清单，不判红。禁止瞎填或留空数组。
  */
 export const MECHANIC_META = Object.freeze({
     // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）
     [MECHANIC_TYPES.DAMAGE_REFLECT]: {
         label: '反伤', stealable: true,
+        angles: [ANGLE_TYPES.DAMAGE, ANGLE_TYPES.TRIGGER],
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
         //   + 抑疗递减(onRoundStart, L.ROUND_START.XUANMING_POISON=10)（modules/331-custom-effects.js:122）
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'reflect',
@@ -385,6 +412,7 @@ export const MECHANIC_META = Object.freeze({
     // 庄铮·断锤三式：致命伤保命 + 反击退避，一场只触发一次（modules/337，_duanChuiTriggered）
     [MECHANIC_TYPES.DUAN_CHUI]: {
         label: '断锤三式', stealable: true,
+        angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK, ANGLE_TYPES.STATE],
         // 证据：modules/337 duanChuiHandler：BEFORE_DAMAGE_APPLY(SPIDER_IMMUNE+1=101) / CLAW_HIT_APPLIED(5) /
         //   EXECUTE_APPLIED(5) / AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA+5=45) / AFTER_ATTACK(PANG_TAUNT+5=40) /
         //   ON_UNIT_STATE_CHANGE(5 ×2：337:261 击晕、337:272 被送回)
@@ -398,6 +426,7 @@ export const MECHANIC_META = Object.freeze({
     // 三渡·固定被动：install 即挂常驻状态（免疫控制 + 队伍圣火不熄），无播报（modules/342）
     [MECHANIC_TYPES.MONK_FIXED_BUFF]: {
         label: '三渡固定被动', stealable: false,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK],
         // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/18/21 + 流云身法 22 = 5 个) / afterDamageApplied(24) /
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号每个钩子逐个登记（trigger 允许重复值，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
@@ -411,6 +440,7 @@ export const MECHANIC_META = Object.freeze({
     //   每次命中追加一爪属「重复触发」，不是同状态叠层，故 stacking=na（上限由 chainProcMax 参数控制）
     [MECHANIC_TYPES.CHAIN_CLAW]: {
         label: '九阴白骨爪', stealable: true,
+        angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
         trigger: 'afterAttack', priority: 40, damageType: 'true',
         signalKeys: ['AFTER_ATTACK'],
@@ -421,6 +451,7 @@ export const MECHANIC_META = Object.freeze({
     // 张中·召唤蹦蹦：回合开始召唤 / 攻击命中召唤 / 死亡补召 三处触发（modules/339）——多时机用数组
     [MECHANIC_TYPES.SUMMON_BENGBENG]: {
         label: '召唤蹦蹦', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/339 summonBengBengHandler：ON_ROUND_START(XIE_SUMMON=16 / XUANMING_POISON+2=12) /
         //   AFTER_ATTACK(FOLLOW_ATTACK+5=50) / ON_UNIT_DEATH(HOLY_FIRE+2=42 / BENG_SUMMON=41) /
         //   afterDamageApplied(SHIELD_DEFEND+1=31)
@@ -436,6 +467,7 @@ export const MECHANIC_META = Object.freeze({
     // 苦练：ON_ROUND_START 给全队挂 permanent addMod + BEFORE_ACTION_SELECT 抬优先出手
     [MECHANIC_TYPES.KU_LIAN]: {
         label: '苦练', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
         //   eventBus.on(BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY=10)
         trigger: ['onRoundStart', 'beforeActionSelect'], priority: [10, 10], damageType: 'na',
@@ -447,6 +479,7 @@ export const MECHANIC_META = Object.freeze({
     // 新婚：自身命中后扣周芷若血并给她 push 一层 _kuaiLeStack（层数累加）→ stack
     [MECHANIC_TYPES.XIN_HUN]: {
         label: '新婚', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE],
         // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
         trigger: 'afterDamageApplied', priority: 40, damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED'],
@@ -457,6 +490,7 @@ export const MECHANIC_META = Object.freeze({
     // 性奋：回合开始授予次数 + 命中后/被免疫后额外一击 + 未命中重试（重复触发，次数消耗非叠层）
     [MECHANIC_TYPES.XING_FEN]: {
         label: '性奋', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 xingFenHandler：ON_ROUND_START(XINGFEN_GRANT=10) / AFTER_ATTACK(XINGFEN_EXTRA=40) /
         //   AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA=40) / AFTER_MISS(XINGFEN_RETRY=50)
         trigger: ['onRoundStart', 'afterAttack', 'afterAttackImmune', 'afterMiss'],
@@ -471,6 +505,9 @@ export const MECHANIC_META = Object.freeze({
     // 通用 DOT 逐回合：ON_ROUND_START 按 state[stateKey].stacks 倍乘扣血 → stack
     [MECHANIC_TYPES.DOT_TICK]: {
         label: '持续伤害', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
+        // 待核：damage 角度没有可校验信号——DOT 只在 onRoundStart 直扣血，hpLossApplied 是广播出口不是钩子（19 号 §4.2-1）
+        anglePending: 'damage 缺信号：onRoundStart 直扣血，无伤害类钩子',
         // 证据：modules/331 DOT_TICK → registerSettlementHook(ON_ROUND_START, L.ROUND_START.XUANMING_POISON=10)
         trigger: 'onRoundStart', priority: 10, damageType: 'dot',
         signalKeys: ['ON_ROUND_START'],
@@ -482,6 +519,7 @@ export const MECHANIC_META = Object.freeze({
     //   只往 group.data.entries 推 info 行，未推 fact
     [MECHANIC_TYPES.FOLLOW_ATTACK]: {
         label: '跟随攻击', stealable: true,
+        angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
         trigger: 'afterAttack', priority: 45, damageType: 'formula',
         signalKeys: ['AFTER_ATTACK'],
@@ -494,6 +532,7 @@ export const MECHANIC_META = Object.freeze({
     // 玄冥联动：自身命中后带动搭档补一击（_linkTriggered 每击去重，防乒乓）
     [MECHANIC_TYPES.LINK_ATTACK]: {
         label: '玄冥联动', stealable: true,
+        angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
         trigger: 'afterAttack', priority: 10, damageType: 'formula',
         signalKeys: ['AFTER_ATTACK'],
@@ -504,6 +543,7 @@ export const MECHANIC_META = Object.freeze({
     // 幻影伪装：命中回血 + 攻击后重 roll 模仿，另挂 BEFORE_SELECT_TARGET 常驻干扰敌方选目标
     [MECHANIC_TYPES.PHANTOM_DISGUISE]: {
         label: '幻影伪装', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE],
         // 证据：modules/307 phantomDisguiseHandler：afterDamageApplied(DISGUISE=40) / BEFORE_SELECT_TARGET(DISGUISE=30、
         //   PHANTOM_CLEAR=25) / AFTER_ATTACK(PHANTOM_REROLL=20) / AFTER_MISS(PHANTOM_REROLL=20)
         trigger: ['afterDamageApplied', 'beforeSelectTarget', 'beforeSelectTarget', 'afterAttack', 'afterMiss'],
@@ -518,6 +558,7 @@ export const MECHANIC_META = Object.freeze({
     // 说不得·布袋：命中装袋 / 回合末放出 / 回合开始重新上锁（bag 是关押状态，不是层数）
     [MECHANIC_TYPES.BAG_TRAP]: {
         label: '布袋', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/325 bagTrapHandler：afterDamageApplied(LEECH+3=43) / ON_ROUND_END(BAG_TRAP_RELEASE=20) /
         //   ON_ROUND_START(BAG_TRAP_READY=20)
         trigger: ['afterDamageApplied', 'onRoundEnd', 'onRoundStart'],
@@ -530,6 +571,7 @@ export const MECHANIC_META = Object.freeze({
     // 周颠·癫：选敌随机（自身行动）+ 命中后传染 + 死亡传递；传染是「移动」且互斥不叠加
     [MECHANIC_TYPES.CRAZY]: {
         label: '癫', stealable: true,
+        angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.TRIGGER],
         // 证据：modules/333 crazyHandler：BEFORE_SELECT_TARGET(20) / afterDamageApplied(1) /
         //   AFTER_ATTACK_IMMUNE(10) / ON_UNIT_DEATH(1)
         trigger: ['beforeSelectTarget', 'afterDamageApplied', 'afterAttackImmune', 'onUnitDeath'],
@@ -542,6 +584,7 @@ export const MECHANIC_META = Object.freeze({
     // 李莲舟·吸星大法：ON_ROUND_START 概率吸全场攻/防/血上限（permanent 累加，无层字段）
     [MECHANIC_TYPES.STAT_ABSORB]: {
         label: '吸星大法', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
         trigger: 'onRoundStart', priority: 50, damageType: 'na',
         signalKeys: ['ON_ROUND_START'],
@@ -552,6 +595,7 @@ export const MECHANIC_META = Object.freeze({
     // 素问·妙手回春：自身攻击命中或被攻击后随机奶一名友方，溢出转永久防御
     [MECHANIC_TYPES.HEAL_ALLY_ON_HIT]: {
         label: '妙手回春', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
         trigger: 'afterDamageApplied', priority: 45, damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED'],
@@ -564,6 +608,7 @@ export const MECHANIC_META = Object.freeze({
     // 圆真·现原形：开局掷一次 + 此后受击掷（_yuanzhenRevealed 整场只现一次）
     [MECHANIC_TYPES.YUANZHEN_REVEAL]: {
         label: '现原形', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT],
         // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
         //   afterDamageApplied(DISGUISE+6=46)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [18, 46], damageType: 'na',
@@ -575,6 +620,7 @@ export const MECHANIC_META = Object.freeze({
     // 彭莹玉·双面观音：回合开始女装轮转（_crossdressRounds 递减，掷中则 +1 延长 = 刷新时长）
     [MECHANIC_TYPES.DOUBLE_FACE]: {
         label: '双面观音', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE],
         // 证据：modules/338 doubleFaceHandler：ON_ROUND_START(XIE_SUMMON+1=17) /
         //   BEFORE_DAMAGE_CALC(HE_TAICHONG_MARK+5=27) / AFTER_SELECT_TARGET(DOUBLE_FACE_RETARGET=20)
         trigger: ['onRoundStart', 'beforeDamageCalc', 'afterSelectTarget'],
@@ -589,6 +635,8 @@ export const MECHANIC_META = Object.freeze({
     // 木桩弟子：install 期把攻击并入防/血上限 + registerTargetFilter 同列代受（无信号钩子、无播报）
     [MECHANIC_TYPES.WOODEN_DUMMY]: {
         label: '木桩弟子', stealable: true,
+        // trigger='always'（install 期常驻、无钩子）：门禁不做信号对齐，只校验枚举与非空
+        angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.STATE],
         // 证据：modules/340 woodenDummyHandler 无任何信号钩子——install 期改 baseAtk/def/maxHp + registerTargetFilter
         trigger: 'always', priority: 'na', damageType: 'na',
         signalKeys: [],
@@ -599,6 +647,7 @@ export const MECHANIC_META = Object.freeze({
     // 拼命弟子：禁疗 + 按已损生命每 5% 一层加攻（_desperateStacks 层数）→ stack
     [MECHANIC_TYPES.DESPERATE]: {
         label: '拼命弟子', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START'],
@@ -609,6 +658,7 @@ export const MECHANIC_META = Object.freeze({
     // 防化弟子：己方全体免疫毒（光环）+ 回合开始解毒转化回奶 + 拦毒记账
     [MECHANIC_TYPES.ANTI_POISON]: {
         label: '防化弟子', stealable: false,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(ANTI_POISON_IMMUNE=9 / ANTI_POISON_XUANMING_2=8 /
         //   ANTI_POISON_XUANMING_3=7) / afterDamageApplied(REBOUND=35)
         trigger: ['onRoundStart', 'afterDamageApplied', 'onRoundStart', 'onRoundStart'], priority: [9, 35, 8, 7], damageType: 'na',
@@ -622,6 +672,7 @@ export const MECHANIC_META = Object.freeze({
     // 武痴：他人攻防单次变化达阈值即顿悟（挂 AFTER_DAMAGE_APPLIED / ROUND_START / UNIT_ACTED）
     [MECHANIC_TYPES.WU_CHI]: {
         label: '武痴', stealable: false,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
         trigger: ['afterDamageApplied', 'onRoundStart', 'onUnitActed', 'onRoundStart'], priority: [35, 900, 900, 10], damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START', 'ON_UNIT_ACTED', 'ON_ROUND_START'],
@@ -632,6 +683,8 @@ export const MECHANIC_META = Object.freeze({
     // 十一门绝技·偷学：install 期（等效回合开始）从敌方机制池偷一种，只保本回合 → once
     [MECHANIC_TYPES.STEAL_SKILL]: {
         label: '十一门绝技·偷学', stealable: false,
+        // trigger='always'（install 期偷装、无钩子）：门禁不做信号对齐，只校验枚举与非空
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/341 stealSkillHandler 只在 install() 里偷装（无信号钩子，见模块注释：原挂 ON_ROUND_START 的坑）
         trigger: 'always', priority: 'na', damageType: 'na',
         signalKeys: [],
@@ -644,6 +697,9 @@ export const MECHANIC_META = Object.freeze({
     // 炎魔狮王：回合开始固定一发 + 轮到自己蓄力 + 回合收尾爆发（Boss 锁死，不可偷）
     [MECHANIC_TYPES.BLAZE_LION_KING]: {
         label: '炎爆', stealable: false,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
+        // 待核：damage 角度没有可校验信号——真伤由 roundSettled / onUnitActed 直扣，无伤害类钩子
+        anglePending: 'damage 缺信号：roundSettled / onUnitActed 直扣真伤',
         // 证据：modules/342 blazeLionKingHandler：ON_ROUND_START(24) / ON_UNIT_ACTED(24) / ROUND_SETTLED(24)
         trigger: ['onRoundStart', 'onUnitActed', 'roundSettled'], priority: [24, 24, 24], damageType: 'true',
         signalKeys: ['ON_ROUND_START', 'ON_UNIT_ACTED', 'ROUND_SETTLED'],
@@ -654,6 +710,7 @@ export const MECHANIC_META = Object.freeze({
     // 魔化谢逊：回合开始锁死 + 第一个单位行动前开轰 + 回合收尾真伤（Boss 锁死，不可偷）
     [MECHANIC_TYPES.DEMON_XIEXUN]: {
         label: '魔化·枯禅真伤', stealable: false,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE],
         // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24 / 17) / BEFORE_ACTION_SELECT(24) /
         //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号每个钩子逐个登记（trigger 可重复，priority 一一对应）
         trigger: ['onRoundStart', 'onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
@@ -668,6 +725,7 @@ export const MECHANIC_META = Object.freeze({
     // 空闻·业火轮回：任一角色阵亡引爆 + 往生海克斯在回合开始引爆；_yeHuoCount 累加推进六/九/二十重
     [MECHANIC_TYPES.KONG_WEN_FIRE]: {
         label: '业火轮回', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK],
         // 证据：modules/344 kongWenFireHandler：ON_UNIT_DEATH(35) / ON_ROUND_START(45) /
         //   BEFORE_DAMAGE_CALC(TRUE_DMG-5=25) / BEFORE_ATTACK(40)
         trigger: ['onUnitDeath', 'onRoundStart', 'beforeDamageCalc', 'beforeAttack'],
@@ -680,6 +738,9 @@ export const MECHANIC_META = Object.freeze({
     // 班淑娴·妒心奇毒：回合开始下毒（_duJiPoison.layers 叠层）+ 回合收尾毒发 + 何太冲阵亡狂怒
     [MECHANIC_TYPES.BAN_SHU_XIAN_POISON]: {
         label: '妒心奇毒', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
+        // 待核：damage 角度没有可校验信号——毒发挂 roundSettled / onUnitActed，无伤害类钩子
+        anglePending: 'damage 缺信号：毒发挂 roundSettled / onUnitActed',
         // 证据：modules/344 banShuXianPoisonHandler：ON_ROUND_START(25) / ROUND_SETTLED(40) / ON_UNIT_DEATH(30) /
         //   ON_UNIT_ACTED(56，344:393)
         trigger: ['onRoundStart', 'roundSettled', 'onUnitDeath', 'onUnitActed'], priority: [25, 40, 30, 56], damageType: 'dot',
@@ -691,6 +752,7 @@ export const MECHANIC_META = Object.freeze({
     // 范遥·毁容潜伏：install/回合开始重挂潜伏 + 己方阵亡累血仇，满层或独存即现身（整场只现一次）
     [MECHANIC_TYPES.FAN_YAO_LURK]: {
         label: '毁容潜伏', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [20, 32], damageType: 'true',
         signalKeys: ['ON_ROUND_START', 'ON_UNIT_DEATH'],
@@ -701,6 +763,9 @@ export const MECHANIC_META = Object.freeze({
     // 冷谦·冷面寒铁：敌方技能真正发动时反噬并永久成长（一次发动只咬一口）
     [MECHANIC_TYPES.LENG_QIAN_REBOUND]: {
         label: '冷面寒铁', stealable: true,
+        angles: [ANGLE_TYPES.DAMAGE],
+        // 待核：skillActivated 是 8 角度之外的附加维度（19 号 §1 注），8 个角度里没有对应信号可校验
+        anglePending: 'angle 无信号：触发信号 skillActivated 不属 8 角度',
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(SKILL_ACTIVATED, priority=meta.priority=60)
         trigger: 'skillActivated', priority: 60, damageType: 'formula',
         signalKeys: ['SKILL_ACTIVATED'],
@@ -711,6 +776,7 @@ export const MECHANIC_META = Object.freeze({
     // 胡青牛·见死不救：全场减疗光环 + 任一角色阵亡给己方限时护盾（阵营绑定光环，不可偷）
     [MECHANIC_TYPES.HU_QING_NIU_FIELD]: {
         label: '见死不救', stealable: false,
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [18, 33], damageType: 'na',
         signalKeys: ['ON_ROUND_START', 'ON_UNIT_DEATH'],
@@ -723,6 +789,7 @@ export const MECHANIC_META = Object.freeze({
     // 空性·以武会友：每次命中给目标/自己/随机队友加永久属性
     [MECHANIC_TYPES.KONG_XING_CLAW]: {
         label: '以武会友', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/346 kongXingClawHandler：afterDamageApplied(DIAN_XUE-1=27、KONG_XING_CLAW_GROW=29)
         trigger: ['afterDamageApplied', 'afterDamageApplied'], priority: [27, 29], damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED'],
@@ -733,6 +800,7 @@ export const MECHANIC_META = Object.freeze({
     // 武当弟子·太极推手：被攻击后概率反击（actedMode restore）+ 反击命中回血
     [MECHANIC_TYPES.TAIJI_PUSH]: {
         label: '太极推手', stealable: true,
+        angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 taijiPushHandler：afterDamageApplied(YIN_COUNTER=16 反击 / YIN_GROW=21 反击命中回血)
         trigger: ['afterDamageApplied', 'afterDamageApplied'], priority: [16, 21], damageType: 'formula',
         signalKeys: ['AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED'],
@@ -743,6 +811,7 @@ export const MECHANIC_META = Object.freeze({
     // 崆峒弟子·七伤拳：出手前自损并叠层、被击再叠层（_ktStacks 上限 5）→ stack；机制本身无播报行
     [MECHANIC_TYPES.KONGTONG_QI_SHANG]: {
         label: '七伤拳', stealable: true,
+        angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT],
         // 证据：modules/347 kongtongQiShangHandler：BEFORE_ATTACK(50，层表为空对象用裸数字) /
         //   BEFORE_DAMAGE_CALC(QISHANG+1=21) / afterDamageApplied(KONGTONG_QI_SHANG=36) /
         //   ON_ROUND_START(33) / ON_UNIT_ACTED(55)
@@ -756,6 +825,7 @@ export const MECHANIC_META = Object.freeze({
     // 峨眉弟子·峨眉剑意：每次命中自身永久成长（无层字段，重复触发）
     [MECHANIC_TYPES.EMEI_SWORD_INTENT]: {
         label: '峨眉剑意', stealable: true,
+        angles: [ANGLE_TYPES.HIT],
         // 证据：modules/347 emeiSwordIntentHandler：afterDamageApplied(RANGED_GROWTH=20)
         trigger: 'afterDamageApplied', priority: 20, damageType: 'na',
         signalKeys: ['AFTER_DAMAGE_APPLIED'],
@@ -766,6 +836,8 @@ export const MECHANIC_META = Object.freeze({
     // 同门同心：install 期按开局同门数量一次性锁定（_sectBondApplied），层数上限 2 但不累加 → once
     [MECHANIC_TYPES.SECT_BOND]: {
         label: '同门同心', stealable: false,
+        // trigger='always'（install 期一次性锁定、无钩子）：门禁不做信号对齐，只校验枚举与非空
+        angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/347 sectBondHandler 无信号钩子——install 期按开局同门数一次性锁定（_sectBondApplied）
         trigger: 'always', priority: 'na', damageType: 'na',
         signalKeys: [],
@@ -776,6 +848,7 @@ export const MECHANIC_META = Object.freeze({
     // 少林弟子·易筋经洗髓：回合开始回已损生命 + 每次被命中永久叠防/血上限
     [MECHANIC_TYPES.SHAOLIN_YI_JIN]: {
         label: '易筋经·洗髓', stealable: true,
+        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / afterDamageApplied(RANGED_GROWTH=20)
         trigger: ['onRoundStart', 'afterDamageApplied'], priority: [35, 20], damageType: 'na',
         signalKeys: ['ON_ROUND_START', 'AFTER_DAMAGE_APPLIED'],
@@ -978,6 +1051,29 @@ export const SIGNAL_TYPES = Object.freeze({
     //   专供庄铮·断锤三式——斩杀不是伤害、不经 BEFORE_DAMAGE_APPLY，未触发时会被直接带走。
     EXECUTE_APPLIED: 'executeApplied'
 });
+
+/**
+ * 角度 → 信号对照表（ANGLE_SIGNALS）：MECHANIC_META.angles 的门禁依据。
+ *   来源：`19 技能分类体系.md` §1 总表「对应信号」列 + §4.2 已登记的合并缺口。
+ *   判据（tests/mechanic-meta-coverage.mjs 第 6 组）：机制声明了某角度，其 trigger 里
+ *   必须至少有一条信号落在该角度的集合内。值一律用 SIGNAL_TYPES 真值，禁止裸字符串。
+ *   `shared: true` = 19 号 §4.2 明写的「两角度共用一条信号」，不是本表新造的映射：
+ *     · AFTER_DAMAGE_APPLIED 同时算「命中」与「伤害」（§4.2-1：一次广播同时承载打中/掉血/吸血）
+ *     · AFTER_ATTACK 同时算「出手」与「命中」（实现上 afterAttack 只在落地后发，未命中走 afterMiss）
+ *     · 治疗/吸血无独立广播（§4.2-2：LEECH/HEAL 是挂在 AFTER_DAMAGE_APPLIED / 回合信号上的效果声明），
+ *       故 SUSTAIN 只能按「承载它的信号」近似校验
+ */
+export const ANGLE_SIGNALS = Object.freeze({
+    [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE],
+    [ANGLE_TYPES.HIT]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.HIT_CONFIRMED, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE, SIGNAL_TYPES.AFTER_ATTACK],
+    [ANGLE_TYPES.DAMAGE]: [SIGNAL_TYPES.HP_LOSS_APPLIED, SIGNAL_TYPES.SPLASH_DAMAGED, SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED],
+    [ANGLE_TYPES.SUSTAIN]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.ON_ROUND_START, SIGNAL_TYPES.ROUND_SETTLED, SIGNAL_TYPES.ON_UNIT_ACTED],
+    [ANGLE_TYPES.SHIELD]: [SIGNAL_TYPES.BEFORE_DAMAGE_APPLY],
+    [ANGLE_TYPES.STATE]: [SIGNAL_TYPES.ON_UNIT_STATE_CHANGE],
+    [ANGLE_TYPES.TRIGGER]: [SIGNAL_TYPES.ON_ROUND_START, SIGNAL_TYPES.ON_UNIT_DEATH, SIGNAL_TYPES.ON_EXTRA_ACTION, SIGNAL_TYPES.ON_UNIT_SPAWNED, SIGNAL_TYPES.BEFORE_SELECT_TARGET],
+    [ANGLE_TYPES.VALIDATE]: [SIGNAL_TYPES.BEFORE_SELECT_TARGET, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, SIGNAL_TYPES.BEFORE_DAMAGE_APPLY]
+});
+
 
 /** 单位状态变化类型：ON_UNIT_STATE_CHANGE 信号的 changeType 唯一来源 */
 export const STATE_CHANGE_TYPES = Object.freeze({
