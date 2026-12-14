@@ -1,4 +1,6 @@
 // V1.67.0 | 2026-12-14 第362轮：挂夜间360/361 两个观察桶分档自证到 OBSERVES+hard（不改 CHECKS 分母/退码）。
+// V1.68.0 | 2026-12-14 第365轮：挂「共享布尔标志位撤销越界结构普查」到 OBSERVES+hard——把夜间362/363/364
+//   三轮一次性探针反复量的多来源共写结构沉淀成常驻静态普查（只报不判红、不进 --enforce、不改 CHECKS 分母/退码）。
 // V1.65.0 | 2026-12-12：挂「MECHANIC_META 覆盖守门」tests/mechanic-meta-coverage.mjs（新建 V1.0.0）。
 //   由头：infra/106 刚加 MECHANIC_META（先填 5 条，其余未铺）——枚举值与契约档案之间没有任何机器断言在守，
 //   「加了新机制类型却忘了补档案」不会红。本件纯静态读 infra/106，比 MECHANIC_TYPES 键集 vs MECHANIC_META 键集，
@@ -310,7 +312,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.67.0';
+export const VER = 'tests/run-all.mjs V1.68.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -719,7 +721,9 @@ const OBSERVES = [
     { name: '观测值文案跟随自证(离线断言)', script: 'tests/snapshot-doc-followup-361-case.mjs', args: [], hard: true },
     // 第362轮融合自夜间360/361：无出口键消费点分档 + 同源共享状态写读/实例分档，均为观察桶、不进 --enforce。
     { name: '无出口键消费点分档自证(离线断言)', script: 'tests/no-outlet-consumer-360-case.mjs', args: [], hard: true },
-    { name: '同源共享状态分档自证(离线断言)', script: 'tests/shared-state-writer-361-case.mjs', args: [], hard: true }
+    { name: '同源共享状态分档自证(离线断言)', script: 'tests/shared-state-writer-361-case.mjs', args: [], hard: true },
+    // 第365轮：夜间362/363/364 三轮量过的「多来源写 true + 一刀切清零出口」结构隐患，常驻静态普查（观察桶、只报不判红）。
+    { name: '共享标志位撤销越界普查(离线断言)', script: 'tests/shared-flag-revoke-guard.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

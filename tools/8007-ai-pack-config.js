@@ -40,7 +40,8 @@
 // V6.0.80 | 2026-12-12 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.81 | 2026-12-13 自动补全 3 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.82 | 2026-12-13 第361轮自动补全 snapshot-doc-followup-361-case.mjs（观测值文案跟随自证）
-export const VER = 'tools/8007-ai-pack-config.js V6.0.83';
+// V6.0.84 | 2026-12-14 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.0.84';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -447,6 +448,8 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-13 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/mech-shared-kw-357-case.mjs', '../tests/mech-value-vs-name-358-case.mjs', '../tests/state-key-outlet-359-case.mjs', '../tests/snapshot-doc-followup-361-case.mjs',
     '../tests/no-outlet-consumer-360-case.mjs', '../tests/shared-state-writer-361-case.mjs',
+    // 2026-12-14 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/shared-flag-revoke-guard.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
