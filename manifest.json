@@ -1,5 +1,5 @@
 {
- "ver": "7edc2c722dfc18da48e9aa7cc357021d2b0f291a87099a92614e2a8f52d4b85c",
+ "ver": "9aa08bc73c60ceee8eb297c251c4259b11e8ef2d6eb5c627ffe114f8cd5834cf",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -77,7 +77,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "08a8df1b2cb7a4596736e1bbefca0d6b76a69f06df7f2684459a64aa072ab375"
+   "89a9496ff04ba485b6619583e32191f9ea49a8cb1fa5a2668394b2c79a70153d"
   ],
   [
    "core/217-effect-handlers.js",
@@ -401,7 +401,7 @@
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
-   "e516453dda350f37ecdee86afef5b5cca8141a06a74f42c3c227ef48a12a036c"
+   "b6cb4995a7d5e0f1993c9e7ad7e2ce69767615effed78d5d48d7373d279fc2d4"
   ],
   [
    "modules/340-common-mech-disciples.js",

@@ -6,7 +6,9 @@
 //   蹦蹦攻击或受击时给对方叠一层寒毒（独立毒账 _bengHanDu，本模块自结算，与寒离飒无关——V1.3.0）。
 // 预估约 4700 字节
 // V1.4.1 | 2026-12-14 删机制级 camp 前置：召蹦蹦显式传 self.camp（张中本人阵营）给 spawnUnit
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.1';
+// V1.4.2 | 2026-12-14 修「蹦蹦 攻击自己」：攻击后召唤走 data.allySide（攻击方视角=自己那队），
+//   死亡补召改用绝对 A/B——原按 unit.camp 选 side，空智偷学张中时蹦蹦会生到对面队、阵营与队不一致。
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.2';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -80,8 +82,10 @@ export const summonBengBengHandler = {
                 const prob = isZhangzhong ? (params.attackSummonProb ?? 0) : (params.bengBengSummonProb ?? 0);
                 if (prob <= 0) return;
                 if (getBattleRng().next() >= prob) return;
-                const myTeam = unit.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
-                summonBeng(myTeam, log);
+                // data.allySide / enemySide 是「攻击方视角」别名（210 L726：allySide = 攻击者自己那队），
+                //   召唤方恒为张中/蹦蹦本人那队，故直接用 allySide；原按 unit.camp 三元选 side 会在
+                //   六大派（空智偷学）侧把蹦蹦生到对面队（V1.4.2 修，阵营不一致 → 蹦蹦攻击自己）。
+                summonBeng(data.allySide, log);
             }
         });
 
@@ -97,7 +101,9 @@ export const summonBengBengHandler = {
                     const prob = (dead.m || 0) / (params.deathSummonDivisor || 1000);
                     if (prob <= 0) continue;
                     if (getBattleRng().next() >= prob) continue;
-                    const myTeam = self.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+                    // 同上：allySide/enemySide 是攻击方视角（死者的对手可能正在出手），
+                    //   补召必须落到张中自己那队，用绝对 A/B（V1.4.2 修）。
+                    const myTeam = self.camp === CAMP_TYPES.ALLY ? A : B;
                     summonBeng(myTeam, data.log);
                 }
             }

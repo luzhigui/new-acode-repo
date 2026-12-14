@@ -11,8 +11,10 @@
 // V6.8.13 | 2026-12-06 HEAL_MAX_HP_PCT 分支改为「回血声明恒发 + overflowToShield」：超出上限的部分转护盾，不再静默丢弃
 // V6.8.14 | 2026-12-14 阵营去角色化：声明里的 camp 降为兜底，安装前按角色名在 A/B 找本体并用运行时 unit.camp 覆盖
 // V6.8.15 | 2026-12-14 删机制级 camp：withRuntimeCamp 去掉「回退声明 camp」兜底，改按 name → state._originName
-//   两段查本体（圆真现形改名成昆后可反查）；找不到就原样返回（不再补 camp）。
-export const VER = 'core/216-skill-mechanisms.js V6.8.15';
+//   两段查本体（圆真现形改名成昆后可反查）。
+// V6.8.16 | 2026-12-14 本体不在场时返回 null + installDeclaredSkills filter(Boolean)：原本返回原 decl，
+//   decl.camp 缺失会让下游 11 个模块判成敌方队（实测 339 蹦蹦 被装到对面队后攻击自己）。
+export const VER = 'core/216-skill-mechanisms.js V6.8.16';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -125,23 +127,25 @@ export function buildMechanicDeclarations(gameData) {
     return declarations;
 }
 
-// 阵营去角色化（V6.8.15）：content 机制级 camp 已全删，阵营一律取运行时 unit.camp；
-//   按角色名在 A/B 两队找本体，找不到（未上场 / 召唤物尚未落位）就原样返回，不再回退声明值。
+// 阵营去角色化（V6.8.16）：content 机制级 camp 已全删，阵营一律取运行时 unit.camp；
+//   按角色名在 A/B 两队找本体，找不到（本体不在场）返回 null —— 由 installDeclaredSkills 过滤掉，不安装。
 //   圆真现形后 unit.name 已改成「成昆」，靠 modules/336 写的 state._originName 反查。
+//   不返回原 decl：decl.camp 缺失时下游 11 个模块的 `decl.camp === ALLY ? A : B` 会一律判成敌方队。
 function withRuntimeCamp(decl, A, B) {
     if (!decl || !decl.name) return decl;
     const units = [...(A || []), ...(B || [])];
     const self = units.find(u => u && u.name === decl.name)
               || units.find(u => u && u.state && u.state._originName === decl.name);
-    if (!self || !self.camp) return decl;
+    if (!self || !self.camp) return null;
     return { ...decl, camp: self.camp };
 }
 
 export function installDeclaredSkills(eventBus, A, B, log, declarations) {
     // 安装期先校验全部 type 都有人接，再登记任何 hook（fail-fast，不留半装状态）
     validateMechanicDeclarations(declarations);
-    // 阵营去角色化（V6.8.14）：声明 camp 只当兜底，实际阵营一律取运行时 unit.camp
-    declarations = declarations.map(d => withRuntimeCamp(d, A, B));
+    // 阵营去角色化（V6.8.16）：本体不在场的声明直接丢弃（withRuntimeCamp 返回 null → filter 掉），
+    //   既不需要声明 camp，也不会把别人的机制装到自己队上。
+    declarations = declarations.map(d => withRuntimeCamp(d, A, B)).filter(Boolean);
     for (const decl of declarations) {
         if (!decl || !decl.name) continue;
         installTargetRule(eventBus, A, B, decl);
