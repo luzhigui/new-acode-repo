@@ -1,5 +1,8 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
+// V1.13.11（2026-12-14）：ANGLE_SIGNALS 补 4 个信号——命中 +CLAW_HIT_APPLIED（每爪打中）、
+//   状态 +ON_POSITION_SWAP（换位即状态改变）、验证 +ON_BEFORE_DEATH/BEFORE_STATE_TRANSITION（能不能发生）；
+//   3 条 anglePending 写明缺的具体信号（HP_LOSS_APPLIED 只是出口广播，不能作钩子）。
 // V1.13.10（2026-12-14）：「攻击 / 出手」角度补 SKILL_ACTIVATED（技能施放也算一次行动，ANGLE_SIGNALS.ATTACK）；
 //   LENG_QIAN_REBOUND 的 angles 由 DAMAGE 改为 ATTACK，并去掉 anglePending（原「skillActivated 不属 8 角度」是角度写窄所致）。
 // V1.13.9（2026-12-14）：新增 ANGLE_TYPES（8 角度，对应 19 号文档 §1）+ ANGLE_SIGNALS（角度→信号对照表）；
@@ -37,7 +40,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.10';
+export const VER = 'infra/106-battle-enums.js V1.13.11';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -508,8 +511,8 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.DOT_TICK]: {
         label: '持续伤害', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
-        // 待核：damage 角度没有可校验信号——DOT 只在 onRoundStart 直扣血，hpLossApplied 是广播出口不是钩子（19 号 §4.2-1）
-        anglePending: 'damage 缺信号：onRoundStart 直扣血，无伤害类钩子',
+        // 待核：damage 角度缺独立可挂钩信号——DOT 只在 onRoundStart 直扣血，HP_LOSS_APPLIED 是出口广播（19 号 §4.2-4）
+        anglePending: 'damage 缺信号：钩子在 onRoundStart，HP_LOSS_APPLIED 只是出口广播',
         // 证据：modules/331 DOT_TICK → registerSettlementHook(ON_ROUND_START, L.ROUND_START.XUANMING_POISON=10)
         trigger: 'onRoundStart', priority: 10, damageType: 'dot',
         signalKeys: ['ON_ROUND_START'],
@@ -700,8 +703,8 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.BLAZE_LION_KING]: {
         label: '炎爆', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
-        // 待核：damage 角度没有可校验信号——真伤由 roundSettled / onUnitActed 直扣，无伤害类钩子
-        anglePending: 'damage 缺信号：roundSettled / onUnitActed 直扣真伤',
+        // 待核：damage 角度缺独立可挂钩信号——真伤由 roundSettled / onUnitActed 直扣，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
+        anglePending: 'damage 缺信号：直扣挂在 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播',
         // 证据：modules/342 blazeLionKingHandler：ON_ROUND_START(24) / ON_UNIT_ACTED(24) / ROUND_SETTLED(24)
         trigger: ['onRoundStart', 'onUnitActed', 'roundSettled'], priority: [24, 24, 24], damageType: 'true',
         signalKeys: ['ON_ROUND_START', 'ON_UNIT_ACTED', 'ROUND_SETTLED'],
@@ -741,8 +744,8 @@ export const MECHANIC_META = Object.freeze({
     [MECHANIC_TYPES.BAN_SHU_XIAN_POISON]: {
         label: '妒心奇毒', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
-        // 待核：damage 角度没有可校验信号——毒发挂 roundSettled / onUnitActed，无伤害类钩子
-        anglePending: 'damage 缺信号：毒发挂 roundSettled / onUnitActed',
+        // 待核：damage 角度缺独立可挂钩信号——毒发挂在 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
+        anglePending: 'damage 缺信号：毒发挂 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播',
         // 证据：modules/344 banShuXianPoisonHandler：ON_ROUND_START(25) / ROUND_SETTLED(40) / ON_UNIT_DEATH(30) /
         //   ON_UNIT_ACTED(56，344:393)
         trigger: ['onRoundStart', 'roundSettled', 'onUnitDeath', 'onUnitActed'], priority: [25, 40, 30, 56], damageType: 'dot',
@@ -1066,13 +1069,16 @@ export const SIGNAL_TYPES = Object.freeze({
 export const ANGLE_SIGNALS = Object.freeze({
     // 技能施放也算一次行动 —— 2026-12-14 补（SKILL_ACTIVATED = 机制核心效果真正落地的那一刻，等价于「技能真的用出去了」）
     [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, SIGNAL_TYPES.SKILL_ACTIVATED],
-    [ANGLE_TYPES.HIT]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.HIT_CONFIRMED, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE, SIGNAL_TYPES.AFTER_ATTACK],
+    // CLAW_HIT_APPLIED 补进命中 —— 2026-12-14（白骨爪每结算一爪发一次 = 一爪打中，19 号 §1 第 2 行「落到对方身上」）
+    [ANGLE_TYPES.HIT]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.HIT_CONFIRMED, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.CLAW_HIT_APPLIED],
     [ANGLE_TYPES.DAMAGE]: [SIGNAL_TYPES.HP_LOSS_APPLIED, SIGNAL_TYPES.SPLASH_DAMAGED, SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED],
     [ANGLE_TYPES.SUSTAIN]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.ON_ROUND_START, SIGNAL_TYPES.ROUND_SETTLED, SIGNAL_TYPES.ON_UNIT_ACTED],
     [ANGLE_TYPES.SHIELD]: [SIGNAL_TYPES.BEFORE_DAMAGE_APPLY],
-    [ANGLE_TYPES.STATE]: [SIGNAL_TYPES.ON_UNIT_STATE_CHANGE],
+    // ON_POSITION_SWAP 补进状态 —— 2026-12-14（换位就是状态改变，19 号 §1 第 6 行举例含「换位」）
+    [ANGLE_TYPES.STATE]: [SIGNAL_TYPES.ON_UNIT_STATE_CHANGE, SIGNAL_TYPES.ON_POSITION_SWAP],
     [ANGLE_TYPES.TRIGGER]: [SIGNAL_TYPES.ON_ROUND_START, SIGNAL_TYPES.ON_UNIT_DEATH, SIGNAL_TYPES.ON_EXTRA_ACTION, SIGNAL_TYPES.ON_UNIT_SPAWNED, SIGNAL_TYPES.BEFORE_SELECT_TARGET],
-    [ANGLE_TYPES.VALIDATE]: [SIGNAL_TYPES.BEFORE_SELECT_TARGET, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, SIGNAL_TYPES.BEFORE_DAMAGE_APPLY]
+    // ON_BEFORE_DEATH / BEFORE_STATE_TRANSITION 补进验证 —— 2026-12-14（「能不能发生」：死亡前可拦、状态切换前判定）
+    [ANGLE_TYPES.VALIDATE]: [SIGNAL_TYPES.BEFORE_SELECT_TARGET, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, SIGNAL_TYPES.ON_BEFORE_DEATH, SIGNAL_TYPES.BEFORE_STATE_TRANSITION]
 });
 
 

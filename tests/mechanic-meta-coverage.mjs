@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.7.0（2026-12-14：新增 第 6 组 angles ↔ ANGLE_SIGNALS 信号支撑）
-// 预估字节数：约 96.1 KB（98382 字节，V1.7.0 实测）
+// 版本：V1.8.0（2026-12-14：--selfcheck 补第 6 组 angles 常驻负样本，7 条断言）
+// 预估字节数：约 98.5 KB（100800 字节，V1.8.0 估算）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -1382,6 +1382,28 @@ function selfCheck() {
         JSON.stringify(mdHooks));
     assert('hook·档案驱动写法查不到机制→还原不出（不猜）', mdHooks[2].unresolved, JSON.stringify(mdHooks[2]));
 
+    // ── 第 6 组：angles ↔ ANGLE_SIGNALS（2026-12-14 新增，常驻负样本）──
+    const angDef = { ATTACK: 'attack', HIT: 'hit', SHIELD: 'shield' };
+    const angSig = { ATTACK: ['BEFORE_ATTACK'], HIT: ['AFTER_DAMAGE_APPLIED'], SHIELD: ['BEFORE_DAMAGE_APPLY'] };
+    const angSigDef = { BEFORE_ATTACK: 'beforeAttack', AFTER_DAMAGE_APPLIED: 'afterDamageApplied', BEFORE_DAMAGE_APPLY: 'beforeDamageApply' };
+    const angEntries = [
+        { key: 'ANG_OK', body: "label: '对', trigger: 'afterDamageApplied', angles: [ANGLE_TYPES.HIT]," },
+        { key: 'ANG_BAD', body: "label: '错', trigger: 'afterDamageApplied', angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SHIELD]," },
+        { key: 'ANG_EMPTY', body: "label: '空', trigger: 'afterDamageApplied', angles: []," },
+        { key: 'ANG_PEND', body: "label: '核', trigger: 'afterDamageApplied', angles: [ANGLE_TYPES.SHIELD], anglePending: 'shield 缺信号'," },
+        { key: 'ANG_ALWAYS_OK', body: "label: '常驻', trigger: 'always', angles: [ANGLE_TYPES.SHIELD]," },
+        { key: 'ANG_NONE', body: "label: '缺', trigger: 'afterDamageApplied'," }
+    ];
+    const rAng = checkAngles(angEntries, angDef, angSig, angSigDef);
+    const angHit = k => rAng.problems.some(p => p.key === k);
+    assert('angles·有信号支撑→绿', !angHit('ANG_OK'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_OK')));
+    assert('angles·声明无信号支撑的角度→红（常驻负样本）', angHit('ANG_BAD'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_BAD')));
+    assert('angles·空数组→红', angHit('ANG_EMPTY'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_EMPTY')));
+    assert('angles·缺 angles 字段→红', angHit('ANG_NONE'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_NONE')));
+    assert('angles·anglePending 跳过对齐且单列不判红', !angHit('ANG_PEND') && rAng.pending.some(p => p.key === 'ANG_PEND'), JSON.stringify(rAng.pending));
+    assert('angles·always 无钩子跳过对齐', !angHit('ANG_ALWAYS_OK'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_ALWAYS_OK')));
+    assert('angles·坏样本总数=3', rAng.problems.length === 3, `实际 ${rAng.problems.length}：` + rAng.problems.map(p => p.key).join('、'));
+
     const allowN = RAW_PRIORITY_ALLOW.size;
     console.log(allowN === 0
         ? '[提示] 裸优先级白名单已清空（无待收编裸数字）'
@@ -1390,7 +1412,7 @@ function selfCheck() {
     for (const r of rows) console.log(`${r.ok ? '[绿]' : '[红]'} ${r.name}｜${r.detail}`);
     const bad = rows.filter(r => !r.ok).length;
     console.log(bad === 0
-        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + damageType↔响应表 + consumeAction↔209 policy + factTypes 三条门禁 + hook 多重集（重复值/信号写错/少一条/多一条/always 有钩子/还原不出），正负均有牙）`
+        ? `[绿] --selfcheck 全过 ${rows.length}/${rows.length}（覆盖判定 + 基线豁免 + 注释不算数 + 字段枚举三栏 + 数组等长 + always 对偶 + damageType↔响应表 + consumeAction↔209 policy + factTypes 三条门禁 + hook 多重集（重复值/信号写错/少一条/多一条/always 有钩子/还原不出）+ angles（有支撑绿/无支撑红/空数组红/缺字段红/待核豁免/always 跳过），正负均有牙）`
         : `[红] --selfcheck 失败 ${bad}/${rows.length}`);
     return bad === 0;
 }
