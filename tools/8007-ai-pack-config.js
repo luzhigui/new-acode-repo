@@ -1,3 +1,4 @@
+// V6.0.83 | 2026-12-14 第362轮自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本（360/361 观察桶分档自证）
 // V6.0.78 | 2026-12-02 参数实验台 820-param-lab.html 下线（人工入口并入 831 消融实验室）；
 //   清单删 820 一条，822 核心 / 821 CLI / 823 worker / 824 说明表全部保留（AI 调参 + 835 参数扫描仍在用）。
 // V6.0.76 | 2026-11-30 引擎组按调用频率拆分：「引擎·高频」= T0 常驻包 43 个（exact），
@@ -39,7 +40,7 @@
 // V6.0.80 | 2026-12-12 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.81 | 2026-12-13 自动补全 3 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.82 | 2026-12-13 第361轮自动补全 snapshot-doc-followup-361-case.mjs（观测值文案跟随自证）
-export const VER = 'tools/8007-ai-pack-config.js V6.0.82';
+export const VER = 'tools/8007-ai-pack-config.js V6.0.83';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -445,6 +446,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/mechanic-meta-coverage.mjs',
     // 2026-12-13 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/mech-shared-kw-357-case.mjs', '../tests/mech-value-vs-name-358-case.mjs', '../tests/state-key-outlet-359-case.mjs', '../tests/snapshot-doc-followup-361-case.mjs',
+    '../tests/no-outlet-consumer-360-case.mjs', '../tests/shared-state-writer-361-case.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',

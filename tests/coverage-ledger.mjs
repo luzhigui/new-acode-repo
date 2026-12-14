@@ -1,4 +1,25 @@
-// tests/coverage-ledger.mjs — 体检覆盖总账 V1.6.0
+// tests/coverage-ledger.mjs — 体检覆盖总账 V1.8.0
+// 第 361 轮：给 358 的「同源共享状态」27 组补两列可复算事实 ——「谁写谁读」与「写点是不是同一个实例」。
+//   ★ 认账（358 §7 下轮优先② 的旧账）：358 的措辞是「两项机制的 module 文件写同一个 state 键 ⇒ 一个状态面撑两项机制」。
+//     前半句可复算，后半句是推出来的 —— 键写在**谁的** state 上，358 没看。实测 27 组里：
+//       单写多读（别家只读）0 组 · 各写各读 9 组 · 单写同文件读 15 组 · 无写点 3 组。
+//     即「一个状态面撑两项」的字面形态在本仓**一组都没有**；_jinMai 是最典型反例：310 写宋青书自己的 target.state、
+//     327 写杨逍自己的 target.state，两人施于**各自对手**，只是变量名撞车 —— 不是共享数据。
+//   ★ 收口两次（都记在 §2）：① 第一版把「接收者表达式字符串相同」当成同一个对象 ⇒ _jinMai 被印成「同一实例」；
+//     ② 第一版按机制行统计读点，漏掉同一文件里未登记的辅助函数 ⇒ 别家只读恒为 0。两处都由自证 K361 咬住。
+//   只加两列，27 组键名账一字未动（作为反证），不进 --enforce。
+// 第 360 轮：给 359 的「无出口状态键」4 项补一列「谁在读」（消费点分档，观察桶、不进 --enforce）。
+//   ★ 先纠一处口径：359 的「无出口」只说了「没结算成 fact」，没说过「没人读」；但读起来容易读成后者。
+//     实仓反证：宋青书/杨逍的 _jinMai 在 core/214-battle-shared.js:212 就是治疗打折的取数点（`st._jinMai.ratio` 直接乘进
+//     applied），core/217:222 还拿它算面板描述 —— 数值在战斗里生效，只是规则与契约都读不到这个比例。
+//     359 只扫了 tests/health-rules 与 stat-decl（两条断言链），没扫引擎（core/render/ui/modules），所以「无出口」成立、但「无消费」不成立。
+//   分档（四档都是「谁在读」这个可复算事实，不猜意图）：
+//     L1 真盲区：除写入外全仓零读点 ⇒ 纯私货，才真该问「是不是漏了」
+//     L2 引擎旁路：core/ 有读点，数值在结算里生效，但没有 fact ⇒ 规则/契约看不见这个数（这才是「该不该补出口」的候选）
+//     L3S 跨模块模块：别的 modules 文件读它，core 不读
+//     L3  模块自用+界面：只有写入模块自读（+ render/ui 展示）
+//   ★ 声明表 core/218-state-keys.js 不算消费点：它登记 type/default、不读值。不排除会把 4 项全推成 L2 —— 自证 K360f 专门咬这条。
+//   ★ 只出分档、不判红：L2 该不该补 fact 出口要白天拍板（动主代码），夜间只把名单分好。
 // 第360轮主线融合（观察桶）：从夜间第357/358/359轮整段搬入四个「只显形、不判红」的语义块——
 //   共享识别词/本名占比/命中落点（357）、表面命中/同源共享状态/同源同值（358）、无出口状态键（359）。
 //   ★ 判定行/候选口径/退码逐字未动：夜间355历史号认领（legacyIssues）与356坐标校验
@@ -308,6 +329,187 @@ for (const r of mechRows) {
   if (orphan.length) deadStateKeys.push({ id: r.id, name: r.name, module: r.module, orphan, total: writes.size });
 }
 
+// ---------- 3f. 无出口键的消费点分档（第 360 轮新增，观察桶、不判红） ----------
+// 由头（359 §7 下轮优先②）：「三条真候选逐条量该不该有 fact 出口」。
+//   量的第一件事：「无出口」说的是「没结算成 fact」，不等于「没人读」。359 只扫了两条断言链（规则 + stat-decl），
+//   没扫引擎目录；而 _jinMai 的取数点就在 core/214 的治疗打折里。先把「谁在读」量出来，才谈得上「该不该补出口」。
+const CONSUMER_DIRS = ['core', 'modules', 'render', 'ui', 'infra'];
+// ★ 声明表不是消费点：core/218-state-keys.js 只登记 type/default（`_jinMai: { type: OBJECT, default: null }`），
+//   它出现在那里只证明「字段登记过」，不证明有人读值。不排除会把 4 项全推成 L2 —— 这就是「按名字认形态」。
+const STATE_DECL_FILE = 'core/218-state-keys.js';
+const consumerFiles = [];
+for (const d of CONSUMER_DIRS) {
+  const dir = path.join(ROOT, d);
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+  for (const f of listFiles(dir, '.js')) {
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (rel === STATE_DECL_FILE) continue;
+    try { consumerFiles.push({ rel, code: stripComments(read(f)) }); } catch { /* 读不到跳过，与 3c 口径一致 */ }
+  }
+}
+// 一行算不算「读该键」：先抹掉赋值左值（`.键 =` 但不是 ==/=>），再看剩下还有没有 `.键`。
+//   `st._jinMai = { ...st._jinMai }` 抹左值后右侧仍在 ⇒ 算读（复制也是读）；`unit.state._hcStacks = next` 全抹 ⇒ 不算读。
+const lineReadsKey = (ln, key) => {
+  const esc = escapeIdent(key);
+  //   ★ 只对键尾加边界：点号本身就是左边界，把 `(?<![A-Za-z0-9_$])` 也套在 `\.` 前面会永远匹配不到
+  //     （`st._jinMai` 里点前面正是 `t`）—— 第一版就是这样把 4 项全印成 L1 的，自证 K360a 当场咬住。
+  const hit = new RegExp(`\\.${esc}(?![A-Za-z0-9_$])`);
+  if (!hit.test(ln)) return false;
+  const rhs = ln.replace(new RegExp(`\\.${esc}\\s*=(?!=)`, 'g'), '.ASSIGNED');
+  return hit.test(rhs);
+};
+const consumersOfKey = (key, ownerModule) => {
+  const hits = { core: [], module: [], ui: [], self: [] };
+  for (const f of consumerFiles) {
+    let n = 0;
+    const lines = f.code.split('\n');
+    for (let i = 0; i < lines.length; i += 1) if (lineReadsKey(lines[i], key)) n += 1;
+    if (!n) continue;
+    const at = `${f.rel}:${lines.findIndex((ln) => lineReadsKey(ln, key)) + 1}`;
+    if (f.rel === ownerModule) hits.self.push({ at, n });
+    else if (f.rel.startsWith('core/')) hits.core.push({ at, n });
+    else if (f.rel.startsWith('modules/')) hits.module.push({ at, n });
+    else hits.ui.push({ at, n });
+  }
+  return hits;
+};
+// 分档只看优先级最高的那一层，避免「有位 UI 标记」就把引擎旁路降格。
+const tierOfHits = (h) => (h.core.length ? 'L2'
+  : h.module.length ? 'L3S'
+    : h.ui.length ? 'L3U'
+      : h.self.length ? 'L3'
+        : 'L1');
+const consumerTiers = [];
+for (const r of deadStateKeys) {
+  for (const o of r.orphan) {
+    const hits = consumersOfKey(o.k, r.module);
+    const tier = tierOfHits(hits);
+    const spot = (hits.core[0] || hits.module[0] || hits.ui[0] || hits.self[0] || { at: '—' }).at;
+    consumerTiers.push({ id: r.id, name: r.name, module: r.module, key: o.k, fields: o.f, tier, spot, hits });
+  }
+}
+const tierName = { L1: '真盲区', L2: '引擎旁路', L3S: '跨模块自用', L3U: '模块自用+界面', L3: '仅模块自用' };
+
+// ---------- 3g. 同源共享状态的「共享性质」分档（第 361 轮新增，观察桶、不判红） ----------
+// 由头（358 §7 下轮优先② 的旧账，360 §7 下轮优先② 再次点名）：「同源共享状态挑 2 至 3 组量读数互相污染」。
+//   量之前先认账：358 这一桶的措辞是「两项及以上机制的 module 文件写同一个 state 键 ⇒ 一个状态面撑两项机制」。
+//   前半句可复算（两个 module 都写了 `state._键 =`），后半句「一个状态面」是**推出来的**，不是量出来的 ——
+//   键写在谁的 state 上，358 没看。这正是本仓反复清的那款「按名字认形态」：两个玩家用同一个键名，不等于共用一份数据。
+// 本轮只加一列「共享的性质」，27 组的分组与计数一字不动（作为反证）。判定只认一个可复算事实：
+//   写入点的接收者是不是**同一个实例**。分四档：
+//     S1 同一实例：写入态是 `X.state._键 =`，两文件写的是同一个表达式（如 `target.state`），或一方写、另一方读同一表达式
+//        ⇒ 才配称「一个状态面撑两项」。
+//     S2 各自实例：全部写入都是 `self.state._键 =` / `unit.state._键 =` 这类「写到自己身上」，
+//        且两文件写的接收者表达式不同 ⇒ 同一个**键名**，各自的数据面；只是同名，不是共享。
+//     S3 第三方承载：写入点接收者是 `target.state` / `victim.state` 这类对他者施加（抑疗、点穴），
+//        两机制对**不同角色**各挂一份 ⇒ 也不是共享，是「同一条机制被两人各打一份」。
+//     S0 判不了：无写入点解析成上述任一同构形态（含 Object.assign 形态、无 state. 前缀的动态写入）⇒ 如实印「判不了」，不硬猜。
+//   ★ 只分档、不判红、不改 27 组：分组是「键名账」，分档是「实例账」，两本账分开记就不互相污染。
+const SHARED_TIER_NAME = { S1: '同一实例', S2: '各自实例', S3: '第三方承载', S0: '判不了' };
+// 解析一行写入的接收者表达式：`X.state._键 =` ⇒ 'X.state'（取到 state 为止，去掉属性链尾）
+const writeReceiversOf = (code, key) => {
+  const esc = escapeIdent(key);
+  const out = [];
+  for (const ln of code.split('\n')) {
+    const m2 = ln.match(new RegExp(`([A-Za-z_$][A-Za-z0-9_$.]*\\.[A-Za-z_$][A-Za-z0-9_$]*)\\.${esc}\\s*=(?!=)`));
+    if (m2) out.push(m2[1].replace(/^this\./, ''));
+    // Object.assign(X.state, { 键: ...}) / 多行形态：把接收者也解析出来，否则整批落进「判不了」是假盲区
+    const m3 = ln.match(new RegExp(`Object\\.assign\\(\\s*([A-Za-z_$][A-Za-z0-9_$.]*\\.state)[^)]*\\b${esc}\\s*:`, 's'));
+    if (m3) out.push(m3[1].replace(/^this\./, ''));
+  }
+  // 多行 Object.assign：键在新行、接收者在上几行 —— 只在行内没解析到时补一次全文匹配
+  if (!out.length) {
+    const m4 = code.match(new RegExp(`Object\\.assign\\(\\s*([A-Za-z_$][A-Za-z0-9_$.]*\\.state)[\\s\\S]{0,200}?\\b${esc}\\s*:`, 's'));
+    if (m4) out.push(m4[1].replace(/^this\./, ''));
+  }
+  return [...new Set(out)];
+};
+// 「写到自己身上」的接收者：self / unit / u / me / 本文件里 state 的裸别名 —— 用固定小表，不做语义推断
+const SELF_RECEIVERS = new Set(['self.state', 'unit.state', 'u.state', 'me.state', 'this.state']);
+// 他者承载：对他者施加（target/victim/occ/subject/角色名.state）的固定形态
+const TARGET_RECV_RE = /^(?:target|victim|occ|other|subject|attacker|data\.unit|data\.target|data\.attacker|[a-z]{2,20})\.state$/;
+// ★ 关键一条（第一读踩出来的）：「接收者表达式相同」不等于「同一个对象」。
+//   `target.state` 在 310 里是宋青书施加的对象、在 327 里是杨逍施加的对象 —— **不同战斗的不同单位**，只是变量名撞了。
+//   所以 S1 不能只看字符串相等，还要看「写入方是不是本机制的角色主体」（角色专属 module 写 `.state` 多半是写自己）。
+//   本仓的判定口径（只认可复算形态）：同一 module 文件里，同键的写入必须有**两条以上不同的接收者表达式**，
+//   或「一方写 A.state、另一方读同一 A.state」——才说明一份数据被两处代码共享。
+//   更严的正向证据：写入态是 `本文件内某个角色对象的 state`，而同文件另一处（或另一机制文件）对**同一表达式**读值。
+const isRoleModule = (module) => /^modules\/\d{3}-elite-/.test(module);
+// ★ 第二读踩出来的（比第一读更要紧）：358 的组只看「两个 module 都出现了这个键」，可其中一半是**一个写、另一个只读**。
+//   `_butterflyHost` 只有 322 写、其余全是读；`_linkTriggered` 只有 307 写（且写在 partner 身上）、另两处只读。
+//   一个写多个读，正是「一个状态面撑多项机制」的字面意思 —— 358 对这几组**说对了**，但对 `_jinMai`（两个各写各的）
+//   说错了。所以真正该印的第一列不是分档，是**写/读角色**：谁提供数据、谁消费数据。
+const roleOfGroup = (key, rows) => {
+  // ★ 按**文件**统计，不按机制行统计：一个 module 文件可能只登记了一项机制，却整文件读同一个键
+  //   （322 的 _butterflyHost 16 处，多半读在未登记的辅助函数里）。按机制行统计会漏掉「只读方」，
+  //   第一读就印出「只读 0」—— 与 358 的「按名字认形态」同型：只看了被登记的那一行。
+  const files = [...new Set(rows.map((r) => r.module))];
+  const per = files.map((mod) => {
+    const code = moduleTextOf({ module: mod });
+    const esc = escapeIdent(key);
+    const lineHit = new RegExp(`\\.${esc}(?![A-Za-z0-9_$])`);
+    const lineAssign = new RegExp(`\\.${esc}\\s*=(?!=)`);
+    let reads = 0;
+    for (const ln of code.split('\n')) {
+      if (!lineHit.test(ln)) continue;
+      if (!lineAssign.test(ln)) reads += 1;
+    }
+    return { module: mod, writes: writeReceiversOf(code, key).length, reads };
+  });
+  const w = per.filter((p) => p.writes > 0);
+  const rOnly = per.filter((p) => p.writes === 0 && p.reads > 0);
+  const selfRead = w.filter((p) => p.reads > 0);
+  return { per, writers: w, readers: rOnly, selfReaders: selfRead };
+};
+const sharedTierOf = (key, rows) => {
+  const perFile = rows.map((r) => ({ id: r.id, module: r.module, recv: writeReceiversOf(moduleTextOf(r), key) }));
+  const writers = perFile.filter((p) => p.recv.length);
+  if (!writers.length) return { tier: 'S0', why: '无 state. 形态写入' };
+  const allRecv = [...new Set(writers.flatMap((p) => p.recv))];
+  // S2：全部写入都是写自己（self/unit/u/me）—— 同一个键名，各自的数据面
+  if (allRecv.every((r) => SELF_RECEIVERS.has(r))) {
+    return { tier: 'S2', why: `各写自身（${allRecv.join('/')}）·${writers.length} 个文件` };
+  }
+  // S1：同一个状态对象被两处代码共享的**正面证据** —— 同一文件里同键出现两条不同接收者的写入（一份数据两个入口）
+  const multiEntry = writers.find((p) => p.recv.length >= 2);
+  if (multiEntry) {
+    return { tier: 'S1', why: `${multiEntry.module.split('/').pop()} 同键 ${multiEntry.recv.length} 个写入接收者（${multiEntry.recv.join('/')}）` };
+  }
+  // 角色专属 module 之间「接收者字符串相同」不算同一对象：各自施于各自的对手
+  const allRoleModules = writers.every((p) => isRoleModule(p.module));
+  const allRecvNamed = allRecv.length > 0;
+  if (allRecvNamed && allRoleModules) {
+    const toOthers = allRecv.every((r) => /^(?:target|victim|occ|other|subject|attacker|data\.[a-z]+)\.state$/.test(r));
+    return {
+      tier: 'S3',
+      why: toOthers
+        ? `施加于对手（${allRecv.join('/')}），${writers.length} 个角色模块各挂一份 · 不是共享`
+        : `绑定本模块角色（${allRecv.join('/')}），${writers.length} 个文件同写该对象 · 同文件读写该对象`,
+    };
+  }
+  return { tier: 'S0', why: `接收者不同构（${allRecv.join('/')}）` };
+};
+const sharedTiered = sharedStateGroups.map((g) => {
+  const rows = g.ids.map((id) => mechRows.find((r) => r.id === id)).filter(Boolean);
+  return { ...g, ...(sharedTierOf(g.key, rows)), ...(roleOfGroup(g.key, rows)) };
+});
+// 按「写/读角色」再归一档（这一档才是文档 §2 要的分层）：
+//   W1 单写多读：一个文件写、其余只读 ⇒ 一份数据被多项机制消费，358 的措辞对这几组成立
+//   W2 多写多读：两个及以上文件各写各的 ⇒ 同名不同源，只是键名撞车（_jinMai 就是这类）
+//   W3 单写单读：只有一个写、没有别家读 ⇒ 这一组本来就不该成组（同文件的两项机制用同一个键）
+const writeTierOf = (g) => {
+  if (g.writers.length >= 2) return 'W2';
+  if (g.writers.length === 1) {
+    if (g.readers.length) return 'W1';
+    return g.selfReaders.length ? 'W3' : 'W4';
+  }
+  return 'W4';
+};
+const WT = { W1: '单写多读', W2: '各写各读', W3: '单写同文件读', W4: '无写点' };
+const wtOf = sharedTiered.map((g) => ({ ...g, wt: writeTierOf(g) }));
+const wtCount = (t) => wtOf.filter((g) => g.wt === t).length;
+const countByTier = (arr, t) => arr.filter((g) => g.tier === t).length;
+
 // ---------- 4. 账本 group 静态对账 ----------
 const engineDirs = ['core', 'modules', 'infra'].map((d) => path.join(ROOT, d));
 const groupNames = new Set();
@@ -358,7 +560,7 @@ const structurallyExemptGroups = [...groupNames]
 
 // ---------- 5. 输出 ----------
 const line = (s = '') => console.log(s);
-line('=== 体检覆盖总账 V1.6.0 ===');
+line('=== 体检覆盖总账 V1.8.0 ===');
 line(`规则 ${rules.length} 条 / 契约 ${contractIds.length} 条 / 机制 ${mechanisms.length} 项 / 引擎记账 group ${groupNames.size} 个`);
 const legacyCount = rules.filter((r) => r.num < CLAIM_FROM).length;
 const claimed = rules.filter((r) => r.num >= CLAIM_FROM).map((r) => r.num).sort((a, b) => a - b);
@@ -405,6 +607,17 @@ line(`  表面命中（第 358 轮新增，观察桶；本模块只读了 value 
      (surfaceHits.length ? '：' + surfaceHits.map((r) => `${r.name}(${r.module}·读 ${r.readFields.join('/')})`).join('、') : ''));
 line(`  无出口状态键（第 359 轮新增，观察桶；带数值载荷的 state._键，既无以它为 group 的 recordHpAudit、无 stateKey 声明、规则/契约里也没点名它 ⇒ 两条断言链都读不到）：${deadStateKeys.length} 项` +
      (deadStateKeys.length ? '：' + deadStateKeys.map((r) => `${r.name}(${r.module.split('/').pop()}·${r.orphan.map((o) => o.k + '[' + o.f.join('/') + ']').join('/')} · ${r.orphan.length}/${r.total})`).join('、') : ''));
+line(`  无出口键消费点分档（第 360 轮新增，观察桶；「无出口」= 没结算成 fact，不等于没人读 —— 按最高一层读点分档）：${consumerTiers.length} 项` +
+     ` · L1 真盲区 ${consumerTiers.filter((x) => x.tier === 'L1').length} · L2 引擎旁路 ${consumerTiers.filter((x) => x.tier === 'L2').length}` +
+     ` · L3 模块侧 ${consumerTiers.filter((x) => x.tier === 'L3' || x.tier === 'L3S' || x.tier === 'L3U').length}` +
+     (consumerTiers.length ? '：' + consumerTiers.map((x) => `${x.name}·${x.key}[${x.tier}${tierName[x.tier]} @${x.spot}]`).join('、') : ''));
+line(`  同源共享状态·写读角色（第 361 轮新增，观察桶；★ 第一列：谁写谁读 —— 单写多读才配「一个状态面撑两项机制」，各写各读只是键名撞车）：` +
+     `单写多读 ${wtCount('W1')} · 各写各读 ${wtCount('W2')} · 单写同文件读 ${wtCount('W3')} · 无写点 ${wtCount('W4')}` +
+     (wtOf.length ? '：' + wtOf.map((g) => `${g.key}[${g.wt}${WT[g.wt]}·写 ${g.writers.map((p) => p.module.split('/').pop().replace(/-elite.*$/, '')).join('+') || '—'} / 别家只读 ${g.readers.length}]`).join('、') : ''));
+line(`  同源共享状态·实例分档（第 361 轮新增，观察桶；第二列：写入点接收者是不是同一个实例 —— 「同一实例」与否各说各的）：` +
+     `S1 同一实例 ${countByTier(wtOf, 'S1')} · S2 各自实例 ${countByTier(wtOf, 'S2')} · S3 第三方承载 ${countByTier(wtOf, 'S3')} · S0 判不了 ${countByTier(wtOf, 'S0')}` +
+     (wtOf.length ? '：' + wtOf.filter((g) => g.tier !== 'S0').map((g) => `${g.key}[${g.tier}${SHARED_TIER_NAME[g.tier]}·${g.why}]`).join('、') +
+       (countByTier(wtOf, 'S0') ? `；判不了 ${countByTier(wtOf, 'S0')} 组：` + wtOf.filter((g) => g.tier === 'S0').map((g) => `${g.key}(${g.why})`).join('、') : '') : ''));
 line(`  同源同值（第 358 轮新增，观察桶；module 里同字面量既在断言行又挂该项名/词 ⇒ 唯一可算同源同值的形态）：${sameValueItems.length} 项` +
      (sameValueItems.length ? '：' + sameValueItems.map((r) => `${r.name}(${r.words.join('+')}·${r.values.slice(0, 4).join(',')})`).join('、') : ''));
 line('');

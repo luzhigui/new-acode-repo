@@ -1,4 +1,4 @@
-// V1.66.0 | 2026-12-13 第360轮：挂夜间357/358/359 三个观察桶自证到 OBSERVES+hard（不改 CHECKS 分母/退码）。
+// V1.67.0 | 2026-12-14 第362轮：挂夜间360/361 两个观察桶分档自证到 OBSERVES+hard（不改 CHECKS 分母/退码）。
 // V1.65.0 | 2026-12-12：挂「MECHANIC_META 覆盖守门」tests/mechanic-meta-coverage.mjs（新建 V1.0.0）。
 //   由头：infra/106 刚加 MECHANIC_META（先填 5 条，其余未铺）——枚举值与契约档案之间没有任何机器断言在守，
 //   「加了新机制类型却忘了补档案」不会红。本件纯静态读 infra/106，比 MECHANIC_TYPES 键集 vs MECHANIC_META 键集，
@@ -310,7 +310,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.66.0';
+export const VER = 'tests/run-all.mjs V1.67.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -716,7 +716,10 @@ const OBSERVES = [
     // 第361轮：观测值文案跟随自证 —— 上轮只改了三份 case 的断言快照数字，头注释「牙」清单还留旧值，
     //   判据全绿但文档说谎（skill §6.6「判据键文案跟随」那一族病）。本件把「声明行数字 ↔ 断言数字双向对齐」
     //   做成常驻守门：重录快照却忘改注释即红。仍挂 OBSERVES + hard:true，不改 CHECKS 分母/退码。
-    { name: '观测值文案跟随自证(离线断言)', script: 'tests/snapshot-doc-followup-361-case.mjs', args: [], hard: true }
+    { name: '观测值文案跟随自证(离线断言)', script: 'tests/snapshot-doc-followup-361-case.mjs', args: [], hard: true },
+    // 第362轮融合自夜间360/361：无出口键消费点分档 + 同源共享状态写读/实例分档，均为观察桶、不进 --enforce。
+    { name: '无出口键消费点分档自证(离线断言)', script: 'tests/no-outlet-consumer-360-case.mjs', args: [], hard: true },
+    { name: '同源共享状态分档自证(离线断言)', script: 'tests/shared-state-writer-361-case.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
