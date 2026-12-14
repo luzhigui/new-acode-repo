@@ -310,7 +310,7 @@ export const stealSkillHandler = {
             for (const undo of undoGraft.reverse()) undo();
         }
         // 阶段 B2（2026-12-13）：偷学「真的嫁接完成」这一刻推技能发动（try 正常走完才算成功，抛错不会到这里）
-        if (process.env.B2_INSTRUMENT) console.error(`[发] kongZhiSteal ${self.name}`);
+        if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongZhiSteal ${self.name}`);
         emitSkillActivated(self, 'kongZhiSteal', log);
         // 战报必须写中文已在上方求好（skillLabel），此处只负责播报
         pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });

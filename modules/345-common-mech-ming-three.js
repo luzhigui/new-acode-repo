@@ -180,22 +180,22 @@ export const lengQianReboundHandler = {
             priority: meta.priority,
             handler: (data) => {
                 // 拦截原因也打出来：发 = 咬 + 拦，才能证明「差的那几次都落在阵亡后」而不靠推断
-                if (!self.alive) { if (process.env.B2_INSTRUMENT) console.error(`[拦] dead ${self.name} skillKey=${data && data.skillKey}`); return; }
-                if (self.state._pendingDeath) { if (process.env.B2_INSTRUMENT) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.skillKey}`); return; }
+                if (!self.alive) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] dead ${self.name} skillKey=${data && data.skillKey}`); return; }
+                if (self.state._pendingDeath) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.skillKey}`); return; }
                 const unit = data && data.unit;
                 if (!unit || unit.uid === self.uid || !unit.alive) {
-                    if (process.env.B2_INSTRUMENT) console.error(`[拦] self ${self.name} skillKey=${data && data.skillKey}`);
+                    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] self ${self.name} skillKey=${data && data.skillKey}`);
                     return;   // 排除自己
                 }
                 if (unit.camp === self.camp) {
-                    if (process.env.B2_INSTRUMENT) console.error(`[拦] camp ${self.name} skillKey=${data && data.skillKey}`);
+                    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] camp ${self.name} skillKey=${data && data.skillKey}`);
                     return;   // 只咬敌方施法者
                 }
 
                 // 咬 = 施法者最大生命 8% 真伤
-                if (process.env.B2_INSTRUMENT) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
+                if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
                 const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
-                if (dmg <= 0) { if (process.env.B2_INSTRUMENT) console.error(`[零] ${unit.name} skillKey=${data && data.skillKey}`); return; }
+                if (dmg <= 0) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[零] ${unit.name} skillKey=${data && data.skillKey}`); return; }
                 const before = Math.round(unit.hp);
                 applyStatChange(unit, 'hp', -dmg, self, '冷面寒铁反噬', true, true, false, false, DAMAGE_TYPES.TRUE);
                 emitHpChange(unit);

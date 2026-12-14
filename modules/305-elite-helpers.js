@@ -25,7 +25,7 @@ export const VER = 'modules/305-elite-helpers.js V2.1.3';
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
 //   不占位不兜底：unit 死了/为空直接不推，避免死亡单位触发二次结算。
 export function emitSkillActivated(unit, skillKey, log, extra) {
-    if (process.env.B2_INSTRUMENT) console.error(`[推] ${skillKey} ${unit && unit.name}`);
+    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[推] ${skillKey} ${unit && unit.name}`);
     if (!unit || !unit.alive) return;
     eventBus.emit(SIGNAL_TYPES.SKILL_ACTIVATED, {
         unit,
