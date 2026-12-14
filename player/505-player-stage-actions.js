@@ -2,13 +2,35 @@
 //   prepareLogEntry / getActionTiming / getActionFx / hasStageWork /
 //   applyStageActionTo{Store,FX,StoreAfter} 整块迁入。
 //   playStepInterleaved 是唯一消费方（504-player-play-step.js）。
-export const VER = 'player/505-player-stage-actions.js V1.0.1';
+// V1.0.2 | 2026-12-14 攻击组内的裸 fact 子条统一投影：护罩/免疫分支（core/209）直接 log.push 的组
+//   不走 render/407 的 projectFactEntry，子条停在 {factType,data} 形状 → 播放器 509 因缺 text 跳过并告警
+//   （老板报「张无忌打到空见护罩上」报错两次）。此处对无 factType 的组做一次同口径投影。
+export const VER = 'player/505-player-stage-actions.js V1.0.2';
 
 import { renderLog } from '../render/401-fact-renderer.js';
 import { STAGE_ACTION_DEFS } from '../render/402-stage-actions.js';
 
 export function prepareLogEntry(entry) {
-    if (!entry || !entry.factType) return entry;
+    if (!entry) return entry;
+    // 攻击组（无 factType 直接进日志的那种）：把组内裸 fact 子条投影成带 text 的渲染条目。
+    //   常规攻击组走 render/407 已投影过，子条没有 factType，本段自然空转，不会二次处理。
+    if (entry.type === 'attack-group' && Array.isArray(entry.entries)) {
+        const projected = [];
+        for (const child of entry.entries) {
+            if (child && child.factType) {
+                const r = prepareLogEntry(child);
+                if (!r) continue;                 // 渲染为 null（显式无渲染）→ 与 407 同口径丢弃
+                if (Array.isArray(r)) projected.push(...r);
+                else projected.push(r);
+            } else {
+                projected.push(child);
+            }
+        }
+        entry.entries = projected;
+        if (entry.data && Array.isArray(entry.data.entries)) entry.data.entries = projected;
+        return entry;
+    }
+    if (!entry.factType) return entry;
     const rendered = renderLog(entry.factType, entry.data);
     if (Array.isArray(rendered)) return rendered;
     if (rendered && typeof rendered === 'object') {
