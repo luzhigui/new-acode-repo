@@ -1,5 +1,5 @@
 {
- "ver": "9aa08bc73c60ceee8eb297c251c4259b11e8ef2d6eb5c627ffe114f8cd5834cf",
+ "ver": "02ef13853b2ac77ff4ec10643733149f246d84e9753cfafb90e7ab0ef83b690e",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -401,7 +401,7 @@
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
-   "b6cb4995a7d5e0f1993c9e7ad7e2ce69767615effed78d5d48d7373d279fc2d4"
+   "2f7a147715083b4d43d087256c709eaf35ead5f71f433c3e1b18b392a7371c93"
   ],
   [
    "modules/340-common-mech-disciples.js",

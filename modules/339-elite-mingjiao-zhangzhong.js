@@ -8,7 +8,9 @@
 // V1.4.1 | 2026-12-14 删机制级 camp 前置：召蹦蹦显式传 self.camp（张中本人阵营）给 spawnUnit
 // V1.4.2 | 2026-12-14 修「蹦蹦 攻击自己」：攻击后召唤走 data.allySide（攻击方视角=自己那队），
 //   死亡补召改用绝对 A/B——原按 unit.camp 选 side，空智偷学张中时蹦蹦会生到对面队、阵营与队不一致。
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.2';
+// V1.4.3 | 2026-12-14 再修同源：攻击后召唤只认「本阵营的蹦蹦」（unit.camp === self.camp），
+//   否则敌方蹦蹦（空智偷学侧）的命中也触发本 handler，生出阵营与队不一致的蹦蹦。
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.3';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -79,6 +81,9 @@ export const summonBengBengHandler = {
                 const isZhangzhong = unit.uid === self.uid;
                 const isBeng = !!unit.isBengBeng;
                 if (!isZhangzhong && !isBeng) return;
+                // 只认自己阵营的蹦蹦：空智偷学张中后敌方也有一窝蹦蹦，它们命中不该由本 handler 补召
+                //   （原缺此判，会把敌方蹦蹦的命中算成「我的蹦蹦」，生出一只阵营与队不一致的蹦蹦 → 自伤）
+                if (isBeng && unit.camp !== self.camp) return;
                 const prob = isZhangzhong ? (params.attackSummonProb ?? 0) : (params.bengBengSummonProb ?? 0);
                 if (prob <= 0) return;
                 if (getBattleRng().next() >= prob) return;
