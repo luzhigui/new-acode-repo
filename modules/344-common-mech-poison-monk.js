@@ -33,7 +33,7 @@
 // V1.4.0 | 2026-12-07 空闻专属海克斯「往生」：同阵营每阵亡 1 人，全体存活同门回复空闻最大生命 5%（空闻阵亡即失效）
 // V1.5.1 | 2026-12-12 补版本日志行（VER 早已抬到 V1.5.1，日志只到 V1.5.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.5.0 | 2026-12-12 空闻三档成长重做：破防 20→30；新增六重（6 次，一次性 +10 防/+30 血上限）；九重改每次出手 +10 防/+10 血上限；二十重改每次出手 +10 攻/+20 防/+30 血上限。往生改版：删除阵亡回血，抽到后每回合开始必引爆一次业火并计入业火次数
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.1';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -189,9 +189,10 @@ export const kongWenFireHandler = {
             priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive) return;                       // 空闻阵亡 → 光环灭
-                if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING)) return;
+                // 2026-12-14 老板口径：往生由整局改为持续 4 回合（原 permanent 太猛），到期后剩余回合归零即失效
+                if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING && b.remaining > 0)) return;
                 self.state._wangShengCount = (self.state._wangShengCount || 0) + 1;
-                if (data.log) pushSkillAnnounce(data.log, self, '往生', `🕯️ 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '🕯️', floatUid: self.uid, needsSeparator: true });
+                if (data.log) pushSkillAnnounce(data.log, self, '往生', `🪦 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '🪦', floatUid: self.uid, needsSeparator: true });
                 igniteFire(data.log);
             }
         });

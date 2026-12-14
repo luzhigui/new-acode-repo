@@ -1883,9 +1883,9 @@
     },
     "kongWenPassing": {
       "name": "往生",
-      "desc": "空闻专属：整局生效。每回合开始必定引爆一次业火（计入业火总次数）；空闻阵亡后光环失效。",
-      "icon": "🕯️",
-      "permanent": true,
+      "desc": "空闻专属：持续 4 回合。每回合开始必定引爆一次业火（计入业火总次数）；空闻阵亡后光环失效。",
+      "icon": "🪦",
+      "duration": 4,
       "heroRequirement": "isKongWen"
     },
     "kongZhiEnlighten": {
