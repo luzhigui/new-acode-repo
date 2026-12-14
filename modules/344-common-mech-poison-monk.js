@@ -192,7 +192,8 @@ export const kongWenFireHandler = {
                 // 2026-12-14 老板口径：往生由整局改为持续 4 回合（原 permanent 太猛），到期后剩余回合归零即失效
                 if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING && b.remaining > 0)) return;
                 self.state._wangShengCount = (self.state._wangShengCount || 0) + 1;
-                if (data.log) pushSkillAnnounce(data.log, self, '往生', `🪦 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '🪦', floatUid: self.uid, needsSeparator: true });
+                // 图标用 ⚰️（Unicode 4.1，老字体也有字形）：🪦 是 Unicode 13 新增，实机缺字形只显示方块（2026-12-14 老板报）
+                if (data.log) pushSkillAnnounce(data.log, self, '往生', `⚰️ 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '⚰️', floatUid: self.uid, needsSeparator: true });
                 igniteFire(data.log);
             }
         });
