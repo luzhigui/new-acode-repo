@@ -9,7 +9,8 @@
 // V6.8.12 | 2026-11-30 韦一笑普通命中吸血：上限增量改用 previewHeal(rawOnly=true)，只吃减疗、不夹当前血量缺口。
 //   满血时缺口=0 会把上限增量也算成 0（战报「吸血+0，上限→85」），与 content「等量提升生命上限和当前血量，无上限」冲突。
 // V6.8.13 | 2026-12-06 HEAL_MAX_HP_PCT 分支改为「回血声明恒发 + overflowToShield」：超出上限的部分转护盾，不再静默丢弃
-export const VER = 'core/216-skill-mechanisms.js V6.8.13';
+// V6.8.14 | 2026-12-14 阵营去角色化：声明里的 camp 降为兜底，安装前按角色名在 A/B 找本体并用运行时 unit.camp 覆盖
+export const VER = 'core/216-skill-mechanisms.js V6.8.14';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -122,9 +123,20 @@ export function buildMechanicDeclarations(gameData) {
     return declarations;
 }
 
+// 阵营去角色化（V6.8.14）：声明 camp 只作兜底，实际阵营取运行时 unit.camp。
+//   按角色名在 A/B 两队找本体；找不到（召唤模板 / 未上场 / 圆真现形后改名）回退声明值。
+function withRuntimeCamp(decl, A, B) {
+    if (!decl || !decl.camp || !decl.name) return decl;
+    const self = [...(A || []), ...(B || [])].find(u => u && u.alive && u.name === decl.name);
+    if (!self || !self.camp || self.camp === decl.camp) return decl;
+    return { ...decl, camp: self.camp };
+}
+
 export function installDeclaredSkills(eventBus, A, B, log, declarations) {
     // 安装期先校验全部 type 都有人接，再登记任何 hook（fail-fast，不留半装状态）
     validateMechanicDeclarations(declarations);
+    // 阵营去角色化（V6.8.14）：声明 camp 只当兜底，实际阵营一律取运行时 unit.camp
+    declarations = declarations.map(d => withRuntimeCamp(d, A, B));
     for (const decl of declarations) {
         if (!decl || !decl.name) continue;
         installTargetRule(eventBus, A, B, decl);
