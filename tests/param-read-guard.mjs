@@ -1,4 +1,10 @@
-// tests/param-read-guard.mjs V1.3.0 | 预估 ~12500 bytes
+// tests/param-read-guard.mjs V1.4.0 | 预估 ~13600 bytes
+// V1.4.0 | 2026-12-14：补扫 requireSkillParams( 读参形态。modules/305 的 requireSkillParams(name,key)
+//   是 getSkillParams 的强制存在版薄包装（缺键即抛），全仓 69 个调用点 vs getSkillParams 23 个 ⇒
+//   旧版只认 getSkillParams，近四分之三的真实读参看不见，33 个技能键被误判「表陈旧」。本版把它当
+//   同一种读形态（实参同为 (角色名,技能键)，键取第 2 个实参），后端作用域取字段逻辑完全复用。
+//   判据方向未变、阈值未改；只补漏扫，不新增放宽。
+// 附：第 152 轮取证的根因——不是表过时，是扫描器瞎。
 // 2026-09-29 立；V1.1.0 增「孤儿登记」一侧：skills.params「引擎真读字段」漂移守卫 —— 静态扫全仓
 //   getSkillParams( 调用点，提取每个技能键被读的字段，与 tools/8025-param-lab-glossary.js 的
 //   ENGINE_READ / ENGINE_READ_DYNAMIC / ENGINE_READ_NONE / ENGINE_READ_ORPHAN 双向比对。表一旦过时
@@ -33,7 +39,7 @@
 //   子字段规则：表登记父路径时其任意子字段算已登记（表值 = 顶层字段名即可满足引擎现状）。
 //
 // 运行：node tests/param-read-guard.mjs        → 一致退出码 0；发现漂移退出码 1
-export const VER = 'tests/param-read-guard.mjs V1.3.0';
+export const VER = 'tests/param-read-guard.mjs V1.4.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +49,12 @@ import { auditAnchorSites, selfCheck as truthSelfCheck } from './_lib/static-tru
 const ROOTS = ['../core/', '../modules/', '../render/'];
 
 // 报「命中」用的锚点：与 extractFromFile 抽取所用同一处形态
-const CALL_ANCHOR = [{ id: 'getSkillParams(', re: /(?<![\w$.])getSkillParams\s*\(/g }];
+// V1.4.0：requireSkillParams( 是 getSkillParams 的强制存在版薄包装（modules/305:112），实参同形，
+//   算同一种读形态。70 个调用点里 69 个走它，旧锚点看不见。
+const CALL_ANCHOR = [
+    { id: 'getSkillParams(', re: /(?<![\w$.])getSkillParams\s*\(/g },
+    { id: 'requireSkillParams(', re: /(?<![\w$.])requireSkillParams\s*\(/g }
+];
 
 // ---- 文本视图：注释 + 字符串/模板内容 → 空格（保留长度与换行），并记录字符串字面量值 ----
 function maskLiterals(code) {
@@ -171,7 +182,7 @@ function parseArgs(s, openParen) {
 
 function extractFromFile(rel, code, acc) {
     const { masked, literals } = maskLiterals(code);
-    const callRe = /(?<![\w$.])getSkillParams\s*\(/g;
+    const callRe = /(?<![\w$.])(?:getSkillParams|requireSkillParams)\s*\(/g;
     let m;
     while ((m = callRe.exec(masked)) !== null) {
         const callStart = m.index;
@@ -259,11 +270,10 @@ async function main() {
             const rel = fileURLToPath(url).split(/[\\/]new-acode-repo[\\/]/).pop();
             fileCount++;
             // 旧口径留作对照（只打印，不作结论）：与真值口径的差值就是"这套报告历史上掺了多少水"
-            if (/getSkillParams\s*\(/.test(code.replace(/\/\/.*$/gm, ''))) naiveCount++;
+            if (/(?:getSkillParams|requireSkillParams)\s*\(/.test(code.replace(/\/\/.*$/gm, ''))) naiveCount++;
             const a = auditAnchorSites({ src: code, anchors: CALL_ANCHOR });
-            phantomLine += a.rows[0].phantomLine;
-            phantomTail += a.rows[0].phantomTail;
-            if (a.rows[0].strip > 0) scanned.push(rel);
+            for (const row of a.rows) { phantomLine += row.phantomLine; phantomTail += row.phantomTail; }
+            if (a.rows.reduce((n, r) => n + r.strip, 0) > 0) scanned.push(rel);
             extractFromFile(rel, code, acc);
         }
     }
