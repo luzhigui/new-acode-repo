@@ -1,7 +1,9 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 //   buildCountBadge / getDodgeBreakdown / isUnitBenefitedByBuff 整块迁入。
 //   只依赖传入的 unit/team/buffs，不碰 DOM、不碰 store（渲染主循环调用它们取值）。
-export const VER = 'render/404-grid-badges.js V1.1.0';
+// V1.1.1 | 2026-12-14 张无忌融会层徽章去掉「仅近战形态」门：武学奇才远程命中也会 +1 层，
+//   原来远程形态不显示，老板报「格子上没出层数 UI」
+export const VER = 'render/404-grid-badges.js V1.1.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -23,10 +25,11 @@ export function buildCountBadge(unit) {
         const n = unit.state._qiShangCount || 0;
         if (n > 0) return `<span class="count-badge count-tw">${((n - 1) % 7) + 1}/7</span>`;
     }
-    // 张无忌·近战连击：near 形态打够 3 次（ZHANG_NEAR_ATK_LIMIT）转融会贯通，显示当前连击进度
-    if (unit.isZhang && unit.state._fsmPhase === 'near') {
-        const n = unit.nearAtkCount || 0;
-        if (n > 0) return `<span class="count-badge count-zw">${Math.min(n, 3)}/3</span>`;
+    // 张无忌·融会进度：命中累计到 3（ZHANG_NEAR_ATK_LIMIT）转融会贯通。
+    //   武学奇才在远程形态命中同样 +1 层（modules/320），所以不再限定近战形态——
+    //   原先只画近战导致远程涨层时格子上看不到（2026-12-14 老板报）。
+    if (unit.isZhang && (unit.nearAtkCount || 0) > 0) {
+        return `<span class="count-badge count-zw">${Math.min(unit.nearAtkCount, 3)}/3</span>`;
     }
     return '';
 }
