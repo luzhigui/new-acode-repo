@@ -23,7 +23,7 @@
 //   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
 // V6.11.6 | 2026-12-09 修热血奋战永久版回归：12-06 收口把「妹本人持有」误换成本队共享判定，
 //   导致殷天正等队友攻击也回血。改回 isBrotherHerselfWithPermanent（仅妹本人）；回合版团队热血不受影响。
-export const VER = 'core/204-buff-system.js V6.11.6';
+export const VER = 'core/204-buff-system.js V6.11.7';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -961,7 +961,7 @@ export function summonZhangRescue(team, log) {
     const ROLE_POOL = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER, ROLE_TYPES.JAVELIN, '蝴蝶'];
     const candidates = Object.keys(gd.characters || {}).filter(n => {
         const ch = gd.characters[n];
-        if (!ch || ch.camp !== '明教' || !ch.skills) return false;
+        if (!ch || !(ch.tags || []).includes('明教') || !ch.skills) return false;
         if (usedNames.has(n)) return false;
         // 姐姐/妹的基础名都是「小昭」，content key 是「小昭」，读 forms.sister 的锚点
         const anchor = n === '小昭' ? stdPosOf(n, 'sister') : stdPosOf(n);

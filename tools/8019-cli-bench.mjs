@@ -1,4 +1,4 @@
-// tools/8019-cli-bench.mjs V1.0.0 | 2026-11-21
+// tools/8019-cli-bench.mjs V1.0.1 | 2026-11-21
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
@@ -118,11 +118,11 @@ const weakUnits = (() => {
     const want = args.units && args.units !== 'all' ? String(args.units).split(/[,，]/).map(s => s.trim()) : null;
     const out = [];
     for (const [name, c] of Object.entries(gameData.characters || {})) {
-        if (c.camp !== '明教' && c.camp !== '六大派') continue;
+        if (!(c.tags || []).includes('明教') && !(c.tags || []).includes('六大派')) continue;
         if (Object.keys(c.skills || {}).length === 0) continue;
         if (!M_TIERS.includes(c.m)) continue;
         if (want && !want.includes(name)) continue;
-        out.push({ name, side: c.camp === '明教' ? 'ally' : 'enemy' });
+        out.push({ name, side: (c.tags || []).includes('明教') ? 'ally' : 'enemy' });
     }
     return out;
 })();

@@ -42,20 +42,20 @@ const minus = (a, b) => [...new Set(a)].filter(x => !b.includes(x));
 
 // ── ② 独立重算（只用 characters 字段） ──
 const derive = {
-    mingElite: () => byOrder(pick(n => H[n].camp === '明教' && ['boss', 'strong', 'weak'].includes(H[n].tier)), 'mingOrder'),
-    strong: () => pick(n => H[n].camp === '明教' && ['boss', 'strong'].includes(H[n].tier)),
-    weak: () => byOrder(pick(n => H[n].camp === '明教' && H[n].tier === 'weak'), 'mingOrder'),
-    encounter: () => pick(n => H[n].camp === '六大派' && H[n].encounter),
-    summonAlly: () => byOrder(pick(n => H[n].camp === '明教' && H[n].summon), 'recruitOrder'),
-    summonEnemy: () => pick(n => H[n].camp === '六大派' && H[n].summon),
-    mingM: () => byOrder(pick(n => H[n].camp === '明教' && H[n].everyday), 'mingOrder'),
-    enemyM: () => byOrder(pick(n => H[n].camp === '六大派' && H[n].everyday), 'enemyOrder'),
+    mingElite: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && ['boss', 'strong', 'weak'].includes(H[n].tier)), 'mingOrder'),
+    strong: () => pick(n => (H[n].tags || []).includes('明教') && ['boss', 'strong'].includes(H[n].tier)),
+    weak: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].tier === 'weak'), 'mingOrder'),
+    encounter: () => pick(n => (H[n].tags || []).includes('六大派') && H[n].encounter),
+    summonAlly: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].summon), 'recruitOrder'),
+    summonEnemy: () => pick(n => (H[n].tags || []).includes('六大派') && H[n].summon),
+    mingM: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].everyday), 'mingOrder'),
+    enemyM: () => byOrder(pick(n => (H[n].tags || []).includes('六大派') && H[n].everyday), 'enemyOrder'),
     mingAll: () => pick(n => H[n].mingAll),
     flags: () => Object.fromEntries(names.filter(n => H[n].flag).map(n => [n, H[n].flag])),
     titles: () => {
         const out = {};
         for (const sect of game.roster.enemySects) {
-            out[sect] = byOrder(pick(n => H[n].camp === '六大派' && H[n].everyday && H[n].sect === sect && H[n].titleOrder != null), 'titleOrder');
+            out[sect] = byOrder(pick(n => (H[n].tags || []).includes('六大派') && H[n].everyday && H[n].sect === sect && H[n].titleOrder != null), 'titleOrder');
         }
         out.default = game.roster.enemySects.map(s => `${s}弟子`);
         return out;
@@ -193,7 +193,7 @@ const g11 = [
     eqSet(reg.SOLO_ELITES, list827('solo')),
     eqSet(reg.BOSS_ELITES, list827('boss')),
     eqSet(reg.WEAK_ELITES.map(w => w.name), list827('weakOrder')),
-    eqSet(reg.WEAK_ELITES.map(w => w.side), formNames('weakOrder').sort((a, b) => a[1] - b[1]).map(([n]) => H[base(n)].camp === '明教' ? 'ally' : 'enemy')),
+    eqSet(reg.WEAK_ELITES.map(w => w.side), formNames('weakOrder').sort((a, b) => a[1] - b[1]).map(([n]) => (H[base(n)].tags || []).includes('明教') ? 'ally' : 'enemy')),
     eqSet(reg.M100_SKILL_ALLIES, list827('m100Skill')),
     eqSet(reg.ENEMY_VARIANTS, list827('variant', ['标准'])),
     Object.entries(reg.ELITE_UNIT_META).every(([k, v]) => {

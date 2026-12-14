@@ -1,6 +1,6 @@
 // tools/8041-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/8041-weak-elite-eval.js V1.2.4';
+export const VER = 'tools/8041-weak-elite-eval.js V1.2.5';
 // V1.2.4 | 2026-12-02 替换口径改为「评测期整形」：该侧固定留一个同档同职无技能普通兵替身位，
 //   候选自然在场也原位重建，不再整场丢弃（配 816 V1.24.5，有效场次 120/120）。
 // V1.2.3 | 2026-12-02 ① 每关默认场次 60 → 100（802 输入框初始值与 JS 兜底同步）；
@@ -98,7 +98,7 @@ function inferUnits(p, stages) {
     }
     return [...names].map(n => {
         const c = (game && game.characters && game.characters[n]) || {};
-        return { name: n, camp: c.camp || '?', m: c.m, side: c.camp === '明教' ? 'ally' : 'enemy' };
+        return { name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m, side: (c.tags || []).includes('明教') ? 'ally' : 'enemy' };
     }).filter(u => M_TIERS.includes(u.m));
 }
 
@@ -165,7 +165,7 @@ function collectCands() {
     const out = [];
     for (const [n, c] of Object.entries((game && game.characters) || {})) {
         if (!M_TIERS.includes(c.m) || Object.keys(c.skills || {}).length === 0) continue;
-        out.push({ name: n, camp: c.camp, m: c.m, side: c.camp === '明教' ? 'ally' : 'enemy' });
+        out.push({ name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m, side: (c.tags || []).includes('明教') ? 'ally' : 'enemy' });
     }
     return out;
 }

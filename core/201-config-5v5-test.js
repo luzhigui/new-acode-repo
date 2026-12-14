@@ -5,7 +5,7 @@
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.15 | 2026-11-21 注释口径同步：变体关不再只有第 3 关（第 6 关新增「常规 / 三渡」双变体）
 // V6.9.16 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
-export const VER = 'core/201-config-5v5-test.js V6.9.16';
+export const VER = 'core/201-config-5v5-test.js V6.9.17';
 // V6.9.11 | 2026-11-17 废弃 ZHANG_EXCLUSIVE_CHANCE（值保留 0.2，仅防旧引用报错，主代码已无调用点）：
 //   老板改口径——张无忌三个专属不再走「开局独立概率弹窗」，改与普通海克斯等概率进普通池、任何回合都能抽到；
 //   抽中家族任一成员即整族一起进候选，选完整族终身不再出现。家族规则实现见 modules/329（familyOf/pickBuffChoices）。
@@ -315,8 +315,8 @@ function getHeroPools() {
         return t;
     };
     const poolTierMap = (list) => Object.fromEntries(list.map(n => [n, poolTierOf(n)]));
-    const mingEveryday = pick(n => H[n].camp === '明教' && H[n].everyday).sort(order('mingOrder'));
-    const enemyEveryday = pick(n => H[n].camp === '六大派' && H[n].everyday).sort(order('enemyOrder'));
+    const mingEveryday = pick(n => (H[n].tags || []).includes('明教') && H[n].everyday).sort(order('mingOrder'));
+    const enemyEveryday = pick(n => (H[n].tags || []).includes('六大派') && H[n].everyday).sort(order('enemyOrder'));
     const titles = {};
     for (const sect of data.roster.enemySects) {
         // 门派名册 = enemyTitles 原成员（含何太冲这类「在名册里的弱精英」）；靠 titleOrder 标记，不按 tier 猜
@@ -355,7 +355,7 @@ function getHeroPools() {
         enemyM: mapOf(enemyEveryday),
         mingPoolTier: poolTierMap(mingEveryday),
         enemyPoolTier: poolTierMap(enemyEveryday),
-        eliteConfigs: pick(n => H[n].camp === '明教' && (H[n].tier === 'boss' || H[n].tier === 'strong'))
+        eliteConfigs: pick(n => (H[n].tags || []).includes('明教') && (H[n].tier === 'boss' || H[n].tier === 'strong'))
             .sort(order('eliteOrder'))
             .map(n => ({ name: n, m: H[n].m, role: roleOf(n), flag: H[n].flag ?? H[n].forms?.brother?.flag ?? null, tier: H[n].tier })),
         enemyTitles: titles,

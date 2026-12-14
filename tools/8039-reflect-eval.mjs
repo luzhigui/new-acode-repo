@@ -75,7 +75,7 @@ for (const [n, c] of Object.entries(game.characters)) {
     const kw = [...new Set(s.match(/damageReflect|reflectRatio|reboundPct|同归于尽|反噬/g) || [])].join('/');
     const isReflect = !!kw || REFLECT_RE.test(s);
     if (argv.reflect && !isReflect) continue;
-    cands.push({ name: n, camp: c.camp, m: c.m, kw: isReflect ? (kw || '反弹/反伤文案') : '—' });
+    cands.push({ name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m, kw: isReflect ? (kw || '反弹/反伤文案') : '—' });
 }
 const filtered = nameFilters.length ? cands.filter(c => nameFilters.some(f => c.name.includes(f))) : cands;
 if (!filtered.length) { console.log('没有匹配候选（检查名字过滤/--m 档位）'); process.exit(0); }
@@ -148,7 +148,7 @@ function runBaseline(side) {
 
 const rows = [];
 for (const c of filtered) {
-    const side = c.camp === '明教' ? 'ally' : 'enemy';
+    const side = (c.tags || []).includes('明教') ? 'ally' : 'enemy';
     const allyNames = side === 'ally' ? [c.name, ...mingBase.slice(1)] : mingBase;
     const enemyNames = side === 'enemy' ? [c.name, ...enemyBase.slice(1)] : enemyBase;
     let wins = 0, alive = 0, reflectDmg = 0, reflectCount = 0, deathblast = 0;

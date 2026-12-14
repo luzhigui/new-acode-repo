@@ -30,7 +30,7 @@
 // V7.15.3 | 2026-12-12 dev 强制六大派具名（_forceWeakElite）改四级降级：① 无名杂兵 → ② 非写死非固定精英的具名弱精英 → ③ 人数 <5 追加 → ④ 满员全写死时顶最后一个非固定精英位。
 //   起因：第 1/3/8 关点了「空闻」按钮进去没有空闻（全具名/全写死/只剩 4 人，原逻辑一律静默 continue）。
 //   生产随机混入仍是「只顶无名杂兵」，2026-12-03 第三关俞岱岩不被顶替的修复不受影响。
-export const VER = 'modules/330-battle-init.js V7.15.3';
+export const VER = 'modules/330-battle-init.js V7.15.4';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -573,7 +573,7 @@ export function initBattleTeams(currentStage, _rng) {
         const elitePool = Object.keys(allChars)
             .filter(n => {
                 const ch = allChars[n];
-                return ch && ch.camp === '六大派' && ch.named === true
+                return ch && (ch.tags || []).includes('六大派') && ch.named === true
                     && ch.m != null && ch.tier !== 'summon';
             })
             .map(n => ({ name: n, m: allChars[n].m }));

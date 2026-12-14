@@ -16,7 +16,7 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.1.0';
+export const VER = 'tools/8042-elite-bench.js V1.1.1';
 // V1.1.0 | 2026-11-29 跨阵营锚点校正：二部图 BT 存在一个「两侧整体等比偏移」的不可辨自由度，
 //   原来靠「全体几何平均 = 1」随手把它定成「六大派整体高、明教整体低」，导致明教 6 个单位全垫底。
 //   现在额外跑一对镜像锚点（同一无技能普通兵同时放进两侧骨架，各 RUNS×4 场），
@@ -96,7 +96,7 @@ function collectCands() {
     const out = [];
     const chars = getGameData()?.characters || {};
     for (const [n, c] of Object.entries(chars)) {
-        if (c.camp !== '明教' && c.camp !== '六大派') continue;
+        if (!(c.tags || []).includes('明教') && !(c.tags || []).includes('六大派')) continue;
         // V1.0.1：空智这类「只写 mechanics、没有 skills」的精英也要进榜（武痴/偷学全在 mechanics）
         const hasSkill = Object.keys(c.skills || {}).length > 0 || (Array.isArray(c.mechanics) && c.mechanics.length > 0);
         if (!hasSkill) continue;
@@ -104,20 +104,20 @@ function collectCands() {
         if (n === '鹤笔翁') continue;
         if (n === '鹿杖客') {
             out.push({
-                name: '玄冥二老', camp: c.camp, m: c.m || 0, role: '远程',
+                name: '玄冥二老', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: '远程',
                 members: [{ name: '鹿杖客', role: '远程' }, { name: '鹤笔翁', role: '飞行' }],
                 note: '连体，两人同场'
             });
             continue;
         }
         if (n === '小昭') {
-            out.push({ name: '小昭·姊', base: '小昭', camp: c.camp, m: c.m || 0, role: role || '远程', forceXiaoZhao: 'sister' });
-            out.push({ name: '小昭·妹', base: '小昭', camp: c.camp, m: c.m || 0, role: role || '远程', forceXiaoZhao: 'brother', note: '职业随机' });
+            out.push({ name: '小昭·姊', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: role || '远程', forceXiaoZhao: 'sister' });
+            out.push({ name: '小昭·妹', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: role || '远程', forceXiaoZhao: 'brother', note: '职业随机' });
             continue;
         }
         const inferred = role || roleFromEncounters(n);
         out.push({
-            name: n, camp: c.camp, m: c.m || 0,
+            name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0,
             role: inferred || null,
             randomRole: !inferred,
             note: inferred ? '' : '职业随机（每场四选一）'
@@ -199,7 +199,7 @@ function renderCands() {
             + '<button type="button" class="eb-all" data-act="none">全不选</button>'
             + list.map(c => `<label><input type="checkbox" class="eb-cand" value="${c.name}" checked>${c.name}`
                 + (c.note ? `<span style="color:#666">（${c.note}）</span>` : '')
-                + `<span style="color:#777">·${c.camp === '明教' ? '明' : '派'}</span></label>`).join('')
+                + `<span style="color:#777">·${(c.tags || []).includes('明教') ? '明' : '派'}</span></label>`).join('')
             + '</div>';
     }).join('');
     candEl.querySelectorAll('.eb-all').forEach(btn => btn.addEventListener('click', () => {
@@ -258,8 +258,8 @@ async function run() {
     const chars = getGameData()?.characters || {};
     const picked = candEl ? [...candEl.querySelectorAll('.eb-cand:checked')].map(el => el.value) : [];
     const all = collectCands().filter(c => picked.includes(c.name));
-    const ming = all.filter(c => c.camp === '明教');
-    const six = all.filter(c => c.camp === '六大派');
+    const ming = all.filter(c => (c.tags || []).includes('明教'));
+    const six = all.filter(c => (c.tags || []).includes('六大派'));
     if (!ming.length || !six.length) { progressEl.textContent = '至少各选一个明教 / 六大派单位'; return; }
 
     const RUNS = Math.max(10, Math.min(300, parseInt(runsInput.value, 10) || 60));
@@ -374,13 +374,13 @@ async function run() {
     const rows = all.map(c => {
         // 该单位参与的对战：明教单位 = 与每个六大派的对局；六大派同理
         let w = 0, d = 0, n = 0;
-        if (c.camp === '明教') {
+        if ((c.tags || []).includes('明教')) {
             for (const x of six) { const v = acc.get(c.name + '|' + x.name); if (v) { w += v.wins; d += v.draws; n += v.runs; } }
         } else {
             for (const x of ming) { const v = acc.get(x.name + '|' + c.name); if (v) { w += v.wins; d += v.draws; n += v.runs; } }
         }
         return {
-            name: c.name, camp: c.camp, m: c.m, role: c.role,
+            name: c.name, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m, role: c.role,
             score: score.get(c.name),
             lo: lo.get(c.name), hi: hi.get(c.name),
             wins: w, draws: d, runs: n,
@@ -395,7 +395,7 @@ async function run() {
 
 function render(rows, meta) {
     lastRows = rows;
-    const campTag = r => r.camp === '明教'
+    const campTag = r => (r.tags || []).includes('明教')
         ? '<span style="color:#ffd700">明</span>'
         : '<span style="color:#4fc3f7">派</span>';
     const delta = r => r.prev == null ? '—' : `<span style="color:${r.score >= r.prev ? '#4caf50' : '#f44336'}">${fmt(r.score - r.prev)}</span>`;
@@ -403,7 +403,7 @@ function render(rows, meta) {
 
     let html = `<p style="color:#888;font-size:12px;line-height:1.6;margin:0 0 10px">`
         + `强度分 =(对「平均精英」期望胜率 − 50%)×100，单位：胜率百分点，全体平均 = 0。<br>`
-        + `样本：${rows.filter(r => r.camp === '明教').length} 明教 × ${rows.filter(r => r.camp === '六大派').length} 六大派，每对 ${meta.runs} 场，共 ${meta.total} 场，耗时 ${Math.round(meta.ms / 1000)}s。<br>`
+        + `样本：${rows.filter(r => (r.tags || []).includes('明教')).length} 明教 × ${rows.filter(r => (r.tags || []).includes('六大派')).length} 六大派，每对 ${meta.runs} 场，共 ${meta.total} 场，耗时 ${Math.round(meta.ms / 1000)}s。<br>`
         + (meta.anchor
             ? `跨阵营锚点：${meta.anchor.name} 同时放两侧，明教侧胜率 ${(meta.anchor.p * 100).toFixed(1)}% → 骨架强弱比 ${meta.anchor.c.toFixed(3)}，已按此把明教侧分数校正到同一把尺子。<br>`
             : '')
@@ -413,7 +413,7 @@ function render(rows, meta) {
         + '<th>强度分</th><th>95% 区间</th><th>Δ 上次</th><th>胜-平-负</th><th>场次</th>'
         + '</tr></thead><tbody>';
     rows.forEach((r, i) => {
-        const bg = r.camp === '明教' ? 'rgba(255,215,0,.05)' : 'rgba(79,195,247,.05)';
+        const bg = (r.tags || []).includes('明教') ? 'rgba(255,215,0,.05)' : 'rgba(79,195,247,.05)';
         html += `<tr style="background:${bg}">`
             + `<td>${i + 1}</td><td><b>${r.name}</b></td><td>${campTag(r)}</td><td>${r.m || '—'}</td><td>${r.role || '随机'}</td>`
             + `<td style="color:${r.score >= 0 ? '#4caf50' : '#f44336'};font-weight:bold">${fmt(r.score)}</td>`
