@@ -16,7 +16,9 @@
 //   另补 TAIJI_PUSH_COUNTER / TAIJI_PUSH_HEAL 两条 fact，供体检统计触发与回血（此前零 fact）。
 // V1.8.0 | 2026-12-09 崆峒七伤拳：层数上限 7→5，非满层 ×1.3→×1.2、满层额外系数 1.3→1.2（满层合计 ×1.44），回春提前到 5 层
 // V1.7.0 | 2026-12-08 同门同心加强+互惠：弟子每同门 +6/+6/+60（仍封顶 2 层）；同场每个同门精英各得 +3/+3/+30（不叠、每单位只领一次）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.8.0';
+// V1.9.0 | 2026-12-14 峨眉剑意 / 易筋经洗髓（受击淬体）播报由「只飘字(line:false)」改为落战报行：
+//   改用 pushGroupTailAnnounce 打进攻击组尾部（tailEntry），避免 407 把 SKILL_ANNOUNCE 当报幕提到组首。
+export const VER = 'modules/347-elite-sixsects-m97.js V1.9.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -24,7 +26,7 @@ import { getGameData } from '../core/201-config-5v5-test.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
+import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
 // ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 50% 回血）──
 export const taijiPushHandler = {
@@ -229,7 +231,7 @@ export const emeiSwordIntentHandler = {
                 emitHpChange(self);
                 if (data.log) {
                     const cur = (s) => Math.round(getStat(self, s) * 10) / 10;
-                    pushSkillAnnounce(data.log, self, '峨眉剑意', `🗡️ 峨眉剑意：${self.name} 攻+${atkPerHit}/防+${defPerHit}/闪避+${params.dodgePerHit || 0}%/血上限+${maxHpPerHit}（攻 ${cur('atk')} 防 ${cur('def')} 血 ${Math.round(self.maxHp)}）`, { line: false, floatText: '🗡️', floatUid: self.uid });
+                    pushGroupTailAnnounce(data.group, self, '峨眉剑意', `🗡️ 峨眉剑意：${self.name} 攻+${atkPerHit}/防+${defPerHit}/闪避+${params.dodgePerHit || 0}%/血上限+${maxHpPerHit}（攻 ${cur('atk')} 防 ${cur('def')} 血 ${Math.round(self.maxHp)}）`, { floatText: '🗡️', floatUid: self.uid }, data.log);
                 }
             }
         });
@@ -335,7 +337,7 @@ export const shaolinYiJinHandler = {
                 }
                 if (data.log) {
                     pushFact(data.log, FACT_TYPES.SHAOLIN_YIJIN_HARDEN, { unitName: self.name, defGain: defPerHit, maxHpGain: maxHpPerHit });
-                    pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 受击淬体，防御+${defPerHit}、生命上限+${maxHpPerHit}（防 ${Math.round(getStat(self, 'def'))}）`, { line: false, floatText: '🧘', floatUid: self.uid });
+                    pushGroupTailAnnounce(data.group, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 受击淬体，防御+${defPerHit}、生命上限+${maxHpPerHit}（防 ${Math.round(getStat(self, 'def'))}）`, { floatText: '🧘', floatUid: self.uid }, data.log);
                 }
             }
         });
