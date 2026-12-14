@@ -7,7 +7,9 @@
 // V7.1.18 | 2026-11-24 锁死单位（魔化谢逊 _noRestMark）不再被 😴 休息标记顶掉职业图标
 // V7.1.14 | 2026-11-19 寒毒图标去重：玄冥毒/寒离飒/蹦蹦三源同时挂时格子上只出一个 ❄️
 // V7.1.21 | 2026-11-29 补版本日志行（跨 3 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V7.1.19=2c7c4b18 logoBudget 3→2 恢复上限 2、V7.1.20=103a2f44 技能图标按 emoji 逐个入队（名字后最多 2 个图标）；本条 V7.1.21=8e52cf58 限时护盾接入 UI 白条与斩杀判定（getTimedShieldTotal 三池合计）。
-export const VER = 'render/403-grid-render.js V7.1.21';
+export const VER = 'render/403-grid-render.js V7.1.22';
+// V7.1.22 | 2026-12-14 班淑娴妒心奇毒 🦠 常驻标记修复：改读 defDown/atkDown 各自的 rounds
+//   （旧写法读 _duJiPoison 顶层 .rounds，该字段不存在，图标从上线起从未出现过）
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -390,7 +392,11 @@ export function renderGrid(id, camp) {
         if (unit.state._antiPoisonPulse && Date.now() - unit.state._antiPoisonPulse < 1000) eliteSkillIcon += ' 🧪';
         // 班淑娴·妒心奇毒（_duJiPoison）：🦠 常驻标记，与防化弟子的 🧪 区分开。
         //   技能图标先于海克斯图标入列（下方 logoList），2 个名额上限时天然排在普通海克斯之前。
-        if (unit.state._duJiPoison && unit.state._duJiPoison.rounds > 0) eliteSkillIcon += ' 🦠';
+        //   毒状态是 { defDown:{layers,rounds}, atkDown:{layers,rounds} } 双层结构、顶层无 rounds；
+        //   旧写法读顶层 .rounds 恒 undefined，🦠 从上线起一次没出过（2026-12-14 修）
+        const duJiState = unit.state._duJiPoison;
+        if (duJiState && ((duJiState.defDown && duJiState.defDown.rounds > 0)
+            || (duJiState.atkDown && duJiState.atkDown.rounds > 0))) eliteSkillIcon += ' 🦠';
         // 唐文亮·回春术层标记（老板需求）：🌿——不然看不出他攒着回血；层数不再显示（格子放不下），
         //   具体几层看战报行「回春术+N」
         if ((unit.isTangWenLiang || unit.isKongtongDisciple) && Array.isArray(unit.state._hcStacks) && unit.state._hcStacks.length > 0) {
