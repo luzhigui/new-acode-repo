@@ -1,4 +1,8 @@
-// tests/param-read-guard.mjs V1.4.0 | 预估 ~13600 bytes
+// tests/param-read-guard.mjs V1.5.0 | 预估 ~15200 bytes
+// V1.5.0 | 2026-12-14（第153轮 / 看板 #184）：补 `--selftest` 抽取器夹具 + 挂进 run-all OBSERVES。
+//   起因：本脚本自第 146 轮起就被记「红了却不在跑批清单里，红了多久无人知晓」，一直靠人手动敲。
+//   夹具 6 条（A 赋值新写法 / B 链式老写法 / C 裸调用 / D 包装函数定义行 / E 注释 / F 字符串），
+//   A~C 必须扫到、D~F 必须扫不到。挂观察项不改 CHECKS 分母（改分母属既有结论口径，须拍板）。
 // V1.4.0 | 2026-12-14：补扫 requireSkillParams( 读参形态。modules/305 的 requireSkillParams(name,key)
 //   是 getSkillParams 的强制存在版薄包装（缺键即抛），全仓 69 个调用点 vs getSkillParams 23 个 ⇒
 //   旧版只认 getSkillParams，近四分之三的真实读参看不见，33 个技能键被误判「表陈旧」。本版把它当
@@ -39,7 +43,7 @@
 //   子字段规则：表登记父路径时其任意子字段算已登记（表值 = 顶层字段名即可满足引擎现状）。
 //
 // 运行：node tests/param-read-guard.mjs        → 一致退出码 0；发现漂移退出码 1
-export const VER = 'tests/param-read-guard.mjs V1.4.0';
+export const VER = 'tests/param-read-guard.mjs V1.5.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -257,6 +261,49 @@ async function checkDescTruthDrift() {
     return checkDescTruth();
 }
 
+// ---- --selftest：抽取器自证（离线夹具，不扫仓库、不依赖 tools/ 表） ----
+//   正路径：三种真读形态必须扫到（新写法赋值、老写法链式、裸调用存在性校验）
+//   负路径：包装函数定义行 / 注释里 / 字符串里 —— 必须扫不到（否则等于把假读当真读）
+function selfTest() {
+    const cases = [];
+    const extract = (name, code) => { const acc = new Map(); extractFromFile(name, code, acc); return acc; };
+
+    const a = extract('fixtureA.js',
+        'const x = requireSkillParams("某人","某技");\nfunction f(){\n  return x.atk + x.def;\n}\n');
+    const ea = a.get('某技');
+    cases.push({ name: 'A 新写法赋值→取字段', ok: !!ea && ea.fields.has('atk') && ea.fields.has('def'), got: ea ? [...ea.fields] : [] });
+
+    const b = extract('fixtureB.js', 'const r = getSkillParams("某人","老技").ratio;\n');
+    const eb = b.get('老技');
+    cases.push({ name: 'B 老写法链式', ok: !!eb && eb.fields.has('ratio'), got: eb ? [...eb.fields] : [] });
+
+    const c = extract('fixtureC.js', 'if (!requireSkillParams("某人","检技")) return;\n');
+    const ec = c.get('检技');
+    cases.push({ name: 'C 裸调用=仅存在性校验', ok: !!ec && ec.noneOnly === true && ec.fields.size === 0, got: ec ? [...ec.fields] : [] });
+
+    const d = extract('fixtureD.js', 'export function requireSkillParams(characterName, skillKey) {\n  return 1;\n}\n');
+    cases.push({ name: 'D 包装函数定义行不认', ok: d.size === 0, got: [...d.keys()] });
+
+    const e = extract('fixtureE.js', '// requireSkillParams("某人","注释技")\n/* getSkillParams("某人","块注技") */\n');
+    cases.push({ name: 'E 注释里的不认', ok: e.size === 0, got: [...e.keys()] });
+
+    const f = extract('fixtureF.js', 'const s = "requireSkillParams(\\"某人\\",\\"串技\\")";\n');
+    cases.push({ name: 'F 字符串里的不认', ok: f.size === 0, got: [...f.keys()] });
+
+    let bad = 0;
+    console.log('=== param-read-guard 抽取器自证（离线夹具 6 条）===');
+    for (const c of cases) {
+        if (!c.ok) bad++;
+        console.log(`  ${c.ok ? '✅' : '❌'} ${c.name}${c.ok ? '' : '  实得：' + JSON.stringify(c.got)}`);
+    }
+    if (bad === 0) {
+        console.log(`✅ RESULT: PASS —— 抽取器自证 ${cases.length}/${cases.length}（3 正 3 负）`);
+        process.exit(0);
+    }
+    console.log(`❌ RESULT: FAIL —— 抽取器自证 ${cases.length - bad}/${cases.length}，${bad} 条不成立`);
+    process.exit(1);
+}
+
 async function main() {
     const acc = new Map();
     let fileCount = 0;
@@ -374,4 +421,5 @@ async function main() {
     process.exit(1);
 }
 
-main().catch(e => { console.error('[param-read-guard] 异常：', e); process.exit(1); });
+if (process.argv.includes('--selftest')) selfTest();
+else main().catch(e => { console.error('[param-read-guard] 异常：', e); process.exit(1); });

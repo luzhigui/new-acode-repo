@@ -1,3 +1,7 @@
+// V1.69.0 | 2026-12-14 第153轮（看板 #184）：挂「读参漂移守卫·抽取器自证」tests/param-read-guard.mjs --selftest
+//   到 OBSERVES+hard。起因：该脚本自第 146 轮起被记「红了却不在跑批清单里，红了多久无人知晓」，
+//   至今仍只在人手动敲时才跑；先把它的抽取器夹具（3 正 3 负，旧扫描器实测 4/6 FAIL 有牙）纳入日常跑批，
+//   脚本本身的漂移结论暂不判红（涉及 tools/8025 表同步，见看板 #186）。不改 CHECKS 分母/退码。
 // V1.67.0 | 2026-12-14 第362轮：挂夜间360/361 两个观察桶分档自证到 OBSERVES+hard（不改 CHECKS 分母/退码）。
 // V1.68.0 | 2026-12-14 第365轮：挂「共享布尔标志位撤销越界结构普查」到 OBSERVES+hard——把夜间362/363/364
 //   三轮一次性探针反复量的多来源共写结构沉淀成常驻静态普查（只报不判红、不进 --enforce、不改 CHECKS 分母/退码）。
@@ -312,7 +316,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.68.0';
+export const VER = 'tests/run-all.mjs V1.69.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -463,6 +467,8 @@ const CHECKS = [
 //   观察项 = 取证类探针：结论供人工研判，暂不开红（死字段缺陷本身待主代码转交，开了就永远红）。
 //   实测合计约 5 秒（定向用例 1.9s + 死字段普查 3.1s）。
 const OBSERVES = [
+    // V1.69.0 | 2026-12-14 第153轮（看板 #184）：读参漂移守卫的抽取器自证。挂 OBSERVES 不改分母。
+    { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [] },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码
