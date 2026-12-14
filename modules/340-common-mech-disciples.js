@@ -15,7 +15,9 @@
 // V1.3.6 | 2026-12-05 木桩代受可见化：选目标过滤器把被替换的同列队友名写入 _woodShareFor，core/212 据此出「挡在 X 身前」提示
 // V1.3.7 | 2026-12-08 解毒转化补战报：clearEnemyPoison 收集被清毒的单位名，先播「解除 X、Y 的毒」再结算回血
 // V1.3.8 | 2026-12-12 防化回奶战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-export const VER = 'modules/340-common-mech-disciples.js V1.3.8';
+// V1.3.9 | 2026-12-14 老板复核解毒方向：改回「敌方 + 己方都解」——先解敌方（蹦蹦寒毒等），
+//   再解己方（妒心奇毒等免疫拦不住的无解毒）；12-09 只清己方，导致敌方寒毒一直不清
+export const VER = 'modules/340-common-mech-disciples.js V1.3.9';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -153,26 +155,30 @@ export const antiPoisonHandler = {
         registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[0]], priority: metaAntiPoison.priority[0], handler: markImmune });
         registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[1]], priority: metaAntiPoison.priority[1], handler: markImmune });
 
-        // 方案 A：每回合开始把敌方全部毒清空（优先级再早 1，保证赶在敌方毒结算之前）
-        const clearEnemyPoison = (data) => {
-            if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
-            // 2026-12-09 修方向：清的是己方身上来自敌方的毒（玄冥/寒毒/蹦蹦/妒心全是敌施我受）——
-            //   原写反成清对面身上的毒，而己方没有毒源给对面下毒，解毒通道自上线从未触发
-            const ownSide = (decl.camp === CAMP_TYPES.ALLY ? data.A : data.B) || [];
-            let cleared = 0;
-            const clearedNames = [];
-            for (const u of ownSide) {
+        // 方案 A（2026-12-14 老板复核）：每回合开始两边都解——先解敌方（蹦蹦寒毒等敌身毒），
+        //   再解己方（妒心奇毒等敌施我受、免疫拦不住的无解毒）；清到毒就给明教全体回一次血。
+        //   12-09 曾改成只清己方，理由是「己方没有毒源给对面下毒」——不成立：蹦蹦寒毒会给对手挂毒。
+        const clearPoisonOf = (list) => {
+            const names = [];
+            for (const u of (list || [])) {
                 if (!u || !u.alive || !u.state) continue;
                 let touched = false;
                 for (const f of POISON_STATE_FIELDS) {
                     if (u.state[f]) { u.state[f] = null; touched = true; }
                 }
-                if (touched) { cleared++; clearedNames.push(u.name); }
+                if (touched) names.push(u.name);
             }
-            if (cleared > 0) {
-                // 补战报（2026-12-08）：写明解除了谁的毒，否则只有回血行、看不出管了对面
+            return names;
+        };
+        const clearEnemyPoison = (data) => {
+            if (!data) return;
+            const self = findByName(data, decl.name);
+            if (!self || !self.alive) return;
+            const enemySide = (decl.camp === CAMP_TYPES.ALLY ? data.B : data.A) || [];
+            const ownSide = (decl.camp === CAMP_TYPES.ALLY ? data.A : data.B) || [];
+            // 顺序：敌方在前、己方在后，战报就是「先解对面、再解自己」
+            const clearedNames = [...clearPoisonOf(enemySide), ...clearPoisonOf(ownSide)];
+            if (clearedNames.length > 0) {
                 pushSkillAnnounce(data.log, self, '解毒转化', `🧪 防化弟子·解毒转化：解除 ${clearedNames.join('、')} 的毒`);
                 healOwnTeam(data, self, '防化弟子·解毒转化');
             }
