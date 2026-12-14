@@ -21,7 +21,9 @@
 //   （此前传字面量 []，监听器写的声明无人消费），并把 core/212 applyAttackResult 已算好的
 //   fortifyDeclarations（严阵以待）/ horseReboundDeclarations（马阵）推回同一数组，按常规路径位置
 //   （AFTER_DAMAGE_APPLIED 之后、AFTER_ATTACK 之前）交 resolveAfterDamageEffects 结算。
-export const VER = 'core/209-battle-attack.js V6.4.29';
+// V6.4.30 | 2026-12-14 静默回血审计接账本（方案 A）：按回血账本落地血量 hpAfter 认领——
+//   回血事件比回血行晚一组落地时（flushBattleEvents 按下一次 flush 归组），不再重复补「🩹 静默回复」。
+export const VER = 'core/209-battle-attack.js V6.4.30';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -701,6 +703,21 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         healTrace.set(target.uid, dmgResult.hpAfterHit);
     }
 
+    // 方案 A 配套（2026-12-14）：按「落地血量 hpAfter」认领账本里一条未被认领的回血账。
+    //   只认正向账（真回血），扣血/归零/换底账不参与；一笔账只被认领一次，避免同一笔回血被两组重复兜底。
+    const claimHealAudit = (unit, hpAfter) => {
+        const list = unit && unit._audit && Array.isArray(unit._audit.hp) ? unit._audit.hp : null;
+        if (!list || hpAfter == null) return false;
+        for (let i = list.length - 1; i >= 0; i--) {
+            const r = list[i];
+            if (!r || r._healClaimed) continue;
+            if (!(Number(r.value) > 0)) continue;
+            if (r.hpAfter == null) continue;
+            if (Math.abs(r.hpAfter - hpAfter) <= 0.51) { r._healClaimed = true; return true; }
+        }
+        return false;
+    };
+
     // 组内静默回血补账：扫本轮新增的 HP_CHANGE 事件，血涨且组内没有该 uid 的回血行 → 补一条带账字段的日志行。
     //   hpBefore 取该 uid 上一事件（没有就取本帧起点快照），healAmount 取实际血量差，不做二次取整。
     const auditSilentHeals = () => {
@@ -732,6 +749,10 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         for (const h of merged.values()) {
             if (hasLoggedHealForUid(group, log, healLogFrom, h.uid)) continue;
             const healed = findUnitByUid(A, B, h.uid);
+            // 方案 A（2026-12-14）：回血事件可能比回血行晚一组才落进 group._events（flushBattleEvents 按下一次 flush 归组）。
+            //   账本里每笔真实回血记了落地后的血量 hpAfter：本组上涨的组末血量若能认领一条未认领的账，
+            //   说明这笔回血已在上一组的战报行里播过，不再重复补「🩹 静默回复」。
+            if (healed && claimHealAudit(healed, h.hpAfter)) continue;
             const name = (healed && healed.name) || '单位';
             insertSilentHealEntry(group, {
                 type: 'info',

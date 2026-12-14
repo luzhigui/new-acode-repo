@@ -3,7 +3,9 @@
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 // V6.4.16 | 2026-11-29 新增 getTimedShieldTotal：限时护盾（胡青牛见死不救）求和，供 UI 白条与斩杀有效血量使用
 // V6.4.20 | 2026-12-02 新增 absorbNineYangShield：张无忌用九阳 _permShield 替 2/4/6/8 号位队友挡剩余伤害
-export const VER = 'core/214-battle-shared.js V6.6.0';
+// V6.6.1 | 2026-12-14 recordHpAudit 增记落地血量 hpAfter + 认领标记：供 core/209 静默回血审计认领
+//   「回血事件晚一组落地」的账，修峨眉守望反击组重复补「🩹 静默回复」。
+export const VER = 'core/214-battle-shared.js V6.6.1';
 // V6.5.0 | 2026-12-04 新增 isSisterHexEnhanced(team)：姐姐强化判定唯一入口（含小昭·妹姊影窗口，ablation 内置）
 // V6.4.19 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
 // V6.4.18 | 2026-11-29 新增次数限制原语 canTrigger/markTriggered（只 round 版，_triggers 每回合 clone 自然丢）；
@@ -531,7 +533,12 @@ export function recordHpAudit(unit, group, value, source) {
     if (!unit || !group) return;
     if (!unit._audit) unit._audit = { hp: [] };
     if (!unit._audit.hp) unit._audit.hp = [];
-    unit._audit.hp.push({ source: source || '审计', value, ttl: 'permanent', group, op: 'add' });
+    // hpAfter：落地当刻血量（2026-12-14）。静默回血审计用它认领「回血事件比回血行晚一组落地」的那笔账——
+    //   否则本组会把上一组已播报过的回血再补一条「🩹 静默回复」（张无忌热血+九阳被峨眉守望反击组重复补账）。
+    unit._audit.hp.push({
+        source: source || '审计', value, ttl: 'permanent', group, op: 'add',
+        hpAfter: unit.hp, _healClaimed: false
+    });
 }
 
 export function removeModsByTTL(unit, ttl) {
