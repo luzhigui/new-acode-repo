@@ -1,5 +1,5 @@
 {
- "ver": "7d4c688af8952e527b27a8faa4a76c3556b9093e20d5d54457f9dd57674b8ae5",
+ "ver": "3139d90cc91c40f5eb7610855f551b86f6e08381b9c2f33b40938781d770c3d8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -17,7 +17,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "430f822dd7d15458c14fc82e5b7a9e78545ffad77d29e9f947f37d711f684cfd"
+   "f24ecfed856ba5b81342e8c6345caa9c975d736e35f61a8c00c3af92f3cdf258"
   ],
   [
    "core/202-unit.js",
@@ -29,7 +29,7 @@
   ],
   [
    "core/204-buff-system.js",
-   "b8bb145afa0899c9cd2e0a73bf7577984ab7f32553cb03a18baa180180a6fc6d"
+   "8b8365cdfd25d60a621229ea7320cec4c1d565fd2468018c6630a47564483fcc"
   ],
   [
    "core/205-battle-horse.js",
@@ -365,7 +365,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "2878af294aa9a9d77b133256df5a541c7d04cd4927b20a752ec318bb61a285f0"
+   "06c6a018d9c59043d1191a860a37b44034e0d3bc4c2fcb4d964df385036c96d6"
   ],
   [
    "modules/331-custom-effects.js",

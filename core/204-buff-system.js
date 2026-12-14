@@ -23,6 +23,8 @@
 //   （同 core/210 木桩休息回血的 deferredHealFacts 手法，只调顺序，不改数值与状态）
 // V6.11.6 | 2026-12-09 修热血奋战永久版回归：12-06 收口把「妹本人持有」误换成本队共享判定，
 //   导致殷天正等队友攻击也回血。改回 isBrotherHerselfWithPermanent（仅妹本人）；回合版团队热血不受影响。
+// V6.11.7 | 2026-12-14 阵营去角色化收尾：热血奋战「妹本人」归属判定改读 tags（L964 原读 characters[].camp，
+//   角色级 camp 字段已从 content/001 删除；tags 里本就带 明教/六大派）。
 export const VER = 'core/204-buff-system.js V6.11.7';
 import {
     applyFortifyDef,
