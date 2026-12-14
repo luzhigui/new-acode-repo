@@ -25,7 +25,9 @@
 //   导致殷天正等队友攻击也回血。改回 isBrotherHerselfWithPermanent（仅妹本人）；回合版团队热血不受影响。
 // V6.11.7 | 2026-12-14 阵营去角色化收尾：热血奋战「妹本人」归属判定改读 tags（L964 原读 characters[].camp，
 //   角色级 camp 字段已从 content/001 删除；tags 里本就带 明教/六大派）。
-export const VER = 'core/204-buff-system.js V6.11.7';
+// V6.11.8 | 2026-12-14 删机制级 camp 前置：spawnCarryEagle / summonZhangRescue / spawnZhangRescueIfNeeded 新增 camp 形参
+//   并显式传给 spawnUnit（原缺省靠 allyTeam[0].camp 猜；调用方 core/210 按 A=ALLY / B=ENEMY 传）。
+export const VER = 'core/204-buff-system.js V6.11.8';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -159,7 +161,7 @@ export function applyCarryBonus(unit, A, state, log) {
 
 // carry 放开 5 号位门槛：5 号位无人时改召唤「雄鹰」顶位——整局仅 1 只（死了不补），
 //   随回合开始进场，故 core/11 组件工厂循环能当回合挂上雄鹰技能；数值读 content buffs.carry.params.eagle。
-export function spawnCarryEagle(team, log) {
+export function spawnCarryEagle(team, log, camp) {
     if (!team || !team.length) return null;
     // carry 全场只能选一次后，雄鹰重召规则：carry 有效期内（buff 还在 remaining>0）每回合都检查，
     //   5 号位空且场上无雄鹰 → 补一只。雄鹰死了后下一回合能再召，直到 carry 过期。
@@ -169,7 +171,7 @@ export function spawnCarryEagle(team, log) {
     if (team.some(u => u.isCarryEagle)) return null;
     const spec = C.BUFFS?.carry?.params?.eagle;
     if (!spec) return null;
-    const eagle = spawnUnit(team, spec.name, spec.m, spec.role, 5, { atk: spec.atk, def: spec.def, maxHp: spec.maxHp });
+    const eagle = spawnUnit(team, spec.name, spec.m, spec.role, 5, { atk: spec.atk, def: spec.def, maxHp: spec.maxHp }, camp);
     eagle.isCarryEagle = true;
     // 副将雄鹰由 carry buff 按位空补召，没有单一召唤者（整队口径），故不落 byName/byUid
     if (log) log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: eagle.name, summonUid: eagle.uid, pos: eagle.pos } });
@@ -945,7 +947,7 @@ export function installBuffMechanics(eventBus) {
 //   召唤必须由引擎回合开头执行（core/210）。core 不允许反向 import modules（层方向铁律），
 //   且 core/204 本就是 buff 机制的归属地（众志成城补员 spawnOneUnityRecruit 同在此文件）。
 // ═══════════════════════════════════════════════════════════════
-export function summonZhangRescue(team, log) {
+export function summonZhangRescue(team, log, camp) {
     if (!team || !team.length) return null;
     const occupied = new Set(team.filter(u => u.alive).map(u => u.pos));
     const freePositions = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(p => !occupied.has(p));
@@ -987,7 +989,7 @@ export function summonZhangRescue(team, log) {
         landPos = freePositions[rng.nextInt(0, freePositions.length - 1)];
     }
     const role = ch.role || (ch.tags || []).find(t => ROLE_POOL.includes(t)) || ROLE_TYPES.WARRIOR;
-    const unit = spawnUnit(team, finalName, ch.m, role, landPos);
+    const unit = spawnUnit(team, finalName, ch.m, role, landPos, null, camp);
     if (finalName === '小昭·姊' && team._flyDirection == null) team._flyDirection = 'right';
     pushFact(log, FACT_TYPES.SUMMON_UNIT, {
         summonName: finalName, summonUid: unit.uid, pos: landPos,
@@ -1000,14 +1002,14 @@ export function summonZhangRescue(team, log) {
 // 引擎回合开头调用（core/210）：持有「快来护驾」且尚未召过 → 召一次。
 //   必须早于组件工厂循环，召出来的单位当回合才能被注册面挂上精英技能（与众志成城同款时序）。
 //   幂等：buff 对象上的 _rescueSpawned 跨回合有效（同一 buff 对象在 A/B 的 _activeBuffs 里）。
-export function spawnZhangRescueIfNeeded(team, log = null) {
+export function spawnZhangRescueIfNeeded(team, log = null, camp) {
     if (!team || !team.length) return null;
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.ZHANG_RESCUE);
     if (!buff || buff._rescueSpawned) return null;
     // 身份定位：护驾机制绑定张无忌本人
     if (!team.some(u => u.alive && u.isZhang)) return null;
     buff._rescueSpawned = true;
-    return summonZhangRescue(team, log);
+    return summonZhangRescue(team, log, camp);
 }
 
 // ═══════════════════════════════════════════════════════════════

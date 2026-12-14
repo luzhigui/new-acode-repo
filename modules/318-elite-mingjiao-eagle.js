@@ -1,5 +1,6 @@
 // modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：组件工厂（carry 海克斯召唤·飞行）
-export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.3';
+// V1.0.4 | 2026-12-14 删机制级 camp 前置：召雌鹰显式传 u.camp（雄鹰本人阵营）给 spawnUnit
+export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.4';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
@@ -40,7 +41,7 @@ export function createEagleComponent() {
                 const free = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(p => !occupied.has(p));
                 if (free.length === 0) return;
                 const pos = free[getBattleRng().nextInt(0, free.length - 1)];
-                const fem = spawnUnit(myTeam, femSpec.name, femSpec.m, femSpec.role, pos, { atk: femSpec.atk, def: femSpec.def, maxHp: femSpec.maxHp });
+                const fem = spawnUnit(myTeam, femSpec.name, femSpec.m, femSpec.role, pos, { atk: femSpec.atk, def: femSpec.def, maxHp: femSpec.maxHp }, u.camp);
                 fem.isEagleFemale = true;
                 if (data.log) data.log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: fem.name, summonUid: fem.uid, pos, byName: u.name, byUid: u.uid } });
             });

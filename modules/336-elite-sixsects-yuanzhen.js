@@ -1,7 +1,8 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
 // V1.2.0 | 2026-12-06 老板拍板：现原形 = 变成成昆本人——名字/职业/面板全换（M 值也换成成昆的），
 //   完整继承成昆机制（含此前被摘除的坚盾增幅 attributeMods），战报/攻击组/公告一律显示成昆。
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.0';
+// V1.2.1 | 2026-12-14 删机制级 camp 前置：改名瞬间写 state._originName = 原名（供 core/216 withRuntimeCamp 反查本体阵营）
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
@@ -51,6 +52,9 @@ function transformToChengkun(self) {
     // 先记比例（旧上限 = 现形瞬间的有效最大血），再换底数；换算后 hp = 比例 × 新上限，不取 min(旧血) 截断。
     //   换底（m/_base*/_init* + maxHp + hp 落账 + hp 审计）统一走 core/214 rebasePanel，本文件不再直写面板字段。
     self.name = REVEAL_TEMPLATE;
+    // 删机制级 camp 前置（V1.2.1）：改名后 origin 名字留档——core/216 withRuntimeCamp 按 content 声明的
+    //   「少林圆真」在 A/B 找不到本体（已是成昆），靠 _originName 反查才能取到运行时阵营。
+    if (!self.state._originName) self.state._originName = oldName;
     self.role = role;
     const ratio = self.maxHp > 0 ? self.hp / self.maxHp : 1;
     rebasePanel(self, tpl, ratio, '现原形');

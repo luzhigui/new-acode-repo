@@ -1,6 +1,7 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
 // V1.2.4 | 2026-12-13 雄狮振奋/母狮随动：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.4';
+// V1.2.5 | 2026-12-14 删机制级 camp 前置：召幼狮显式传 xiexun.camp 给 spawnUnit
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.5';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -71,7 +72,8 @@ export function createXieXunComponent() {
                 const pos = pickFreePos(myTeam, rng);
                 if (pos == null) return;
                 const cub = spawnUnit(myTeam, summon.cub.name, summon.cub.m, summon.cub.role, pos,
-                    { atk: summon.cub.atk, def: summon.cub.def, maxHp: summon.cub.maxHp, skipRoleBonus: summon.cub.skipRoleBonus });
+                    { atk: summon.cub.atk, def: summon.cub.def, maxHp: summon.cub.maxHp, skipRoleBonus: summon.cub.skipRoleBonus },
+                    xiexun.camp);
                 cub.state._lionOwnerUid = xiexun.uid;   // 狮子归属标记：成长/振奋/随动按此认主
                 if (data && data.log) {
                     data.log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: cub.name, summonUid: cub.uid, pos, byName: xiexun.name, byUid: xiexun.uid } });

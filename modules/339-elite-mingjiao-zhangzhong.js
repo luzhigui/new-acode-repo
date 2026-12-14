@@ -5,7 +5,8 @@
 //   召出单位参数全部来自 content 的 summonBengBeng，与谢逊幼狮同口径。
 //   蹦蹦攻击或受击时给对方叠一层寒毒（独立毒账 _bengHanDu，本模块自结算，与寒离飒无关——V1.3.0）。
 // 预估约 4700 字节
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.0';
+// V1.4.1 | 2026-12-14 删机制级 camp 前置：召蹦蹦显式传 self.camp（张中本人阵营）给 spawnUnit
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -32,7 +33,7 @@ export const summonBengBengHandler = {
             const pos = pickFreePos(myTeam, getBattleRng());
             if (pos == null) return;
             const unit = spawnUnit(myTeam, '蹦蹦', params.m, ROLE_TYPES.WARRIOR, pos,
-                { atk: params.atk, def: params.def, maxHp: params.maxHp, skipRoleBonus: true });
+                { atk: params.atk, def: params.def, maxHp: params.maxHp, skipRoleBonus: true }, self.camp);
             unit.isBengBeng = true;   // 蹦蹦专属标记，供寒毒监听判定
             if (log) {
                 log.push({

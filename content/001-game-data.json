@@ -33,7 +33,6 @@
       "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isZhouZhiruo", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 48,
       "mechanics": [
         {
-          "camp": "enemy",
           "type": "chainClaw",
           "baseDmg": 2,
           "lostHpRatio": 0.015,
@@ -59,7 +58,6 @@
           "healTargetName": "宋青书"
         },
         {
-          "camp": "enemy",
           "type": "dotTick",
           "stateKey": "_baiGuHanDu",
           "factKey": "XUAN_MING_DOT",
@@ -99,27 +97,23 @@
       "m": 107, "poolTier": 107, "flag": "isSongQingshu", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 47, "tool": {"variant":2},
       "mechanics": [
         {
-          "camp": "enemy",
           "targetRule": "highestHpPct",
           "beforeDamageEffects": [
             { "type": "bonusTargetCurrentHp", "ratio": 0.16, "label": "叛逆突袭" }
           ]
         },
         {
-          "camp": "enemy",
           "type": "kuLian",
           "atkBonus": 1,
           "defBonus": 2,
           "hpBonus": 5
         },
         {
-          "camp": "enemy",
           "type": "xinHun",
           "hpDeduct": 1,
           "healLevels": [0.20, 0.17, 0.14, 0.11, 0.08, 0.05]
         },
         {
-          "camp": "enemy",
           "type": "xingFen"
         }
       ],
@@ -206,7 +200,7 @@
         }
       },
       "mechanics": [
-        { "camp": "enemy", "type": "followAttack", "chance": 0.20, "dmgRatio": 0.6 }
+        {"type": "followAttack", "chance": 0.20, "dmgRatio": 0.6 }
       ],
       "taunts": {
         "attack": ["峨眉剑法！", "邪魔外道，人人得而诛之！", "受死吧！"],
@@ -218,7 +212,7 @@
       "named": false, "tags": ["六大派", "少林", "精英"],
       "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
       "mechanics": [
-        { "camp": "enemy", "type": "monkFixedBuff", "buffType": "defense" }
+        {"type": "monkFixedBuff", "buffType": "defense" }
       ],
       "skills": {
         "monkDefense": {
@@ -236,7 +230,7 @@
       "named": false, "tags": ["六大派", "少林", "精英"],
       "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
       "mechanics": [
-        { "camp": "enemy", "type": "monkFixedBuff", "buffType": "doubleAttack" }
+        {"type": "monkFixedBuff", "buffType": "doubleAttack" }
       ],
       "skills": {
         "monkDoubleAttack": {
@@ -255,7 +249,7 @@
       "named": false, "tags": ["六大派", "少林", "精英"],
       "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
       "mechanics": [
-        { "camp": "enemy", "type": "monkFixedBuff", "buffType": "dodge" }
+        {"type": "monkFixedBuff", "buffType": "dodge" }
       ],
       "skills": {
         "monkLiuYun": {
@@ -282,7 +276,7 @@
         }
       },
       "mechanics": [
-        { "camp": "enemy", "type": "blazeLionKing" }
+        {"type": "blazeLionKing" }
       ]
     },
 
@@ -298,7 +292,7 @@
         }
       },
       "mechanics": [
-        { "camp": "enemy", "type": "demonXiexun" }
+        {"type": "demonXiexun" }
       ]
     },
 
@@ -377,7 +371,6 @@
       "recruitOrder": 3, "m": 112, "poolTier": 112, "flag": "isChengKun", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 49,
       "mechanics": [
         {
-          "camp": "enemy",
           "beforeDamageEffects": [
             { "type": "bonusLostHp", "ratio": 0.20, "label": "混元霹雳劲" }
           ],
@@ -386,7 +379,6 @@
           ]
         },
         {
-          "camp": "enemy",
           "type": "phantomDisguise",
           "baseChance": 0.30,
           "per10pctLost": 0.06,
@@ -415,13 +407,11 @@
       "recruitOrder": 4, "m": 112, "poolTier": 112, "flag": "isLuZhangKe", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 50,
       "mechanics": [
         {
-          "camp": "enemy",
           "onHitEffects": [
             { "type": "poison", "duration": 3, "dotPercents": [0.04] }
           ]
         },
         {
-          "camp": "enemy",
           "type": "dotTick",
           "stateKey": "_xuanmingPoison",
           "factKey": "XUAN_MING_DOT",
@@ -429,7 +419,6 @@
           "sourceName": "鹿杖客"
         },
         {
-          "camp": "enemy",
           "type": "linkAttack",
           "partnerNames": ["鹤笔翁"]
         }
@@ -452,14 +441,12 @@
       "recruitOrder": 5, "m": 112, "poolTier": 112, "flag": "isHeBiWeng", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 51,
       "mechanics": [
         {
-          "camp": "enemy",
           "beforeDamageEffects": [
             { "type": "ignoreDef", "ratio": 0.30 },
             { "type": "damageMultiplierIfPoisoned", "bonus": 0.30 }
           ]
         },
         {
-          "camp": "enemy",
           "type": "linkAttack",
           "partnerNames": ["鹿杖客"]
         }
@@ -498,7 +485,7 @@
       "tags": ["六大派", "少林"],
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 15, "titleOrder": 3,
       "mechanics": [
-        { "camp": "enemy", "type": "yuanzhenReveal" }
+        {"type": "yuanzhenReveal" }
       ],
       "skills": {
         "yuanzhenReveal": {
@@ -513,7 +500,7 @@
       "tags": ["明教", "天鹰教"],
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 6, "mingAll": true,
       "mechanics": [
-        { "camp": "ally", "type": "duanChui" }
+        {"type": "duanChui" }
       ],
       "skills": {
         "duanChui": {
@@ -528,7 +515,7 @@
       "tags": ["明教", "五散人"],
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 13, "mingAll": true,
       "mechanics": [
-        { "camp": "ally", "type": "doubleFace" }
+        {"type": "doubleFace" }
       ],
       "skills": {
         "doubleFace": {
@@ -543,7 +530,7 @@
       "tags": ["明教", "五散人"],
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 10, "mingAll": true,
       "mechanics": [
-        { "camp": "ally", "type": "summonBengBeng" }
+        {"type": "summonBengBeng" }
       ],
       "skills": {
         "summonBengBeng": {
@@ -559,7 +546,6 @@
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 32, "titleOrder": 5,
       "mechanics": [
         {
-          "camp": "enemy",
           "type": "statAbsorb",
           "prob": 0.6,
           "ratio": 0.01
@@ -579,7 +565,6 @@
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 33, "titleOrder": 8,
       "mechanics": [
         {
-          "camp": "enemy",
           "type": "healAllyOnHit",
           "healAmount": 15,
           "overflowDefCap": 5
@@ -655,7 +640,6 @@
       "eliteOrder": 0, "recruitOrder": 0, "m": 115, "poolTier": 115, "flag": "isZhang", "tier": "boss", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 0, "mingAll": true, "tool": {"natural":1,"boss":true,"tag":"张","stdPos":5,"role":"远程","nearTaunt":true},
       "mechanics": [
         {
-          "camp": "ally",
           "onHitEffects": [
             { "type": "healMaxHpPct", "pct": 0.12 }
           ]
@@ -703,7 +687,6 @@
       "eliteOrder": 1, "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isWei", "tier": "strong", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 1, "mingAll": true, "tool": {"natural":2,"solo":1,"tag":"韦","stdPos":6,"role":"飞行"},
       "mechanics": [
         {
-          "camp": "ally",
           "targetRule": "lowestHp",
           "onHitEffects": [
             { "type": "leech", "minRatio": 0.1, "maxRatio": 0.35 }
@@ -889,7 +872,6 @@
       },
       "mechanics": [
         {
-          "camp": "ally",
           "type": "damageReflect",
           "reflectRatio": 0.30,
           "defDown": 4,
@@ -915,7 +897,6 @@
       },
       "mechanics": [
         {
-          "camp": "ally",
           "type": "woodenDummy"
         }
       ],
@@ -938,7 +919,6 @@
       },
       "mechanics": [
         {
-          "camp": "ally",
           "type": "desperate"
         }
       ],
@@ -961,7 +941,6 @@
       },
       "mechanics": [
         {
-          "camp": "ally",
           "type": "antiPoison"
         }
       ],
@@ -977,7 +956,6 @@
       "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 9, "mingAll": true, "tool": {"m100Skill":2},
       "mechanics": [
         {
-          "camp": "ally",
           "type": "crazy"
         }
       ],
@@ -1007,7 +985,6 @@
       },
       "mechanics": [
         {
-          "camp": "ally",
           "type": "bagTrap"
         }
       ]
@@ -1033,7 +1010,7 @@
         "kill": ["这一剑，等了太久。", "明教不负我。"]
       },
 
-      "mechanics": [{ "camp": "ally", "type": "fanYaoLurk" }]
+      "mechanics": [{"type": "fanYaoLurk" }]
 
     },
 
@@ -1078,7 +1055,7 @@
         "kill": ["话已说尽。", "下一个。"]
       },
 
-      "mechanics": [{ "camp": "ally", "type": "lengQianRebound" }]
+      "mechanics": [{"type": "lengQianRebound" }]
 
     },
 
@@ -1103,7 +1080,7 @@
         "kill": ["下辈子记得早来。", "已经晚了。"]
       },
 
-      "mechanics": [{ "camp": "ally", "type": "huQingNiuField" }]
+      "mechanics": [{"type": "huQingNiuField" }]
 
     },
 
@@ -1188,7 +1165,7 @@
         "kill": ["阿弥陀佛。", "业火已净。"]
       },
 
-      "mechanics": [{ "camp": "enemy", "type": "kongWenFire" }]
+      "mechanics": [{"type": "kongWenFire" }]
 
     },
 
@@ -1212,8 +1189,8 @@
         }
       },
       "mechanics": [
-        { "camp": "enemy", "type": "wuChi" },
-        { "camp": "enemy", "type": "stealSkill" }
+        {"type": "wuChi" },
+        {"type": "stealSkill" }
       ]
 
     },
@@ -1239,7 +1216,7 @@
         "kill": ["阿弥陀佛。"]
       },
 
-      "mechanics": [{ "camp": "enemy", "type": "kongXingClaw" }]
+      "mechanics": [{"type": "kongXingClaw" }]
 
     },
 
@@ -1324,7 +1301,7 @@
         "kill": ["跟我斗，你还嫩点。", "死吧！"]
       },
 
-      "mechanics": [{ "camp": "enemy", "type": "banShuXianPoison" }]
+      "mechanics": [{"type": "banShuXianPoison" }]
 
     },
 
@@ -1635,7 +1612,7 @@
         "attack": ["太极推手。", "借力打力。"],
         "kill": ["武当心法，绵绵不绝。"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "taijiPush" }, { "camp": "enemy", "type": "sectBond" }]
+      "mechanics": [{"type": "taijiPush" }, {"type": "sectBond" }]
 
     },
 
@@ -1663,7 +1640,7 @@
         "attack": ["峨眉剑法。", "接剑！"],
         "kill": ["剑下无活口。"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "emeiSwordIntent" }, { "camp": "enemy", "type": "sectBond" }]
+      "mechanics": [{"type": "emeiSwordIntent" }, {"type": "sectBond" }]
 
     },
 
@@ -1701,7 +1678,7 @@
         "attack": ["七伤拳！", "伤敌一千，自损八百！"],
         "kill": ["崆峒拳法，你挡不住！"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "kongtongQiShang" }, { "camp": "enemy", "type": "sectBond" }]
+      "mechanics": [{"type": "kongtongQiShang" }, {"type": "sectBond" }]
 
     },
 
@@ -1729,7 +1706,7 @@
         "attack": ["易筋经，洗髓伐骨。", "罗汉拳，接好了。"],
         "kill": ["佛门慈悲，也有金刚怒目。"]
       },
-      "mechanics": [{ "camp": "enemy", "type": "shaolinYiJin" }, { "camp": "enemy", "type": "sectBond" }]
+      "mechanics": [{"type": "shaolinYiJin" }, {"type": "sectBond" }]
 
     },
 

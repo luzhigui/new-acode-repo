@@ -1,11 +1,11 @@
 {
- "ver": "3139d90cc91c40f5eb7610855f551b86f6e08381b9c2f33b40938781d770c3d8",
+ "ver": "7edc2c722dfc18da48e9aa7cc357021d2b0f291a87099a92614e2a8f52d4b85c",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "866926ae080c525787500085ea44544062652fb19b2bf785c510386c1fb02581"
+   "854cbc3e18cb9aab60ae14ca592f467334d9f8b94506febff5643a64fe8531f2"
   ],
   [
    "content/002-hex-enhance.json",
@@ -29,7 +29,7 @@
   ],
   [
    "core/204-buff-system.js",
-   "8b8365cdfd25d60a621229ea7320cec4c1d565fd2468018c6630a47564483fcc"
+   "2cd8c1de59ac87ad1f061b372b99fd624f22f294a9c746ec45d332e927a322d0"
   ],
   [
    "core/205-battle-horse.js",
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "d8e220db430a988e9883b6d69ed6bf02dd5d2eb8dfd89b7174bb0b60689fa524"
+   "1f3d9353cb22437f4994669aee240f3c8f32966eff5fe7a4bb795cfd44c77495"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -77,7 +77,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "009f19977d79ddf005695600e675abdf37bcd1e4bffa966016e0e29d43d88fe0"
+   "08a8df1b2cb7a4596736e1bbefca0d6b76a69f06df7f2684459a64aa072ab375"
   ],
   [
    "core/217-effect-handlers.js",
@@ -85,7 +85,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "75a785bbe7aa63d5dfe904a8f01e53c41f298a42cef63e49846f454de7bc579d"
+   "744eb62f89f7aef5f3cfb0fea86366c02b848e2f79f6c006650fc4a714dabd1a"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -297,7 +297,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "f26351ac50c528ca660b3522daf50276a9bc75cbd6f41a25ab316b0521533dda"
+   "c6843d187c760217371275ac16253c3763d4b7d1434a825036dd8f6780362f62"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -317,7 +317,7 @@
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
-   "9c2ac18ace861dc2723b3665dc79d3d17bba0223aa71be35b1556b2a348b4a6d"
+   "817ccaa62f9c22f65d70e467440e3d3419c27aef7b9af4212cebaf9a9c4a4f94"
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
@@ -349,7 +349,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "fe333c7babf0dc4a9cd51a361e79e801ac6b7828e3fd4bf4e2bf3a415f13c811"
+   "4b0afc14b1ad28ce4018b0a094e10b04599553b67d22b55bff6c4f5f3f7150f1"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -389,7 +389,7 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "747a3d0c6a1f9287c2381ddd6d7cf9ed3e32378aef9df8dc0c5ce4673dcffb40"
+   "466410e5612975135b429a670e6742abd44bac90ad828a9c30e6f997dbb47d7c"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
@@ -401,7 +401,7 @@
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
-   "fd4a7b1b700b676771a0adb43717156010e6209be9870fca72156710f7836984"
+   "e516453dda350f37ecdee86afef5b5cca8141a06a74f42c3c227ef48a12a036c"
   ],
   [
    "modules/340-common-mech-disciples.js",

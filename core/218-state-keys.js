@@ -440,6 +440,9 @@ export const BATTLE_STATE_SCHEMA = {
     // 少林圆真·现原形（modules/336）：已现形 / 开局那一次概率已掷过（整场级，跨回合克隆保留）
     _yuanzhenRevealed:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _yuanzhenOpenRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    // 改名前的原名（modules/336 现形时写 '少林圆真'）：core/216 withRuntimeCamp 按 content 声明名查不到本体时
+    //   靠它反查阵营（2026-12-14 删机制级 camp 后，阵营只能从运行时 unit.camp 取）
+    _originName:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 庄铮·断锤三式（modules/337）：保命已触发 / 反击重入锁 / 触发瞬间攻击力减半量 N、防御力减半量 M（此后每出手各 +N、+M）
     _duanChuiTriggered:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _duanChuiCountering:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]

@@ -22,7 +22,9 @@
 //   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
 // V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-export const VER = 'core/210-battle-round.js V6.5.2';   // V6.5.2 额外行动代价信号 ON_EXTRA_ACTION（苦练成痴扣血延后到第二击前）
+// V6.5.3 | 2026-12-14 删机制级 camp 前置：prepareRoundSpawns 里 spawnCarryEagle / spawnZhangRescueIfNeeded
+//   按 A=ALLY / B=ENEMY 显式传阵营（与众志补员 201/202、205/206 同口径），不再靠 spawnUnit 缺省猜。
+export const VER = 'core/210-battle-round.js V6.5.3';   // V6.5.2 额外行动代价信号 ON_EXTRA_ACTION（苦练成痴扣血延后到第二击前）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -192,8 +194,8 @@ function prepareRoundSpawns(A, B, state, ctx) {
 
     // carry 放开 5 号位门槛：5 号位无人则召唤雄鹰顶位（每队整局 1 只）。
     //   必须早于下方组件工厂循环 —— 雄鹰当回合就在 A/B 里，才能被注册面挂上技能。
-    spawnCarryEagle(A, ctx.log);
-    spawnCarryEagle(B, ctx.log);
+    spawnCarryEagle(A, ctx.log, CAMP_TYPES.ALLY);
+    spawnCarryEagle(B, ctx.log, CAMP_TYPES.ENEMY);
 
     // 众志成城（unity）改版：获得当回合把人数补满到 4（姐姐强化补满到 5）、此后每回合再补 1 个（M15/技能全开，
     //   持续由 content unity.duration:3 管，上限只剩 9 格站位），
@@ -208,8 +210,8 @@ function prepareRoundSpawns(A, B, state, ctx) {
     //   故召唤必须由引擎在回合开头做——UI 侧队伍数组是 filter 副本，往那里 push 下一回合 clone 就丢。
     //   与上面三个召唤同时机（早于组件工厂循环），召出来的单位当回合就能挂上精英技能。
     //   幂等由 buff._rescueSpawned 保证，一局只召一次。
-    spawnZhangRescueIfNeeded(A, ctx.log);
-    spawnZhangRescueIfNeeded(B, ctx.log);
+    spawnZhangRescueIfNeeded(A, ctx.log, CAMP_TYPES.ALLY);
+    spawnZhangRescueIfNeeded(B, ctx.log, CAMP_TYPES.ENEMY);
     // 成昆专属「召唤谢逊」（2026-12-04）：同样早于组件工厂循环，召出来的谢逊当回合就能挂上精英组件/机制。
     spawnXieXunBetrayIfNeeded(A, ctx.log);
     spawnXieXunBetrayIfNeeded(B, ctx.log);

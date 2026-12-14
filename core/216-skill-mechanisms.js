@@ -10,7 +10,9 @@
 //   满血时缺口=0 会把上限增量也算成 0（战报「吸血+0，上限→85」），与 content「等量提升生命上限和当前血量，无上限」冲突。
 // V6.8.13 | 2026-12-06 HEAL_MAX_HP_PCT 分支改为「回血声明恒发 + overflowToShield」：超出上限的部分转护盾，不再静默丢弃
 // V6.8.14 | 2026-12-14 阵营去角色化：声明里的 camp 降为兜底，安装前按角色名在 A/B 找本体并用运行时 unit.camp 覆盖
-export const VER = 'core/216-skill-mechanisms.js V6.8.14';
+// V6.8.15 | 2026-12-14 删机制级 camp：withRuntimeCamp 去掉「回退声明 camp」兜底，改按 name → state._originName
+//   两段查本体（圆真现形改名成昆后可反查）；找不到就原样返回（不再补 camp）。
+export const VER = 'core/216-skill-mechanisms.js V6.8.15';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -123,12 +125,15 @@ export function buildMechanicDeclarations(gameData) {
     return declarations;
 }
 
-// 阵营去角色化（V6.8.14）：声明 camp 只作兜底，实际阵营取运行时 unit.camp。
-//   按角色名在 A/B 两队找本体；找不到（召唤模板 / 未上场 / 圆真现形后改名）回退声明值。
+// 阵营去角色化（V6.8.15）：content 机制级 camp 已全删，阵营一律取运行时 unit.camp；
+//   按角色名在 A/B 两队找本体，找不到（未上场 / 召唤物尚未落位）就原样返回，不再回退声明值。
+//   圆真现形后 unit.name 已改成「成昆」，靠 modules/336 写的 state._originName 反查。
 function withRuntimeCamp(decl, A, B) {
-    if (!decl || !decl.camp || !decl.name) return decl;
-    const self = [...(A || []), ...(B || [])].find(u => u && u.alive && u.name === decl.name);
-    if (!self || !self.camp || self.camp === decl.camp) return decl;
+    if (!decl || !decl.name) return decl;
+    const units = [...(A || []), ...(B || [])];
+    const self = units.find(u => u && u.name === decl.name)
+              || units.find(u => u && u.state && u.state._originName === decl.name);
+    if (!self || !self.camp) return decl;
     return { ...decl, camp: self.camp };
 }
 

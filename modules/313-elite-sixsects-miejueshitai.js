@@ -1,6 +1,7 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // V6.29.2 | 2026-12-13 护罩挡下仍算打中（反击/峨眉守望/追击/三击吸血）+ 反击上限：每回合对同一施法者最多 2 次
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.2';
+// V6.29.3 | 2026-12-14 删机制级 camp 前置：召周芷若显式传 miejue.camp 给 spawnUnit（原缺省靠队首单位阵营猜）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.3';
 // V6.29.1 | 2026-12-06 峨眉守望播报改走 pushGroupTailAnnounce，挂被攻击那一击的组末尾
 // V6.29.0 | 2026-12-04 新增灭绝专属海克斯「峨眉守望」：队友被攻击时 60% 概率反击攻击者（buff 生效期间不设次数上限）
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
@@ -44,7 +45,7 @@ function flushZhouSummon(miejue, team, log) {
     for (let i = 0; i < 9; i++) order.push(((anchor - 1 + i) % 9) + 1);
     const landPos = findFreePos(team, order);
     if (landPos == null) return; // 9 格全被活人占：放弃本次落位（同 spawnHorse 口径），绝不允许两个活人同格
-    const zhou = spawnUnit(team, '周芷若', summon.m, ROLE_TYPES.WARRIOR, landPos);
+    const zhou = spawnUnit(team, '周芷若', summon.m, ROLE_TYPES.WARRIOR, landPos, null, miejue.camp);
     miejue.state._summonedZhou = true;
     if (log) {
         log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: zhou.name, summonUid: zhou.uid, pos: landPos, byName: '灭绝师太', byUid: miejue.uid } });
