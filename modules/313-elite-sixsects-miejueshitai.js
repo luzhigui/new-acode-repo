@@ -183,7 +183,7 @@ export function createMieJueShiTaiComponent() {
                 if (data.unit !== miejue || !miejue.alive || !isThirdHit()) return;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: third.dmgMultiplier, source: miejue, label: '灭绝三击' });
                 // 阶段 B2（2026-12-13）：三击倍率「真的写进本次伤害」这一刻推技能发动（不是判定成立的时刻）
-                if (process.env.B2_INSTRUMENT) console.error(`[发] miejueThirdStrike ${miejue.name}`);
+                if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] miejueThirdStrike ${miejue.name}`);
                 emitSkillActivated(miejue, 'miejueThirdStrike', data.log);
             });
 
