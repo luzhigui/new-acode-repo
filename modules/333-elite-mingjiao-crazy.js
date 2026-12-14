@@ -13,7 +13,9 @@
 // V1.3.0 | 2026-11-25 老板新增：任何带「癫」的单位出手后，在场的周颠随机 +1 攻 / +1 防（永久累加，无上限）。
 // V1.3.2 | 2026-12-06 修「不分敌友」开场白丢失：core/212 的 BEFORE_SELECT_TARGET 载荷补 log，本文件 L153
 //   的 data.log 判断恢复生效（12-01 起该信号不带 log ⇒ 开场白整条不播）。
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.2';
+// V1.3.3 | 2026-12-14 癫变动补广播：grant/revoke 出口各补一次 emitHpChange 带 _crazySources，
+//   修「同一步内传染后立刻打队友，格子上还看不到 🤪」（store 只在步末整份同步）
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -21,7 +23,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES } from '../infr
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
-import { pushSkillAnnounce } from './305-elite-helpers.js';
+import { pushSkillAnnounce, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 
 // 多来源「癫」：state._crazySources = { [来源键]: 显示名 }，如 { 周颠: '周颠' } / { 空智: '偷·空智' }。
@@ -48,6 +50,8 @@ export function grantCrazy(unit, sourceKey, label) {
     const key = sourceKey || unit.name;
     unit.state._crazySources = { ...(crazySources(unit) || {}), [key]: label || key };
     syncCrazyFlags(unit);
+    // 当帧刷格子 🤪：store 只在步末整份同步，同一步内传染后立刻打队友会看不到来源
+    emitHpChange(unit, { _crazySources: unit.state._crazySources });
 }
 // 撤一份来源（不传 sourceKey = 全撤）
 export function revokeCrazy(unit, sourceKey) {
@@ -56,12 +60,14 @@ export function revokeCrazy(unit, sourceKey) {
     if (!cur || !sourceKey) {
         unit.state._crazySources = null;
         syncCrazyFlags(unit);
+        emitHpChange(unit, { _crazySources: null });
         return;
     }
     const next = { ...cur };
     delete next[sourceKey];
     unit.state._crazySources = Object.keys(next).length > 0 ? next : null;
     syncCrazyFlags(unit);
+    emitHpChange(unit, { _crazySources: unit.state._crazySources });
 }
 // 传染出口：目标已带任意癫 → 不覆盖（互斥），返回 false；否则把自己的全部来源整体搬过去。
 export function moveCrazy(from, to) {
