@@ -10,7 +10,7 @@
 // V2.2.0 | 2026-12-02 数值收口到 content skills.kongXingClaw.params（不再代码写死常量）
 // V2.2.1 | 2026-12-07 以武会友正文补“回复N”：此前正文只有 +血上限 与血量区间，飘字却显示实际回血 N，玩家对不上号（转交块 1）。
 // V2.3.0 | 2026-12-07 空性专属海克斯「金刚怒目」：命中后对目标相邻格每个敌人额外造成空性当前攻击 50% 真实伤害
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.0';
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -34,6 +34,8 @@ const pushMaxHpHeal = (log, unit, hpBefore, atkGain, defGain, hpGain) => {
             heal: healed, hpBefore, hpAfter: unit.hp,
             maxHp: getStat(unit, 'maxHp'), stacks: 1,
             icon: '🐉', label: '以武会友', mode: 'plusTrail', anchorVerb: '回复',
+            // 格子上只飘技能 logo（🐉），不飘回血数字：这是成长（攻/防/血上限），不是单纯回血（2026-12-14 老板口径）
+            floatText: '🐉',
             // 一行写全（名字 + 攻防 + 血上限 + 血量变化）：走 render/410 的 customText 口子，
             //   避免「三条只有血量的行 + 一条汇总行」四行冗余（2026-12-01 老板报）
             customText: `🐉 以武会友：${unit.name} +${atkGain}攻 +${defGain}防 +${hpGain}血上限，回复${healed}（${fmtHp(hpBefore)}→${fmtHp(unit.hp)}）`

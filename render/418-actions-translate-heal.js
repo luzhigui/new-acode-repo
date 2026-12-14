@@ -1,6 +1,6 @@
 // render/418-actions-translate-heal.js — fact → stageAction 翻译器·回血族（38 拆分）
 import { STAGE_ACTION_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
-export const VER = 'render/418-actions-translate-heal.js V1.0.0';
+export const VER = 'render/418-actions-translate-heal.js V1.0.1';
 
 // 回血族翻译器表（键=factType）
 export const HEAL_TRANSLATORS = {
@@ -29,7 +29,9 @@ export function makeHealAction(data, index) {
         targetUid: data.healUnitUid ?? data.unitUid ?? data.sourceUid ?? null,
         amount: Math.round(data.heal ?? data.leechVal ?? data.leech ?? data.totalHeal ?? 0),
         anchorIndex: 0,
-        factIndex: index
+        factIndex: index,
+        // 自带技能飘字（以武会友 🐉）：420 的 HEAL fx 据此改飘技能 logo，不飘回血数字
+        ...(data.floatText ? { floatText: data.floatText } : {})
     };
 }
 

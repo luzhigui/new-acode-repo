@@ -14,7 +14,7 @@ import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 // V1.7.21（2026-12-08）：宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'render/420-actions-defs.js V1.7.21';
+export const VER = 'render/420-actions-defs.js V1.7.22';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
 //   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
@@ -153,7 +153,14 @@ export const STAGE_ACTION_DEFS = {
         },
         fx: (c, action) => {
             const healUnit = findUnitByUidLocal(c, action.targetUid);
-            if (healUnit && action.amount) {
+            if (!healUnit) return;
+            // 自带技能飘字（以武会友 🐉）：格子只飘技能 logo，不飘回血数字——
+            //   这类 fact 是「回血+攻防上限」的成长，用回血飘字会让玩家以为只是回血（2026-12-14 老板口径）
+            if (action.floatText) {
+                eventBus.emit(FX_SIGNALS.SKILL_FLOAT, { unit: healUnit, text: action.floatText });
+                return;
+            }
+            if (action.amount) {
                 eventBus.emit(FX_SIGNALS.HEAL_FLOAT, { unit: healUnit, amount: action.amount });
             }
         }

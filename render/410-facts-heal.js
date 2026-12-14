@@ -2,7 +2,7 @@
 //   回血族（吸血/回血/九阳/飞行再生/乾坤衍生/生生不息/白骨爪回复）11 条整块迁入。
 //   makeHealRenderer 工厂产物与本族手动版放在一起——「加新回血 = 工厂一行 / 手写」，对照更近。
 //   dot 工厂产物（玄冥中毒）不在本族：中毒不是回血，放 misc。
-export const VER = 'render/410-facts-heal.js V1.2.6';
+export const VER = 'render/410-facts-heal.js V1.2.7';
 
 import { registerFactRenderer } from './406-fact-registry.js';
 import { makeHealRenderer, healDisplay } from './413-generic-renderers.js';
@@ -57,7 +57,9 @@ export function renderHealFact(fact) {
             fx: [{ kind: 'heal', amount: n }],
             isHealEntry: true,
             healAmount: n,
-            healUnitUid: fact.unitUid
+            healUnitUid: fact.unitUid,
+            // 透传技能飘字（以武会友 🐉）：带 floatText 时格子飘技能 logo，不再飘回血数字（2026-12-14 老板口径）
+            ...(fact.floatText ? { floatText: fact.floatText } : {})
         };
     }
     // 第 97 轮修锚点静默失效：fallback 原写死 '回复'——HEAL fact 不传 anchorVerb 时
