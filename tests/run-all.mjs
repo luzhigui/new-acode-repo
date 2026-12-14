@@ -1,4 +1,6 @@
 // V1.69.0 | 2026-12-14 第153轮（看板 #184）：挂「读参漂移守卫·抽取器自证」tests/param-read-guard.mjs --selftest
+// V1.70.0 | 2026-12-14 第366轮（看板 #177）：挂「具名精英登记点普查」tests/elite-onboard-checklist-guard.mjs 到 OBSERVES+hard
+//   （只报不判红、不进 --enforce、不改 CHECKS 分母；按名字直接包含避免中文分词假阳，basename 判断兼容 Windows 反斜杠）。
 //   到 OBSERVES+hard。起因：该脚本自第 146 轮起被记「红了却不在跑批清单里，红了多久无人知晓」，
 //   至今仍只在人手动敲时才跑；先把它的抽取器夹具（3 正 3 负，旧扫描器实测 4/6 FAIL 有牙）纳入日常跑批，
 //   脚本本身的漂移结论暂不判红（涉及 tools/8025 表同步，见看板 #186）。不改 CHECKS 分母/退码。
@@ -316,7 +318,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.69.0';
+export const VER = 'tests/run-all.mjs V1.70.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -729,7 +731,9 @@ const OBSERVES = [
     { name: '无出口键消费点分档自证(离线断言)', script: 'tests/no-outlet-consumer-360-case.mjs', args: [], hard: true },
     { name: '同源共享状态分档自证(离线断言)', script: 'tests/shared-state-writer-361-case.mjs', args: [], hard: true },
     // 第365轮：夜间362/363/364 三轮量过的「多来源写 true + 一刀切清零出口」结构隐患，常驻静态普查（观察桶、只报不判红）。
-    { name: '共享标志位撤销越界普查(离线断言)', script: 'tests/shared-flag-revoke-guard.mjs', args: [], hard: true }
+    { name: '共享标志位撤销越界普查(离线断言)', script: 'tests/shared-flag-revoke-guard.mjs', args: [], hard: true },
+    // 第366轮：#177 新精英上线清单缺口——能机器查的4项登记点普查（只报不判红，设计态缺项不误伤）。
+    { name: '具名精英登记点普查(离线断言)', script: 'tests/elite-onboard-checklist-guard.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
