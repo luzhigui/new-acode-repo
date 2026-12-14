@@ -1,5 +1,7 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
 // 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
+// V1.13.10（2026-12-14）：「攻击 / 出手」角度补 SKILL_ACTIVATED（技能施放也算一次行动，ANGLE_SIGNALS.ATTACK）；
+//   LENG_QIAN_REBOUND 的 angles 由 DAMAGE 改为 ATTACK，并去掉 anglePending（原「skillActivated 不属 8 角度」是角度写窄所致）。
 // V1.13.9（2026-12-14）：新增 ANGLE_TYPES（8 角度，对应 19 号文档 §1）+ ANGLE_SIGNALS（角度→信号对照表）；
 //   MECHANIC_META 36 条全部补 angles（实际绑定角度，非描述文字），4 条无法用信号校验的带 anglePending。
 //   守门 tests/mechanic-meta-coverage.mjs 新增第 6 组：枚举合法 / 非空 / 声明角度能由 trigger 信号支撑。
@@ -35,7 +37,7 @@
 // V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
 // V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
 // V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-export const VER = 'infra/106-battle-enums.js V1.13.9';
+export const VER = 'infra/106-battle-enums.js V1.13.10';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -763,9 +765,7 @@ export const MECHANIC_META = Object.freeze({
     // 冷谦·冷面寒铁：敌方技能真正发动时反噬并永久成长（一次发动只咬一口）
     [MECHANIC_TYPES.LENG_QIAN_REBOUND]: {
         label: '冷面寒铁', stealable: true,
-        angles: [ANGLE_TYPES.DAMAGE],
-        // 待核：skillActivated 是 8 角度之外的附加维度（19 号 §1 注），8 个角度里没有对应信号可校验
-        anglePending: 'angle 无信号：触发信号 skillActivated 不属 8 角度',
+        angles: [ANGLE_TYPES.ATTACK],
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(SKILL_ACTIVATED, priority=meta.priority=60)
         trigger: 'skillActivated', priority: 60, damageType: 'formula',
         signalKeys: ['SKILL_ACTIVATED'],
@@ -1064,7 +1064,8 @@ export const SIGNAL_TYPES = Object.freeze({
  *       故 SUSTAIN 只能按「承载它的信号」近似校验
  */
 export const ANGLE_SIGNALS = Object.freeze({
-    [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE],
+    // 技能施放也算一次行动 —— 2026-12-14 补（SKILL_ACTIVATED = 机制核心效果真正落地的那一刻，等价于「技能真的用出去了」）
+    [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, SIGNAL_TYPES.SKILL_ACTIVATED],
     [ANGLE_TYPES.HIT]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.HIT_CONFIRMED, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE, SIGNAL_TYPES.AFTER_ATTACK],
     [ANGLE_TYPES.DAMAGE]: [SIGNAL_TYPES.HP_LOSS_APPLIED, SIGNAL_TYPES.SPLASH_DAMAGED, SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED],
     [ANGLE_TYPES.SUSTAIN]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.ON_ROUND_START, SIGNAL_TYPES.ROUND_SETTLED, SIGNAL_TYPES.ON_UNIT_ACTED],
