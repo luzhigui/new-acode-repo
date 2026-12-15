@@ -1,3 +1,6 @@
+// V1.5.0 | 2026-12-15（看板 #187）：报告加「参数说明表漂移」单列区——读 param-read-guard 主判据 stdout
+//   的 14 项真漂移（键/字段/类别），此前只活在命令行、用户点一键报告看不见。纯呈现，不动判据/退码/分母/tools/8025。
+//   自证 17→20（S18 解析真调用 / S19 HTML 插值 / S20 spawn 主判据非 --selftest）。
 // V1.4.3 | 2026-12-04 第95轮 #143：观察项渲染前把 hard:true（确定型守门·建议升 CHECKS）置顶，组内保持原序——20 条里 7 条最该看的散在中间。纯呈现，selfcheck 16→17（S17 真调排序）。退码/判据不动。
 // V1.4.2 | 2026-12-04 第95轮 #142：观察项明细复用 humanLine(name) 的"这项在查什么" + kindOf({raw:key}) 语义标签——#140 只是让 20 条机器输出现形，用户仍看不懂。纯呈现，selfcheck 15→16（S16 真调两函数）。退码/判据不动。
 // V1.4.1 | 2026-12-04 第95轮 #141：观察项区区分「有段且零失败」与「压根没段」——后者不得说"全部退出0"（没数据≠全绿，同 #130 教训）。加 hasObserveSection 真判定，selfcheck 14→15 证（S15 真调用三态）。纯呈现，退码/判据不动。
@@ -35,7 +38,7 @@
 // V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
 // V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/one-click-health.mjs V1.4.3';
+export const VER = 'tests/one-click-health.mjs V1.5.0';
 
 // 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
 //   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
@@ -47,7 +50,7 @@ if (process.env.HEALTH_ONECLICK_DEPTH) {
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractRedLines, parseBugCandidates, extractObserveFails } from './_lib/health-report-parse.mjs';
+import { extractRedLines, parseBugCandidates, extractObserveFails, parseParamDrift } from './_lib/health-report-parse.mjs';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -271,8 +274,20 @@ if (process.argv.includes('--selfcheck')) {
     ]);
     if (ordered.map(x => x.name).join(',') !== 'B,D,A,C') errs.push('S17 hard项未置顶或组内乱序：' + ordered.map(x => x.name).join(','));
     if (!/sortObserveFails\(observeFails\)/.test(src)) errs.push('S17 主流程没真调 sortObserveFails');
+    // S18 #187：漂移区必须真调 parseParamDrift（公共件），不能摆字符串骗自己。
+    const driftS = parseParamDrift('  ✗ [表陈旧（源码已不读该技能键）] eagleEye\n  ✗ [表遗漏（源码读了，表未登记）] redBlood 字段「swapHealPct」');
+    if (driftS.length !== 2 || driftS[1].field !== 'swapHealPct') errs.push('S18 parseParamDrift 没真解析出2条');
+    if (!/const paramDrift = parseParamDrift\(driftOut\)/.test(src)) errs.push('S18 主流程没真调 parseParamDrift');
+    // S19 HTML 必须真插值漂移区，否则解析了也不显示（#28/#140 老坑）。
+    if (!/\$\{paramDrift\.length \?/.test(src)) errs.push('S19 HTML 模板缺漂移区插值');
+    if (!/paramDrift\.map\(d =>/.test(src)) errs.push('S19 HTML 没渲染漂移明细行');
+    // S20 必须 spawn 主判据（无 --selftest），否则拿不到 14 项明细——这正是 #187 的根因。
+    const spawnLine = src.split(/\r?\n/).find(l => /spawnSync\(process\.execPath.*param-read-guard\.mjs/.test(l)) || '';
+    if (!spawnLine) errs.push('S20 没单独 spawn param-read-guard 主判据');
+    if (spawnLine && /--selftest/.test(spawnLine)) errs.push('S20 漂移spawn误用--selftest(拿不到明细)');
+    if (!/let r, out, exit, driftOut = '';/.test(src)) errs.push('S20 driftOut 未声明');
     if (errs.length) { errs.forEach(e => console.log('❌ ' + e)); process.exit(1); }
-    console.log('RESULT: PASS —— 一键体检 selfcheck 17/17（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证 + 观察项段三态1证 + 观察项人话/语义真调用1证 + 确定型守门置顶1证）');
+    console.log('RESULT: PASS —— 一键体检 selfcheck 20/20（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证 + 观察项段三态1证 + 观察项人话/语义真调用1证 + 确定型守门置顶1证 + 漂移区真调用/HTML插值/主判据spawn 3证）');
     process.exit(0);
 }
 
@@ -284,7 +299,7 @@ if (wt.status !== 0) {
 }
 console.log('已在干净树上开跑（避免脏树假红）…');
 const t0 = Date.now();
-let r, out, exit;
+let r, out, exit, driftOut = '';
 try {
     r = spawnSync(process.execPath, [path.join(WORKTREE, 'tests', 'run-all.mjs'), '--quick', '--jobs', '4'], {
         cwd: WORKTREE, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
@@ -293,6 +308,13 @@ try {
     });
     out = (r.stdout || '') + (r.stderr || '');
     exit = r.status;
+    // #187：单独跑 param-read-guard 主判据（非 --selftest）拿 14 项漂移明细。
+    //   run-all 挂的是它的 --selftest，主判据输出不进上面的 out，故单独 spawn 一次。
+    const dr = spawnSync(process.execPath, [path.join(WORKTREE, 'tests', 'param-read-guard.mjs')], {
+        cwd: WORKTREE, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+        env: { ...process.env, HEALTH_ONECLICK_DEPTH: '1' },
+    });
+    driftOut = (dr.stdout || '') + (dr.stderr || '');
 } finally {
     // 无论成败都清临时树，别留垃圾
     cleanWorktree();
@@ -313,6 +335,8 @@ const reds = redLines.map(humanLine);
 //   格式（coverage-report.mjs）：`  156  100.0% 71/85/0   ❌ 伤害印数与血条实落同源`
 // ★ 真实 bug 候选：用公共件解析（--selftest 7/7 可离线验证）
 const bugCandidates = parseBugCandidates(redLines);
+// #187：参数说明表漂移清单（单独 spawn 的主判据输出，非 run-all 的 --selftest）
+const paramDrift = parseParamDrift(driftOut);
 
 // 生成人话 HTML 报告（纯呈现）
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -367,6 +391,12 @@ h1{font-size:20px;margin:0 0 6px;} .meta{color:#666;font-size:13px;margin-bottom
 .bugs .item{font-size:13px;padding:7px 0;border-top:1px solid #f5c4b3;line-height:1.6;}
 .bugs .item b{color:#993c1d;} .bugs .item .n{color:#d85a30;font-weight:600;}
 .bugs .hint{font-size:12px;color:#712b13;margin-top:10px;}
+.drifts{background:#fff8e7;border:1px solid #f0d9a0;border-radius:10px;padding:16px 18px;margin-bottom:16px;}
+.drifts h2{font-size:15px;margin:0 0 6px;color:#8a5a00;}
+.drifts .lead{font-size:12px;color:#6b4a00;line-height:1.7;margin-bottom:10px;}
+.drifts .item{font-size:13px;padding:7px 0;border-top:1px solid #f0d9a0;line-height:1.6;}
+.drifts .item b{color:#8a5a00;} .drifts .item .kind{font-size:11px;color:#6b4a00;background:#fbeec2;border-radius:6px;padding:1px 7px;}
+.drifts .hint{font-size:12px;color:#6b4a00;margin-top:10px;}
 .observes{background:#f7f9fc;border:1px solid #cdd8e8;border-radius:10px;padding:16px 18px;margin-bottom:16px;}
 .observes h2{font-size:15px;margin:0 0 6px;color:#185fa5;}
 .observes .lead{font-size:12px;color:#455a75;line-height:1.7;margin-bottom:10px;}
@@ -396,6 +426,13 @@ ${bugCandidates.length ? `
   <div class="lead">这一段<b>不是"没有问题"</b>，而是本次 run-all 输出里没有「pass/fail/skip ❌ 规则名」这种逐规则失败明细——覆盖率报告现已改用「触发率」口径，它的 ❌ 表示"全程没跑到"，跟"规则判失败"不是一回事，<b>不能拿来冒充 bug 候选</b>。</div>
   <div class="hint">要看规则级失败请直接跑 <b>node tests/rules-replay.mjs</b>，读它的红项规则名清单（已按已知口径/元规则假红/待诊断四类打标）。"这段没数据"≠"规则全绿"。</div>
 </div>`}
+${paramDrift.length ? `
+<div class="drifts">
+  <h2>参数说明表漂移（${paramDrift.length} 处，表与代码对不上）</h2>
+  <div class="lead">参数说明表是<b>手写的快照</b>，引擎改了读取它不会自动跟。下面这些是<b>机器比对源码实测出来的不一致</b>——此前只在命令行输出，一键报告看不到。按「真实bug候选」同款呈现。</div>
+  ${paramDrift.map(d => `<div class="item"><b>${esc(d.key)}</b>${d.field ? ` · 字段「${esc(d.field)}」` : ' · 整键'} <span class="kind">${esc(d.kind)}</span></div>`).join('')}
+  <div class="hint">判法是双向的：表说读了源码没读＝表陈旧；源码读了表没登记＝表遗漏。这是<b>说明表与代码对不上</b>，不等于游戏出 bug，但会误导人跳过有效旋钮或改错参数。同步表属 tools/8025 红线外，需授权。</div>
+</div>` : ''}
 ${rows}
 <div class="observes">
   <h2>观察项（供研判，不计退码）：${observeTitle}</h2>

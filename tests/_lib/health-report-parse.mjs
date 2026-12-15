@@ -1,3 +1,7 @@
+// tests/_lib/health-report-parse.mjs | V1.4.0 | 2026-12-15（看板 #187）：加 parseParamDrift——把 param-read-guard 主判据
+//   输出的 14 项真漂移（`  ✗ [类别] 键 字段「X」`）解析成结构化清单，供一键报告单列呈现。
+//   该项挂在 run-all 的是 --selftest，主判据明细不进 run-all 输出，故由 one-click 单独 spawn 主判据喂本函数。
+//   只解析、不改判据/退码/分母/tools/8025。自证 17→20 条。
 // tests/_lib/health-report-parse.mjs | V1.3.0 | 2026-12-04（第95轮 #140）：加 extractObserveFails——把 run-all 末尾「观察项 N 项退出非0」汇总段翻成结构化数据，供一键报告单列呈现（此前观察项被剔出红卡后彻底隐身）。两种跑法都认：汇总段（顺序/并发同格式）为主、结果行后的 ❌/▶ 行兜底；自证 11→17 条加 6 牙。只解析不改判据/退码。
 // tests/_lib/health-report-parse.mjs | V1.2.0 | 2026-12-04（第94轮 #137续）：extractRedLines 只扫结果行前的 CHECKS 段——OBSERVES 观察项的 ❌ 行不再混进红卡（否则「通过数/红数」口径打架）；自证 8→11 条加 3 牙。
 // health-report-parse.mjs V1.0.0 | 2026-11-18 第28轮
@@ -19,7 +23,7 @@
 //   结构：结果行在 CHECKS 汇总表之后、OBSERVES 段之前（run-all.mjs 打印顺序）。异常无结果行时回退全量，不丢红项。
 // V1.1.0 | 2026-12-02 第86轮 #129：真实格式(❌在规则名后=触发率0)不得误报为 bug 候选。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/_lib/health-report-parse.mjs V1.3.0';
+export const VER = 'tests/_lib/health-report-parse.mjs V1.4.0';
 
 export function extractRedLines(output) {
     const all = String(output || '').split(/\r?\n/);
@@ -76,6 +80,25 @@ export function parseBugCandidates(redLines) {
         if (!m) continue;
         const [, pass, fail, skip, name] = m;
         if (Number(fail) > 0) out.push({ name: name.trim(), pass: +pass, fail: +fail, skip: +skip });
+    }
+    return out;
+}
+
+// #187：解析 param-read-guard 主判据 stdout 的漂移明细。
+//   真实行：`  ✗ [表陈旧（源码已不读该字段）] huiChunShu 字段「lowHpThreshold」`
+//   也有整键行：`  ✗ [表陈旧（源码已不读该技能键）] eagleEye`（无「字段」段）。
+//   只认 `✗ [类别] 键` 行；汇总行（=== / 登记表：/ ✗ 共 N 项漂移）不收，避免重复计数。
+export function parseParamDrift(output) {
+    const out = [];
+    const seen = new Set();
+    for (const line of String(output || '').split(/\r?\n/)) {
+        const m = String(line).match(/^\s*✗\s*\[([^\]]+)\]\s+([A-Za-z_$][\w$]*)(?:\s+字段「([^」]+)」)?/);
+        if (!m) continue;
+        const [, kind, key, field] = m;
+        const id = kind + '|' + key + '|' + (field || '');
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({ kind: kind.trim(), key, field: field || null });
     }
     return out;
 }
@@ -155,10 +178,23 @@ export function selftestHealthReportParse() {
         '   · 清单新鲜度自检  exit=1  RESULT: 重复别算',
     ].join('\n');
     eq(extractObserveFails(mixed), [{ name: '清单新鲜度自检', code: 1, key: 'RESULT: 指纹过期', hard: false }], '⑰ CHECKS红行不混入+同名去重');
+    // #187：漂移清单解析——字段行/整键行/汇总行不收/去重
+    const driftSample = [
+        '=== skills.params 引擎真读字段 · 漂移守卫 ===',
+        '  ✗ [表陈旧（源码已不读该技能键）] eagleEye',
+        '  ✗ [表遗漏（源码读了，表未登记）] redBlood 字段「swapHealPct」',
+        '  ✗ [表陈旧（源码已不读该字段）] huiChunShu 字段「lowHpThreshold」',
+        '  ✗ 共 3 项漂移 —— ENGINE_READ 表已过时',
+        '✅ 表与源码双向一致（引擎读取无漂移）',
+    ].join('\n');
+    const drift = parseParamDrift(driftSample);
+    eq(drift.length, 3, '⑱ 漂移3条(整键+2字段)，汇总行/一致行不收');
+    eq(drift[0], { kind: '表陈旧（源码已不读该技能键）', key: 'eagleEye', field: null }, '⑲ 整键行字段=null');
+    eq(drift[1].field, 'swapHealPct', '⑳ 字段行解析字段值');
     if (fails.length) {
         console.error('❌ 体检报告解析自证失败：\n  ' + fails.join('\n  '));
         return false;
     }
-    console.log('✅ 体检报告解析自证 17/17（红行提取/前缀剥离/bug候选/字段值/负路径/边界/真实格式不误报/观察项不混入/无结果行回退/观察项汇总段+两跑法兜底+去重）');
+    console.log('✅ 体检报告解析自证 20/20（红行提取/前缀剥离/bug候选/字段值/负路径/边界/真实格式不误报/观察项不混入/无结果行回退/观察项汇总段+两跑法兜底+去重）');
     return true;
 }
