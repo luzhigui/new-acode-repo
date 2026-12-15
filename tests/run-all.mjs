@@ -1,3 +1,4 @@
+// V1.73.0 | 2026-12-15 看板 #192：挂「规则号段/归属双向对账」domain-ownership-census.mjs 到 OBSERVES+hard
 // V1.72.0 | 2026-12-15 看板 #191：挂「文案/版本登记与实物漂移普查」doc-drift-census.mjs 到 OBSERVES+hard
 //   （查头注版本/域数/规则数注记 vs 实物，只报不判红、不改分母；本行置顶即修「首行非最新」漂移）
 // V1.69.0 | 2026-12-14 第153轮（看板 #184）：挂「读参漂移守卫·抽取器自证」tests/param-read-guard.mjs --selftest
@@ -477,6 +478,8 @@ const OBSERVES = [
     { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
     // V1.71.0 #190：顶层台词池键反向普查——45 键逐键分类，只报不判红
     { name: '顶层台词池键普查', script: 'tests/taunt-key-audit.mjs', args: [], hard: true },
+    // V1.73.0 #192：规则号段(domains.json 槽位) vs 归属(rule-domains.json) 双向对账，只报不判红
+    { name: '规则号段/归属对账', script: 'tests/domain-ownership-census.mjs', args: [], hard: true },
     // V1.72.0 #191：文案/版本登记与实物漂移普查，只报不判红
     { name: '文案实物漂移普查', script: 'tests/doc-drift-census.mjs', args: [], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [] },
