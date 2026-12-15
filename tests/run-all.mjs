@@ -1,4 +1,6 @@
 // V1.69.0 | 2026-12-14 第153轮（看板 #184）：挂「读参漂移守卫·抽取器自证」tests/param-read-guard.mjs --selftest
+// V1.71.0 | 2026-12-15 看板 #190：挂「顶层台词池键普查」taunt-key-audit.mjs 到 OBSERVES+hard
+//   （45 键逐键分角色直键/·别名/职业池/引擎特殊键，只报不判红、不改分母；真树 0 孤儿）
 // V1.70.0 | 2026-12-14 第366轮（看板 #177）：挂「具名精英登记点普查」tests/elite-onboard-checklist-guard.mjs 到 OBSERVES+hard
 //   （只报不判红、不进 --enforce、不改 CHECKS 分母；按名字直接包含避免中文分词假阳，basename 判断兼容 Windows 反斜杠）。
 //   到 OBSERVES+hard。起因：该脚本自第 146 轮起被记「红了却不在跑批清单里，红了多久无人知晓」，
@@ -318,7 +320,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.70.0';
+export const VER = 'tests/run-all.mjs V1.71.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -471,6 +473,8 @@ const CHECKS = [
 const OBSERVES = [
     // V1.69.0 | 2026-12-14 第153轮（看板 #184）：读参漂移守卫的抽取器自证。挂 OBSERVES 不改分母。
     { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
+    // V1.71.0 #190：顶层台词池键反向普查——45 键逐键分类，只报不判红
+    { name: '顶层台词池键普查', script: 'tests/taunt-key-audit.mjs', args: [], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [] },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码
