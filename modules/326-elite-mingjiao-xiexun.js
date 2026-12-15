@@ -1,7 +1,9 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
 // V1.2.4 | 2026-12-13 雄狮振奋/母狮随动：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
 // V1.2.5 | 2026-12-14 删机制级 camp 前置：召幼狮显式传 xiexun.camp 给 spawnUnit
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.5';
+// V1.2.6 | 2026-12-15 群狮血誓召唤按职业分区选位：雄狮只在前排 1-6、母狮只在后排 7-9
+//   （原实现全 1-9 随机，母狮这个远程会被塞到 3/4 号前排）；分区满才退回全空位，不阻断召唤。
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.6';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -168,12 +170,20 @@ export function createXieXunComponent() {
                 const hasLioness = team.some(u => u.alive && u.isLioness);
                 const hasCub = team.some(u => u.alive && u.isLionCub);
                 const spawnList = [];
-                if (!hasMale) spawnList.push({ name: '雄狮', role: ROLE_TYPES.WARRIOR, atk: 18, def: 12, maxHp: 50 });
-                if (!hasLioness) spawnList.push({ name: '母狮', role: ROLE_TYPES.RANGED, atk: 20, def: 16, maxHp: 85 });
-                if (!hasCub) spawnList.push({ name: '幼狮', role: ROLE_TYPES.DEFENDER, atk: 0, def: 4, maxHp: 40, skipRoleBonus: true });
+                // 站位分区（V1.2.6）：战士系站前排 1-6、远程站后排 7-9，与成长规则
+                //   「1-6 号位成雄狮、其余成母狮」同一口径；幼狮不分区（落点随机是成长方向随机的来源）
+                const FRONT = [1, 2, 3, 4, 5, 6];
+                const BACK = [7, 8, 9];
+                const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                if (!hasMale) spawnList.push({ name: '雄狮', role: ROLE_TYPES.WARRIOR, atk: 18, def: 12, maxHp: 50, zone: FRONT });
+                if (!hasLioness) spawnList.push({ name: '母狮', role: ROLE_TYPES.RANGED, atk: 20, def: 16, maxHp: 85, zone: BACK });
+                if (!hasCub) spawnList.push({ name: '幼狮', role: ROLE_TYPES.DEFENDER, atk: 0, def: 4, maxHp: 40, skipRoleBonus: true, zone: ALL });
                 const rng = getBattleRng();
                 for (const spec of spawnList) {
-                    const free = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(p => !team.some(u => u.alive && u.pos === p));
+                    const freeAll = ALL.filter(p => !team.some(u => u.alive && u.pos === p));
+                    const freeZone = freeAll.filter(p => spec.zone.includes(p));
+                    // 分区没位置才退回全空位：宁可站错排，也不因站位塞满少召一只
+                    const free = freeZone.length > 0 ? freeZone : freeAll;
                     if (free.length === 0) break;
                     const pos = free[rng.nextInt(0, free.length - 1)];
                     const lion = spawnUnit(team, spec.name, 50, spec.role, pos, spec, xiexun.camp);
