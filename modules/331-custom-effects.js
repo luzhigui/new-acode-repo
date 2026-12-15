@@ -1,12 +1,14 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
 // V1.2.0 | 2026-12-02 反伤附加削弱：反弹命中同时给攻击者挂抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）
-export const VER = 'modules/331-custom-effects.js V1.2.0';
+// V1.2.1 | 2026-12-15 抑疗吃霸体：免疫控制者（寒离飒等）不再被挂 _reflectJinMai（反弹伤害与防御-4 照常）
+export const VER = 'modules/331-custom-effects.js V1.2.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { recordHpAudit, poisonBlockedByHook, addMod } from '../core/214-battle-shared.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // 机制注册表已下沉 core/18，本文件只负责注册具体机制
@@ -101,7 +103,8 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                     addMod(unit, 'def', { source: '反伤弟子', value: -defDown, ttl: 'permanent', group: 'reflectDefDown', op: 'add' });
                     sideEffects.push(`防御-${defDown}`);
                 }
-                if (unit && unit.state && jinRounds > 0) {
+                // 抑疗属控制类削弱：免疫控制者（寒离飒等）不挂，反弹伤害与防御-4 照常
+                if (unit && unit.state && jinRounds > 0 && !isCCImmune(unit)) {
                     // 独立字段（不与杨逍截脉共用 _jinMai）：剩余回合取较大值刷新，不叠加
                     const cur = unit.state._reflectJinMai;
                     const curR = cur && cur.rounds > 0 ? cur.rounds : 0;

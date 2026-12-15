@@ -1,6 +1,7 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：组件工厂（弹指/选敌/先机）
 // V1.2.2 | 2026-12-13 点穴/截脉：护罩挡下仍判定（dmg=0 但打中成立，见 19 号文档 §4.2）
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.2';
+// V1.2.3 | 2026-12-15 截脉也吃霸体：寒离飒等免疫控制者不再被挂 _jinMai（原实现只拦点穴）
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.3';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -63,10 +64,14 @@ export function createYangXiaoComponent() {
                 const dianHit = getBattleRng().next() < dian.prob;
                 const jieHit = getBattleRng().next() < (jie.prob != null ? jie.prob : 1);
                 const reducePct = Math.round((1 - CONFIG.HEAL_REDUCE_MULT) * 100);   // 禁疗比例统一读公共常量（=33%）
-                if (dianHit && isCCImmune(target)) {
-                    // 霸体免疫点穴：点穴失败（不写 _stunned / _dianXueCd），截脉仍可独立生效
-                    if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `🛡️ ${target.name} 霸体护身，点穴无效`, { floatText: '🛡️', floatUid: target.uid });
-                } else if (dianHit) {
+                // 霸体（寒离飒等）免疫一切控制：点穴不中、截脉也不挂。
+                //   2026-12-15 老板口径：原实现只拦点穴、截脉照挂——寒离飒照样被抑疗 -33%，与「免疫一切控制」冲突。
+                if (isCCImmune(target)) {
+                    if (dianHit && data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `🛡️ ${target.name} 霸体护身，点穴无效`, { floatText: '🛡️', floatUid: target.uid });
+                    if (jieHit && data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `🛡️ ${target.name} 霸体护身，截脉无效`, { floatText: '🛡️', floatUid: target.uid });
+                    if (dianHit || jieHit) return;
+                }
+                if (dianHit) {
                     Object.assign(target.state, { _stunned: true, _dianXueCd: dian.cdRounds });
                     emitHpChange(target, { _stunned: true });
                     emitStateChange(target, STATE_CHANGE_TYPES.STUNNED, {}, data.log);
