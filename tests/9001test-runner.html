@@ -87,7 +87,7 @@
             .map(id => document.getElementById(id)).filter(Boolean);
         pendingBtns.forEach(b => { b.disabled = true; });
         const statusPending = document.getElementById('statusLine');
-        if (statusPending) statusPending.textContent = '规则装载中（160 条）… ⚡ 静态体检可先跑';
+        if (statusPending) statusPending.textContent = '规则装载中… ⚡ 静态体检可先跑';
 
         // 第 196 轮：initMonitor 改 async（规则改为表驱动动态 import，须等装载完成再绑 UI），
         // 必须 await；不 await 会抛「装载未完成就调用」而整页静默不动。

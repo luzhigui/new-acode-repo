@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+// tests/mount-decision-census.mjs | V1.0.0 | 2026-12-15（看板 #194）
+// 咬什么：tests/ 顶层的体检脚本越堆越多，但「跑不跑」只靠 run-all 的挂载清单说话。
+//   没被 run-all 点名的脚本，除非有人记得手动敲，否则永远不跑——「没跑冒充绿」的温床。
+//   但也不能一刀切判红：其中不少是公共件（被别的脚本 import）、独立入口（HTML/工具在调）、
+//   一次性取证（case/probe/census）——这些**本来就该不挂**。
+//   本件把「未挂」逐个归类并给理由，只把「既非公共件、也非独立入口、也不像一次性取证」的
+//   列成「疑似漏挂」，供人一眼挑。
+//
+// ★ 为什么不判红：挂不挂是人的决策（有的脚本就是只跑一次取证，挂进日常反而是噪声）。
+//   本件只做归类与点名，不进 --enforce、不改退码。
+//
+// 四类判法（顺序即优先级）：
+//   ① 公共件 lib      —— 被其他 tests 顶层脚本 import/require
+//   ② 独立入口 alt    —— 被 9001 runner / dev-index / tools/ 里的文件按名引用
+//   ③ 一次性取证 probe —— 文件名含 case/probe/census/audit/guard/scan/sweep/selftest/selfcheck
+//   ④ 疑似漏挂 leak   —— 以上都不是，且没挂 run-all
+//   另报：有 --selftest/--selfcheck 开关却没挂的（自测能力闲置）。
+//
+// 自证：夹具验四类优先级 / lib 优先于 probe / alt 命中 / leak 兜底 + 咬牙把一条公共件删掉引用 ⇒ 掉进 leak。
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const VER = 'tests/mount-decision-census.mjs V1.0.0';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+
+const PROBE_RE = /case|probe|census|audit|guard|scan|sweep|selftest|selfcheck/i;
+
+// 纯函数：单条归类。ctx = { mounted:Set, imported:Set, altText:string }
+export function classify(name, ctx) {
+    if (ctx.mounted.has(name)) return { bucket: 'mounted', reason: 'run-all 挂载' };
+    if (ctx.imported.has(name)) return { bucket: 'lib', reason: '被其他体检脚本 import/require（公共件）' };
+    if (String(ctx.altText || '').includes(name)) return { bucket: 'alt', reason: '被 HTML/工具入口按名引用（独立入口）' };
+    if (PROBE_RE.test(name)) return { bucket: 'probe', reason: '文件名即一次性取证/定向用例' };
+    return { bucket: 'leak', reason: '非公共件、非入口、非取证命名，且未挂 run-all' };
+}
+
+// 纯函数：批量归类 + 汇总
+export function census(scripts, ctx) {
+    const rows = scripts.map(name => ({ name, ...classify(name, ctx) }));
+    const by = { mounted: [], lib: [], alt: [], probe: [], leak: [] };
+    for (const r of rows) by[r.bucket].push(r.name);
+    for (const k of Object.keys(by)) by[k].sort();
+    return { rows, by, total: scripts.length };
+}
+
+function selfCheck() {
+    const rows = [];
+    const add = (label, ok, detail) => rows.push({ label, ok: !!ok, detail: detail || '' });
+    const ctx = {
+        mounted: new Set(['a-check.mjs']),
+        imported: new Set(['b-lib.mjs', 'c-case.mjs']),
+        altText: 'script src="d-entry.js"'
+    };
+    add('① 已挂优先', classify('a-check.mjs', ctx).bucket === 'mounted', '');
+    add('② 公共件优先于命名', classify('c-case.mjs', ctx).bucket === 'lib', '');
+    add('③ 独立入口命中', classify('d-entry.js', ctx).bucket === 'alt', '');
+    add('④ 取证命名', classify('e-probe.mjs', ctx).bucket === 'probe', '');
+    add('④ 漏挂兜底', classify('f-whatever.mjs', ctx).bucket === 'leak', '');
+
+    const r = census(['a-check.mjs', 'b-lib.mjs', 'd-entry.js', 'e-probe.mjs', 'f-whatever.mjs'], ctx);
+    add('⑤ 汇总计数', r.by.mounted.length === 1 && r.by.lib.length === 1 && r.by.alt.length === 1 && r.by.probe.length === 1 && r.by.leak.length === 1, JSON.stringify(r.by));
+
+    // 咬牙：把公共件从 imported 里拿掉，必须从 lib 掉进 probe/leak
+    const ctx2 = { mounted: new Set(), imported: new Set(), altText: '' };
+    add('⑥ 咬牙：删掉被引用关系必降级', classify('b-lib.mjs', ctx2).bucket === 'leak', '仍判 lib 说明归类恒真');
+
+    const bad = rows.filter(x => !x.ok);
+    if (bad.length) {
+        console.error('❌ mount-decision-census 自证失败：' + bad.map(x => x.label + ' ' + x.detail).join('；'));
+        process.exit(1);
+    }
+    console.log(`✅ mount-decision-census 自证 ${rows.length}/${rows.length} PASS（VER ${VER}；含咬牙降级显形）`);
+}
+
+function main() {
+    const testsDir = path.join(ROOT, 'tests');
+    const scripts = fs.readdirSync(testsDir).filter(f => /\.(mjs|js)$/.test(f)).sort();
+    const src = Object.create(null);
+    for (const f of scripts) src[f] = fs.readFileSync(path.join(testsDir, f), 'utf8');
+
+    const runAll = fs.readFileSync(path.join(testsDir, 'run-all.mjs'), 'utf8');
+    const mounted = new Set([...runAll.matchAll(/script: 'tests\/([^']+)'/g)].map(m => m[1]));
+
+    // 被其他顶层脚本 import/require（去掉扩展名匹配更稳）
+    const imported = new Set();
+    for (const f of scripts) {
+        const base = f.replace(/\.(mjs|js)$/, '');
+        for (const g of scripts) {
+            if (g === f) continue;
+            const s = src[g];
+            if (s.includes("'./" + base + "'") || s.includes('"./' + base + '"')
+                || s.includes("'./" + f + "'") || s.includes('"./' + f + '"')) { imported.add(f); break; }
+        }
+    }
+
+    // 独立入口：HTML / tools / package.json 里按名引用
+    const altParts = [];
+    for (const rel of ['tests/9001test-runner.html', 'dev-index.html', 'package.json']) {
+        try { altParts.push(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch (e) {}
+    }
+    try {
+        for (const f of fs.readdirSync(path.join(ROOT, 'tools'))) {
+            if (!/\.(py|mjs|js|html)$/.test(f)) continue;
+            try { altParts.push(fs.readFileSync(path.join(ROOT, 'tools', f), 'utf8')); } catch (e) {}
+        }
+    } catch (e) {}
+
+    const { rows, by, total } = census(scripts, { mounted, imported, altText: altParts.join('\n') });
+    const withSelftest = rows.filter(r => r.bucket !== 'mounted'
+        && /--selftest|--selfcheck/.test(src[r.name] || ''));
+
+    console.log('=== 顶层体检脚本「挂载决策」普查 V1.0.0 ===');
+    console.log(`顶层脚本 ${total} 个｜已挂 ${by.mounted.length}｜公共件 ${by.lib.length}｜独立入口 ${by.alt.length}｜一次性取证 ${by.probe.length}｜疑似漏挂 ${by.leak.length}`);
+    if (by.leak.length) {
+        console.log('❗ 疑似漏挂（既非公共件/入口，也不像取证脚本）：');
+        for (const n of by.leak) console.log('  · ' + n);
+    } else {
+        console.log('✅ 未挂的都归了类，没有疑似漏挂');
+    }
+    if (withSelftest.length) {
+        console.log(`⚠ 有自测开关却未挂 run-all 的 ${withSelftest.length} 条（自测能力闲置，可考虑挂 OBSERVES）：`);
+        for (const r of withSelftest) console.log(`  · ${r.name}（${r.bucket}）`);
+    }
+    console.log('本件只归类不判红：挂不挂由人决定，不进 --enforce、不改退码/判据。');
+}
+
+if (process.argv.includes('--selftest')) selfCheck();
+else main();

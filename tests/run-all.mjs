@@ -1,3 +1,4 @@
+// V1.75.0 | 2026-12-15 看板 #194：挂挂载决策普查 + 5 条此前从未跑过的守门（钩子顺序/回合顺序/商店真值/渲染骨架/hit迁移提醒）到 OBSERVES
 // V1.74.0 | 2026-12-15 看板 #193：挂「一键报告人话翻译覆盖率普查」meaning-coverage-census.mjs 到 OBSERVES+hard
 // V1.73.0 | 2026-12-15 看板 #192：挂「规则号段/归属双向对账」domain-ownership-census.mjs 到 OBSERVES+hard
 // V1.72.0 | 2026-12-15 看板 #191：挂「文案/版本登记与实物漂移普查」doc-drift-census.mjs 到 OBSERVES+hard
@@ -479,7 +480,14 @@ const OBSERVES = [
     { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
     // V1.71.0 #190：顶层台词池键反向普查——45 键逐键分类，只报不判红
     { name: '顶层台词池键普查', script: 'tests/taunt-key-audit.mjs', args: [], hard: true },
-    // V1.74.0 #193：MEANING 反向缺口（真红翻成「其他」）只报不判红
+    // V1.75.0 #194：挂载决策普查（未挂脚本归类）+ 5 条「一直在盘上但从没跑过」的守门，
+    //   首次实跑均 exit=0；只进观察区，不改退码/分母。
+    { name: '顶层脚本挂载决策普查', script: 'tests/mount-decision-census.mjs', args: [], hard: true },
+    { name: '词条钩子顺序守门', script: 'tests/hook-order-check.mjs', args: [] },
+    { name: '回合结算顺序守门', script: 'tests/round-order-check.mjs', args: [] },
+    { name: '商店真值守门', script: 'tests/shop-truth-check.mjs', args: [] },
+    { name: '渲染断言骨架自检', script: 'tests/render-assert-skeleton.mjs', args: [] },
+    { name: 'hit机制迁移提醒', script: 'tests/hit-confirmed-migration-warn.mjs', args: [] },    // V1.74.0 #193：MEANING 反向缺口（真红翻成「其他」）只报不判红
     { name: '一键报告翻译覆盖率普查', script: 'tests/meaning-coverage-census.mjs', args: [], hard: true },
     // V1.73.0 #192：规则号段(domains.json 槽位) vs 归属(rule-domains.json) 双向对账，只报不判红
     { name: '规则号段/归属对账', script: 'tests/domain-ownership-census.mjs', args: [], hard: true },
