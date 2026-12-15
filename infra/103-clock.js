@@ -1,7 +1,9 @@
 // infra/103-clock.js
 // 消费方只调 wait()/animate()，不再自己判 fastForwardActive、不再传 getPausedFn、不再各自开 rAF
 // V1.2.2 | 2026-12-02 reset 先 resolve 等待队列再清空：只清数组会让 wait()/waitReal() 永久挂起
-export const VER = 'infra/103-clock.js V1.2.2';
+// V1.2.3 | 2026-12-15 单帧异常不再掐死循环：_loop 的 _flush 包 try/finally 必排下一帧；onFrame 逐个
+//   try/catch（抛错动画当场终止并打名字）；加时钟自愈——running 且未暂停却 8s 无心跳就重新拉起 rAF
+export const VER = 'infra/103-clock.js V1.2.3';
 
 // 逻辑时间基准：调用方传入的 ms 一律是"1x 基准时长"，实际流逝由 timescale 缩放
 class Clock {
@@ -16,6 +18,8 @@ class Clock {
         this._realNow = 0;
         this._rafId = null;
         this._running = false;
+        this._lastTickAt = 0;      // 最近一次 rAF 心跳的真实时刻（自愈判据）
+        this._wdTimer = null;      // 自愈定时器（低频，只在 running 且未暂停时判心跳）
         this._waits = [];          // { dueAt, resolve }
         this._tweens = [];         // { startAt, duration, onFrame, resolve }
         // 真实时间队列（waitReal / animateReal）：按 _realNow 推进，不吃 timescale、快进直接完成
@@ -28,12 +32,15 @@ class Clock {
         if (this._running) return;
         this._running = true;
         this._realLast = performance.now();
+        this._lastTickAt = Date.now();
         this._rafId = requestAnimationFrame(this._loop);
+        this.ensureWatchdog();
     }
 
     stop() {
         this._running = false;
         if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = null; }
+        if (this._wdTimer) { clearInterval(this._wdTimer); this._wdTimer = null; }
     }
 
     // 重置：新一局开始时清空 now 与所有挂起任务
@@ -62,12 +69,52 @@ class Clock {
         if (!this._running) return;
         const realDelta = Math.min(ts - this._realLast, 100);
         this._realLast = ts;
+        this._lastTickAt = Date.now();   // 心跳：自愈定时器据此判循环是否还活着
         if (!this.paused) {
             this.now += realDelta * (this.fastForward ? this.fastForwardScale : this.timescale);
             this._realNow += realDelta;
         }
-        this._flush();
-        this._rafId = requestAnimationFrame(this._loop);
+        // 一帧里的任何回调抛错都只丢这一帧：异常若冒出去，下一帧就排不上，整台时钟永久停摆，
+        //   所有 await wait/animate 一起挂死（2026-12-15 冲刺卡死即此形态）。finally 保证续帧。
+        try {
+            this._flush();
+        } catch (e) {
+            console.error('[clock] 帧推进异常（已跳过本帧，循环继续）', e);
+        } finally {
+            this._rafId = requestAnimationFrame(this._loop);
+        }
+    }
+
+    // 单个动画回调执行：抛错的那条动画当场收摊（resolve + 移出队列），并把名字打进控制台。
+    //   不重试、不刷屏——下次再卡，这条日志就是凶手名字。
+    _safeFrame(t, p, kind) {
+        try {
+            t.onFrame(p);
+            return true;
+        } catch (e) {
+            console.error(`[clock] ${kind}动画回调异常，已终止该动画（时长 ${t.duration}ms）`, e);
+            try { t.resolve(); } catch (e2) { /* 已收摊 */ }
+            return false;
+        }
+    }
+
+    // 时钟自愈：running 且未暂停，却连续 8s 没有 rAF 心跳 → 循环被判死，重新拉起并留证据。
+    //   正常情况这个分支永远不触发；它只兜「循环被异常/浏览器节流掐死」这一种死法。
+    ensureWatchdog() {
+        if (this._wdTimer) return;
+        this._wdTimer = setInterval(() => {
+            if (!this._running || this.paused) { this._lastTickAt = Date.now(); return; }
+            // 页面在后台时浏览器本来就不发 rAF，属正常，不算循环死
+            if (typeof document !== 'undefined' && document.hidden) { this._lastTickAt = Date.now(); return; }
+            if (Date.now() - (this._lastTickAt || 0) < 8000) return;
+            console.warn('[clock] 时钟循环 8s 无心跳（running 且未暂停），自动重启',
+                JSON.stringify({ tweens: this._tweens.length, realTweens: this._realTweens.length,
+                                 waits: this._waits.length, realWaits: this._realWaits.length }));
+            if (this._rafId) { try { cancelAnimationFrame(this._rafId); } catch (e) {} this._rafId = null; }
+            this._realLast = performance.now();
+            this._lastTickAt = Date.now();
+            this._rafId = requestAnimationFrame(this._loop);
+        }, 2000);
     }
 
     _flush() {
@@ -85,7 +132,7 @@ class Clock {
                 let p = t.duration <= 0 ? 1 : Math.min(1, (this.now - t.startAt) / t.duration);
                 // 最短真实时长：真实时间没走满 minRealMs 就压住进度
                 if (t.minRealMs > 0) p = Math.min(p, (this._realNow - t.startReal) / t.minRealMs);
-                t.onFrame(p);
+                if (!this._safeFrame(t, p, '逐帧')) continue;   // 抛错的动画已收摊，不再排队
                 if (p >= 1) t.resolve();
                 else remain.push(t);
             }
@@ -110,7 +157,7 @@ class Clock {
                     continue;
                 }
                 const p = t.duration <= 0 ? 1 : Math.min(1, (this._realNow - t.startReal) / t.duration);
-                t.onFrame(p);
+                if (!this._safeFrame(t, p, '真实时间')) continue;
                 if (p >= 1) t.resolve();
                 else remain.push(t);
             }
