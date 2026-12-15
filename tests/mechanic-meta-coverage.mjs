@@ -1736,6 +1736,27 @@ function main() {
         return 1;
     }
     console.log(`✅ angles 守门通过：${entries.length} 条档案的 angles 均在 ANGLE_TYPES 内且非空，声明角度都能由 trigger 信号支撑（待核豁免 ${c6.pending.length} 条）`);
+
+    // requires 守门（2026-12-15 新增）：四档 action/hit/damage/passive，允许单值或非空数组；
+    //   数组内每个值都必须合法——一条机制可依赖多环，但空数组与拼错档位一律判红。
+    const REQ_OK = new Set(['action', 'hit', 'damage', 'passive']);
+    const reqProblems = [];
+    for (const e of entries) {
+        const raw = parseField(e.body, 'requires');
+        if (raw === undefined) { reqProblems.push(`${e.key}：缺 requires`); continue; }
+        const vals = Array.isArray(raw) ? raw : [raw];
+        if (vals.length === 0) { reqProblems.push(`${e.key}：requires 为空数组`); continue; }
+        for (const v of vals) {
+            if (typeof v !== 'string' || !REQ_OK.has(v)) reqProblems.push(`${e.key}：非法 requires 值 ${JSON.stringify(v)}`);
+        }
+    }
+    if (reqProblems.length > 0) {
+        console.log(`❌ requires 守门失败 ${reqProblems.length} 处（合法档位 action/hit/damage/passive，允许非空数组）：`);
+        for (const p of reqProblems) console.log(`   - ${p}`);
+        console.log('RESULT=FAIL requires');
+        return 1;
+    }
+    console.log(`✅ requires 守门通过：${entries.length} 条档案均为 action/hit/damage/passive 单值或非空数组`);
     return 0;
 }
 

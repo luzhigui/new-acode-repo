@@ -2,7 +2,8 @@
 // V1.2.0 | 2026-12-06 老板拍板：现原形 = 变成成昆本人——名字/职业/面板全换（M 值也换成成昆的），
 //   完整继承成昆机制（含此前被摘除的坚盾增幅 attributeMods），战报/攻击组/公告一律显示成昆。
 // V1.2.1 | 2026-12-14 删机制级 camp 前置：改名瞬间写 state._originName = 原名（供 core/216 withRuntimeCamp 反查本体阵营）
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.1';
+// V1.2.2 | 2026-12-15 受击现形改读命中事实（requires=hit）：去掉 dmg<=0，护罩挡成 0 时照常掷现形
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
@@ -125,7 +126,8 @@ export const yuanzhenRevealHandler = {
             handler: (data) => {
                 if (!self.alive || self.state._yuanzhenRevealed) return;
                 if (data.target !== self) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // requires='hit'（§5 规则二）：命中即掷现形，不看伤害值——护罩挡成 0 时命中仍成立。
+                //   2026-12-15：原 `!data.dmg || data.dmg <= 0` 是用伤害值反推命中，属真不一致，已改。
                 if (getBattleRng().next() >= hitChance) return;
                 reveal(eventBus, data.A, data.B, data.log, self);
             }

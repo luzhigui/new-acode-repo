@@ -1,5 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-export const VER = 'modules/307-elite-imperial.js V6.1.5';
+// V6.1.6 | 2026-12-15 幻影伪装改读命中事实（requires=hit）：去掉 data.dmg<=0，护罩挡成 0 时伪装照常生效
+export const VER = 'modules/307-elite-imperial.js V6.1.6';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -188,7 +189,10 @@ export const phantomDisguiseHandler = {
 
 function submitPhantomDisguiseOnHit(data, decl) {
     const unit = data.unit;
-    if (!unit || !unit.alive || data.dmg <= 0) return;
+    // requires='hit'（§5 规则二）：命中即触发，不看伤害值——护罩把伤害挡成 0 时
+    //   AFTER_DAMAGE_APPLIED 照发（格挡不跳过伤害事件），此时伪装仍应生效。
+    //   2026-12-15：原 `data.dmg <= 0` 是用伤害值反推命中，属真不一致，已改。
+    if (!unit || !unit.alive) return;
     if (unit.name !== decl.name) return;
     const lostHp = unit.maxHp - unit.hp;
     if (lostHp > 0) {

@@ -1,5 +1,5 @@
 {
- "ver": "886e92f5a34f0e69c554c29e67e7f32f1a1f5a8c2921d2f3daf8c2705f40bced",
+ "ver": "e53efceb77458c6beb50ac92c68a30ce5ff1504bb02d673e1845383c5d01be5c",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -17,7 +17,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "f24ecfed856ba5b81342e8c6345caa9c975d736e35f61a8c00c3af92f3cdf258"
+   "5ee727ef752f0b1bb81ca91c8ccd005943601fe85699462e745857564096395e"
   ],
   [
    "core/202-unit.js",
@@ -197,7 +197,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "4ed60fc2ec378ab984cf9438bc7219edc2bd51d865fd1de4e4fcfc1d50953956"
+   "4a7adda3ef826c1a789836fe43b87a377df5d04fb1895a6dd8190e44ac78b711"
   ],
   [
    "infra/102-core-utils.js",
@@ -217,7 +217,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "a6f636e08429415bd9082ff999dd5246d6749bbdd3aed8b6a520616a6a5888c4"
+   "573f4c82b46d1b5dbed87ae172379ac8dc08136bfd0433dff5254110c2299cd7"
   ],
   [
    "infra/107-fact-contract.js",
@@ -273,7 +273,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "ce1ef014231753c9ad944b3e9bb14a1fb8edf451ecc324e59552221da090705a"
+   "b685e2f0370ec71a31b6327e34a7f44d225e2d6055120a2ca2870c95a7c6fc02"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -325,7 +325,7 @@
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "8bc3dc576e7139739ba0b29b91160a12ff35a91622cb4626ae8b32555bb19ba9"
+   "682e435b46f83366f1d60cf63b90c4f20ffe68fa1aab92ce6bad93097ae84cef"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
@@ -349,11 +349,11 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "c7caf89b13e805ebfdcb0e56e62ad2624b22108cfe6833fb64ec7f8275902a94"
+   "91c782ac48598e8370808f2b7d22eb24148631db785701012e4868010f5056ca"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
-   "0af154fc8b6f231c6b54bb9fbf981c9350ba718fb90d7862faaae2d3e3f75970"
+   "fcb60beaa0e103bf50eb1841a5f07393ddec26627902aa4b4dfdc4099b0571cd"
   ],
   [
    "modules/328-elite-mingjiao-yintianzheng.js",
@@ -369,7 +369,7 @@
   ],
   [
    "modules/331-custom-effects.js",
-   "b8f797ea4a2fe1b014bb8eb459aaba4822f943c821f1b32b38333c4b90191372"
+   "a3b249dcf3b88d3bd7da533db117a7af12b43d9421ac20ab97393185ca686550"
   ],
   [
    "modules/332-career-log.js",
@@ -389,7 +389,7 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "466410e5612975135b429a670e6742abd44bac90ad828a9c30e6f997dbb47d7c"
+   "b89c32dae77b37f66e59bdd7c13f2afe4390daebf254cb0209172510754f822b"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
@@ -501,7 +501,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "b14729aa685527bae84ef42f699bea88d7cc1e0d88bb71ca9400e7c3bda17cd6"
+   "fc7db288422b967c5722288f1f612cfc1d97c5cd0d60b7da261afcfe34b7c1a2"
   ],
   [
    "render/404-grid-badges.js",

@@ -658,7 +658,7 @@ export const MECHANIC_META = Object.freeze({
     // 木桩弟子：install 期把攻击并入防/血上限 + registerTargetFilter 同列代受（无信号钩子、无播报）
     [MECHANIC_TYPES.WOODEN_DUMMY]: {
         label: '木桩弟子',
-        // requires 待核：trigger='always' 常驻被动 / install 期无钩子，不在「出手→命中→伤害」链上，三档均不吻合（需先定 passive 档）
+        requires: 'passive',
         stealable: true,
         // trigger='always'（install 期常驻、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.STATE],
@@ -711,7 +711,7 @@ export const MECHANIC_META = Object.freeze({
     // 十一门绝技·偷学：install 期（等效回合开始）从敌方机制池偷一种，只保本回合 → once
     [MECHANIC_TYPES.STEAL_SKILL]: {
         label: '十一门绝技·偷学',
-        // requires 待核：trigger='always' 常驻被动 / install 期无钩子，不在「出手→命中→伤害」链上，三档均不吻合（需先定 passive 档）
+        requires: 'passive',
         stealable: false,
         // trigger='always'（install 期偷装、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.TRIGGER],
@@ -875,7 +875,7 @@ export const MECHANIC_META = Object.freeze({
     // 同门同心：install 期按开局同门数量一次性锁定（_sectBondApplied），层数上限 2 但不累加 → once
     [MECHANIC_TYPES.SECT_BOND]: {
         label: '同门同心',
-        // requires 待核：trigger='always' 常驻被动 / install 期无钩子，不在「出手→命中→伤害」链上，三档均不吻合（需先定 passive 档）
+        requires: 'passive',
         stealable: false,
         // trigger='always'（install 期一次性锁定、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.TRIGGER],
@@ -889,7 +889,7 @@ export const MECHANIC_META = Object.freeze({
     // 少林弟子·易筋经洗髓：回合开始回已损生命 + 每次被命中永久叠防/血上限
     [MECHANIC_TYPES.SHAOLIN_YI_JIN]: {
         label: '易筋经·洗髓',
-        // requires 待核：trigger='always' 常驻被动 / install 期无钩子，不在「出手→命中→伤害」链上，三档均不吻合（需先定 passive 档）
+        requires: ['action', 'hit'],
         stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / afterDamageApplied(RANGED_GROWTH=20)
