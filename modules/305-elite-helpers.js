@@ -1,6 +1,8 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
 // V2.1.1 | 2026-12-06 新增 pushGroupTailAnnounce：结果类播报进攻击组末尾（tailEntry 标记，不再被 render/407 提到组首）
 // V2.1.2 | 2026-12-12 回春术战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
+// V2.1.4 | 2026-12-15 B-1 对账口径修正：emitSkillActivated 的 [推] 探针移到 alive 守卫之后，并新增 [吞]（施法者已死被丢）。
+//   行为零变化，只让「推=发出」成立，避免把「死亡单位不推」误判成冷谦漏咬。
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -19,14 +21,18 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.3';
+export const VER = 'modules/305-elite-helpers.js V2.1.4';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
 //   不占位不兜底：unit 死了/为空直接不推，避免死亡单位触发二次结算。
 export function emitSkillActivated(unit, skillKey, log, extra) {
+    // 计数口径（2026-12-15 B-1 对账）：[推] 必须在 alive 守卫之后打，否则「施法者已死被丢」会被误读成漏咬。
+    if (!unit || !unit.alive) {
+        if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[吞] ${skillKey} ${unit && unit.name} alive=${unit && unit.alive}`);
+        return;
+    }
     if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[推] ${skillKey} ${unit && unit.name}`);
-    if (!unit || !unit.alive) return;
     eventBus.emit(SIGNAL_TYPES.SKILL_ACTIVATED, {
         unit,
         unitUid: unit.uid,

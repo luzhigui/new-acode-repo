@@ -1,5 +1,5 @@
 {
- "ver": "2a9d7c4c214b43efe9c3083b252c08e0b3fe091cb056bb1d959e8a57eeeebfa3",
+ "ver": "886e92f5a34f0e69c554c29e67e7f32f1a1f5a8c2921d2f3daf8c2705f40bced",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -205,7 +205,7 @@
   ],
   [
    "infra/103-clock.js",
-   "3b7705416ddda352cecfc5e8be2f8b88713d265eff050b716217fbc92d42d6b8"
+   "e9c0a3e56cdd41f72c13e79e93971eaa8937ec1f5178ef193c00c2421af18346"
   ],
   [
    "infra/104-global-store.js",
@@ -265,7 +265,7 @@
   ],
   [
    "modules/305-elite-helpers.js",
-   "7f3469fbcc656a07a09ea1aa5dca3c6c47f6e794babc0642985e398eb186f77b"
+   "7745ced07e02380a3eeab047c24cb8422db152695de9da6d28e03d369751d657"
   ],
   [
    "modules/306-battle-store.js",
@@ -301,11 +301,11 @@
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
-   "a03ea9f4005a342dd57a4e10b6c1e86432cecd68c73c3ced918156b86eb5d51b"
+   "e68f3755e3173067a65ba082bb4d4e7ea7622db4aa4162778db30b58f49b9f6e"
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "fcfb7c17954857b49864c145367c6bfa4d286cbe569d74f5e46adeed1dcccda8"
+   "3ae5207565cdae59fd5bc713f74151c1c3df5ffe610431899615ec68e302e378"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -349,7 +349,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "4b0afc14b1ad28ce4018b0a094e10b04599553b67d22b55bff6c4f5f3f7150f1"
+   "c7caf89b13e805ebfdcb0e56e62ad2624b22108cfe6833fb64ec7f8275902a94"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
