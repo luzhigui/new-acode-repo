@@ -1,5 +1,5 @@
 {
- "ver": "2527657a07d40d534e4849b87f5fde3bdee24a03f3b16f660a519855876783de",
+ "ver": "2a9d7c4c214b43efe9c3083b252c08e0b3fe091cb056bb1d959e8a57eeeebfa3",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "fcb3b59569d87e41436aa10588ca42f2cef0981ada1e063694e69be811498f4f"
+   "21a61edc2646af31f12bd8df5894024ab9fc00acb1191ac8e25bdb374b786e85"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -285,7 +285,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "c3607ce0b0694196b2fce4d29a7f1dbf16831e8b4b5bf0e3fe8414a729bf5e96"
+   "91bb2052219876eec8a5b2230873e427a233891a2b44122766bd2a125462afeb"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",

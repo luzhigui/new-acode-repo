@@ -4,6 +4,8 @@
 // V6.29.2 | 2026-12-09 苦练成痴代价延后到第二击前结算（与 core/210 V6.5.2 配套）
 // V6.29.3 | 2026-12-15 白骨爪「掌门傀儡」取边修正：zhouSide 直接用 data.allySide（周芷若与宋青书同队），
 //   原按 unit.camp 三元选 side 是拿攻击方视角别名当绝对阵营，六大派出手时查到对面队 → 傀儡档读不到
+// V6.29.4 | 2026-12-15 同处再修：309 掌门傀儡策反会改 camp + 把周芷若挪到对面 side 数组，
+//   「同队」假设不成立 → 改成按数组归属判她此刻在哪队（找不到则不判傀儡档）
 // V6.29.1 | 2026-12-09 舔狗形态登场即转（ON_UNIT_SPAWNED 统一信号）
 // V6.28.5 | 2026-11-20 周芷若嫉妒2：敌方有 小昭·姊/妹 存活时走 mechanics.jealous2（数值暂同嫉妒1）；
 //   张无忌优先（两者同时在场仍走嫉妒1）。战报 【嫉妒】/【嫉妒2】 分档
@@ -11,7 +13,7 @@
 //   性奋生命上限代价反转为递增、命中永久+3攻、周芷若被攻击时护主反击（每回合 1 次）
 // V6.29.1 | 2026-12-08 舔狗转换改「登场即转」：ON_UNIT_SPAWNED（spawnUnit / 圣火复活统一信号）为主路，
 //   ON_ROUND_START 仅作兜底；转换逻辑抽成 upgradeSongQingShuToLicker 唯一实现
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.3';
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.4';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -255,9 +257,11 @@ export const chainClawHandler = {
             const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) && u.alive);
             // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
             //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
-            // 周芷若与宋青书同队：attack 载荷里 allySide 就是出手者(宋青书)自己那队（210 L726），
-            //   原按 unit.camp 三元选 side 是拿「攻击方视角别名」当绝对阵营，六大派出手时会查到对面队
-            const zhouSide = data.allySide;
+            // 周芷若的队不能假定是宋青书那队：309 掌门傀儡策反会同时改 camp + 把她挪到对面 side 数组。
+            //   故按数组归属判她此刻在哪队（attack 载荷里 allySide/enemySide 是出手者视角，不能按 camp 选边）。
+            const zhouUnit = (data.allySide || []).find(u => u && u.alive && u.isZhouZhiruo)
+                          || (data.enemySide || []).find(u => u && u.alive && u.isZhouZhiruo);
+            const zhouSide = !zhouUnit ? null : ((data.allySide || []).includes(zhouUnit) ? data.allySide : data.enemySide);
             const zhouPuppet = zhouSide && zhouSide._activeBuffs && hasBuff(zhouSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET);
             const jealousTier = zhouPuppet ? 1 : (zhangAlive ? 1 : (xiaoZhaoAlive ? 2 : 0));
             const s = jealousTier === 2 ? { ...decl, ...(decl.jealous2 || decl.jealous || {}) }
