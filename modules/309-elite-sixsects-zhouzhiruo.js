@@ -3,10 +3,12 @@
 //   + 消散倒计时（ON_ROUND_END，PUPPET_DISSIPATE=25）。策反硬约束（老板验收版任务书）：
 //   camp 翻转 + side 数组挪动一个事务做完（判负 210:853 / 圣火 204:756 认数组，猎杀 302:378 认 camp）；
 //   isSummon=true 挡圣火/护驾真角色判据；消散直接 splice 不设 _pendingDeath 不走 killUnit 不演死亡。
-export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.0';
+// V7.0.1 | 2026-12-15 掌门傀儡策反取边改「按数组归属」：原 `src.camp/target.camp === ALLY ? data.allySide : data.enemySide`
+//   把攻击方视角别名当绝对阵营，六大派出手时 fromSide/toSide/herSide 会指到对面队（挪错数组 → 策反失灵/挪走错人）。
+export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushFact } from '../infra/102-core-utils.js';
 import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { getBattleRng } from '../core/214-battle-shared.js';
@@ -27,7 +29,8 @@ export function createZhouZhiruoComponent() {
                     const src = data.source;
                     if (!src || src.name !== '周芷若' || !src.alive) return;
                     // 周芷若队伍须挂着「掌门傀儡」海克斯
-                    const herSide = src.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+                    // data.allySide/enemySide 是「攻击方视角」别名（210 L726）：按数组归属认队，不拿 camp 选边
+                    const herSide = (data.allySide || []).includes(src) ? data.allySide : data.enemySide;
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET)) return;
                     const buffDef = (getGameData().buffs || {}).zhouZhiRuoPuppet || {};
                     const chance = buffDef.puppetChance != null ? buffDef.puppetChance : 0.8;
@@ -37,8 +40,8 @@ export function createZhouZhiruoComponent() {
                     const target = data.target;
                     if (!target || !target.alive || target.isSummon || target.isHorse) return;   // 拒马/召唤物不策反
                     // —— 策反事务：camp 翻转 + side 数组挪动同步做（判负/圣火认数组，猎杀认 camp）——
-                    const fromSide = target.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
-                    const toSide = src.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+                    const fromSide = (data.allySide || []).includes(target) ? data.allySide : data.enemySide;
+                    const toSide = (data.allySide || []).includes(src) ? data.allySide : data.enemySide;
                     if (fromSide) { const i = fromSide.indexOf(target); if (i >= 0) fromSide.splice(i, 1); }
                     if (toSide && !toSide.includes(target)) toSide.push(target);
                     target.state._puppetOriginalCamp = target.camp;

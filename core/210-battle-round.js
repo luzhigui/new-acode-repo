@@ -24,7 +24,9 @@
 // V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
 // V6.5.3 | 2026-12-14 删机制级 camp 前置：prepareRoundSpawns 里 spawnCarryEagle / spawnZhangRescueIfNeeded
 //   按 A=ALLY / B=ENEMY 显式传阵营（与众志补员 201/202、205/206 同口径），不再靠 spawnUnit 缺省猜。
-export const VER = 'core/210-battle-round.js V6.5.3';   // V6.5.2 额外行动代价信号 ON_EXTRA_ACTION（苦练成痴扣血延后到第二击前）
+// V6.5.4 | 2026-12-15 allySide/enemySide 定义处加注释钉死语义：攻击方视角别名（= 出手者那队，不是明教队），
+//   绝对阵营用 A/B；判某个单位在哪边用数组归属（includes），禁止拿第三人 camp 选边。
+export const VER = 'core/210-battle-round.js V6.5.4';   // V6.5.2 额外行动代价信号 ON_EXTRA_ACTION（苦练成痴扣血延后到第二击前）
 // V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
 //   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
 
@@ -723,6 +725,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         let actingUnit = orderResult.actingUnit;
         let isPriorityAction = orderResult.isPriorityAction;
         let unit = actingUnit;
+        // ⚠ allySide / enemySide 是「攻击方视角」别名：allySide = 出手者自己那队，**不是**明教队；
+        //   敌方出手时两侧会被对调。要绝对阵营一律用 A（明教/ally）/ B（六大派/enemy）。
+        //   判断某个单位在哪边，可用 `(data.allySide || []).includes(那个单位)`，不要拿别人的 camp 去选边
+        //   （2026-12-15 空智偷学张中后蹦蹦被生到对面队就是这么踩的）。
         let allySide = unit.camp === CAMP_TYPES.ALLY ? A : B;
         let enemySide = unit.camp === CAMP_TYPES.ALLY ? B : A;
 

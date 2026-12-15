@@ -1,5 +1,5 @@
 {
- "ver": "79fc866a4a5fc2f6bc15c9b35e6403a60065dcbb0a8038f2e5794cf0c53a178d",
+ "ver": "2527657a07d40d534e4849b87f5fde3bdee24a03f3b16f660a519855876783de",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "1f3d9353cb22437f4994669aee240f3c8f32966eff5fe7a4bb795cfd44c77495"
+   "fcb3b59569d87e41436aa10588ca42f2cef0981ada1e063694e69be811498f4f"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -281,11 +281,11 @@
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
-   "bfc4292676942a9bc798c006c894f4a2e0993fcbb2a252c2e3266867f183574c"
+   "4056c30c197556cd6e347f7765f653b337894ae856a4ff358181d88c8dd9314b"
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "8a025d6b95a6e3a2f9b0ed0d5bf4834cefcda270573579d1fc1cb49aafb77e61"
+   "c3607ce0b0694196b2fce4d29a7f1dbf16831e8b4b5bf0e3fe8414a729bf5e96"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",

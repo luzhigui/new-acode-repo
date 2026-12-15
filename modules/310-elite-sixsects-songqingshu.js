@@ -2,6 +2,8 @@
 // 白骨爪连锁概率：基础 0.80，按周芷若自身已损血比线性升到 1.00，无存活宋青书再 +0.10（可超 1.00，等价「保底必连几爪」）；
 //   链条内每多连一爪概率 −0.01，累减到 ≤0 必断——这是「不会无限连」的唯一保证，不要改成固定概率。
 // V6.29.2 | 2026-12-09 苦练成痴代价延后到第二击前结算（与 core/210 V6.5.2 配套）
+// V6.29.3 | 2026-12-15 白骨爪「掌门傀儡」取边修正：zhouSide 直接用 data.allySide（周芷若与宋青书同队），
+//   原按 unit.camp 三元选 side 是拿攻击方视角别名当绝对阵营，六大派出手时查到对面队 → 傀儡档读不到
 // V6.29.1 | 2026-12-09 舔狗形态登场即转（ON_UNIT_SPAWNED 统一信号）
 // V6.28.5 | 2026-11-20 周芷若嫉妒2：敌方有 小昭·姊/妹 存活时走 mechanics.jealous2（数值暂同嫉妒1）；
 //   张无忌优先（两者同时在场仍走嫉妒1）。战报 【嫉妒】/【嫉妒2】 分档
@@ -9,7 +11,7 @@
 //   性奋生命上限代价反转为递增、命中永久+3攻、周芷若被攻击时护主反击（每回合 1 次）
 // V6.29.1 | 2026-12-08 舔狗转换改「登场即转」：ON_UNIT_SPAWNED（spawnUnit / 圣火复活统一信号）为主路，
 //   ON_ROUND_START 仅作兜底；转换逻辑抽成 upgradeSongQingShuToLicker 唯一实现
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.2';
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.3';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -253,7 +255,9 @@ export const chainClawHandler = {
             const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) && u.alive);
             // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
             //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
-            const zhouSide = unit.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+            // 周芷若与宋青书同队：attack 载荷里 allySide 就是出手者(宋青书)自己那队（210 L726），
+            //   原按 unit.camp 三元选 side 是拿「攻击方视角别名」当绝对阵营，六大派出手时会查到对面队
+            const zhouSide = data.allySide;
             const zhouPuppet = zhouSide && zhouSide._activeBuffs && hasBuff(zhouSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET);
             const jealousTier = zhouPuppet ? 1 : (zhangAlive ? 1 : (xiaoZhaoAlive ? 2 : 0));
             const s = jealousTier === 2 ? { ...decl, ...(decl.jealous2 || decl.jealous || {}) }
