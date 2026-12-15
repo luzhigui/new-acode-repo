@@ -1,3 +1,5 @@
+// V1.3.2 | 2026-12-15：runOnce 跨场隔离补清 globalThis.__unityFullBannerShown（与 ui/715 同口径；
+//   九人满员彩蛋是整局只弹一次的全局标记，双跑第二遍不复弹会被误判成「种子不可复现」）。
 // V1.3.1 | 2026-11-09：真收口手写剥注释——删本地 stripComments，改 import 公共件 stripComments。
 //   实测：60 个 core/modules 文件里公共件与旧正则版 8 个输出不同（公共件不误删字符串里的 //），
 //   但抽签点 .nextInt(/.next( 计数 0 变化 ⇒ 本脚本静态统计与结论不变；改前/改后输出逐字一致已取证。
@@ -34,7 +36,7 @@
 //     次数减少 ⇒ 最危险（少抽一个数，之后所有随机序列整体位移），先查是不是删了抽签语句；
 //     core/ 公共文件变化 ⇒ 影响所有战斗；modules/26x 单角色文件 ⇒ 只影响该角色出手。
 //   REGEN 重录时会打印「本次重录的增删清单」，避免有人悄悄把基线刷绿。
-export const VER = 'tests/rng-discipline-check.mjs V1.3.1';
+export const VER = 'tests/rng-discipline-check.mjs V1.3.2';
 
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -101,6 +103,8 @@ function countingRng(seed) {
 function runOnce(seed, stage) {
     // 跨场隔离：圣火令数量是全局战斗状态，不清零会让第二遍的「当前总数」比第一遍多 —— 那是环境残留，不是随机数问题
     try { setBattleState('holyToken', 0); } catch (e) { /* 垫片环境允许失败 */ }
+    // 同款环境残留：众志成城九人满员彩蛋的「整局只弹一次」全局标记，与 ui/715 resetBattleRuntime 同口径清零
+    try { globalThis.__unityFullBannerShown = false; } catch (e) { /* 垫片环境允许失败 */ }
     const rng = countingRng(seed);
     const store = createStore({ ...createInitialState(), units: [] }, battleReducer);
     GlobalStore.set('battleStore', store);
