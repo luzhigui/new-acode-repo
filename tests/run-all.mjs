@@ -1,3 +1,4 @@
+// V1.74.0 | 2026-12-15 看板 #193：挂「一键报告人话翻译覆盖率普查」meaning-coverage-census.mjs 到 OBSERVES+hard
 // V1.73.0 | 2026-12-15 看板 #192：挂「规则号段/归属双向对账」domain-ownership-census.mjs 到 OBSERVES+hard
 // V1.72.0 | 2026-12-15 看板 #191：挂「文案/版本登记与实物漂移普查」doc-drift-census.mjs 到 OBSERVES+hard
 //   （查头注版本/域数/规则数注记 vs 实物，只报不判红、不改分母；本行置顶即修「首行非最新」漂移）
@@ -478,6 +479,8 @@ const OBSERVES = [
     { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
     // V1.71.0 #190：顶层台词池键反向普查——45 键逐键分类，只报不判红
     { name: '顶层台词池键普查', script: 'tests/taunt-key-audit.mjs', args: [], hard: true },
+    // V1.74.0 #193：MEANING 反向缺口（真红翻成「其他」）只报不判红
+    { name: '一键报告翻译覆盖率普查', script: 'tests/meaning-coverage-census.mjs', args: [], hard: true },
     // V1.73.0 #192：规则号段(domains.json 槽位) vs 归属(rule-domains.json) 双向对账，只报不判红
     { name: '规则号段/归属对账', script: 'tests/domain-ownership-census.mjs', args: [], hard: true },
     // V1.72.0 #191：文案/版本登记与实物漂移普查，只报不判红
