@@ -950,11 +950,11 @@ export const MECHANIC_META = Object.freeze({
     ['ciYing.restore']: { label: '雌鹰·回行动', kind: 'component', requires: 'hit' },
     ['hanLiSa.jiuYangOrHanDu']: { label: '寒离飒·九阳/寒毒', kind: 'component', requires: 'hit' },
     ['hanLiSa.xuYiHongQuan']: { label: '寒离飒·蓄意轰拳真伤', kind: 'component', requires: 'damage' },
-    ['zhangWuJi.prodigy']: { label: '张无忌·武学奇才', kind: 'component', requires: 'passive' },
+    ['zhangWuJi.prodigy']: { label: '张无忌·武学奇才', kind: 'component', requires: 'hit' },
     ['xiaoZhaoBrother.lastStandLeech']: { label: '弟·背水吸血', kind: 'component', requires: 'damage' },
     ['shuoBuDe.bagTrapHit']: { label: '说不得·布袋命中', kind: 'component', requires: 'hit' },
 
-    // ── 能力档案·技能（2026-12-15，kind='skill'，只校验 requires；首个版本统一 待核）──
+    // ── 能力档案·技能（2026-12-15，kind='skill'，只校验 requires；无消费点的 9 条记 待核）──
     //   99 个技能对象只有 name/desc/params、无 type/无注册信号，实现散在角色模块里；
     //   requires 须逐条读实现判定，本轮统一先落 待核 占位。
     ['周芷若.nineYinClaw']: { label: '周芷若.nineYinClaw', kind: 'skill', requires: 'action' },
