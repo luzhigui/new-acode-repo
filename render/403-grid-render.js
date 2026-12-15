@@ -7,7 +7,9 @@
 // V7.1.18 | 2026-11-24 锁死单位（魔化谢逊 _noRestMark）不再被 😴 休息标记顶掉职业图标
 // V7.1.14 | 2026-11-19 寒毒图标去重：玄冥毒/寒离飒/蹦蹦三源同时挂时格子上只出一个 ❄️
 // V7.1.21 | 2026-11-29 补版本日志行（跨 3 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V7.1.19=2c7c4b18 logoBudget 3→2 恢复上限 2、V7.1.20=103a2f44 技能图标按 emoji 逐个入队（名字后最多 2 个图标）；本条 V7.1.21=8e52cf58 限时护盾接入 UI 白条与斩杀判定（getTimedShieldTotal 三池合计）。
-export const VER = 'render/403-grid-render.js V7.1.22';
+// V7.1.23 | 2026-12-15 格子攻防兜底改读活体单位：冲刺/击退/换位这类步内先改属性再重绘时，
+//   store 快照慢一拍会让格子显示建队时的初始攻防（老板报「冲刺时对方格子属性是初始值」）
+export const VER = 'render/403-grid-render.js V7.1.23';
 // V7.1.22 | 2026-12-14 班淑娴妒心奇毒 🦠 常驻标记修复：改读 defDown/atkDown 各自的 rounds
 //   （旧写法读 _duJiPoison 顶层 .rounds，该字段不存在，图标从上线起从未出现过）
 
@@ -247,16 +249,17 @@ export function renderGrid(id, camp) {
         }
 
         // 状态源唯一：攻/防都优先读引擎随 step 下发的本步真值（core/11 frozenValues →
-        //   player/42 挂到 store 单位 _frozen），读不到才回落到 getStat 现算（老回放文件无 frozenValues 时）。
-        //   原 def 走 _displayDef（从日志 snap 单点捞的补丁）已删——frozenValues 是它的正主。
-        const displayAtk = fmtAtk(latestUnit._frozen?.atk !== undefined ? Math.round(latestUnit._frozen.atk) : Math.round(getStat(latestUnit, 'atk')));
+        //   player/42 挂到 store 单位 _frozen）。
+        //   V7.1.23：兜底改读「活体单位」getStat(unit)——冲刺/击退/换位这类步内先改属性再重绘时，
+        //   store 快照可能慢一拍（_frozen 缺失），读 store 副本会退回建队时初始攻防（老板报「格子显示初始攻防」）。
+        const displayAtk = fmtAtk(latestUnit._frozen?.atk !== undefined ? Math.round(latestUnit._frozen.atk) : Math.round(getStat(unit, 'atk')));
         const initAtk = fmtAtk(latestUnit.state._initAtk !== undefined ? Math.round(latestUnit.state._initAtk) : displayAtk);
         const totalChange = displayAtk - initAtk;
         let atkDisplayHtml = `${displayAtk}`;
         if (totalChange > 0) atkDisplayHtml = `<span style="color:var(--c-gain);font-weight:bold;">${displayAtk}</span>`;
         else if (totalChange < 0) atkDisplayHtml = `<span style="color:var(--c-danger);font-weight:bold;">${displayAtk}</span>`;
 
-        const displayDef = latestUnit._frozen?.def !== undefined ? Math.round(latestUnit._frozen.def) : Math.round(getStat(latestUnit, 'def'));
+        const displayDef = latestUnit._frozen?.def !== undefined ? Math.round(latestUnit._frozen.def) : Math.round(getStat(unit, 'def'));
         const initDef = latestUnit.state._initDef !== undefined ? Math.round(latestUnit.state._initDef) : displayDef;
         const totalDefChange = displayDef - initDef;
         let defDisplayHtml = `${displayDef}`;
