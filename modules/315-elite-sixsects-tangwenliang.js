@@ -7,7 +7,8 @@
 // V7.2.0 | 2026-12-02 回春术叠层/结算抽到 modules/305 共用（崆峒弟子复用同一份），本文件行为不变
 // V7.3.0 | 2026-12-07 唐文亮专属海克斯「伤己养众」：回合开始把上回合自损总量（冲刺 45% + 七伤拳）转成全队等量护盾
 // V7.3.1 | 2026-12-13 被击涨七伤：护罩挡下仍计数（dmg=0 但打中成立，见 19 号文档 §4.2）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.1';
+// V7.3.2 | 2026-12-15 冲刺日志顺序改成「冲刺 → 回春叠层 → 攻击」（原来回春叠层行排在冲刺播报前）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.2';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -270,9 +271,6 @@ export function createTangWenLiangComponent() {
                 const rb = getRoleBonus(ROLE_TYPES.WARRIOR);
                 if (outLog) outLog.push({ factType: FACT_TYPES.TW_DASH_APPLY, data: { unitName: tw.name, unitUid: tw.uid, camp: tw.camp, atk: rb.atk, def: rb.def, maxHp: rb.maxHp } });
                 switchRole(tw, ROLE_TYPES.WARRIOR, '冲刺·转战士', outLog);
-                // 回春当场叠一层：原先挂 _pendingDashHeal 等「冲刺后那一拳」结算完再叠，
-                //   被动冲刺那一拳被跳过时四条钩子都不发，一层都叠不上；现在冲刺本身即叠层。
-                if (outLog) addHuiChunStack(tw, hc.rounds, outLog);
                 tw.state._isDashStrikeFx = true; // 标记本击跳过物理攻击动画
                 if (outLog) {
                     const moves = [...(enemyRes.ok ? enemyRes.moved : []), ...(allyRes.ok ? allyRes.moved : [])]
@@ -306,6 +304,10 @@ export function createTangWenLiangComponent() {
                                       toFoe > 0 ? { uid: target.uid, dmg: toFoe, hpBefore: targetHpBefore, hpAfter: targetHpAfter } : null,
                                       toSelf > 0 ? { uid: tw.uid, dmg: toSelf, hpBefore: twHpBefore, hpAfter: twHpAfter } : null
                                   ].filter(Boolean) } });
+                    // 回春当场叠一层：原先挂 _pendingDashHeal 等「冲刺后那一拳」结算完再叠，
+                    //   被动冲刺那一拳被跳过时四条钩子都不发，一层都叠不上；现在冲刺本身即叠层。
+                    //   放在冲刺播报之后 push：战报顺序「冲刺 → 回春叠层 → 攻击」（老板口径 2026-12-15）
+                    addHuiChunStack(tw, hc.rounds, outLog);
                 }
             }
 
