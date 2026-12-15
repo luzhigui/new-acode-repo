@@ -1800,6 +1800,33 @@ function main() {
         return 1;
     }
     console.log(`✅ requires↔信号一致性通过：${entries.length} 条档案的 requires 与挂载信号全部对得上`);
+
+    // 能力档案分区校验（2026-12-15）：kind='skill' / 'component' 的字符串键条目只校验 requires 四档（或 待核）。
+    //   mechanic 区（MECHANIC_TYPES 键）仍走上面的全套校验与 36↔36 覆盖判据。
+    const capRe = /\['([^']+\.[^']+)'\]:\s*\{([^}]*)\}/g;
+    const capProblems = [];
+    let capSkill = 0, capComp = 0, capPending = 0;
+    let cm;
+    const capSrc = fs.readFileSync(ENUM_FILE, 'utf8');
+    while ((cm = capRe.exec(capSrc))) {
+        const key = cm[1];
+        const body = cm[2];
+        const kindM = body.match(/kind:\s*'([^']+)'/);
+        const reqM = body.match(/requires:\s*'([^']+)'/);
+        const kind = kindM ? kindM[1] : '';
+        if (kind !== 'skill' && kind !== 'component') { capProblems.push(`${key}：缺 kind（应为 skill/component）`); continue; }
+        if (kind === 'skill') capSkill++; else capComp++;
+        const req = reqM ? reqM[1] : '';
+        if (req === '待核') { capPending++; continue; }
+        if (!REQ_OK.has(req)) capProblems.push(`${key}：requires 非法 ${JSON.stringify(req)}（kind=${kind}）`);
+    }
+    if (capProblems.length > 0) {
+        console.log(`❌ 能力档案分区校验失败 ${capProblems.length} 处：`);
+        for (const p of capProblems) console.log(`   - ${p}`);
+        console.log('RESULT=FAIL capability-partition');
+        return 1;
+    }
+    console.log(`✅ 能力档案分区通过：skill ${capSkill} 条（待核 ${capPending}）/ component ${capComp} 条；mechanic ${entries.length} 条`);
     return 0;
 }
 
