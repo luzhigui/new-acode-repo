@@ -12,7 +12,8 @@
 // V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
 // V1.4.2 | 2026-12-02 武学奇才：掉血 0 也触发九阳回血；回血封顶缺口、溢出转九阳护盾；回血/转盾/反伤全部进战报
 // V1.6.0 | 2026-12-03 融会伤害改为攒满后每击常驻：远程由监听器补、近战走原路径，随机池满层后只余 3 项
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.0';
+// V1.6.1 | 2026-12-15 武学奇才「连击未中」也落战报行（原 line:false 无飘字 → 玩家以为奇才没触发）
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.1';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
@@ -306,11 +307,12 @@ export function createZhangWujiComponent() {
                             line: true, floatText: '⚡连击', floatUid: zhang.uid
                         });
                     } else {
+                        // 未中也必须留痕：奇才每次命中必取 1 项，静默会让玩家以为奇才没触发
                         pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                             unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                             skillName: '武学奇才',
-                            note: `⚡ 武学奇才：连击未中`,
-                            line: false
+                            note: `⚡ 武学奇才：连击未中（本次无追加）`,
+                            line: true, floatText: '⚡未中', floatUid: zhang.uid
                         });
                     }
                 } else if (pick === 'jiuyangHeal') {
