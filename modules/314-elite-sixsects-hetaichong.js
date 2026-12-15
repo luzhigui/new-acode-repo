@@ -8,7 +8,9 @@
 // V6.27.6 | 2026-12-06 两仪互换分支末尾给双方各回复 10% 最大生命（老板口径，content redBlood.swapHealPct）
 // V6.27.7 | 2026-12-07 挂标补目标阵营校验：此前只判出手方 camp===he.camp，癫/误伤打自己人时会把队友当箭靶挂标（转交块 2）。
 // V6.27.8 | 2026-12-13 两仪同心/箭靶标记：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.8';
+// V6.27.9 | 2026-12-15 两仪搭档只认「战士 ↔ 远程」：防战（DEFENDER）不再算战士系，
+//   否则俞莲舟（防战）被拉来配对，互换后何太冲变防战、防战变远程，与配方「远程连战士、战士连远程」不符。
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.9';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -59,11 +61,13 @@ export function createHeTaichongComponent() {
             // 2026-11-20 修复：连接后双方**两系能力全给**（战士破防/斩杀 + 远程成长），
             //   不再只写「对方那一个职业」——何太冲自身 role 若不是精确 '远程'，会连远程成长一起丢。
             if (he.state._liangyiPartnerUid == null) {
-                const isWarriorSchool = (r) => r === ROLE_TYPES.WARRIOR || r === ROLE_TYPES.DEFENDER;
+                const isWarriorSchool = (r) => r === ROLE_TYPES.WARRIOR;
                 const isRangedSchool = (r) => r === ROLE_TYPES.RANGED;
                 // V6.27.4 | 2026-11-27 老板报「啥玩意？飞行和战士？」：原候选只排「同是战士系」，
                 //   于是飞行（宋青书）被当远程侧拉去和战士系何太冲连两仪、互换后宋青书变战士/远程。
                 //   设定是「远程连战士、战士连远程」——只允许这两系互配，飞行/标枪/蝴蝶等一律不参与。
+                // V6.27.9 | 2026-12-15 防战（DEFENDER）同理踢出候选：防战不是战士，配对后互换会把它和远程对调
+                //   （何太冲变防战攻-8带坚盾、俞莲舟变远程攻击个位数），与配方描述不符。
                 let candidates = [];
                 if (isWarriorSchool(he.role)) {
                     candidates = team.filter(u => u.alive && u.uid !== he.uid && !u.isHorse && isRangedSchool(u.role));
