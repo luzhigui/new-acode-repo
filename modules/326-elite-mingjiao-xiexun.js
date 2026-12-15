@@ -3,13 +3,15 @@
 // V1.2.5 | 2026-12-14 删机制级 camp 前置：召幼狮显式传 xiexun.camp 给 spawnUnit
 // V1.2.6 | 2026-12-15 群狮血誓召唤按职业分区选位：雄狮只在前排 1-6、母狮只在后排 7-9
 //   （原实现全 1-9 随机，母狮这个远程会被塞到 3/4 号前排）；分区满才退回全空位，不阻断召唤。
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.6';
+// V1.2.7 | 2026-12-15 群狮血誓分担落真：伤害计算阶段先给三狮 ×0.5 承伤，谢逊承担另一半
+//   （原实现只在结算后扣谢逊血，狮子照样吃满伤害被打死）。
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.7';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, getStat } from '../core/214-battle-shared.js';
-import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { pushInfo, pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -196,13 +198,28 @@ export function createXieXunComponent() {
                 }
             });
 
+            // V1.2.7：分担必须在「伤害计算」阶段先砍一半，狮子只吃一半、谢逊吃另一半。
+            //   原实现只在 AFTER_DAMAGE_APPLIED 扣谢逊血，狮子照样吃满伤害被打死——分担等于白扣。
+            const VOW_SHARE_RATIO = 0.5;   // 与 content buffs.lionVow.shareRatio 同值
+            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.LION_VOW_SHARE, (data) => {
+                if (!xiexun.alive) return;
+                const target = data.target;
+                if (!target || !target.alive) return;
+                if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
+                if (!_hasVow(_vowTeam())) return;
+                if (!data.declarations) data.declarations = [];
+                // 走乘区：战报「计算」行会显示 ×0.5 群狮血誓，账实可对
+                data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: VOW_SHARE_RATIO, source: xiexun, label: '群狮血誓' });
+            });
+
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE, (data) => {
                 if (!xiexun.alive) return;
                 const target = data.target;
                 if (!target || !target.alive) return;
                 if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
                 if (!_hasVow(_vowTeam())) return;
-                const share = Math.floor((data.dmg || 0) * 0.5);
+                // 狮子已在计算阶段被砍半，这里谢逊承担的就是「狮子实际吃的那一半」
+                const share = Math.floor(data.dmg || 0);
                 if (share <= 0) return;
                 applyStatChange(xiexun, 'hp', -share, xiexun, '群狮血誓·分担');
                 if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 替 ${target.name} 分担 ${share} 点伤害`, { floatText: `🦁-${share}`, floatUid: xiexun.uid });
