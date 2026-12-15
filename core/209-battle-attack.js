@@ -23,7 +23,8 @@
 //   （AFTER_DAMAGE_APPLIED 之后、AFTER_ATTACK 之前）交 resolveAfterDamageEffects 结算。
 // V6.4.30 | 2026-12-14 静默回血审计接账本（方案 A）：按回血账本落地血量 hpAfter 认领——
 //   回血事件比回血行晚一组落地时（flushBattleEvents 按下一次 flush 归组），不再重复补「🩹 静默回复」。
-export const VER = 'core/209-battle-attack.js V6.4.30';
+// V6.4.31 | 2026-12-15 信号即语义：declarations/extraRequests 数组上提到 HIT_CONFIRMED 之前，两路 emit 共用同一对数组
+export const VER = 'core/209-battle-attack.js V6.4.31';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -576,10 +577,16 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 declarations: [], extraRequests: [],
                 immune: true, absorb: 'shield'
             };
+            // 结构前置（2026-12-15 信号即语义）：数组必须在 HIT_CONFIRMED 之前创建，
+            //   HIT_CONFIRMED 与 AFTER_DAMAGE_APPLIED 共用同一对数组——挂在 HIT_CONFIRMED 的 on-hit 效果
+            //   （core/216 installOnHitEffects）push 进去的声明由下方 resolveAfterDamageEffects 统一消费。
+            const shieldAfterDamageDeclarations = [];
+            const shieldAfterDamageExtraRequests = [];
             // 阶段 A：护罩挡下也算「打中」——HIT_CONFIRMED 发、AFTER_DAMAGE_APPLIED 仍不发（第 2 步再放开）
             eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
                 unit, target, dmg: 0, hpLossApplied: 0, shieldAbsorbed: dmgCalc.dmg,
                 group: shieldGroup, allySide, enemySide, log, A, B, state,
+                declarations: shieldAfterDamageDeclarations, extraRequests: shieldAfterDamageExtraRequests,
                 immune: true, absorb: 'shield'
             });
             // 护罩挡下仍算打中，放开 on-hit 机制，见 19 号文档 §4.2
@@ -588,11 +595,10 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             //   extraRequests 只给空数组、不执行：护罩击不新增任何额外攻击（防刷屏）。
             //   declarations 必须是具名数组：监听器（反伤弟子/妙手回春等）往这里 push，
             //   旧版传字面量 [] 传完就丢，写进去的声明没有消费方。
-            const shieldAfterDamageDeclarations = [];
             eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, {
                 unit, target, dmg: 0, group: shieldGroup, allySide, enemySide, log, A, B, state,
                 shielded: true, shieldAbsorbed: dmgCalc.dmg,
-                declarations: shieldAfterDamageDeclarations, extraRequests: []
+                declarations: shieldAfterDamageDeclarations, extraRequests: shieldAfterDamageExtraRequests
             });
             // 反伤是「被打了」的回应，不是掉血映射：护罩把数字挡成 0，「这一下落到我身上」仍然成立，
             //   所以反伤照旧结算，金额取被挡前的原始伤害 dmgCalc.dmg（不是 0）。
@@ -776,16 +782,21 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         }
     }
 
+    // 结构前置（2026-12-15 信号即语义）：declarations/extraRequests 数组必须在 HIT_CONFIRMED 之前创建，
+    //   并由 HIT_CONFIRMED 与 AFTER_DAMAGE_APPLIED 共用同一对数组——
+    //   挂在 HIT_CONFIRMED 的 on-hit 效果（core/216 installOnHitEffects）push 进去的声明，
+    //   由 AFTER_DAMAGE_APPLIED 之后的 resolveAfterDamageEffects 统一消费，不会丢。
+    const afterDamageExtraRequests = [];
+    const afterDamageDeclarations = [];
     // 阶段 A：打中确认。常规路径下「打中」必然成立（能走到这里 = 没被闪避/遮挡/免疫拦下），
     //   与「掉了多少血」解耦：shieldAbsorbed 恒 0（本路径不经过护罩），实扣取 applyAttackResult 后的差值。
     eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
         unit, target, dmg: dmgCalc.dmg, hpLossApplied: hitHpLossApplied, shieldAbsorbed: 0,
         group, allySide, enemySide, log, A, B, state,
+        declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests,
         immune: false, absorb: null
     });
 
-    const afterDamageExtraRequests = [];
-    const afterDamageDeclarations = [];
     // 同步 eventBus.emit，所有监听器同步执行，无需 await
     // payload 补 atkAct/defAct：张三丰严阵以待反弹(26 组件)需与通用防战 core/12 同口径，按"被防御抵消部分"计算
     eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, dmg: dmgCalc.dmg, atkAct: dmgResult.atkAct, defAct: dmgResult.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests });

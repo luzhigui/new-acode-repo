@@ -14,7 +14,8 @@
 //   两段查本体（圆真现形改名成昆后可反查）。
 // V6.8.16 | 2026-12-14 本体不在场时返回 null + installDeclaredSkills filter(Boolean)：原本返回原 decl，
 //   decl.camp 缺失会让下游 11 个模块判成敌方队（实测 339 蹦蹦 被装到对面队后攻击自己）。
-export const VER = 'core/216-skill-mechanisms.js V6.8.16';
+// V6.8.17 | 2026-12-15 信号即语义：installOnHitEffects 改挂 HIT_CONFIRMED；submitOnHitEffects 按 hit/damage 分档（吸血/额外伤害仍要 dmg>0，上毒/九阳回血命中即发）
+export const VER = 'core/216-skill-mechanisms.js V6.8.17';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -271,12 +272,17 @@ function submitOnHitEffects(data, onHitDecls) {
     const unit = data.unit;
     const target = data.target;
     const dmg = data.dmg;
-    if (!unit || !unit.alive || dmg <= 0) return;
+    // 2026-12-15 信号即语义：本 hook 改挂 HIT_CONFIRMED（打中即触发，护罩挡下 dmg=0 照发）。
+    //   原先 dmg<=0 整体早退会把「护罩挡下」也当成没打中；按规则分档：
+    //   上毒 / 九阳回血属 hit（dmg 无关）照常触发；吸血 / 额外伤害属 damage（依赖实扣伤害）仍需 dmg>0。
+    if (!unit || !unit.alive) return;
+    const hasDamage = dmg > 0;
 
     for (const decl of onHitDecls) {
         if (unit.name !== decl.name) continue;
         for (const eff of decl.onHitEffects) {
             if (eff.type === MECHANIC_EFFECT_TYPES.ON_HIT.LEECH) {
+                if (!hasDamage) continue;
                 const lostPct = (unit.maxHp - unit.hp) / unit.maxHp;
                 const ratio = eff.minRatio + (eff.maxRatio - eff.minRatio) * lostPct;
                 // 吸血量：rawHeal 未打折。上限增量 heal 只吃减疗、**不夹当前血量缺口**（rawOnly=true）——
@@ -336,6 +342,7 @@ function submitOnHitEffects(data, onHitDecls) {
                     }
                 }
             } else if (eff.type === MECHANIC_EFFECT_TYPES.ON_HIT.BONUS_LOST_HP) {
+                if (!hasDamage) continue;
                 const lostHp = unit.maxHp - unit.hp;
                 const bonus = Math.floor(lostHp * eff.ratio);
                 if (bonus > 0) {
@@ -351,8 +358,9 @@ function installOnHitEffects(eventBus, A, B, declarations) {
     const onHitDecls = declarations.filter(d => d && d.name && d.onHitEffects && d.onHitEffects.length > 0);
     if (onHitDecls.length === 0) return;
     registerSettlementHook({
-        when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-        priority: L.AFTER_DAMAGE_APPLIED.LEECH,
+        // 2026-12-15 信号即语义：on-hit 类效果统一挂 HIT_CONFIRMED（命中即触发，护罩挡下也发）
+        when: SIGNAL_TYPES.HIT_CONFIRMED,
+        priority: L.HIT_CONFIRMED.ON_HIT,
         handler: (data) => { submitOnHitEffects(data, onHitDecls); }
     });
 }

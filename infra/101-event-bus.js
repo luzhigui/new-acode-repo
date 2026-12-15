@@ -11,7 +11,8 @@
 //   ON_UNIT_DEATH.CRAZY_INHERIT(1) / FAN_YAO_FEUD(32) / HU_QING_NIU_SHIELD(33)、
 //   BEFORE_DAMAGE_APPLY.DUAN_CHUI_LAST_STAND(101)
 // V6.9.12 | 2026-12-06 新增 ON_UNIT_ACTED.YANGXIAO_TOKEN(20)、AFTER_DAMAGE_APPLIED.KONGTONG_QI_SHANG(36) / LION_VOW_SHARE(55)
-export const VER = 'infra/101-event-bus.js V6.9.17';
+// V6.9.18 | 2026-12-15 信号即语义：EXECUTION_LAYER.HIT_CONFIRMED 补命名优先级档位（ON_HIT/DISGUISE/CRAZY_CONTAGION 等）
+export const VER = 'infra/101-event-bus.js V6.9.18';
 
 
 
@@ -166,8 +167,17 @@ export const EXECUTION_LAYER = {
         // 空智·武痴：行动组末就结算，否则积压到下一名攻击者（modules/341）
         WU_CHI: 900
     },
-    // 打中确认层（2026-12-13 阶段 A）：暂无机制挂号，先占位并保证相位键纪律可被引用
-    HIT_CONFIRMED: {},
+    // 打中确认层（2026-12-13 阶段 A 占位；2026-12-15 信号即语义：hit 依赖的效果统一挂本层）
+    //   排在 AFTER_DAMAGE_APPLIED 之前，数值沿用原 AFTER_DAMAGE_APPLIED 层同名档位，相对顺序不变。
+    HIT_CONFIRMED: {
+        CRAZY_CONTAGION: 1,     // 癫：本击最先处理（传染），与原 AFTER_DAMAGE_APPLIED 同值
+        REBOUND: 35,
+        ON_HIT: 40,             // core/216 installOnHitEffects（上毒/九阳回血/吸血）
+        DISGUISE: 40,           // 幻影伪装
+        XINGFEN: 40,
+        LEECH: 40,
+        BAG_TRAP_ARM: 43        // 布袋：命中即装袋
+    },
     // 技能发动层（2026-12-13 阶段 B）：冷谦「冷面寒铁」当前唯一挂号者，后续机制按 skillActivation 逐步迁入
     SKILL_ACTIVATED: {},
     AFTER_DAMAGE_APPLIED: {

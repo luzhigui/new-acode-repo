@@ -1739,13 +1739,16 @@ function main() {
 
     // requires 守门（2026-12-15 新增）：四档 action/hit/damage/passive，允许单值或非空数组；
     //   数组内每个值都必须合法——一条机制可依赖多环，但空数组与拼错档位一律判红。
+    //   '待核' 是显式待定标记（四档都对不上时用），单列提示、不判红。
     const REQ_OK = new Set(['action', 'hit', 'damage', 'passive']);
     const reqProblems = [];
+    const reqPending = [];
     for (const e of entries) {
         const raw = parseField(e.body, 'requires');
         if (raw === undefined) { reqProblems.push(`${e.key}：缺 requires`); continue; }
         const vals = Array.isArray(raw) ? raw : [raw];
         if (vals.length === 0) { reqProblems.push(`${e.key}：requires 为空数组`); continue; }
+        if (vals.length === 1 && vals[0] === '待核') { reqPending.push(e.key); continue; }
         for (const v of vals) {
             if (typeof v !== 'string' || !REQ_OK.has(v)) reqProblems.push(`${e.key}：非法 requires 值 ${JSON.stringify(v)}`);
         }
@@ -1756,7 +1759,47 @@ function main() {
         console.log('RESULT=FAIL requires');
         return 1;
     }
-    console.log(`✅ requires 守门通过：${entries.length} 条档案均为 action/hit/damage/passive 单值或非空数组`);
+    console.log(`✅ requires 守门通过：${entries.length} 条档案均为 action/hit/damage/passive 单值或非空数组（待核 ${reqPending.length} 条${reqPending.length ? '：' + reqPending.join(', ') : ''}）`);
+
+    // requires ↔ 挂载信号一致性（2026-12-15 信号即语义）：
+    //   requires 是「声明」、signalKeys 是「实现（模块按 signalKeys 注册 hook）」，两者必须对得上——
+    //   action → 槽里有 AFTER_ATTACK / BEFORE_ATTACK
+    //   hit    → 槽里有 HIT_CONFIRMED
+    //   damage → 槽里有 AFTER_DAMAGE_APPLIED
+    //   passive→ 无信号槽（install 期一次生效）或槽里有主链外信号（非上述三档）
+    //   requires 为数组时逐个值检查；'待核' 跳过。
+    const RING_OF = (sig) => (sig === 'AFTER_ATTACK' || sig === 'BEFORE_ATTACK') ? 'action'
+        : sig === 'HIT_CONFIRMED' ? 'hit'
+            : sig === 'AFTER_DAMAGE_APPLIED' ? 'damage' : 'passive';
+    const sigMismatch = [];
+    for (const e of entries) {
+        const reqRaw = parseField(e.body, 'requires');
+        if (reqRaw === undefined) continue;
+        const reqs = Array.isArray(reqRaw) ? reqRaw : [reqRaw];
+        const skRaw = parseField(e.body, 'signalKeys');
+        const keys = skRaw === undefined ? [] : (Array.isArray(skRaw) ? skRaw : [skRaw]);
+        const rings = new Set(keys.map(k => RING_OF(String(k))));
+        for (const r of reqs) {
+            if (r === '待核') continue;
+            if (r === 'passive') {
+                if (keys.length > 0 && !rings.has('passive')) {
+                    sigMismatch.push(`${e.key}：requires=passive 但全部信号槽都在主链上（${keys.join(', ')}）`);
+                }
+                continue;
+            }
+            if (!rings.has(r)) {
+                const want = r === 'action' ? 'AFTER_ATTACK/BEFORE_ATTACK' : r === 'hit' ? 'HIT_CONFIRMED' : 'AFTER_DAMAGE_APPLIED';
+                sigMismatch.push(`${e.key}：requires=${r} 但没有挂在 ${want}（实际信号槽：${keys.join(', ') || '（空，install 期生效）'}）`);
+            }
+        }
+    }
+    if (sigMismatch.length > 0) {
+        console.log(`❌ requires↔信号一致性失败 ${sigMismatch.length} 处（声明与挂载必须对上）：`);
+        for (const p of sigMismatch) console.log(`   - ${p}`);
+        console.log('RESULT=FAIL requires-signal-consistency');
+        return 1;
+    }
+    console.log(`✅ requires↔信号一致性通过：${entries.length} 条档案的 requires 与挂载信号全部对得上`);
     return 0;
 }
 

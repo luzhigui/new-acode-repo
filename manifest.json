@@ -1,8 +1,12 @@
 {
- "ver": "e53efceb77458c6beb50ac92c68a30ce5ff1504bb02d673e1845383c5d01be5c",
+ "ver": "6e9fcfae86d95d7d034abbd0bca1a9e40821a8da4924ca5e44a70423a715310e",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 165,
+ "count": 166,
  "files": [
+  [
+   "106-battle-enums.js",
+   "a2e0ae7dcafbaecedf067e67096e8fce9f746426f6fb7c1034794b2755654953"
+  ],
   [
    "content/001-game-data.json",
    "173a861b72b50fde3475093c5f7c9971e540222579bb20b8d42464724ac63b02"
@@ -49,7 +53,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "40d8edc0a1fcf713fe60124e06c021a6c8e2edcaf3b5ce0c9039e538588f0db3"
+   "d4765c73bd441b8914bd84fc75e6350f4a925f6ed07fee6bcc92579af26d98b4"
   ],
   [
    "core/210-battle-round.js",
@@ -77,7 +81,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "89a9496ff04ba485b6619583e32191f9ea49a8cb1fa5a2668394b2c79a70153d"
+   "9ece5f00b96e0484d0d72a1417b5e4b67db021657f0f07b4a232b3b4670e34e6"
   ],
   [
    "core/217-effect-handlers.js",
@@ -197,7 +201,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "4a7adda3ef826c1a789836fe43b87a377df5d04fb1895a6dd8190e44ac78b711"
+   "e7951ce573eb7e85483e0cadd95ea2df7650b80af3fe1ffa25f273b45702d43f"
   ],
   [
    "infra/102-core-utils.js",
@@ -217,7 +221,7 @@
   ],
   [
    "infra/106-battle-enums.js",
-   "573f4c82b46d1b5dbed87ae172379ac8dc08136bfd0433dff5254110c2299cd7"
+   "c2cd80cc22752499eee403f254425e004b50b89b24f2d86619bc98962d18f019"
   ],
   [
    "infra/107-fact-contract.js",
