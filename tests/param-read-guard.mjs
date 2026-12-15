@@ -1,4 +1,10 @@
-// tests/param-read-guard.mjs V1.5.0 | 预估 ~15200 bytes
+// tests/param-read-guard.mjs V1.6.0 | 预估 ~16800 bytes
+// V1.6.0 | 2026-12-15（看板 #185）：补「params 作为实参传进 helper」的抽取路径——
+//   按实参位置精确映射 helper 形参，收集形参在 helper 体内读的 .field，把 ENGINE_READ_MANUAL
+//   的 spiderFly.hpThresholds / qianKunDerived.defToReduce 两键机器化（真实形态是传参，
+//   不是立项假设的 requireField(x,"字段") 字面调用——全仓 requireField 零调用）。
+//   MANUAL 字段在 missing-field 侧同等豁免：机器终于扫到也不反手报「表遗漏」，
+//   现有 14 项漂移集合逐字不变、判定口径/阈值/退码/表一字未动。自证 6→9 条。
 // V1.5.0 | 2026-12-14（第153轮 / 看板 #184）：补 `--selftest` 抽取器夹具 + 挂进 run-all OBSERVES。
 //   起因：本脚本自第 146 轮起就被记「红了却不在跑批清单里，红了多久无人知晓」，一直靠人手动敲。
 //   夹具 6 条（A 赋值新写法 / B 链式老写法 / C 裸调用 / D 包装函数定义行 / E 注释 / F 字符串），
@@ -43,7 +49,7 @@
 //   子字段规则：表登记父路径时其任意子字段算已登记（表值 = 顶层字段名即可满足引擎现状）。
 //
 // 运行：node tests/param-read-guard.mjs        → 一致退出码 0；发现漂移退出码 1
-export const VER = 'tests/param-read-guard.mjs V1.5.0';
+export const VER = 'tests/param-read-guard.mjs V1.6.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -184,6 +190,67 @@ function parseArgs(s, openParen) {
     return { args, close: -1 };
 }
 
+// V1.6.0（看板 #185）：params 对象作为实参传进 helper 的抽取路径。
+//   真实形态：const fp = requireSkillParams("小昭","spiderFly"); ... decideSpiderTier(..., fp);
+//   而字段在 helper 体内读 fp.hpThresholds —— 旧抽取器只在 const 的同一花括号块内找 fp.field，
+//   跨函数就读不到，只能靠 ENGINE_READ_MANUAL 人工补 2 键（新机制同款写法会静默漏）。
+//   本路径：对绑定到技能键的形参变量，按实参位置精确映射到 helper 形参，再收集该形参在函数体内
+//   读到的 .field 归到技能键。限同文件、限具名 function 定义；不做跨文件/对象方法/闭包捕获
+//   （当前主代码无这些形态，遇到即静默不收，避免误归；若日后出现须补抽取并加自证）。
+
+// 找本文件内形如 helper(..., ARG, ...) 的调用：ARG 是绑定到技能键的变量名。
+// 返回 [{ helper, formals }]：formals 是「ARG 所在的实参位置对应的形参名」（精确位置，不取全形参）。
+function helperTargetsOfVar(masked, varName) {
+    const out = [];
+    const callRe = new RegExp('(?<![\\w$.])([A-Za-z_$][\\w$]*)\\s*\\(', 'g');
+    let m;
+    while ((m = callRe.exec(masked)) !== null) {
+        const helper = m[1];
+        if (helper === 'if' || helper === 'for' || helper === 'while' || helper === 'switch' || helper === 'catch') continue;
+        const openParen = m.index + m[0].length - 1;
+        const { args } = parseArgs(masked, openParen);
+        // 形参列表（按位置，跳过默认值）
+        const defRe = new RegExp('(?<![\\w$.])function\\s+' + helper + '\\s*\\(([^)]*)\\)', 'g');
+        const dm = defRe.exec(masked);
+        if (!dm) continue;                       // 非本文件具名 function 定义 ⇒ 跳过
+        const formals = dm[1].split(',').map(x => x.trim())
+            .map(x => x.replace(/=.*$/, '').trim());
+        for (let i = 0; i < args.length && i < formals.length; i++) {
+            const seg = masked.slice(args[i].start, args[i].end).trim();
+            if (seg !== varName) continue;
+            if (!/^[A-Za-z_$][\w$]*$/.test(formals[i])) continue;
+            out.push({ helper, formal: formals[i] });
+        }
+    }
+    return out;
+}
+
+// 在 helper 函数体内找「指定形参名」被读的 .field（掩码后代码，剥注释/字符串）。
+function fieldReadOfFormal(masked, helper, formal) {
+    const defRe = new RegExp('(?<![\\w$.])function\\s+' + helper + '\\s*\\(([^)]*)\\)', 'g');
+    const dm = defRe.exec(masked);
+    if (!dm) return new Set();
+    let i = dm.index + dm[0].length;
+    while (i < masked.length && /\s/.test(masked[i])) i++;
+    if (masked[i] !== '{') return new Set();
+    let depth = 0, end = -1;
+    for (let j = i; j < masked.length; j++) {
+        if (masked[j] === '{') depth++;
+        else if (masked[j] === '}') { depth--; if (depth === 0) { end = j; break; } }
+    }
+    if (end < 0) return new Set();
+    const body = masked.slice(i + 1, end);
+    const out = new Set();
+    const useRe = new RegExp('(?<![\\w$.])' + formal + '(?![\\w$])', 'g');
+    let u;
+    while ((u = useRe.exec(body)) !== null) {
+        let j = u.index + formal.length;
+        const pv = propAt(body, j);
+        if (pv) out.add(pv.prop);
+    }
+    return out;
+}
+
 function extractFromFile(rel, code, acc) {
     const { masked, literals } = maskLiterals(code);
     const callRe = /(?<![\w$.])(?:getSkillParams|requireSkillParams)\s*\(/g;
@@ -223,6 +290,11 @@ function extractFromFile(rel, code, acc) {
                     if (masked[j] === '[') { entry.dynamic = true; continue; }
                     const p = propAt(masked, abs);
                     if (p) entry.fields.add(p.prop);
+                }
+                // V1.6.0 #185：本文件内以 name 为实参传给 helper 的「对应形参」字段读取
+                //   按实参位置精确映射形参，避免同一变量出现在多个实参位时误收别的形参字段
+                for (const tgt of helperTargetsOfVar(masked, name)) {
+                    for (const f of fieldReadOfFormal(masked, tgt.helper, tgt.formal)) entry.fields.add(f);
                 }
             } else {
                 // 形态 c：裸调用 = 仅存在性校验
@@ -290,14 +362,34 @@ function selfTest() {
     const f = extract('fixtureF.js', 'const s = "requireSkillParams(\\"某人\\",\\"串技\\")";\n');
     cases.push({ name: 'F 字符串里的不认', ok: f.size === 0, got: [...f.keys()] });
 
+    // V1.6.0 #185：params 作为实参传进 helper、helper 体内读形参字段
+    const g = extract('fixtureG.js',
+        'function tier(state, hpAfter, fp) {\ return hpAfter <= fp.hpThresholds[1] + fp.eggDef; }\n' +
+        'function run() { const p = requireSkillParams("小昭","spiderFly"); return tier(state, 3, p); }\n');
+    const eg = g.get('spiderFly');
+    cases.push({ name: 'G 传参helper读形参字段(hpThresholds/eggDef)', ok: !!eg && eg.fields.has('hpThresholds') && eg.fields.has('eggDef'), got: eg ? [...eg.fields] : [] });
+
+    const h = extract('fixtureH.js',
+        'function calc(dmg, s) { return dmg / (s.defToReduce * 100); }\n' +
+        'function go() { const q = requireSkillParams("小昭","qianKunDerived"); return calc(5, q); }\n');
+    const eh = h.get('qianKunDerived');
+    cases.push({ name: 'H 传参helper(defToReduce)真读', ok: !!eh && eh.fields.has('defToReduce'), got: eh ? [...eh.fields] : [] });
+
+    // 负向：helper 读了别的形参字段，不归到技能键（避免把无关字段算进来）
+    const i = extract('fixtureI.js',
+        'function tier2(other, hpAfter, fp) { return other.foo + hpAfter.bar + fp.hpThresholds; }\n' +
+        'function run2() { const p = requireSkillParams("小昭","spiderFly"); const q = getOther(); return tier2(q, 3, p); }\n');
+    const ei = i.get('spiderFly');
+    cases.push({ name: 'I 别的变量占other位→其foo/bar不误归，技能键p只认fp位hpThresholds', ok: !!ei && !ei.fields.has('foo') && !ei.fields.has('bar') && ei.fields.has('hpThresholds'), got: ei ? [...ei.fields] : [] });
+
     let bad = 0;
-    console.log('=== param-read-guard 抽取器自证（离线夹具 6 条）===');
+    console.log('=== param-read-guard 抽取器自证（离线夹具 9 条）===');
     for (const c of cases) {
         if (!c.ok) bad++;
         console.log(`  ${c.ok ? '✅' : '❌'} ${c.name}${c.ok ? '' : '  实得：' + JSON.stringify(c.got)}`);
     }
     if (bad === 0) {
-        console.log(`✅ RESULT: PASS —— 抽取器自证 ${cases.length}/${cases.length}（3 正 3 负）`);
+        console.log(`✅ RESULT: PASS —— 抽取器自证 ${cases.length}/${cases.length}（7 正 2 负：A/B/C/G/H/I 抽取 + D/E/F 不认）`);
         process.exit(0);
     }
     console.log(`❌ RESULT: FAIL —— 抽取器自证 ${cases.length - bad}/${cases.length}，${bad} 条不成立`);
@@ -364,7 +456,11 @@ async function main() {
         for (const t of tf) {
             if (![...eff].some(f => f === t || f.startsWith(t + '.'))) problems.push({ kind: 'stale-field', key: k, field: t });
         }
+        // V1.6.0 #185：MANUAL 是人工追链证实的真读字段。机器一旦扫到同字段，
+        //   不能反手报「表遗漏」——它本就在人工白名单里、语义上已认账；
+        //   此处豁免只针对 MANUAL 登记过的字段，其余字段的 missing 判据一字未动。
         for (const f of s.fields) {
+            if (manual.some(m => f === m || f.startsWith(m + '.'))) continue;
             if (!tf.some(t => f === t || f.startsWith(t + '.'))) problems.push({ kind: 'missing-field', key: k, field: f });
         }
     }
