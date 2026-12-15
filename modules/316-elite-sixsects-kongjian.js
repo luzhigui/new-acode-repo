@@ -8,7 +8,7 @@ import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-ba
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.2';   // V1.2.2 护罩挂载成功即推 SKILL_ACTIVATED（skillKey=kongJianShield）
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.3';   // V1.2.3 渡人渡己即时加成基数封顶 5 次（逗你玩大成后的自动续杯不计入），战报写明「按前 N 次计」（skillKey=kongJianShield）
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -158,7 +158,8 @@ export function createKongJianComponent() {
 
                 // ① 选到那一回合：一次性（补齐护罩 + 即时加成 + 锁存快照），本回合不叠加
                 if (!kj.state._kongJianSalvationSnapshot) {
-                    const usesAtPick = kj.state._kongJianUsed || 0;
+                    // 2026-12-15 老板口径：已发护罩总数只按前 5 次计——逗你玩大成后自动续杯灌的计数不算
+                    const usesAtPick = Math.min(kj.state._kongJianUsed || 0, maxUses);
                     kj.state._kongJianSalvationSnapshot = { uses: usesAtPick };
                     let filled = 0;
                     while ((kj.state._kongJianUsed || 0) < maxUses) {
@@ -174,7 +175,7 @@ export function createKongJianComponent() {
                         refreshMaxHp(kj, null, '渡人渡己');
                     }
                     emitHpChange(kj);
-                    if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：选到时已发 ${usesAtPick} 次护罩 → 防御+${defBonus}、生命上限+${hpBonus}，护罩补齐至 ${maxUses} 次`, { floatText: '🪷', floatUid: kj.uid });
+                    if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：选到时已发 ${kj.state._kongJianUsed || 0} 次护罩（按前 ${maxUses} 次计）→ 防御+${defBonus}、生命上限+${hpBonus}，护罩补齐至 ${maxUses} 次`, { floatText: '🪷', floatUid: kj.uid });
                     return;
                 }
 

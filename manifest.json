@@ -1,11 +1,11 @@
 {
- "ver": "02ef13853b2ac77ff4ec10643733149f246d84e9753cfafb90e7ab0ef83b690e",
+ "ver": "79fc866a4a5fc2f6bc15c9b35e6403a60065dcbb0a8038f2e5794cf0c53a178d",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 165,
  "files": [
   [
    "content/001-game-data.json",
-   "854cbc3e18cb9aab60ae14ca592f467334d9f8b94506febff5643a64fe8531f2"
+   "173a861b72b50fde3475093c5f7c9971e540222579bb20b8d42464724ac63b02"
   ],
   [
    "content/002-hex-enhance.json",
@@ -309,7 +309,7 @@
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
-   "e18da8f584f1bcf49dfd61a80378d773ee728da7ccdfca0e689707b60f7e5860"
+   "45ea40845f5e6e7ac2462199aed85d5cb81493227af3c746f60c6fbc5e8c0264"
   ],
   [
    "modules/317-elite-mingjiao.js",
