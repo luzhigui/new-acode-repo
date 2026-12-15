@@ -49,14 +49,14 @@ export function createYangXiaoComponent() {
 
             // ① 命中后点穴/截脉判定（V1.2.0 老板拍板拆两骰）：点穴 dian.prob（60%）→ 眩晕+冷却；
             //    截脉 jie.prob（80%）→ 禁疗，与点穴成败无关；冷却中两者一起被挡（沿用「穴道还麻着」动静）。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.DIAN_XUE, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.DIAN_XUE, (data) => {
                 const unit = data.unit;
                 if (!unit || !unit.isYangXiao || !unit.alive) return;
                 if (unit.uid !== yangxiao.uid) return;   // 多实例守卫：防双杨逍对同一次命中双掷骰/双点穴
                 const target = data.target;
                 if (!target || !target.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (target.state._dianXueCd > 0) {                // 冷却中：cdRounds 回合内不再被点（老板拍板：失败也要有动静）
                     if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `👆 ${unit.name} 弹指神通：${target.name} 穴道还麻着（冷却 ${target.state._dianXueCd} 回合），本次未发动`);
                     return;
@@ -119,7 +119,7 @@ export function createYangXiaoComponent() {
                 if (getBattleRng().next() >= (xian.freeActionProb || 0)) return;
                 yangxiao.state._xianJiFreePending = true;
             };
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 95, _rollFreeAction);
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 95, _rollFreeAction);
             eventBus.on(SIGNAL_TYPES.AFTER_MISS, 95, _rollFreeAction);
             eventBus.on(SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, 95, _rollFreeAction);
             eventBus.on(SIGNAL_TYPES.ON_DODGE, 95, _rollFreeAction);

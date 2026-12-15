@@ -18,7 +18,7 @@
 //   被杨逍截脉/寒毒抑疗打折时写「回复 21（点穴截脉（回复-33%），原 32）」，不再只写实落值。行为零变化。
 export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.2';
 
-import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
+import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：战报要写「回复 21（点穴截脉（回复-33%），原 32）」
@@ -91,13 +91,13 @@ export function createZongWeiXiaComponent() {
 
             // 4~6 号位：己方前 times 次攻击命中后，攻击者回复自身已损失生命 params.healPct%
             registerSettlementHook({
-                when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-                priority: 60,
+                when: SIGNAL_TYPES.HIT_CONFIRMED,
+                priority: L.HIT_CONFIRMED.ZONG_HEAL_ON_HIT,
                 handler: (data) => {
                     if (!canTrigger() || tierOf() !== 'heal') return;
                     const unit = data.unit;
                     if (!unit || !unit.alive || !myTeam.includes(unit)) return;
-                    if (!(data.dmg > 0)) return;
+                    // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                     const maxHp = getStat(unit, 'maxHp') || 0;
                     const lost = Math.max(0, maxHp - unit.hp);
                     const heal = Math.floor(lost * P.healPct / 100);

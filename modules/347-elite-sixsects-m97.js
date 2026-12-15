@@ -47,7 +47,7 @@ export const taijiPushHandler = {
             priority: meta.priority[0],   // 与鹰爪功反击同层，语义一致
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (self.state._pendingDeath) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === self) return;
@@ -220,7 +220,7 @@ export const emeiSwordIntentHandler = {
             priority: meta.priority,   // 与远程成长同层，语义一致
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (atkPerHit) addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
                 if (defPerHit) addMod(self, 'def', { source: '峨眉剑意', value: defPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
                 if (maxHpPerHit) {
@@ -328,7 +328,7 @@ export const shaolinYiJinHandler = {
             priority: meta.priority[1],   // 与远程/峨眉成长同层
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (defPerHit) addMod(self, 'def', { source: '易筋经·洗髓', value: defPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });
                 if (maxHpPerHit) {
                     addMod(self, 'maxHp', { source: '易筋经·洗髓', value: maxHpPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });

@@ -106,7 +106,7 @@ function putInBag(caster, target, mode, log, readyImmediately = false) {
 function onShuobudeHit(data) {
     const { unit, A, B, log } = data;
     if (!unit || !unit.alive) return;
-    if (!data.dmg || data.dmg <= 0) return;
+    // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
     const rng = getBattleRng();
     const p = getBagTrapParams();
     // 触发布袋

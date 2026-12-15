@@ -109,11 +109,10 @@ export function createHeTaichongComponent() {
             // ── 机制③ 两仪同心（专属海克斯）：一方出手后搭档追加一击（同玄冥二老） ──
             //   搭档是运行时由两仪双修写入的 _liangyiPartnerUid，不是固定名字对，
             //   所以不复用 linkAttack（那个按 partnerNames 固定配对）。搭档阵亡即联动停。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.HE_TAICHONG_MARK + 1, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_LINK, (data) => {
                 const unit = data.unit;
                 if (!unit || !he.alive) return;
-                // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const p = partnerOf(he);
                 if (!p || !p.alive) return;
                 if (unit.uid !== he.uid && unit.uid !== p.uid) return;
@@ -132,11 +131,11 @@ export function createHeTaichongComponent() {
             // ── 机制② 箭靶标记（挂标 / 一次性消耗） ──
             // 挂标属「攻击特效」：何太冲与其两仪搭档（存活才算连）命中都可上标；
             // 任何人（同阵营）打中带标目标 → 标记当帧消耗消失；何太冲/搭档打中后随即重挂。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.HE_TAICHONG_MARK, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_MARK, (data) => {
                 const unit = data.unit;
                 if (!unit || unit.camp !== he.camp || !he.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const t = data.target;
                 if (!t || !t.alive || !t.state) return;
                 if (t.camp === he.camp) return;   // 同阵营（癫误伤/自己人）不挂标：挂标语义只对敌方生效

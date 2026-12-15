@@ -14,7 +14,7 @@ export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.6';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff } from '../core/203-battle-utils.js';
-import { EFFECT_TYPES } from '../infra/101-event-bus.js';
+import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -296,9 +296,9 @@ export function createZhangSanfengComponent() {
             // 技能3：八卦阵——被攻击时 procChance(50%) 概率触发：消耗 atkCost(3) 点攻击力，并触发生生不息
             // 改版：付费触发（与「轮到自己」共用同一池攻击力当燃料）；攻不足时推灰字 fail fact（此前静默）；
             // 原「-1攻+1防」对冲删除，不再加防——fact 的 defDelta 发 0 保住契约三字段（渲染/体检按 >0 分支自然静音）
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 45, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 45, (data) => {
                 if (data.target !== zhang || !zhang.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (getStat(zhang, 'atk') < ba.atkCost) {
                     // 攻不足：50% 掷骰都不做，直接提示未触发（区别于概率未命中——那个属正常运气，不提示）
                     if (data.log) data.log.push({ factType: FACT_TYPES.ENDLESS_BREATH, data: { unitName: zhang.name, heal: 0, failReason: 'atk', atkCost: ba.atkCost, via: '八卦阵' } });

@@ -130,10 +130,10 @@ export function createHanLiSaComponent() {
             });
 
             // —— 普攻命中后：九阳 / 寒毒 / 解锁蓄力 ——
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 2, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HLS_JIUYANG, (data) => {
                 if (data.unit !== hls) return;
                 if (data.unit.state._isLinkAttack) return;      // 额外/被动出手不计
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const target = data.target;
                 if (!target) return;
 

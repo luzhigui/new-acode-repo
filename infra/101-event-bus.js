@@ -171,12 +171,46 @@ export const EXECUTION_LAYER = {
     //   排在 AFTER_DAMAGE_APPLIED 之前，数值沿用原 AFTER_DAMAGE_APPLIED 层同名档位，相对顺序不变。
     HIT_CONFIRMED: {
         CRAZY_CONTAGION: 1,     // 癫：本击最先处理（传染），与原 AFTER_DAMAGE_APPLIED 同值
+        MIEJUE_COUNTER: 15,     // 灭绝反击 / 峨眉守望（modules/313）
+        YIN_COUNTER: 16,        // 殷天正·鹰爪功反击（modules/328）
+        TAIJI_COUNTER: 16,      // 武当弟子·太极推手反击（modules/347）
+        MIEJUE_CHASE: 17,       // 灭绝追击（modules/313）
+        YIN_PRESSURE: 18,       // 殷天正·鹰王威压（modules/328）
+        HE_TAICHONG_MARK: 19,   // 何太冲·箭靶标记（modules/314）
+        HE_TAICHONG_LINK: 20,    // 何太冲·两仪同心（modules/314，原 HE_TAICHONG_MARK+1）
+        EMEI_SWORD_INTENT: 20,  // 峨眉弟子·峨眉剑意（modules/347）
+        SHAOLIN_YI_JIN: 20,     // 少林弟子·易筋经洗髓·被击淬体（modules/347）
+        YIN_GROW: 21,           // 殷天正·老当益壮（modules/328）
+        PANG_RAGE: 22,          // 胖远桥·莽撞（modules/312）
+        LION_INSPIRE: 23,       // 雄狮·振奋（modules/326）
+        LION_FOLLOW: 24,        // 雄狮随动（modules/326）
+        EAGLE_RESTORE: 27,      // 雄鹰振翅·恢复行动力（modules/318）
+        KONG_XING_CLAW: 27,     // 空性·以武会友（modules/346）
+        DIAN_XUE: 28,           // 羊晓·点穴/截脉（modules/327）
+        KONG_XING_CLAW_GROW: 29,// 空性·金刚怒目（modules/346）
         REBOUND: 35,
+        KONGTONG_QI_SHANG: 36,  // 崆峒弟子·七伤拳被击叠层
         ON_HIT: 40,             // core/216 installOnHitEffects（上毒/九阳回血/吸血）
         DISGUISE: 40,           // 幻影伪装
         XINGFEN: 40,
         LEECH: 40,
-        BAG_TRAP_ARM: 43        // 布袋：命中即装袋
+        ZWJ_JIUYANG: 40,        // 张无忌·九阳真诀（modules/320）
+        SONG_LICKER_ATK: 41,    // 宋青书·舔狗②命中加攻（modules/310）
+        SONG_LICKER_GUARD: 42,  // 宋青书·舔狗③护主反击（modules/310）
+        PANG_CLUMSY_LOG: 42,    // 胖远桥·年轻气盛命中后击退（modules/312）
+        HLS_JIUYANG: 42,        // 寒离飒·普攻命中后九阳/寒毒（modules/319）
+        BAG_TRAP_ARM: 43,       // 布袋：命中即装袋
+        BAGUA_ARRAY: 45,        // 张三丰·八卦阵（modules/311）
+        ZWJ_JIUYANG_RANGED: 45, // 张无忌·远程九阳（modules/320）
+        HEAL_ALLY_ON_HIT: 45,   // 素问·妙手回春
+        YUANZHEN_REVEAL: 46,    // 圆真·现原形
+        TANG_SELF_LOSS: 55,     // 唐文亮·七伤拳自损量搬进攻击组（modules/315）
+        LION_VOW_FEED: 56,      // 鹤笔翁喂毒（modules/307）
+        LION_VOW_BURST: 57,     // 鹿杖客毒爆（modules/307）
+        TANG_HUI_CHUN: 60,      // 唐文亮·回春（modules/315）
+        PANG_HIT_HEAL: 60,      // 胖远桥·出手蓄力命中回血（modules/312）
+        ZONG_HEAL_ON_HIT: 60,   // 宗薇霞·命中后回血（modules/348）
+        XIAN_JI_FREE: 95        // 羊晓·先机免行动力（modules/327）
     },
     // 技能发动层（2026-12-13 阶段 B）：冷谦「冷面寒铁」当前唯一挂号者，后续机制按 skillActivation 逐步迁入
     SKILL_ACTIVATED: {},

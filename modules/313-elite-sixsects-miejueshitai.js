@@ -78,12 +78,12 @@ export function createMieJueShiTaiComponent() {
             //   与设计对齐：她没有免闪避设计；系数走 extraRequests 的 dmgRatio，由 core/10 写 state、伤害计算统一乘）。
             // 走 extraRequests 而不是直接 applyStatChange——反击要过完整伤害管线（防御/格挡/修饰器/记账），
             // 直接扣血等于绕开引擎。跨阵营换边由 core/10 的额外攻击循环处理。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_COUNTER, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (data.target !== miejue || !miejue.alive) return;
                 // 这一击已经把她打进「待死」就不该再反击（此时 alive 还是 true，死亡结算在 resolveDeaths）
                 if (miejue.state._pendingDeath) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === miejue) return;
                 // 反击上限：每回合对同一施法者最多 2 次（_counterBySource 回合级清零）
@@ -109,7 +109,7 @@ export function createMieJueShiTaiComponent() {
             // 峨眉守望（2026-12-04 专属海克斯）：队友被攻击时，60% 概率反击攻击者。
             //   仅当灭绝所属阵营 _activeBuffs 里有 miejueGuard 时生效；自己挨打仍走上面的 counterAttack，
             //   两者互斥（本处 target !== miejue），不会重复。反击走 extraRequests 过完整伤害管线。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_COUNTER, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (!miejue.alive || miejue.state._pendingDeath) return;
                 const guard = CONFIG.BUFFS[BUFF_TYPES.MIEJUE_GUARD];
                 if (!guard) return;
@@ -120,7 +120,7 @@ export function createMieJueShiTaiComponent() {
                 if (!attacker || !attacker.alive || attacker === miejue) return;
                 if (!target || target.camp !== miejue.camp || target.uid === miejue.uid) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (getBattleRng().next() >= (guard.guardChance ?? 0)) return;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
@@ -140,11 +140,11 @@ export function createMieJueShiTaiComponent() {
             //   与反击的关键区别：追击**故意不进** core/10 的 LINK_REASONS——要允许追击自身再触发追击（链式），
             //   所以不靠 _isLinkAttack 防乒乓；链式深度由 prob=0.1 自然收敛（连续 N 次的概率 0.1^N，无爆炸风险）。
             //   这一手同样走 processUnitAttack → 计入 _attackCount，故「第 3 下恰好是追击」时照吃三击 ×dmgMultiplier。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_CHASE, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_CHASE, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
                 if (miejue.state._pendingDeath) return;          // 本击已把她打进待死，不再追击
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;   // 只在真正打中后判定
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const t = data.target;
                 if (!t || !t.alive || t.state._pendingDeath) return;   // 目标已倒，不追击（不换目标）
                 if (getBattleRng().next() >= (chase.prob ?? 0)) return;

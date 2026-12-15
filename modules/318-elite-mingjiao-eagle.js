@@ -19,10 +19,10 @@ export function createEagleComponent() {
             if (!spec || !spec.female) return;
             const femSpec = spec.female;
             // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/11 行动跳过口径一致
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.EAGLE_RESTORE, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.EAGLE_RESTORE, (data) => {
                 const u = data.unit;
                 if (!u || !u.isCarryEagle || !u.alive) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const pool = myTeam.filter(t => t.alive && t.uid !== u.uid && t.state._acted && !t.isHorse && !isAirborne(t));
                 if (pool.length > 0) {
                     const pick = pool[getBattleRng().nextInt(0, pool.length - 1)];

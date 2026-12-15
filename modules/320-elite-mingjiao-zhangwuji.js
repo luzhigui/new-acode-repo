@@ -205,7 +205,7 @@ export function createZhangWujiComponent() {
             //   正解：register 里直接补一次判定（_zhangSwitched 守卫幂等，重复注册/已切换均 no-op）。
             if (fsm.is('near')) checkZhangSwitch(zhang, A, log);
             const submitZhangJiuYangDeclaration = this.submitZhangJiuYangDeclaration;
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.JIUYANG, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
                 if (data.unit.uid !== zhang.uid) return;
                 submitZhangJiuYangDeclaration(data.unit, data.target, { dmg: data.dmg }, data.group, A, data.log, data);
             });
@@ -235,12 +235,12 @@ export function createZhangWujiComponent() {
             //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
             //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
             // ═══════════════════════════════════════════════════════════
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.JIUYANG + 5, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
                 if (data.unit !== zhang || !zhang.alive) return;
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
                 // 连击等被动出手不再触发武学奇才（连击不触发九阳和任何融会）
                 if (zhang.state._isLinkAttack) return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const target = data.target;
                 if (!target || !target.alive) return;
 

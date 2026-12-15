@@ -123,13 +123,13 @@ export function createSongQingshuComponent() {
             });
             // 舔狗②：每次命中永久 +3 攻击力（无上限）
             registerSettlementHook({
-                when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-                priority: L.AFTER_DAMAGE_APPLIED.XINGFEN + 1,
+                when: SIGNAL_TYPES.HIT_CONFIRMED,
+                priority: L.HIT_CONFIRMED.SONG_LICKER_ATK,
                 key: 'songLickerAtk',
                 handler: (data) => {
                     const song = data.unit;
                     if (!song || !song.isSongQingshu || !song.alive) return;
-                    if (!(data.dmg > 0)) return;
+                    // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                     const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
                     const gain = (getGameData().buffs || {}).songLicker?.atkPerHit ?? 3;
@@ -141,8 +141,8 @@ export function createSongQingshuComponent() {
             });
             // 舔狗③：周芷若被攻击 → 宋青书立刻反击攻击者一次（每回合最多 1 次）
             registerSettlementHook({
-                when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-                priority: L.AFTER_DAMAGE_APPLIED.XINGFEN + 2,
+                when: SIGNAL_TYPES.HIT_CONFIRMED,
+                priority: L.HIT_CONFIRMED.SONG_LICKER_GUARD,
                 key: 'songLickerGuard',
                 handler: (data) => {
                     const zhou = data.target;

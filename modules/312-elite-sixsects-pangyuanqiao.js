@@ -55,10 +55,10 @@ export function createPangYuanQiaoComponent() {
             let pendingDecl = null;
 
             // 技能1 莽撞（被动）：每次被攻击后自身攻击 +atkPerHit，永久累计、无上限
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.PANG_RAGE, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_RAGE, (data) => {
                 if (data.target !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' });
                 // 飘字：加攻量随本击 fact 走一格（此前只有金色战报行、头顶零飘字）。
                 //   group.data === 本击 ATTACK fact 的 data（core/12 buildAttackGroup 同一对象），render/38 据此产
@@ -176,10 +176,10 @@ export function createPangYuanQiaoComponent() {
             //   走通用 HEAL 通道：把 HEAL 声明推进 data.declarations（core/10 结算后落进本击 ATTACK 组 entries），
             //   render/38 攻击组回血白名单（ATTACK_GROUP_HEAL_FACTS 已含 FACT_TYPES.HEAL）→ makeHealAction afterText 飘字；
             //   战报绿字由 render/35 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 60, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 // 声明量填原值（core/16 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
                 //   preview 只用于飘字/审计的实际落地值
                 const rawHeal = Math.min(face.healPerAttack, pang.maxHp - pang.hp);
@@ -205,7 +205,7 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 年轻气盛：命中后击退（退无可退则眩晕）——与乘风突袭共用 core/13 的判定
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.PANG_CLUMSY_LOG, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_CLUMSY_LOG, (data) => {
                 if (data.unit !== pang || !pang.state._clumsyHit) return;
                 pang.state._clumsyHit = false;
                 const tgt = data.target;

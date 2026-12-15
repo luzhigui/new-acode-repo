@@ -45,12 +45,13 @@ export function createHeBiWengComponent() {
 //   走 applyStatChange 直扣而非 BONUS_DMG：BONUS_DMG 的 label 含「毒」会被 _immunePoison 拦，
 //   而能叠上毒层的目标本就不免疫（216 上毒前已拦），此处直扣不存在矛盾。
 registerSettlementHook({
-    when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-    priority: L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE + 2,
+    when: SIGNAL_TYPES.HIT_CONFIRMED,
+    priority: L.HIT_CONFIRMED.LION_VOW_BURST,
     key: 'luZhangKePoisonBurst',
     handler: (data) => {
         const unit = data.unit, target = data.target;
-        if (!unit || !unit.isLuZhangKe || !unit.alive || !data.dmg || data.dmg <= 0) return;
+        // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
+        if (!unit || !unit.isLuZhangKe || !unit.alive) return;
         if (!target || !target.alive || target.camp === unit.camp) return;
         const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LU_POISON_BURST)) return;
@@ -68,12 +69,13 @@ registerSettlementHook({
 // —— 喂毒（鹤笔翁专属海克斯）：命中额外叠 1 层玄冥毒 ——
 //   优先级低于毒爆：同一击若两者都响应，先叠后爆（毒爆能吃到这一层）。
 registerSettlementHook({
-    when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
-    priority: L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE + 1,
+    when: SIGNAL_TYPES.HIT_CONFIRMED,
+    priority: L.HIT_CONFIRMED.LION_VOW_FEED,
     key: 'heBiWengFeedPoison',
     handler: (data) => {
         const unit = data.unit, target = data.target;
-        if (!unit || !unit.isHeBiWeng || !unit.alive || !data.dmg || data.dmg <= 0) return;
+        // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
+        if (!unit || !unit.isHeBiWeng || !unit.alive) return;
         if (!target || !target.alive || target.camp === unit.camp) return;
         if (target.state && target.state._immunePoison) return;   // 免疫毒不叠（与 216 上毒口径一致）
         const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;

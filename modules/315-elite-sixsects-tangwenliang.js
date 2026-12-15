@@ -361,13 +361,13 @@ export function createTangWenLiangComponent() {
             //   4% 概率的位置在「被击是否叠回春」上（与出手同率），不在「涨不涨计数」上。
             //   满 7 → 冲刺 + 赠送一次攻击（不论本回合是否已行动过，都赠送攻击；见用户口径 a/b 统一）。
             //   优先级裸数字 60（晚于 55 的「自损量搬进攻击组」；AFTER_DAMAGE_APPLIED 无 QISHANG 键，故不引用层键）
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 60, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.target !== tw || !tw.alive) return;
                 // 与 core/209 行动入口同口径：hp 已归零（含本击刚打到 0、alive 尚未落地的窗口）不许再冲刺；
                 //   本击已排队斩杀（EXECUTE 声明尚未执行）同样算已判死——被击反应也不许再有，直接停手。
                 if (dashBlocked(data.declarations)) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === tw) return;
 
@@ -407,7 +407,7 @@ export function createTangWenLiangComponent() {
             //   同口径）；自损量/横幅挂本组 data，由 render/38 翻成同组演出（💥-N 掉血弹幕 / 💢 横幅）。
             //   自损发生在命中判定之后（MISS/DODGE 分支不进 BEFORE_DAMAGE_CALC），故此标记天然只挂命中路径；
             //   优先级裸数字 55（不新增 infra/50 层键，与胖远桥蓄力回血钩子同口径）
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 55, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 55, (data) => {
                 if (data.unit !== tw) return;
                 const selfDmg = tw.state._qiShangDmg;
                 const note = tw.state._qiShangNote;

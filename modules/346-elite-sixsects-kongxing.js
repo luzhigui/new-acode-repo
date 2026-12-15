@@ -58,7 +58,8 @@ export const kongXingClawHandler = {
                 if (!self.alive) return;
                 if (data.unit !== self) return;
                 const target = data.target;
-                if (!target || !target.alive || !data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
+                if (!target || !target.alive) return;
 
                 // 目标：+4攻 +4防 +10血上限（2026-12-02 老板拍板与自身同档）
                 addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
@@ -101,7 +102,8 @@ export const kongXingClawHandler = {
                 if (!self.alive) return;
                 if (data.unit !== self) return;
                 const target = data.target;
-                if (!target || !data.dmg || data.dmg <= 0) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
+                if (!target) return;
                 if (!((selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_XING_FURY))) return;
                 const cfg = CONFIG.BUFFS[BUFF_TYPES.KONG_XING_FURY] || {};
                 const ratio = cfg.splashRatio;

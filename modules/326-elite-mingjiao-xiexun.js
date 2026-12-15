@@ -86,12 +86,12 @@ export function createXieXunComponent() {
 
             // ③ 雄狮·振奋：雄狮命中后，己方全体存活角色（含雄狮自己、谢逊）永久 +atkPerHit 攻。
             //    走 addMod 登记永久词条，getStat 现算，不直改 unit.atk。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_INSPIRE, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_INSPIRE, (data) => {
                 const lion = data.unit;
                 if (!lion || !lion.isLionMale || !lion.alive) return;
                 if (lion.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的雄狮，防双谢逊双倍振奋
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const gain = inspire.atkPerHit;
                 // 振奋受益池统一走 canBeTargeted + 排拒马：天上蝶/蛛不白吃加攻，拒马不加攻
                 // 收编进 03 的 getBenefitTargets 裁判（行为不变，口径一处管）
@@ -127,13 +127,13 @@ export function createXieXunComponent() {
             //    走 extraRequests（core/10 只在 doubleStrike 判遮挡），因此「无论是否被遮挡」都能出手；
             //    reason:'lionFollow' 会被 core/10 置 _isLinkAttack，随动自身不会再触发一次随动（防乒乓）。
             //    目标已阵亡 / 待死 → 整条随动取消。
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_FOLLOW, (data) => {
+            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_FOLLOW, (data) => {
                 const lioness = data.unit;
                 if (!lioness || !lioness.isLioness || !lioness.alive) return;
                 if (lioness.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的母狮，防双谢逊双份随动请求
                 if (lioness.state._isLinkAttack) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const target = data.target;
                 if (!target || !target.alive || target.state._pendingDeath) return;
                 // 顺序改按站位：原来直接沿用队伍数组顺序（建队/召唤先后），
