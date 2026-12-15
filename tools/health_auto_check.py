@@ -11,7 +11,7 @@
 
 功能：
     1. 自动起本地静态服务器（若 8000 端口未占用）
-    2. 用无头 Chromium 打开 tests/120test-runner.html?auto=1&budget=&stages=&speed=
+    2. 用无头 Chromium 打开 tests/9001test-runner.html?auto=1&budget=&stages=&speed=
     3. 后台自动跑完目标关卡，轮询 window.__healthResult 并打印完整 JSON
     4. 轮数>1 时每轮重载页面（新随机阵容），合并跨轮异常并累计「去重后覆盖规则数」，
        解决单轮只触发约 1/3 规则、稀有机制随 RNG 没出现就一直跳过导致的覆盖盲区。
@@ -37,7 +37,7 @@ except ImportError:
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8000          # 实际端口在 main() 里按空闲端口重选
-URL = f'http://localhost:{PORT}/tests/120test-runner.html'
+URL = f'http://localhost:{PORT}/tests/9001test-runner.html'
 
 BUDGET = int(sys.argv[1]) if len(sys.argv) > 1 else 600   # 脚本最多等多久(秒)；目标8关约需 480s+
 STAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 8     # 目标关（游戏共 8 关）
@@ -157,7 +157,7 @@ def run_one_round(page, round_idx, total_rounds):
 def main():
     global PORT, URL
     PORT = pick_port()
-    URL = f'http://localhost:{PORT}/tests/120test-runner.html'
+    URL = f'http://localhost:{PORT}/tests/9001test-runner.html'
     server = None
     if not port_busy(PORT):
         # V1.3：单线程 python -m http.server 在并发 import 时会卡死，浏览器随即 ERR_CONNECTION_REFUSED →
