@@ -1,13 +1,14 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.3 KB（22834 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.8.17';
+// 预估字节数：约 22.4 KB（22929 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.9.0';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { registerDodgeRule } from './221-registry-dodge.js';
 import { getBattleRng, previewHeal, getStat, stealShieldByHook, poisonBlockedByHook } from './214-battle-shared.js';
 import { fmtHp } from '../infra/102-core-utils.js';
-import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES, STACK_RULES } from '../infra/106-battle-enums.js';
+import { canStackWith } from './203-battle-utils.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 
 // 四类内层容器允许的元素 type 名单（值来自 infra/56 枚举，JSON 侧字符串由安装期校验兜）。
@@ -313,7 +314,8 @@ function submitOnHitEffects(data, onHitDecls) {
                 // 不衰减 + 可叠加 + 无上限：每命中 stacks+1、remaining 刷新为 duration。
                 //   每回合伤害 = maxHp × dotPercents[0] × stacks（结算见 modules/30 dotTick）
                 const prev = target.state._xuanmingPoison;
-                const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
+                const stackDecision = canStackWith(STACK_RULES.STACK, prev);
+                const stacks = stackDecision.stacks;
                 Object.assign(target.state, { _xuanmingPoison: { remaining: eff.duration, dotPercents: [...eff.dotPercents], stacks } });
                 const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: eff.dotPercents, stacks } };
                 if (data.log) {

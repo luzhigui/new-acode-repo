@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.11.0（2026-12-16：新增 targetRule 选敌规则守门——值合法 + 与 targetRelation 方向一致 + content 角色对得上；20 号框架 L3）
-// 预估字节数：约 124.7 KB（127685 字节，V1.11.0 估算）
+// 版本：V1.12.0（2026-12-16：新增 stacking 叠加规则守门 + L5 叠加集中化；20 号框架 L5）
+// 预估字节数：约 126.7 KB（129725 字节，V1.12.0 估算）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -2081,6 +2081,38 @@ function main() {
     }
     const ruleDistStr = [...ruleDist.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
     console.log(`✅ targetRule 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法规则 ${trRuleDef.size} 个；分布：${ruleDistStr}）；content targetRule 角色 2 个对得上`);
+
+    // ── 叠加规则 stacking 守门（2026-12-16 战斗能力框架 L5）──
+    //   ① 36 机制 + 99 技能 + 11 组件都必须有 stacking，值必须在 infra/106 STACK_RULES 内；
+    //   ② 判定消费方唯一入口 core/203 canStackWith（当前接入 core/216 玄冥毒叠层）。
+    const stRuleBody = (src.match(/export const STACK_RULES\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/) || [])[1] || '';
+    const stRuleDef = new Set([...stRuleBody.matchAll(/:\s*'([^']+)'/g)].map(x => x[1]));
+    const stackProblems = [];
+    const stackDist = new Map();
+    const checkStacking = (key, val) => {
+        if (val === undefined || val === '') { stackProblems.push(`${key}：缺 stacking`); return; }
+        if (!stRuleDef.has(val)) { stackProblems.push(`${key}：非法 stacking '${val}'（合法值见 STACK_RULES）`); return; }
+        stackDist.set(val, (stackDist.get(val) || 0) + 1);
+    };
+    for (const e of entries) checkStacking('MECHANIC_TYPES.' + e.key, parseField(e.body, 'stacking'));
+    {
+        const sRe = /\['([^']+\.[^']+)'\]:\s*\{([^}]*)\}/g;
+        let sm;
+        while ((sm = sRe.exec(capSrc))) {
+            const key = sm[1], body = sm[2];
+            const mStack = body.match(/stacking:\s*'([^']+)'/);
+            checkStacking(key, mStack ? mStack[1] : undefined);
+        }
+    }
+    if (!stRuleDef.size) stackProblems.push('STACK_RULES 未在 infra/106 定义或解析不到值');
+    if (stackProblems.length > 0) {
+        console.log(`❌ stacking 守门失败 ${stackProblems.length} 处（合法值见 infra/106 STACK_RULES）：`);
+        for (const p of stackProblems) console.log(`   - ${p}`);
+        console.log(`RESULT=FAIL stacking（问题 ${stackProblems.length}）`);
+        return 1;
+    }
+    const stackDistStr = [...stackDist.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
+    console.log(`✅ stacking 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法规则 ${stRuleDef.size} 个；分布：${stackDistStr}）；判定入口 core/203 canStackWith`);
     return 0;
 }
 

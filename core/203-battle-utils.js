@@ -1,13 +1,13 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 33.4 KB（34208 字节）
-export const VER = 'core/203-battle-utils.js V6.8.0';
+// 预估字节数：约 34.6 KB（35428 字节）
+export const VER = 'core/203-battle-utils.js V6.9.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
 import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import {
     calcDamage,
     getFangLevelPure,
@@ -133,6 +133,22 @@ export function getUnitStateTags(unit) {
         tags.push(UNIT_STATE_TAGS.AIRBORNE);
     }
     return tags;
+}
+
+// ── 叠加判定唯一入口（2026-12-16 战斗能力框架 L5 · 参考 WoW CanStackWith）──
+//   rule 取 infra/106 STACK_RULES；existing = 当前同源效果实例（可空，读 .stacks/.remaining）。
+//   返回 { apply, stacks, action, rule }：apply=false 表示本次忽略（once 已有）；
+//   action: new / stack / refresh / skip / independent。消费侧不再各自内联算层数。
+export function canStackWith(rule, existing = null) {
+    const hasStacks = existing && Number.isFinite(existing.stacks) ? existing.stacks > 0 : true;
+    const hasRemaining = existing && Number.isFinite(existing.remaining) ? existing.remaining > 0 : true;
+    const has = !!(existing && hasStacks && hasRemaining);
+    if (!has) return { apply: true, stacks: 1, action: 'new', rule };
+    const cur = existing.stacks || 1;
+    if (rule === STACK_RULES.STACK) return { apply: true, stacks: cur + 1, action: 'stack', rule };
+    if (rule === STACK_RULES.REFRESH) return { apply: true, stacks: cur, action: 'refresh', rule };
+    if (rule === STACK_RULES.ONCE) return { apply: false, stacks: cur, action: 'skip', rule };
+    return { apply: true, stacks: cur, action: 'independent', rule };
 }
 
 // 能否被选中：存活 + 未被标记不可选 + 不处于飞天/附身状态
