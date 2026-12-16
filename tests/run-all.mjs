@@ -1,3 +1,4 @@
+// V1.76.0 | 2026-12-16 看板(夜间370-373融合)：挂 4 个观察桶 case 到 OBSERVES+hard + 同步 VER(V1.72→V1.76 修漂移)
 // V1.75.0 | 2026-12-15 看板 #194：挂挂载决策普查 + 5 条此前从未跑过的守门（钩子顺序/回合顺序/商店真值/渲染骨架/hit迁移提醒）到 OBSERVES
 // V1.74.0 | 2026-12-15 看板 #193：挂「一键报告人话翻译覆盖率普查」meaning-coverage-census.mjs 到 OBSERVES+hard
 // V1.73.0 | 2026-12-15 看板 #192：挂「规则号段/归属双向对账」domain-ownership-census.mjs 到 OBSERVES+hard
@@ -325,7 +326,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.72.0';
+export const VER = 'tests/run-all.mjs V1.76.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -493,6 +494,11 @@ const OBSERVES = [
     { name: '规则号段/归属对账', script: 'tests/domain-ownership-census.mjs', args: [], hard: true },
     // V1.72.0 #191：文案/版本登记与实物漂移普查，只报不判红
     { name: '文案实物漂移普查', script: 'tests/doc-drift-census.mjs', args: [], hard: true },
+    // V1.76 夜间370-373观察桶 case（快照已按 main 树重录，判据不动）
+    { name: '登记表扫描面自证370', script: 'tests/regkeys-scope-370-case.mjs', args: [], hard: true },
+    { name: '消费点补充面自证371', script: 'tests/consumers-scope-371-case.mjs', args: [], hard: true },
+    { name: '断链旁证面自证372', script: 'tests/brokenchain-peer-372-case.mjs', args: [], hard: true },
+    { name: '命中落点面自证373', script: 'tests/hitlanding-373-case.mjs', args: [], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [] },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码
@@ -726,7 +732,8 @@ const OBSERVES = [
     //   一键体检用关键词表把红项翻成人话，表人工维护、漏补会落"其他"；
     //   静态交叉核对 run-all 条目 vs MEANING keys（按子串匹配，指出会翻成"其他"的条目），
     //   动态段真跑一次统计报告"其他"标题数（>0 exit 1）。纯呈现自检，挂观察项不计退码。
-    { name: '一键报告翻译覆盖度自检', script: 'tests/one-click-health-translation-selfcheck.mjs', args: [] },
+    { name: '一键报告翻译覆盖度自检', script: 'tests/one-click-health-translation-selfcheck.mjs', args: [] }
+,
     // 第92轮 #136：one-click 的 12 证 selfcheck 此前全仓零调用——只有脚本自己测自己，我每轮手动跑，
     //   体检通道根本不会触发它（同 #129「自检函数零调用」/ 第66轮「验的函数不在调用链上」）。
     //   挂 OBSERVES（不改 CHECKS 分母、不改退码口径）；--selfcheck 走早退分支不建树，秒级。
