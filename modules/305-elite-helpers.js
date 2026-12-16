@@ -1,5 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 13.5 KB（13773 字节）
+// 预估字节数：约 13.6 KB（13970 字节）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -8,8 +8,9 @@ import { healModReasons } from '../core/217-effect-handlers.js';
 // pushFact 实作已下移 infra/102（V6.1.6）：core 层也要推 fact，放 modules 层底层够不到。
 import { pushFact, fmtHp } from '../infra/102-core-utils.js';
 // UNIT_EVENT_TYPES 随 emitHpChange 下移 core/214 一并移除（本文件不再直接发事件）
-import { STATE_CHANGE_TYPES, FACT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { STATE_CHANGE_TYPES, FACT_TYPES, SIGNAL_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
+import { canStackWith } from '../core/203-battle-utils.js';
 // 战报归组作用域（113 规范）：回合开始/收尾段第一条播报自动独立成段
 import { consumeBreakFlag } from '../infra/113-report-scope.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -18,7 +19,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.4';
+export const VER = 'modules/305-elite-helpers.js V2.1.5';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -215,7 +216,10 @@ export function pushGroupTailAnnounce(group, unit, skillName, note, extra = {}, 
 // 叠层：只累加 _hcStacks（remaining 起始 = rounds），不立即回血。
 //   回血统一由 tickHuiChun 在「行动完那一刻」（ON_UNIT_ACTED）结算。
 export function addHuiChunStack(unit, rounds, outLog) {
-    const stacks = [...(unit.state._hcStacks || []), rounds];
+    const prev = unit.state._hcStacks || [];
+    const stackDecision = canStackWith(STACK_RULES.STACK, prev);
+    if (!stackDecision.apply) return;
+    const stacks = [...prev, rounds];
     unit.state._hcStacks = stacks.filter(r => r > 0);
     if (outLog) pushSkillAnnounce(outLog, unit, '回春术',
         `🌿 ${unit.name} 回春术 +1 层（${stacks.length} 层）`,

@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 14.3 KB（14689 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.0';
+// 预估字节数：约 14.4 KB（14705 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.1';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,7 +9,7 @@ import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-b
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { isImmuneTo } from '../core/218-state-keys.js';
+import { isImmuneTo, isUntargetable } from '../core/218-state-keys.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 import { getGameData } from '../core/201-config-5v5-test.js';

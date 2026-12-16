@@ -1,12 +1,13 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 31.9 KB（32621 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.4';
+// 预估字节数：约 32.1 KB（32837 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.5';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
-import { getBenefitTargets, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { getBenefitTargets, resolveTargetRelation, canStackWith } from '../core/203-battle-utils.js';
+import { isImmuneTo } from '../core/218-state-keys.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, STACK_RULES } from '../infra/106-battle-enums.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -302,7 +303,7 @@ export const chainClawHandler = {
                 const hpPctAfter = simulatedTargetHp / target.maxHp;
                 const execThreshold = s.executeThreshold;
                 // 免疫斩杀拦截
-                const isExecute = !isDeadByHit && hpPctAfter <= execThreshold && simulatedTargetHp > 0 && !target.state._immuneExecute;
+                const isExecute = !isDeadByHit && hpPctAfter <= execThreshold && simulatedTargetHp > 0 && !isImmuneTo(target, 'execute');
                 // hpAfter 出口洗一位小数：连锁是「累减→重算」循环，simulatedTargetHp 浮点减法会攒尾巴（7.8000…001），
                 //   不洗会渗进血条同步（player/46 HP_CHANGE）和下一爪的 lostHp 输入
                 const hpAfterClean = Math.round(simulatedTargetHp * 10) / 10;
@@ -408,9 +409,10 @@ export const xinHunHandler = {
             const hpDeduct = decl.hpDeduct;
             const healLevels = decl.healLevels;
             applyStatChange(zhou, 'hp', -hpDeduct, unit, '新婚扣血', false);
+            const kuaiLeDecision = canStackWith(STACK_RULES.STACK, zhou.state._kuaiLeStack);
             zhou.state._kuaiLeStack.push({ healPct: healLevels[0] });
             if (zhou.hp <= 0) { if (!zhou.state._deathTime) zhou.state._deathTime = Date.now(); }
-            log.push({ factType: FACT_TYPES.XIN_HUN, data: { attackerName: unit.name, targetName: zhou.name, hpDeduct, healPct: healLevels[0], stackCount: zhou.state._kuaiLeStack.length, zhouUid: zhou.uid, zhouHpAfter: zhou.hp } });
+            log.push({ factType: FACT_TYPES.XIN_HUN, data: { attackerName: unit.name, targetName: zhou.name, hpDeduct, healPct: healLevels[0], stackCount: kuaiLeDecision.stacks, zhouUid: zhou.uid, zhouHpAfter: zhou.hp } });
             if (zhou.state._pendingDeath) log.push({ factType: FACT_TYPES.XIN_HUN_DEATH, data: { unitName: zhou.name, uidD: zhou.uid } });
             Object.assign(unit.state, { _xingFenPenaltyCount: (unit.state._xingFenPenaltyCount || 0) + 1 });
             // 舔狗（2026-12-08）：性奋的生命上限代价反转为递增（第 1 次 +1、第 2 次 +2…，无上限）

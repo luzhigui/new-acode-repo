@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 34.6 KB（35428 字节）
-export const VER = 'core/203-battle-utils.js V6.10.0';
+// 预估字节数：约 34.8 KB（35598 字节）
+export const VER = 'core/203-battle-utils.js V6.11.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -140,11 +140,12 @@ export function getUnitStateTags(unit) {
 //   返回 { apply, stacks, action, rule }：apply=false 表示本次忽略（once 已有）；
 //   action: new / stack / refresh / skip / independent。消费侧不再各自内联算层数。
 export function canStackWith(rule, existing = null) {
-    const hasStacks = existing && Number.isFinite(existing.stacks) ? existing.stacks > 0 : true;
-    const hasRemaining = existing && Number.isFinite(existing.remaining) ? existing.remaining > 0 : true;
-    const has = !!(existing && hasStacks && hasRemaining);
+    const isArr = Array.isArray(existing);
+    const hasStacks = isArr ? existing.length > 0 : (existing && Number.isFinite(existing.stacks) ? existing.stacks > 0 : true);
+    const hasRemaining = isArr ? true : (existing && Number.isFinite(existing.remaining) ? existing.remaining > 0 : true);
+    const has = isArr ? existing.length > 0 : !!(existing && hasStacks && hasRemaining);
     if (!has) return { apply: true, stacks: 1, action: 'new', rule };
-    const cur = existing.stacks || 1;
+    const cur = isArr ? existing.length : (existing.stacks || 1);
     if (rule === STACK_RULES.STACK) return { apply: true, stacks: cur + 1, action: 'stack', rule };
     if (rule === STACK_RULES.REFRESH) return { apply: true, stacks: cur, action: 'refresh', rule };
     if (rule === STACK_RULES.ONCE) return { apply: false, stacks: cur, action: 'skip', rule };
