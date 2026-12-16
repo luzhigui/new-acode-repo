@@ -1,5 +1,5 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
-// 预估字节数：约 7.7 KB（7904 字节）
+// 预估字节数：约 7.6 KB（7823 字节）
 export const VER = 'core/205-battle-horse.js V6.3.8';
 
 import { CONFIG } from './201-config-5v5-test.js';

@@ -1,5 +1,5 @@
 // core/206-battle-runner.js — 无头整局跑（headless full-battle runner）
-// 预估字节数：约 7.8 KB（8000 字节）
+// 预估字节数：约 7.0 KB（7195 字节）
 // ⚠️⚠️ 三条死守（防止 UI 提前剧透 / 演出错序）——改本文件前先把这三条读完 ⚠️⚠️
 
 export const VER = 'core/206-battle-runner.js V1.4.0';

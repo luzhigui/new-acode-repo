@@ -1,5 +1,5 @@
 // core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
-// 预估字节数：约 40.9 KB（41873 字节）
+// 预估字节数：约 40.3 KB（41246 字节）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 export const VER = 'core/214-battle-shared.js V6.6.1';
 

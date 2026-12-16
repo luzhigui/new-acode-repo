@@ -1,5 +1,5 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 58.4 KB（59847 字节）
+// 预估字节数：约 58.1 KB（59510 字节）
 export const VER = 'core/210-battle-round.js V6.5.5';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';

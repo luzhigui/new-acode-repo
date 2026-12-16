@@ -1,5 +1,5 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 33.2 KB（34015 字节）
+// 预估字节数：约 32.5 KB（33295 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 export const VER = 'core/201-config-5v5-test.js V6.9.18';
 
