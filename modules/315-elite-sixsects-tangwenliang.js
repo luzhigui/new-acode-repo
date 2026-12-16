@@ -1,6 +1,6 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
-// 预估字节数：约 36.4 KB（37313 字节）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.2';
+// 预估字节数：约 36.7 KB（37597 字节）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.3';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -368,7 +368,11 @@ export function createTangWenLiangComponent() {
                 tw.state._qiShangCount = n;
                 const want = Math.max(qi.minSelfDmg, Math.round(tw.maxHp * qi.selfHpPct));
                 const real = Math.min(want, Math.max(0, Math.floor(tw.hp) - 1));
-                if (real > 0) applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
+                if (real > 0) {
+                    applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
+                    // 2026-12-16：被击自损同样计入「伤己养众」累计（此前只累计出手/冲刺，被击两笔漏算）
+                    tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + real;
+                }
                 pushSkillAnnounce(data.log, tw, '七伤拳',
                     `👊 唐文亮七伤拳（被击）：自损 ${real} 点（伤己 ${((n - 1) % dash.cycle) + 1}/${dash.cycle}）`,
                     { floatText: `💥-${real}`, floatUid: tw.uid });
@@ -424,7 +428,7 @@ export function createTangWenLiangComponent() {
             });
 
             // ⑤ 伤己养众（唐文亮专属海克斯，2026-12-07）：回合开始把上回合自损总量转成全队等量护盾（限时 1 回合），
-            //    然后清零。自损累计在 ①冲刺（L264）与 ②七伤拳（L343）两处写入 _selfDamageLastRound。
+            //    然后清零。自损累计在 ①冲刺、②七伤拳出手、③七伤拳被击 三处写入 _selfDamageLastRound。
             //    优先级 34：紧跟在 33 的回合重置之后，不与 5/10/11/12/15/16/20/25/35/40/45/46/55 冲突。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 34, (data) => {
                 if (!tw.alive) return;
