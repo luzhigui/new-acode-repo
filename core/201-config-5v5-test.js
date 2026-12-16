@@ -1,20 +1,7 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-//   载入时合并进 CONFIG（CHEST_DROP_RATE/CHEST_CLEAR_RATES/CHEST_FIRST_CLEAR_BONUS），
-//   禁止 JS/商店页再写第二份数字。
-// V6.9.12 | 2026-11-19 众志召唤池改为「带技能即入池」（skills 有真技能或 mechanics 非空），不再只看 summon 开关
+// 预估字节数：约 33.2 KB（34015 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.15 | 2026-11-21 注释口径同步：变体关不再只有第 3 关（第 6 关新增「常规 / 三渡」双变体）
-// V6.9.16 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
-// V6.9.18 | 2026-12-15 众志补员池复活：recruit() 归属判定补读 tags（V6.9.17 删角色 camp 字段时漏改此行，
-//   池恒空 → 补员静默 return null，众志成城/小昭姊强化一只小怪都不出）
-// V6.9.17 | 2026-12-14 阵营去角色化收尾：getHeroPools 归属判定改读 tags（L318/L319/L358 原读 characters[].camp，
-//   角色级 camp 字段已从 content/001 删除，tags 里本就带 明教/六大派）。
 export const VER = 'core/201-config-5v5-test.js V6.9.18';
-// V6.9.11 | 2026-11-17 废弃 ZHANG_EXCLUSIVE_CHANCE（值保留 0.2，仅防旧引用报错，主代码已无调用点）：
-//   老板改口径——张无忌三个专属不再走「开局独立概率弹窗」，改与普通海克斯等概率进普通池、任何回合都能抽到；
-//   抽中家族任一成员即整族一起进候选，选完整族终身不再出现。家族规则实现见 modules/329（familyOf/pickBuffChoices）。
-// V6.9.4 | 2026-11-07 性能回归修复：getHeroPools() 结果缓存 + BUFFS 缓存（每场 300~450 次重复推导 → 单场 93 ms 降到 ~11 ms）；
-//        | 运行期改写 characters/buffs 时必须调用 invalidateConfigCache()，否则读到旧派生结果。
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 

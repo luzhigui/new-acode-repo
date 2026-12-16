@@ -1,8 +1,5 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
-//   buildCountBadge / getDodgeBreakdown / isUnitBenefitedByBuff 整块迁入。
-//   只依赖传入的 unit/team/buffs，不碰 DOM、不碰 store（渲染主循环调用它们取值）。
-// V1.1.1 | 2026-12-14 张无忌融会层徽章去掉「仅近战形态」门：武学奇才远程命中也会 +1 层，
-//   原来远程形态不显示，老板报「格子上没出层数 UI」
+// 预估字节数：约 6.2 KB（6376 字节）
 export const VER = 'render/404-grid-badges.js V1.1.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

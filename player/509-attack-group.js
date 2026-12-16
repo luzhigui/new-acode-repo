@@ -1,7 +1,5 @@
 // player/509-attack-group.js — 攻击组播放（文本逐行 + 格子闪示 + 血条/死亡态）
-// 受击黄闪按「本击是否溢杀」分档：伤害直接把血打空（isDead 且 hpAfter<=0）→ 黄闪 600ms 即上死亡态，
-//   不等整段战报播完；血量没打空、靠斩杀/处决才死的 → 维持原时长，死亡落地由 player/42 步末 pendingDeaths 统一处理。
-// 特效只发信号（FX_SIGNALS），不直接 import fx 实现；本文件保留文本、格子闪示与血条推进。
+// 预估字节数：约 16.8 KB（17240 字节）
 export const VER = 'player/509-attack-group.js V6.3.3';
 
 // 本组涉及的溅射目标 uid（buff-splash 条目在 core/209 上挂着 splashUids）

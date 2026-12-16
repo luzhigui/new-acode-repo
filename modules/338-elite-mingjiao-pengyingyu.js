@@ -1,9 +1,5 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
-// V1.0.11 | 女装＝别人不忍下手 ⇒ 敌方照常可以选她，一旦选中就由 AFTER_SELECT_TARGET 改打攻击方
-//   自己的队友；队友也没了＝本击跳过，她不挨打。（不再从候选池里剔除她）
-// V1.0.12 | 2026-11-29 霸体免疫魅惑：AFTER_SELECT_TARGET 改打队友前先判攻击方 isCCImmune
-// V1.0.13 | 2026-12-01 女性名单移出硬编码：改读 content/001 顶层 femaleCharacters.names（getFemaleCharacters），
-//   新增女性角色只改数据一处，不再漏标
+// 预估字节数：约 8.3 KB（8461 字节）
 export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.13';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';

@@ -1,13 +1,5 @@
 // render/405-grid-cells.js — 格子 DOM 节点复用 + HP 条动画 + 抖动 + 拒马入场
-//   _cellNodes / _slotUnits / _hpTargetPct / _hpDisplayPct / _hpAnimRunning / _shakeUntil / _horseSpawnedUids
-//   + ensureGridCells / resetCell / tickHpAnim / createHorseSpawnAnim / markGridShake / applyGridShake
-//   整块迁入。对外接口：ensureGridCells / resetCell / getSlotUnits / markGridShake / applyGridShake /
-//   updateHpDisplay / getShakeRemain / tryHorseSpawnAnim / clearGridCells。
-//   两个抖动的分工：markGridShake(uid, ms) = 外部触发口（fx/88、fx/93 用，写 _shakeUntil + 播动画）；
-//   applyGridShake(el, ms) = 只播动画不续 deadline（renderGrid 消费时用，避免每帧续期导致抖动不停）。
-//   403-grid-render.js 保留 renderGrid 主循环；本文件只做格子 DOM 查找与动画，不感知阵容/词条。
-//   2026-10-31：getGridId/getCellByPos 从 fx/90fx-ref-manager 下移到这里——按 dataset.pos 找格子
-//   本质是渲染层 DOM 查询，不该由播放器反向依赖特效层。
+// 预估字节数：约 8.7 KB（8867 字节）
 export const VER = 'render/405-grid-cells.js V1.1.0';
 
 import { GlobalStore, getState } from '../infra/104-global-store.js';

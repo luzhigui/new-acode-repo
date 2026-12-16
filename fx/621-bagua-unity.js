@@ -1,7 +1,5 @@
 // fx/621-bagua-unity.js — 张三丰「太极归一·众生平等」全屏演出
-//   分镜：黑幕压下 → 巨大八卦自底部升起并自转 → 定住爆金光 → 黑幕与八卦淡出。
-//   只表现不改结算；快进由订阅侧 fx/610 拦（isFxSkipped），本文件不额外判断。
-//   方向：fx ← infra（只依赖时钟，不 import render/core）。
+// 预估字节数：约 4.0 KB（4136 字节）
 export const VER = 'fx/621-bagua-unity.js V1.0.0';
 
 import { clock } from '../infra/103-clock.js';

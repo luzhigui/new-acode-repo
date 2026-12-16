@@ -1,8 +1,5 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
-// V1.2.0 | 2026-12-06 老板拍板：现原形 = 变成成昆本人——名字/职业/面板全换（M 值也换成成昆的），
-//   完整继承成昆机制（含此前被摘除的坚盾增幅 attributeMods），战报/攻击组/公告一律显示成昆。
-// V1.2.1 | 2026-12-14 删机制级 camp 前置：改名瞬间写 state._originName = 原名（供 core/216 withRuntimeCamp 反查本体阵营）
-// V1.2.2 | 2026-12-15 受击现形改读命中事实（requires=hit）：去掉 dmg<=0，护罩挡成 0 时照常掷现形
+// 预估字节数：约 8.1 KB（8314 字节）
 export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

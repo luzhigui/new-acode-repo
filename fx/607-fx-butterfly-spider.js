@@ -1,5 +1,5 @@
 // fx 只管演出、不收尾格子：飞行态格子统一交 render/32 按 _renderFlyMode 重绘占位（🦋/🕷️ dimmed）。
-//   收尾若把格子"长回"，会与缩小动画叠出"缩小后又变大"。
+// 预估字节数：约 12.1 KB（12424 字节）
 export const VER = 'fx/607-fx-butterfly-spider.js V6.2.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';

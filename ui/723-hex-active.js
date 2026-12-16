@@ -1,9 +1,5 @@
 // ui/723-hex-active.js — 圣火令主动使用（一局一次）
-//   流程：
-//     掉落 → player/502 动画结束调 onHolyTokenDrop → 右下角待用图标 + 横幅
-//     点「继续」（PAUSED→RUNNING 或 waitingForNextRound→RUNNING）→ onContinueForHex → 飞入中央
-//     拖动中央 slot → 落红血单位 → 本地预演 + submitHexAction 入队 → 下一 makeStep 引擎消费
-//   状态机：idle → pending → centered → dragging → used
+// 预估字节数：约 15.5 KB（15842 字节）
 export const VER = 'ui/723-hex-active.js V1.1.2';
 
 import { GlobalStore } from '../infra/104-global-store.js';

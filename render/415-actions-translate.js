@@ -1,6 +1,5 @@
 // render/415-actions-translate.js — fact → stageAction 翻译器入口（翻译域）
-// 加新 fact 的舞台动作：在对应族文件 FACT_TRANSLATORS 加一条（键=factType），
-// 并在 infra/58 的 translateFn 登记函数名；漏加会在本文件末尾校验循环里报错。
+// 预估字节数：约 3.3 KB（3404 字节）
 import { STAGE_ACTION_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { FACT_SPECS } from '../infra/107-fact-contract.js';
 import { ATTACK_TRANSLATORS } from './416-actions-translate-attack.js';

@@ -1,5 +1,5 @@
 // modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：组件工厂（carry 海克斯召唤·飞行）
-// V1.0.4 | 2026-12-14 删机制级 camp 前置：召雌鹰显式传 u.camp（雄鹰本人阵营）给 spawnUnit
+// 预估字节数：约 4.0 KB（4065 字节）
 export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.4';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';

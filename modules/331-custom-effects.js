@@ -1,6 +1,5 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-// V1.2.0 | 2026-12-02 反伤附加削弱：反弹命中同时给攻击者挂抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）
-// V1.2.1 | 2026-12-15 抑疗吃霸体：免疫控制者（寒离飒等）不再被挂 _reflectJinMai（反弹伤害与防御-4 照常）
+// 预估字节数：约 8.8 KB（9051 字节）
 export const VER = 'modules/331-custom-effects.js V1.2.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

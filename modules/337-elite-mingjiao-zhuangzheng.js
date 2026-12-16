@@ -1,15 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// V1.0.12 | 2026-11-29 反手前先判 canBeTargeted(攻击者)：范遥潜伏（_untargetable）等设计内不可选中单位
-//   打完仍无法被锁定，反击本就该空过，静默返回，不再落「断锤反击未产出」告警
-// V1.0.11 | 2026-11-22 触发瞬间清 _stunned（_ctrlImmune 不治已有眩晕，反手被 isControlled 挡成「反击未产出」）
-// V1.0.15 | 2026-12-02 | 断锤+30终版：门=背水在场且庄铮未触发过；断锤不再自发光战士加成，改 core/204 force 代触发整份背水包（同刀口径，36/36 不变）；背水提前触发过=纯不死保留 6
-// V1.0.10 | 2026-11-21 保命落血精确收到 keepHp：上限带加成（carry 等）时等比缩后血量可能 > keepHp，补血分支不触发
-// V1.0.9 | 2026-11-20 触发后单次上限 _dmgCap 丢失自愈（防「一次掉 4 点」）
-// V1.0.16 | 2026-12-02 修 V1.0.15 的致命错位：return lastStandPending 被插在 triggerDuanChui 中间，导致
-//   _duanChuiTriggered/_dmgCap/攻防减半/免疫/反击退避全部成死代码；return 移到函数末尾。
-//   同时战报/斩杀文案改读 _maxHpLock（有背水时为 36，原文案写死 6 与实际血量不符）。
-// V1.0.17 | 2026-12-03 | 删 install 期误挂的 _ctrlImmune：霸体归断锤形态（triggerDuanChui），未触发不再免疫嘲讽/控制
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.18';   // V1.0.18 断锤免疫声明补 absorb:'immune'（语义=不该算受伤，core/209 不补发 AFTER_ATTACK）
+// 预估字节数：约 20.4 KB（20899 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.18';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

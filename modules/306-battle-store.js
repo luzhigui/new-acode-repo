@@ -1,5 +1,5 @@
 // modules/306-battle-store.js — 战斗 Store（reducer + 单位事件应用）
-// 妆造字段不存 units：SET_FLASH / CLEAR_* 只换 units 引用触发重绘，妆造走 infra/61-view-sheet。
+// 预估字节数：约 6.8 KB（6996 字节）
 export const VER = 'modules/306-battle-store.js V6.1.0';
 
 import { STORE_ACTION_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';

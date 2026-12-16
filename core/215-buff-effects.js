@@ -1,18 +1,5 @@
 // core/215-buff-effects.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位）
 export const VER = 'core/215-buff-effects.js V6.2.8';
-// V6.2.8（2026-11-29）：补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）；同笔 69d0ca23 严阵以待统一「防御 20% / 最大生命 20% / 反弹 50%」，加 maxHp mod + refreshMaxHp。正文 :33 的旧 V6.2.8 注释用全角冒号、测试不识别，保留不动。
-// V6.2.7（2026-11-17）：惑心换位候选池排除「袋中单位」——shuffleThreeSlots 候选过滤补 !isInBag(allUnits, u)。
-//   装袋（modules/325 putInBag）只上 _untargetable/_stunned，alive 仍为 true、无 _pendingDeath/_ctrlImmune，
-//   旧过滤会把它当合法换位候选，违反 core/203「装袋期间不可位移」口径。
-//   allUnits 在 applyMindControlCore 内由现有 allySide+enemySide 现场拼出：敌方侧换位、己方侧换位、
-//   core/210 张三丰 PASS 旁路三条路径同走本函数，一并覆盖，调用方签名零变动（无参数漂移风险）。
-//   飞天/附身/蛛变/召唤物仍可换（L134 口径不变），本过滤只认 isInBag，不用 _untargetable 代替。
-// V6.2.2（2026-11-08）：applyCloudBodyDodge_Sister 缺子键显式报错（原直链 .cloudBody.dodgeBonus，
-//   缺键直接 TypeError，与「缺哪键报哪键」口径不符）。
-// V6.1.11（2026-11-07）：惑心换位改「保证有效」——抽格必含存活单位、参与单位全员必挪位、
-//   控制免疫单位不进候选（删除免疫 50% 拦截与「洗完回原位」两条空结果路径）。
-// V6.1.10（2026-11-02 收尾）：撤销 applyMindControlCore 内三处 MCDEBUG 临时诊断（MCSIDE/MC_E/MC_A），
-//   排查惑心换位回放误报用，已确认引擎换位真实生效、属规则166 误报，诊断代码无保留价值。
 
 import { CONFIG, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getUnitRow, getUnitCol, isInBag } from './203-battle-utils.js';

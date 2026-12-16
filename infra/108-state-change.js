@@ -1,7 +1,5 @@
 // 单位状态变化统一发射口：所有"单位状态变了"的机制信号都从这里发
-// 说明：本文件只负责"机制信号"通道（eventBus）。
-//   日志 fact 是领域特定的事实（每种变化的字段形态不同：飞天带 reason/incomingDmg，
-//   附身带 hostUid/atkTransfer），继续由各源头的 log.push 负责，不在本文件统一。
+// 预估字节数：约 0.9 KB（908 字节）
 export const VER = 'infra/108-state-change.js V6.1.0';
 
 import { eventBus } from './101-event-bus.js';

@@ -1,6 +1,5 @@
 // ui/705-main-dialogs.js — 主界面弹窗（战报 / 音乐 / 投票 / 倒计时 / 日志工具）
-// 「📂 播放战报文件」经 GlobalStore.getUIHandler('startReplayFromFile') 取，不 import 76——
-//   本文件已被 63 import，再 import 76 会让 63→64→76→63 成环。
+// 预估字节数：约 25.2 KB（25770 字节）
 export const VER = 'ui/705-main-dialogs.js V6.5.3';
 
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';

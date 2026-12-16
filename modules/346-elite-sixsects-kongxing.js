@@ -1,15 +1,5 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 定位：M100 六大派普通兵（战士）。每次命中：目标永久 +4攻+4防+10血上限，空性自己永久 +4攻+4防+10血上限。双方都无上限。
-//   目标成长 group 'kongXingFoe'、自身成长 group 'kongXingSelf'，分开记账方便体检对照。
-// V2.0.0 | 2026-11-30 重做：原擒拿眩晕方案作废，改为以武会友
-// V2.1.0 | 2026-11-30 目标加 5 血上限；自己+随机队友各 +4攻+4防+10血上限；队友全灭时自己那份 ×2（孤军·双倍）
-// V2.1.1 | 2026-12-01 技能播报去掉 line:false 让日志有「以武会友」行；抬血自己发 HEAL fact（label=以武会友），
-//   不再被 core/209 auditSilentHeals 兜底成「🩹 静默回复+N」
-// V2.1.2 | 2026-12-01 三行合并元素：每条 HEAL 带 customText 一行写全（名字+攻防+血上限+血量变化），删末尾汇总行
-// V2.1.3 | 2026-12-02 目标加成 2/2/5 → 4/4/10，与自身同档（老板拍板）
-// V2.2.0 | 2026-12-02 数值收口到 content skills.kongXingClaw.params（不再代码写死常量）
-// V2.2.1 | 2026-12-07 以武会友正文补“回复N”：此前正文只有 +血上限 与血量区间，飘字却显示实际回血 N，玩家对不上号（转交块 1）。
-// V2.3.0 | 2026-12-07 空性专属海克斯「金刚怒目」：命中后对目标相邻格每个敌人额外造成空性当前攻击 50% 真实伤害
+// 预估字节数：约 7.4 KB（7589 字节）
 export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

@@ -1,11 +1,5 @@
 // fx/618-fx-timeline.js — 特效时间线的唯一拼装入口
-//   把「等待 → 逐帧动画 → 收尾清理」的手写 .then 链收敛成声明式步骤表；行为与直接调用 clock 完全一致：
-//     real: true （默认，真实时间轴）→ clock.waitReal / clock.animateReal：不吃倍速、暂停冻结、快进直接完成
-//     real: false（逻辑时间轴）      → clock.wait / clock.animate：吃倍速、快进按倍率加速
-//   步骤字段：at（相对起点偏移 ms，多步按 at 并行）｜dur（动画时长 ms）｜real｜minRealMs（仅 real:false）
-//            onStart（到点后、动画开始前）｜onFrame(p 0..1)｜onDone（动画结束或 cancel 时执行清理）
-//   cancel()：不再启动未开始步骤，并立即为所有步骤执行 onDone，防一次性特效 DOM 残留。
-//   各文件自己的时长缩放（BT()/T()）仍留在调用方，保证各档位观感口径不变。
+// 预估字节数：约 1.6 KB（1592 字节）
 export const VER = 'fx/618-fx-timeline.js V1.0.0';
 
 import { clock } from '../infra/103-clock.js';

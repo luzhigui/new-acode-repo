@@ -1,42 +1,5 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// V2.11.3 | 2026-11-19 补登记 _butterflyEverAttached（小昭·姊「本局曾附身」，modules/322 写、core/210 读）：
-//           322 新增时漏登记 ⇒ Unit.clone 的 assertStateFullyRegistered 抛错，带小昭·姊的对局
-//           （主游戏 + 816/808/809/811/812 全部跑批）在第 2 轮 stepper clone 时全炸。
-// V2.11.4 | 2026-11-20 | 补登记 _zhiQuNote（341 写入/204·210·217 读取后清，漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered）
-// V2.11.5 | 2026-11-22 补登记 _sanDuHotBlood(三渡阵位热血奋战旗)
-// V2.11.7 | 2026-12-03 补登记 _stolenFanYaoActive（空智偷学范遥残留登记旗，828门禁逮）
-// V2.11.6 | 2026-11-22 补登记 _bagWarned(布袋袋满一回合只报一次)、_stolenTypes(空智偷学防重复 install)
-// V2.11.7 | 2026-11-22 补登记 342 三渡写而未登的三个字段：_doubleStrikeRolled（渡劫每回合只掷一次连击骰）、
-//           _sanDuFortify（2 号位严阵以待旗）、_sanDuLiuYun（渡难流云身法已授予）。
-//           漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered，第2关/第6关带三渡的对局全炸（弱精英 unitAB 复现）。
-// V2.11.8 | 2026-11-22 补登记 _blazeCharged（炎魔狮王本回合已轮到/蓄力，342 收尾炎爆判据）
-// V2.11.9 | 2026-11-22 补登记 _sanDuDoubleStrike（渡劫概率连击常驻旗，342 写 / render/403 读，补格子 ⚡）
-// V2.12.0 | 2026-11-23 补登记 _wuChiDodgeBonus / _wuChiHitBonus（武痴顿悟闪避/命中累计，341 写，221/203 读）
-// V2.12.1 | 2026-11-24 补登记 342 三渡漏登的三个字段：_kuchanHealed（8 号位枯禅每回合只回一次）、
-//           _sanDuHotBlood（三渡热血层数，342 写）。
-//           已用全仓扫描（\.state\._ 提取 vs 本文件 schema）核对 169 个字段，本次补完后无遗漏。
-// V2.12.2 | 2026-11-24 补登记 _noRestMark（魔化谢逊：格子不显示 😴 休息标记，342 写 / render 读）。
-// V2.13.0 | 2026-11-24 状态字段漏登记不再整批炸（老板要求「彻底限制死」）：
-//   BATTLE_STATE_SCHEMA 去 freeze + BATTLE_STATE_KEYS 可变；assertStateFullyRegistered 遇到未登记字段
-//   按运行时值自动推断类型（布尔/数字/字符串/数组/普通对象）补登记并只 warn 一次；Map/Set/函数/类实例才抛错。
-//   配套门禁：tools/8028-verify-registry.mjs 新增源码扫描（.state._xxx 必须在 218 出现），漏登记提交前即红。
-// V2.13.3 | 2026-11-29 显式补登记 6 个漏登字段（范遥 _lurking/_fanYaoRevealed/_fanYaoFeudCount、
-//   胡青牛 _huQingNiuField/_huQingNiuAnnounced、小昭·姊 _timedShieldQueue），运行时自动登记 warn 归零。
-// V2.13.4 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
-// V2.13.5 | 2026-11-30 删除遗留字段 _allowDirectStatWrite/_statGuardWarned（新守卫走顶层 _allowStatWrite）
-// V2.13.6 | 2026-11-30 删 2 个孤儿字段 + 三渡 atk 放行
-// V2.13.7 | 2026-11-30 删 _bloodthirstStriked（韦一笑嗜血改为 _permanentBuffs 口径）
-// V2.13.8 | 2026-11-30 全部状态字段行尾补分类标注 [STATE]/[FLAG]/[COEF]/[AUX]（体检 331 强制加标）
-// V2.13.9 | 2026-11-30 空性·少林龙爪手擒拿冷却 _clawCd（临时）
-// V2.13.10 | 2026-11-30 空性改「以武会友」，擒拿方案作废，删 _clawCd
-// V2.13.11 | 2026-11-30 补登记空闻业火九重/二十重旗标 _kwLv9 / _kwLv20
-// V2.13.13 | 2026-12-04 补登记成昆专属「召唤谢逊」反噬三字段：_xieXunBetrayRounds / _xieXunBetraySummonUid / _xieXunBetrayHpSnapshot
-// V2.13.17 | 2026-12-08 同门同心互惠：补登记 _sectBondAllyGiven（同门精英领过 +3/+3/+30 的标记）
-// V2.13.15 | 2026-12-07 补登记 M97 弟子「同门同心」两字段：_sectBondApplied（开局结算锁定旗）/ _sectBondStacks（加成层数）
-// V2.13.14 | 2026-12-05 补登记 _woodShareFor（木桩代受：modules/340 写被替队友名，core/212 消费后清空）
-// V2.13.16 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-// V2.13.19 | 2026-12-09 补登记 _bagged（布袋装袋中：325 写，core/203 前排/遮挡判定读——袋中人不再挡身后单位）
-// V2.13.20 | 2026-12-13 回合级补登记 _counterBySource（反击上限：每回合对同一施法者最多 2 次，313/328 写）
+// 预估字节数：约 54.0 KB（55293 字节）
 export const VER = 'core/218-state-keys.js V2.13.20';
 
 /** 字段类型：决定 clone 时的拷贝方式 */

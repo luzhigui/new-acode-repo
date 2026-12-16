@@ -1,46 +1,5 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 68.5 KB（70130 字节，V1.13.5 实测）
-// V1.13.11（2026-12-14）：ANGLE_SIGNALS 补 4 个信号——命中 +CLAW_HIT_APPLIED（每爪打中）、
-//   状态 +ON_POSITION_SWAP（换位即状态改变）、验证 +ON_BEFORE_DEATH/BEFORE_STATE_TRANSITION（能不能发生）；
-//   3 条 anglePending 写明缺的具体信号（HP_LOSS_APPLIED 只是出口广播，不能作钩子）。
-// V1.13.10（2026-12-14）：「攻击 / 出手」角度补 SKILL_ACTIVATED（技能施放也算一次行动，ANGLE_SIGNALS.ATTACK）；
-//   LENG_QIAN_REBOUND 的 angles 由 DAMAGE 改为 ATTACK，并去掉 anglePending（原「skillActivated 不属 8 角度」是角度写窄所致）。
-// V1.13.9（2026-12-14）：新增 ANGLE_TYPES（8 角度，对应 19 号文档 §1）+ ANGLE_SIGNALS（角度→信号对照表）；
-//   MECHANIC_META 36 条全部补 angles（实际绑定角度，非描述文字），4 条无法用信号校验的带 anglePending。
-//   守门 tests/mechanic-meta-coverage.mjs 新增第 6 组：枚举合法 / 非空 / 声明角度能由 trigger 信号支撑。
-// V1.13.8（2026-12-13）：LENG_QIAN_REBOUND 档案与代码同步——阶段 B 冷面寒铁已改挂 SKILL_ACTIVATED，
-//   META 由 afterDamageApplied|60 改为 skillActivated|60，signalKeys 同步为 ['SKILL_ACTIVATED']，priority 不变。
-// V1.13.5（2026-12-12）：MECHANIC_META 每条新增 signalKeys（写 SIGNAL_TYPES 的**键名**，与 trigger 一一对应：
-//   同长度、同顺序、允许重复；trigger='always' 的 3 条填 []）。它是模块注册钩子时 when 的唯一来源——
-//   模块改读 `SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`，不再手写信号常量。
-//   守门 tests/mechanic-meta-coverage.mjs V1.6.0：signalKeys 长度必须等于 trigger，且 SIGNAL_TYPES[key] 必须等于 trigger[i]。
-// V1.13.4（2026-12-12）：按 modules 真实注册补齐 11 条档案漏登记的 hook（trigger/priority 多重集，重复值逐个登记）：
-//   DAMAGE_REFLECT +onRoundStart|10；DUAN_CHUI +onUnitStateChange|5；MONK_FIXED_BUFF +onRoundStart|22；
-//   SUMMON_BENGBENG +onRoundStart|12、+onUnitDeath|41；PHANTOM_DISGUISE +beforeSelectTarget|25；
-//   ANTI_POISON +onRoundStart|8、+onRoundStart|7；WU_CHI +onRoundStart|10；DEMON_XIEXUN +onRoundStart|17；
-//   BAN_SHU_XIAN_POISON +onUnitActed|56；KONG_XING_CLAW +afterDamageApplied|29；TAIJI_PUSH +afterDamageApplied|21。
-//   已有值一个未改、modules 零改动。守门 tests/mechanic-meta-coverage.mjs V1.5.0 第 5 组判据。
-// V1.13.3（2026-12-12）：MECHANIC_META 每条新增 factTypes（写 FACT_TYPES 键名，空数组=不发 fact，注释给出处
-//   modules/xxx.js:行号）；consumeAction 36 条全部按模块代码重判（3 yes / 33 no），不再沿用旧值。
-//   守门 tests/mechanic-meta-coverage.mjs V1.4.0 新增三条判据（键存在 / 模块里真出现 / onScreen='fact' 必须非空），
-//   原「handler+helper 深度 2 自动扫描」降级为「仅提示」的反查工具。
-// V1.13.2（2026-12-12）：MECHANIC_META 注释如实标注——stacking 仅档案、无消费方；
-//   consumeAction 的真消费方 = core/209 PASSIVE_ATTACK_POLICY、onScreen = infra/107 FACT_SPECS，
-//   两者由 tests/mechanic-meta-coverage.mjs V1.3.0 第 3/4 组判据守门（只查不拦运行）。
-// V1.13.1（2026-12-12）：8 个裸优先级已收编进 infra/101 EXECUTION_LAYER（值不变），
-//   tests/mechanic-meta-coverage.mjs 的 RAW_PRIORITY_ALLOW 白名单清空；
-//   三渡固定被动 / 魔化枯禅真伤两条「同机制同信号多钩子」改为 trigger 重复值 + priority 一一对应（不再丢层号）。
-// V1.13.0（2026-12-12）：MECHANIC_META 升级为「门禁表」——trigger 改引用 SIGNAL_TYPES 实际值（无钩子才可填 'always'）、
-//   新增 priority（引用 infra/101 EXECUTION_LAYER 实际值，数组与 trigger 一一对应）与 damageType（引用 DAMAGE_TYPES）；
-//   36 条全部按 modules 注册处实读回填并逐条留证据注释；守门 tests/mechanic-meta-coverage.mjs V1.1.0 同步加三条判据。
-// V1.12.9（2026-12-12）：MECHANIC_META 从 5 条铺满到全部 36 条（每条 6 栏均按注册 handler 实读填写），
-//   tests/mechanic-meta-baseline.json 同步清空为 []，mechanic-meta-coverage 基线豁免归零。
-// V1.12.4（2026-12-07）：新增 MECHANIC_TYPES.SHAOLIN_YI_JIN + FACT_TYPES.SHAOLIN_YIJIN_HEAL / SHAOLIN_YIJIN_HARDEN（少林弟子·易筋经洗髓）。
-// V1.12.3（2026-12-06）：新增 MECHANIC_TYPES.SECT_BOND / FACT_TYPES.SECT_BOND（M97 弟子同门同心：同门派具名精英越多、弟子属性越高）。
-// V1.12.8（2026-12-09）：新增 MECHANIC_META 机制属性表（先填 5 条代表性机制，字段：label/stealable/trigger/stacking/consumeAction/onScreen）
-// V1.12.7（2026-12-09）：新增 SIGNAL_TYPES.ON_EXTRA_ACTION（额外行动额度消耗：苦练成痴代价延后到第二击前结算）
-// V1.12.6（2026-12-08）：宋青书舔狗：转换改为登场即转（ON_UNIT_SPAWNED 统一信号）
-// V1.13.12 | 2026-12-15 信号即语义：10 条 hit 机制迁 HIT_CONFIRMED（trigger/signalKeys 成对改）、5 条 requires 重判、7 条 action→passive、SHAOLIN_YI_JIN 改 [passive,damage]、SUSTAIN 角度补 HIT_CONFIRMED；能力档案补 11 条组件（kind=component, requires=damage）+ 99 条技能占位（kind=skill, requires=待核）
+// 预估字节数：约 88.5 KB（90582 字节）
 export const VER = 'infra/106-battle-enums.js V1.13.12';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */

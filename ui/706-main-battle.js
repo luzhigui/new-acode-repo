@@ -1,5 +1,5 @@
 // ui/706-main-battle.js — UI 层战斗管理（阵容生成、Buff 选择弹窗、小昭形态切换、中止战斗）
-// V6.2.4 | 2026-11-27 switchDisciple 支持第二参 uid：多机制弟子时只替换被点的那一个
+// 预估字节数：约 22.1 KB（22615 字节）
 export const VER = 'ui/706-main-battle.js V6.2.4';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';

@@ -1,5 +1,5 @@
 // modules/321-elite-mingjiao-weiyixiao.js — 明教精英「韦一笑」：组件工厂（青翼蝠王·吸血/轻功）
-// V1.1.2 | 2026-12-03 闪避反击吸血上限增量改走 previewHeal(rawOnly=true)，与命中吸血同口径（不夹血量缺口）
+// 预估字节数：约 4.4 KB（4550 字节）
 export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.1.2';
 import { getMechanicField } from '../core/201-config-5v5-test.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';

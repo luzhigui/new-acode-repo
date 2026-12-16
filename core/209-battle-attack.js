@@ -1,29 +1,5 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// V6.4.20 | 2026-11-26 免疫破防组补 uidA/uidD（此前只有嵌套 attacker/target，体检判「未知攻方」）
-// V6.4.19 | 2026-11-22 静默回血基线预置为 hpAfterHit（本击扣血当刻），回血行与伤害行数字同源
-// V6.4.18 | 2026-11-19 | fact 出口收口（T-EP-1）：IMMUNE 事实裸 log.push → pushFact
-// V6.4.21 | 2026-12-06 selectAttackTarget 两处调用补传 log（癫报幕丢失修复，见 core/212 V1.0.27）
-// V6.4.22 | 2026-12-06 老板拍板（方案A）：反击（reason=counterAttack）不再在「本击伤害后」立即出，
-//   统一延后到整次攻击（含白骨爪等 AFTER_ATTACK 后置连击/额外攻击）全部结算完再执行；
-//   执行前过 _pendingDeath/hp<=0 守卫——被连击打死则整条反击（含提示行）不出现。
-// V6.4.23 | 2026-12-06 乾坤衍生声明兜底：免疫分支在 buildAttackGroup 前 return，改在顶层 log 补
-//   QIAN_KUN_DERIVED（HEALTH_BOARD #155 / 规则239「账本多1条」；常规路径仍走组内 entries，不重复）
-// V6.4.25 | 2026-12-08 组内 entry 透传 decl.tailEntry：结果类 SKILL_ANNOUNCE（青翼追魂）留在组尾，不再被提到组首
-// V6.4.26 | 2026-12-13 免疫声明分流（absorb）+ 第 1 步补发：护罩（absorb='shield'：316 空见 / 本文件保底）
-//   挡下的一击也算「出过一次手」，免疫分支补发 AFTER_ATTACK（dmg:0、最小 attack-group、照常消费 declarations）；
-//   飞天（323）/ 断锤（337）声明 absorb='immune'，保持断链。本步不补 AFTER_DAMAGE_APPLIED（第 2 步待拍板）。
-// V6.4.27 | 2026-12-13 阶段 A：新增 HIT_CONFIRMED（打中确认）广播——常规路径在 group 建成后、AFTER_DAMAGE_APPLIED 前发；
-//   免疫分支仅 absorb='shield'（护罩）发（dmg:0、shieldAbsorbed=原伤害）；闪避/走空/飞天/断锤不发。
-//   行为零变化：本版无任何监听器挂载，只补信号（19 号文档 §三 层③ 的硬缺口）。
-// V6.4.28 | 2026-12-13 阶段 C：护罩挡下的一击补发 AFTER_DAMAGE_APPLIED（dmg:0、shielded:true、
-//   shieldAbsorbed=原伤害），顺序 HIT_CONFIRMED → AFTER_DAMAGE_APPLIED → AFTER_ATTACK；extraRequests 空数组不执行。
-// V6.4.29 | 2026-12-13 阶段 D：护罩挡下补反伤结算——AFTER_DAMAGE_APPLIED 的 declarations 改为具名数组
-//   （此前传字面量 []，监听器写的声明无人消费），并把 core/212 applyAttackResult 已算好的
-//   fortifyDeclarations（严阵以待）/ horseReboundDeclarations（马阵）推回同一数组，按常规路径位置
-//   （AFTER_DAMAGE_APPLIED 之后、AFTER_ATTACK 之前）交 resolveAfterDamageEffects 结算。
-// V6.4.30 | 2026-12-14 静默回血审计接账本（方案 A）：按回血账本落地血量 hpAfter 认领——
-//   回血事件比回血行晚一组落地时（flushBattleEvents 按下一次 flush 归组），不再重复补「🩹 静默回复」。
-// V6.4.31 | 2026-12-15 信号即语义：declarations/extraRequests 数组上提到 HIT_CONFIRMED 之前，两路 emit 共用同一对数组
+// 预估字节数：约 59.9 KB（61321 字节）
 export const VER = 'core/209-battle-attack.js V6.4.31';
 
 import { CONFIG } from './201-config-5v5-test.js';

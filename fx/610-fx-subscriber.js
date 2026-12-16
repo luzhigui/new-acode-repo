@@ -1,4 +1,4 @@
-export const VER = 'fx/610-fx-subscriber.js V6.1.8';   // V6.1.8 SKILL_FLOAT 透传 small（护盾 +N 小字）；V6.1.7 飘字统一闸门：快进时所有 *FLOAT 一律不发（原仅 HEAL/SKILL 判）
+export const VER = 'fx/610-fx-subscriber.js V6.1.8';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';

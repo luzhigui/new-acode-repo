@@ -1,18 +1,6 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// V1.3.0 | 2026-11-19 融会贯通改「攻防差」口径：新增 calcRonghuiExtra（|攻−防|×系数，唯一出口），
-//   武学奇才反伤与主动融会两处共用；攻防被拉平（张三丰太极归一）时差值归零。系数 0.5→0.8（core/201）。
-// V1.3.1 | 2026-11-19 | fact 出口收口（T-EP-1）：武学奇才两条 SKILL_ANNOUNCE 裸 data.log.push → pushFact
-// V1.3.2 | 2026-11-19 张无忌光环：按当前站位给四邻加成——正前 +5 防、左右 +15 血、正后 +4 攻
-//   （走 round 词条：每回合开局按最新站位重算，回合末自然失效，阵亡后零残留）
-// V1.3.3 | 2026-11-20 修光环只活一回合：round 词条被 core/210 每回合开局清理，此前只在 register 挂一次；
-//   现补 ON_ROUND_START(ZHANG_AURA=46) 每回合重挂，且先清同组词条防叠层
+// 预估字节数：约 24.2 KB（24797 字节）
 // V1.3.4 | 2026-11-20 光环面板可见：content 补 skills.zhangAura「四邻光环」，数值真源迁到 params
-// V1.4.0 | 2026-11-29 新增「破障」：张无忌的攻击（近战/远程）命中前清空目标全部护盾池，
-//   这一击按满伤落到血上（挂在 BEFORE_DAMAGE_CALC，早于盾吸收）。
-// V1.4.1 | 2026-12-01 补战斗掉血飘字数字：融会贯通·反击 ⚡ → ⚡-N
-// V1.4.2 | 2026-12-02 武学奇才：掉血 0 也触发九阳回血；回血封顶缺口、溢出转九阳护盾；回血/转盾/反伤全部进战报
-// V1.6.0 | 2026-12-03 融会伤害改为攒满后每击常驻：远程由监听器补、近战走原路径，随机池满层后只余 3 项
-// V1.6.1 | 2026-12-15 武学奇才「连击未中」也落战报行（原 line:false 无飘字 → 玩家以为奇才没触发）
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.1';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';

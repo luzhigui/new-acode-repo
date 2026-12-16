@@ -1,17 +1,5 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// V6.5.1 | 2026-11-18 大规则保留、小规则归位：近战打前排仍为硬规则（WARRIOR/DEFENDER/拒马），
-//   但飞行属近战大类且有越级例外（可越前排打残血，且不吃遮挡）→ 不再被前排硬规则裁剪。
-//   修复宋青书 highestHpPct / 韦一笑 lowestHp 只能在前排里选、飞行手动拖拽只能点前排。
-// V6.5.2 | 2026-11-23 未命中率补「武痴·命中」项：_wuChiHitBonus 按百分点抵扣（341 写）
-// V6.5.4 | 2026-11-29 补版本日志行（跨 2 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V6.5.3=e4a1b77a 蛛系命名统一——惑心来源「蝶舞迷心」→「蛛舞迷心」，friendlyFallback 判据同步改；本条 V6.5.4=8e52cf58 限时护盾接入斩杀判定（getTimedShieldTotal 三池合计）。
-// V6.5.6 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：跨 2 级，中间 V6.5.5 无逻辑改动。
-// V6.5.7 | 2026-12-09 热血永久版归位：分类注释把「热血」从全队共享类挪到本人持有类
-//   （12-06 误归全队共享，连带 204 热血判定被改成 hasBrotherPermanent，队友攻击也回血；已在 204 V6.11.6 改回本人判定）
-// V6.5.8 | 2026-12-09 布袋装袋中(_bagged)当「被忽略」：getFrontsPure/getFronts 兜底/isBlocked 三处排除，
-//   修「前排被装袋后同列后排既打不到、自己也出不了手」（装袋前仍按正常前排算）
-// V6.5.9 | 2026-12-09 概率连击锁定目标补可选性过滤：原只判 alive/_pendingDeath，飞天(_spiderFlying/_flyMode/FSM)
-//   与附身(_untargetable)单位照样被锁定——core/209 虽拦下伤害不掉血，战报却宣称「造成N伤害」/「锁定目标已阵亡」
-//   （known-transfers 第121轮登记）。改走同文件 canBeTargeted 统一判据，不可选即 targetUid=null 交消费端正常选敌。
+// 预估字节数：约 30.6 KB（31338 字节）
 export const VER = 'core/203-battle-utils.js V6.5.9';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';

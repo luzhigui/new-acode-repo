@@ -1,6 +1,5 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：组件工厂（弹指/选敌/先机）
-// V1.2.2 | 2026-12-13 点穴/截脉：护罩挡下仍判定（dmg=0 但打中成立，见 19 号文档 §4.2）
-// V1.2.3 | 2026-12-15 截脉也吃霸体：寒离飒等免疫控制者不再被挂 _jinMai（原实现只拦点穴）
+// 预估字节数：约 13.3 KB（13590 字节）
 export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.3';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';

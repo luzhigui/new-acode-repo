@@ -1,15 +1,6 @@
 // fx/619-skill-cues.js — 轻量技能演出（吸星连线 / 现形换脸 / 断锤数字 / 双面观音变装 / 蹦蹦挪位）
-//   设计口径：不花哨、一眼看懂；复用既有 fx 写法（body 级 fixed 临时元素 + data-fx="temporary" +
-//   clock.animate 逻辑时间 + z-index 10004~10011），不引新配色体系。
-//   载荷全部是可序列化的 uid/camp/pos/数值 → 回放、联机从机都能播同一份演出。
-//   一条 cue 只在这里演出一次；快进由 fx/610 订阅侧统一拦（不阻塞战斗）。
-// V1.1.1 | 2026-11-21 新增 blazeBurst：炎魔狮王炎爆改为「掌心凝球→拖尾飞行→命中爆开」三段演出（纯 CSS 火球，不再只飘 emoji）
-// V1.1.2 | 2026-11-21 炎爆三段加 minRealMs 保底（320/380/240），倍速/快进下也看得清凝聚与飞行
-// V1.1.3 | 2026-11-23 断锤三式攻防飘字补快进闸（快进统一不飘）
-// V1.2.0 | 2026-11-24 新增 demonBurst（魔化谢逊真伤复用炎爆三段演出）+ sanDuCycle（三渡轮转逐个描轨迹，修「轮回太快看不清」）
-// V1.2.3 | 2026-11-25 火球/圣光 cue 改 Promise + queueBurst 串行，支持 cue.slow 放慢（魔化开轰两下）
-// V1.2.1 | 2026-11-24 新增 demonHeal（谢逊拍醒队友：圣光光柱 + 十字光 + 上浮光点）
-export const VER = 'fx/619-skill-cues.js V1.2.3';   // V1.2.3 2026-11-25 火球/圣光 cue 改 Promise + queueBurst 串行，支持 cue.slow 放慢（魔化开轰两下）
+// 预估字节数：约 23.3 KB（23872 字节）
+export const VER = 'fx/619-skill-cues.js V1.2.3';
 
 import { clock } from '../infra/103-clock.js';
 import { SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';

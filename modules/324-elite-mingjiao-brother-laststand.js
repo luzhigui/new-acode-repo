@@ -1,13 +1,5 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 触发：ON_ROUND_START 时团队背水在场即触发永久效果（每局一次，不看血量、不等团队 buff 过期、不看永久账本）。
-// 效果：
-//   a. 精通转战士：职业锁战士 + 额外叠 1 次战士加成（精通累积保留）
-//   b. 蛛袭：按本局剩余飞天次数（_spiderRemaining）逐次随机打敌方存活单位，可重复同一目标；
-//      公式同 modules/20 spiderReturn（穿透 + 精通额外伤害）；剩 0 次不赠送
-//   c. 本局永久禁飞天禁变卵（_noFlyNoEgg = true，modules/27 飞天/变卵触发点读它）
-//   d. 攻 +10% / 防 -20% / 承伤 +40%（沿用 CONFIG.BUFFS.lastStand 数值）
-//   e. 额外 80% 吸血（永久，_brotherLastStandLeech = 0.8）
-//   f. 后续每回合开始叠一次战士加成（无限叠）
+// 预估字节数：约 10.0 KB（10256 字节）
 export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.0';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';

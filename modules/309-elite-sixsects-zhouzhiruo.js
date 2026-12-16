@@ -1,10 +1,5 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：组件工厂（空壳，由灭绝师太召唤入场）
-// V7.0.0 | 2026-12-06 专属海克斯「掌门傀儡」：斩杀 80% 策反（EXECUTE_APPLIED 拦截，priority 6 排在庄铮断锤 5 之后）
-//   + 消散倒计时（ON_ROUND_END，PUPPET_DISSIPATE=25）。策反硬约束（老板验收版任务书）：
-//   camp 翻转 + side 数组挪动一个事务做完（判负 210:853 / 圣火 204:756 认数组，猎杀 302:378 认 camp）；
-//   isSummon=true 挡圣火/护驾真角色判据；消散直接 splice 不设 _pendingDeath 不走 killUnit 不演死亡。
-// V7.0.1 | 2026-12-15 掌门傀儡策反取边改「按数组归属」：原 `src.camp/target.camp === ALLY ? data.allySide : data.enemySide`
-//   把攻击方视角别名当绝对阵营，六大派出手时 fromSide/toSide/herSide 会指到对面队（挪错数组 → 策反失灵/挪走错人）。
+// 预估字节数：约 5.5 KB（5619 字节）
 export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

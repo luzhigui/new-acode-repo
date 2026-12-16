@@ -1,7 +1,5 @@
 // modules/317-elite-mingjiao.js — 明教精英注册入口（barrel；组件实现在 27elite-mingjiao-*.js）
-// 编号 27 = 「明教精英」模块族，不是单文件序号；族内拆文件共享父号、用语义后缀区分。
-// 本文件只做集中注册（registerElite × 9 + targetPoolFilter + roundComponent × 2 + holyFlameEnhancer
-//   + buffRoundTransformer + stateTransition × 4），不写具体逻辑。
+// 预估字节数：约 5.6 KB（5709 字节）
 export const VER = 'modules/317-elite-mingjiao.js V7.4.0';
 
 import { registerElite, registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';

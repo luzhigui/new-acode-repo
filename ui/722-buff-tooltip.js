@@ -1,5 +1,5 @@
 // ui/722-buff-tooltip.js — buff 槽点击弹窗（名称 / 剩余回合 / 效果说明；圣火令附带 3×3 命中示意）
-// 底部槽 tooltip 以「槽上 data-buffkey」为准：永久海克斯仅在其占用展示槽期间（ui/719 写入 key）可点。
+// 预估字节数：约 12.9 KB（13207 字节）
 export const VER = 'ui/722-buff-tooltip.js V1.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';

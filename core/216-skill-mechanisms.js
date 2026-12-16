@@ -1,20 +1,5 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// V6.8.10 | 2026-11-22 九阳溢出转盾改走 core/214 stealShieldByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
-// V6.8.8 | 2026-11-19 | 九阳护盾溢出 stealShieldHalf 的 A/B 改从 payload 取（本函数形参只有 data/onHitDecls，
-//   裸 A/B 必抛 ReferenceError 且会中断本条命中的后续 onHit 效果；core/209 L564 载荷已带 A,B）
-// V6.8.9 | 2026-11-20 | lowestHp/highestHpPct 目标规则统一提前到嘲讽之前（priority 17）+ targetRuleApplied 标记：
-//   自带选敌规则的单位（韦一笑/宋青书）不再被胖远桥的正义国字脸嘲讽拉走。
-// V6.8.11 | 2026-11-25 | 玄冥毒挂毒遇 _immunePoison（防化弟子/庄铮）补拦毒回调 + 战报行：此前裸 continue
-//   既不给提示也不触发防化弟子「拦毒回明教全体 10% 最大生命」，与 319/331/339 三个消费点口径不一致。
-// V6.8.12 | 2026-11-30 韦一笑普通命中吸血：上限增量改用 previewHeal(rawOnly=true)，只吃减疗、不夹当前血量缺口。
-//   满血时缺口=0 会把上限增量也算成 0（战报「吸血+0，上限→85」），与 content「等量提升生命上限和当前血量，无上限」冲突。
-// V6.8.13 | 2026-12-06 HEAL_MAX_HP_PCT 分支改为「回血声明恒发 + overflowToShield」：超出上限的部分转护盾，不再静默丢弃
-// V6.8.14 | 2026-12-14 阵营去角色化：声明里的 camp 降为兜底，安装前按角色名在 A/B 找本体并用运行时 unit.camp 覆盖
-// V6.8.15 | 2026-12-14 删机制级 camp：withRuntimeCamp 去掉「回退声明 camp」兜底，改按 name → state._originName
-//   两段查本体（圆真现形改名成昆后可反查）。
-// V6.8.16 | 2026-12-14 本体不在场时返回 null + installDeclaredSkills filter(Boolean)：原本返回原 decl，
-//   decl.camp 缺失会让下游 11 个模块判成敌方队（实测 339 蹦蹦 被装到对面队后攻击自己）。
-// V6.8.17 | 2026-12-15 信号即语义：installOnHitEffects 改挂 HIT_CONFIRMED；submitOnHitEffects 按 hit/damage 分档（吸血/额外伤害仍要 dmg>0，上毒/九阳回血命中即发）
+// 预估字节数：约 22.3 KB（22834 字节）
 export const VER = 'core/216-skill-mechanisms.js V6.8.17';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';

@@ -1,30 +1,8 @@
 // core/206-battle-runner.js — 无头整局跑（headless full-battle runner）
-//
+// 预估字节数：约 7.8 KB（8000 字节）
 // ⚠️⚠️ 三条死守（防止 UI 提前剧透 / 演出错序）——改本文件前先把这三条读完 ⚠️⚠️
-//
-//   1. 只给无头场景用。消费方仅限 tools/ 批量模拟与 tests/ 体检。
-//      【禁止 player/42 或任何带画面的路径 import】。带画面的播放必须继续走
-//      createRoundStepper 逐步推进：每一步停下来播特效、念日志、等"下一回合"按钮。
-//      本函数一口气跑到分出胜负，产出的是【一局已结束后的完整记录】——
-//      拿它去驱动播放，等于把所有演出压成一帧，画面在日志之前就全落完了（这就是剧透）。
-//
-//   2. 本文件不做任何 UI / store / DOM 写入。不 dispatch battleStore、不调
-//      GlobalStore.setUIHandler、不碰 document。引擎自身在 createRoundStepper 内部
-//      已经做的事（clearAll、currentBattleState 等）不属于本文件职责，不在此追加。
-//      将来若要把结果呈现到界面：先跑完，再由【调用方】决定怎么呈现，不在本文件里做。
-//
-//   3. 产出的 facts 是【给机器用的类型序列】，不是给渲染层消费的 fact 对象。
-//      要渲染的 fact 走 createRoundStepper 的 ui / translateFacts 参数，本文件不生成、
-//      也不应该被拿去生成。
 
 export const VER = 'core/206-battle-runner.js V1.4.0';
-//           audit 后台跑批量出 4 口径 4200 场 hotBloodHeal=0，但同局实测真实回血 1769 次 ——
-//           根因是这里只扫 step.log 顶层，而 ATTACK 组内的结算 fact 挂在 data.entries 嵌套层。
-//           采集口径对齐 tests/_lib/fact-collect.mjs（三处藏匿点：顶层 / data.entries / phantomFact）。
-//           只改采集，不改任何机制与判定。
-//           · ② buff 续存由「只捞 ally._activeBuffs」改为「两侧都捞」——旧版下一回合会把敌方 buff 整批丢弃，
-//             所以即使塞进去也只生效一回合，双海克斯在无头跑批里根本无法成立。
-//           · 两个新参数均为可选，不传时行为与 V1.2.0 完全一致（单海克斯/裸机基线不受影响）。
 
 import { createRoundStepper } from './210-battle-round.js';
 import { CONFIG } from './201-config-5v5-test.js';

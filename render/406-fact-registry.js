@@ -1,14 +1,5 @@
 // render/406-fact-registry.js — 渲染层注册表 + fact 渲染出口
-// 渲染层扩展点收口：加新特效 = 加注册行，不再改 render/30、render/31
-//
-// FACT_SPECS（infra/58）是唯一事实源。本表把「注册」与「实现」分开：实现按域散在 34-37，本文件只收集。
-//
-// 用法（在域文件里）：
-//   import { registerFactRenderer } from './406-fact-registry.js';
-//   registerFactRenderer(FACT_TYPES.XXX, renderXxxFact);
-//
-// renderLog / projectFactEntry 也住这里的原因：34-37 每个域都要调它们，若留在 render/30
-//   就形成 30 ↔ 34 循环依赖。本文件只做调度，不认识任何具体 fact。
+// 预估字节数：约 4.7 KB（4833 字节）
 
 import { FACT_SPECS, validateFactContract } from '../infra/107-fact-contract.js';
 import { GlobalStore } from '../infra/104-global-store.js';

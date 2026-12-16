@@ -1,5 +1,5 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：通关宝箱掉率改读单表 CONFIG.CHEST_CLEAR_RATES
-//   （content/001 dropRates），并补「首通额外 +CHEST_FIRST_CLEAR_BONUS%」的实现与存档位。
+// 预估字节数：约 6.6 KB（6740 字节）
 export const VER = 'player/511-battle-report.js V6.2.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';

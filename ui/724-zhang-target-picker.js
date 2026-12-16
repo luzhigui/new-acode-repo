@@ -1,24 +1,5 @@
 // ui/724-zhang-target-picker.js — 张无忌专属·我命由我（拖拽选目标窗口）
-// 结构照抄 ui/720-hanlisa-aim：模块加载即注册 UIHandler，player/512 handleZhangTargetPicker
-//   门控（快进/全自动跳过）后取用。玩家按住张无忌格子拖到敌方格子 → resolve(uid)，
-//   512 写 zhang.state._manualTargetUid（step 单位与引擎 generator A/B 同引用），
-//   随后 core/212 selectAttackTarget 优先读手动目标，出手结算后 core/210 清理。
-//   放弃（点空白/ESC/拖出界）→ resolve(null)，走正常选目标。
-// V1.1.0 | 2026-11-17 FIX-2026-1117-11（老板拍板）：① 拖拽手感对齐 ui/723 圣火令——
-//   跟手虚影 + SVG 连线/流动光点 + 起点格 dragging 脉冲 + 终点有效金光/无效灰显 + 跟随提示；
-//   全部 JS 内动态建 DOM + inline style（含运行时注入 <style> 的 keyframes），**不碰 index.html CSS 块**。
-//   ② 合法目标口径改调 core/203 getMeleeLegalTargetSet(...,{noFallback:true})，与引擎手动/自动三路同源：
-//   近战够不着后排 → 后排灰显不可选，杜绝「亮了打不到 / 能打没亮」。零引擎改动（本文件自身）。
-// V1.1.1 | 2026-11-19 FIX「一拖就没了」：① 压暗层加 pointer-events:none（旧版全屏遮罩把起点/终点指针全吃掉）；
-//   ② 高亮格同步挂 touch-action:none（手机拖拽被当滚动 → pointercancel 直接取消窗口）；
-//   ③ 点空白＝取消改由 document pointerdown 兜（遮罩不再拦后补回该语义）。
-// V1.1.2 | 2026-11-23 修复「敌方有前排却全场灰、拖了也白拖」：原把马排除在可拖目标外，
-//   而引擎把拒马算作一列前排（203:119），该列就变成「引擎能打、UI 不给选」→ 松手落空转随机。
-//   现把马纳入可选；另在「无地面前排（全飞天/附体）」时如实提示只能随机。
-// V1.1.3 | 2026-11-23 修「有前排也不亮、拖了照样随机」：① 敌方归属改按队伍数组判（不再看 camp 字段，
-//   该字段可被复制/叛变/召唤改写）；② 判定集算空时 UI 全亮 + 引擎 212 放行手动目标，两边口径一致。
-// V1.1.4 | 2026-12-03 修「又全是灰的」：高亮改为可重刷（只追加/剥离本窗口标记串），开窗期间订阅
-//   battleStore，每次网格重绘后 rAF 重刷；原先一次性写内联样式会被 resetCell 清掉，只剩压暗层。
+// 预估字节数：约 14.0 KB（14365 字节）
 export const VER = 'ui/724-zhang-target-picker.js V1.1.4';
 
 import { GlobalStore } from '../infra/104-global-store.js';

@@ -1,6 +1,5 @@
 // render/401-fact-renderer.js — fact 渲染入口（装配 + 出口）
-// 加新 fact 渲染：改对应域文件（34 攻击 / 35 效果），本文件不用动。
-// renderLog / projectFactEntry / findUnitSnapshotByUid 在 render/33（各域都要调，留在这里会成环）。
+// 预估字节数：约 0.8 KB（785 字节）
 export const VER = 'render/401-fact-renderer.js V7.1.0';
 
 import { validateRegistry } from './406-fact-registry.js';

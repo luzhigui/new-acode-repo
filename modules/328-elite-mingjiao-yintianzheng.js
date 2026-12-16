@@ -1,5 +1,5 @@
 // modules/328-elite-mingjiao-yintianzheng.js — 明教精英「殷天正」：组件工厂（白眉鹰王·防战·反击三段）
-// V1.3.1 | 2026-12-13 护罩挡下仍算打中（威压/反击/成长）+ 反击上限：每回合对同一施法者最多 2 次
+// 预估字节数：约 8.6 KB（8760 字节）
 export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.1';
 
 import { getBattleRng, addMod, refreshMaxHp } from '../core/214-battle-shared.js';

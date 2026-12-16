@@ -1,6 +1,5 @@
 // player/506-player-step-sync.js — 引擎 step → battleStore 同步 + 阵亡摘格 timer + 回合号读写
-//   syncStoreFromStep / readRound / setRound / setupDeathTimers 整块迁入。
-//   readRound 仍对外（45 经 42 barrel 取），本文件 export。
+// 预估字节数：约 6.6 KB（6726 字节）
 export const VER = 'player/506-player-step-sync.js V1.0.3';
 
 import { STORE_ACTION_TYPES, FLASH_TYPES } from '../infra/106-battle-enums.js';

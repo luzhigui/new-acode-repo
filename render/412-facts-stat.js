@@ -1,6 +1,5 @@
 // render/412-facts-stat.js — 效果域·属性召唤族 fact 渲染器
-// V1.0.5 | 2026-11-20 巨马召唤文案用 fact.horseName（姐姐专属海克斯 → 强化巨马）；无该字段退回「拒马」
-// V1.0.6 | 2026-11-23 召唤行加阵营前缀（fact.campLabel），区分双方众志成城各自召了谁
+// 预估字节数：约 15.9 KB（16238 字节）
 export const VER = 'render/412-facts-stat.js V1.0.6';
 
 import { registerFactRenderer } from './406-fact-registry.js';

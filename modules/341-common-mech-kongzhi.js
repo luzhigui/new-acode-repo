@@ -1,20 +1,6 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
-//   2026-11-21：网页端方案里 u.mechanics / eventBus.on(HP_CHANGE) / evt.log / evt.atk 四处不存在，已按真实引擎口径重写：
-//   ① 机制池从 gameData.characters[name].mechanics 取（216:108 的同一份数据）；
-//   ② 攻防变化用 registerSettlementHook('afterDamageApplied') 扫全场快照（HP_CHANGE 没有 eventBus.on 订阅口）；
-//   ③ 战报日志用结算 data.log；④ 新状态字段已同步注册 core/218。
-// V1.0.1 | 2026-11-21 偷学参数嫁接(原主skills/mechanics并入偷学者配置,修缺参白偷)
+// 预估字节数：约 20.7 KB（21182 字节）
 // V1.0.2 | 2026-11-22 偷学播报改中文技能名（原主 skills.name 优先，禁止裸枚举 bagTrap）
-// V1.0.3 | 2026-11-22 偷学幂等：同一机制 type 只 install 一次（原每回合重复 install 叠加钩子，一次事件被处理多次）
-// V1.0.7 | 2026-11-22 武痴改为"属性变化立即判定"：回合开始群体 buff 结算完即检查，不再积压到下一刀
-// V1.0.8 | 2026-11-22 回合开始触发的武痴播报带 needsSeparator，自成一段（不再被并进下一个单位攻击组→"延后触发"观感）
-// V1.1.1 | 2026-11-23 武痴加回闪避/命中两项（老板拍板，每次+1%）：闪避接 221 规则表、命中接 203 未命中率，共 8 种
-// V1.1.2 | 2026-11-29 属性写入守卫改顶层 _allowStatWrite（enumerable 修正）；删死代码 getNextAvailableUnit
-// V1.2.0 | 2026-12-02 偷学改到 install() 阶段安装（避免 ON_ROUND_START 快照漏信号）；删 _stolenTypes 整场去重
-// V1.3.0 | 2026-12-02 武痴数值收口到 content skills.wuChi.params（阈值/增益/闪避命中不再代码写死）
-// V1.4.0 | 2026-12-07 空智专属海克斯「顿悟成佛」：顿悟触发时改为全体同阵营存活单位各独立掷一次（8 种含走火入魔；新增 N-1 次 rng → 基线已过期）
-// V1.4.1 | 2026-12-07 修：空智自己中途掷出走火入魔时不再 return，先让全队掷完再停后续触发（原写法会漏掷排在空智后面的队友）
-// V1.5.0 | 2026-12-12 武痴两项数值改参：生命上限 +{hpGain}=2.5、回复 {healPct}=2.5% 最大生命；偷学永久属性回合末回收（stealEpoch 标记，武痴自身成长除外）
 // V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
 export const VER = 'modules/341-common-mech-kongzhi.js V1.5.1';
 

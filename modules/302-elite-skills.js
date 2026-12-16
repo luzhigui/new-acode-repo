@@ -1,13 +1,5 @@
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
-// 飞天落地回血先 previewHeal 预演再落账：文案/飘字取实际值，声明值只记审计。
-//   landHeal 提前算好写进 SPIDER_RETURN fact data（数值对照器声明侧；不落地记 0，与 addMod 同条件同值）。
-//   妹在场回落 10/10 基础档——妹引擎自转不吃强化档燃料，姊的补偿定位不变。消融开关 noQianKunUpgrade 语义不变（姊在场时仍可关档）。
-// V6.4.4 | 2026-11-17 summonZhangRescue 迁出至 core/204-buff-system.js（专属改走普通池后召唤须在引擎回合开头执行，
-//   而 core 不许反向 import modules）。本文件原地保留指针注释，调用方改指 core/204 的 spawnZhangRescueIfNeeded。
-// V6.4.5 | 2026-11-19 | fact 出口收口（T-EP-1）：姊强化未生效 SKILL_ANNOUNCE 裸 log.push → pushFact
-// V6.4.6 | 2026-11-29 击杀归属定稿：毒死/反伤死/自损死不触发飞行击杀成长（读 _lastDamageType 拦截）
-// V6.4.7 | 2026-12-01 玄冥中毒掉血补飘字（-N），原来只改血量不飘字
-// V6.4.8 | 2026-12-04 姊影——姐姐强化判定收口 isSisterHexEnhanced + 选卡补选 + 17处判定替换
+// 预估字节数：约 25.3 KB（25927 字节）
 export const VER = 'modules/302-elite-skills.js V6.4.8';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';

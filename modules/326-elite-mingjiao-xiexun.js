@@ -1,10 +1,5 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// V1.2.4 | 2026-12-13 雄狮振奋/母狮随动：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
-// V1.2.5 | 2026-12-14 删机制级 camp 前置：召幼狮显式传 xiexun.camp 给 spawnUnit
-// V1.2.6 | 2026-12-15 群狮血誓召唤按职业分区选位：雄狮只在前排 1-6、母狮只在后排 7-9
-//   （原实现全 1-9 随机，母狮这个远程会被塞到 3/4 号前排）；分区满才退回全空位，不阻断召唤。
-// V1.2.7 | 2026-12-15 群狮血誓分担落真：伤害计算阶段先给三狮 ×0.5 承伤，谢逊承担另一半
-//   （原实现只在结算后扣谢逊血，狮子照样吃满伤害被打死）。
+// 预估字节数：约 18.6 KB（19015 字节）
 export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.7';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';

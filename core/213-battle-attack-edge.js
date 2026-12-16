@@ -1,8 +1,5 @@
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
-// 归属判据：这些函数被「攻击链之外」的调用方单独使用（modules/26-tangwenliang 取 computeDodgeChance +
-//   snapshotUnitForFact，core/10 独立调 resolveDeaths，core/16 独立调 resolveDamageImmune）；
-//   攻击链内部流转留在 212-battle-attack-chain.js，保持「一条攻击链一个文件」。
-// V1.0.6 | 2026-11-19 | fact 出口收口（T-EP-1）：SUMMON_DEAD 事实裸 log.push → pushFact
+// 预估字节数：约 7.8 KB（7978 字节）
 export const VER = 'core/213-battle-attack-edge.js V1.0.6';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';

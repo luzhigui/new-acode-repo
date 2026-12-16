@@ -1,15 +1,5 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// V6.28.0 | 2026-11-19 新增张三丰专属海克斯「太极归一」（taijiUnity，六大派抽取）：获得后下一回合开始
-//   全场真英雄生命均摊一次（各自封顶，装不下的作废）；buff 期间每次受张三丰治疗，其攻防拉平为
-//   (攻+防)/2 —— 攻防差归零，克制张无忌融会贯通（差值口径）。词条 ttl:'round' + 先清后挂，buff 到期即失效。
-//   （V6.27.5：蓄意抑疗可见 / 溢出按抑疗后额度算——更早版本见 记录-更改履历.md）
-// V6.28.1 | 2026-11-19 | fact 出口收口（T-EP-1）：严阵以待 BUFF_SUMMARY 裸 data.log.push → pushFact
-// V6.28.2 | 2026-11-19 第二关加强：生生不息回血 16%→19.2%、转攻防系数各 +20%、付费触发消耗攻 2→3；
-//   严阵以待第 12 回合后反弹 40%→60%（回合计数改为一直累加，不再触发后冻结）
-// V6.28.3 | 2026-11-19 太极归一期间生生不息回复量翻倍（普通与持癫两分支同口径）
-// V6.28.4 | 2026-11-22 持癫乱回选池排除免疫控制者（寒离飒等不再接到「癫」）
-// V6.28.5 | 2026-11-30 太极归一·众生平等平血时发 FX_SIGNALS.BAGUA_UNITY：全屏黑幕 + 巨大八卦升起（fx/621）
-// V6.28.6 | 2026-11-30 太极归一攻防拉平改 ttl:'permanent'（老板拍板：buff 结束后不还原，永久生效）
+// 预估字节数：约 28.8 KB（29457 字节）
 export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.6';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';

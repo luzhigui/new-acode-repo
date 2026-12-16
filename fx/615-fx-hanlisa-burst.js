@@ -1,20 +1,5 @@
 // fx/615-fx-hanlisa-burst.js — 寒离飒「蓄意轰拳」爆发瞬间视觉（变体A：柔光弧扇 + 涟漪 + 粒子 + 震屏）
-//   · 顶点=寒离飒，从顶点位置慢慢向外铺开一道柔光扇形（金→冰蓝渐变 + feGaussianBlur 柔光，弧边非实心三角）
-//   · 两道涟漪环沿扇形弧线由内向外扩散、渐隐（示意 AOE 范围，不画死边）
-//   · 金/冰双色粒子从顶点飞向各命中格
-//   · V2 分档格效：direct/eight/full123/rowFront=冰蓝碎裂最重档；near/full456/rowBack=红棕凹痕；
-//     far/full789=轻凹痕。每格升大号真伤数字（老板口径：弹幕做大、用真实数值）
-//     （全屏档自 11-18 改发 rowFront/rowBack，V2.4.1 补进分档表，此前被误当最低档）
-//   · 瞄 8 特例：中列速度线 + 撞边白闪（位移动画本体走 PUSH 舞台动作的 fx 收尾写入，此处只做点缀）
-//   · 吸血：顶点 ❤+N 上浮
-//   · 整块战场轻微震屏（8px / 420ms）+ 顶点升「轰」字 + 金/冰双环拳心脉冲
-//   例外保留：柔光弧扇主体带 { minRealMs: bodyDur }，仍走逻辑时间版（经 fx/618 的 real:false 通道）。
-// 载荷 {seq, apexUid, aim, taken, hits:[{uid,pos,dmg,tier}], flight, bounces, vamp} 全 uid+数值可序列化；
-//   seq 去重防「引擎直发 + SKILL_ANNOUNCE 桥」双放。
-// 演出归属（V2.4.0）：ui/79 黑幕本轮已完整演过（标记 hlsAimPlayedThisTurn=true）⇒ 93 直接 return，0 演出；
-//   玩家中途跳过 / 回放 / 从机 / 自动不弹 79，标记为 false，93 演全套。一次爆发只有一个演出者。
-// V2.4.1 | 2026-12-06 全屏档 rowFront/rowBack 补进分档表：rowFront=最重档（碎冰+大号数字）、
-//   rowBack=中档（红棕凹痕），此前两者都不在名单、全屏每格被当最低档（far）出小字。
+// 预估字节数：约 19.2 KB（19612 字节）
 export const VER = 'fx/615-fx-hanlisa-burst.js V2.4.1';
 
 import { runTimeline } from './618-fx-timeline.js';

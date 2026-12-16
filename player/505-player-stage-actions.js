@@ -1,10 +1,5 @@
 // player/505-player-stage-actions.js — fact 渲染 + stageAction 三阶段执行（store/fx/storeAfter）
-//   prepareLogEntry / getActionTiming / getActionFx / hasStageWork /
-//   applyStageActionTo{Store,FX,StoreAfter} 整块迁入。
-//   playStepInterleaved 是唯一消费方（504-player-play-step.js）。
-// V1.0.2 | 2026-12-14 攻击组内的裸 fact 子条统一投影：护罩/免疫分支（core/209）直接 log.push 的组
-//   不走 render/407 的 projectFactEntry，子条停在 {factType,data} 形状 → 播放器 509 因缺 text 跳过并告警
-//   （老板报「张无忌打到空见护罩上」报错两次）。此处对无 factType 的组做一次同口径投影。
+// 预估字节数：约 3.5 KB（3548 字节）
 export const VER = 'player/505-player-stage-actions.js V1.0.2';
 
 import { renderLog } from '../render/401-fact-renderer.js';

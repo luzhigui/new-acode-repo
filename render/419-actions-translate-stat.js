@@ -1,5 +1,5 @@
 // render/419-actions-translate-stat.js — fact → stageAction 翻译器·属性召唤族（38 拆分）
-// V1.1.7（2026-12-05）：SKILL_ANNOUNCE 支持 xieBetrayFx → 补一条 XIE_XUN_BETRAY（谢逊反噬演出）。
+// 预估字节数：约 15.8 KB（16147 字节）
 import { STAGE_ACTION_TYPES, FACT_TYPES, BUFF_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 export const VER = 'render/419-actions-translate-stat.js V1.1.7';
 

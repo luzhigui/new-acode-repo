@@ -1,6 +1,5 @@
 // infra/109-net-pvp.js - 联网对战·中继版（公共 MQTT broker 转发 + step 同步 + 阵容/海克斯双向）
 export const VER = 'infra/109-net-pvp.js V7.5.1';
-//   房主在 lineupReady 时二次核对——旧客户端不上报，房主按 null 拒绝开战，不再只有从机单边校验。
 
 // 为什么换掉 WebRTC：手机 5G 走运营商 CGNAT，和家用宽带 NAT 类型凑不上，打洞必失败；
 // 兜底要 TURN，而 2026 年流传的公共 TURN 凭据全失效、免费服务商注册页在墙内提交不了（reCAPTCHA）。

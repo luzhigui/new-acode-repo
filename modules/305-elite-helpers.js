@@ -1,8 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// V2.1.1 | 2026-12-06 新增 pushGroupTailAnnounce：结果类播报进攻击组末尾（tailEntry 标记，不再被 render/407 提到组首）
-// V2.1.2 | 2026-12-12 回春术战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-// V2.1.4 | 2026-12-15 B-1 对账口径修正：emitSkillActivated 的 [推] 探针移到 alive 守卫之后，并新增 [吞]（施法者已死被丢）。
-//   行为零变化，只让「推=发出」成立，避免把「死亡单位不推」误判成冷谦漏咬。
+// 预估字节数：约 13.5 KB（13773 字节）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';

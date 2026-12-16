@@ -1,17 +1,6 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
-// 计数胶囊占用 logo 名额：胶囊（1/7、2/3）原来白占宽度不进上限，
-// 「唐文亮 + 1/7 + 2 个 logo」挤爆格子；现在胶囊算 1 个名额，最多再显示最新 1 个 logo
-// V7.1.15 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
-// V7.1.16 | 2026-11-22 三渡 logo：2 号位严阵以待 🛡️、渡难流云身法 💨（两者不走团队 buff，原先格子无图标）
-// V7.1.17 | 2026-11-22 渡劫概率连击补 ⚡（不走轮盘，step.doubleStrikeUid 里没有他）
-// V7.1.18 | 2026-11-24 锁死单位（魔化谢逊 _noRestMark）不再被 😴 休息标记顶掉职业图标
-// V7.1.14 | 2026-11-19 寒毒图标去重：玄冥毒/寒离飒/蹦蹦三源同时挂时格子上只出一个 ❄️
-// V7.1.21 | 2026-11-29 补版本日志行（跨 3 级，VER 常量已抬，漏写本行致 ver-drift 判领先）：中间 V7.1.19=2c7c4b18 logoBudget 3→2 恢复上限 2、V7.1.20=103a2f44 技能图标按 emoji 逐个入队（名字后最多 2 个图标）；本条 V7.1.21=8e52cf58 限时护盾接入 UI 白条与斩杀判定（getTimedShieldTotal 三池合计）。
-// V7.1.23 | 2026-12-15 格子攻防兜底改读活体单位：冲刺/击退/换位这类步内先改属性再重绘时，
-//   store 快照慢一拍会让格子显示建队时的初始攻防（老板报「冲刺时对方格子属性是初始值」）
+// 预估字节数：约 36.5 KB（37331 字节）
 export const VER = 'render/403-grid-render.js V7.1.23';
-// V7.1.22 | 2026-12-14 班淑娴妒心奇毒 🦠 常驻标记修复：改读 defDown/atkDown 各自的 rounds
-//   （旧写法读 _duJiPoison 顶层 .rounds，该字段不存在，图标从上线起从未出现过）
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';

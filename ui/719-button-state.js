@@ -1,9 +1,5 @@
 // ui/719-button-state.js — 主界面按钮状态与 buff 槽刷新
-// 整局项（permanent，如圣火不熄）挂阵营名下方徽章 #campBadgesAlly/Enemy。
-//   底部 2 槽：轮换海克斯永远优先，永久海克斯只在「入场 3 回合展示窗口」内补空槽（槽满不挤轮换项）。
-// 关卡共 8 关：GAMEOVER 主按钮判据 currentStage>=8（否则第 7 关结束就显示「重新开始」丢掉第 8 关）。
-// V1.4.1 | 2026-12-08 单机 GAMEOVER 结束态允许按停记录 bug：暂停键可点，点停冻结时钟/动画并放行
-//   「🐞 记录Bug」，再点恢复；联网 GAMEOVER 仍禁用（只冻本地画面会与对手 step 不同步）。
+// 预估字节数：约 14.4 KB（14699 字节）
 export const VER = 'ui/719-button-state.js V1.4.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

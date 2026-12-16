@@ -1,7 +1,5 @@
 ﻿// render/409-facts-control.js — 效果域·控制位移族 fact 渲染器
-//   控制位移族（乘风波及/击退/眩晕/行动跳过/惑心换位/蝶变/蛛飞）16 条整块迁入。
-//   与 render/417-actions-translate-control.js 同族名——加新控制 fact 时「翻译器去 38c、渲染器来 35c」一眼对上。
-// V1.0.7 | 2026-11-22 蓄意轰拳击退/退无可退自成一组：返回行带 needsSeparator，不再贴上一家攻击组尾巴
+// 预估字节数：约 11.4 KB（11667 字节）
 export const VER = 'render/409-facts-control.js V1.0.7';
 
 import { registerFactRenderer } from './406-fact-registry.js';

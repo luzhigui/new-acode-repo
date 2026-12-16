@@ -1,7 +1,5 @@
 // fx/620-sword-rain.js — 飞箭雨：小昭·姊「流星赶月」强化的全屏箭雨演出
-//   只表现不改结算：真伤由 core/204 在声明阶段下发，这里只按敌方存活格撒箭。
-//   方向：fx ← infra（只依赖时钟，不 import render/core）。
-//   快进由订阅侧 fx/610 拦（isFxSkipped），本文件不做额外判断。
+// 预估字节数：约 3.5 KB（3609 字节）
 export const VER = 'fx/620-sword-rain.js V1.0.1';
 
 import { clock } from '../infra/103-clock.js';

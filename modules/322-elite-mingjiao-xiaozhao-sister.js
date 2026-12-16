@@ -1,7 +1,5 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-// V1.0.15 | 2026-12-06 白骨爪乾坤衍生加攻补 STAT_CHANGE_APPLY 声明（走 derivedEntries，对齐常规通道 L126-130）
-// V1.0.14 | 2026-11-29 FSM 转换表放行 normal → attached：attaching.onEnter 内的二次转换偶发同帧竞态，
-//   原表只允许 attaching → attached，被拒后 attached.onEnter（_acted/_untargetable）不执行 → 附身相位卡 normal。
+// 预估字节数：约 28.4 KB（29076 字节）
 export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.15';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';

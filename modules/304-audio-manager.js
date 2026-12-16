@@ -1,11 +1,5 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// V7.0.2 | 2026-11-05 | file:// 也纳入 Web Audio（实测本机 fetch+decode 可用，<audio> 对坏 mp3 静默失败）：
-//   · 小米等浏览器对 <audio> 播放的媒体指示器（喇叭/通知栏）不再弹；WebAudio 走 AudioBufferSourceNode，不被监测
-//   · 环境探测：http(s) 与 file:// 均走 WebAudio（fetch+decode+node）；不再按协议分流
-//   · BGM：fetch+decode 缓存 AudioBuffer，播放走 AudioBufferSourceNode；pause = stop+记 offset，resume 从 offset 重建
-//   · 音效：所有 role 的 mp3 并发 fetch+decode 预热缓存，每次播放新建 source（可叠放）
-//   · 合成音（狮吼）不变，仍走 WebAudio；对外 API 签名一字不改
-//   · <audio> 实现整段保留（历史路径/应急参考），不再被任何环境命中
+// 预估字节数：约 17.9 KB（18325 字节）
 export const VER = 'modules/304-audio-manager.js V7.0.2';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

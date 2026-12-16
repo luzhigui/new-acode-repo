@@ -1,8 +1,5 @@
 // infra/103-clock.js
-// 消费方只调 wait()/animate()，不再自己判 fastForwardActive、不再传 getPausedFn、不再各自开 rAF
-// V1.2.2 | 2026-12-02 reset 先 resolve 等待队列再清空：只清数组会让 wait()/waitReal() 永久挂起
-// V1.2.3 | 2026-12-15 单帧异常不再掐死循环：_loop 的 _flush 包 try/finally 必排下一帧；onFrame 逐个
-//   try/catch（抛错动画当场终止并打名字）；加时钟自愈——running 且未暂停却 8s 无心跳就重新拉起 rAF
+// 预估字节数：约 10.4 KB（10679 字节）
 export const VER = 'infra/103-clock.js V1.2.3';
 
 // 逻辑时间基准：调用方传入的 ms 一律是"1x 基准时长"，实际流逝由 timescale 缩放

@@ -1,9 +1,5 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// V6.3.9 | 2026-12-06 LEECH fact 补 hpBefore/hpAfter 端点覆盖（结算后真实血量），对齐 HEAL；声明期 previewHeal 预演值同帧前序回血会偏
-// V6.3.8 | 2026-12-06 HEAL fact 带 healRaw（标称值）时「原N」用标称值；实回不足且无减疗原因时补「接近满血」
-// V6.3.5 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；SPLASH 补扣盾
-// V6.3.4 | 2026-11-22 HEAL handler 智取抢血改走 core/214 stealHealByHook（341 自注册），解开 core→modules 反向依赖（T-LAYER-260）
-// V6.3.3 | 2026-11-19 | fact 出口收口（T-EP-1）：免疫斩杀两条 SKILL_ANNOUNCE 裸 ctx.log.push → pushFact
+// 预估字节数：约 34.7 KB（35526 字节）
 export const VER = 'core/217-effect-handlers.js V6.3.9';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';

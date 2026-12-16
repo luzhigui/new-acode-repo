@@ -1,5 +1,5 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// V6.1.6 | 2026-12-15 幻影伪装改读命中事实（requires=hit）：去掉 data.dmg<=0，护罩挡成 0 时伪装照常生效
+// 预估字节数：约 14.2 KB（14519 字节）
 export const VER = 'modules/307-elite-imperial.js V6.1.6';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';

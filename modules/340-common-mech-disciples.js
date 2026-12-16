@@ -1,22 +1,5 @@
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-//   content/001 的 characters.<弟子名>.mechanics 顶层声明 → core/216 installFromGameData 按 type 查本文件注册的 handler。
-// V1.1.0 | 2026-11-21 拼命改禁疗（统一读 CONFIG.HEAL_REDUCE_MULT=减疗33%）+ 每 5% 血一层攻；木桩 atk×200% 入防；防化拦毒回 5%
-// V1.1.1 | 2026-11-22 木桩代受修真雷:旧钩子读恒null的targetResult从未生效,改registerTargetFilter(同列候选换桩)
-// V1.2.0 | 2026-11-22 老板口径：防化拦毒回 10%；木桩 atk×200% 入防 + atk×500% 入生命上限；拼命每 5% 血 +8% 攻
-// V1.2.1 | 2026-11-22 防化回血修真：原走 declarations 被 resolveRoundStatGrants 过滤（回血从未生效），改直改血+补 HEAL fact
-// V1.2.2 | 2026-11-23 拦毒补给行改成 colonPlain：写明是谁回的血（原来 plusTrail 版式只有数值，全体一起回时分不清）
-// V1.3.0 | 2026-11-29 老板拍板方案 A：防化弟子每回合开始清空敌方全部毒（玄冥/寒毒/蹦蹦毒/妒心奇毒），
-//   每清掉一个中毒单位 → 明教全体各回 10% 最大生命（与己方拦毒同一套回奶口径）
-// V1.3.1 | 2026-12-02 免毒光环：防化弟子挂标后，同回合新召唤的单位由 core/205 继承 _immunePoison，修「召唤物可被下毒」
-// V1.3.2 | 2026-12-02 防化拦毒/解毒回奶 10% → 8%（老板削弱）；庄铮 keepHp 6→5 在 content 侧
-// V1.3.3 | 2026-12-02 防化拦毒/解毒回奶 8% → 7%（老板二削）
-// V1.3.4 | 2026-12-02 三弟子数值收口到 content basicStrike.params（不再代码写死）
-// V1.3.5 | 2026-12-02 防化回奶 5%→4%（content 侧），注释去硬编码改读 params.healPct
-// V1.3.6 | 2026-12-05 木桩代受可见化：选目标过滤器把被替换的同列队友名写入 _woodShareFor，core/212 据此出「挡在 X 身前」提示
-// V1.3.7 | 2026-12-08 解毒转化补战报：clearEnemyPoison 收集被清毒的单位名，先播「解除 X、Y 的毒」再结算回血
-// V1.3.8 | 2026-12-12 防化回奶战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-// V1.3.9 | 2026-12-14 老板复核解毒方向：改回「敌方 + 己方都解」——先解敌方（蹦蹦寒毒等），
-//   再解己方（妒心奇毒等免疫拦不住的无解毒）；12-09 只清己方，导致敌方寒毒一直不清
+// 预估字节数：约 12.8 KB（13151 字节）
 export const VER = 'modules/340-common-mech-disciples.js V1.3.9';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

@@ -1,12 +1,5 @@
 // ui/714-session-common.js — 联网从机 / 战报回放共用的会话初始化件
-// 背景：ui/75net-session 的 applyNetLineup 和 ui/76replay-entry 的 enterReplay 各抄了一份
-//   「重建 battleStore + 收尾渲染」的骨架。改一处漏一处 = 「联网好了回放坏了」。
-//   抽到这里，两边各调一行。
-// 不抽的部分（差异太大，硬抽参数会爆炸）：
-//   · abort 旧循环：75 要 abort + net.clearSteps()，76 只 abort
-//   · 网络标志（netGuestReady / netGuestDone / pvpMode）：只 75 有
-//   · 阶段/自动模式/gs 状态：75 是 IDLE + adjustMode(true)，76 是 RUNNING + adjustMode(false)
-//   · 开播调用：75 由 'start' 消息触发 playBattleGuest，76 直接调 playBattleReplay
+// 预估字节数：约 1.6 KB（1683 字节）
 export const VER = 'ui/714-session-common.js V1.0.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';

@@ -1,36 +1,6 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 58 KB
-// V6.5.2 | 2026-12-09 苦练成痴代价延后到额外行动真正执行时结算（第二击前才扣血播报）+ 额外行动代价信号 ON_EXTRA_ACTION
-// V6.5.1 | 2026-12-09 额外行动：消耗配额时补一条播报（宋青书苦练成痴第二击可感知）
-// V6.5.0 | 2026-12-06 每个 phase 收尾统一结算死亡：回合开始尾 / 状态迁移尾 / 附身相位 / PASS 分支尾
-//   各补一次 resolveDeaths，使 applyStatChange 打到 0 只挂的 _pendingDeath 当步落地。
-//   为什么必须每个 phase 收尾结算：resolveDeaths（core/213）是唯一死亡出口（killUnit + UNIT_DEATH），
-//   不结算则该 phase 内扣血致死的单位会 alive 仍为 true、无死亡事实/特效，要拖到下个边界才爆，
-//   死亡演出就与造成它的动作跨步（毒死/炎爆/魔化/同归于尽等非攻击来源尤其明显）。
-// V6.4.2 | 2026-12-06 修「最后一人被毒死/炎爆打死仍进下一回合且弹选 Buff」：回合末收尾顺序改为
-//   ROUND_SETTLED（毒发/炎爆）→ resolveDeaths（死亡落地）→ finalizeRoundEnd（判胜负），
-//   根因是旧顺序里 ROUND_SETTLED 的 DOT 只挂 _pendingDeath、alive 仍为 true，而判胜负只看 alive。
-// V6.4.1 | 2026-12-06 PASS 休息回血：智取副作用（抢血公告/受益回血）延后到 PASS 行之后，修「💡 智取 掉进上一家攻击组尾」
-// V6.3.54 | 2026-11-30 护盾扣除顺序统一为 限时→临时→独立→永久；stat-guard 台账改模块级跨局
-// V6.3.53 | 2026-11-29 删死代码 getNextAvailableUnit；属性写入守卫改顶层 _allowStatWrite（enumerable 修正）
-// V6.3.52 | 2026-11-29 胜负判定收成唯一出口 judgeWinner（行为零变化）
-// V6.3.50 | 2026-11-25 召唤事实显式带阵营，不再靠队内第一个活人猜
-// V6.3.49 | 2026-11-21 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）。
-// V6.3.48 | 2026-11-20 巨马召唤 fact 带 horseName：强化巨马改名后日志能显示正确名字（属性一律不动）
-// V6.3.42 | 2026-11-17 applyRoundStartSpawns 追加 spawnZhangRescueIfNeeded(A/B)：张无忌专属「快来护驾」
-//   改走普通池后任何回合都可能选中，召唤必须由引擎回合开头做（UI 侧队伍数组是 filter 副本，push 无效）。
-//   与时序要求一致：早于组件工厂循环，召出来的单位当回合就能被注册面挂上精英技能。
-// V6.3.45 | 2026-11-19 | fact 出口收口（T-EP-1）：圣火令·救援/打击两条事实裸 log.push → pushFact
-// V6.3.51 | 2026-11-29 限时护盾到期补日志：tickTimedShields 返回消散点数，回合清理推一条「🛡️ XX 的限时护盾到期」
-// V6.5.3 | 2026-12-14 删机制级 camp 前置：prepareRoundSpawns 里 spawnCarryEagle / spawnZhangRescueIfNeeded
-//   按 A=ALLY / B=ENEMY 显式传阵营（与众志补员 201/202、205/206 同口径），不再靠 spawnUnit 缺省猜。
-// V6.5.4 | 2026-12-15 allySide/enemySide 定义处加注释钉死语义：行动类 = 行动方视角（出手者那队，
-//   不是明教队），死亡类（209 resolveDeaths(A,B)）= 绝对 A/B；绝对阵营用 A/B 或按数组归属判断。
-// V6.5.5 | 2026-12-15 同处注释补全两套语义的适用范围（行动类 vs 死亡类），避免只看一句「不是明教队」
-//   的人误判死亡载荷。
-export const VER = 'core/210-battle-round.js V6.5.5';   // V6.5.2 额外行动代价信号 ON_EXTRA_ACTION（苦练成痴扣血延后到第二击前）
-// V6.3.52 | 2026-11-29 新增 judgeWinner(A,B,round,opts) 作为「团灭/不争/平局」唯一判定出口：
-//   步末与 finalizeRoundEnd 各自只传自己的开关（checkNoContend / checkMaxRound），保证行为逐字不变。
+// 预估字节数：约 58.4 KB（59847 字节）
+export const VER = 'core/210-battle-round.js V6.5.5';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';

@@ -1,12 +1,5 @@
 // ui/725-yangxiao-token-picker.js — 杨逍专属·左使令牌（拖拽给己方队友）
-// 结构照抄 ui/724：模块加载即注册 UIHandler，player/512 handleYangxiaoTokenWindow 取用。
-//   玩家按住杨逍格子拖到己方队友格子 → resolve(targetUid)；点空白/ESC/超时 → resolve(null)。
-//   512 写 yangxiao.state._tokenTargetUid，core/210 消费后删除。
-//   ghost 跟随 + 目标描边照抄 ui/723 圣火令手感；不碰 index.html CSS（运行时注入 style）。
-// V1.1.0 | 2026-12-08 老板报手机拖拽整页滑动 + 没有箭头/命令牌：
-//   ① 起点格 touch-action:none 改为每帧重刷——resetCell 每帧把内联 style 重置成 transition:none，
-//     原来只设一次会被抹掉，手机上拖动被浏览器当滚动 → pointercancel → 窗口当场 resolve(null)。
-//   ② 补 ui/724 同款金色 SVG 弧线 + 流动光点；跟手虚影改成「令」字令牌牌，手感对齐张无忌选目标窗。
+// 预估字节数：约 9.9 KB（10156 字节）
 export const VER = 'ui/725-yangxiao-token-picker.js V1.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';

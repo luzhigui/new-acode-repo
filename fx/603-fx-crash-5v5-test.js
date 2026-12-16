@@ -1,6 +1,5 @@
 // fx 层不直写账本语义字段 state._acted：起跳/收尾一律写视图表 _renderActed（步末引擎真值覆盖自愈）。
-// V6.4.3 | 2026-12-08 跨场飞撞时长分段计价：≤640px 完全沿用旧公式（手机跨场距离小、数值不变），
-//   超出部分只按 28% 计入 —— 桌面宽屏两块战场隔得远时不再一路顶到 1500ms 上限（原来单次可拖 4.2s）。
+// 预估字节数：约 14.3 KB（14652 字节）
 export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.3';
 
 import { STORE_ACTION_TYPES, CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';

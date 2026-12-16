@@ -1,8 +1,5 @@
 // core/207-target-strategies.js
-// 与 registerDodgeRule 同模式：策略按注册顺序跑，第一个非 null 胜出。
-// 声明层（BEFORE_SELECT_TARGET）优先于本表——声明给出 targetResult 时根本不会进本表。
-// V1.3.3 | 2026-11-29 杨逍选敌改四层：未行动+可点+未截脉 → 未行动+可点 → 已行动+未截脉 → 飞行通用
-//   （删掉旧「已行动 && 冷却中」层：它专门再打刚被点晕的人，第二刀只能「穴道还麻着」）
+// 预估字节数：约 8.9 KB（9150 字节）
 export const VER = 'core/207-target-strategies.js V1.3.3';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';

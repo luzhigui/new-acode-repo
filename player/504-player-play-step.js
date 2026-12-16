@@ -1,7 +1,5 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
-//   playStepInterleaved / playSingleLogEntry 整块迁入。三条播放路径（单机/从机/回放）共用本文件。
-// V1.1.3 | 2026-11-19 提示跑错攻击组根治：报幕事实若是本人出手的开场白（后接本人攻击事实），强制独立起组
-// V1.1.4 | 2026-11-25 同格召唤当场摘尸：灭绝师太死亡当帧召周芷若时，尸体不再按 corpseDelay 压住召唤物。
+// 预估字节数：约 17.5 KB（17958 字节）
 export const VER = 'player/504-player-play-step.js V1.1.4';
 
 import { eventBus } from '../infra/101-event-bus.js';

@@ -1,5 +1,5 @@
 // ui/718-speed-controls.js — 倍速控制系统（按钮高亮 / 手动锁 / 滚动降速）
-//   点已亮的按钮 → 变回 1 倍速（原速 300）并清所有高亮（"取消"入口）。
+// 预估字节数：约 6.8 KB（6924 字节）
 export const VER = 'ui/718-speed-controls.js V1.3.0';
 
 import { getState, setState, GlobalStore } from '../infra/104-global-store.js';

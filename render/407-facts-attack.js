@@ -1,6 +1,5 @@
 // render/407-facts-attack.js — fact 渲染域：攻击流程
-// 归属判据：这条 fact 描述「一次攻击的经过与结果」，不含 buff / 精英技能衍生。
-// 加新攻击类 fact：在本文件写函数 + registerFactRenderer 一行，不碰 render/30。
+// 预估字节数：约 25.7 KB（26332 字节）
 
 import { makeFXSnapshot, fmtHp, fmtHpText, fmt1, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getStat } from '../core/214-battle-shared.js';

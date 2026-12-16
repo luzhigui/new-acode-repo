@@ -1,21 +1,5 @@
 // modules/348-elite-sixsects-zongweixia.js — 宗维侠·起势（M100 崆峒具名精英，职业随机）
-//   每回合开始按自身站位锁定一档，己方全体本回合前 params.times 次生效，用完即止，每回合重置：
-//     1~3 号位：己方受到的前 3 次伤害 ×0.7（= 减伤 30%）
-//     4~6 号位：己方前 3 次攻击命中后，攻击者回复自身已损失生命 30%
-//     7~9 号位：己方前 3 次攻击伤害 ×1.3（= +30%）
-//   宗维侠阵亡 → 本回合起势不再生效（已生效次数保留）。
-//   计数口径：1~3 档按「受击次数」、4~6 / 7~9 档按「命中次数」；三档互斥（站位决定），共用一个 _qiShiCount。
-//   闪避 / 未命中天然不计：
-//     · BEFORE_DAMAGE_CALC 只在命中路径发出（core/212 calcFinalDamage 内 emit；MISS/DODGE 分支不进入，
-//       同 modules/315:404 的口径注释）→ 1~3 / 7~9 档不会把落空算成一次；
-//     · AFTER_DAMAGE_APPLIED 亦只在伤害实际落地后发 → 4~6 档天然只认命中。
-//   减伤为什么不用 DMG_REDUCTION：core/217:112 的 DMG_REDUCTION 是「bonusDmgTotal -= value」固定点数扣减，
-//     传 30 会变成「减 30 点」而不是「减 30%」；这里改用 DMG_MULTIPLIER=0.7（攻方伤害 ×0.7）等价于守方减伤 30%。
-// 预估约 8.3 KB | 版本 V1.0.2
-// V1.0.1 | 2026-12-09 修启动即崩：EFFECT_TYPES 从 infra/106 改从 infra/101 导入（106 从未导出该常量，
-//   与 307/310~315/320~325 等 12 个模块同口径）。行为零变化。
-// V1.0.2 | 2026-12-12 起势·愈战报补口径：HEAL fact 回写 healActual / healNominal / healMods，
-//   被杨逍截脉/寒毒抑疗打折时写「回复 21（点穴截脉（回复-33%），原 32）」，不再只写实落值。行为零变化。
+// 预估字节数：约 7.5 KB（7637 字节）
 export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.2';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

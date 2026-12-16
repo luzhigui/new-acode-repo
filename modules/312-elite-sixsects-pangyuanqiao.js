@@ -1,9 +1,5 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// V6.29.14 | 2026-11-20 嘲讽放行 targetRuleApplied（韦一笑/宋青书自带选敌规则）与杨逍（优先未行动）
-// V6.29.15 | 2026-11-29 霸体免疫嘲讽：PANG_TAUNT_FORCE 开头加 isCCImmune 拦截（老板拍板）
-// V6.29.16 | 2026-12-06 莽撞播报改走 pushGroupTailAnnounce，挂本击攻击组末尾（原并进上一个单位组）
-// V6.29.17 | 2026-12-06 攻击回血战报文案：标签「蓄力回复」→「攻击回血」，带标称值 20（healRaw），实回不足时由结算期写原因（减疗/接近满血）
-// V6.29.18 | 2026-12-13 莽撞/攻击回血：护罩挡下仍触发（dmg=0 但打中成立，见 19 号文档 §4.2）
+// 预估字节数：约 19.4 KB（19908 字节）
 export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.18';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { getGameData } from '../core/201-config-5v5-test.js';

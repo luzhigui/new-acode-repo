@@ -1,8 +1,5 @@
 // modules/335-common-heal-ally.js — 峨眉素问·妙手回春（普通兵机制）
-// 规则：每次攻击或被攻击（结算完伤害后），随机一名存活友方回复 healAmount 点生命值；
-//       溢出部分转为永久防御，单次上限 overflowDefCap（2026-11-18 老板拍板：15 → 10）。
-// V1.0.4 | 2026-12-12 妙手回春战报改印实落值：此前直接打 healAmount（名义），被截脉/寒毒/免疗时出现
-//   「日志写 +15、血条只跳 +10」的假账；补 healActual / healNominal / healMods 写明被砍原因与原值。
+// 预估字节数：约 5.9 KB（6086 字节）
 export const VER = 'modules/335-common-heal-ally.js V1.0.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';

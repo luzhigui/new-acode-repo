@@ -1,5 +1,5 @@
 // core/222-registry-calc.js — 计算修饰器注册表（战斗注册面）
-// 消费方：core/16 注册破防/无视防御/加伤/倍率/减伤；core/12 calcFinalDamage 按 type 查表。
+// 预估字节数：约 0.8 KB（795 字节）
 export const VER = 'core/222-registry-calc.js V1.0.0';
 
 const calcModifierHandlers = new Map();

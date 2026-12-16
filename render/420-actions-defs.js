@@ -1,8 +1,5 @@
 // render/420-actions-defs.js — 舞台动作演出定义（演出域）
-//
-// 加新 stageAction：在本文件 STAGE_ACTION_DEFS 加一条（键=STAGE_ACTION_TYPES.xxx），
-// 并在 infra/56 的 STAGE_ACTION_TYPES 登记。
-// V1.7.20（2026-12-05）：新增 XIE_XUN_BETRAY（谢逊反噬：狮影扑击 + 爪痕 + 红闪 + 震屏，约 1.6s）。
+// 预估字节数：约 67.3 KB（68884 字节）
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';

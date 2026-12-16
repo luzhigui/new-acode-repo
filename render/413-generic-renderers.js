@@ -1,9 +1,5 @@
 ﻿﻿// 设计约束：
-//   ① 58 契约保持显式（requiredFields / renderFn 名不变）——体检对账粒度不降（外部AI 第四节第3条：此弊端可消）
-//   ② 工厂零依赖（纯函数，node 探针可直接 import 做金样对比）
-//   ③ 锚点逐字对齐（SKILL-飘字血泪：「回复+N」≠「回复 N 点」，子串匹配不上=飘字哑火）——anchorVerb 显式传参，
-//     模板产物与手写版逐字节一致，golden 探针保障
-//   ④ 加攻/加防族预留位：现无手写同款（飘字走 render/38 STAT_CHANGE 通道），出现第三遍再进工厂
+// 预估字节数：约 4.8 KB（4965 字节）
 export const VER = 'render/413-generic-renderers.js V1.2.2';
 
 import { fmtNum, fmtHpText } from '../infra/102-core-utils.js';

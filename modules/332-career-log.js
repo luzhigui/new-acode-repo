@@ -1,10 +1,5 @@
 // modules/332-career-log.js — 生涯记录运行时：每局摘要生成 + localStorage 读写
-// 从 tools/52-career-log 拆出（2026-10-31）：战斗结束时记账属于运行时，不是离线工具；
-//   统计报表（胜率/英雄/海克斯/CSV/Markdown）仍留在 tools/52，这里只保留最小读写面。
-// 只存摘要（阵容/结果/单位统计/回合走势），不存 steps——localStorage 约 5MB，
-//   完整战报单局几百 KB 到 2MB，只有「保存战报」按钮按需导出单局时才用。
-// 摘要单局约 2~3KB，上限 200 局约 600KB。
-// 写入失败（配额满/隐私模式）静默跳过，不打断战斗。
+// 预估字节数：约 7.1 KB（7304 字节）
 export const VER = 'modules/332-career-log.js V1.3.0';
 
 import { FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';

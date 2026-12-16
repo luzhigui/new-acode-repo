@@ -1,12 +1,5 @@
 // ui/711-buff-dialog.js — 海克斯手选弹窗
-// 候选门槛与 modules/329 generateBuffChoices、player/512 全自动同口径：统一走 filterAvailableBuffs
-//   + pickBuffChoices（家族折叠在此单点实现），本弹窗不再自建洗牌逻辑。
-// V6.5.0 | 2026-11-17 专属海克斯改制：删开局三选一弹窗（showZhangExclusivePopup），
-//   专属改与普通海克斯等概率进普通池；抽中家族任一成员即整族一起进候选；选完整族终身不再出现。详见 modules/329。
-// V6.5.1 | 2026-11-18 专属家族抽取套旧版专属弹窗皮肤（金字深蓝底+金卡，普通抽取不变）
-// V6.5.2 | 2026-11-18 修esc作用域雷(块外不可见,线上ReferenceError)
-// V6.5.3 | 2026-11-19 全自动/评测档专属家族默认只选「快来护驾」（我命由我/武学奇才自动档无意义）
-// V6.6.0 | 2026-12-04 姊影——姐姐强化判定收口 isSisterHexEnhanced + 选卡补选 + 17处判定替换
+// 预估字节数：约 10.3 KB（10520 字节）
 export const VER = 'ui/711-buff-dialog.js V6.6.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';

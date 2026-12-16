@@ -1,6 +1,5 @@
 // ui/716-net-session.js — 联网对战会话（消息分发 / 阵容下发 / 摆位同步 / 掉线收口）
-// 61 的模块级闭包变量经 installNetSession(ctx) 注入：applyNetLineup / hostEnterAdjust 定义在 install 闭包内，
-//   标志位写点走 ctx 回调（纯写无读点）。
+// 预估字节数：约 19.4 KB（19891 字节）
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { getState, setState } from './704-main-state.js';
 import { renderGrid, updateUI, setRenderStore, clearLogExceptFirst } from './703-ui-render-5v5-test.js';

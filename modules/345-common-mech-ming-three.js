@@ -1,33 +1,6 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 定位：明教自家单位（modules/330 明教队池），不进六大派弱精英池、不改 squadVariants。
-// 玩家口径（网页端终版任务书 2026-11-28，老板选 c 方案）：
-//   范遥：潜伏期无法被选为目标（复用既有 _untargetable，core/203 canBeTargeted 消费）、且不出手；
-//         不走 _stunned（那会播「被眩晕」），改用新增 _lurking，战报播「潜伏中」；
-//         血仇 3 层（己方阵亡计数）或场上只剩自己 → 现身：攻击永久 +100%、必中、无视闪避，
-//         并立刻对敌方连续发动 3 次攻击（每次重新选敌，被动出手不占行动权）。
-//   冷谦：任敌方单位「施展技能 / 被动出手」时，咬施法者「其最大生命 8%」真伤（普攻不咬、不咬自己），
-//         每次咬成长四选二（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%，两次可重复，永久不封顶）；
-//         直接 applyStatChange + emitHpChange（同 344 业火口径：不走 declarations，血条才同步）。
-//   胡青牛：全场治疗 -33%（core/214 previewHeal / applyStatChange 已接 _huQingNiuField）；
-//         任一角色阵亡 → 明教全体存活者获得阵亡者最大生命 10% 的限时护盾，持续 2 回合，
-//         每笔独立记账（core/214 grantTimedShield / absorbTimedShield / tickTimedShields）。
-// V1.0.0 | 2026-11-28 首次实装（明教三人：范遥 / 冷谦 / 胡青牛）
-// V1.1.0 | 2026-12-02 冷谦加强：反噬 5%→8%；成长三选一→四选二（新增闪避+1%，两次可重复），
-//   闪避走 core/221 闪避规则表 + state._lengQianDodge；顺带修 330 pushWeakElite 缺职业硬抛。
-// V1.0.1 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：8e52cf58 见死不救公告写明每人护盾数值（grantLines 逐人 +amt），限时护盾接入 UI 白条与斩杀判定。
-// V1.0.2 | 2026-11-29 补版本日志行（VER 常量已抬，漏写本行致 ver-drift 判领先）：版本日志对齐，无逻辑改动。
-// V1.0.3 | 2026-11-29 老板下调：见死不救护盾 阵亡者最大生命 20% → 10%。
-// V1.0.4 | 2026-11-29 范遥现身即爆发：现形瞬间立刻对敌方连打 3 次（processUnitAttack 走完整伤害管线，打完还原 _acted）。
-// V1.0.5 | 2026-11-30 冷谦重做（老板任务书）：取消「目标是冷谦」限制 → 任一敌方施法者用技能就咬；
-//   咬伤改为施法者最大生命 5% 真伤（DAMAGE_TYPES.TRUE）；每咬一次三选一成长（攻+1/防+1/血上限+2.5，永久不封顶）。
-// V1.0.6 | 2026-11-30 溅射去重：同一次出手（同 group）只咬一口，流星溅射多目标不再连环咬。
-// V1.0.7 | 2026-12-01 补战斗掉血飘字数字：冷面寒铁反噬 ❄️ → ❄️-N（血条缩短时头顶可见扣血量）
-// V1.1.1 | 2026-12-02 冷面寒铁反噬图标恢复 💢（❄️ 是寒冰专属，不是冷谦的 logo；7c9528f9 曾改 💢，aca3f240 重做时被带回 ❄️）
-// V1.2.0 | 2026-12-02 范遥/冷谦/胡青牛数值收口到 content params，代码不再写死
-// V1.2.2 | 2026-12-03 现身播报用实际触发者名字（空智偷学后不再写死范遥）
-// V1.2.3 | 2026-12-13 阶段 B：冷面寒铁改挂 SKILL_ACTIVATED（不再从 AFTER_DAMAGE_APPLIED 的伤害来源反推、
-//   不再按 group 去重）；首次安装的过渡态下无人推信号 → 冷谦不咬（预期中间态）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.3';   // V1.2.3 冷面寒铁改挂 SKILL_ACTIVATED
+// 预估字节数：约 15.1 KB（15476 字节）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.3';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
