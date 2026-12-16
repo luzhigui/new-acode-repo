@@ -1,11 +1,17 @@
 // player/506-player-step-sync.js — 引擎 step → battleStore 同步 + 阵亡摘格 timer + 回合号读写
 // 预估字节数：约 6.6 KB（6726 字节）
-export const VER = 'player/506-player-step-sync.js V1.0.3';
+export const VER = 'player/506-player-step-sync.js V1.0.4';
 
 import { STORE_ACTION_TYPES, FLASH_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getView } from '../infra/110-view-sheet.js';
 import { getPerfParam } from '../core/223-perf-params.js';
+
+// 快照字段守卫（2026-12-16）：界面格子的数值只准读本步真值 frozenValues，
+//   漏冻结某个字段 → 界面退回上一步快照 → 表现就是「显示慢一步」（护盾慢刷实测）。
+//   以后新增任何界面数值，必须同步补进 core/210 makeStep 的 frozenValues，否则这里直接报错。
+const FROZEN_DISPLAY_FIELDS = ['atk', 'def', 'maxHp', 'hp', 'shield'];
+let _frozenGuardChecked = false;
 
 export function syncStoreFromStep(c, step) {
     if (!c.store || !step) return;
@@ -43,7 +49,16 @@ export function syncStoreFromStep(c, step) {
             //   {...u} 只带引用 → 引擎下一步原地 push 会污染已入 store 的快照（与 _mods 同因）。
             if (u._audit) unit._audit = { hp: [...u._audit.hp] };
             const fv = frozen[u.uid];
-            if (fv) unit._frozen = fv;
+            if (fv) {
+                unit._frozen = fv;
+                if (!_frozenGuardChecked) {
+                    _frozenGuardChecked = true;
+                    const miss = FROZEN_DISPLAY_FIELDS.filter(k => fv[k] === undefined);
+                    if (miss.length) {
+                        console.error(`[快照守卫] frozenValues 缺界面字段: ${miss.join(',')} —— 请补进 core/210 makeStep，否则格子显示会慢一步`);
+                    }
+                }
+            }
             return unit;
         });
     c.store.dispatch({ type: STORE_ACTION_TYPES.SET_UNITS, units });

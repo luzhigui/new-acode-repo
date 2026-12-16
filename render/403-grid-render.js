@@ -1,6 +1,8 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
-// 预估字节数：约 36.5 KB（37331 字节）
-export const VER = 'render/403-grid-render.js V7.1.23';
+// 预估字节数：约 36.2 KB（37111 字节）
+// V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
+//   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
+export const VER = 'render/403-grid-render.js V7.1.24';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -262,7 +264,11 @@ export function renderGrid(id, camp) {
         let barColor = hpPct>70?'#4caf50':(hpPct>RED_PCT?'#ff9800':'#f44336');
         // 护盾表现（寒离飒蓄力起通用）：血条上叠一层白色半透明，厚度=剩余护盾/最大生命
         // 临时（蓄力）+ 永久（九阳溢出）+ 限时（胡青牛见死不救）三池合计显示
-        const shieldVal = (unit.state._shield || 0) + (unit.state._permShield || 0) + getTimedShieldTotal(unit);
+        // V7.1.24：优先读本步真值 _frozen.shield（210 makeStep 冻结三池合计）——原先读快照里的旧盾，
+        //   寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上（老板实测「护盾刷新慢一步」）
+        const shieldVal = latestUnit._frozen?.shield !== undefined
+            ? latestUnit._frozen.shield
+            : (unit.state._shield || 0) + (unit.state._permShield || 0) + getTimedShieldTotal(unit);
         const shieldPct = unit.alive && shieldVal > 0 ? Math.min(100, Math.round((shieldVal / unit.maxHp) * 100)) : 0;
         const shieldHtml = shieldPct > 0 ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${shieldPct}%;background:rgba(255,255,255,0.55);border-top:1px solid rgba(255,255,255,0.85);pointer-events:none;"></div>` : '';
         // 血量文本走 fmtHpText（存活下限 1）；hpPct 仍用引擎原始 hp，宽度不被夹

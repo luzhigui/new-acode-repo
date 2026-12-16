@@ -18,7 +18,7 @@ import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getLinkPartnerPairs, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced } from './214-battle-shared.js';
+import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced, getTimedShieldTotal } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -468,7 +468,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 atk: getStat(u, 'atk'),
                 def: getStat(u, 'def'),
                 maxHp: getStat(u, 'maxHp'),
-                hp: u.hp
+                hp: u.hp,
+                // 护盾三池合计（蓄力临时 + 九阳永久 + 胡青牛限时）：与攻防同源冻结，
+                //   否则界面只能读上一步快照，表现为「刷盾慢一步」（寒离飒蓄力实测）
+                shield: (u.state?._shield || 0) + (u.state?._permShield || 0) + getTimedShieldTotal(u)
             };
         }
         return {
