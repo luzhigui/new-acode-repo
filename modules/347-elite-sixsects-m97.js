@@ -1,12 +1,13 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 18.9 KB（19309 字节）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.9.0';
+// 预估字节数：约 19.1 KB（19520 字节）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
+import { canStackWith } from '../core/203-battle-utils.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
@@ -106,7 +107,8 @@ export const kongtongQiShangHandler = {
         const addStack = (outLog) => {
             const before = self.state._ktStacks || 0;
             if (before >= maxStacks) return;
-            const now = before + 1;
+            const stackDecision = canStackWith(STACK_RULES.STACK, before > 0 ? { stacks: before } : null);
+            const now = Math.min(stackDecision.stacks, maxStacks);
             self.state._ktStacks = now;
             if (now >= maxStacks && !self.state._ktHcGiven) {
                 self.state._ktHcGiven = true;

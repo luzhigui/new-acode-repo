@@ -1,12 +1,13 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// 预估字节数：约 34.7 KB（35526 字节）
-export const VER = 'core/217-effect-handlers.js V6.3.9';
+// 预估字节数：约 34.7 KB（35548 字节）
+export const VER = 'core/217-effect-handlers.js V6.4.0';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
+import { isImmuneTo } from './218-state-keys.js';
 
 const effectHandlers = new Map();
 
@@ -118,7 +119,7 @@ registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     for (const decl of ctx.decls) {
         if (!decl.target || !decl.target.alive) continue;
         // 免疫收口：免毒者不吃毒系真伤（只认带「毒」的 label，其余真伤照常）
-        if (decl.target.state && decl.target.state._immunePoison && decl.label && decl.label.includes('毒')) continue;
+        if (isImmuneTo(decl.target, 'poison') && decl.label && decl.label.includes('毒')) continue;
         applyStatChange(decl.target, 'hp', -(decl.value || 0), ctx.unit, '额外伤害', true, true, false, false, DAMAGE_TYPES.TRUE);
         executed.push(decl);
     }
@@ -541,7 +542,7 @@ registerEffectHandler(EFFECT_TYPES.ROUND_STAT_GRANT, (ctx) => {
                 addMod(t, 'def', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
             } else {
                 // 免疫收口：免毒者不吃一切 DOT 扣血（DOT 穿盾规则不变，只是免毒直接跳过）
-                if (decl.field === 'hp' && t.state && t.state._immunePoison) continue;
+                if (decl.field === 'hp' && isImmuneTo(t, 'poison')) continue;
                 applyStatChange(t, decl.field, decl.delta, decl.source || null, decl.reason || '回合属性', true, true, false, false, DAMAGE_TYPES.DOT);
                 // A 型吸血：DOT 扣血后按上毒者结算（B 型不吸；申明方无 source 时跳过）
                 if (decl.field === 'hp' && decl.delta < 0) applyAllDamageLeech(decl.source, t, -decl.delta, '持续伤害');

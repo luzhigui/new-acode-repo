@@ -1,6 +1,6 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.4 KB（22929 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.9.0';
+// 预估字节数：约 22.4 KB（22964 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.10.0';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -9,6 +9,7 @@ import { getBattleRng, previewHeal, getStat, stealShieldByHook, poisonBlockedByH
 import { fmtHp } from '../infra/102-core-utils.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { canStackWith } from './203-battle-utils.js';
+import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 
 // 四类内层容器允许的元素 type 名单（值来自 infra/56 枚举，JSON 侧字符串由安装期校验兜）。
@@ -304,7 +305,7 @@ function submitOnHitEffects(data, onHitDecls) {
                 //   必须回调 core/214 拦毒钩子并落一行提示——否则鹿杖客打免疫目标时战报完全静默，
                 //   玩家以为玄冥神掌没上毒（2026-11-25 老板报）；此前 319 寒毒 / 331 dotTick / 339 蹦蹦毒
                 //   三个消费点都调了 poisonBlockedByHook，只有本处裸 continue，防化弟子的拦毒回血永远不触发。
-                if (target.state && target.state._immunePoison) {
+                if (isImmuneTo(target, 'poison')) {
                     poisonBlockedByHook(target, { stateKey: '_xuanmingPoison', declarations: data.declarations, log: data.log, A: data.A, B: data.B });
                     const blockedLine = { type: 'info', text: `<span class="purple">❄️ ${unit.name} 的玄冥神掌：${target.name} 免疫毒素，寒毒未附着</span>` };
                     if (data.group && data.group.data && Array.isArray(data.group.data.entries)) data.group.data.entries.push(blockedLine);

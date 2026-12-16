@@ -1,9 +1,9 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 58.1 KB（59510 字节）
-export const VER = 'core/210-battle-round.js V6.5.7';
+// 预估字节数：约 59.9 KB（61336 字节）
+export const VER = 'core/210-battle-round.js V6.6.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
-import { resetStateFields } from './218-state-keys.js';
+import { resetStateFields, isControlled } from './218-state-keys.js';
 import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
 import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
@@ -542,7 +542,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         const priorityDeclarations = [];
 
         for (const u of sortedByPos) {
-            if (u.state._stunned) { passUnits.push({ unit: u, reason: '眩晕' }); continue; }
+            if (isControlled(u)) { passUnits.push({ unit: u, reason: '眩晕' }); continue; }
             // 攻=0 一律不发起攻击，走休息通道（含众志成城 0 攻补员）；被加攻词条抬到 >0 即恢复出战。
             //   文案保留身份：拒马「拒马休息」、幼狮「幼狮休息」，其余「无力攻击」。
             if (getStat(u, 'atk') <= 0) {

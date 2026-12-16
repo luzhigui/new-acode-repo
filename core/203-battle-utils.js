@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
 // 预估字节数：约 34.6 KB（35428 字节）
-export const VER = 'core/203-battle-utils.js V6.9.0';
+export const VER = 'core/203-battle-utils.js V6.10.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -416,7 +416,7 @@ export function registerRangedGrowth(eventBus) {
 //   返回 null = 可斩杀；否则返回原因（用于播报）。
 export function getExecuteBlockReason(unit) {
     if (!unit || !unit.state) return null;
-    if (unit.state._immuneExecute) return 'immuneExecute';
+    if (hasStateTag(unit, STATE_TAGS.IMMUNE_EXECUTE)) return 'immuneExecute';
     if (unit.state._dmgCap > 0 && unit.hp > unit.state._dmgCap) return 'dmgCap';
     return null;
 }
