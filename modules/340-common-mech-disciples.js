@@ -1,6 +1,6 @@
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-// 预估字节数：约 12.8 KB（13151 字节）
-export const VER = 'modules/340-common-mech-disciples.js V1.3.9';
+// 预估字节数：约 13.2 KB（13231 字节）
+export const VER = 'modules/340-common-mech-disciples.js V1.4.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -33,7 +33,7 @@ export const desperateHandler = {
             // addMod 同 group 不覆盖：先清旧乘率再按当前层数重挂，避免重复叠乘
             removeModsByGroup(self, 'desperate');
             if (stacks > 0) {
-                addMod(self, 'atk', { value: P.atkPerStack * stacks, op: 'mul', group: 'desperate', source: '拼命' });
+                addMod(self, 'atk', { value: P.atkPerStack * stacks, ttl: 'permanent', op: 'mul', group: 'desperate', source: '拼命' });
                 if (data.log) {
                     pushFact(data.log, FACT_TYPES.DESPERATE_APPLY, {
                             unitUid: self.uid, unitName: self.name, camp: self.camp,

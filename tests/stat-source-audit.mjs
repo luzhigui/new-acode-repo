@@ -1,0 +1,96 @@
+// tests/stat-source-audit.mjs — 属性修饰来源审计（2026-12-16 战斗能力框架 L1「实体与属性」）
+//
+// 判两件事（纯静态，只读 core/ 与 modules/ 源码，不碰主代码运行时）：
+//   ① addMod 契约完整：每次 addMod(unit, stat, mod) 的 mod 必须带齐 source / value / ttl / op / group
+//      （允许对象简写，如 { source, value, ttl: 'round', op: 'add', group }）；缺一栏 = 来源不可追溯。
+//   ② 禁止裸改战斗属性：core/ modules/ 里不得直接给 .atk / .def / .maxHp 赋值（!== 不算），
+//      基线豁免 = 初始化 / 快照 / 马匹模板 / 刷新上限 /  recruit 下限这几处既有文件（逐条列白名单）。
+//
+// 用法：node tests/stat-source-audit.mjs
+// 退出码：0 = 两条全过；1 = 有违规（逐条列文件:行）
+//
+// 版本 V1.0.0（2026-12-16）｜预估 4.3 KB（4369 字节）
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIRS = ['core', 'modules'];
+const MOD_KEYS = ['source', 'value', 'ttl', 'op', 'group'];
+
+// 裸改属性基线白名单：初始化 / 快照回写 / 马匹模板 / refreshMaxHp / recruit 下限 / 战场专属初始化
+const BARE_ASSIGN_ALLOW = new Set([
+    'core/202-unit.js',
+    'core/204-buff-system.js',
+    'core/205-battle-horse.js',
+    'core/210-battle-round.js',
+    'core/214-battle-shared.js',
+    'modules/330-battle-init.js',
+    'modules/342-elite-sixsects-san-du.js'
+]);
+
+function listJs(dir) {
+    const abs = join(ROOT, dir);
+    return readdirSync(abs).filter(f => f.endsWith('.js')).map(f => `${dir}/${f}`);
+}
+
+function hasKey(call, key) {
+    if (new RegExp('\\b' + key + '\\s*:').test(call)) return true;
+    // 对象简写：{ source, value: 1, ... } 或 { ... , group }
+    return new RegExp('[{,]\\s*' + key + '\\s*(?=[,}])').test(call);
+}
+
+const problems = [];
+let addModTotal = 0;
+let bareTotal = 0;
+
+for (const rel of DIRS.flatMap(listJs)) {
+    const src = readFileSync(join(ROOT, rel), 'utf8');
+    // ① addMod 契约：按平衡括号提取每次调用（跳过注释里的字样：要求前面不是 / 或 *）
+    let idx = 0;
+    while ((idx = src.indexOf('addMod(', idx)) >= 0) {
+        const prev = src.slice(Math.max(0, idx - 3), idx);
+        const lineStart = src.lastIndexOf('\n', idx) + 1;
+        const linePrefix = src.slice(lineStart, idx);
+        if (/^\s*(\/\/|\*)/.test(linePrefix) || prev.includes('function ')) { idx += 7; continue; }
+        let i = idx + 6, depth = 1;
+        while (i < src.length && depth > 0) {
+            if (src[i] === '(') depth++;
+            else if (src[i] === ')') depth--;
+            i++;
+        }
+        const call = src.slice(idx, i);
+        addModTotal++;
+        const lacks = MOD_KEYS.filter(k => !hasKey(call, k));
+        if (lacks.length > 0) {
+            const lineNo = src.slice(0, idx).split('\n').length;
+            problems.push(`addMod 缺字段 ${lacks.join('/')} @ ${rel}:${lineNo} :: ${call.replace(/\s+/g, ' ').slice(0, 110)}`);
+        }
+        idx = i;
+    }
+    // ② 裸改战斗属性（排除 == / === / != / !== / <= / >=）
+    if (!BARE_ASSIGN_ALLOW.has(rel)) {
+        const lines = src.split('\n');
+        const re = /\.(atk|def|maxHp)\s*=(?!=)/;
+        for (let n = 0; n < lines.length; n++) {
+            const text = lines[n];
+            const trim = text.trim();
+            if (trim.startsWith('//') || trim.startsWith('*')) continue;
+            const codeOnly = text.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''");
+            if (re.test(codeOnly)) {
+                bareTotal++;
+                problems.push(`裸改属性 @ ${rel}:${n + 1} :: ${trim.slice(0, 110)}`);
+            }
+        }
+    }
+}
+
+if (problems.length > 0) {
+    console.log(`❌ 属性来源审计失败 ${problems.length} 处（addMod 缺字段 / 裸改属性）：`);
+    for (const p of problems) console.log(`   - ${p}`);
+    console.log(`RESULT=FAIL stat-source（问题 ${problems.length}）`);
+    process.exit(1);
+}
+console.log(`✅ 属性来源审计通过：addMod 契约 ${addModTotal} 次全部带齐 ${MOD_KEYS.join('/')}；裸改属性新增 0 处（白名单 ${BARE_ASSIGN_ALLOW.size} 个基线文件）`);
+process.exit(0);

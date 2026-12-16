@@ -1,6 +1,6 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 108.1 KB（110685 字节）
-export const VER = 'infra/106-battle-enums.js V1.16.0';
+// 预估字节数：约 108.1 KB（110692 字节）
+export const VER = 'infra/106-battle-enums.js V1.17.0';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -1062,7 +1062,7 @@ export const MECHANIC_META = Object.freeze({
     //   99 个技能对象只有 name/desc/params、无 type/无注册信号，实现散在角色模块里；
     //   requires 须逐条读实现判定，本轮统一先落 待核 占位。
     ['周芷若.nineYinClaw']: { label: '周芷若.nineYinClaw', kind: 'skill', requires: 'action', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'lowestHp', stacking: 'na' },
-    ['宋青书.rebelStrike']: { label: '宋青书.rebelStrike', kind: 'skill', requires: '待核', targetRelation: 'enemy', tags: ['damage', 'mark'], targetRule: 'highestHpPct', stacking: 'na' },
+    ['宋青书.rebelStrike']: { label: '宋青书.rebelStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage', 'mark'], targetRule: 'highestHpPct', stacking: 'na' },
     ['宋青书.kuLian']: { label: '宋青书.kuLian', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies', stacking: 'na' },
     ['宋青书.xinHun']: { label: '宋青书.xinHun', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'ally'], tags: ['damage', 'selfHarm', 'buff'], targetRule: 'eventTarget', stacking: 'stack' },
     ['宋青书.xingFen']: { label: '宋青书.xingFen', kind: 'skill', requires: 'action', targetRelation: ['enemy', 'self'], tags: ['action', 'selfHarm'], targetRule: 'eventTarget', stacking: 'na' },
@@ -1074,12 +1074,12 @@ export const MECHANIC_META = Object.freeze({
     ['灭绝师太.counterAttack']: { label: '灭绝师太.counterAttack', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'eventTarget', stacking: 'na' },
     ['灭绝师太.thirdStrike']: { label: '灭绝师太.thirdStrike', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['damage', 'heal'], targetRule: 'defaultEnemy', stacking: 'na' },
     ['灭绝师太.summonZhou']: { label: '灭绝师太.summonZhou', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['summon', 'action'], targetRule: 'specific', stacking: 'once' },
-    ['渡厄.monkDefense']: { label: '渡厄.monkDefense', kind: 'skill', requires: '待核', targetRelation: ['self', 'enemy'], tags: ['buff', 'damage'], targetRule: 'eventTarget', stacking: 'na' },
-    ['渡厄.jinGangFuMo']: { label: '渡厄.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
+    ['渡厄.monkDefense']: { label: '渡厄.monkDefense', kind: 'skill', requires: 'passive', targetRelation: ['self', 'enemy'], tags: ['buff', 'damage'], targetRule: 'eventTarget', stacking: 'na' },
+    ['渡厄.jinGangFuMo']: { label: '渡厄.jinGangFuMo', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
     ['渡劫.monkDoubleAttack']: { label: '渡劫.monkDoubleAttack', kind: 'skill', requires: 'action', targetRelation: 'enemy', tags: ['damage', 'action'], targetRule: 'defaultEnemy', stacking: 'na' },
-    ['渡劫.jinGangFuMo']: { label: '渡劫.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
+    ['渡劫.jinGangFuMo']: { label: '渡劫.jinGangFuMo', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
     ['渡难.monkLiuYun']: { label: '渡难.monkLiuYun', kind: 'skill', requires: 'action', targetRelation: 'self', tags: ['buff', 'immunity'], targetRule: 'self', stacking: 'na' },
-    ['渡难.jinGangFuMo']: { label: '渡难.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
+    ['渡难.jinGangFuMo']: { label: '渡难.jinGangFuMo', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies', stacking: 'na' },
     ['炎魔狮王.blazeBurst']: { label: '炎魔狮王.blazeBurst', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['damage', 'aoe'], targetRule: 'allEnemies', stacking: 'na' },
     ['魔化谢逊.demonBurst']: { label: '魔化谢逊.demonBurst', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'enemy'], tags: ['damage', 'trueDamage', 'aoe', 'heal'], targetRule: 'allEnemies', stacking: 'na' },
     ['唐文亮.qiShangQuan']: { label: '唐文亮.qiShangQuan', kind: 'skill', requires: 'hit', targetRelation: ['self', 'enemy'], tags: ['damage', 'selfHarm', 'buff', 'stack'], targetRule: 'defaultEnemy', stacking: 'stack' },
@@ -1089,12 +1089,12 @@ export const MECHANIC_META = Object.freeze({
     ['金毛狮王谢逊.summonLion']: { label: '金毛狮王谢逊.summonLion', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['summon'], targetRule: 'specific', stacking: 'once' },
     ['金毛狮王谢逊.lionInspire']: { label: '金毛狮王谢逊.lionInspire', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['buff', 'aoe'], targetRule: 'allAllies', stacking: 'na' },
     ['金毛狮王谢逊.lionFollow']: { label: '金毛狮王谢逊.lionFollow', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'action'], targetRule: 'eventTarget', stacking: 'na' },
-    ['成昆.phantomThunder']: { label: '成昆.phantomThunder', kind: 'skill', requires: '待核', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'eventTarget', stacking: 'na' },
+    ['成昆.phantomThunder']: { label: '成昆.phantomThunder', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'eventTarget', stacking: 'na' },
     ['成昆.phantomDisguise']: { label: '成昆.phantomDisguise', kind: 'skill', requires: 'hit', targetRelation: ['self', 'ally', 'enemy'], tags: ['charm', 'heal', 'buff'], targetRule: 'eventTarget', stacking: 'refresh' },
     ['鹿杖客.xuanmingPalm']: { label: '鹿杖客.xuanmingPalm', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot'], targetRule: 'defaultEnemy', stacking: 'stack' },
     ['鹤笔翁.hornStrike']: { label: '鹤笔翁.hornStrike', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy', stacking: 'na' },
     ['空见.jinGangBuHuai']: { label: '空见.jinGangBuHuai', kind: 'skill', requires: 'damage', targetRelation: 'ally', tags: ['shield', 'buff'], targetRule: 'lowestHp', stacking: 'once' },
-    ['空见.douNiWan']: { label: '空见.douNiWan', kind: 'skill', requires: '待核', targetRelation: 'ally', tags: ['heal', 'shield'], targetRule: 'lowestHp', stacking: 'na' },
+    ['空见.douNiWan']: { label: '空见.douNiWan', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['heal', 'shield'], targetRule: 'lowestHp', stacking: 'na' },
     ['少林圆真.yuanzhenReveal']: { label: '少林圆真.yuanzhenReveal', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff', 'mark'], targetRule: 'self', stacking: 'once' },
     ['庄铮.duanChui']: { label: '庄铮.duanChui', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'], tags: ['damage', 'buff', 'selfHarm'], targetRule: 'eventTarget', stacking: 'once' },
     ['彭莹玉.doubleFace']: { label: '彭莹玉.doubleFace', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally', 'enemy'], tags: ['charm', 'buff', 'heal'], targetRule: 'eventTarget', stacking: 'refresh' },
@@ -1127,13 +1127,13 @@ export const MECHANIC_META = Object.freeze({
     ['寒离飒.hanBingShenZhang']: { label: '寒离飒.hanBingShenZhang', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot', 'control'], targetRule: 'defaultEnemy', stacking: 'stack' },
     ['寒离飒.xuLi']: { label: '寒离飒.xuLi', kind: 'skill', requires: 'damage', targetRelation: ['self', 'enemy'], tags: ['damage', 'selfHarm', 'buff', 'stack'], targetRule: 'eventTarget', stacking: 'stack' },
     ['小昭.butterflyAttach']: { label: '小昭.butterflyAttach', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff', 'immunity'], targetRule: 'specific', stacking: 'once' },
-    ['小昭.butterflyReturn']: { label: '小昭.butterflyReturn', kind: 'skill', requires: '待核', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'self', stacking: 'na' },
+    ['小昭.butterflyReturn']: { label: '小昭.butterflyReturn', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'self', stacking: 'na' },
     ['小昭.qianKunDerived']: { label: '小昭.qianKunDerived', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'self'], tags: ['shield', 'heal', 'buff'], targetRule: 'eventTarget', stacking: 'na' },
     ['小昭.qianKunUpgraded']: { label: '小昭.qianKunUpgraded', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['shield', 'buff'], targetRule: 'allAllies', stacking: 'refresh' },
     ['小昭.spiderTransform']: { label: '小昭.spiderTransform', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'once' },
     ['小昭.spiderFly']: { label: '小昭.spiderFly', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'], tags: ['buff', 'mobility', 'damage'], targetRule: 'eventTarget', stacking: 'na' },
     ['小昭.spiderStrike']: { label: '小昭.spiderStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy', stacking: 'na' },
-    ['小昭.permanentHex']: { label: '小昭.permanentHex', kind: 'skill', requires: '待核', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies', stacking: 'stack' },
+    ['小昭.permanentHex']: { label: '小昭.permanentHex', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies', stacking: 'stack' },
     ['小昭.mastery']: { label: '小昭.mastery', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'stack' },
     ['小昭.holyTokenLuck']: { label: '小昭.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'once' },
     ['反伤弟子.basicStrike']: { label: '反伤弟子.basicStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy', stacking: 'na' },
