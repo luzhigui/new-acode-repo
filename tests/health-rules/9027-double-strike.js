@@ -224,8 +224,16 @@ export const rule93 = {
             for (var od = 0; od < rd.overDeclared.length; od++) problems.push(rd.overDeclared[od]);
 
             // 复发信号1：同一回合同一单位连击 ≥2 次
+            //   （同名但不同 uid 的合法场景：说不得召唤「布袋」里的同名单位，本侧同时存在两个「说不得」，
+            //     宣告名单里同名出现 ≥2 次 ⇒ 不是重复登记，跳过同名判重）
+            var declCount = {};
+            for (var dq = 0; dq < rd.declared.length; dq++) {
+                var dn = rd.declared[dq];
+                if (dn) declCount[dn] = (declCount[dn] || 0) + 1;
+            }
             var seen = [];
             for (var k = 0; k < named.length; k++) {
+                if (declCount[named[k]] >= 2) continue;
                 var dup = false;
                 for (var s = 0; s < seen.length; s++) { if (sameNameAfterRename(seen[s], named[k], rd.renames)) { dup = true; break; } }
                 if (dup) {

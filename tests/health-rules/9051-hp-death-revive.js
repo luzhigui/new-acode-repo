@@ -86,7 +86,10 @@ export const rule173 = {
         const roster = new Map();
         for (const u of beforeA || []) if (u && u.uid != null) roster.set(u.uid, 'ally');
         for (const u of beforeE || []) if (u && u.uid != null) roster.set(u.uid, 'enemy');
-        const capA = teamCap(beforeA), capE = teamCap(beforeE);
+        // 名额按「开局 ∪ 终局」名单判：小昭可能整局处附身/蝶变态，开局克隆里拿不到 isXiaoZhao* 标志，
+        //   只看 before 会把姊强化名额漏算（2026-11-26 实测：近战复活 2 次被误判上限 1）
+        const capA = teamCap([...(beforeA || []), ...(afterA || [])]);
+        const capE = teamCap([...(beforeE || []), ...(afterE || [])]);
         const revives = { ally: 0, enemy: 0 };
         const reviveUid = new Map();
         const reviveAt = new Map();      // uid -> 最近一次复活公告在 fact 流里的下标
