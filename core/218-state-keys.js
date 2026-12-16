@@ -1,6 +1,6 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// 预估字节数：约 54.0 KB（55293 字节）
-export const VER = 'core/218-state-keys.js V2.13.20';
+// 预估字节数：约 54.6 KB（55900 字节）
+export const VER = 'core/218-state-keys.js V2.13.21';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -82,6 +82,9 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     //   default 取 null（与本文件所有 OBJECT 条目同写法；schema.default 由 createInitialState/resetStateFields
     //   直接赋值，写函数会被当成函数对象落地并被全场共享），使用时模块侧按 `state._counterBySource || {}` 现建。
     _counterBySource:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [FLAG]
+    // 魅惑施加者 uid（2026-12-16「给谁」目标语义）：被魅惑改过时记「是谁改的」，
+    //   关系按施加者算（resolveTargetRelation 读取）；回合级，回合开始自动清空 = 回合末失效。
+    _charmedBy:              { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
 });
 
 // 整场状态：跨回合持续，不重置
@@ -440,6 +443,9 @@ export const BATTLE_STATE_SCHEMA = {
     _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散）
     _puppetOriginalCamp:     { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] 周芷若·掌门傀儡：原阵营（消散时还原用）
+    // 策反施加者 uid（2026-12-16「给谁」目标语义）：309 周芷若掌门傀儡改阵营时写，消散时清零；
+    //   关系按施加者算（resolveTargetRelation 读取），不按原阵营算。
+    _betrayedBy:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

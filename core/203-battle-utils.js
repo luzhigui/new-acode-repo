@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 30.6 KB（31338 字节）
-export const VER = 'core/203-battle-utils.js V6.5.9';
+// 预估字节数：约 32.0 KB（32700 字节）
+export const VER = 'core/203-battle-utils.js V6.6.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -149,6 +149,29 @@ export function getBenefitTargets(team, opts = {}) {
         && (includeHorse || !u.isHorse)
         && !excludeUids.includes(u.uid)
     );
+}
+
+// ── 目标关系唯一查询（2026-12-16「给谁」：关系 = 关系档 + 施加者）──────────────────
+//   resolveTargetRelation(unit, side)：unit 相对一个阵营数组 side（A 或 B）的关系。
+//   返回 'self' / 'ally' / 'enemy'：
+//     - self：比较对象就是 unit 本身（side 直接传该单位，或第三参 owner === unit）
+//     - 有 _charmedBy / _betrayedBy：按施加者算——施加者在 side 里 → ally，否则 → enemy
+//       （被魅惑 / 策反改过的单位，关系按施加者算，不按这个单位原阵营算）
+//     - 无施加者：unit 在 side 里 → ally，不在 → enemy
+//   两种历史写法（camp 三目选边 / 按数组归属 includes）统一改走这里，禁止再按 camp 选边。
+export function resolveTargetRelation(unit, side, owner = null) {
+    if (!unit) return null;
+    if (owner && owner === unit) return 'self';
+    if (side === unit) return 'self';
+    const arr = Array.isArray(side) ? side : (side ? [side] : []);
+    const st = unit.state || {};
+    const applierUid = st._charmedBy || st._betrayedBy || null;
+    if (applierUid) {
+        const applier = arr.find(u => u && u.uid === applierUid);
+        if (applier) return applier === unit ? 'self' : 'ally';
+        return 'enemy';
+    }
+    return arr.includes(unit) ? 'ally' : 'enemy';
 }
 
 // 攻击未命中率：唯一算法源（12battle-attack-steps 与详情弹窗同源调用，改算法只改这里）

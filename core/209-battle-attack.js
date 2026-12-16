@@ -1,6 +1,6 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 59.9 KB（61321 字节）
-export const VER = 'core/209-battle-attack.js V6.4.31';
+// 预估字节数：约 60.1 KB（61550 字节）
+export const VER = 'core/209-battle-attack.js V6.4.32';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
@@ -250,6 +250,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         if (unit && unit.state) unit.state._acted = true;
         return false;
     }
+    // 魅惑一次性改目标：进入新一次攻击先清上次残留（本次攻击内由 BEFORE/AFTER_SELECT_TARGET 重新写）
+    if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;
     // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
     if (unit.state._lurking) {
         log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });

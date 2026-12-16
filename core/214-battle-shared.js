@@ -1,14 +1,14 @@
 // core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // 预估字节数：约 40.3 KB（41246 字节）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
-export const VER = 'core/214-battle-shared.js V6.6.1';
+export const VER = 'core/214-battle-shared.js V6.6.2';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent, pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, SIGNAL_TYPES, DAMAGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { isAirborne } from './203-battle-utils.js';
+import { isAirborne, resolveTargetRelation } from './203-battle-utils.js';
 import { isCCImmune } from './218-state-keys.js';     // 免控语义（core/218 标签表单一真源）   // 飞天/附身判据全库唯一一份（第 184 轮收口）
 const C = CONFIG;
 
@@ -583,7 +583,7 @@ export const NINE_YANG_GUARD_POSITIONS = [2, 4, 6, 8];
 export function absorbNineYangShield(target, hpLoss, allySide, enemySide, log) {
     if (!target || !(hpLoss > 0)) return 0;
     if (!NINE_YANG_GUARD_POSITIONS.includes(target.pos)) return 0;
-    const side = (Array.isArray(allySide) && allySide.some(u => u && u.uid === target.uid)) ? allySide : enemySide;
+    const side = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
     // 身份定位：九阳护体找张无忌本人
     const zhang = (side || []).find(u => u && u.alive && u.isZhang && u.uid !== target.uid);
     if (!zhang || !zhang.state) return 0;

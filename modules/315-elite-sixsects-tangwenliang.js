@@ -6,7 +6,7 @@ import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-attack-steps.js';
-import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag } from '../core/203-battle-utils.js';
+import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
@@ -461,16 +461,18 @@ export function createTangWenLiangComponent() {
                 const dead = (data.deadUnits || []).find(u => u.isTangWenLiang);
                 if (!dead) return;
                 const allies = [...(data.allySide || []), ...(data.enemySide || [])];
+                // 死亡载荷 allySide/enemySide 是固定 A/B（明教/六大派）：按数组归属认队，不拿 camp 选边
+                const deadOnA = resolveTargetRelation(dead, data.allySide || []) !== 'enemy';
                 const valid = v => v && v.alive && !v.state._pendingDeath && !v.isHorse && v.camp !== dead.camp;
                 let victim = allies.find(u => u.uid === dead.state._killerUid && valid(u)) || null;
                 if (!victim) {
-                    const pool = (dead.camp === CAMP_TYPES.ALLY ? data.enemySide : data.allySide) || [];
+                    const pool = (deadOnA ? data.enemySide : data.allySide) || [];
                     const candidates = pool.filter(valid);
                     if (!candidates.length) return;
                     victim = candidates[getBattleRng().nextInt(0, candidates.length - 1)];
                 }
-                const deadSide = dead.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
-                const victimSide = victim.camp === CAMP_TYPES.ALLY ? data.allySide : data.enemySide;
+                const deadSide = deadOnA ? data.allySide : data.enemySide;
+                const victimSide = resolveTargetRelation(victim, data.allySide || []) !== 'enemy' ? data.allySide : data.enemySide;
                 const rng = getBattleRng();
                 const missChance = getMissBreakdown(dead, deadSide, victimSide).total;
                 if (missChance > 0 && rng.nextInt(1, 100) <= missChance) {

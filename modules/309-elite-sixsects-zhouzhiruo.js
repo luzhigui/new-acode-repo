@@ -5,7 +5,7 @@ export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.1';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushFact } from '../infra/102-core-utils.js';
-import { hasBuff } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
+import { hasBuff, resolveTargetRelation } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 
@@ -24,8 +24,8 @@ export function createZhouZhiruoComponent() {
                     const src = data.source;
                     if (!src || src.name !== '周芷若' || !src.alive) return;
                     // 周芷若队伍须挂着「掌门傀儡」海克斯
-                    // data.allySide/enemySide 是「攻击方视角」别名（210 L726）：按数组归属认队，不拿 camp 选边
-                    const herSide = (data.allySide || []).includes(src) ? data.allySide : data.enemySide;
+                    // data.allySide/enemySide 是「攻击方视角」别名：关系统一走 resolveTargetRelation，不拿 camp 选边
+                    const herSide = resolveTargetRelation(src, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET)) return;
                     const buffDef = (getGameData().buffs || {}).zhouZhiRuoPuppet || {};
                     const chance = buffDef.puppetChance != null ? buffDef.puppetChance : 0.8;
@@ -35,11 +35,12 @@ export function createZhouZhiruoComponent() {
                     const target = data.target;
                     if (!target || !target.alive || target.isSummon || target.isHorse) return;   // 拒马/召唤物不策反
                     // —— 策反事务：camp 翻转 + side 数组挪动同步做（判负/圣火认数组，猎杀认 camp）——
-                    const fromSide = (data.allySide || []).includes(target) ? data.allySide : data.enemySide;
-                    const toSide = (data.allySide || []).includes(src) ? data.allySide : data.enemySide;
+                    const fromSide = resolveTargetRelation(target, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
+                    const toSide = resolveTargetRelation(src, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
                     if (fromSide) { const i = fromSide.indexOf(target); if (i >= 0) fromSide.splice(i, 1); }
                     if (toSide && !toSide.includes(target)) toSide.push(target);
                     target.state._puppetOriginalCamp = target.camp;
+                    target.state._betrayedBy = src.uid;   // 策反施加者：关系按施加者算（resolveTargetRelation）
                     target.camp = src.camp;
                     target.state._puppetRounds = rounds;
                     target.isSummon = true;   // 硬约束：圣火不熄(204:760)/护驾判「真角色」会排除它，不占名额
@@ -70,6 +71,7 @@ export function createZhouZhiruoComponent() {
                                 u.alive = false;
                                 u.state._puppetRounds = 0;
                                 u.state._puppetOriginalCamp = null;
+                                u.state._betrayedBy = null;
                                 side.splice(i, 1);
                             } else {
                                 u.state._puppetRounds = r - 1;

@@ -1,5 +1,5 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// 预估字节数：约 28.6 KB（29332 字节）
+// 预估字节数：约 28.5 KB（29226 字节）
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.9';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
@@ -208,6 +208,7 @@ export function createXiaoZhaoBrotherComponent() {
                     const fakeTarget = data.allySide.find(u => u.alive && !u.isHorse && u.uid !== data.unit.uid);
                     if (fakeTarget) {
                         data.declaration.targetResult = fakeTarget;
+                        if (data.unit.state) data.unit.state._charmedBy = brother.uid;   // 魅惑施加者：蛛舞迷心，关系按施加者算
                         // deceiver 用本人名；sourceSkill 是渲染/归因的来源词（蛛舞迷心），
                         //   deceiverIsSpider 保留给旧消费方（tests/phantom-confuse-brother-case 按它分分支）。
                         data.declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: data.unit.name, deceiver: brother.name, deceiverIsSpider: true, targetName: fakeTarget.name, sourceSkill: '蛛舞迷心' } };

@@ -10,7 +10,9 @@
 // 用法：node tests/hit-confirmed-probe.mjs
 // 退出码：0 = 两条断言全过；1 = 有失败
 //
-// 版本 V1.0.0（2026-12-13）｜预估 5.3 KB
+// 版本 V1.1.0（2026-12-16）｜预估 5.6 KB｜P3 改口径：只拿「冷谦存活期」发动做恒等式（B-1 定案：阵亡后不再装钩、
+//   死后发动不咬属预期，不再算失败）；诊断行同步改「死后 N 次发动不咬（预期，不计入账）」
+// V1.0.0（2026-12-13）｜预估 5.3 KB
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -199,25 +201,26 @@ for (const e of faLog) {
     const tgt = e.alive ? aliveFa : deadFa;
     tgt[e.key] = (tgt[e.key] || 0) + 1;
 }
-// —— P3：阶段 B 验收（账目恒等式：发 = 咬 + 拦，逐发动源） ——
-//   [拦] 只报「冷谦已阵亡 / _pendingDeath」两种合法跳过，所以恒等式成立即证明「差的那几次都在阵亡后」，不靠推断。
-const keys = [...new Set([...Object.keys(instr.fa), ...Object.keys(instr.yao), ...Object.keys(instr.block)])].sort();
+// —— P3：阶段 B 验收（账目恒等式：存活期发 = 咬 + 拦 + 零，逐发动源） ——
+//   B-1 定案：冷谦阵亡后不再安装钩子，死后发动不咬属预期、不算漏咬 ⇒ 只拿 aliveFa（存活期）对账。
+const keys = [...new Set([...Object.keys(aliveFa), ...Object.keys(instr.yao), ...Object.keys(instr.block), ...Object.keys(instr.zero)])].sort();
 let p3ok = keys.length > 0;
 const detail = [];
 for (const k of keys) {
-    const fa = instr.fa[k] || 0;
+    const fa = aliveFa[k] || 0;
     const yao = instr.yao[k] || 0;
     const block = instr.block[k] || 0;
     const zero = instr.zero[k] || 0;
-    const ok = fa === yao + block + zero && fa > 0;
+    const dead = deadFa[k] || 0;
+    const ok = fa === yao + block + zero && (fa > 0 || dead === 0);
     if (!ok) p3ok = false;
-    detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦+${zero}零${ok ? '✅' : '❌'}`);
+    detail.push(`${k} ${fa}发 = ${yao}咬+${block}拦+${zero}零${dead ? `（另有死后 ${dead} 发，预期不咬）` : ''}${ok ? '✅' : '❌'}`);
 }
 console.log('  发动序列：' + faLog.map(e => `#${e.n}[r${e.r}${e.hook > 0 ? '' : ',钩子0'}${e.alive ? '' : ',✝'}]`).join(' ') + (deathSeq !== null ? `（观测到冷谦阵亡：第 ${deathSeq} 次发动后）` : '（冷谦全程存活）'));
 const noHook = faLog.filter(e => e.hook === 0).length;
 console.log(`  钩子数=0 的发动：${noHook} 条${noHook > 0 ? ' ← 窗口期确证' : ''}`);
 const deadTotal = Object.values(deadFa).reduce((a, b) => a + b, 0);
-if (deadTotal > 0) console.log(`  死后 ${deadTotal} 次发动不咬（预期，已计入 [拦]）`);
+if (deadTotal > 0) console.log(`  死后 ${deadTotal} 次发动不咬（预期，B-1：阵亡后不再装钩，不计入账）`);
 if (p3ok) {
     console.log(`PASS  P3 ${detail.join('｜')}`);
 } else {

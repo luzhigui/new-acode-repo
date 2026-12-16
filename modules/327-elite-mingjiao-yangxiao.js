@@ -8,6 +8,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TY
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
+import { resolveTargetRelation } from '../core/203-battle-utils.js';
 export function createYangXiaoComponent() {
     return {
         name: '杨逍',
@@ -91,7 +92,7 @@ export function createYangXiaoComponent() {
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.YANGXIAO_ALL_ACTED, (data) => {
                 if (data.unit !== yangxiao || !yangxiao.alive) return;
                 if (!dian.allActedDmgRatio) return;
-                const enemySide = yangxiao.camp === CAMP_TYPES.ALLY ? B : A;
+                const enemySide = resolveTargetRelation(yangxiao, A) === 'enemy' ? A : B;
                 const enemies = enemySide.filter(u => u.alive);
                 if (enemies.length === 0 || !enemies.every(u => u.state._acted)) return;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: dian.allActedDmgRatio, source: yangxiao, label: '弹指神通·追击' });

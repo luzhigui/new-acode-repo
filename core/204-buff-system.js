@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
 // 预估字节数：约 75.9 KB（77673 字节）
-export const VER = 'core/204-buff-system.js V6.11.8';
+export const VER = 'core/204-buff-system.js V6.11.9';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -10,7 +10,7 @@ import {
 } from './215-buff-effects.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from './202-unit.js';
-import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent } from './203-battle-utils.js';
+import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
@@ -589,7 +589,7 @@ export function submitWindAssaultDeclaration(data) {
         //   ——必须拿 unit.camp 作参照，不能拿 CAMP_TYPES.ALLY。原写法 `target.camp === CAMP_TYPES.ALLY ? allySide : enemySide`
         //   在敌方飞行单位触发时会取到攻击方自己那队，把敌方单位换进我方格（跨阵营换位、同阵营双人同格）。
         //   同文件 submitMeteorShowerDeclaration 用的就是 `target.camp === unit.camp` 的正确写法。
-        const targetTeam = target.camp === unit.camp ? allySide : enemySide;
+        const targetTeam = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
         resolvePushOrStun(target, targetTeam, log, label);
     } else {
         log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '击退触发失败' } });
@@ -644,7 +644,7 @@ export function submitMeteorShowerDeclaration(data) {
     data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: bonusDmg, target, buffType: BUFF_SUBTYPES.METEOR_BONUS, factType: FACT_TYPES.METEOR_SHOWER_MAIN, factData: { label, targetName: target.name, targetUid: target.uid, bonusDmg, defReduce: C.BUFFS.meteorShower.mainDefReduce || 2 } });
     const splashDmg = Math.floor(dmg * C.BUFFS.meteorShower.splashRatio);
     const adjPositions = getAdjacentPositions(target.pos);
-    const splashSide = target.camp === unit.camp ? allySide : enemySide;
+    const splashSide = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
     const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
     // 0 伤害溅射不声明：主伤被护罩全吸收时 dmg=0，声明出去会白触发挨打增益/流星成长（体检 2/156 场）
     if (splashTargets.length > 0 && splashDmg > 0) {
@@ -1047,7 +1047,7 @@ function registerWeiExclusive(eventBus) {
         if (!unit || !unit.isWei || !unit.alive) return;
         if (!target || !target.alive) return;
         if (!dmg || dmg <= 0) return;
-        const allySide = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        const allySide = resolveTargetRelation(unit, data.A) === 'enemy' ? data.B : data.A;
         if (!allySide || !hasBuff(allySide._activeBuffs, BUFF_TYPES.WEI_EXCLUSIVE)) return;
         const lostHp = Math.max(0, target.maxHp - target.hp);
         if (lostHp <= 0) return;
@@ -1083,7 +1083,7 @@ function registerWeiExclusive(eventBus) {
         if (!target || !target.isWei || !target.alive) return;
         if (!unit || !unit.alive) return;
         if (target.state._weiExclusiveFiredThisRound) return;
-        const allySide = target.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        const allySide = resolveTargetRelation(target, data.A) === 'enemy' ? data.B : data.A;
         if (!allySide || !hasBuff(allySide._activeBuffs, BUFF_TYPES.WEI_EXCLUSIVE)) return;
         if (!data.extraRequests) return;   // 引擎未提供通道（旧版本兼容，防御性 return）
         target.state._weiExclusiveFiredThisRound = true;

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.8.0（2026-12-14：--selfcheck 补第 6 组 angles 常驻负样本，7 条断言）
-// 预估字节数：约 98.5 KB（100800 字节，V1.8.0 估算）
+// 版本：V1.9.0（2026-12-16：新增 targetRelation 守门——值合法 + targetRule 一致 + 禁止新增「拿阵营选边」写法）
+// 预估字节数：约 112.0 KB（114700 字节，V1.9.0 估算）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -1827,6 +1827,172 @@ function main() {
         return 1;
     }
     console.log(`✅ 能力档案分区通过：skill ${capSkill} 条（待核 ${capPending}）/ component ${capComp} 条；mechanic ${entries.length} 条`);
+
+    // ── 目标语义 targetRelation 守门（2026-12-16「给谁」）──
+    //   ① 36 机制 + 99 技能 + 11 组件都必须有 targetRelation：合法值 'self'/'ally'/'enemy' 或非空数组（元素限三档）
+    //      或 '待核'（必须配 targetRelationNote 写清缺什么）。
+    //   ② targetRule 一致：content 里声明了 targetRule 的角色，其能力档案里至少一条 targetRelation 含 enemy。
+    //   ③ 新代码禁止拿阵营选边写法（`x.camp === ALLY ? allySide/A/data.A`）：存量列基线（代码文本签名），新出现判红。
+    const REL_OK = new Set(['self', 'ally', 'enemy']);
+    const trProblems = [];
+    const trPending = [];
+    const relDist = { self: 0, ally: 0, enemy: 0, array: 0 };
+    const checkRelValue = (key, raw, note) => {
+        if (raw === undefined) { trProblems.push(`${key}：缺 targetRelation`); return; }
+        if (raw === '待核') {
+            if (!note) trProblems.push(`${key}：targetRelation='待核' 但缺 targetRelationNote`);
+            else trPending.push(`${key}（${note}）`);
+            return;
+        }
+        const vals = Array.isArray(raw) ? raw : [raw];
+        if (vals.length === 0) { trProblems.push(`${key}：targetRelation 为空数组`); return; }
+        const bad = vals.filter(v => !REL_OK.has(v));
+        if (bad.length) { trProblems.push(`${key}：targetRelation 非法值 ${JSON.stringify(bad)}`); return; }
+        if (Array.isArray(raw)) relDist.array++;
+        else relDist[raw]++;
+    };
+    for (const e of entries) {
+        const raw = parseField(e.body, 'targetRelation');
+        checkRelValue('MECHANIC_TYPES.' + e.key, raw, parseField(e.body, 'targetRelationNote'));
+    }
+    const capRelByKey = new Map();
+    const capReRel = /\['([^']+\.[^']+)'\]:\s*\{([^}]*)\}/g;
+    let cmRel;
+    while ((cmRel = capReRel.exec(capSrc))) {
+        const key = cmRel[1], body = cmRel[2];
+        const mScalar = body.match(/targetRelation:\s*'([^']+)'/);
+        const mArr = body.match(/targetRelation:\s*\[([^\]]*)\]/);
+        let raw;
+        if (mArr) raw = mArr[1].split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+        else if (mScalar) raw = mScalar[1];
+        const noteM = body.match(/targetRelationNote:\s*'([^']*)'/);
+        checkRelValue(key, raw, noteM ? noteM[1] : '');
+        capRelByKey.set(key, raw);
+    }
+    // ② targetRule 一致（targetRule → 该角色能力档案含 enemy）
+    const targetRuleChars = [];
+    for (const [name, ch] of Object.entries(contentJson.characters || {})) {
+        const mechs = Array.isArray(ch.mechanics) ? ch.mechanics : [];
+        if (mechs.some(m => m && typeof m === 'object' && m.targetRule)) targetRuleChars.push(name);
+    }
+    for (const name of targetRuleChars) {
+        const rels = [];
+        for (const [k, v] of capRelByKey) if (k.startsWith(name + '.')) rels.push(...(Array.isArray(v) ? v : [v]));
+        if (!rels.includes('enemy')) trProblems.push(`targetRule 角色 ${name}：能力档案 targetRelation 无 enemy（实际：${rels.join('/') || '无'}）`);
+    }
+    // ③ 禁拿阵营选边新写法（存量基线 = 当前存量代码文本签名，逐条计数）
+    const CAMP_SELECT_STOCK = [
+        'core/204-buff-system.js|const team = u.camp === CAMP_TYPES.ALLY ? _standTeams.A : _standTeams.B;',
+        'core/209-battle-attack.js|const reqAllySide = req.unit.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/209-battle-attack.js|const reqEnemySide = req.unit.camp === CAMP_TYPES.ALLY ? B : A;',
+        'core/209-battle-attack.js|let unitActiveBuffs = unit.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;',
+        'core/209-battle-attack.js|let unitAllyTeam = unit.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/209-battle-attack.js|let targetActiveBuffs = target.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;',
+        'core/209-battle-attack.js|let targetAllyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/209-battle-attack.js|targetActiveBuffs = target.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;',
+        'core/209-battle-attack.js|targetAllyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/210-battle-round.js|const allyTeam = u.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/210-battle-round.js|const activeBuffs = u.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;',
+        'core/210-battle-round.js|const fullAllySide = u.camp === CAMP_TYPES.ALLY ? A : B;',
+        'core/210-battle-round.js|const fullEnemySide = u.camp === CAMP_TYPES.ALLY ? B : A;',
+        'core/210-battle-round.js|const ebEnemySide = unit.camp === CAMP_TYPES.ALLY ? B : A;',
+        'core/212-battle-attack-chain.js|const missAllySide = unit.camp === CAMP_TYPES.ALLY ? (ctx.A || []) : (ctx.B || []);',
+        'core/212-battle-attack-chain.js|const missEnemySide = unit.camp === CAMP_TYPES.ALLY ? (ctx.B || []) : (ctx.A || []);',
+        'core/212-battle-attack-chain.js|const allyBuffs = (target.camp === CAMP_TYPES.ALLY && ctx.A ? ctx.A._activeBuffs : (target.camp === CAMP_TYPES.ENEMY && ctx.B ? ctx.B._activeBuffs : []));',
+        'core/212-battle-attack-chain.js|const dodgeTeam = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;',
+        'core/212-battle-attack-chain.js|const zhangProdigyBuffs = (unit.camp === CAMP_TYPES.ALLY ? ctx.A._activeBuffs : ctx.B._activeBuffs) || [];',
+        'core/212-battle-attack-chain.js|const horseTeam = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;',
+        'core/212-battle-attack-chain.js|let allyBuffs_fortify = (target.camp === CAMP_TYPES.ALLY ? ctx.A._activeBuffs : ctx.B._activeBuffs) || [];',
+        'core/212-battle-attack-chain.js|const targetTeamForFortify = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;',
+        'modules/307-elite-imperial.js|const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/307-elite-imperial.js|const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/310-elite-sixsects-songqingshu.js|const herSide = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/310-elite-sixsects-songqingshu.js|const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/310-elite-sixsects-songqingshu.js|const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/310-elite-sixsects-songqingshu.js|const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/310-elite-sixsects-songqingshu.js|const ownSide = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/311-elite-sixsects-zhangsanfeng.js|const taijiActive = () => hasBuff((zhang.camp === CAMP_TYPES.ALLY ? A : B)._activeBuffs || [], BUFF_TYPES.TAIJI_UNITY);',
+        'modules/311-elite-sixsects-zhangsanfeng.js|const buffs = (zhang.camp === CAMP_TYPES.ALLY ? data.A : data.B)?._activeBuffs || [];',
+        'modules/312-elite-sixsects-pangyuanqiao.js|const pangSide = pang.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/312-elite-sixsects-pangyuanqiao.js|resolvePushOrStun(tgt, tgt.camp === CAMP_TYPES.ALLY ? A : B, data.log, \'😤 年轻气盛\');',
+        'modules/313-elite-sixsects-miejueshitai.js|const myTeam = miejue.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/314-elite-sixsects-hetaichong.js|const team = he.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/315-elite-sixsects-tangwenliang.js|const allyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/315-elite-sixsects-tangwenliang.js|const enemyTeam = tw.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/315-elite-sixsects-tangwenliang.js|const team = tw.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/316-elite-sixsects-kongjian.js|const myTeam = kj.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/316-elite-sixsects-kongjian.js|const team = kj.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/316-elite-sixsects-kongjian.js|const foeTeam = kj.camp === CAMP_TYPES.ALLY ? data.B : data.A;',
+        'modules/318-elite-mingjiao-eagle.js|const myTeam = eagle.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/319-elite-mingjiao-hanlisa.js|const enemyOf = () => (hls.camp === CAMP_TYPES.ALLY ? B : A);',
+        'modules/319-elite-mingjiao-hanlisa.js|const myTeam = hls.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/326-elite-mingjiao-xiexun.js|const myTeam = xiexun.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/326-elite-mingjiao-xiexun.js|const _vowTeam = () => (xiexun.camp === CAMP_TYPES.ALLY ? A : B);',
+        'modules/327-elite-mingjiao-yangxiao.js|const team = u.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/327-elite-mingjiao-yangxiao.js|const team = yangxiao.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/335-common-heal-ally.js|const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/336-elite-sixsects-yuanzhen.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/337-elite-mingjiao-zhuangzheng.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/337-elite-mingjiao-zhuangzheng.js|const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/337-elite-mingjiao-zhuangzheng.js|const foeTeam = self.camp === CAMP_TYPES.ALLY ? data.B : data.A;',
+        'modules/338-elite-mingjiao-pengyingyu.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/339-elite-mingjiao-zhangzhong.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/339-elite-mingjiao-zhangzhong.js|const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;',
+        'modules/339-elite-mingjiao-zhangzhong.js|const myTeam = self.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/340-common-mech-disciples.js|const myTeam = decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []);',
+        'modules/340-common-mech-disciples.js|const team = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));',
+        'modules/342-elite-sixsects-san-du.js|const team = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/342-elite-sixsects-san-du.js|const myTeam = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));',
+        'modules/342-elite-sixsects-san-du.js|const kuchanActive = ((decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || [])))',
+        'modules/342-elite-sixsects-san-du.js|const team = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));',
+        'modules/342-elite-sixsects-san-du.js|const vSide = victim.camp === CAMP_TYPES.ALLY ? ((data && data.A) || A) : ((data && data.B) || B);',
+        'modules/342-elite-sixsects-san-du.js|const trio = () => ((decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || [])))',
+        'modules/344-common-mech-poison-monk.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/344-common-mech-poison-monk.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/344-common-mech-poison-monk.js|const enemyTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;',
+        'modules/345-common-mech-ming-three.js|return decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/345-common-mech-ming-three.js|const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;',
+        'modules/346-elite-sixsects-kongxing.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/346-elite-sixsects-kongxing.js|const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;',
+        'modules/347-elite-sixsects-m97.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/347-elite-sixsects-m97.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/347-elite-sixsects-m97.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/347-elite-sixsects-m97.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/347-elite-sixsects-m97.js|const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;',
+        'modules/348-elite-sixsects-zongweixia.js|const myTeam = self.camp === CAMP_TYPES.ALLY ? A : B;',
+    ];
+    const campStockCount = new Map();
+    for (const s of CAMP_SELECT_STOCK) campStockCount.set(s, (campStockCount.get(s) || 0) + 1);
+    const CAMP_SELECT_RE = /\.camp\s*===?\s*[^?;]+\?\s*[^;]*(?:allySide|enemySide|data\.A|data\.B|ctx\.A|ctx\.B|\bA\b|\bB\b)/;
+    const campNew = [];
+    for (const rel of ['core', 'modules', 'infra']) {
+        const dir = path.join(ROOT, rel);
+        if (!fs.existsSync(dir)) continue;
+        for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js')).sort()) {
+            const lines = fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/);
+            lines.forEach((line, i) => {
+                const code = stripLineComment(line).trim();
+                if (!CAMP_SELECT_RE.test(code)) return;
+                const sig = `${rel}/${f}|${code}`;
+                const left = campStockCount.get(sig) || 0;
+                if (left > 0) campStockCount.set(sig, left - 1);
+                else campNew.push(`${rel}/${f}:${i + 1}  ${code}`);
+            });
+        }
+    }
+    if (trProblems.length > 0 || campNew.length > 0) {
+        if (trProblems.length > 0) {
+            console.log(`❌ targetRelation 守门失败 ${trProblems.length} 处：`);
+            for (const p of trProblems) console.log(`   - ${p}`);
+        }
+        if (campNew.length > 0) {
+            console.log(`❌ 新出现「拿阵营选边」写法 ${campNew.length} 处（禁止：改走 core/203 resolveTargetRelation）：`);
+            for (const p of campNew) console.log(`   - ${p}`);
+        }
+        console.log(`RESULT=FAIL target-relation（问题 ${trProblems.length} / 新增选边 ${campNew.length}）`);
+        return 1;
+    }
+    console.log(`✅ targetRelation 守门通过：mechanic ${entries.length} + capability ${capRelByKey.size} 条全覆盖（self ${relDist.self} / ally ${relDist.ally} / enemy ${relDist.enemy} / 数组 ${relDist.array} / 待核 ${trPending.length}）；targetRule 角色 ${targetRuleChars.length} 个均含 enemy；阵营选边存量 ${CAMP_SELECT_STOCK.length} 条、新增 0 条`);
     return 0;
 }
 

@@ -3,7 +3,7 @@
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.4';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
-import { getBenefitTargets } from '../core/203-battle-utils.js';
+import { getBenefitTargets, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
@@ -245,10 +245,10 @@ export const chainClawHandler = {
             // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
             //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
             // 周芷若的队不能假定是宋青书那队：309 掌门傀儡策反会同时改 camp + 把她挪到对面 side 数组。
-            //   故按数组归属判她此刻在哪队（attack 载荷里 allySide/enemySide 是出手者视角，不能按 camp 选边）。
+            //   故按关系函数判她此刻在哪队（attack 载荷里 allySide/enemySide 是出手者视角，不能按 camp 选边）。
             const zhouUnit = (data.allySide || []).find(u => u && u.alive && u.isZhouZhiruo)
                           || (data.enemySide || []).find(u => u && u.alive && u.isZhouZhiruo);
-            const zhouSide = !zhouUnit ? null : ((data.allySide || []).includes(zhouUnit) ? data.allySide : data.enemySide);
+            const zhouSide = !zhouUnit ? null : (resolveTargetRelation(zhouUnit, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide);
             const zhouPuppet = zhouSide && zhouSide._activeBuffs && hasBuff(zhouSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET);
             const jealousTier = zhouPuppet ? 1 : (zhangAlive ? 1 : (xiaoZhaoAlive ? 2 : 0));
             const s = jealousTier === 2 ? { ...decl, ...(decl.jealous2 || decl.jealous || {}) }

@@ -251,6 +251,7 @@ function submitPhantomDisguiseTarget(data, decl) {
     const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !u.state._untargetable && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
     if (phantomTarget) {
         declaration.targetResult = phantomTarget;
+        if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算
         declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装' } };
     }
 }

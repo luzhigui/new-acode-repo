@@ -1,12 +1,12 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
 // 预估字节数：约 42.0 KB（42999 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.27';
+export const VER = 'core/212-battle-attack-chain.js V1.0.28';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent } from './203-battle-utils.js';
+import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
@@ -113,8 +113,9 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
             //   AFTER_MISS 在 MISS fact 入 log 之前广播，监听器直接 log.push 会让声明行排到「未命中！」之前。
             //   core/10 收到 pendingMissFacts 后紧跟在 MISS fact 之后落账，顺序才对。
             const pendingMissFacts = [];
-            const allySide = unit.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;
-            const enemySide = unit.camp === CAMP_TYPES.ALLY ? ctx.B : ctx.A;
+            const unitOnB = resolveTargetRelation(unit, ctx.A) === 'enemy';
+            const allySide = unitOnB ? ctx.B : ctx.A;
+            const enemySide = unitOnB ? ctx.A : ctx.B;
             let afterMissData = { unit, target, log: ctx.log, extraRequests: afterMissExtraRequests, deferredFacts: pendingMissFacts, allySide, enemySide, A: ctx.A, B: ctx.B, state: ctx.state };
             eventBus.emit(SIGNAL_TYPES.AFTER_MISS, afterMissData);
             if (afterMissExtraRequests.length > 0) {

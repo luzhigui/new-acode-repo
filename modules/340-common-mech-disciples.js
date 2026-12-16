@@ -6,7 +6,7 @@ import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
-import { canBeTargeted } from '../core/203-battle-utils.js';
+import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -157,8 +157,9 @@ export const antiPoisonHandler = {
             if (!data) return;
             const self = findByName(data, decl.name);
             if (!self || !self.alive) return;
-            const enemySide = (decl.camp === CAMP_TYPES.ALLY ? data.B : data.A) || [];
-            const ownSide = (decl.camp === CAMP_TYPES.ALLY ? data.A : data.B) || [];
+            const selfOnB = resolveTargetRelation(self, data.A || []) === 'enemy';
+            const enemySide = (selfOnB ? data.A : data.B) || [];
+            const ownSide = (selfOnB ? data.B : data.A) || [];
             // 顺序：敌方在前、己方在后，战报就是「先解对面、再解自己」
             const clearedNames = [...clearPoisonOf(enemySide), ...clearPoisonOf(ownSide)];
             if (clearedNames.length > 0) {

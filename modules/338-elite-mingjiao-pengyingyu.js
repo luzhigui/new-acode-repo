@@ -5,7 +5,7 @@ export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.13';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-import { canBeTargeted } from '../core/203-battle-utils.js';
+import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5-test.js';
@@ -109,7 +109,7 @@ export const doubleFaceHandler = {
                 if (data.target !== self) return;
                 if (!data.unit || data.unit.camp === self.camp) return;
                 if (getFemaleCharacters().includes(data.unit.name)) return;   // 女性不识女装，照常打她
-                const mates = (data.unit.camp === CAMP_TYPES.ALLY ? data.A : data.B)
+                const mates = (resolveTargetRelation(data.unit, data.A) === 'enemy' ? data.B : data.A)
                     .filter(u => u && u.alive && u.uid !== data.unit.uid && canBeTargeted(u))
                     .sort((a, b) => (a.pos == null ? 99 : a.pos) - (b.pos == null ? 99 : b.pos));
                 if (mates.length === 0) {
@@ -119,6 +119,7 @@ export const doubleFaceHandler = {
                 }
                 const victim = mates[0];
                 data.target = victim;
+                if (data.unit && data.unit.state) data.unit.state._charmedBy = self.uid;   // 魅惑施加者：关系按施加者算
                 data.phantomFact = {
                     factType: FACT_TYPES.PHANTOM_CONFUSE,
                     // sourceSkill 是这条事实的「来源词」：渲染按它打「双面观音」，

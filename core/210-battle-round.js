@@ -1,10 +1,10 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
 // 预估字节数：约 58.1 KB（59510 字节）
-export const VER = 'core/210-battle-round.js V6.5.5';
+export const VER = 'core/210-battle-round.js V6.5.6';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
-import { isMelee, isBlocked, hasBuff, getAuraBonuses, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
+import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
 import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
@@ -665,7 +665,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             // 动作播报（PASS 行）已落地，再补智取副作用，保证「先动作、后被动结果」
             if (deferredHealFacts) log.push(...deferredHealFacts);
             // 行动完成广播（休息/遮挡/生生不息都算一次行动）；带 A/B 供武痴在本组末结算群体属性变化
-            eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide: currentTeam, enemySide: unit.camp === CAMP_TYPES.ALLY ? B : A, log });
+            eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide: currentTeam, enemySide: resolveTargetRelation(unit, A) === 'enemy' ? A : B, log });
+            if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;   // 魅惑一次性改目标：本次行动结束即清
 
             // 张三丰（endlessBreath 单位）行动后触发惑人心智（2026-11-14 老板拍板）：
             //   PASS 分支（不攻击）不广播 AFTER_ATTACK，原惑心挂 AFTER_ATTACK 不触发；
@@ -704,8 +705,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         //      所以死亡载荷里 allySide 恒 = A（明教/ally），enemySide 恒 = B（六大派/enemy）。
         //   要绝对阵营：行动类用 A/B，或按数组归属 `(data.allySide||[]).includes(某单位)`；
         //      死亡类直接按 A/B 理解即可。禁止拿第三人 camp 去选边（2026-12-15 蹦蹦被生到对面队就是这么踩的）。
-        let allySide = unit.camp === CAMP_TYPES.ALLY ? A : B;
-        let enemySide = unit.camp === CAMP_TYPES.ALLY ? B : A;
+        if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;   // 魅惑一次性改目标：上次行动残留清零再选边
+        const unitOnB = resolveTargetRelation(unit, A) === 'enemy';
+        let allySide = unitOnB ? B : A;
+        let enemySide = unitOnB ? A : B;
 
         unit.state._blocked = isBlocked(unit, allySide);
         unit.survivedRounds++;
@@ -727,6 +730,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         resolveDeaths(A, B, log);
         // 行动完成广播（攻击成功/未命中/被闪避都算走完一次）；带 A/B 供武痴在本组末结算群体属性变化
         eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide, enemySide, log });
+        if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;   // 魅惑一次性改目标：本次行动结束即清
 
         // 杨逍·左使令牌（2026-12-06）：出手后若身上有令牌且团队 buff 在场 → yield 拖拽窗口。
         //   窗口结果由播放层（player/512）写回 unit.state._tokenTargetUid，这里读出后立即消费。
