@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 69.1 KB（70773 字节）
-export const VER = 'modules/330-battle-init.js V7.15.5';
+// 预估字节数：约 69.8 KB（71497 字节）
+export const VER = 'modules/330-battle-init.js V7.16.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -965,17 +965,33 @@ export function initBattleTeams(currentStage, _rng) {
             };
             forceRole(heTC, ROLE_TYPES.WARRIOR);
             forceRole(banSX, ROLE_TYPES.RANGED);
-            // 站位校正（2026-12-06）：换职业发生在站位分配之后，模板会先按旧职业把远程位(7)给何太冲、
-            //   前排位(3)给班淑娴，换完职业就成了「远程站前排、战士站后排」。这里只在这对恰好前后颠倒时
-            //   互换站位；不动模板、不动 RNG、不影响其他人。
-            // 2026-12-16 补判据：原条件只认「班淑娴在 1~3、何太冲在 4~9」，中排 5 对后排 7 这种同样颠倒的
-            //   情况漏判（模板 战士→5 / 远程→7，抽签反过来就定格成「远程 5、战士 7」）。
-            //   改为「谁站得更靠前」：班淑娴数值更小就互换，覆盖 1~3 与 4~9 的任意颠倒组合。
-            if (typeof banSX.pos === 'number' && typeof heTC.pos === 'number' && banSX.pos < heTC.pos) {
-                const bPos = banSX.pos, hPos = heTC.pos;
-                banSX.pos = hPos; banSX.state._originalPos = hPos;
-                heTC.pos = bPos; heTC.state._originalPos = bPos;
-            }
+            // 站位交错位由下方「六大派站位通用校正」统一按职业档位处理（2026-12-16 老板口径：不写死个人）
+        }
+    }
+
+    // ── 六大派站位通用校正（2026-12-16 老板口径：只约束六大派，按职业档位通用纠正，不写死个人）──
+    //   位置分档：前排 1~3 / 中排 4~6 / 后排 7~9。
+    //   职业合理区：近战（防战 / 战士）1~6；远程系（远程 / 飞行）4~9。
+    //   唯一要纠的错位形态：近战被摆到 7~9 后排，同时远程系被摆到 1~6 前中排 → 两两互换。
+    //   每条交换都是「一个站错后排的近战 ↔ 一个站错前中排的远程」，不产生新的不合理。
+    //   不消耗随机数（RNG 契约不变）；张三丰锁 1 号位是防战，天然不参与。
+    {
+        const MID_FRONT = [1, 2, 3, 4, 5, 6];
+        const BACK = [7, 8, 9];
+        const isMelee = (r) => r === ROLE_TYPES.DEFENDER || r === ROLE_TYPES.WARRIOR;
+        const isRangedSchool = (r) => r === ROLE_TYPES.RANGED || r === ROLE_TYPES.FLYER;
+        const meleeInBack = enemyTeam
+            .filter(u => isMelee(u.role) && BACK.includes(u.pos))
+            .sort((a, b) => a.pos - b.pos);
+        const rangedInFront = enemyTeam
+            .filter(u => isRangedSchool(u.role) && MID_FRONT.includes(u.pos))
+            .sort((a, b) => a.pos - b.pos);
+        const pairs = Math.min(meleeInBack.length, rangedInFront.length);
+        for (let i = 0; i < pairs; i++) {
+            const melee = meleeInBack[i], ranged = rangedInFront[i];
+            const meleePos = melee.pos, rangedPos = ranged.pos;
+            melee.pos = rangedPos; melee.state._originalPos = rangedPos;
+            ranged.pos = meleePos; ranged.state._originalPos = meleePos;
         }
     }
 
