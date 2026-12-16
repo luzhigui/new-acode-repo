@@ -1,12 +1,13 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
-// 预估字节数：约 13.3 KB（13586 字节）
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.4.3';
+// 预估字节数：约 13.3 KB（13605 字节）
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, ROLE_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { getBattleRng, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
+import { isImmuneTo } from '../core/218-state-keys.js';
 
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 
@@ -120,7 +121,7 @@ export const summonBengBengHandler = {
                 const victim = unit.isBengBeng ? target : unit;                           // 谁被挂毒：蹦蹦的对手
                 if (!victim.alive) return;
                 // 免疫毒素（庄铮·断锤形态/防化弟子）：毒没上身，回调防化记账（拦一次毒回一次奶）
-                if (victim.state && victim.state._immunePoison) {
+                if (isImmuneTo(victim, 'poison')) {
                     poisonBlockedByHook(victim, { stateKey: '_bengHanDu', declarations: data.declarations, log, A: data.A, B: data.B });
                     return;
                 }
@@ -151,7 +152,7 @@ export const summonBengBengHandler = {
                 allUnits.forEach(u => {
                     if (!u.alive) return;
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒抹掉（抑疗随之消失），回调防化记账
-                    if (u.state && u.state._immunePoison) {
+                    if (isImmuneTo(u, 'poison')) {
                         const it = u.state._bengHanDu;
                         if (it && it.remaining > 0) {
                             u.state._bengHanDu = null;
@@ -189,7 +190,7 @@ export const summonBengBengHandler = {
                     if (!killer || !killer.alive) continue;
                     if (killer.camp === dead.camp) continue;                             // 友方误伤不挂
                     // 免疫毒素（庄铮·断锤形态）：完全不上毒
-                    if (killer.state && killer.state._immunePoison) continue;
+                    if (isImmuneTo(killer, 'poison')) continue;
                     const duration = params.poisonDuration ?? 3;
                     const dotPercents = params.poisonDot || [0.04];
                     const prev = killer.state._bengHanDu;

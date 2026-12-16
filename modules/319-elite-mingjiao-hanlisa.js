@@ -1,9 +1,10 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 37.8 KB（38735 字节）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.4.20';
+// 预估字节数：约 37.9 KB（38768 字节）
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.0';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
+import { isImmuneTo } from '../core/218-state-keys.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -139,7 +140,7 @@ export function createHanLiSaComponent() {
                     //   → 不再给尸体上寒毒、不再飘「寒气入体」。
                     if (isEffectivelyAlive(target)) {
                         // 免疫毒素（庄铮·断锤形态）：完全不上寒毒
-                        if (target.state && target.state._immunePoison) {
+                        if (isImmuneTo(target, 'poison')) {
                             poisonBlockedByHook(target, { stateKey: '_hlsHanDu', declarations: data.declarations, log: data.log });
                             pushInfo(data, `<span class="gold">❄️ 寒离飒右拳·寒冰：${target.name} 免疫寒气（断锤形态）</span>`);
                             announceFloat(data, '右拳·寒冰', '🚫 免疫寒气');
@@ -263,7 +264,7 @@ export function createHanLiSaComponent() {
                 allUnits.forEach(u => {
                     if (!u.alive) return;
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒抹掉（抑疗随之消失），回调防化记账
-                    if (u.state && u.state._immunePoison) {
+                    if (isImmuneTo(u, 'poison')) {
                         const it = u.state._hlsHanDu;
                         if (it && it.remaining > 0) {
                             u.state._hlsHanDu = null;

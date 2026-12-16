@@ -1,13 +1,13 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-// 预估字节数：约 8.8 KB（9051 字节）
-export const VER = 'modules/331-custom-effects.js V1.2.1';
+// 预估字节数：约 8.8 KB（9054 字节）
+export const VER = 'modules/331-custom-effects.js V1.3.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { recordHpAudit, poisonBlockedByHook, addMod } from '../core/214-battle-shared.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
-import { isCCImmune } from '../core/218-state-keys.js';
+import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 // 机制注册表已下沉 core/18，本文件只负责注册具体机制
@@ -35,7 +35,7 @@ registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {
                     if (!u.alive) return;
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒不结算——直接抹掉，连抑疗一起消失；
                     //   回调 core/214 钩子，供防化弟子（modules/340）按「拦一次毒回一次奶」记账
-                    if (u.state && u.state._immunePoison) {
+                    if (isImmuneTo(u, 'poison')) {
                         const it = u.state[decl.stateKey];
                         if (it && it.remaining > 0) {
                             u.state[decl.stateKey] = null;
