@@ -1,6 +1,6 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 // 预估字节数：约 6.2 KB（6376 字节）
-export const VER = 'render/404-grid-badges.js V1.1.1';
+export const VER = 'render/404-grid-badges.js V1.1.2';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -12,21 +12,25 @@ import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
 //   不用头顶大红数字（旧版被否）；当前档随计数推进，满档触发后回到 1。
 export function buildCountBadge(unit) {
     if (!unit || !unit.alive) return '';
+    // V1.1.2：计数改读本步真值 _frozen.badge（210 makeStep 冻结）——原先读快照 state，
+    //   计数推进后胶囊要等下一家行动才跟着变（与护盾/图标同源问题）
+    const bd = unit._frozen && unit._frozen.badge;
     // 灭绝师太·三击：state._attackCount=打中次数（含反击/跟随被动出手），3 档循环
     if (unit.isMieJueShiTai) {
-        const n = unit.state._attackCount || 0;
+        const n = (bd ? bd.attackCount : unit.state._attackCount) || 0;
         if (n > 0) return `<span class="count-badge count-mj">${((n - 1) % 3) + 1}/3</span>`;
     }
     // 唐文亮·七伤：state._qiShangCount=七伤自损累计，7 档循环
     if (unit.isTangWenLiang) {
-        const n = unit.state._qiShangCount || 0;
+        const n = (bd ? bd.qiShangCount : unit.state._qiShangCount) || 0;
         if (n > 0) return `<span class="count-badge count-tw">${((n - 1) % 7) + 1}/7</span>`;
     }
     // 张无忌·融会进度：命中累计到 3（ZHANG_NEAR_ATK_LIMIT）转融会贯通。
     //   武学奇才在远程形态命中同样 +1 层（modules/320），所以不再限定近战形态——
     //   原先只画近战导致远程涨层时格子上看不到（2026-12-14 老板报）。
-    if (unit.isZhang && (unit.nearAtkCount || 0) > 0) {
-        return `<span class="count-badge count-zw">${Math.min(unit.nearAtkCount, 3)}/3</span>`;
+    const nearAtk = bd ? bd.nearAtk : unit.nearAtkCount;
+    if (unit.isZhang && (nearAtk || 0) > 0) {
+        return `<span class="count-badge count-zw">${Math.min(nearAtk, 3)}/3</span>`;
     }
     return '';
 }

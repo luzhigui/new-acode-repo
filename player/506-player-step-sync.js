@@ -1,6 +1,6 @@
 // player/506-player-step-sync.js — 引擎 step → battleStore 同步 + 阵亡摘格 timer + 回合号读写
 // 预估字节数：约 6.6 KB（6726 字节）
-export const VER = 'player/506-player-step-sync.js V1.0.4';
+export const VER = 'player/506-player-step-sync.js V1.0.5';
 
 import { STORE_ACTION_TYPES, FLASH_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -10,7 +10,7 @@ import { getPerfParam } from '../core/223-perf-params.js';
 // 快照字段守卫（2026-12-16）：界面格子的数值只准读本步真值 frozenValues，
 //   漏冻结某个字段 → 界面退回上一步快照 → 表现就是「显示慢一步」（护盾慢刷实测）。
 //   以后新增任何界面数值，必须同步补进 core/210 makeStep 的 frozenValues，否则这里直接报错。
-const FROZEN_DISPLAY_FIELDS = ['atk', 'def', 'maxHp', 'hp', 'shield'];
+const FROZEN_DISPLAY_FIELDS = ['atk', 'def', 'maxHp', 'hp', 'shield', 'badge'];
 let _frozenGuardChecked = false;
 
 export function syncStoreFromStep(c, step) {

@@ -2,7 +2,9 @@
 // 预估字节数：约 36.2 KB（37111 字节）
 // V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
 //   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
-export const VER = 'render/403-grid-render.js V7.1.24';
+// V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
+//   原先读快照 state，图标/胶囊同样晚一步
+export const VER = 'render/403-grid-render.js V7.1.25';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -392,18 +394,26 @@ export function renderGrid(id, camp) {
         //   技能图标先于海克斯图标入列（下方 logoList），2 个名额上限时天然排在普通海克斯之前。
         //   毒状态是 { defDown:{layers,rounds}, atkDown:{layers,rounds} } 双层结构、顶层无 rounds；
         //   旧写法读顶层 .rounds 恒 undefined，🦠 从上线起一次没出过（2026-12-14 修）
+        // V7.1.25：毒/回春/女装三个图标改读本步真值 _frozen.badge（210 makeStep 冻结），
+        //   原先读快照 state，图标同样会晚一步（与护盾同源问题）
+        const badgeFrozen = latestUnit._frozen?.badge;
         const duJiState = unit.state._duJiPoison;
-        if (duJiState && ((duJiState.defDown && duJiState.defDown.rounds > 0)
-            || (duJiState.atkDown && duJiState.atkDown.rounds > 0))) eliteSkillIcon += ' 🦠';
+        const duJiActive = badgeFrozen ? badgeFrozen.duJiActive
+            : !!(duJiState && ((duJiState.defDown && duJiState.defDown.rounds > 0)
+                || (duJiState.atkDown && duJiState.atkDown.rounds > 0)));
+        if (duJiActive) eliteSkillIcon += ' 🦠';
         // 唐文亮·回春术层标记（老板需求）：🌿——不然看不出他攒着回血；层数不再显示（格子放不下），
         //   具体几层看战报行「回春术+N」
-        if ((unit.isTangWenLiang || unit.isKongtongDisciple) && Array.isArray(unit.state._hcStacks) && unit.state._hcStacks.length > 0) {
+        const hasHcStacks = badgeFrozen ? badgeFrozen.hasHcStacks
+            : (Array.isArray(unit.state._hcStacks) && unit.state._hcStacks.length > 0);
+        if ((unit.isTangWenLiang || unit.isKongtongDisciple) && hasHcStacks) {
             eliteSkillIcon += ' 🌿';
         }
 
         // 彭莹玉·双面观音：女装期间（_crossdressRounds > 0）技能图标槽挂 👗 状态标记，
         //   名字保持本名不动；褪装（回合归零）图标自动消失
-        if (unit.state && unit.state._crossdressRounds > 0) eliteSkillIcon += ' 👗';
+        const crossdressNow = badgeFrozen ? badgeFrozen.crossdress : !!(unit.state && unit.state._crossdressRounds > 0);
+        if (crossdressNow) eliteSkillIcon += ' 👗';
 
         let logoList = [];
         // 金刚不坏护罩优先占位（状态性，可挂在任意单位身上；放最前避免被 buff 图标挤掉）
@@ -453,7 +463,7 @@ export function renderGrid(id, camp) {
         //   注意 slice(-0) 会返回整个数组，必须单独处理 budget<=0。
         // 名额口径（老板 2026-11-27 钉回）：最多 2 个；有计数胶囊时胶囊占 1 格、只留 1 个。
         //   同日 5891867a 曾把 2 改 3（起因「反伤弟子 3 个只显示 2 个」），老板复查后要求恢复 2 个上限。
-        const countBadgeHtml = buildCountBadge(unit);
+        const countBadgeHtml = buildCountBadge(latestUnit);
         const logoBudget = 2 - (countBadgeHtml ? 1 : 0);
         if (logoBudget <= 0) displayLogos = [];
         else if (displayLogos.length > logoBudget) {

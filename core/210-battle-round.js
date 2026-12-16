@@ -1,6 +1,6 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
 // 预估字节数：约 58.1 KB（59510 字节）
-export const VER = 'core/210-battle-round.js V6.5.6';
+export const VER = 'core/210-battle-round.js V6.5.7';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -471,7 +471,19 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 hp: u.hp,
                 // 护盾三池合计（蓄力临时 + 九阳永久 + 胡青牛限时）：与攻防同源冻结，
                 //   否则界面只能读上一步快照，表现为「刷盾慢一步」（寒离飒蓄力实测）
-                shield: (u.state?._shield || 0) + (u.state?._permShield || 0) + getTimedShieldTotal(u)
+                shield: (u.state?._shield || 0) + (u.state?._permShield || 0) + getTimedShieldTotal(u),
+                // 徽章/状态图标同源冻结（2026-12-16）：计数胶囊（3击/七伤/融会）与 🦠毒 / 🌿回春 / 👗女装
+                //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
+                badge: {
+                    attackCount: (u.state && u.state._attackCount) || 0,
+                    qiShangCount: (u.state && u.state._qiShangCount) || 0,
+                    nearAtk: u.nearAtkCount || 0,
+                    duJiActive: !!(u.state && u.state._duJiPoison
+                        && ((u.state._duJiPoison.defDown && u.state._duJiPoison.defDown.rounds > 0)
+                            || (u.state._duJiPoison.atkDown && u.state._duJiPoison.atkDown.rounds > 0))),
+                    hasHcStacks: !!(u.state && Array.isArray(u.state._hcStacks) && u.state._hcStacks.length > 0),
+                    crossdress: !!(u.state && u.state._crossdressRounds > 0)
+                }
             };
         }
         return {
