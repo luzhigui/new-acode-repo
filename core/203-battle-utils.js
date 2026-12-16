@@ -1,11 +1,12 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 32.8 KB（33543 字节）
-export const VER = 'core/203-battle-utils.js V6.7.0';
+// 预估字节数：约 33.4 KB（34208 字节）
+export const VER = 'core/203-battle-utils.js V6.8.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
 import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
+import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import {
     calcDamage,
@@ -100,20 +101,33 @@ export function isEffectivelyAlive(unit) {
 // ── 单位状态标签（2026-12-16 战斗能力框架 L2「标签约束层」）──
 //   把散落的 state 标志收成受控标签，canBeTargeted 改由标签判（口径与原内联逐条一致、零行为变化）。
 //   以后新增「不在地面/不可选中/免疫」类形态，只扩标签表与 getUnitStateTags，不再各处写内联 if。
+//   词表与 core/218 STATE_TAGS 同源（218 是字段语义标签真源）；203 只补「死亡」与「飞天」两个
+//   218 无法用布尔字段表达的标签（死亡看 alive、飞天看 _flyMode/_spiderFlying/_fsm）。
 export const UNIT_STATE_TAGS = Object.freeze({
     DEAD: 'dead',
-    PENDING_DEATH: 'pendingDeath',
-    UNTARGETABLE: 'untargetable',
-    AIRBORNE: 'airborne'
+    PENDING_DEATH: STATE_TAGS.PENDING_DEATH,
+    UNTARGETABLE: STATE_TAGS.UNTARGETABLE,
+    AIRBORNE: 'airborne',
+    CC: STATE_TAGS.CC,
+    CC_IMMUNE: STATE_TAGS.CC_IMMUNE,
+    BAGGED: STATE_TAGS.BAGGED,
+    IMMUNE_POISON: STATE_TAGS.IMMUNE_POISON,
+    IMMUNE_EXECUTE: STATE_TAGS.IMMUNE_EXECUTE
 });
+
+const SCHEMA_STATE_TAGS = [
+    STATE_TAGS.PENDING_DEATH, STATE_TAGS.UNTARGETABLE, STATE_TAGS.CC, STATE_TAGS.CC_IMMUNE,
+    STATE_TAGS.BAGGED, STATE_TAGS.IMMUNE_POISON, STATE_TAGS.IMMUNE_EXECUTE
+];
 
 export function getUnitStateTags(unit) {
     if (!unit) return [UNIT_STATE_TAGS.DEAD];
     const tags = [];
     const st = unit.state || {};
     if (!unit.alive) tags.push(UNIT_STATE_TAGS.DEAD);
-    if (st._pendingDeath) tags.push(UNIT_STATE_TAGS.PENDING_DEATH);
-    if (st._untargetable) tags.push(UNIT_STATE_TAGS.UNTARGETABLE);
+    for (const tag of SCHEMA_STATE_TAGS) {
+        if (hasStateTag(unit, tag)) tags.push(tag);
+    }
     if (st._flyMode === 'butterfly' || st._flyMode === 'spider' || st._spiderFlying
         || (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying')))) {
         tags.push(UNIT_STATE_TAGS.AIRBORNE);

@@ -1,6 +1,6 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// 预估字节数：约 54.6 KB（55900 字节）
-export const VER = 'core/218-state-keys.js V2.13.21';
+// 预估字节数：约 55.1 KB（56407 字节）
+export const VER = 'core/218-state-keys.js V2.14.0';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -28,6 +28,12 @@ export const STATE_TAGS = Object.freeze({
     UNTARGETABLE: 'untargetable',
     /** 待死：血量已归零、等 resolveDeaths 统一结算，期间不算活体也不可行动 */
     PENDING_DEATH: 'pendingDeath',
+    /** 布袋中：被说不得装袋关押（不可选、不可行动，前排/遮挡判定当「被忽略」） */
+    BAGGED: 'bagged',
+    /** 免疫毒素：上毒/毒发入口跳过该单位 */
+    IMMUNE_POISON: 'immunePoison',
+    /** 免疫斩杀：处决入口跳过该单位 */
+    IMMUNE_EXECUTE: 'immuneExecute',
 });
 
 /**
@@ -210,7 +216,7 @@ export const BATTLE_STATE_SCHEMA = {
     _spiderEggHatch:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _untargetable:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.UNTARGETABLE] },   // [FLAG]
     // 布袋装袋中（325 写）：前排/遮挡判定要当「被忽略」，否则袋中人仍挡住身后单位（2026-12-09）
-    _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.BAGGED] },   // [FLAG]
     _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _doubleStriked:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 宋青书·舔狗护主「本回合已反击」（310 写，回合开始复位）：每回合最多 1 次；漏登记 ⇒ clone 炸
@@ -342,7 +348,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 行动过仍可闪避（韦一笑特权）：由组件声明，core 不再认 isWei
     _canAlwaysDodge:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 免疫斩杀（寒离飒常驻）：无法被战士斩杀或白骨爪斩杀带走，只能被普通伤害打死
-    _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_EXECUTE] },   // [FLAG]
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _dodgeChance:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 飞行击杀惩罚：每击杀 1 人累加，攻击时叠加到未命中率（必中单位无效）
@@ -357,7 +363,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 寒离飒·控制免疫标记（core/14 惑心换位 / core/12 攻击链 / core/13 控制判定读取；持久化与现状一致放 battle 级）
     _ctrlImmune:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC_IMMUNE] },   // [FLAG]
     // 庄铮·断锤形态免疫标记（modules/337 触发时挂；_immuneExecute 由 modules/310 白骨爪斩杀读取，挂毒入口读 _immunePoison）
-    _immunePoison:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _immunePoison:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_POISON] },   // [FLAG]
     // 拼命弟子：禁疗标记（core/214 统一打折读 CONFIG.HEAL_REDUCE_MULT，减疗 33%，与寒毒/截脉同口径）
     _healBan:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 防化弟子：最近一次「拦毒转奶」的时间戳（render/403 据此挂 🧪 图标 1 秒）
@@ -515,9 +521,9 @@ export function isImmuneTo(unitOrState, kind) {
         case 'bag':      // 袋子本质是控制：不可选 + 不可行动
             return hasStateTag(st, STATE_TAGS.CC_IMMUNE);
         case 'poison':
-            return !!st._immunePoison;
+            return hasStateTag(st, STATE_TAGS.IMMUNE_POISON);
         case 'execute':
-            return !!st._immuneExecute;
+            return hasStateTag(st, STATE_TAGS.IMMUNE_EXECUTE);
         default:
             // 拼错 kind 就地喊停：静默放行会让「以为免疫了、其实没免疫」查很久。
             //   调用方必须传 infra/106 IMMUNE_KINDS 里的值。
