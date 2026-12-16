@@ -1,7 +1,7 @@
 // ui/709-ui-controls.js — 按钮事件绑定层（倍速在 77、按钮状态/buff 槽在 78、日志工具在 64）
 // 预估字节数：约 36.6 KB（37437 字节）
 // `export {...} from` 只转出、不产生本模块局部绑定：本文件要用的符号必须显式 import（否则 ReferenceError）。
-export const VER = 'ui/709-ui-controls.js V7.12.1';
+export const VER = 'ui/709-ui-controls.js V7.12.2';
 
 // 打断 63↔68 循环依赖：getState/setState 直接取自 infra/54（63 只做转发）
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';

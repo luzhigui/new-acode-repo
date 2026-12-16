@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
 // 预估字节数：约 69.8 KB（71497 字节）
-export const VER = 'modules/330-battle-init.js V7.16.0';
+export const VER = 'modules/330-battle-init.js V7.16.1';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
