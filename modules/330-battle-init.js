@@ -916,12 +916,16 @@ export function initBattleTeams(currentStage, _rng) {
     //   建队抽完签后按存档重建我方名单（属性照常随机掷），下一局沿用同一套精英与站位。
     //   拒马/召唤物不入档；联机从机由房主下发阵容，不会走到这里。
     const _preset = readAllyLineup();
-    if (_preset && _preset.units.length) {
+    // 存档按关卡隔离（2026-12-16）：存档记录了保存时的关卡，换关后不再还原，
+    //   否则第1关会整队还原出第6关的敌方精英（张三丰/成昆/班淑娴混进第1关，体检判「来源不明」）。
+    //   旧档没存 stage（undefined）时保持原行为。
+    const _presetStageOk = !(_preset && typeof _preset.stage === 'number' && _preset.stage !== currentStage);
+    if (_presetStageOk && _preset && _preset.units.length) {
         const built = buildAllyFromLineup(_preset.units, _rng);
         if (built.length) allyTeam = built;
     }
     // 对面六大派也按存档还原（2026-11-20 老板拍板）：两边一起存、一起用；旧档无 enemyUnits 则对面照常随机
-    if (_preset && Array.isArray(_preset.enemyUnits) && _preset.enemyUnits.length) {
+    if (_presetStageOk && _preset && Array.isArray(_preset.enemyUnits) && _preset.enemyUnits.length) {
         const builtEnemy = buildEnemyFromLineup(_preset.enemyUnits, _rng);
         if (builtEnemy.length) enemyTeam = builtEnemy;
     }
@@ -1037,7 +1041,7 @@ export function listAllyLineups() { return readLineupList(); }
 let _lineupIdSeq = 0;
 
 // 保存当前阵容为新的一档并立即启用；明教+六大派两边都存（2026-11-20 老板拍板）；返回人数（0 = 无有效阵容）
-export function saveAllyLineup(allyTeam, name, enemyTeam) {
+export function saveAllyLineup(allyTeam, name, enemyTeam, stage) {
     const units = unitsFromTeam(allyTeam);
     if (!units.length) return 0;
     const enemyUnits = unitsFromTeam(enemyTeam);
@@ -1046,7 +1050,7 @@ export function saveAllyLineup(allyTeam, name, enemyTeam) {
     do {
         id = 'L' + Date.now().toString(36) + (++_lineupIdSeq).toString(36);
     } while (d.items.some(it => it.id === id));
-    d.items.unshift({ id, name: (name || '').trim() || `阵容 ${d.items.length + 1}`, at: Date.now(), units, enemyUnits });
+    d.items.unshift({ id, name: (name || '').trim() || `阵容 ${d.items.length + 1}`, at: Date.now(), stage: (typeof stage === 'number' ? stage : null), units, enemyUnits });
     d.activeId = id;
     writeLineupList(d);
     return units.length;

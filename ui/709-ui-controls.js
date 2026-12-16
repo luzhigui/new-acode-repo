@@ -371,7 +371,7 @@ function showLineupModal() {
         card.querySelector('[data-save]').onclick = () => {
             const input = card.querySelector('#lineupNameInput');
             const ui = getState.UI();
-            const n = saveAllyLineup(ui.allyTeam, input ? input.value : '', ui.enemyTeam);
+            const n = saveAllyLineup(ui.allyTeam, input ? input.value : '', ui.enemyTeam, GlobalStore.get('currentStage'));
             if (!n) alert('当前没有可保存的阵容');
             render();
         };

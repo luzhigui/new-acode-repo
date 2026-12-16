@@ -21,8 +21,9 @@
 //   · 召唤物不在开局名册 → ④ 直接跳过（不拿名册不全当违规）；
 //   · 队友存活按「全局死亡事实 + 最终快照」从严判死（宁可漏报，不误报）。
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
+import { getFemaleCharacters } from '../../core/201-config-5v5-test.js';
 
-export const VER = 'tests/health-rules/9141-double-face-retarget.js V1.0.0';
+export const VER = 'tests/health-rules/9141-double-face-retarget.js V1.1.0';
 
 const RE_ON = /(.+?) 女装上阵，众人不忍下手（(\d+) 回合）/;
 const RE_EXT = /(.+?) 女装延长 1 回合（剩余 (\d+) 回合）/;
@@ -147,10 +148,14 @@ export const rule294 = {
         }
 
         // ③：女装期她绝不成为最终目标（她是能选中的，但别人不舍得打）
+        //   例外：女性角色免疫女装（content 顶层 femaleCharacters，modules/338 L111 同源），照常打她不算违规
+        let females = [];
+        try { females = getFemaleCharacters() || []; } catch (e) { females = []; }
         for (const s of strikes) {
             const entry = dressOf(s.t.uid, s.t.name);
             if (!entry || !activeAt(entry, s.round)) continue;
             if (s.a && s.a.name === s.t.name) continue;   // 她自己出手
+            if (s.a && females.indexOf(s.a.name) !== -1) continue;   // 女性免疫女装
             const dc = entry.camp;
             if (!dc || !s.a || !s.a.camp || s.a.camp === dc) continue;   // 只判敌方一击
             fails.push('第' + s.round + '回合 女装期「' + s.t.name + '」仍被敌方「' + s.a.name + '」当最终目标打（应改打攻击方自己队友）');
