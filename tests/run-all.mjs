@@ -1,3 +1,8 @@
+// V1.78.0 | 2026-12-16 第195轮（看板 #201）：妹继承资格×整局时长轴两轴契约落地——判据①收窄（A′）：
+//   tests/buff-ttl-contract.mjs V1.1.0（7 条假阳转绿，7 红→0 红、该脚本退码 1→0）挂 CHECKS（CHECKS 32→33，--quick 跑批分母 28→29）；
+//   tests/buff-inherit-eligibility-case.mjs V1.1.0（两轴分档 4/7/16/12 + 三条真牙各自可独立变红）挂 OBSERVES+hard。
+//   两轴：permanent:true = 整局时长轴（remaining=MAX_ROUND）；XIAO_ZHAO_PERMANENT_BUFFS = 妹继承资格轴（账本 remaining=Infinity）。
+//   旧判据拿「整局生效」去要求「妹继承资格」⇒ 7 条假阳（英雄专属被动型海克斯，妹继承无语义）。既有红项集合与判定行不动。
 // V1.77.0 | 2026-12-16 第202轮：体检做减法 —— 5 个一次性取证探针打 forensic:true，默认跑批跳过（--forensic 才单独跑，清单/分母/退码口径不变）；挂「B类精英相位表可校验模板」tests/elite-fsm-template-guard.mjs 到 OBSERVES+hard
 // V1.76.0 | 2026-12-16 看板(夜间370-373融合)：挂 4 个观察桶 case 到 OBSERVES+hard + 同步 VER(V1.72→V1.76 修漂移)
 // V1.75.0 | 2026-12-15 看板 #194：挂挂载决策普查 + 5 条此前从未跑过的守门（钩子顺序/回合顺序/商店真值/渲染骨架/hit迁移提醒）到 OBSERVES
@@ -327,7 +332,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.77.0';
+export const VER = 'tests/run-all.mjs V1.78.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -471,7 +476,12 @@ const CHECKS = [
     //     + acorn 缺失守卫真反向样本（真把 acorn 拦掉跑一次）+ 2 变异体必须判红 + 正向对照；PASS exit 0 ⇒ 确定性 ⇒ CHECKS。
     //   两件均只读 tests/ 不碰主代码，不改阈值/基线/判据。
     { name: 'D12规则自检与假绿域(295/296)', script: 'tests/d12-selfcheck-case.mjs', args: [] },
-    { name: 'D12扫描器定向用例(13夹具+acorn守卫)', script: 'tests/d12v2-scan-case.mjs', args: [] }
+    { name: 'D12扫描器定向用例(13夹具+acorn守卫)', script: 'tests/d12v2-scan-case.mjs', args: [] },
+    // V1.78.0 | 2026-12-16 第195轮（看板 #201）：挂「妹继承资格 × 整局时长轴两轴契约」tests/buff-ttl-contract.mjs → CHECKS。
+    //   判据①收窄（A′）后由 7 条假阳转绿：①a 白名单每键在 CONFIG.BUFFS / ①b 白名单每键真能写进妹账本
+    //   （实调 addPermanentBuff + isXiaoZhaoPermanentActive）/ ①c 白名单每键真能进选池（实调 filterAvailableBuffs）。
+    //   纯离线（只调导出函数、不跑战局）+ 确定性 ⇒ 计入退码；CHECKS 32→33（--quick 跑批分母 28→29），既有红项集合与判定行不动。
+    { name: '妹继承资格×整局时长轴对账', script: 'tests/buff-ttl-contract.mjs', args: [] }
 ];
 
 // V1.2.0 | 2026-10-21 第 112 轮：挂观察项（不影响退码）——第 113 轮沙箱交接规格的主线重写产物。
@@ -765,7 +775,11 @@ const OBSERVES = [
     // 第366轮：#177 新精英上线清单缺口——能机器查的4项登记点普查（只报不判红，设计态缺项不误伤）。
     { name: '具名精英登记点普查(离线断言)', script: 'tests/elite-onboard-checklist-guard.mjs', args: [], hard: true },
     // 第202轮：B类精英相位表/状态字段可校验模板守门（可导出相位表 + 转移表/可达性/字面量校验 + state._ 登记核对）。hard:true。
-    { name: 'B类精英相位表可校验模板', script: 'tests/elite-fsm-template-guard.mjs', args: [], hard: true }
+    { name: 'B类精英相位表可校验模板', script: 'tests/elite-fsm-template-guard.mjs', args: [], hard: true },
+    // V1.78.0 | 2026-12-16 第195轮（看板 #201）：妹继承资格 × 整局时长轴两轴分档取证。
+    //   观察项（只报不判红、不改分母）：两轴交叉表 4/7/16/12 逐档列出、档B 7 键分类（可选专属海克斯 / 转换获得型），
+    //   并复核「现行判据① 已收窄」三条（源级旧判据消失 / 三条真牙在位 / 现行判据实跑绿）。
+    { name: '妹继承资格×整局时长轴两轴自证', script: 'tests/buff-inherit-eligibility-case.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

@@ -1,17 +1,30 @@
-// tests/buff-ttl-contract.mjs | V1.0.0 | 2026-11-08（Buff 时长与叠加域）
-// 目的：ttl 语义「配置 ↔ 实现」全覆盖对账。之前 227 只在 fact 层看 remaining 递减，回放夹具又只模拟了
-//   姊的 extraDuration 三键 ⇒ permanent 若退回 Infinity、姊版流星时长接线断、妹误改时长，全都没有一条规则会红。
-// 覆盖四类语义（全部离线、只调导出函数，不跑战局）：
+// tests/buff-ttl-contract.mjs V1.1.0 | 2026-12-16（看板 #201 · 第195轮）
+// V1.1.0 | 2026-12-16：判据①收窄（A′ 方案落地）——两条轴分离 + 白名单侧行为级对账。
+//   轴1 permanent:true = 整局时长轴（createBuffObject 出 remaining = CONFIG.MAX_ROUND，有限递减）；
+//   轴2 XIAO_ZHAO_PERMANENT_BUFFS = 妹继承资格轴（妹账本 _permanentBuffs，remaining = Infinity）。
+//   「整局生效」≠「该被妹继承」⇒ 旧判据「所有 permanent 键必须在白名单」报 7 条假阳
+//   （渡人渡己/毒爆/喂毒/掌门傀儡/苦练成痴/舔狗/偷攻莽撞 = 英雄专属被动型海克斯，效果绑该英雄自己身上，妹继承无语义；
+//     附：#197 原写「这 7 键不经 addPermanentBuff 闸门」有误——它们是带 heroRequirement 的专属海克斯，
+//     玩家挑得到、确实会走到闸门，只是被白名单拦下）。
+//   收窄后①只查白名单侧，且用行为实测而非清单比对：
+//     ①a 白名单每键必须存在于 CONFIG.BUFFS（死条目）
+//     ①b 白名单每键必须真能写进妹账本（addPermanentBuff + isXiaoZhaoPermanentActive 实调）
+//     ①c 白名单每键必须真能进海克斯选池（filterAvailableBuffs 实调，妹拿不到 = 死条目）
+//   「permanent 键不在白名单」降为观察分档（notes 列出两档），不再判红；②③④⑤⑥ 时长判据一字未动。
+//   两轴分档取证件：tests/buff-inherit-eligibility-case.mjs V1.1.0。
+// V1.0.0 | 2026-11-08（Buff 时长与叠加域）：ttl 语义「配置 ↔ 实现」全覆盖对账。之前 227 只在 fact 层看 remaining 递减，
+//   回放夹具又只模拟了姊的 extraDuration 三键 ⇒ permanent 若退回 Infinity、姊版流星时长接线断、妹误改时长，
+//   全都没有一条规则会红。覆盖四类语义（全部离线、只调导出函数，不跑战局）：
 //   ① permanent：remaining = CONFIG.MAX_ROUND（35，有限、会递减；**不是 Infinity**），
 //      与 getActiveBuffList 显示「整局」属显示语义分层（35 回合 = 整局上限，实战不会超）；
 //   ② 回合数：cfg.duration；无 duration → CONFIG.BUFF_DURATION（4）；
 //   ③ 姊强化时长：流星读 002 sister.meteorShower.duration；热血/乘风/众志 = base + extraDuration；
 //      其余键（含嗜血/严阵/圣火/摄魂/背水…）不受姊影响；
 //   ④ 妹（brother）：002 无任何时长键 ⇒ 所有键时长不变。
-// 另有两条结构不变量：CONFIG.XIAO_ZHAO_PERMANENT_BUFFS 必须覆盖所有 permanent 键、且每键都在 CONFIG.BUFFS；
+//   另有两条结构不变量：XIAO_ZHAO_PERMANENT_BUFFS 每键都在 CONFIG.BUFFS 且真能继承、真能进选池；
 //   tickBuffDurations 逐键「一次 −1、满时长后淘汰」，permanent 不豁免。
 // 铁律：只读配置 + 调导出函数，不改主代码；出问题只点名。
-export const VER = 'tests/buff-ttl-contract.mjs V1.0.0';
+export const VER = 'tests/buff-ttl-contract.mjs V1.1.0';
 
 import { fileURLToPath } from 'node:url';
 
@@ -31,7 +44,9 @@ await cfgMod.loadHexEnhanceData();
 const { CONFIG, getSisterHexEnhance } = cfgMod;
 const { BUFF_TYPES } = await import('../infra/106-battle-enums.js');
 const { setBattleRng } = await import('../core/214-battle-shared.js');
-const { createBuffObject, tickBuffDurations, getActiveBuffList } = await import('../modules/329-buff-tools.js');
+const { createBuffObject, tickBuffDurations, getActiveBuffList, filterAvailableBuffs } = await import('../modules/329-buff-tools.js');
+// 妹继承资格闸门（modules/302）：V1.1.0 起判据①要**实调**它，不再拿清单比对（见①块注释）
+const { addPermanentBuff, isXiaoZhaoPermanentActive } = await import('../modules/302-elite-skills.js');
 
 // 圣火令创建时会抽 cols/rows，给个确定性桩（按序号递增，避免抽到重复列/行导致循环）；
 //   仅本离线契约器使用，不影响战局 RNG。
@@ -78,16 +93,57 @@ if (!buffKeys.length) problems.push('⓪ CONFIG.BUFFS 为空（数据未加载�
 if (typeof MAX_ROUND !== 'number' || MAX_ROUND <= 0) problems.push(`⓪ CONFIG.MAX_ROUND 非正数（${String(MAX_ROUND)}）`);
 notes.push(`⓪ 配置面：${buffKeys.length} 个 buff 键 / MAX_ROUND=${MAX_ROUND} / BUFF_DURATION=${DEFAULT_DUR}`);
 
-// ① 妹永久白名单 ↔ permanent 键
+// ① 妹继承资格（白名单）侧行为级对账 —— V1.1.0 收窄（2026-12-16 第195轮，#201）
+//   旧判据「所有 permanent 键必须在 XIAO_ZHAO_PERMANENT_BUFFS」把两条轴混成一条：
+//     轴1 permanent:true          = 整局时长轴（remaining = MAX_ROUND，有限递减）
+//     轴2 XIAO_ZHAO_PERMANENT_BUFFS = 妹继承资格轴（妹账本 _permanentBuffs，remaining = Infinity）
+//   「整局生效」≠「该被妹继承」⇒ 旧判据报 7 条假阳（英雄专属被动型海克斯，妹继承无语义）。
+//   收窄后只查白名单侧，且每条都用**行为实测**（不是清单比对）：
+//     ①a 白名单每键必须存在于 CONFIG.BUFFS（死条目）
+//     ①b 白名单每键必须真能写进妹账本（addPermanentBuff 写 + isXiaoZhaoPermanentActive 读）
+//     ①c 白名单每键必须真能进海克斯选池（filterAvailableBuffs，妹拿不到 = 死条目）
+//   「permanent 键不在白名单」降为观察分档（notes 列出两档），不再判红。
 const white = CONFIG.XIAO_ZHAO_PERMANENT_BUFFS || [];
-for (const key of buffKeys) {
-    if (CONFIG.BUFFS[key].permanent && white.indexOf(key) === -1) {
-        problems.push(`① permanent 键 ${key} 不在 XIAO_ZHAO_PERMANENT_BUFFS（妹账本漏键）`);
-    }
-}
 for (const key of white) {
-    if (buffKeys.indexOf(key) === -1) problems.push(`① 白名单键 ${key} 在 CONFIG.BUFFS 里不存在`);
+    if (buffKeys.indexOf(key) === -1) problems.push(`①a 白名单键 ${key} 在 CONFIG.BUFFS 里不存在`);
 }
+// 选池探针队伍：① 职业门槛用 CONFIG.BUFF_ROLE_REQUIREMENTS 的真实 role 值配齐
+//   （严阵/嗜血/流星/乘风 各要一个职业在场，缺了就永远不进池 ⇒ 会被误判成死条目）
+//   ② 英雄门槛：专属海克斯要求对应身份标记在场；③ 5 人队 ⇒ 众志成城仍可进池（alive>5 才剔）
+function probeTeamFor(def) {
+    const units = [
+        { name: '甲', alive: true, role: null }, { name: '乙', alive: true, role: null },
+        { name: '丙', alive: true, role: null }, { name: '丁', alive: true, role: null },
+        { name: '戊', alive: true, role: null }
+    ];
+    Object.values(CONFIG.BUFF_ROLE_REQUIREMENTS || {}).forEach((r, i) => { units[i % units.length].role = r; });
+    if (def && def.heroRequirement) units[0][def.heroRequirement] = true;
+    return units;
+}
+const PROBE_ENEMY = [{ name: '敌1', alive: true }, { name: '敌2', alive: true }, { name: '敌3', alive: true }];
+for (const key of white) {
+    if (buffKeys.indexOf(key) === -1) continue;
+    const def = CONFIG.BUFFS[key] || {};
+    // ①b 真能写进妹账本（写口 + 读口都要通）
+    const mei = { name: '小昭·妹', isXiaoZhaoBrother: true, alive: true, state: {} };
+    try { addPermanentBuff(mei, key, def.name || key, {}); } catch (e) { /* 下面按「没写进账本」判红 */ }
+    const ledger = (mei.state && mei.state._permanentBuffs) || [];
+    if (!ledger.some(b => b && b.key === key)) {
+        problems.push(`①b 白名单键 ${key} 经 addPermanentBuff 没写进妹账本（白名单与实现脱节）`);
+    } else if (!isXiaoZhaoPermanentActive(mei, [], key)) {
+        problems.push(`①b 白名单键 ${key} 已进账本但 isXiaoZhaoPermanentActive=false（写口与读口脱节）`);
+    }
+    // ①c 真能进海克斯选池（妹拿得到，否则是死条目）
+    let pool = [];
+    try { pool = filterAvailableBuffs([], probeTeamFor(def), { enemyTeam: PROBE_ENEMY }) || []; } catch (e) { pool = []; }
+    if (pool.indexOf(key) === -1) problems.push(`①c 白名单键 ${key} 在选池里永远抽不到（妹拿不到 = 死条目）`);
+}
+// 观察分档（不再判红）：整局时长轴 ∩ / ∖ 妹继承资格轴
+const axisPermKeys = buffKeys.filter(k => CONFIG.BUFFS[k].permanent);
+const axisPermInWhite = axisPermKeys.filter(k => white.indexOf(k) !== -1);
+const axisPermNotWhite = axisPermKeys.filter(k => white.indexOf(k) === -1);
+notes.push(`① 妹继承资格侧对账：白名单 ${white.length} 键，每键查「在 CONFIG.BUFFS / 真能写进妹账本 / 真能进选池」三条`);
+notes.push(`① 两轴分档：整局时长轴(permanent:true) ${axisPermKeys.length} 键 = 继承资格轴内 ${axisPermInWhite.length} 键（${axisPermInWhite.join(', ')}）∖ 轴外 ${axisPermNotWhite.length} 键（${axisPermNotWhite.join(', ')}）——轴外是英雄专属被动型海克斯，效果绑该英雄自己身上，妹继承无语义，不判红`);
 
 // ②③④ 初值：无姊 / 有姊 / 有妹
 for (const key of buffKeys) {
@@ -163,5 +219,5 @@ if (problems.length) {
     console.log('\nRESULT: FAIL');
     process.exit(1);
 }
-console.log(`\n${buffKeys.length} 键 ×（无姊 / 有姊 / 有妹 / tick / 显示）全部与配置一致 → RESULT: PASS`);
+console.log(`\n${buffKeys.length} 键 ×（无姊 / 有姊 / 有妹 / tick / 显示）+ 妹继承资格 ${white.length} 键 ×（在册 / 进账本 / 进选池）全部与配置一致 → RESULT: PASS`);
 process.exit(0);

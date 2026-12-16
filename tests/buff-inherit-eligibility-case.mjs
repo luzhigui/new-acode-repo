@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// tests/buff-inherit-eligibility-case.mjs | V1.0.0 | 2026-12-16 第195轮
+// tests/buff-inherit-eligibility-case.mjs V1.1.0 | 2026-12-16 第195轮
+// V1.1.0 | 2026-12-16：A′ 判据收窄**已落地**（tests/buff-ttl-contract.mjs V1.1.0）——本件的 K7 由
+//   「旧判据①红项 = 档B 那 7 个键」改为「收窄已落地」三条：K7a 旧判据逐字消失 / K7b 三条真牙在位 / K7c 现行判据实跑绿。
+//   本件保留的职责：两轴分档取证（4/7/16/12）+ 现行判据口径的机器复核 + 三条真牙的可独立变红自证。
 // 咬什么：#201「判据①两类 permanent 混为一谈」的**收口取证件**——把两轴语义拆开、把"机器怎么识别"做成可复跑自证，
 //   再给一份拍板用的决策表。★ 本轮**不动现行判据**：tests/buff-ttl-contract.mjs 的判定行/退码一字未改，
 //   本件只提供"若拍板 A′ 该长什么样"的可执行预览 + 咬牙自证。
@@ -29,9 +32,11 @@
 // 铁律：只读配置 + 调导出函数，不改主代码、不改现行判据、不改阈值/基线。
 
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VER = 'tests/buff-inherit-eligibility-case.mjs V1.0.0';
+export const VER = 'tests/buff-inherit-eligibility-case.mjs V1.1.0';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -203,8 +208,18 @@ function runReal() {
     Object.values(table.axisBKind).every(v => v !== '内部键（既不可选也不转换）'),
     JSON.stringify(table.axisBKind));
 
-  // K7 现行判据① 红项 = 恰好档B
-  check('K7 现行判据① 红项集合 = 恰好档B 那 7 个键',
+  // K7 判据① 已按 A′ 收窄落地（#201）：源级三条 + 实跑绿
+  const ctlSrc = readFileSync(path.join(ROOT, 'tests/buff-ttl-contract.mjs'), 'utf8');
+  check('K7a 旧判据逐字消失（不再拿 permanent 键要求白名单）',
+    !/permanent\s*&&\s*white\.indexOf\(key\)\s*===\s*-1/.test(ctlSrc));
+  check('K7b 三条真牙在位（①a 在册 / ①b 进妹账本 / ①c 进选池）',
+    ctlSrc.includes('①a 白名单键') && ctlSrc.includes('①b 白名单键') && ctlSrc.includes('①c 白名单键')
+    && ctlSrc.includes('addPermanentBuff') && ctlSrc.includes('filterAvailableBuffs'));
+  const ctlRun = spawnSync(process.execPath, [path.join(ROOT, 'tests/buff-ttl-contract.mjs')], { encoding: 'utf8', cwd: ROOT });
+  check('K7c 现行判据脚本实跑 EXIT=0（7 条假阳已消、三条真牙没松）', ctlRun.status === 0,
+    'status=' + ctlRun.status + ' / ' + String(ctlRun.stdout || '').split('\n').filter(l => l.includes('✗')).slice(0, 2).join(' | '));
+  // 旧判据红项（已被 A′ 取代，仅作历史口径留档）：必须恰好是档B 那 7 个键
+  check('K7d 旧判据红项集合留档 = 恰好档B 那 7 个键',
     table.currentJudgeReds.length === 7 && table.currentJudgeReds.every(k => table.axisB.includes(k))
     && table.axisB.every(k => table.currentJudgeReds.includes(k)),
     '实读 ' + table.currentJudgeReds.join(','));
@@ -230,14 +245,14 @@ function runReal() {
   console.log(`  档C 妹继承资格轴 ∖ 整局时长轴：${table.axisC.length} 键`);
   console.log(`  档D 其余（专属海克斯·非整局）：${table.axisD.length} 键`);
 
-  console.log('\n── 现行判据① 复刻（tests/buff-ttl-contract.mjs:84 口径）──');
+  console.log('\n── 旧判据① 复刻（已被 A′ 取代，留档用）──');
   console.log(`  红项 ${table.currentJudgeReds.length} 条：`);
   for (const k of table.currentJudgeReds) console.log(`    ① permanent 键 ${k} 不在 XIAO_ZHAO_PERMANENT_BUFFS（妹账本漏键）`);
 
-  console.log('\n── A′ 收窄预览（拍板后落地形态，本轮未落地）──');
-  console.log('  现行：红 7 条（全部落在档B ⇒ 假阳）');
-  console.log(`  A′：红 ${apReds.length} 条；保留真牙 K1 白名单⊆CONFIG.BUFFS / K2 白名单键真能写进妹账本 / K3 白名单键真能进选池`);
-  console.log('  A′ 代价：失去「某个整局型海克斯漏登记白名单」这层自动牙——该牙本就建立在两轴混用的错语义上。');
+  console.log('\n── A′ 收窄（已落地：tests/buff-ttl-contract.mjs V1.1.0）──');
+  console.log('  旧判据：红 7 条（全部落在档B ⇒ 假阳）→ 已收窄为观察分档');
+  console.log(`  新判据：红 ${apReds.length} 条；三条真牙 = K1 白名单⊆CONFIG.BUFFS / K2 白名单键真能写进妹账本 / K3 白名单键真能进选池`);
+  console.log('  代价：失去「某个整局型海克斯漏登记白名单」这层自动牙——该牙本就建立在两轴混用的错语义上。');
 
   const total = oks.length + fails.length;
   if (fails.length) {
@@ -291,7 +306,7 @@ function runSelftest() {
     check('S4 咬牙：档B 分类非空且分得出「转换获得型」',
       kinds.size >= 2 && kinds.has('转换获得型·不进选池') && kinds.has('专属海克斯·可选'),
       [...kinds].join(' / '));
-    check('S4b 咬牙：现行判据红项复刻 = 档B（改一个键即漂移）',
+    check('S4b 咬牙：旧判据红项留档 = 档B（改一个键即漂移）',
       r.currentJudgeReds.length === r.axes.B.length);
   }
 
