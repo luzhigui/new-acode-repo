@@ -4,7 +4,7 @@
 //          附身窗口内出现以姐姐为目标的攻击组
 //          姐姐开局前排却整场零承伤（附身前疑似提前不可选）
 // 对应已报 Bug：妹妹被飞天了还会被打；姐姐附身前不会被打
-export const VER = 'tests/health-rules/9020-spider-butterfly-target.js V6.1.26';
+export const VER = 'tests/health-rules/9020-spider-butterfly-target.js V6.1.27';
 
 // 标记可能嵌套在攻击组内（飞天 fact 嵌在免疫组 entries 里），需双层扫描
 function findMarker(e, key, val) {
@@ -54,11 +54,22 @@ export const rule86 = {
             }
             return false;
         }
+        // 免疫组豁免（2026-12-16）：攻击组文案已写明「免疫 / 被吸收 / 无效」时，这一刀没有真正落地，
+        //   与 isImmune 标记同义（部分分支只在文本里体现，不置 isImmune）
+        function isImmuneGroup(f) {
+            if (f.isImmune === true) return true;
+            if (!f.entries) return false;
+            for (var k2 = 0; k2 < f.entries.length; k2++) {
+                var tx = f.entries[k2] && typeof f.entries[k2].text === 'string' ? f.entries[k2].text : '';
+                if (tx.indexOf('免疫') !== -1 || tx.indexOf('被吸收') !== -1 || tx.indexOf('无效') !== -1) return true;
+            }
+            return false;
+        }
         function checkWindow(from, to, uid, label) {
             for (var j = from; j < to; j++) {
                 var f = log[j];
                 if (!f || f.type !== 'attack-group') continue;
-                if (f.uidD === uid && f.isImmune !== true && !isSpiderTriggerHit(f)) {
+                if (f.uidD === uid && !isImmuneGroup(f) && !isSpiderTriggerHit(f)) {
                     problems.push(label + '期间仍被攻击（第' + (j + 1) + '条日志）');
                 }
             }
