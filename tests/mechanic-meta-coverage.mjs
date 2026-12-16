@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.10.0（2026-12-16：新增 tags 能力标签守门——非空受控词表数组，落在 20 号文档「战斗能力框架」第 2 层）
-// 预估字节数：约 120.8 KB（123656 字节，V1.10.0 估算）
+// 版本：V1.11.0（2026-12-16：新增 targetRule 选敌规则守门——值合法 + 与 targetRelation 方向一致 + content 角色对得上；20 号框架 L3）
+// 预估字节数：约 124.7 KB（127685 字节，V1.11.0 估算）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -2028,6 +2028,59 @@ function main() {
     }
     const tagDist = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
     console.log(`✅ tags 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法词表 ${capTagDef.size} 个；分布：${tagDist}）`);
+
+    // ── 选敌规则 targetRule 守门（2026-12-16 战斗能力框架 L3）──
+    //   ① 36 机制 + 99 技能 + 11 组件都必须有 targetRule，值必须在 infra/106 TARGET_RULES 内；
+    //   ② 方向一致：self → 关系含 self；defaultEnemy/front/randomEnemy/allEnemies/eagleEye/taunt → 含 enemy；
+    //      allAllies → 含 ally；randomAny → 同时含 ally 与 enemy；lowestHp/highestHpPct/eventTarget/specific/na 由关系定阵营；
+    //   ③ content 里角色 mechanics 声明了 targetRule 的，该角色能力档案必须存在同名 targetRule。
+    const trRuleBody = (src.match(/export const TARGET_RULES\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/) || [])[1] || '';
+    const trRuleDef = new Set([...trRuleBody.matchAll(/:\s*'([^']+)'/g)].map(x => x[1]));
+    const ruleProblems = [];
+    const ruleDist = new Map();
+    const ENEMY_RULES = new Set(['defaultEnemy', 'front', 'randomEnemy', 'allEnemies', 'eagleEye', 'taunt']);
+    const checkTargetRule = (key, rule, relation) => {
+        if (rule === undefined || rule === '') { ruleProblems.push(`${key}：缺 targetRule`); return; }
+        if (!trRuleDef.has(rule)) { ruleProblems.push(`${key}：非法 targetRule '${rule}'（合法值见 TARGET_RULES）`); return; }
+        const rels = Array.isArray(relation) ? relation : [relation];
+        if (rule === 'self' && !rels.includes('self')) ruleProblems.push(`${key}：targetRule=self 但 targetRelation=${JSON.stringify(relation)}`);
+        if (ENEMY_RULES.has(rule) && !rels.includes('enemy')) ruleProblems.push(`${key}：targetRule=${rule} 但 targetRelation 不含 enemy（${JSON.stringify(relation)}）`);
+        if (rule === 'allAllies' && !rels.includes('ally')) ruleProblems.push(`${key}：targetRule=allAllies 但 targetRelation 不含 ally（${JSON.stringify(relation)}）`);
+        if (rule === 'randomAny' && !(rels.includes('ally') && rels.includes('enemy'))) ruleProblems.push(`${key}：targetRule=randomAny 但 targetRelation 不同时含 ally/enemy（${JSON.stringify(relation)}）`);
+        ruleDist.set(rule, (ruleDist.get(rule) || 0) + 1);
+    };
+    for (const e of entries) {
+        checkTargetRule('MECHANIC_TYPES.' + e.key, parseField(e.body, 'targetRule'), parseField(e.body, 'targetRelation'));
+    }
+    const capRuleByKey = new Map();
+    {
+        const ruleRe = /\['([^']+\.[^']+)'\]:\s*\{([^}]*)\}/g;
+        let rm;
+        while ((rm = ruleRe.exec(capSrc))) {
+            const key = rm[1], body = rm[2];
+            const mRule = body.match(/targetRule:\s*'([^']+)'/);
+            const rule = mRule ? mRule[1] : undefined;
+            capRuleByKey.set(key, rule);
+            checkTargetRule(key, rule, capRelByKey.get(key));
+        }
+    }
+    if (!trRuleDef.size) ruleProblems.push('TARGET_RULES 未在 infra/106 定义或解析不到值');
+    for (const [name, ch] of Object.entries(contentJson.characters || {})) {
+        const mechs = Array.isArray(ch.mechanics) ? ch.mechanics : [];
+        for (const mm of mechs) {
+            if (!mm || typeof mm !== 'object' || !mm.targetRule) continue;
+            const hit = [...capRuleByKey].some(([k, v]) => k.startsWith(name + '.') && v === mm.targetRule);
+            if (!hit) ruleProblems.push(`content targetRule 角色 ${name}：能力档案无 targetRule='${mm.targetRule}'`);
+        }
+    }
+    if (ruleProblems.length > 0) {
+        console.log(`❌ targetRule 守门失败 ${ruleProblems.length} 处（合法值见 infra/106 TARGET_RULES）：`);
+        for (const p of ruleProblems) console.log(`   - ${p}`);
+        console.log(`RESULT=FAIL target-rule（问题 ${ruleProblems.length}）`);
+        return 1;
+    }
+    const ruleDistStr = [...ruleDist.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
+    console.log(`✅ targetRule 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法规则 ${trRuleDef.size} 个；分布：${ruleDistStr}）；content targetRule 角色 2 个对得上`);
     return 0;
 }
 

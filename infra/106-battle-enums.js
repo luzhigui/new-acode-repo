@@ -1,6 +1,6 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 99.5 KB（101926 字节）
-export const VER = 'infra/106-battle-enums.js V1.14.0';
+// 预估字节数：约 105.4 KB（107980 字节）
+export const VER = 'infra/106-battle-enums.js V1.15.0';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -372,6 +372,9 @@ export const CAPABILITY_TAGS = Object.freeze({
  *     tags：能力标签（CAPABILITY_TAGS 的值的非空数组）——"实际做了什么"的受控词表（damage/heal/shield/buff/
  *       debuff/control/charm/summon/...）。消费方 = tests/mechanic-meta-coverage.mjs（非空数组 + 值合法），
  *       机制/技能/组件三类条目全部必填。
+ *     targetRule：选敌规则（TARGET_RULES 的值）——"怎么挑目标"（defaultEnemy/lowestHp/highestHpPct/
+ *       allAllies/eventTarget/specific/randomAny...）。与 targetRelation 互通：规则方向必须与关系一致；
+ *       content 声明了 targetRule 的角色，其能力档案必须含同名规则。消费方 = tests/mechanic-meta-coverage.mjs。
  *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
  *       ⚠ live 状态（2026-12-12 如实标注）：stacking 目前**仅档案、无消费方**——运行期没有任何代码读这一栏，
  *       也没有守门判据校验它，纯供人查阅机制语义用。别把它当门禁，也别据此推断战斗行为；
@@ -402,6 +405,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage'],
+        targetRule: 'eventTarget',
         requires: 'damage', stealable: true,
         angles: [ANGLE_TYPES.DAMAGE, ANGLE_TYPES.TRIGGER],
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
@@ -418,6 +422,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'enemy'],
         tags: ['damage', 'buff'],
+        targetRule: 'eventTarget',
         requires: ['action', 'passive'], stealable: true,
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK, ANGLE_TYPES.STATE],
         // 证据：modules/337 duanChuiHandler：BEFORE_DAMAGE_APPLY(SPIDER_IMMUNE+1=101) / CLAW_HIT_APPLIED(5) /
@@ -436,6 +441,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'ally'],
         tags: ['buff'],
+        targetRule: 'allAllies',
         requires: 'damage', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK],
         // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/18/21 + 流云身法 22 = 5 个) / afterDamageApplied(24) /
@@ -454,6 +460,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'debuff'],
+        targetRule: 'lowestHp',
         requires: 'action', stealable: true,
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
@@ -469,6 +476,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['summon', 'damage', 'dot'],
+        targetRule: 'defaultEnemy',
         requires: 'damage', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/339 summonBengBengHandler：ON_ROUND_START(XIE_SUMMON=16 / XUANMING_POISON+2=12) /
@@ -489,6 +497,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'ally',
         tags: ['buff'],
+        targetRule: 'allAllies',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
@@ -505,6 +514,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['enemy', 'ally'],
         tags: ['damage', 'selfHarm', 'buff'],
+        targetRule: 'eventTarget',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT],
         // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
@@ -520,6 +530,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['enemy', 'self'],
         tags: ['action', 'buff', 'selfHarm'],
+        targetRule: 'eventTarget',
         requires: 'action', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 xingFenHandler：ON_ROUND_START(XINGFEN_GRANT=10) / AFTER_ATTACK(XINGFEN_EXTRA=40) /
@@ -539,6 +550,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['dot', 'damage'],
+        targetRule: 'eventTarget',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——DOT 只在 onRoundStart 直扣血，HP_LOSS_APPLIED 是出口广播（19 号 §4.2-4）
@@ -557,6 +569,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'action'],
+        targetRule: 'eventTarget',
         requires: 'action', stealable: true,
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
@@ -574,6 +587,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'action'],
+        targetRule: 'eventTarget',
         requires: 'action', stealable: true,
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
@@ -589,6 +603,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'ally', 'enemy'],
         tags: ['heal', 'charm', 'buff'],
+        targetRule: 'eventTarget',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE],
         // 证据：modules/307 phantomDisguiseHandler：afterDamageApplied(DISGUISE=40) / BEFORE_SELECT_TARGET(DISGUISE=30、
@@ -608,6 +623,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['control', 'shield', 'buff'],
+        targetRule: 'specific',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/325 bagTrapHandler：afterDamageApplied(LEECH+3=43) / ON_ROUND_END(BAG_TRAP_RELEASE=20) /
@@ -625,6 +641,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['charm', 'control'],
+        targetRule: 'randomAny',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.TRIGGER],
         // 证据：modules/333 crazyHandler：BEFORE_SELECT_TARGET(20) / afterDamageApplied(1) /
@@ -642,6 +659,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['lifesteal', 'buff', 'debuff'],
+        targetRule: 'allEnemies',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
@@ -657,6 +675,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'ally',
         tags: ['heal'],
+        targetRule: 'lowestHp',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
@@ -674,6 +693,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['debuff', 'mark'],
+        targetRule: 'self',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT],
         // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
@@ -690,6 +710,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'ally', 'enemy'],
         tags: ['charm', 'buff', 'heal'],
+        targetRule: 'eventTarget',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE],
         // 证据：modules/338 doubleFaceHandler：ON_ROUND_START(XIE_SUMMON+1=17) /
@@ -709,6 +730,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'ally'],
         tags: ['buff', 'shield'],
+        targetRule: 'eventTarget',
         requires: 'passive',
         stealable: true,
         // trigger='always'（install 期常驻、无钩子）：门禁不做信号对齐，只校验枚举与非空
@@ -726,6 +748,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['buff', 'selfHarm'],
+        targetRule: 'self',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
@@ -741,6 +764,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'ally',
         tags: ['heal', 'buff', 'immunity'],
+        targetRule: 'allAllies',
         requires: 'hit', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(ANTI_POISON_IMMUNE=9 / ANTI_POISON_XUANMING_2=8 /
@@ -759,6 +783,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['buff', 'stack'],
+        targetRule: 'self',
         requires: 'hit', stealable: false,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
@@ -774,6 +799,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['buff'],
+        targetRule: 'specific',
         requires: 'passive',
         stealable: false,
         // trigger='always'（install 期偷装、无钩子）：门禁不做信号对齐，只校验枚举与非空
@@ -793,6 +819,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'trueDamage', 'aoe'],
+        targetRule: 'allEnemies',
         requires: 'passive', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——真伤由 roundSettled / onUnitActed 直扣，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
@@ -810,6 +837,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['damage', 'trueDamage', 'heal'],
+        targetRule: 'allEnemies',
         requires: 'damage', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE],
         // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24 / 17) / BEFORE_ACTION_SELECT(24) /
@@ -829,6 +857,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['damage', 'trueDamage', 'heal', 'aoe'],
+        targetRule: 'allEnemies',
         requires: ['action', 'passive'], stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK],
         // 证据：modules/344 kongWenFireHandler：ON_UNIT_DEATH(35) / ON_ROUND_START(45) /
@@ -846,6 +875,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['dot', 'debuff'],
+        targetRule: 'allEnemies',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——毒发挂在 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
@@ -864,6 +894,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'enemy'],
         tags: ['damage', 'buff', 'mark'],
+        targetRule: 'specific',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
@@ -879,6 +910,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'debuff'],
+        targetRule: 'eventTarget',
         requires: 'passive', stealable: true,
         angles: [ANGLE_TYPES.ATTACK],
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(SKILL_ACTIVATED, priority=meta.priority=60)
@@ -894,6 +926,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['ally', 'enemy'],
         tags: ['debuff', 'shield'],
+        targetRule: 'eventTarget',
         requires: 'passive', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
@@ -911,6 +944,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['enemy', 'self'],
         tags: ['buff', 'debuff'],
+        targetRule: 'eventTarget',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/346 kongXingClawHandler：hitConfirmed(DIAN_XUE-1=27、KONG_XING_CLAW_GROW=29)
@@ -927,6 +961,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'enemy',
         tags: ['damage', 'heal', 'mobility'],
+        targetRule: 'eventTarget',
         requires: ['hit', 'damage'], stealable: true,
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 taijiPushHandler：hitConfirmed(YIN_COUNTER=16 反击) / afterDamageApplied(YIN_GROW=21 反击命中回血)
@@ -943,6 +978,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['selfHarm', 'buff'],
+        targetRule: 'self',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT],
         // 证据：modules/347 kongtongQiShangHandler：BEFORE_ATTACK(50，层表为空对象用裸数字) /
@@ -961,6 +997,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['buff', 'stack'],
+        targetRule: 'self',
         requires: 'hit', stealable: true,
         angles: [ANGLE_TYPES.HIT],
         // 证据：modules/347 emeiSwordIntentHandler：hitConfirmed(RANGED_GROWTH=20)
@@ -977,6 +1014,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: ['self', 'ally'],
         tags: ['buff'],
+        targetRule: 'allAllies',
         requires: 'passive',
         stealable: false,
         // trigger='always'（install 期一次性锁定、无钩子）：门禁不做信号对齐，只校验枚举与非空
@@ -994,6 +1032,7 @@ export const MECHANIC_META = Object.freeze({
         kind: 'mechanic',
         targetRelation: 'self',
         tags: ['heal', 'buff', 'stack'],
+        targetRule: 'self',
         requires: ['passive', 'hit'],
         stealable: true,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
@@ -1007,120 +1046,120 @@ export const MECHANIC_META = Object.freeze({
     },
 
     // ── 能力档案·组件 hook（2026-12-15 信号即语义，kind='component'，只校验 requires）──
-    ['luZhangKe.duBao']: { label: '鹿杖客·毒爆', kind: 'component', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'dot', 'aoe'] },
-    ['heBiWeng.feedPoison']: { label: '鹤笔翁·喂毒', kind: 'component', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'dot', 'debuff'] },
-    ['zhangSanFeng.baGuaZhen']: { label: '张三丰·八卦阵', kind: 'component', requires: 'hit', targetRelation: 'self' , tags: ['heal', 'buff'] },
-    ['pangYuanQiao.mangZhuang']: { label: '胖远桥·莽撞(溅射)', kind: 'component', requires: 'hit', targetRelation: 'self' , tags: ['buff'] },
-    ['kongJian.jinGangBuHuai']: { label: '空见·金刚不坏', kind: 'component', requires: 'damage', targetRelation: 'ally' , tags: ['shield', 'buff'] },
-    ['ciYing.restore']: { label: '雌鹰·回行动', kind: 'component', requires: 'hit', targetRelation: 'ally' , tags: ['action', 'buff'] },
-    ['hanLiSa.jiuYangOrHanDu']: { label: '寒离飒·九阳/寒毒', kind: 'component', requires: 'hit', targetRelation: ['self', 'enemy'] , tags: ['heal', 'damage', 'dot'] },
-    ['hanLiSa.xuYiHongQuan']: { label: '寒离飒·蓄意轰拳真伤', kind: 'component', requires: 'damage', targetRelation: 'enemy' , tags: ['damage', 'trueDamage'] },
-    ['zhangWuJi.prodigy']: { label: '张无忌·武学奇才', kind: 'component', requires: 'hit', targetRelation: ['self', 'enemy'] , tags: ['buff', 'damage'] },
-    ['xiaoZhaoBrother.lastStandLeech']: { label: '弟·背水吸血', kind: 'component', requires: 'damage', targetRelation: 'self' , tags: ['lifesteal', 'heal', 'buff'] },
-    ['shuoBuDe.bagTrapHit']: { label: '说不得·布袋命中', kind: 'component', requires: 'hit', targetRelation: ['ally', 'enemy'] , tags: ['control', 'buff'] },
+    ['luZhangKe.duBao']: { label: '鹿杖客·毒爆', kind: 'component', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot', 'aoe'], targetRule: 'allEnemies' },
+    ['heBiWeng.feedPoison']: { label: '鹤笔翁·喂毒', kind: 'component', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot', 'debuff'], targetRule: 'eventTarget' },
+    ['zhangSanFeng.baGuaZhen']: { label: '张三丰·八卦阵', kind: 'component', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff'], targetRule: 'self' },
+    ['pangYuanQiao.mangZhuang']: { label: '胖远桥·莽撞(溅射)', kind: 'component', requires: 'hit', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['kongJian.jinGangBuHuai']: { label: '空见·金刚不坏', kind: 'component', requires: 'damage', targetRelation: 'ally', tags: ['shield', 'buff'], targetRule: 'lowestHp' },
+    ['ciYing.restore']: { label: '雌鹰·回行动', kind: 'component', requires: 'hit', targetRelation: 'ally', tags: ['action', 'buff'], targetRule: 'specific' },
+    ['hanLiSa.jiuYangOrHanDu']: { label: '寒离飒·九阳/寒毒', kind: 'component', requires: 'hit', targetRelation: ['self', 'enemy'], tags: ['heal', 'damage', 'dot'], targetRule: 'eventTarget' },
+    ['hanLiSa.xuYiHongQuan']: { label: '寒离飒·蓄意轰拳真伤', kind: 'component', requires: 'damage', targetRelation: 'enemy', tags: ['damage', 'trueDamage'], targetRule: 'defaultEnemy' },
+    ['zhangWuJi.prodigy']: { label: '张无忌·武学奇才', kind: 'component', requires: 'hit', targetRelation: ['self', 'enemy'], tags: ['buff', 'damage'], targetRule: 'eventTarget' },
+    ['xiaoZhaoBrother.lastStandLeech']: { label: '弟·背水吸血', kind: 'component', requires: 'damage', targetRelation: 'self', tags: ['lifesteal', 'heal', 'buff'], targetRule: 'self' },
+    ['shuoBuDe.bagTrapHit']: { label: '说不得·布袋命中', kind: 'component', requires: 'hit', targetRelation: ['ally', 'enemy'], tags: ['control', 'buff'], targetRule: 'eventTarget' },
 
     // ── 能力档案·技能（2026-12-15，kind='skill'，只校验 requires；无消费点的 9 条记 待核）──
     //   99 个技能对象只有 name/desc/params、无 type/无注册信号，实现散在角色模块里；
     //   requires 须逐条读实现判定，本轮统一先落 待核 占位。
-    ['周芷若.nineYinClaw']: { label: '周芷若.nineYinClaw', kind: 'skill', requires: 'action', targetRelation: 'enemy' , tags: ['damage', 'debuff'] },
-    ['宋青书.rebelStrike']: { label: '宋青书.rebelStrike', kind: 'skill', requires: '待核', targetRelation: 'enemy' , tags: ['damage', 'mark'] },
-    ['宋青书.kuLian']: { label: '宋青书.kuLian', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['buff'] },
-    ['宋青书.xinHun']: { label: '宋青书.xinHun', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'ally'] , tags: ['damage', 'selfHarm', 'buff'] },
-    ['宋青书.xingFen']: { label: '宋青书.xingFen', kind: 'skill', requires: 'action', targetRelation: ['enemy', 'self'] , tags: ['action', 'selfHarm'] },
-    ['胖远桥.rageOnHit']: { label: '胖远桥.rageOnHit', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff'] },
-    ['胖远桥.righteousFace']: { label: '胖远桥.righteousFace', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'] , tags: ['control', 'buff', 'heal'] },
-    ['胖远桥.youngBlood']: { label: '胖远桥.youngBlood', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'control', 'mobility'] },
-    ['灭绝师太.normalAttack']: { label: '灭绝师太.normalAttack', kind: 'skill', requires: 'action', targetRelation: 'enemy' , tags: ['damage'] },
-    ['灭绝师太.chaseAttack']: { label: '灭绝师太.chaseAttack', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage'] },
-    ['灭绝师太.counterAttack']: { label: '灭绝师太.counterAttack', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage'] },
-    ['灭绝师太.thirdStrike']: { label: '灭绝师太.thirdStrike', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'] , tags: ['damage', 'heal'] },
-    ['灭绝师太.summonZhou']: { label: '灭绝师太.summonZhou', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['summon', 'action'] },
-    ['渡厄.monkDefense']: { label: '渡厄.monkDefense', kind: 'skill', requires: '待核', targetRelation: ['self', 'enemy'] , tags: ['buff', 'damage'] },
-    ['渡厄.jinGangFuMo']: { label: '渡厄.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'] , tags: ['buff', 'heal'] },
-    ['渡劫.monkDoubleAttack']: { label: '渡劫.monkDoubleAttack', kind: 'skill', requires: 'action', targetRelation: 'enemy' , tags: ['damage', 'action'] },
-    ['渡劫.jinGangFuMo']: { label: '渡劫.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'] , tags: ['buff', 'heal'] },
-    ['渡难.monkLiuYun']: { label: '渡难.monkLiuYun', kind: 'skill', requires: 'action', targetRelation: 'self' , tags: ['buff', 'immunity'] },
-    ['渡难.jinGangFuMo']: { label: '渡难.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'] , tags: ['buff', 'heal'] },
-    ['炎魔狮王.blazeBurst']: { label: '炎魔狮王.blazeBurst', kind: 'skill', requires: 'passive', targetRelation: 'enemy' , tags: ['damage', 'aoe'] },
-    ['魔化谢逊.demonBurst']: { label: '魔化谢逊.demonBurst', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'enemy'] , tags: ['damage', 'trueDamage', 'aoe', 'heal'] },
-    ['唐文亮.qiShangQuan']: { label: '唐文亮.qiShangQuan', kind: 'skill', requires: 'hit', targetRelation: ['self', 'enemy'] , tags: ['damage', 'selfHarm', 'buff', 'stack'] },
-    ['唐文亮.huiChunShu']: { label: '唐文亮.huiChunShu', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['heal', 'stack'] },
-    ['唐文亮.chongCi']: { label: '唐文亮.chongCi', kind: 'skill', requires: 'action', targetRelation: ['enemy', 'self'] , tags: ['damage', 'selfHarm', 'mobility'] },
-    ['唐文亮.tongGuiYuJin']: { label: '唐文亮.tongGuiYuJin', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'selfHarm'] },
-    ['金毛狮王谢逊.summonLion']: { label: '金毛狮王谢逊.summonLion', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['summon'] },
-    ['金毛狮王谢逊.lionInspire']: { label: '金毛狮王谢逊.lionInspire', kind: 'skill', requires: 'hit', targetRelation: 'ally' , tags: ['buff', 'aoe'] },
-    ['金毛狮王谢逊.lionFollow']: { label: '金毛狮王谢逊.lionFollow', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'action'] },
-    ['成昆.phantomThunder']: { label: '成昆.phantomThunder', kind: 'skill', requires: '待核', targetRelation: 'enemy' , tags: ['damage', 'debuff'] },
-    ['成昆.phantomDisguise']: { label: '成昆.phantomDisguise', kind: 'skill', requires: 'hit', targetRelation: ['self', 'ally', 'enemy'] , tags: ['charm', 'heal', 'buff'] },
-    ['鹿杖客.xuanmingPalm']: { label: '鹿杖客.xuanmingPalm', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'dot'] },
-    ['鹤笔翁.hornStrike']: { label: '鹤笔翁.hornStrike', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage'] },
-    ['空见.jinGangBuHuai']: { label: '空见.jinGangBuHuai', kind: 'skill', requires: 'damage', targetRelation: 'ally' , tags: ['shield', 'buff'] },
-    ['空见.douNiWan']: { label: '空见.douNiWan', kind: 'skill', requires: '待核', targetRelation: 'ally' , tags: ['heal', 'shield'] },
-    ['少林圆真.yuanzhenReveal']: { label: '少林圆真.yuanzhenReveal', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff', 'mark'] },
-    ['庄铮.duanChui']: { label: '庄铮.duanChui', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'] , tags: ['damage', 'buff', 'selfHarm'] },
-    ['彭莹玉.doubleFace']: { label: '彭莹玉.doubleFace', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally', 'enemy'] , tags: ['charm', 'buff', 'heal'] },
-    ['张中.summonBengBeng']: { label: '张中.summonBengBeng', kind: 'skill', requires: 'action', targetRelation: ['ally', 'enemy'] , tags: ['summon', 'damage', 'dot'] },
-    ['俞莲舟.absorb']: { label: '俞莲舟.absorb', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'] , tags: ['lifesteal', 'buff'] },
-    ['素问.healAlly']: { label: '素问.healAlly', kind: 'skill', requires: 'hit', targetRelation: 'ally' , tags: ['heal'] },
-    ['何太冲.liangyiLink']: { label: '何太冲.liangyiLink', kind: 'skill', requires: 'hit', targetRelation: 'ally' , tags: ['buff', 'shield'] },
-    ['何太冲.targetMark']: { label: '何太冲.targetMark', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['mark', 'damage'] },
-    ['何太冲.redBlood']: { label: '何太冲.redBlood', kind: 'skill', requires: 'damage', targetRelation: ['self', 'ally'] , tags: ['heal', 'buff', 'selfHarm'] },
-    ['张三丰.endlessBreath']: { label: '张三丰.endlessBreath', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['heal', 'buff'] },
-    ['张三丰.baguaArray']: { label: '张三丰.baguaArray', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['heal', 'buff', 'shield'] },
-    ['张三丰.noContend']: { label: '张三丰.noContend', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['张三丰.tenRoundFortify']: { label: '张三丰.tenRoundFortify', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff', 'shield'] },
-    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'] , tags: ['heal', 'buff'] },
-    ['张无忌.qianKun']: { label: '张无忌.qianKun', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'self'] , tags: ['shield', 'buff', 'mobility'] },
-    ['张无忌.nearSwitch']: { label: '张无忌.nearSwitch', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff', 'mobility'] },
-    ['张无忌.holyTokenLuck']: { label: '张无忌.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['张无忌.zhangAura']: { label: '张无忌.zhangAura', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['buff'] },
-    ['张无忌.poZhang']: { label: '张无忌.poZhang', kind: 'skill', requires: 'passive', targetRelation: 'enemy' , tags: ['damage', 'debuff'] },
-    ['韦一笑.bloodSiphon']: { label: '韦一笑.bloodSiphon', kind: 'skill', requires: 'damage', targetRelation: ['enemy', 'self'] , tags: ['damage', 'lifesteal', 'heal'] },
-    ['韦一笑.bloodDodge']: { label: '韦一笑.bloodDodge', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff', 'immunity'] },
-    ['杨逍.dianXueShenTong']: { label: '杨逍.dianXueShenTong', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'control'] },
-    ['杨逍.dianXueJieMai']: { label: '杨逍.dianXueJieMai', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'debuff', 'control'] },
-    ['杨逍.eagleEye']: { label: '杨逍.eagleEye', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['杨逍.xianJi']: { label: '杨逍.xianJi', kind: 'skill', requires: 'hit', targetRelation: ['self', 'ally'] , tags: ['action', 'buff'] },
-    ['殷天正.yingZhuaGong']: { label: '殷天正.yingZhuaGong', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage'] },
-    ['殷天正.yingWangWeiYa']: { label: '殷天正.yingWangWeiYa', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'control', 'debuff'] },
-    ['殷天正.laoDangYiZhuang']: { label: '殷天正.laoDangYiZhuang', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff'] },
-    ['寒离飒.jiuYangQuan']: { label: '寒离飒.jiuYangQuan', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['heal', 'buff'] },
-    ['寒离飒.hanBingShenZhang']: { label: '寒离飒.hanBingShenZhang', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'dot', 'control'] },
-    ['寒离飒.xuLi']: { label: '寒离飒.xuLi', kind: 'skill', requires: 'damage', targetRelation: ['self', 'enemy'] , tags: ['damage', 'selfHarm', 'buff', 'stack'] },
-    ['小昭.butterflyAttach']: { label: '小昭.butterflyAttach', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['buff', 'immunity'] },
-    ['小昭.butterflyReturn']: { label: '小昭.butterflyReturn', kind: 'skill', requires: '待核', targetRelation: 'self' , tags: ['buff', 'mobility'] },
-    ['小昭.qianKunDerived']: { label: '小昭.qianKunDerived', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'self'] , tags: ['shield', 'heal', 'buff'] },
-    ['小昭.qianKunUpgraded']: { label: '小昭.qianKunUpgraded', kind: 'skill', requires: 'passive', targetRelation: 'ally' , tags: ['shield', 'buff'] },
-    ['小昭.spiderTransform']: { label: '小昭.spiderTransform', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['小昭.spiderFly']: { label: '小昭.spiderFly', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'] , tags: ['buff', 'mobility', 'damage'] },
-    ['小昭.spiderStrike']: { label: '小昭.spiderStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy' , tags: ['damage'] },
-    ['小昭.permanentHex']: { label: '小昭.permanentHex', kind: 'skill', requires: '待核', targetRelation: 'ally' , tags: ['buff'] },
-    ['小昭.mastery']: { label: '小昭.mastery', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['小昭.holyTokenLuck']: { label: '小昭.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self' , tags: ['buff'] },
-    ['反伤弟子.basicStrike']: { label: '反伤弟子.basicStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy' , tags: ['damage'] },
-    ['木桩弟子.basicStrike']: { label: '木桩弟子.basicStrike', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'] , tags: ['buff', 'shield'] },
-    ['拼命弟子.basicStrike']: { label: '拼命弟子.basicStrike', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff', 'selfHarm'] },
-    ['防化弟子.basicStrike']: { label: '防化弟子.basicStrike', kind: 'skill', requires: 'hit', targetRelation: 'ally' , tags: ['heal', 'immunity', 'buff'] },
-    ['周颠.crazy']: { label: '周颠.crazy', kind: 'skill', requires: 'hit', targetRelation: ['ally', 'enemy'] , tags: ['charm', 'control'] },
-    ['说不得.bagTrap']: { label: '说不得.bagTrap', kind: 'skill', requires: 'hit', targetRelation: ['ally', 'enemy'] , tags: ['control', 'shield', 'buff'] },
-    ['范遥.huiRongQianFu']: { label: '范遥.huiRongQianFu', kind: 'skill', requires: 'passive', targetRelation: ['self', 'enemy'] , tags: ['damage', 'buff', 'mark'] },
-    ['冷谦.lengMianHanTie']: { label: '冷谦.lengMianHanTie', kind: 'skill', requires: 'passive', targetRelation: 'enemy' , tags: ['damage', 'debuff'] },
-    ['胡青牛.jianSiBuJiu']: { label: '胡青牛.jianSiBuJiu', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'] , tags: ['debuff', 'shield', 'aoe'] },
-    ['空闻.yeHuo']: { label: '空闻.yeHuo', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'] , tags: ['damage', 'trueDamage', 'aoe', 'heal'] },
-    ['空智.wuChi']: { label: '空智.wuChi', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff', 'stack'] },
-    ['空智.stealSkill']: { label: '空智.stealSkill', kind: 'skill', requires: 'passive', targetRelation: 'enemy' , tags: ['buff'] },
-    ['空性.kongXingClaw']: { label: '空性.kongXingClaw', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'] , tags: ['damage', 'buff'] },
-    ['班淑娴.duJi']: { label: '班淑娴.duJi', kind: 'skill', requires: 'passive', targetRelation: 'enemy' , tags: ['dot', 'debuff', 'mark'] },
-    ['宗维侠.qiShi']: { label: '宗维侠.qiShi', kind: 'skill', requires: 'hit', targetRelation: 'ally' , tags: ['buff', 'aoe'] },
-    ['张松溪.steal']: { label: '张松溪.steal', kind: 'skill', requires: 'passive', targetRelation: ['enemy', 'self'] , tags: ['shield', 'lifesteal', 'debuff'] },
-    ['武当弟子.taijiPush']: { label: '武当弟子.taijiPush', kind: 'skill', requires: 'hit', targetRelation: 'enemy' , tags: ['damage', 'heal', 'mobility'] },
-    ['武当弟子.sectBond']: { label: '武当弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'] , tags: ['buff'] },
-    ['峨眉弟子.swordIntent']: { label: '峨眉弟子.swordIntent', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['buff', 'stack'] },
-    ['峨眉弟子.sectBond']: { label: '峨眉弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'] , tags: ['buff'] },
-    ['崆峒弟子.qiShang']: { label: '崆峒弟子.qiShang', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['selfHarm', 'buff'] },
-    ['崆峒弟子.sectBond']: { label: '崆峒弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'] , tags: ['buff'] },
-    ['少林弟子.yiJinJing']: { label: '少林弟子.yiJinJing', kind: 'skill', requires: 'hit', targetRelation: 'self' , tags: ['heal', 'buff', 'stack'] },
-    ['少林弟子.sectBond']: { label: '少林弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'] , tags: ['buff'] },
+    ['周芷若.nineYinClaw']: { label: '周芷若.nineYinClaw', kind: 'skill', requires: 'action', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'lowestHp' },
+    ['宋青书.rebelStrike']: { label: '宋青书.rebelStrike', kind: 'skill', requires: '待核', targetRelation: 'enemy', tags: ['damage', 'mark'], targetRule: 'highestHpPct' },
+    ['宋青书.kuLian']: { label: '宋青书.kuLian', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies' },
+    ['宋青书.xinHun']: { label: '宋青书.xinHun', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'ally'], tags: ['damage', 'selfHarm', 'buff'], targetRule: 'eventTarget' },
+    ['宋青书.xingFen']: { label: '宋青书.xingFen', kind: 'skill', requires: 'action', targetRelation: ['enemy', 'self'], tags: ['action', 'selfHarm'], targetRule: 'eventTarget' },
+    ['胖远桥.rageOnHit']: { label: '胖远桥.rageOnHit', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['胖远桥.righteousFace']: { label: '胖远桥.righteousFace', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'], tags: ['control', 'buff', 'heal'], targetRule: 'taunt' },
+    ['胖远桥.youngBlood']: { label: '胖远桥.youngBlood', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'control', 'mobility'], targetRule: 'defaultEnemy' },
+    ['灭绝师太.normalAttack']: { label: '灭绝师太.normalAttack', kind: 'skill', requires: 'action', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['灭绝师太.chaseAttack']: { label: '灭绝师太.chaseAttack', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['灭绝师太.counterAttack']: { label: '灭绝师太.counterAttack', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'eventTarget' },
+    ['灭绝师太.thirdStrike']: { label: '灭绝师太.thirdStrike', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['damage', 'heal'], targetRule: 'defaultEnemy' },
+    ['灭绝师太.summonZhou']: { label: '灭绝师太.summonZhou', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['summon', 'action'], targetRule: 'specific' },
+    ['渡厄.monkDefense']: { label: '渡厄.monkDefense', kind: 'skill', requires: '待核', targetRelation: ['self', 'enemy'], tags: ['buff', 'damage'], targetRule: 'eventTarget' },
+    ['渡厄.jinGangFuMo']: { label: '渡厄.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies' },
+    ['渡劫.monkDoubleAttack']: { label: '渡劫.monkDoubleAttack', kind: 'skill', requires: 'action', targetRelation: 'enemy', tags: ['damage', 'action'], targetRule: 'defaultEnemy' },
+    ['渡劫.jinGangFuMo']: { label: '渡劫.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies' },
+    ['渡难.monkLiuYun']: { label: '渡难.monkLiuYun', kind: 'skill', requires: 'action', targetRelation: 'self', tags: ['buff', 'immunity'], targetRule: 'self' },
+    ['渡难.jinGangFuMo']: { label: '渡难.jinGangFuMo', kind: 'skill', requires: '待核', targetRelation: ['self', 'ally'], tags: ['buff', 'heal'], targetRule: 'allAllies' },
+    ['炎魔狮王.blazeBurst']: { label: '炎魔狮王.blazeBurst', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['damage', 'aoe'], targetRule: 'allEnemies' },
+    ['魔化谢逊.demonBurst']: { label: '魔化谢逊.demonBurst', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'enemy'], tags: ['damage', 'trueDamage', 'aoe', 'heal'], targetRule: 'allEnemies' },
+    ['唐文亮.qiShangQuan']: { label: '唐文亮.qiShangQuan', kind: 'skill', requires: 'hit', targetRelation: ['self', 'enemy'], tags: ['damage', 'selfHarm', 'buff', 'stack'], targetRule: 'defaultEnemy' },
+    ['唐文亮.huiChunShu']: { label: '唐文亮.huiChunShu', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'stack'], targetRule: 'self' },
+    ['唐文亮.chongCi']: { label: '唐文亮.chongCi', kind: 'skill', requires: 'action', targetRelation: ['enemy', 'self'], tags: ['damage', 'selfHarm', 'mobility'], targetRule: 'defaultEnemy' },
+    ['唐文亮.tongGuiYuJin']: { label: '唐文亮.tongGuiYuJin', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'selfHarm'], targetRule: 'defaultEnemy' },
+    ['金毛狮王谢逊.summonLion']: { label: '金毛狮王谢逊.summonLion', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['summon'], targetRule: 'specific' },
+    ['金毛狮王谢逊.lionInspire']: { label: '金毛狮王谢逊.lionInspire', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['buff', 'aoe'], targetRule: 'allAllies' },
+    ['金毛狮王谢逊.lionFollow']: { label: '金毛狮王谢逊.lionFollow', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'action'], targetRule: 'eventTarget' },
+    ['成昆.phantomThunder']: { label: '成昆.phantomThunder', kind: 'skill', requires: '待核', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'eventTarget' },
+    ['成昆.phantomDisguise']: { label: '成昆.phantomDisguise', kind: 'skill', requires: 'hit', targetRelation: ['self', 'ally', 'enemy'], tags: ['charm', 'heal', 'buff'], targetRule: 'eventTarget' },
+    ['鹿杖客.xuanmingPalm']: { label: '鹿杖客.xuanmingPalm', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot'], targetRule: 'defaultEnemy' },
+    ['鹤笔翁.hornStrike']: { label: '鹤笔翁.hornStrike', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['空见.jinGangBuHuai']: { label: '空见.jinGangBuHuai', kind: 'skill', requires: 'damage', targetRelation: 'ally', tags: ['shield', 'buff'], targetRule: 'lowestHp' },
+    ['空见.douNiWan']: { label: '空见.douNiWan', kind: 'skill', requires: '待核', targetRelation: 'ally', tags: ['heal', 'shield'], targetRule: 'lowestHp' },
+    ['少林圆真.yuanzhenReveal']: { label: '少林圆真.yuanzhenReveal', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff', 'mark'], targetRule: 'self' },
+    ['庄铮.duanChui']: { label: '庄铮.duanChui', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'], tags: ['damage', 'buff', 'selfHarm'], targetRule: 'eventTarget' },
+    ['彭莹玉.doubleFace']: { label: '彭莹玉.doubleFace', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally', 'enemy'], tags: ['charm', 'buff', 'heal'], targetRule: 'eventTarget' },
+    ['张中.summonBengBeng']: { label: '张中.summonBengBeng', kind: 'skill', requires: 'action', targetRelation: ['ally', 'enemy'], tags: ['summon', 'damage', 'dot'], targetRule: 'specific' },
+    ['俞莲舟.absorb']: { label: '俞莲舟.absorb', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'], tags: ['lifesteal', 'buff'], targetRule: 'allEnemies' },
+    ['素问.healAlly']: { label: '素问.healAlly', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['heal'], targetRule: 'lowestHp' },
+    ['何太冲.liangyiLink']: { label: '何太冲.liangyiLink', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['buff', 'shield'], targetRule: 'specific' },
+    ['何太冲.targetMark']: { label: '何太冲.targetMark', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['mark', 'damage'], targetRule: 'defaultEnemy' },
+    ['何太冲.redBlood']: { label: '何太冲.redBlood', kind: 'skill', requires: 'damage', targetRelation: ['self', 'ally'], tags: ['heal', 'buff', 'selfHarm'], targetRule: 'self' },
+    ['张三丰.endlessBreath']: { label: '张三丰.endlessBreath', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['heal', 'buff'], targetRule: 'self' },
+    ['张三丰.baguaArray']: { label: '张三丰.baguaArray', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff', 'shield'], targetRule: 'self' },
+    ['张三丰.noContend']: { label: '张三丰.noContend', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['张三丰.tenRoundFortify']: { label: '张三丰.tenRoundFortify', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'shield'], targetRule: 'self' },
+    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['heal', 'buff'], targetRule: 'self' },
+    ['张无忌.qianKun']: { label: '张无忌.qianKun', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'self'], tags: ['shield', 'buff', 'mobility'], targetRule: 'eventTarget' },
+    ['张无忌.nearSwitch']: { label: '张无忌.nearSwitch', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'specific' },
+    ['张无忌.holyTokenLuck']: { label: '张无忌.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['张无忌.zhangAura']: { label: '张无忌.zhangAura', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies' },
+    ['张无忌.poZhang']: { label: '张无忌.poZhang', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'defaultEnemy' },
+    ['韦一笑.bloodSiphon']: { label: '韦一笑.bloodSiphon', kind: 'skill', requires: 'damage', targetRelation: ['enemy', 'self'], tags: ['damage', 'lifesteal', 'heal'], targetRule: 'lowestHp' },
+    ['韦一笑.bloodDodge']: { label: '韦一笑.bloodDodge', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'immunity'], targetRule: 'self' },
+    ['杨逍.dianXueShenTong']: { label: '杨逍.dianXueShenTong', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'control'], targetRule: 'eagleEye' },
+    ['杨逍.dianXueJieMai']: { label: '杨逍.dianXueJieMai', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'debuff', 'control'], targetRule: 'eagleEye' },
+    ['杨逍.eagleEye']: { label: '杨逍.eagleEye', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['杨逍.xianJi']: { label: '杨逍.xianJi', kind: 'skill', requires: 'hit', targetRelation: ['self', 'ally'], tags: ['action', 'buff'], targetRule: 'self' },
+    ['殷天正.yingZhuaGong']: { label: '殷天正.yingZhuaGong', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['殷天正.yingWangWeiYa']: { label: '殷天正.yingWangWeiYa', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'control', 'debuff'], targetRule: 'eventTarget' },
+    ['殷天正.laoDangYiZhuang']: { label: '殷天正.laoDangYiZhuang', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['寒离飒.jiuYangQuan']: { label: '寒离飒.jiuYangQuan', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff'], targetRule: 'self' },
+    ['寒离飒.hanBingShenZhang']: { label: '寒离飒.hanBingShenZhang', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'dot', 'control'], targetRule: 'defaultEnemy' },
+    ['寒离飒.xuLi']: { label: '寒离飒.xuLi', kind: 'skill', requires: 'damage', targetRelation: ['self', 'enemy'], tags: ['damage', 'selfHarm', 'buff', 'stack'], targetRule: 'eventTarget' },
+    ['小昭.butterflyAttach']: { label: '小昭.butterflyAttach', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['buff', 'immunity'], targetRule: 'specific' },
+    ['小昭.butterflyReturn']: { label: '小昭.butterflyReturn', kind: 'skill', requires: '待核', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'self' },
+    ['小昭.qianKunDerived']: { label: '小昭.qianKunDerived', kind: 'skill', requires: 'damage', targetRelation: ['ally', 'self'], tags: ['shield', 'heal', 'buff'], targetRule: 'eventTarget' },
+    ['小昭.qianKunUpgraded']: { label: '小昭.qianKunUpgraded', kind: 'skill', requires: 'passive', targetRelation: 'ally', tags: ['shield', 'buff'], targetRule: 'allAllies' },
+    ['小昭.spiderTransform']: { label: '小昭.spiderTransform', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['小昭.spiderFly']: { label: '小昭.spiderFly', kind: 'skill', requires: 'action', targetRelation: ['self', 'enemy'], tags: ['buff', 'mobility', 'damage'], targetRule: 'eventTarget' },
+    ['小昭.spiderStrike']: { label: '小昭.spiderStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['小昭.permanentHex']: { label: '小昭.permanentHex', kind: 'skill', requires: '待核', targetRelation: 'ally', tags: ['buff'], targetRule: 'allAllies' },
+    ['小昭.mastery']: { label: '小昭.mastery', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['小昭.holyTokenLuck']: { label: '小昭.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self' },
+    ['反伤弟子.basicStrike']: { label: '反伤弟子.basicStrike', kind: 'skill', requires: 'damage', targetRelation: 'enemy', tags: ['damage'], targetRule: 'defaultEnemy' },
+    ['木桩弟子.basicStrike']: { label: '木桩弟子.basicStrike', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff', 'shield'], targetRule: 'eventTarget' },
+    ['拼命弟子.basicStrike']: { label: '拼命弟子.basicStrike', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff', 'selfHarm'], targetRule: 'self' },
+    ['防化弟子.basicStrike']: { label: '防化弟子.basicStrike', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['heal', 'immunity', 'buff'], targetRule: 'allAllies' },
+    ['周颠.crazy']: { label: '周颠.crazy', kind: 'skill', requires: 'hit', targetRelation: ['ally', 'enemy'], tags: ['charm', 'control'], targetRule: 'randomAny' },
+    ['说不得.bagTrap']: { label: '说不得.bagTrap', kind: 'skill', requires: 'hit', targetRelation: ['ally', 'enemy'], tags: ['control', 'shield', 'buff'], targetRule: 'specific' },
+    ['范遥.huiRongQianFu']: { label: '范遥.huiRongQianFu', kind: 'skill', requires: 'passive', targetRelation: ['self', 'enemy'], tags: ['damage', 'buff', 'mark'], targetRule: 'self' },
+    ['冷谦.lengMianHanTie']: { label: '冷谦.lengMianHanTie', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['damage', 'debuff'], targetRule: 'eventTarget' },
+    ['胡青牛.jianSiBuJiu']: { label: '胡青牛.jianSiBuJiu', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'], tags: ['debuff', 'shield', 'aoe'], targetRule: 'allEnemies' },
+    ['空闻.yeHuo']: { label: '空闻.yeHuo', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'enemy'], tags: ['damage', 'trueDamage', 'aoe', 'heal'], targetRule: 'allEnemies' },
+    ['空智.wuChi']: { label: '空智.wuChi', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff', 'stack'], targetRule: 'self' },
+    ['空智.stealSkill']: { label: '空智.stealSkill', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['buff'], targetRule: 'specific' },
+    ['空性.kongXingClaw']: { label: '空性.kongXingClaw', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['damage', 'buff'], targetRule: 'defaultEnemy' },
+    ['班淑娴.duJi']: { label: '班淑娴.duJi', kind: 'skill', requires: 'passive', targetRelation: 'enemy', tags: ['dot', 'debuff', 'mark'], targetRule: 'defaultEnemy' },
+    ['宗维侠.qiShi']: { label: '宗维侠.qiShi', kind: 'skill', requires: 'hit', targetRelation: 'ally', tags: ['buff', 'aoe'], targetRule: 'allAllies' },
+    ['张松溪.steal']: { label: '张松溪.steal', kind: 'skill', requires: 'passive', targetRelation: ['enemy', 'self'], tags: ['shield', 'lifesteal', 'debuff'], targetRule: 'defaultEnemy' },
+    ['武当弟子.taijiPush']: { label: '武当弟子.taijiPush', kind: 'skill', requires: 'hit', targetRelation: 'enemy', tags: ['damage', 'heal', 'mobility'], targetRule: 'eventTarget' },
+    ['武当弟子.sectBond']: { label: '武当弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff'], targetRule: 'allAllies' },
+    ['峨眉弟子.swordIntent']: { label: '峨眉弟子.swordIntent', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['buff', 'stack'], targetRule: 'self' },
+    ['峨眉弟子.sectBond']: { label: '峨眉弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff'], targetRule: 'allAllies' },
+    ['崆峒弟子.qiShang']: { label: '崆峒弟子.qiShang', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['selfHarm', 'buff'], targetRule: 'self' },
+    ['崆峒弟子.sectBond']: { label: '崆峒弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff'], targetRule: 'allAllies' },
+    ['少林弟子.yiJinJing']: { label: '少林弟子.yiJinJing', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff', 'stack'], targetRule: 'self' },
+    ['少林弟子.sectBond']: { label: '少林弟子.sectBond', kind: 'skill', requires: 'passive', targetRelation: ['self', 'ally'], tags: ['buff'], targetRule: 'allAllies' },
 });
 
 /**
@@ -1154,8 +1193,31 @@ export const MECHANIC_EFFECT_TYPES = Object.freeze({
  * 未知值安装期抛错，不再 if/else 静默跳过。
  */
 export const MECHANIC_TARGET_RULES = Object.freeze({
-    LOWEST_HP: 'lowestHp',           // 打当前血量最低（宋青书）
-    HIGHEST_HP_PCT: 'highestHpPct'   // 打血量百分比最高（韦一笑）
+    LOWEST_HP: 'lowestHp',           // 打当前血量最低
+    HIGHEST_HP_PCT: 'highestHpPct'   // 打血量百分比最高
+});
+
+/**
+ * 选敌规则词表（2026-12-16 战斗能力框架 L3「选敌规则入档」）：
+ *   MECHANIC_META.targetRule 的唯一合法值来源；与 targetRelation（打谁）+ tags（做了什么）互补。
+ *   与 MECHANIC_TARGET_RULES 重叠值（lowestHp / highestHpPct）保持同名，区别见各条注释。
+ *   消费方 = tests/mechanic-meta-coverage.mjs（值合法 + 方向一致 + content targetRule 角色对得上）。
+ */
+export const TARGET_RULES = Object.freeze({
+    DEFAULT_ENEMY: 'defaultEnemy',   // 引擎默认选敌（近战前排 / 飞行低血优先→前排→随机 / 标枪射程 / 远程随机）
+    LOWEST_HP: 'lowestHp',           // 按 targetRelation 的阵营选当前血量最低（友方=残血队友，敌方=残血敌人）
+    HIGHEST_HP_PCT: 'highestHpPct',  // 按 targetRelation 的阵营选血量百分比最高
+    FRONT: 'front',                  // 敌方前排（近战硬规则同源 getFronts）
+    RANDOM_ENEMY: 'randomEnemy',     // 随机选一个敌人
+    RANDOM_ANY: 'randomAny',         // 不分敌友随机（癫）
+    ALL_ENEMIES: 'allEnemies',       // 全体敌人（AOE）
+    ALL_ALLIES: 'allAllies',         // 全体友方（群疗 / 群增益 / 同门被动）
+    SELF: 'self',                    // 只作用自身
+    EVENT_TARGET: 'eventTarget',     // 跟着触发事件的对象走（命中目标 / 伤害来源 / 击杀者 / 施加者），不另选
+    SPECIFIC: 'specific',            // 机制指定对象（联动伙伴 / 附身宿主 / 召唤位 / 专属锁定）
+    EAGLE_EYE: 'eagleEye',           // 杨逍鹰眼四层选敌（未行动+点穴可用+未截脉 → 未行动+点穴可用 → 已行动未截脉 → 通用）
+    TAUNT: 'taunt',                  // 被嘲讽强制锁到嘲讽源（胖远桥正义国字脸）
+    NA: 'na'                         // 不选目标（纯记账 / 常驻判定，无目标选择动作）
 });
 
 /** 单位事件类型：emitEvent 发出、APPLY_EVENTS 消费的事件标识唯一来源 */
