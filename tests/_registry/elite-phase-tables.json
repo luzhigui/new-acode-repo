@@ -1,0 +1,88 @@
+{
+  "_note": "B 类精英组件相位表登记快照（elite-fsm-template-guard.mjs --export 生成）。相位表改了必须重录并写进履历。",
+  "generated": "2026-12-16",
+  "tables": {
+    "modules/320-elite-mingjiao-zhangwuji.js": [
+      {
+        "phases": [
+          "near",
+          "ranged",
+          "ronghui",
+          "switching"
+        ],
+        "initial": [
+          "near",
+          "ranged"
+        ],
+        "transitions": {
+          "near": [
+            "ronghui"
+          ],
+          "ranged": [
+            "switching"
+          ],
+          "ronghui": [],
+          "switching": [
+            "near"
+          ]
+        }
+      }
+    ],
+    "modules/322-elite-mingjiao-xiaozhao-sister.js": [
+      {
+        "phases": [
+          "attached",
+          "attaching",
+          "normal",
+          "returning"
+        ],
+        "initial": [
+          "normal"
+        ],
+        "transitions": {
+          "attached": [
+            "returning"
+          ],
+          "attaching": [
+            "attached"
+          ],
+          "normal": [
+            "attached",
+            "attaching"
+          ],
+          "returning": [
+            "normal"
+          ]
+        }
+      }
+    ],
+    "modules/323-elite-mingjiao-xiaozhao-brother.js": [
+      {
+        "phases": [
+          "descending",
+          "flying",
+          "normal",
+          "transforming"
+        ],
+        "initial": [
+          "normal"
+        ],
+        "transitions": {
+          "descending": [
+            "normal"
+          ],
+          "flying": [
+            "descending"
+          ],
+          "normal": [
+            "flying",
+            "transforming"
+          ],
+          "transforming": [
+            "normal"
+          ]
+        }
+      }
+    ]
+  }
+}

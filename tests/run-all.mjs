@@ -1,3 +1,4 @@
+// V1.77.0 | 2026-12-16 第202轮：体检做减法 —— 5 个一次性取证探针打 forensic:true，默认跑批跳过（--forensic 才单独跑，清单/分母/退码口径不变）；挂「B类精英相位表可校验模板」tests/elite-fsm-template-guard.mjs 到 OBSERVES+hard
 // V1.76.0 | 2026-12-16 看板(夜间370-373融合)：挂 4 个观察桶 case 到 OBSERVES+hard + 同步 VER(V1.72→V1.76 修漂移)
 // V1.75.0 | 2026-12-15 看板 #194：挂挂载决策普查 + 5 条此前从未跑过的守门（钩子顺序/回合顺序/商店真值/渲染骨架/hit迁移提醒）到 OBSERVES
 // V1.74.0 | 2026-12-15 看板 #193：挂「一键报告人话翻译覆盖率普查」meaning-coverage-census.mjs 到 OBSERVES+hard
@@ -326,7 +327,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.76.0';
+export const VER = 'tests/run-all.mjs V1.77.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -499,7 +500,7 @@ const OBSERVES = [
     { name: '消费点补充面自证371', script: 'tests/consumers-scope-371-case.mjs', args: [], hard: true },
     { name: '断链旁证面自证372', script: 'tests/brokenchain-peer-372-case.mjs', args: [], hard: true },
     { name: '命中落点面自证373', script: 'tests/hitlanding-373-case.mjs', args: [], hard: true },
-    { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [] },
+    { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [], forensic: true },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码
     { name: '结构不可达分支扫描', script: 'tests/structural-dead-branch-scan.mjs', args: [] },
@@ -532,7 +533,7 @@ const OBSERVES = [
     //   上游原注：存量基线 tests/layer-direction-baseline.json 目前为空；只拦新增反向边/环。
     // V1.23.0 | 2026-10-31 夜间第 161 轮：蛛袭死目标定向取证（SPIDER_DEAD_TARGET 到底是不可达
     //   还是没喂样本）。挂观察项不改分母，理由见头顶 V1.23.0 日志行。
-    { name: '蛛袭死目标定向取证', script: 'tests/spider-dead-target-case.mjs', args: [] },
+    { name: '蛛袭死目标定向取证', script: 'tests/spider-dead-target-case.mjs', args: [], forensic: true },
     // V1.24.0 | 2026-10-31 夜间第 162 轮：海克斯分库启动链守门（content/002-hex-enhance.json 迁出 200 后，
     //   ★ 上游迁移时没有任何消费方补 loadHexEnhanceData ⇒ 本轮开场 25 项体检里 16 项以同一个
     //     「201 缺 sister 段」崩掉，红因看起来像数据丢了，实际是启动链没跟上迁移。本件三段取证：
@@ -559,7 +560,7 @@ const OBSERVES = [
     //     「干净树本就不发射」的结论；兄分支走 forceXiaoZhao=brother，根本不需要 forceChengKun。
     //     本件三段：静态自证发射点 + 定向扫描 + ★ 信号通道取证（信号零触发时结论一律判 UNKNOWN，
     //     不许拿零命中当"不可达"证据）。挂观察项不改分母，同上。
-    { name: '兄分支惑心定向取证', script: 'tests/phantom-confuse-brother-case.mjs', args: [] },
+    { name: '兄分支惑心定向取证', script: 'tests/phantom-confuse-brother-case.mjs', args: [], forensic: true },
     // V1.25.0 | 2026-10-31 夜间第 163 轮：node 侧信号通道守门 + fact 藏匿点体检（新增）。
     //   ★ 本轮连挖两个「测量口径错误」，两个都差点变成「按死代码核销」的依据：
     //     (1) 信号探针：上一次版在开头 eventBus.on 一次，而引擎每回合 eventBus.clearAll()
@@ -584,7 +585,7 @@ const OBSERVES = [
     //   （第 166 轮勘误：上面「登记写妹、源码都在兄模块」这半句说反了 —— 见下条守门的头注释，
     //    游戏侧叫「小昭·妹」的单位代码侧就是 Brother，两者同一实体，谁也没记错；
     //    摘牌结论成立、归因更正，详见 tests/xiaozhao-naming-guard.mjs。）
-    { name: '巨马/carry定向取证', script: 'tests/xiaozhao-horse-carry-case.mjs', args: [] },
+    { name: '巨马/carry定向取证', script: 'tests/xiaozhao-horse-carry-case.mjs', args: [], forensic: true },
     // V1.27.0 | 2026-10-31 夜间第 166 轮：挂两个件，都起因于「同一个东西有两个名字/两个值」。
     //   ① 小昭命名指称守门（新增）—— 承接第 165 轮【最高·下轮】「回头重扫 ⑤b 登记文案里有没有
     //     同款『妹/兄』记错的」。扫出来的答案是：**不存在谁记错，是这游戏对小昭用双轨命名**
@@ -602,7 +603,7 @@ const OBSERVES = [
     //     不是体检测量口径问题（若 fact 只被体检读，改契约即可；它被对外显示读 ⇒ 须拍板）。
     //   挂观察项不改分母（分母恒 25），理由同前几轮；是否升 CHECKS 开红待拍板。
     { name: '小昭命名指称守门', script: 'tests/xiaozhao-naming-guard.mjs', args: [] },
-    { name: '九阴白骨爪三值同源取证', script: 'tests/claw-hit-shield-split.mjs', args: [] },
+    { name: '九阴白骨爪三值同源取证', script: 'tests/claw-hit-shield-split.mjs', args: [], forensic: true },
     // V1.31.0 | 2026-11-01 夜间第 170 轮：输出标签耦合守门 V3.0.0 → V3.1.0
     //   —— 段零的**解析侧地基**换新：原先拿 RE_LITERAL 粗扫，源码里任意两个斜杠都当正则，于是
     //      注释正文和字符串里的路径斜杠能自产「解析侧」。第 169 轮留下的那条待认领候补
@@ -762,7 +763,9 @@ const OBSERVES = [
     // 第365轮：夜间362/363/364 三轮量过的「多来源写 true + 一刀切清零出口」结构隐患，常驻静态普查（观察桶、只报不判红）。
     { name: '共享标志位撤销越界普查(离线断言)', script: 'tests/shared-flag-revoke-guard.mjs', args: [], hard: true },
     // 第366轮：#177 新精英上线清单缺口——能机器查的4项登记点普查（只报不判红，设计态缺项不误伤）。
-    { name: '具名精英登记点普查(离线断言)', script: 'tests/elite-onboard-checklist-guard.mjs', args: [], hard: true }
+    { name: '具名精英登记点普查(离线断言)', script: 'tests/elite-onboard-checklist-guard.mjs', args: [], hard: true },
+    // 第202轮：B类精英相位表/状态字段可校验模板守门（可导出相位表 + 转移表/可达性/字面量校验 + state._ 登记核对）。hard:true。
+    { name: 'B类精英相位表可校验模板', script: 'tests/elite-fsm-template-guard.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
@@ -783,8 +786,13 @@ function pickKeyLine(out, failed) {
 }
 
 const QUICK = process.argv.includes('--quick');
-const activeChecks = QUICK ? CHECKS.filter(c => c.tier !== 'heavy') : CHECKS;
-const skippedHeavy = QUICK ? CHECKS.filter(c => c.tier === 'heavy') : [];
+// 第202轮：体检做减法 —— 一次性取证探针（forensic:true）不进默认跑批，--forensic 才单独跑它们。
+//   清单条目保留在 OBSERVES 里（不删）⇒ 破坏「已登记」真值会影响孤儿普查；CHECKS 分母/退码口径不变。
+const FORENSIC = process.argv.includes('--forensic');
+const activeChecks = FORENSIC ? [] : (QUICK ? CHECKS.filter(c => c.tier !== 'heavy') : CHECKS);
+const skippedHeavy = QUICK && !FORENSIC ? CHECKS.filter(c => c.tier === 'heavy') : [];
+const activeObserves = FORENSIC ? OBSERVES.filter(c => c.forensic) : OBSERVES.filter(c => !c.forensic);
+const skippedForensic = FORENSIC ? [] : OBSERVES.filter(c => c.forensic);
 
 // V1.54.0 | 2026-11-13：新增 --jobs N 并发跑（默认 1 = 顺序，行为不变）。
 //   各守门脚本彼此独立、不共享状态（不写公共 .tmp、不在仓内互踩），可安全并行；
@@ -847,6 +855,8 @@ async function runList(list, isObserve) {
 
 console.log('================ 光明顶 5v5 · 一键全量体检 ================');
 if (QUICK) console.log('· --quick：跳过 ' + skippedHeavy.length + ' 项重型采样（' + skippedHeavy.map(c => c.name).join('、') + '）');
+if (skippedForensic.length) console.log('· 跳过 ' + skippedForensic.length + ' 项一次性取证探针（--forensic 单独跑：' + skippedForensic.map(c => c.name).join('、') + '）');
+if (FORENSIC) console.log('· --forensic：只跑 ' + activeObserves.length + ' 项一次性取证探针（不跑 CHECKS/常驻 OBSERVES）');
 if (JOBS > 1) console.log('· --jobs ' + JOBS + '：并发跑（默认 1 = 顺序）');
 const rows = [];
 const observeFails = [];
@@ -882,7 +892,8 @@ for (const r2 of rows) {
 }
 console.log('---------------------------------------------------------');
 console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
-    + (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿')));
+    + (FORENSIC ? '（--forensic：只跑一次性取证探针，未跑 CHECKS 守门）'
+        : (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿'))));
 
 // 观察项（V1.2.0）：只跑只报，不计退码。
 // V1.38.0：补「显形」——不再丢弃 r.status。非 0 项打 ❌ exit=N 并收进 observeFails，末尾汇总点名。
@@ -910,7 +921,7 @@ if (OBSERVES.length) {
     console.log('---------------------------------------------------------');
     console.log('观察项（取证类探针，结果供人工研判、不计退码）：');
     if (JOBS === 1) {
-        for (const c of OBSERVES) {
+        for (const c of activeObserves) {
             const t0 = Date.now();
             let r;
             try {
@@ -926,7 +937,7 @@ if (OBSERVES.length) {
             console.log('  ' + (code === 0 ? '🔎' : '❌ exit=' + code) + ' ' + c.name.padEnd(22) + ' ' + ms + 'ms  ' + key);
         }
     } else {
-        await runList(OBSERVES, true);
+        await runList(activeObserves, true);
     }
     if (observeFails.length) {
         console.log('---------------------------------------------------------');

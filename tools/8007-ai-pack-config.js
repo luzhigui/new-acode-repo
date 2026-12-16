@@ -42,7 +42,12 @@
 // V6.0.82 | 2026-12-13 第361轮自动补全 snapshot-doc-followup-361-case.mjs（观测值文案跟随自证）
 // V6.0.84 | 2026-12-14 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.85 | 2026-12-14 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.85';
+// V6.0.86 | 2026-12-15 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+// V6.0.87 | 2026-12-15 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+// V6.0.88 | 2026-12-16 自动补全 8 项 run-all 引用但漏登的 tests 顶层脚本
+// V6.0.89 | 2026-12-16 自动补全 4 项 run-all 引用但漏登的 tests 顶层脚本
+// V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.0.90';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -453,6 +458,17 @@ export const ALL_PROJECT_FILES = [
     '../tests/shared-flag-revoke-guard.mjs',
     // 2026-12-14 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/elite-onboard-checklist-guard.mjs',
+    // 2026-12-15 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/taunt-key-audit.mjs',
+    // 2026-12-15 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/doc-drift-census.mjs',
+    // 2026-12-16 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/domain-ownership-census.mjs', '../tests/hit-confirmed-migration-warn.mjs', '../tests/hook-order-check.mjs', '../tests/meaning-coverage-census.mjs',
+    '../tests/mount-decision-census.mjs', '../tests/render-assert-skeleton.mjs', '../tests/round-order-check.mjs', '../tests/shop-truth-check.mjs',
+    // 2026-12-16 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/brokenchain-peer-372-case.mjs', '../tests/consumers-scope-371-case.mjs', '../tests/hitlanding-373-case.mjs', '../tests/regkeys-scope-370-case.mjs',
+    // 2026-12-16 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/elite-fsm-template-guard.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
