@@ -26,7 +26,7 @@
 //   期间被闪避通道抬过上限属合法解释；另新增判据4（heal>0 ⇒ maxHpDelta===heal）把覆盖面补回来
 //   （这条能抓"上限抬多/抬少"，V1.0.0 完全没验）。
 // 误报规避：本场无 WEI_LEECH fact 直接 skip；同单位相邻比对只在确有前序事实时进行；韦一笑为唯一 emit 方。
-export const VER = 'tests/health-rules/9045-leech-maxhp.js V1.1.0';
+export const VER = 'tests/health-rules/9045-leech-maxhp.js V1.1.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule111 = {
@@ -74,10 +74,9 @@ export const rule111 = {
             if (typeof d.newMaxHp !== 'number' || !isFinite(d.newMaxHp) || !Number.isInteger(d.newMaxHp) || d.newMaxHp <= 0) {
                 return { fail: true, msg: '复发：吸血上限 newMaxHp=' + d.newMaxHp + '（应为正整数目标上限）' };
             }
-            // 判据4（V1.1.0）：上限抬升量必须等于本次落地吸血量 heal
-            //   core/15 L243 decl.maxHp = unit.maxHp + heal；core/16 L124 delta = decl.maxHp − cur
-            //   ⇒ 无第三方改上限时 delta === heal。不等 = 上限抬多/抬少（或增量字段被别处覆盖）。
-            if (typeof d.heal === 'number' && d.heal > 0 && d.maxHpDelta !== d.heal) {
+            // 判据4（V1.1.1）：上限抬升量应等于本次落地吸血量 heal，容许 1 点整数取整误差
+            //   （maxHp 落整数、heal 是小数，floor 与逐帧累计可差 1）
+            if (typeof d.heal === 'number' && d.heal > 0 && Math.abs(d.maxHpDelta - d.heal) > 1) {
                 return { fail: true, msg: '复发：吸血上限 heal=+' + d.heal + ' 但 maxHpDelta=' + d.maxHpDelta
                     + '（core/15 decl.maxHp=maxHp+heal、core/16 delta=decl.maxHp−cur，二者应相等；'
                     + '不等说明上限抬多/抬少或增量被第三方污染）' };

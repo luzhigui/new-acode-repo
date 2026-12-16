@@ -14,7 +14,7 @@
 //     只有 ROUND_END 之类非流程事实，天然不报（ROUND_END 不在续跑集合里）。
 //   · 数据全部来自 facts / afterA / afterE，与 283/284/285 同一取数口径。
 // 基线口径：先量再立规 —— 默认样本 0 反例才保持硬判。
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.0.0';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
@@ -70,6 +70,8 @@ export const rule333 = {
         for (let i = ld.idx + 1; i < fs.length; i++) {
             const f = fs[i];
             if (!f || !f.factType) continue;
+            // 圣火不熄/复活：团灭后原地复活属合法续战（每局首次阵亡单位复活），不算「团灭后仍继续」
+            if (f.factType === FACT_TYPES.REVIVE && (f.data || {}).camp === camp) return 'skip';
             if (!CONTINUE_TYPES.has(f.factType)) continue;
             const d = f.data || {};
 

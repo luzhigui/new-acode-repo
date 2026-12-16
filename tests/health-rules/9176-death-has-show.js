@@ -13,7 +13,7 @@
 //   · 帧边界沿用 285：ATTACK / ROUND_START / ROUND_END 开启新 step，其余 fact 归入当前 step。
 //   · 数据全部取自 facts / afterA / afterE，不读运行时私有状态，与 233/283/284/285 同口径。
 // 基线口径：先量再立规 —— 默认样本 0 反例才保持硬判。
-export const VER = 'tests/health-rules/9176-death-has-show.js V1.0.0';
+export const VER = 'tests/health-rules/9176-death-has-show.js V1.1.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 const FRAME_BOUNDARY = new Set([
@@ -25,7 +25,9 @@ const FRAME_BOUNDARY = new Set([
 // 收尾记账型死亡：不来自一次受击，天然没有同 step 的受击演出。
 function isBookkeepingDeath(reason) {
     const r = String(reason || '');
-    return r.indexOf('终局清场') !== -1 || r.indexOf('战斗结束') !== -1 || r.indexOf('补账') !== -1;
+    // 蝶变无队友可附身 = 自毁离场（无受击来源，本来就没有伤害演出）
+    return r.indexOf('终局清场') !== -1 || r.indexOf('战斗结束') !== -1 || r.indexOf('补账') !== -1
+        || r.indexOf('蝶变') !== -1 || r.indexOf('香消玉殒') !== -1;
 }
 
 // 递归收集 fact.data 里出现过的 uid（受击方/施术方/飘字落点都算引用；只做「有没有人提到它」）
