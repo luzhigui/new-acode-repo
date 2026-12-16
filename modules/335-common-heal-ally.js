@@ -1,6 +1,6 @@
 // modules/335-common-heal-ally.js — 峨眉素问·妙手回春（普通兵机制）
-// 预估字节数：约 5.9 KB（6086 字节）
-export const VER = 'modules/335-common-heal-ally.js V1.0.4';
+// 预估字节数：约 6.0 KB（6100 字节）
+export const VER = 'modules/335-common-heal-ally.js V1.0.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -50,7 +50,7 @@ export const healAllyOnHitHandler = {
                 //   名义与原值靠 healNominal / healMods 补在括号里（2026-12-12 老板报「截脉了还写满额」）
                 const healed = Math.round(Math.max(0, pick.hp - hpBefore));
                 if (overflow > 0) {
-                    addMod(pick, 'def', { source: '妙手回春·溢甲', value: overflow, ttl: 'permanent', group: 'healAllyDef', op: 'add' });
+                    addMod(pick, 'def', { source: '妙手回春·溢甲', value: overflow, ttl: 'permanent', group: 'healAllyDef', op: 'add', kind: 'buff' });
                 }
                 // 溢出转防御必须有可见飘字（2026-11-18 老板实机：日志写「溢出 10 转防御」，场上只有 🌿，看不到加防）。
                 //   回血本身有 HEAL fact 的 🌿 通道，这里改挂 🛡️+N 专表防值，两个数值各走各的飘字。

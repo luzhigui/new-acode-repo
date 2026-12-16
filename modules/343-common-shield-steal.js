@@ -1,5 +1,5 @@
 ﻿// V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-// 预估字节数：约 9.8 KB（10028 字节）
+// 预估字节数：约 9.8 KB（10048 字节）
 
 import { applyStatChange, addMod, refreshMaxHp, recordHpAudit, setHealStealHook, setShieldStealHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
@@ -9,7 +9,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 
 // V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-export const VER = 'modules/343-common-shield-steal.js V1.2.11';
+export const VER = 'modules/343-common-shield-steal.js V1.2.12';
 
 const STEALER_NAME = '张松溪';
 
@@ -137,7 +137,7 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     if (pool > 0) {
         eaten.maxHpUp = pool;   // 溢出 100% 转生命上限（2026-11-19 用户拍板，原为一半）
         if (eaten.maxHpUp > 0) {
-            addMod(thief, 'maxHp', { source: '智取', value: eaten.maxHpUp, ttl: 'permanent', group: 'zhiQu', op: 'add' });
+            addMod(thief, 'maxHp', { source: '智取', value: eaten.maxHpUp, ttl: 'permanent', group: 'zhiQu', op: 'add' , kind: 'mechanic' });
             refreshMaxHp(thief, null, '智取溢出转上限');
         }
     }

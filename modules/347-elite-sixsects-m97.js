@@ -1,6 +1,6 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 19.1 KB（19520 字节）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.0';
+// 预估字节数：约 19.3 KB（19712 字节）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -205,10 +205,10 @@ export const emeiSwordIntentHandler = {
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                if (atkPerHit) addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
-                if (defPerHit) addMod(self, 'def', { source: '峨眉剑意', value: defPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                if (atkPerHit) addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add', kind: 'growth' });
+                if (defPerHit) addMod(self, 'def', { source: '峨眉剑意', value: defPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' , kind: 'growth' });
                 if (maxHpPerHit) {
-                    addMod(self, 'maxHp', { source: '峨眉剑意', value: maxHpPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' });
+                    addMod(self, 'maxHp', { source: '峨眉剑意', value: maxHpPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' , kind: 'growth' });
                     refreshMaxHp(self, null, '峨眉剑意');
                 }
                 if (dodgePerHit) self.state._emeiSwordDodge = (self.state._emeiSwordDodge || 0) + dodgePerHit;
@@ -247,10 +247,10 @@ export const sectBondHandler = {
         const hpGain = (p.hpPerAlly || 0) * stacks;
         self.state._sectBondApplied = true;
         self.state._sectBondStacks = stacks;
-        if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add' });
-        if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add' });
+        if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
+        if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
         if (hpGain) {
-            addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add' });
+            addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
             refreshMaxHp(self, null, '同门同心');
             emitHpChange(self);
         }
@@ -262,10 +262,10 @@ export const sectBondHandler = {
         for (const ally of allies) {
             if (!ally.state || ally.state._sectBondAllyGiven) continue;
             ally.state._sectBondAllyGiven = true;
-            if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
-            if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
+            if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
+            if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
             if (eHp) {
-                addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add' });
+                addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
                 refreshMaxHp(ally, null, '同门同心');
                 emitHpChange(ally);
             }
@@ -313,9 +313,9 @@ export const shaolinYiJinHandler = {
             handler: (data) => {
                 if (data.target !== self || !self.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                if (defPerHit) addMod(self, 'def', { source: '易筋经·洗髓', value: defPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });
+                if (defPerHit) addMod(self, 'def', { source: '易筋经·洗髓', value: defPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' , kind: 'growth' });
                 if (maxHpPerHit) {
-                    addMod(self, 'maxHp', { source: '易筋经·洗髓', value: maxHpPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' });
+                    addMod(self, 'maxHp', { source: '易筋经·洗髓', value: maxHpPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' , kind: 'growth' });
                     refreshMaxHp(self, null, '易筋经·洗髓');
                     emitHpChange(self);
                 }

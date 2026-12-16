@@ -1,6 +1,6 @@
 // infra/106-battle-enums.js — 全局枚举、类型常量与白名单唯一真源
-// 预估字节数：约 108.1 KB（110692 字节）
-export const VER = 'infra/106-battle-enums.js V1.17.0';
+// 预估字节数：约 108.6 KB（111252 字节）
+export const VER = 'infra/106-battle-enums.js V1.17.1';
 
 /** 事实类型：所有 factType 字符串的唯一来源 */
 export const FACT_TYPES = Object.freeze({
@@ -1231,6 +1231,18 @@ export const STACK_RULES = Object.freeze({
     REFRESH: 'refresh',   // 刷新：保持层数，只把时长顺延
     ONCE: 'once',         // 只一次：已有同源效果时本次忽略
     NA: 'na'              // 不叠加判定（重复触发各自生效 / 无层数概念）
+});
+
+/**
+ * 属性修饰来源分档（2026-12-16 战斗能力框架 L1）：addMod 的 mod.kind 唯一合法值来源。
+ *   来源可追溯 = 每个修饰都能回答「谁加的、什么性质」：source 答谁加的，kind 答性质。
+ *   growth=永久成长累计 / buff=临时增益（回合/光环/技能增益）/ passive=常驻被动 · 职业加成 / mechanic=机制修正（破防/偷取/变形等）。
+ */
+export const MOD_SOURCE_KINDS = Object.freeze({
+    GROWTH: 'growth',
+    BUFF: 'buff',
+    PASSIVE: 'passive',
+    MECHANIC: 'mechanic'
 });
 
 /** 单位事件类型：emitEvent 发出、APPLY_EVENTS 消费的事件标识唯一来源 */

@@ -1,10 +1,10 @@
 // core/207-target-strategies.js
-// 预估字节数：约 8.9 KB（9150 字节）
-export const VER = 'core/207-target-strategies.js V1.3.3';
+// 预估字节数：约 10.4 KB（10634 字节）
+export const VER = 'core/207-target-strategies.js V1.3.4';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
 import { getGameData } from './201-config-5v5-test.js';
-import { ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { ROLE_TYPES, TARGET_RULES } from '../infra/106-battle-enums.js';
 
 const _strategies = [];
 const _poolFilters = [];
@@ -172,3 +172,32 @@ registerTargetStrategy((unit, validTargets, ctx) => {
 registerTargetStrategy((unit, validTargets, ctx) => {
     return { target: validTargets[ctx.rng.nextInt(0, validTargets.length - 1)] };
 });
+
+// ── 选敌规则运行期统一入口（2026-12-16 框架 L3）──────────────────────────────
+// 所有「按声明规则选一个目标」的运行期路径统一走这里（216 的 lowestHp/highestHpPct 等），
+//   不再各写各的排序/并列处理；rule 取 infra/106 TARGET_RULES。
+// 仅实现单目标攻击选敌；AOE/全体/自身/事件目标等非单目标规则返回 null，由调用方语义处理。
+export function pickTargetByRule(rule, unit, validTargets, ctx = {}) {
+    if (!Array.isArray(validTargets) || validTargets.length === 0) return null;
+    const rng = ctx.rng;
+    const pick = (arr) => (arr.length > 0 && rng ? arr[rng.nextInt(0, arr.length - 1)] : null);
+    if (rule === TARGET_RULES.LOWEST_HP) {
+        return [...validTargets].sort((a, b) => a.hp - b.hp)[0] || null;
+    }
+    if (rule === TARGET_RULES.HIGHEST_HP_PCT) {
+        let best = -Infinity;
+        for (const t of validTargets) {
+            const pct = t.hp / t.maxHp;
+            if (pct > best) best = pct;
+        }
+        const tied = validTargets.filter(t => t.hp / t.maxHp === best);
+        return pick(tied);
+    }
+    if (rule === TARGET_RULES.FRONT) {
+        return pick(getFronts(validTargets));
+    }
+    if (rule === TARGET_RULES.RANDOM_ENEMY || rule === TARGET_RULES.RANDOM_ANY || rule === TARGET_RULES.DEFAULT_ENEMY) {
+        return pick(validTargets);
+    }
+    return null;
+}

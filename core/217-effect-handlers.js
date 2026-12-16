@@ -1,6 +1,6 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// 预估字节数：约 34.7 KB（35548 字节）
-export const VER = 'core/217-effect-handlers.js V6.4.0';
+// 预估字节数：约 34.9 KB（35691 字节）
+export const VER = 'core/217-effect-handlers.js V6.4.1';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
@@ -78,7 +78,7 @@ registerCalcModifier(EFFECT_TYPES.BREAK_DEF, (ctx) => {
     const { decl, unit, target, refs } = ctx;
     const reduce = Math.min(decl.value || 0, refs.defBase);
     refs.defBase -= reduce;
-    addMod(target, 'def', { source: '破防', value: -reduce, ttl: 'permanent', group: 'breakDef', op: 'add' });
+    addMod(target, 'def', { source: '破防', value: -reduce, ttl: 'permanent', group: 'breakDef', op: 'add', kind: 'mechanic' });
     refs.defReduced = reduce;
     if (reduce > 0) {
         refs.pendingDefReduceFact = { type: FACT_TYPES.BREAK_DEF, attackerName: unit.name, targetName: target.name, reduce };
@@ -137,7 +137,7 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
             const cur = getStat(decl.source, 'maxHp');
             const delta = decl.maxHpGain != null ? decl.maxHpGain : (decl.maxHp - cur);
             if (delta > 0) {
-                addMod(decl.source, 'maxHp', { source: '吸血上限提升', value: delta, ttl: 'permanent', group: 'leechMaxHp', op: 'add' });
+                addMod(decl.source, 'maxHp', { source: '吸血上限提升', value: delta, ttl: 'permanent', group: 'leechMaxHp', op: 'add', kind: 'growth' });
                 refreshMaxHp(decl.source, null, '吸血上限提升');
             } else if (delta < 0) {
                 // 声明目标上限 < 当前上限（cur 被别处抬高了），旧实现静默置 0 = 悄悄没抬上限；
@@ -339,7 +339,7 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
             const hitCount = decl.targets.filter(t => t.alive).length;
             if (hitCount > 0 && perSplash > 0) {
                 const growth = hitCount * perSplash;
-                addMod(ctx.unit, 'atk', { source: '流星溅射成长', value: growth, ttl: 'permanent', group: 'meteorSplashGrowth', op: 'add' });
+                addMod(ctx.unit, 'atk', { source: '流星溅射成长', value: growth, ttl: 'permanent', group: 'meteorSplashGrowth', op: 'add', kind: 'growth' });
                 ctx.log.push({ factType: FACT_TYPES.METEOR_SPLASH_GROWTH, data: { unitName: ctx.unit.name, growth } });
             }
         }
@@ -379,10 +379,10 @@ registerEffectHandler(EFFECT_TYPES.STAT_CHANGE, (ctx) => {
             });
         };
         if (decl.field === 'atk') {
-            addMod(decl.target, 'atk', { source: decl.reason || '属性变更', value: decl.delta, ttl: 'permanent', group: 'statChange', op: 'add' });
+            addMod(decl.target, 'atk', { source: decl.reason || '属性变更', value: decl.delta, ttl: 'permanent', group: 'statChange', op: 'add', kind: 'mechanic' });
             emitDeclFact('atk');
         } else if (decl.field === 'def') {
-            addMod(decl.target, 'def', { source: decl.reason || '属性变更', value: decl.delta, ttl: 'permanent', group: 'statChange', op: 'add' });
+            addMod(decl.target, 'def', { source: decl.reason || '属性变更', value: decl.delta, ttl: 'permanent', group: 'statChange', op: 'add' , kind: 'mechanic' });
             emitDeclFact('def');
         } else {
             applyStatChange(decl.target, decl.field, decl.delta, null, decl.reason || '属性变更');
@@ -534,12 +534,12 @@ registerEffectHandler(EFFECT_TYPES.ROUND_STAT_GRANT, (ctx) => {
         for (const t of targets) {
             if (!t.alive) continue;
             if (decl.field === 'maxHp') {
-                addMod(t, 'maxHp', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
+                addMod(t, 'maxHp', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add', kind: 'mechanic' });
                 refreshMaxHp(t, decl.source || null, decl.reason || '回合属性');
             } else if (decl.field === 'atk') {
-                addMod(t, 'atk', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
+                addMod(t, 'atk', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' , kind: 'mechanic' });
             } else if (decl.field === 'def') {
-                addMod(t, 'def', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' });
+                addMod(t, 'def', { source: decl.reason || '回合属性', value: decl.delta, ttl: 'permanent', group: 'roundStatGrant', op: 'add' , kind: 'mechanic' });
             } else {
                 // 免疫收口：免毒者不吃一切 DOT 扣血（DOT 穿盾规则不变，只是免毒直接跳过）
                 if (decl.field === 'hp' && isImmuneTo(t, 'poison')) continue;

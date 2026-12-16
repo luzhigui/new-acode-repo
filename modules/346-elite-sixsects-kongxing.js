@@ -1,6 +1,6 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 预估字节数：约 7.4 KB（7589 字节）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.1';
+// 预估字节数：约 7.5 KB（7690 字节）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -52,9 +52,9 @@ export const kongXingClawHandler = {
                 if (!target || !target.alive) return;
 
                 // 目标：+4攻 +4防 +10血上限（2026-12-02 老板拍板与自身同档）
-                addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
-                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
-                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add' });
+                addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
+                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add' , kind: 'growth' });
+                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add' , kind: 'growth' });
                 const foeHpBefore = target.hp;
                 refreshMaxHp(target, null, '以武会友');
                 pushMaxHpHeal(data.log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
@@ -70,9 +70,9 @@ export const kongXingClawHandler = {
                 }
                 for (const t of blessTargets) {
                     const mul = (t.uid === self.uid) ? selfMul : 1;
-                    addMod(t, 'atk', { source: '以武会友', value: P.selfAtk * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'def', { source: '以武会友', value: P.selfDef * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
-                    addMod(t, 'maxHp', { source: '以武会友', value: P.selfHp * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' });
+                    addMod(t, 'atk', { source: '以武会友', value: P.selfAtk * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
+                    addMod(t, 'def', { source: '以武会友', value: P.selfDef * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
+                    addMod(t, 'maxHp', { source: '以武会友', value: P.selfHp * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
                     const hpBefore = t.hp;
                     refreshMaxHp(t, null, '以武会友');
                     pushMaxHpHeal(data.log, t, hpBefore, P.selfAtk * mul, P.selfDef * mul, P.selfHp * mul);

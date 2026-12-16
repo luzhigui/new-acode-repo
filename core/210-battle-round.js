@@ -1,6 +1,6 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 59.9 KB（61336 字节）
-export const VER = 'core/210-battle-round.js V6.6.0';
+// 预估字节数：约 59.9 KB（61371 字节）
+export const VER = 'core/210-battle-round.js V6.6.1';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
@@ -378,8 +378,8 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
         const auraBonuses = getAuraBonuses(u, team, enemy);
         // 数值声明 fact：每存活单位每回合 1 条（两值为 0 也发，供体检对照 aura group 续期）
         ctx.log.push({ factType: FACT_TYPES.AURA_APPLY, data: { unitName: u.name, unitUid: u.uid, camp: u.camp, emptyCol: auraBonuses.emptyCol, bloodAura: auraBonuses.bloodAura } });
-        if (auraBonuses.emptyCol > 0) addMod(u, 'atk', { source: '空列光环', value: auraBonuses.emptyCol, ttl: 'round', group: 'aura', op: 'add' });
-        if (auraBonuses.bloodAura > 0) addMod(u, 'atk', { source: '残血光环', value: auraBonuses.bloodAura, ttl: 'round', group: 'aura', op: 'add' });
+        if (auraBonuses.emptyCol > 0) addMod(u, 'atk', { source: '空列光环', value: auraBonuses.emptyCol, ttl: 'round', group: 'aura', op: 'add', kind: 'passive' });
+        if (auraBonuses.bloodAura > 0) addMod(u, 'atk', { source: '残血光环', value: auraBonuses.bloodAura, ttl: 'round', group: 'aura', op: 'add' , kind: 'passive' });
 
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def') });
 

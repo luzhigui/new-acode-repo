@@ -1,15 +1,16 @@
 // tests/stat-source-audit.mjs — 属性修饰来源审计（2026-12-16 战斗能力框架 L1「实体与属性」）
 //
 // 判两件事（纯静态，只读 core/ 与 modules/ 源码，不碰主代码运行时）：
-//   ① addMod 契约完整：每次 addMod(unit, stat, mod) 的 mod 必须带齐 source / value / ttl / op / group
-//      （允许对象简写，如 { source, value, ttl: 'round', op: 'add', group }）；缺一栏 = 来源不可追溯。
+//   ① addMod 契约完整：每次 addMod(unit, stat, mod) 的 mod 必须带齐 source / value / ttl / op / group / kind
+//      （允许对象简写，如 { source, value, ttl: 'round', op: 'add', group }）；kind 必须在 infra/106
+//      MOD_SOURCE_KINDS 内（growth / buff / passive / mechanic）。
 //   ② 禁止裸改战斗属性：core/ modules/ 里不得直接给 .atk / .def / .maxHp 赋值（!== 不算），
 //      基线豁免 = 初始化 / 快照 / 马匹模板 / 刷新上限 /  recruit 下限这几处既有文件（逐条列白名单）。
 //
 // 用法：node tests/stat-source-audit.mjs
 // 退出码：0 = 两条全过；1 = 有违规（逐条列文件:行）
 //
-// 版本 V1.0.0（2026-12-16）｜预估 4.3 KB（4369 字节）
+// 版本 V1.1.0（2026-12-16）｜预估 5.3 KB（5382 字节）｜新增 kind 分档校验
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,11 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRS = ['core', 'modules'];
-const MOD_KEYS = ['source', 'value', 'ttl', 'op', 'group'];
+const MOD_KEYS = ['source', 'value', 'ttl', 'op', 'group', 'kind'];
+const enumSrc = readFileSync(join(ROOT, 'infra/106-battle-enums.js'), 'utf8');
+const kindBody = (enumSrc.match(/export const MOD_SOURCE_KINDS\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/) || [])[1] || '';
+const allowedKinds = new Set([...kindBody.matchAll(/:\s*'([^']+)'/g)].map(x => x[1]));
+const kindDist = new Map();
 
 // 裸改属性基线白名单：初始化 / 快照回写 / 马匹模板 / refreshMaxHp / recruit 下限 / 战场专属初始化
 const BARE_ASSIGN_ALLOW = new Set([
@@ -53,8 +58,8 @@ for (const rel of DIRS.flatMap(listJs)) {
         const prev = src.slice(Math.max(0, idx - 3), idx);
         const lineStart = src.lastIndexOf('\n', idx) + 1;
         const linePrefix = src.slice(lineStart, idx);
-        if (/^\s*(\/\/|\*)/.test(linePrefix) || prev.includes('function ')) { idx += 7; continue; }
-        let i = idx + 6, depth = 1;
+        if (/^\s*(\/\/|\*)/.test(linePrefix) || /function\s+$/.test(src.slice(Math.max(0, idx - 20), idx))) { idx += 7; continue; }
+        let i = idx + 7, depth = 1;
         while (i < src.length && depth > 0) {
             if (src[i] === '(') depth++;
             else if (src[i] === ')') depth--;
@@ -63,9 +68,15 @@ for (const rel of DIRS.flatMap(listJs)) {
         const call = src.slice(idx, i);
         addModTotal++;
         const lacks = MOD_KEYS.filter(k => !hasKey(call, k));
+        const km = call.match(/\bkind\s*:\s*'([^']+)'/);
         if (lacks.length > 0) {
             const lineNo = src.slice(0, idx).split('\n').length;
             problems.push(`addMod 缺字段 ${lacks.join('/')} @ ${rel}:${lineNo} :: ${call.replace(/\s+/g, ' ').slice(0, 110)}`);
+        } else if (!km || !allowedKinds.has(km[1])) {
+            const lineNo = src.slice(0, idx).split('\n').length;
+            problems.push(`addMod kind 非法 ${km ? `'${km[1]}'` : '非字面量'}（允许 ${[...allowedKinds].join('/')}） @ ${rel}:${lineNo}`);
+        } else {
+            kindDist.set(km[1], (kindDist.get(km[1]) || 0) + 1);
         }
         idx = i;
     }
@@ -92,5 +103,6 @@ if (problems.length > 0) {
     console.log(`RESULT=FAIL stat-source（问题 ${problems.length}）`);
     process.exit(1);
 }
-console.log(`✅ 属性来源审计通过：addMod 契约 ${addModTotal} 次全部带齐 ${MOD_KEYS.join('/')}；裸改属性新增 0 处（白名单 ${BARE_ASSIGN_ALLOW.size} 个基线文件）`);
+const kindStr = [...kindDist.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
+console.log(`✅ 属性来源审计通过：addMod 契约 ${addModTotal} 次全部带齐 ${MOD_KEYS.join('/')}；kind 分档：${kindStr}；裸改属性新增 0 处（白名单 ${BARE_ASSIGN_ALLOW.size} 个基线文件）`);
 process.exit(0);

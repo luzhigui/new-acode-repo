@@ -1,5 +1,6 @@
 // modules/334-common-absorb.js — 武当莲舟·吸星（普通兵机制）
-export const VER = 'modules/334-common-absorb.js V1.5.0';
+// 预估字节数：约 7.3 KB（7521 字节）
+export const VER = 'modules/334-common-absorb.js V1.5.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -40,7 +41,7 @@ export const statAbsorbHandler = {
                 const take = (u, stat, want) => {
                     if (!(want > 0)) return 0;
                     const before = getStat(u, stat);
-                    addMod(u, stat, { source: '被吸星', value: -want / statMulFactor(u, stat), ttl: 'permanent', group: 'absorbed', op: 'add' });
+                    addMod(u, stat, { source: '被吸星', value: -want / statMulFactor(u, stat), ttl: 'permanent', group: 'absorbed', op: 'add' , kind: 'growth' });
                     if (stat === 'maxHp') refreshMaxHp(u, null, '被吸星');
                     const after = getStat(u, stat);
                     const real = before - after;
@@ -50,7 +51,7 @@ export const statAbsorbHandler = {
                 const give = (u, stat, want) => {
                     if (!(want > 0)) return 0;
                     const before = getStat(u, stat);
-                    addMod(u, stat, { source: '吸星大法', value: want / statMulFactor(u, stat), ttl: 'permanent', group: 'absorbGain', op: 'add' });
+                    addMod(u, stat, { source: '吸星大法', value: want / statMulFactor(u, stat), ttl: 'permanent', group: 'absorbGain', op: 'add' , kind: 'growth' });
                     if (stat === 'maxHp') refreshMaxHp(u, null, '吸星大法');
                     const after = getStat(u, stat);
                     const real = after - before;

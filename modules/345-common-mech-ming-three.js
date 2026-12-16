@@ -1,6 +1,6 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 15.1 KB（15476 字节）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.3';
+// 预估字节数：约 15.1 KB（15482 字节）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.4';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -63,8 +63,7 @@ export const fanYaoLurkHandler = {
             if (!hasModGroup(self, 'atk', 'fanYaoReveal')) {
                 addMod(self, 'atk', {
                     source: '毁容潜伏', value: FAN_YAO_REVEAL_ATK,
-                    ttl: 'permanent', op: 'mul', group: 'fanYaoReveal'
-                });
+                    ttl: 'permanent', op: 'mul', group: 'fanYaoReveal', kind: 'mechanic' });
             }
             self.state._neverMiss = true;
             self.state._ignoreDodge = true;
@@ -177,11 +176,11 @@ export const lengQianReboundHandler = {
                 for (let k = 0; k < LENG_QIAN_GROW_PICKS; k++) {
                     const roll = getBattleRng().nextInt(0, 3);
                     if (roll === 0) {
-                        addMod(self, 'atk', { source: '冷面寒铁', value: LENG_QIAN_GROW_ATK, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'atk', { source: '冷面寒铁', value: LENG_QIAN_GROW_ATK, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
                     } else if (roll === 1) {
-                        addMod(self, 'def', { source: '冷面寒铁', value: LENG_QIAN_GROW_DEF, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'def', { source: '冷面寒铁', value: LENG_QIAN_GROW_DEF, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
                     } else if (roll === 2) {
-                        addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN_GROW_HP, ttl: 'permanent', group: 'lengQianGrow', op: 'add' });
+                        addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN_GROW_HP, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
                         refreshMaxHp(self, null, '冷面寒铁');
                     } else {
                         self.state._lengQianDodge = (self.state._lengQianDodge || 0) + LENG_QIAN_GROW_DODGE;

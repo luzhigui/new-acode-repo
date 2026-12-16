@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 34.8 KB（35598 字节）
-export const VER = 'core/203-battle-utils.js V6.11.0';
+// 预估字节数：约 34.8 KB（35632 字节）
+export const VER = 'core/203-battle-utils.js V6.11.1';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -394,7 +394,7 @@ function submitRangedGrowthDeclaration(data) {
     // 蝴蝶（小昭·姊）沿用远程成长：只改身份职业，不改打人方式
     if ((!hasCombatSchool(unit, ROLE_TYPES.RANGED) && unit.role !== ROLE_TYPES.BUTTERFLY) || dmg <= 0) return;
     const growth = C.RANGED_GROWTH_ATK;
-    addMod(unit, 'atk', { source: '远程成长', value: growth, ttl: 'permanent', group: 'rangedGrowth', op: 'add' });
+    addMod(unit, 'atk', { source: '远程成长', value: growth, ttl: 'permanent', group: 'rangedGrowth', op: 'add', kind: 'growth' });
     if (group && group.data && group.data.entries) {
         group.data.entries.push({ factType: FACT_TYPES.RANGED_GROWTH, data: { unitName: unit.name, growth, newAtk: Math.floor(getStat(unit, 'atk')) } });
     }
@@ -486,7 +486,7 @@ export function registerFortifyShield(eventBus) {
         if (fortifyThisRound + increment > cap) return;
         if (getBattleRng().nextInt(1, 100) > chanceRatio * 100) return;
         Object.assign(unit.state, { _fortifyStacks: unit.state._fortifyStacks + increment, _fortifyThisRound: fortifyThisRound + increment });
-        addMod(unit, 'def', { source: '坚盾', value: increment, ttl: 'permanent', group: 'fortify', op: 'add' });
+        addMod(unit, 'def', { source: '坚盾', value: increment, ttl: 'permanent', group: 'fortify', op: 'add' , kind: 'passive' });
         const entry = { factType: FACT_TYPES.FORTIFY_SHIELD, data: { unitName: unit.name, unitUid: unit.uid, label, increment, current: fortifyThisRound + increment, cap } };
         if (group && group.data && group.data.entries) {
             group.data.entries.push(entry);

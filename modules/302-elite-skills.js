@@ -1,6 +1,6 @@
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
-// 预估字节数：约 25.3 KB（25927 字节）
-export const VER = 'modules/302-elite-skills.js V6.4.8';
+// 预估字节数：约 25.5 KB（26119 字节）
+export const VER = 'modules/302-elite-skills.js V6.4.9';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -149,9 +149,9 @@ export function masterAllRoles(unit, log) {
         const gained = masteryLayers(unit.state._masteredRoles.length) - masteryLayers(unit.state._masteredRoles.length - 1);
         if (gained > 0) {
             const gAtk = gained * m.atkPer, gDef = gained * m.defPer, gHp = gained * m.hpPer;
-            addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
-            addMod(unit, 'def', { source: '精通', value: gDef, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
-            addMod(unit, 'maxHp', { source: '精通', value: gHp, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
+            addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add', kind: 'growth' });
+            addMod(unit, 'def', { source: '精通', value: gDef, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
+            addMod(unit, 'maxHp', { source: '精通', value: gHp, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
             granted += gained;
         }
     }
@@ -189,9 +189,9 @@ export function spiderTransform(unit, log) {
     const newStats = getRoleBonus(newRole);
     unit.role = newRole;
     if (newRole === ROLE_TYPES.DEFENDER) unit.state._hpDmgRatio = getHpDmgRatio(0.5);
-    addMod(unit, 'atk', { source: '蛛变·' + newRole, value: newStats.atk, ttl: 'permanent', group: 'spiderTransform', op: 'add' });
-    addMod(unit, 'def', { source: '蛛变·' + newRole, value: newStats.def, ttl: 'permanent', group: 'spiderTransform', op: 'add' });
-    addMod(unit, 'maxHp', { source: '蛛变·' + newRole, value: newStats.maxHp, ttl: 'permanent', group: 'spiderTransform', op: 'add' });
+    addMod(unit, 'atk', { source: '蛛变·' + newRole, value: newStats.atk, ttl: 'permanent', group: 'spiderTransform', op: 'add' , kind: 'mechanic' });
+    addMod(unit, 'def', { source: '蛛变·' + newRole, value: newStats.def, ttl: 'permanent', group: 'spiderTransform', op: 'add' , kind: 'mechanic' });
+    addMod(unit, 'maxHp', { source: '蛛变·' + newRole, value: newStats.maxHp, ttl: 'permanent', group: 'spiderTransform', op: 'add' , kind: 'mechanic' });
     refreshMaxHp(unit, null, '蛛变');
     emitHpChange(unit);
 
@@ -202,9 +202,9 @@ export function spiderTransform(unit, log) {
         const gained = masteryLayers(unit.state._masteredRoles.length) - masteryLayers(unit.state._masteredRoles.length - 1);
         if (gained > 0) {
             const gAtk = gained * m.atkPer, gDef = gained * m.defPer, gHp = gained * m.hpPer;
-            addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
-            addMod(unit, 'def', { source: '精通', value: gDef, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
-            addMod(unit, 'maxHp', { source: '精通', value: gHp, ttl: 'permanent', group: 'spiderMastery', op: 'add' });
+            addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
+            addMod(unit, 'def', { source: '精通', value: gDef, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
+            addMod(unit, 'maxHp', { source: '精通', value: gHp, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
             refreshMaxHp(unit, null, '精通');
             emitHpChange(unit);
             masteryGain = { atk: gAtk, def: gDef, hp: gHp };
@@ -380,12 +380,12 @@ export function registerFlyerKillGrowth() {
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;
                 const atkBefore = getStat(killer, 'atk');
                 const missBefore = killer.state._missChanceBonus || 0;
-                addMod(killer, 'atk', { source: '飞行·猎杀', value: 2, ttl: 'permanent', group: 'flyerKill', op: 'add' });
+                addMod(killer, 'atk', { source: '飞行·猎杀', value: 2, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 const neverMiss = !!killer.state._neverMiss;
                 if (!neverMiss) killer.state._missChanceBonus = missBefore + 6;
                 // 击杀回额外成长（2026-11-15 老板拍板）：+2% 闪避（按击杀数累计，规则表读 _flyerKillCount）+ 5 点生命上限
                 killer.state._flyerKillCount = (killer.state._flyerKillCount || 0) + 1;
-                addMod(killer, 'maxHp', { source: '飞行·猎杀', value: 5, ttl: 'permanent', group: 'flyerKill', op: 'add' });
+                addMod(killer, 'maxHp', { source: '飞行·猎杀', value: 5, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 refreshMaxHp(killer, null, '飞行·猎杀');
                 const atkAfter = getStat(killer, 'atk');
                 const missAfter = killer.state._missChanceBonus || 0;

@@ -1,11 +1,11 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.0 KB（13333 字节）
+// 预估字节数：约 13.0 KB（13268 字节）
 
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.3';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.4';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -45,7 +45,7 @@ export function createKongJianComponent() {
                 if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
                 emitSkillActivated(kj, 'kongJianShield', outLog, { targetUid: pick.uid });
                 // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
-                addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai' });
+                addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai', kind: 'mechanic' });
                 if (outLog) {
                     const nth = kj.state._kongJianUpgraded ? '' : `（第 ${kj.state._kongJianUsed}/${maxUses} 次）`;
                     pushSkillAnnounce(outLog, kj, '金刚不坏', `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid });
@@ -166,9 +166,9 @@ export function createKongJianComponent() {
                     if (filled > 0) checkUpgrade(data.log);
                     const defBonus = usesAtPick * 5;
                     const hpBonus = Math.round(usesAtPick * 5 * 2.5);
-                    if (defBonus > 0) addMod(kj, 'def', { source: '渡人渡己', value: defBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                    if (defBonus > 0) addMod(kj, 'def', { source: '渡人渡己', value: defBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
                     if (hpBonus > 0) {
-                        addMod(kj, 'maxHp', { source: '渡人渡己', value: hpBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                        addMod(kj, 'maxHp', { source: '渡人渡己', value: hpBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
                         refreshMaxHp(kj, null, '渡人渡己');
                     }
                     emitHpChange(kj);
@@ -180,10 +180,10 @@ export function createKongJianComponent() {
                 const deadAllies = team.filter(u => !u.alive).length;
                 const aliveAllies = team.filter(u => u.alive).length;
                 const aliveFoes = (foeTeam || []).filter(u => u.alive).length;
-                if (deadAllies > 0) addMod(kj, 'atk', { source: '渡人渡己', value: deadAllies * 2, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
-                if (aliveAllies > 0) addMod(kj, 'def', { source: '渡人渡己', value: aliveAllies, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                if (deadAllies > 0) addMod(kj, 'atk', { source: '渡人渡己', value: deadAllies * 2, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
+                if (aliveAllies > 0) addMod(kj, 'def', { source: '渡人渡己', value: aliveAllies, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
                 if (aliveFoes > 0) {
-                    addMod(kj, 'maxHp', { source: '渡人渡己', value: aliveFoes * 5, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' });
+                    addMod(kj, 'maxHp', { source: '渡人渡己', value: aliveFoes * 5, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
                     refreshMaxHp(kj, null, '渡人渡己');
                 }
                 emitHpChange(kj);

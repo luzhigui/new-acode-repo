@@ -1,5 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 13.6 KB（13970 字节）
+// 预估字节数：约 13.7 KB（14023 字节）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -19,7 +19,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.5';
+export const VER = 'modules/305-elite-helpers.js V2.1.6';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -72,9 +72,9 @@ export function pushInfo(data, text) {
 //   （何太冲=heTaichongRed、唐文亮=twDash）。返回 bonus 供调用方发数值声明 fact。
 export function applyRoleBonusMods(unit, role, label, group) {
     const bonus = getRoleBonus(role);
-    addMod(unit, 'atk', { source: label, value: bonus.atk, ttl: 'permanent', group, op: 'add' });
-    addMod(unit, 'def', { source: label, value: bonus.def, ttl: 'permanent', group, op: 'add' });
-    addMod(unit, 'maxHp', { source: label, value: bonus.maxHp, ttl: 'permanent', group, op: 'add' });
+    addMod(unit, 'atk', { source: label, value: bonus.atk, ttl: 'permanent', group, op: 'add', kind: 'passive' });
+    addMod(unit, 'def', { source: label, value: bonus.def, ttl: 'permanent', group, op: 'add' , kind: 'passive' });
+    addMod(unit, 'maxHp', { source: label, value: bonus.maxHp, ttl: 'permanent', group, op: 'add' , kind: 'passive' });
     refreshMaxHp(unit, null, label);
     return bonus;
 }

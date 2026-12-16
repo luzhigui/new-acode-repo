@@ -1,6 +1,6 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 37.7 KB（38655 字节）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.32';
+// 预估字节数：约 37.8 KB（38675 字节）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.33';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -83,8 +83,8 @@ export const monkFixedBuffHandler = {
                 .some(m => m && m.group === 'monkDefHp' && m.ttl === 'permanent');
             if (!hasShouDangDef || !hasShouDangHp) {
                 // V2.7.26：数值直接读严阵以待的两个共用常量（老板口径：首当其冲跟严阵以待走）
-                if (!hasShouDangDef) addMod(self, 'def', { source: '首当其冲', value: SAN_DU_DEF_BONUS, ttl: 'permanent', op: 'mul', group: 'monkDef' });
-                if (!hasShouDangHp) addMod(self, 'maxHp', { source: '首当其冲', value: SAN_DU_HP_BONUS, ttl: 'permanent', op: 'mul', group: 'monkDefHp' });
+                if (!hasShouDangDef) addMod(self, 'def', { source: '首当其冲', value: SAN_DU_DEF_BONUS, ttl: 'permanent', op: 'mul', group: 'monkDef' , kind: 'passive' });
+                if (!hasShouDangHp) addMod(self, 'maxHp', { source: '首当其冲', value: SAN_DU_HP_BONUS, ttl: 'permanent', op: 'mul', group: 'monkDefHp' , kind: 'passive' });
                 refreshMaxHp(self, null, '首当其冲');
             }
             // V2.7.13 老板纠正：严阵以待不删——倒三角里渡厄照旧吃「个人严阵以待」（防御 +20% / 生命 +20% / 受击反弹 50%，
@@ -99,8 +99,8 @@ export const monkFixedBuffHandler = {
                         //   防御 +20% / 最大生命 +20% / 反伤 50%；每回合开始由 core/210 清掉上回合词条再重挂。
                         const hasFortifyDef = ((self._mods && self._mods.def) || []).some(m => m && m.group === 'monkFortify' && m.ttl === 'round');
                         const hasFortifyHp = ((self._mods && self._mods.maxHp) || []).some(m => m && m.group === 'monkFortifyHp' && m.ttl === 'round');
-                        if (!hasFortifyDef) addMod(self, 'def', { source: '严阵以待', value: SAN_DU_DEF_BONUS, ttl: 'round', op: 'mul', group: 'monkFortify' });
-                        if (!hasFortifyHp) addMod(self, 'maxHp', { source: '严阵以待', value: SAN_DU_HP_BONUS, ttl: 'round', op: 'mul', group: 'monkFortifyHp' });
+                        if (!hasFortifyDef) addMod(self, 'def', { source: '严阵以待', value: SAN_DU_DEF_BONUS, ttl: 'round', op: 'mul', group: 'monkFortify' , kind: 'passive' });
+                        if (!hasFortifyHp) addMod(self, 'maxHp', { source: '严阵以待', value: SAN_DU_HP_BONUS, ttl: 'round', op: 'mul', group: 'monkFortifyHp' , kind: 'passive' });
                         refreshMaxHp(self, null, '严阵以待');
                         self.state._sanDuFortify = true;
                         pushSkillAnnounce(data && data.log, self, '严阵以待',
@@ -128,8 +128,8 @@ export const monkFixedBuffHandler = {
                         // V2.7.27：2 号位严阵以待同样是「每回合临时词条」；离开 2 号位后把上一次的上限加成收回来
                         const hasPosDef = ((u._mods && u._mods.def) || []).some(m => m && m.group === 'sanDuPosFort' && m.ttl === 'round');
                         const hasPosHp = ((u._mods && u._mods.maxHp) || []).some(m => m && m.group === 'sanDuPosFortHp' && m.ttl === 'round');
-                        if (!hasPosDef) addMod(u, 'def', { source: '严阵以待', value: SAN_DU_DEF_BONUS, ttl: 'round', op: 'mul', group: 'sanDuPosFort' });
-                        if (!hasPosHp) addMod(u, 'maxHp', { source: '严阵以待', value: SAN_DU_HP_BONUS, ttl: 'round', op: 'mul', group: 'sanDuPosFortHp' });
+                        if (!hasPosDef) addMod(u, 'def', { source: '严阵以待', value: SAN_DU_DEF_BONUS, ttl: 'round', op: 'mul', group: 'sanDuPosFort' , kind: 'passive' });
+                        if (!hasPosHp) addMod(u, 'maxHp', { source: '严阵以待', value: SAN_DU_HP_BONUS, ttl: 'round', op: 'mul', group: 'sanDuPosFortHp' , kind: 'passive' });
                         refreshMaxHp(u, null, '严阵以待');
                         fortifyUnit = u;
                     });

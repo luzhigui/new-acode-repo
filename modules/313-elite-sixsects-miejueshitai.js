@@ -1,6 +1,6 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.1 KB（21647 字节）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.3';
+// 预估字节数：约 20.9 KB（21382 字节）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.4';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';

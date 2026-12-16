@@ -1,6 +1,6 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 24.0 KB（24611 字节）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.2';
+// 预估字节数：约 24.3 KB（24866 字节）
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -84,8 +84,8 @@ export const kongWenFireHandler = {
                     // 六重（6 次）：一次性永久 +防/+血上限（2026-12-12 老板新增）
                     if (kwCnt >= 6 && !self.state._kwLv6) {
                         self.state._kwLv6 = true;
-                        addMod(self, 'def', { source: '业火六重', value: YE_HUO.kw6Def, ttl: 'permanent', group: 'kwLv6', op: 'add' });
-                        addMod(self, 'maxHp', { source: '业火六重', value: YE_HUO.kw6Hp, ttl: 'permanent', group: 'kwLv6', op: 'add' });
+                        addMod(self, 'def', { source: '业火六重', value: YE_HUO.kw6Def, ttl: 'permanent', group: 'kwLv6', op: 'add', kind: 'mechanic' });
+                        addMod(self, 'maxHp', { source: '业火六重', value: YE_HUO.kw6Hp, ttl: 'permanent', group: 'kwLv6', op: 'add' , kind: 'mechanic' });
                         refreshMaxHp(self, null, '业火六重');
                         emitHpChange(self);
                         if (log) pushSkillAnnounce(log, self, '业火·六重', `🔥 空闻业火六重：永久 +${YE_HUO.kw6Def} 防、+${YE_HUO.kw6Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
@@ -108,9 +108,9 @@ export const kongWenFireHandler = {
                     const gained = targetLayers - (self.state._yeHuoMasteryLayers || 0);
                     if (gained > 0) {
                         self.state._yeHuoMasteryLayers = targetLayers;
-                        addMod(self, 'atk', { source: '妹妹精通', value: gained * mastery.atkPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' });
-                        addMod(self, 'def', { source: '妹妹精通', value: gained * mastery.defPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' });
-                        addMod(self, 'maxHp', { source: '妹妹精通', value: gained * mastery.hpPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' });
+                        addMod(self, 'atk', { source: '妹妹精通', value: gained * mastery.atkPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
+                        addMod(self, 'def', { source: '妹妹精通', value: gained * mastery.defPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
+                        addMod(self, 'maxHp', { source: '妹妹精通', value: gained * mastery.hpPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
                         refreshMaxHp(self, null, '妹妹精通');
                         emitHpChange(self);
                         pushSkillAnnounce(log, self, '妹妹精通',
@@ -125,7 +125,7 @@ export const kongWenFireHandler = {
                             addMod(self, 'atk', {
                                 source: '金刚降魔', value: KONG_WEN_AWAKEN_ATK,
                                 ttl: 'permanent', op: 'mul', group: 'yeHuoAwake'
-                            });
+                            , kind: 'growth' });
                         }
                         pushSkillAnnounce(log, self, '金刚降魔',
                             '😡 空闻不再慈悲：攻击力 +50%，此后每次攻击附带破防！',
@@ -191,14 +191,14 @@ export const kongWenFireHandler = {
                 if (!data || data.unit !== self) return;
                 if (!self.alive) return;
                 if (self.state._kwLv9) {
-                    addMod(self, 'def', { source: '业火九重', value: YE_HUO.kw9Def, ttl: 'permanent', group: 'kwLv9', op: 'add' });
-                    addMod(self, 'maxHp', { source: '业火九重', value: YE_HUO.kw9Hp, ttl: 'permanent', group: 'kwLv9', op: 'add' });
+                    addMod(self, 'def', { source: '业火九重', value: YE_HUO.kw9Def, ttl: 'permanent', group: 'kwLv9', op: 'add' , kind: 'mechanic' });
+                    addMod(self, 'maxHp', { source: '业火九重', value: YE_HUO.kw9Hp, ttl: 'permanent', group: 'kwLv9', op: 'add' , kind: 'mechanic' });
                     refreshMaxHp(self, null, '业火九重');
                 }
                 if (self.state._kwLv20) {
-                    addMod(self, 'atk', { source: '业火二十重', value: YE_HUO.kw20Atk, ttl: 'permanent', group: 'kwLv20', op: 'add' });
-                    addMod(self, 'def', { source: '业火二十重', value: YE_HUO.kw20Def, ttl: 'permanent', group: 'kwLv20', op: 'add' });
-                    addMod(self, 'maxHp', { source: '业火二十重', value: YE_HUO.kw20Hp, ttl: 'permanent', group: 'kwLv20', op: 'add' });
+                    addMod(self, 'atk', { source: '业火二十重', value: YE_HUO.kw20Atk, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });
+                    addMod(self, 'def', { source: '业火二十重', value: YE_HUO.kw20Def, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });
+                    addMod(self, 'maxHp', { source: '业火二十重', value: YE_HUO.kw20Hp, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });
                     refreshMaxHp(self, null, '业火二十重');
                 }
             }
@@ -237,12 +237,12 @@ export const banShuXianPoisonHandler = {
             if (defSlot && defSlot.rounds > 0 && defSlot.layers > 0) {
                 addMod(target, 'def', {
                     source: '妒心奇毒', value: duJiMul(defSlot.layers), ttl: 'round', op: 'mul', group: 'duJiDefDown'
-                });
+                , kind: 'mechanic' });
             }
             if (atkSlot && atkSlot.rounds > 0 && atkSlot.layers > 0) {
                 addMod(target, 'atk', {
                     source: '妒心奇毒', value: duJiMul(atkSlot.layers), ttl: 'round', op: 'mul', group: 'duJiAtkDown'
-                });
+                , kind: 'mechanic' });
             }
         };
 
@@ -328,7 +328,7 @@ export const banShuXianPoisonHandler = {
                 if (!hasModGroup(self, 'atk', 'kuFuRage')) {
                     addMod(self, 'atk', {
                         source: '丧夫狂怒', value: DU_JI_RAGE_ATK, ttl: 'permanent', op: 'mul', group: 'kuFuRage'
-                    });
+                    , kind: 'growth' });
                 }
                 (enemyTeam || []).forEach(u => { if (u && u.alive && !isImmuneTo(u, 'poison')) poison(u, DU_JI_KIND.DEF, data); });
                 pushSkillAnnounce(data && data.log, self, '丧夫狂怒',

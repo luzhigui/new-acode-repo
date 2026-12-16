@@ -1,13 +1,14 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.4 KB（22964 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.10.0';
+// 预估字节数：约 22.4 KB（22888 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.10.1';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { registerDodgeRule } from './221-registry-dodge.js';
 import { getBattleRng, previewHeal, getStat, stealShieldByHook, poisonBlockedByHook } from './214-battle-shared.js';
 import { fmtHp } from '../infra/102-core-utils.js';
-import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES, STACK_RULES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES, STACK_RULES, TARGET_RULES } from '../infra/106-battle-enums.js';
+import { pickTargetByRule } from './207-target-strategies.js';
 import { canStackWith } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
@@ -163,9 +164,9 @@ function submitLowestHpTarget(data, decl) {
     // 尊重更高优先级（数字更小）的 handler 已设的结果：癫（priority 1）已随机选好一个，
     //   此时 lowestHp（priority 20）不该覆盖成「血最少的敌人」——韦一笑中了癫就该不分敌友随机打。
     if (data.declaration.targetResult) return;
-    const sorted = [...data.validTargets].sort((a, b) => a.hp - b.hp);
-    if (sorted[0]) {
-        data.declaration.targetResult = sorted[0];
+    const target = pickTargetByRule(TARGET_RULES.LOWEST_HP, data.unit, data.validTargets, { rng: getBattleRng() });
+    if (target) {
+        data.declaration.targetResult = target;
         data.declaration.targetRuleApplied = true;   // 自带选敌规则：嘲讽不得覆盖
     }
 }
@@ -175,14 +176,8 @@ function submitHighestHpPctTarget(data, decl) {
     // 同上：癫已抢先选中的，不覆盖（宋青书中癫同理）。
     if (data.declaration.targetResult) return;
     // 百分比并列改随机：原 reduce 平局取末位，而拒马/幼狮恒满血又 push 在队尾，
-    //   宋青书整局只会盯着召唤物打。改为先取最高百分比，再从并列者里随机挑。
-    let best = -Infinity;
-    for (const t of data.validTargets) {
-        const pct = t.hp / t.maxHp;
-        if (pct > best) best = pct;
-    }
-    const tied = data.validTargets.filter(t => t.hp / t.maxHp === best);
-    const target = tied[getBattleRng().nextInt(0, tied.length - 1)];
+    //   宋青书整局只会盯着召唤物打。走统一入口取最高百分比 + 并列随机。
+    const target = pickTargetByRule(TARGET_RULES.HIGHEST_HP_PCT, data.unit, data.validTargets, { rng: getBattleRng() });
     if (target) {
         data.declaration.targetResult = target;
         data.declaration.targetRuleApplied = true;   // 自带选敌规则：嘲讽不得覆盖
@@ -193,14 +188,14 @@ function installTargetRule(eventBus, A, B, decl) {
     if (!decl.targetRule) return;
     const rule = decl.targetRule;
     // 未知值已在安装期 validateMechanicDeclarations 抛错，这里只接合法两条。
-    if (rule === MECHANIC_TARGET_RULES.LOWEST_HP) {
+    if (rule === TARGET_RULES.LOWEST_HP) {
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
             // 先于嘲讽（PANG_TAUNT_FORCE=18）执行：血最少锁定要能挡住嘲讽覆盖
             priority: L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE - 1,
             handler: (data) => { submitLowestHpTarget(data, decl); }
         });
-    } else if (rule === MECHANIC_TARGET_RULES.HIGHEST_HP_PCT) {
+    } else if (rule === TARGET_RULES.HIGHEST_HP_PCT) {
         registerSettlementHook({
             when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
             // 同 lowestHp：先于嘲讽执行，自带选敌规则优先于嘲讽覆盖

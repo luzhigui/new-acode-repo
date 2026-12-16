@@ -1,8 +1,8 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
-// 预估字节数：约 20.7 KB（21182 字节）
+// 预估字节数：约 20.7 KB（21232 字节）
 // V1.0.2 | 2026-11-22 偷学播报改中文技能名（原主 skills.name 优先，禁止裸枚举 bagTrap）
 // V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
-export const VER = 'modules/341-common-mech-kongzhi.js V1.5.1';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.5.2';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -53,13 +53,13 @@ export const wuChiHandler = {
             const roll = rng.nextInt(0, 7);
             switch (roll) {
                 case 0:
-                    addMod(unit, 'atk', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiAtk', op: 'add' });
+                    addMod(unit, 'atk', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiAtk', op: 'add', kind: 'growth' });
                     return '攻击+1';
                 case 1:
-                    addMod(unit, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' });
+                    addMod(unit, 'def', { source: '武痴', value: P.gain, ttl: 'permanent', group: 'wuChiDef', op: 'add' , kind: 'growth' });
                     return '防御+1';
                 case 2:
-                    addMod(unit, 'maxHp', { source: '武痴', value: P.hpGain, ttl: 'permanent', group: 'wuChiHp', op: 'add' });
+                    addMod(unit, 'maxHp', { source: '武痴', value: P.hpGain, ttl: 'permanent', group: 'wuChiHp', op: 'add' , kind: 'growth' });
                     refreshMaxHp(unit, null, '武痴');
                     return `生命上限+${P.hpGain}`;
                 case 3: {

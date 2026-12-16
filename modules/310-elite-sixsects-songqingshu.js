@@ -1,6 +1,6 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 32.1 KB（32837 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.5';
+// 预估字节数：约 32.2 KB（32940 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.6';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith } from '../core/203-battle-utils.js';
@@ -121,7 +121,7 @@ export function createSongQingshuComponent() {
                     const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
                     const gain = (getGameData().buffs || {}).songLicker?.atkPerHit ?? 3;
-                    addMod(song, 'atk', { source: '舔狗', value: gain, ttl: 'permanent', group: 'songLicker', op: 'add' });
+                    addMod(song, 'atk', { source: '舔狗', value: gain, ttl: 'permanent', group: 'songLicker', op: 'add', kind: 'growth' });
                     pushSkillAnnounce(data.log, song, '舔狗',
                         `🐶 舔狗：${song.name} 命中后攻击力 +${fmtNum(gain)}（当前 ${fmtNum(Math.floor(getStat(song, 'atk')))}）`,
                         { floatText: '🐶', floatUid: song.uid });
@@ -373,9 +373,9 @@ export const kuLianHandler = {
                 const atkDelta = s.atkBonus * mult;
                 const defDelta = s.defBonus * mult;
                 const maxHpDelta = s.hpBonus * mult;
-                addMod(u, 'atk', { source: '苦练', value: atkDelta, ttl: 'permanent', group: 'kuLian', op: 'add' });
-                addMod(u, 'def', { source: '苦练', value: defDelta, ttl: 'permanent', group: 'kuLian', op: 'add' });
-                addMod(u, 'maxHp', { source: '苦练', value: maxHpDelta, ttl: 'permanent', group: 'kuLian', op: 'add' });
+                addMod(u, 'atk', { source: '苦练', value: atkDelta, ttl: 'permanent', group: 'kuLian', op: 'add', kind: 'growth' });
+                addMod(u, 'def', { source: '苦练', value: defDelta, ttl: 'permanent', group: 'kuLian', op: 'add' , kind: 'growth' });
+                addMod(u, 'maxHp', { source: '苦练', value: maxHpDelta, ttl: 'permanent', group: 'kuLian', op: 'add' , kind: 'growth' });
                 refreshMaxHp(u, null, '苦练');
                 kuLianTargets.push({ unitName: u.name, atkDelta, defDelta, maxHpDelta });
             }
@@ -419,7 +419,7 @@ export const xinHunHandler = {
             if (licker) {
                 const gain = unit.state._xingFenPenaltyCount;
                 const oldMaxHp = unit.maxHp;
-                addMod(unit, 'maxHp', { source: '舔狗·性奋反转', value: gain, ttl: 'permanent', group: 'xingFenCost', op: 'add' });
+                addMod(unit, 'maxHp', { source: '舔狗·性奋反转', value: gain, ttl: 'permanent', group: 'xingFenCost', op: 'add', kind: 'mechanic' });
                 refreshMaxHp(unit, null, '舔狗·性奋反转');
                 pushSkillAnnounce(log, unit, '舔狗',
                     `🐶 舔狗：性奋代价反转，生命上限 +${fmtNum(gain)}（${fmtNum(Math.floor(oldMaxHp))} → ${fmtNum(Math.floor(unit.maxHp))}）`,
@@ -430,7 +430,7 @@ export const xinHunHandler = {
             const penalty = unit.state._xingFenPenaltyCount - 1;
             if (penalty > 0 && unit.maxHp > 1) {
                 const oldMaxHp = unit.maxHp;
-                addMod(unit, 'maxHp', { source: '性奋代价', value: -penalty, ttl: 'permanent', group: 'xingFenCost', op: 'add' });
+                addMod(unit, 'maxHp', { source: '性奋代价', value: -penalty, ttl: 'permanent', group: 'xingFenCost', op: 'add' , kind: 'mechanic' });
                 refreshMaxHp(unit, null, '性奋代价');
                 log.push({ factType: FACT_TYPES.XING_FEN_COST, data: { unitName: unit.name, oldMaxHp, newMaxHp: Math.floor(unit.maxHp), penalty } });
             }

@@ -1,6 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 20.4 KB（20899 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.18';
+// 预估字节数：约 20.4 KB（20858 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.19';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -98,14 +98,14 @@ export const duanChuiHandler = {
             const atkNow = getStat(self, 'atk');
             const n = atkNow * atkHalfRatio;
             if (n > 0) {
-                addMod(self, 'atk', { source: '断锤三式·减半', value: -n, ttl: 'permanent', group: 'duanChuiHalve', op: 'add' });
+                addMod(self, 'atk', { source: '断锤三式·减半', value: -n, ttl: 'permanent', group: 'duanChuiHalve', op: 'add' , kind: 'mechanic' });
                 self.state._duanChuiN = n;
             }
             // 防御同口径减半：M = 当前 def 的一半，此后每次出手 +M（与攻击 N 同一套成长节奏）
             const defNow = getStat(self, 'def');
             const m = defNow * defHalfRatio;
             if (m > 0) {
-                addMod(self, 'def', { source: '断锤三式·减半', value: -m, ttl: 'permanent', group: 'duanChuiHalve', op: 'add' });
+                addMod(self, 'def', { source: '断锤三式·减半', value: -m, ttl: 'permanent', group: 'duanChuiHalve', op: 'add' , kind: 'mechanic' });
                 self.state._duanChuiM = m;
             }
             // 演出：攻击数字被剥走一半往上飘（fx/619），只表现，减半数值仍以上面 addMod 为准
@@ -231,7 +231,7 @@ export const duanChuiHandler = {
                 const n = self.state._duanChuiN;
                 const m = self.state._duanChuiM;
                 if (n > 0) {
-                    addMod(self, 'atk', { source: '断锤三式', value: n, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' });
+                    addMod(self, 'atk', { source: '断锤三式', value: n, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
                     // 演出：每次出手后攻击数字回补一格（⚔+N 飘字），只表现、不改回涨数值
                     if (data.log && self.pos != null) {
                         pushSkillAnnounce(data.log, self, '断锤三式', '', {
@@ -242,7 +242,7 @@ export const duanChuiHandler = {
                 }
                 // 防御回补（2026-11-18 老板拍板）：与攻击同一节奏，+M 永久叠加；不单独出飘字
                 if (m > 0) {
-                    addMod(self, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' });
+                    addMod(self, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
                 }
                 if (self.hp > 1) applyStatChange(self, 'hp', -selfCost, null, '断锤·耗血', false, false, false, false, DAMAGE_TYPES.SELF);
             }

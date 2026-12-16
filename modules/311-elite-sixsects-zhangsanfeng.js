@@ -1,6 +1,6 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 28.8 KB（29457 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.6';
+// 预估字节数：约 29.0 KB（29659 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.7';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff } from '../core/203-battle-utils.js';
@@ -40,8 +40,8 @@ export function createZhangSanfengComponent() {
                 const half = Math.floor((atk + def) / 2);
                 const atkDelta = half - atk;
                 const defDelta = half - def;
-                if (atkDelta !== 0) addMod(target, 'atk', { source: '太极归一', value: atkDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add' });
-                if (defDelta !== 0) addMod(target, 'def', { source: '太极归一', value: defDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add' });
+                if (atkDelta !== 0) addMod(target, 'atk', { source: '太极归一', value: atkDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add', kind: 'passive' });
+                if (defDelta !== 0) addMod(target, 'def', { source: '太极归一', value: defDelta, ttl: 'permanent', group: 'taijiNormalize', op: 'add' , kind: 'passive' });
                 if (atkDelta !== 0 || defDelta !== 0) emitHpChange(target);
             }
 
@@ -95,8 +95,8 @@ export function createZhangSanfengComponent() {
                 const side = getBattleRng().nextInt(0, 1) === 0 ? 'atk' : 'def';
                 const selfAtkGain = side === 'atk' ? gainOf(healed, s.healAtkDiv) + gainOf(overflow, s.overflowAtkDiv) : 0;
                 const defGain = side === 'def' ? gainOf(healed, s.healDefDiv) + gainOf(overflow, s.overflowDefDiv) : 0;
-                if (selfAtkGain > 0) addMod(unit, 'atk', { source: '生生不息', value: selfAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
-                if (defGain > 0) addMod(unit, 'def', { source: '生生不息', value: defGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
+                if (selfAtkGain > 0) addMod(unit, 'atk', { source: '生生不息', value: selfAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
+                if (defGain > 0) addMod(unit, 'def', { source: '生生不息', value: defGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
                 let receiverAtkGain = 0;
                 let receiverDefGain = 0;
                 if (receiver) {
@@ -105,8 +105,8 @@ export function createZhangSanfengComponent() {
                     // 二选一：队友那笔跟随本次触发的同一方向（side 在上面已掷）
                     receiverAtkGain = side === 'atk' ? gainOf(receiverHealed, s.healAtkDiv) + gainOf(receiverOverflow, s.overflowAtkDiv) : 0;
                     receiverDefGain = side === 'def' ? gainOf(receiverHealed, s.healDefDiv) + gainOf(receiverOverflow, s.overflowDefDiv) : 0;
-                    if (receiverAtkGain > 0) addMod(receiver, 'atk', { source: '生生不息', value: receiverAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
-                    if (receiverDefGain > 0) addMod(receiver, 'def', { source: '生生不息', value: receiverDefGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
+                    if (receiverAtkGain > 0) addMod(receiver, 'atk', { source: '生生不息', value: receiverAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
+                    if (receiverDefGain > 0) addMod(receiver, 'def', { source: '生生不息', value: receiverDefGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
                 }
 
                 // 太极归一：本次受疗者（张三丰自己 + 溢出接盘者）攻防拉平——攻防差归零，张无忌融会贯通打不动
@@ -204,8 +204,8 @@ export function createZhangSanfengComponent() {
                 const receiverOverflow = Math.max(0, (receiver ? receiverReduce : heal) - receiverHealed);
                 const recvAtkGain = side === 'atk' ? gainOf(receiverHealed, s.healAtkDiv) + gainOf(receiverOverflow, s.overflowAtkDiv) : 0;
                 const recvDefGain = side === 'def' ? gainOf(receiverHealed, s.healDefDiv) + gainOf(receiverOverflow, s.overflowDefDiv) : 0;
-                if (receiver && recvAtkGain > 0) addMod(receiver, 'atk', { source: '生生不息', value: recvAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
-                if (receiver && recvDefGain > 0) addMod(receiver, 'def', { source: '生生不息', value: recvDefGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' });
+                if (receiver && recvAtkGain > 0) addMod(receiver, 'atk', { source: '生生不息', value: recvAtkGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
+                if (receiver && recvDefGain > 0) addMod(receiver, 'def', { source: '生生不息', value: recvDefGain, ttl: 'permanent', group: 'endlessBreath', op: 'add' , kind: 'growth' });
                 // 太极印：灌给谁亮谁的格子（无人可接退回张三丰）
                 if (!GlobalStore.get('fastForwardActive')) {
                     eventBus.emit(FX_SIGNALS.MEDITATE, { unit: receiver || unit });
@@ -277,7 +277,7 @@ export function createZhangSanfengComponent() {
                     if (data.log) data.log.push({ factType: FACT_TYPES.ENDLESS_BREATH, data: { unitName: actor.name, heal: 0, failReason: 'atk', atkCost: s.atkCost } });
                     return;
                 }
-                addMod(actor, 'atk', { source: '生生不息', value: -s.atkCost, ttl: 'permanent', group: 'endlessBreathCost', op: 'add' });
+                addMod(actor, 'atk', { source: '生生不息', value: -s.atkCost, ttl: 'permanent', group: 'endlessBreathCost', op: 'add' , kind: 'growth' });
                 // 持癫分支：付费回血变全场乱灌+传染（见 triggerCrazyBreath 注释）
                 if (actor.state && actor.state._isCrazy) triggerCrazyBreath(actor, data.log, s.atkCost);
                 else triggerEndlessBreath(actor, data.log, s.atkCost);
@@ -296,7 +296,7 @@ export function createZhangSanfengComponent() {
                 }
                 const rng = getBattleRng();
                 if (rng.nextInt(1, 100) > ba.procChance * 100) return;
-                addMod(zhang, 'atk', { source: '八卦阵', value: -ba.atkCost, ttl: 'permanent', group: 'baguaArray', op: 'add' });
+                addMod(zhang, 'atk', { source: '八卦阵', value: -ba.atkCost, ttl: 'permanent', group: 'baguaArray', op: 'add' , kind: 'passive' });
                 // 数值声明 fact：发实际 addMod 的带符号值，供体检对照器按 group='baguaArray' 隔离比对
                 if (data.log) {
                     data.log.push({
@@ -324,9 +324,9 @@ export function createZhangSanfengComponent() {
                 //   去重：若团队版严阵以待已挂（applyFortifyDef 先挂的），不再叠第二条
                 const zhangDefMods = (zhang._mods && zhang._mods.def) || [];
                 if (!zhangDefMods.some(m => m.group === 'fortify' && m.ttl === 'round')) {
-                    addMod(zhang, 'def', { source: '严阵以待', value: CONFIG.BUFFS.fortify.defBonus, ttl: 'round', op: 'mul', group: 'fortify' });
+                    addMod(zhang, 'def', { source: '严阵以待', value: CONFIG.BUFFS.fortify.defBonus, ttl: 'round', op: 'mul', group: 'fortify' , kind: 'buff' });
                     // 严阵以待唯一口径含最大生命 +20%（老板 2026-11-27）
-                    addMod(zhang, 'maxHp', { source: '严阵以待', value: CONFIG.BUFFS.fortify.hpBonus, ttl: 'round', op: 'mul', group: 'fortifyHp' });
+                    addMod(zhang, 'maxHp', { source: '严阵以待', value: CONFIG.BUFFS.fortify.hpBonus, ttl: 'round', op: 'mul', group: 'fortifyHp' , kind: 'buff' });
                     refreshMaxHp(zhang, null, '严阵以待');
                 }
                 pushFact(data.log, FACT_TYPES.BUFF_SUMMARY, {

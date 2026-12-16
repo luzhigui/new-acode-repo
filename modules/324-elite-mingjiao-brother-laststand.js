@@ -1,6 +1,6 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 预估字节数：约 10.0 KB（10256 字节）
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.0';
+// 预估字节数：约 10.2 KB（10396 字节）
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.1';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -21,16 +21,16 @@ function triggerBrotherLastStand(brother, A, B, log) {
     brother.state._brotherLastStandTriggered = true;
 
     const cfg = CONFIG.BUFFS.lastStand;
-    addMod(brother, 'atk', { source: '背水一战·妹', value: cfg.atkBonus, ttl: 'permanent', group: 'brotherLastStand', op: 'mul' });
-    addMod(brother, 'def', { source: '背水一战·妹', value: -(cfg.defPenalty ?? 0.2), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' });
+    addMod(brother, 'atk', { source: '背水一战·妹', value: cfg.atkBonus, ttl: 'permanent', group: 'brotherLastStand', op: 'mul', kind: 'passive' });
+    addMod(brother, 'def', { source: '背水一战·妹', value: -(cfg.defPenalty ?? 0.2), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' , kind: 'passive' });
     brother.state._lastStandTakenMul = cfg.takenDmgMul ?? 1.4;
     brother.state._brotherLastStandLeech = 0.8;
 
     brother.role = ROLE_TYPES.WARRIOR;
     const warriorBonus = getRoleBonus(ROLE_TYPES.WARRIOR);
-    addMod(brother, 'atk', { source: '背水·精通转战士', value: warriorBonus.atk, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' });
-    addMod(brother, 'def', { source: '背水·精通转战士', value: warriorBonus.def, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' });
-    addMod(brother, 'maxHp', { source: '背水·精通转战士', value: warriorBonus.maxHp, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' });
+    addMod(brother, 'atk', { source: '背水·精通转战士', value: warriorBonus.atk, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' , kind: 'passive' });
+    addMod(brother, 'def', { source: '背水·精通转战士', value: warriorBonus.def, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' , kind: 'passive' });
+    addMod(brother, 'maxHp', { source: '背水·精通转战士', value: warriorBonus.maxHp, ttl: 'permanent', group: 'brotherLastStandWarrior', op: 'add' , kind: 'passive' });
     refreshMaxHp(brother, null, '背水·精通转战士');
     emitHpChange(brother, { role: ROLE_TYPES.WARRIOR });
     emitStateChange(brother, STATE_CHANGE_TYPES.ROLE_CHANGED, { newRole: ROLE_TYPES.WARRIOR }, log);
@@ -109,9 +109,9 @@ function onRoundStartGrow(data) {
     const brother = findBrother(A);
     if (!brother || !brother.state._brotherLastStandTriggered) return;
     const warriorBonus = getRoleBonus(ROLE_TYPES.WARRIOR);
-    addMod(brother, 'atk', { source: '背水·战士成长', value: warriorBonus.atk, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' });
-    addMod(brother, 'def', { source: '背水·战士成长', value: warriorBonus.def, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' });
-    addMod(brother, 'maxHp', { source: '背水·战士成长', value: warriorBonus.maxHp, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' });
+    addMod(brother, 'atk', { source: '背水·战士成长', value: warriorBonus.atk, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' , kind: 'growth' });
+    addMod(brother, 'def', { source: '背水·战士成长', value: warriorBonus.def, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' , kind: 'growth' });
+    addMod(brother, 'maxHp', { source: '背水·战士成长', value: warriorBonus.maxHp, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' , kind: 'growth' });
     refreshMaxHp(brother, null, '背水·战士成长');
     // 系统提示 + 头顶 ⚔️ logo 飘字（2026-11-10 老板要求：苦练的力量飘刀剑）：每次成长都可见，带累计次数
     brother.state._brotherLastStandGrowN = (brother.state._brotherLastStandGrowN || 0) + 1;

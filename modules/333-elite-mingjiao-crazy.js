@@ -1,6 +1,6 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
-// 预估字节数：约 15.0 KB（15357 字节）
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.3';
+// 预估字节数：约 15.0 KB（15373 字节）
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -162,7 +162,7 @@ export const crazyHandler = {
                 const zhouDian = [...(A || []), ...(B || [])].find(o => o && o.name === decl.name && o.alive);
                 if (zhouDian) {
                     const stat = getBattleRng().next() < 0.5 ? 'atk' : 'def';
-                    addMod(zhouDian, stat, { source: '癫·周颠狂性', value: 1, ttl: 'permanent', op: 'add', group: 'crazyZhouDianGain' });
+                    addMod(zhouDian, stat, { source: '癫·周颠狂性', value: 1, ttl: 'permanent', op: 'add', group: 'crazyZhouDianGain', kind: 'growth' });
                     if (data.log) pushSkillAnnounce(data.log, zhouDian, '癫',
                         `🤪 周颠见 ${unit.name} 犯癫出手，狂性大发：${stat === 'atk' ? '攻击' : '防御'} +1（永久）`,
                         { floatText: stat === 'atk' ? '⚔️' : '🛡️', floatUid: zhouDian.uid });

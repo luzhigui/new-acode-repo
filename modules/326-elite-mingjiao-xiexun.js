@@ -1,6 +1,6 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// 预估字节数：约 18.6 KB（19015 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.7';
+// 预估字节数：约 18.6 KB（19079 字节）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.8';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -47,9 +47,9 @@ export function createXieXunComponent() {
                     const atkDelta = tgtAtk - summon.cub.atk;
                     const defDelta = tgtDef - summon.cub.def;
                     const maxHpDelta = tgtMaxHp - summon.cub.maxHp;
-                    addMod(cub, 'atk', { source: '幼狮成长', value: atkDelta, ttl: 'permanent', group: 'lionGrow', op: 'add' });
-                    addMod(cub, 'def', { source: '幼狮成长', value: defDelta, ttl: 'permanent', group: 'lionGrow', op: 'add' });
-                    addMod(cub, 'maxHp', { source: '幼狮成长', value: maxHpDelta, ttl: 'permanent', group: 'lionGrow', op: 'add' });
+                    addMod(cub, 'atk', { source: '幼狮成长', value: atkDelta, ttl: 'permanent', group: 'lionGrow', op: 'add', kind: 'growth' });
+                    addMod(cub, 'def', { source: '幼狮成长', value: defDelta, ttl: 'permanent', group: 'lionGrow', op: 'add' , kind: 'growth' });
+                    addMod(cub, 'maxHp', { source: '幼狮成长', value: maxHpDelta, ttl: 'permanent', group: 'lionGrow', op: 'add' , kind: 'growth' });
                     refreshMaxHp(cub, null, '幼狮成长');
                     cub.name = spec.name;
                     cub.role = spec.role;
@@ -100,7 +100,7 @@ export function createXieXunComponent() {
                 pushSkillAnnounce(data.log, lion, '雄狮振奋', `🦁 雄狮振奋！己方全体攻 +${fmtNum(gain)}`, { line: false, floatText: '🦁雄狮振奋！', floatUid: lion.uid });
                 const inspireTargets = [];
                 for (const t of targets) {
-                    addMod(t, 'atk', { source: '振奋', value: gain, ttl: 'permanent', group: 'lionInspire', op: 'add' });
+                    addMod(t, 'atk', { source: '振奋', value: gain, ttl: 'permanent', group: 'lionInspire', op: 'add', kind: 'buff' });
                     inspireTargets.push({ unitName: t.name, uid: t.uid, atkDelta: gain });
                     emitHpChange(t);
                 }

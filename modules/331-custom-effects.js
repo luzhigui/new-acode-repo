@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-// 预估字节数：约 8.8 KB（9054 字节）
-export const VER = 'modules/331-custom-effects.js V1.3.0';
+// 预估字节数：约 8.9 KB（9072 字节）
+export const VER = 'modules/331-custom-effects.js V1.3.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -99,7 +99,7 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                 const jinRounds = typeof decl.jinMaiRounds === 'number' ? decl.jinMaiRounds : 2;
                 const sideEffects = [];
                 if (unit && defDown > 0) {
-                    addMod(unit, 'def', { source: '反伤弟子', value: -defDown, ttl: 'permanent', group: 'reflectDefDown', op: 'add' });
+                    addMod(unit, 'def', { source: '反伤弟子', value: -defDown, ttl: 'permanent', group: 'reflectDefDown', op: 'add', kind: 'mechanic' });
                     sideEffects.push(`防御-${defDown}`);
                 }
                 // 抑疗属控制类削弱：免疫控制者（寒离飒等）不挂，反弹伤害与防御-4 照常

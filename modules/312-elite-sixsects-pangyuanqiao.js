@@ -1,6 +1,6 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// 预估字节数：约 19.4 KB（19908 字节）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.18';
+// 预估字节数：约 19.5 KB（19977 字节）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.19';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -33,7 +33,7 @@ export function createPangYuanQiaoComponent() {
                 const stealAtk = stealDef.stealAtk != null ? stealDef.stealAtk : 3;
                 const stolen = -Math.min(stealAtk, Math.max(0, getStat(atker, 'atk')));
                 if (stolen >= 0) return;   // 攻击者已是 0 攻：无从偷起
-                addMod(atker, 'atk', { source: '偷攻莽撞', value: stolen, ttl: 'permanent', group: 'pangSteal', op: 'add' });
+                addMod(atker, 'atk', { source: '偷攻莽撞', value: stolen, ttl: 'permanent', group: 'pangSteal', op: 'add' , kind: 'growth' });
                 pushGroupTailAnnounce(groupRef, atker, '偷攻莽撞', `👊 偷攻莽撞：${pang.name} 反偷 ${atker.name} ${Math.abs(stolen)} 点攻击力`, undefined, logRef);
             };
             // 不写死阵营：core/11 固定传（A=明教 / B=六大派），这里按身份标记在两侧找，
@@ -55,7 +55,7 @@ export function createPangYuanQiaoComponent() {
                 if (data.target !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' });
+                addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' , kind: 'growth' });
                 // 飘字：加攻量随本击 fact 走一格（此前只有金色战报行、头顶零飘字）。
                 //   group.data === 本击 ATTACK fact 的 data（core/12 buildAttackGroup 同一对象），render/38 据此产
                 //   STAT_CHANGE(atk) → render/39 发 ATK_BUFF_FLOAT → fx/80 在胖远桥头顶飘「⚔+N」。
@@ -76,7 +76,7 @@ export function createPangYuanQiaoComponent() {
             eventBus.on(SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
-                addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' });
+                addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' , kind: 'growth' });
                 // 数值声明 fact：与主路径同口径，供对照器按 group='rageOnHit' 比对
                 if (data.log) {
                     data.log.push({
@@ -142,7 +142,7 @@ export function createPangYuanQiaoComponent() {
                 for (const foe of allEnemies) {
                     if (foe.camp !== pang.camp) foe.state._tauntedByPang = true;
                 }
-                addMod(pang, 'def', { source: '正义国字脸', value: face.defGain, ttl: 'permanent', group: 'righteousFace', op: 'add' });
+                addMod(pang, 'def', { source: '正义国字脸', value: face.defGain, ttl: 'permanent', group: 'righteousFace', op: 'add' , kind: 'passive' });
                 pang.state._tauntFired = true;
                 pendingDecl = { kind: 'face' };
             });

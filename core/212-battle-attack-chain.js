@@ -1,6 +1,6 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.0 KB（42999 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.28';
+// 预估字节数：约 42.1 KB（43070 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.29';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -673,7 +673,7 @@ export function resolveDodgeEffects(declarations, unit, target, log) {
             // 独立数值声明 fact（演出仍走 dodgeFact.weiHeal：34 日志行 + 39 飘字，此 fact 不进画面）
             log.push({ factType: FACT_TYPES.WEI_DODGE_LEECH, data: { unitName: target.name, unitUid: target.uid, heal, newMaxHp, maxHpDelta: delta } });
             if (delta > 0) {
-                addMod(target, 'maxHp', { source: '韦一笑吸血', value: delta, ttl: 'permanent', group: 'weiLeech', op: 'add' });
+                addMod(target, 'maxHp', { source: '韦一笑吸血', value: delta, ttl: 'permanent', group: 'weiLeech', op: 'add', kind: 'growth' });
                 refreshMaxHp(target, null, '韦一笑吸血上限提升');
                 // 审计账本：hp 抬升与 refreshMaxHp 同源（delta），记进 unit._audit.hp，零行为副作用
                 recordHpAudit(target, 'weiDodgeHeal', delta, '韦一笑吸血');

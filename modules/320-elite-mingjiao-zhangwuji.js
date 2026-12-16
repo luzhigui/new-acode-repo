@@ -1,7 +1,7 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 24.2 KB（24797 字节）
+// 预估字节数：约 24.3 KB（24925 字节）
 // V1.3.4 | 2026-11-20 光环面板可见：content 补 skills.zhangAura「四邻光环」，数值真源迁到 params
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.1';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.2';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
@@ -48,7 +48,7 @@ function applyZhangAura(zhang, A) {
         else if (c.pos === zhang.pos + 3) { stat = 'atk'; value = AURA.backAtk; }        // 正后
         else if (sameRow && Math.abs(c.pos - zhang.pos) === 1) { stat = 'maxHp'; value = AURA.sideMaxHp; } // 左右
         if (!stat) continue;
-        addMod(c, stat, { source: '张无忌光环', value, ttl: 'round', group: 'zhangAura', op: 'add' });
+        addMod(c, stat, { source: '张无忌光环', value, ttl: 'round', group: 'zhangAura', op: 'add', kind: 'passive' });
         if (stat === 'maxHp') refreshMaxHp(c, null, '张无忌光环');
     }
 }
@@ -70,9 +70,9 @@ function checkZhangSwitch(zhang, A, log) {
         const atkGain = warriorBonus.atk * mul.atkMul;
         const defGain = warriorBonus.def * mul.defMul;
         const maxHpGain = warriorBonus.maxHp * mul.maxHpMul;
-        addMod(zhang, 'atk', { source: '近战切换', value: atkGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' });
-        addMod(zhang, 'def', { source: '近战切换', value: defGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' });
-        addMod(zhang, 'maxHp', { source: '近战切换', value: maxHpGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' });
+        addMod(zhang, 'atk', { source: '近战切换', value: atkGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' , kind: 'mechanic' });
+        addMod(zhang, 'def', { source: '近战切换', value: defGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' , kind: 'mechanic' });
+        addMod(zhang, 'maxHp', { source: '近战切换', value: maxHpGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' , kind: 'mechanic' });
         refreshMaxHp(zhang, null, '乾坤大挪移变身');
         zhang.role = ROLE_TYPES.WARRIOR;
         zhang.state._resting = false; Object.assign(zhang.state, { _zhangSwitched: true });
@@ -269,9 +269,9 @@ export function createZhangWujiComponent() {
                     });
                 } else if (pick === 'warriorBonus') {
                     const warriorBonus = getRoleBonus(ROLE_TYPES.WARRIOR);
-                    addMod(zhang, 'atk', { source: '武学奇才', value: warriorBonus.atk, ttl: 'permanent', group: 'zhangProdigy', op: 'add' });
-                    addMod(zhang, 'def', { source: '武学奇才', value: warriorBonus.def, ttl: 'permanent', group: 'zhangProdigy', op: 'add' });
-                    addMod(zhang, 'maxHp', { source: '武学奇才', value: warriorBonus.maxHp, ttl: 'permanent', group: 'zhangProdigy', op: 'add' });
+                    addMod(zhang, 'atk', { source: '武学奇才', value: warriorBonus.atk, ttl: 'permanent', group: 'zhangProdigy', op: 'add' , kind: 'passive' });
+                    addMod(zhang, 'def', { source: '武学奇才', value: warriorBonus.def, ttl: 'permanent', group: 'zhangProdigy', op: 'add' , kind: 'passive' });
+                    addMod(zhang, 'maxHp', { source: '武学奇才', value: warriorBonus.maxHp, ttl: 'permanent', group: 'zhangProdigy', op: 'add' , kind: 'passive' });
                     refreshMaxHp(zhang, null, '武学奇才');
                     pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
                         unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,

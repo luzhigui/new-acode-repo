@@ -1,5 +1,6 @@
 // core/215-buff-effects.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位）
-export const VER = 'core/215-buff-effects.js V6.2.8';
+// 预估字节数：约 17.8 KB（18213 字节）
+export const VER = 'core/215-buff-effects.js V6.2.9';
 
 import { CONFIG, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getUnitRow, getUnitCol, isInBag } from './203-battle-utils.js';
@@ -17,9 +18,9 @@ export function applyFortifyDef(unit) {
     // 去重：同一单位本回合只挂一条严阵以待（团队 buff 与张三丰自挂版不叠加）
     const mods = (unit._mods && unit._mods.def) || [];
     if (mods.some(m => m.group === 'fortify' && m.ttl === 'round')) return;
-    addMod(unit, 'def', { source: '严阵以待', value: CONFIG.BUFFS.fortify.defBonus, ttl: 'round', op: 'mul', group: 'fortify' });
+    addMod(unit, 'def', { source: '严阵以待', value: CONFIG.BUFFS.fortify.defBonus, ttl: 'round', op: 'mul', group: 'fortify', kind: 'buff' });
     // V6.2.8：严阵以待统一为「防御 +20% / 最大生命 +20% / 反弹 50%」（老板 2026-11-27 口径）
-    addMod(unit, 'maxHp', { source: '严阵以待', value: CONFIG.BUFFS.fortify.hpBonus, ttl: 'round', op: 'mul', group: 'fortifyHp' });
+    addMod(unit, 'maxHp', { source: '严阵以待', value: CONFIG.BUFFS.fortify.hpBonus, ttl: 'round', op: 'mul', group: 'fortifyHp' , kind: 'buff' });
     refreshMaxHp(unit, null, '严阵以待');
 }
 
@@ -61,11 +62,11 @@ export function applyHolyFlame_Normal(unit, allyTeam, activeBuffs, log, bonuses 
     const cols = holyFlameBuff.cols || (holyFlameBuff.col != null ? [holyFlameBuff.col] : []);
     const rows = holyFlameBuff.rows || (holyFlameBuff.row != null ? [holyFlameBuff.row] : []);
     if (cols.includes(getUnitCol(unit.pos))) {
-        addMod(unit, 'atk', { source: '圣火令', value: atkBonus, ttl: 'round', op: 'mul', group: 'holyFlame' });
+        addMod(unit, 'atk', { source: '圣火令', value: atkBonus, ttl: 'round', op: 'mul', group: 'holyFlame' , kind: 'buff' });
         pushHolyFlameFact(log, unit, 'atk', atkBonus);
     }
     if (rows.includes(getUnitRow(unit.pos))) {
-        addMod(unit, 'def', { source: '圣火令', value: defBonus, ttl: 'round', op: 'mul', group: 'holyFlame' });
+        addMod(unit, 'def', { source: '圣火令', value: defBonus, ttl: 'round', op: 'mul', group: 'holyFlame' , kind: 'buff' });
         pushHolyFlameFact(log, unit, 'def', defBonus);
     }
 }
@@ -89,11 +90,11 @@ export function applyHolyFlame_Brother(unit, allyTeam, activeBuffs, log) {
     const draw = unit.state._xiaoHolyFlame;
     if (!draw) return;
     if ((draw.rows || []).includes(getUnitRow(unit.pos))) {
-        addMod(unit, 'def', { source: '圣火令', value: CONFIG.BUFFS.holyFlame.defBonus, ttl: 'round', op: 'mul', group: 'holyFlame' });
+        addMod(unit, 'def', { source: '圣火令', value: CONFIG.BUFFS.holyFlame.defBonus, ttl: 'round', op: 'mul', group: 'holyFlame' , kind: 'buff' });
         pushHolyFlameFact(log, unit, 'def', CONFIG.BUFFS.holyFlame.defBonus);
     }
     if ((draw.cols || []).includes(getUnitCol(unit.pos))) {
-        addMod(unit, 'atk', { source: '圣火令', value: CONFIG.BUFFS.holyFlame.atkBonus, ttl: 'round', op: 'mul', group: 'holyFlame' });
+        addMod(unit, 'atk', { source: '圣火令', value: CONFIG.BUFFS.holyFlame.atkBonus, ttl: 'round', op: 'mul', group: 'holyFlame' , kind: 'buff' });
         pushHolyFlameFact(log, unit, 'atk', CONFIG.BUFFS.holyFlame.atkBonus);
     }
 }

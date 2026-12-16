@@ -1,6 +1,6 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-// 预估字节数：约 28.4 KB（29076 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.15';
+// 预估字节数：约 28.5 KB（29168 字节）
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.16';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -121,7 +121,7 @@ export function createXiaoZhaoSisterComponent() {
                         atkGain = Math.max(1, Math.floor(getStat(atkTarget, 'def') * s.defToAtk));     // V1.0.6 乘法口径：defToAtk 即加攻比例
                         // 属性只算不存：加攻改走 addMod 词条（原 applyStatChange 写 unit.atk 对 getStat 无效，
                         //   真正生效的是紧随的 state._baseAtk += —— 直改基数、绕过词条系统）
-                        addMod(atkTarget, 'atk', { source: '乾坤衍生', value: atkGain, ttl: 'permanent', group: 'qianKunDerived', op: 'add' });
+                        addMod(atkTarget, 'atk', { source: '乾坤衍生', value: atkGain, ttl: 'permanent', group: 'qianKunDerived', op: 'add', kind: 'passive' });
                         // 体检 T-MAIN-1124 #2：加词条同点补 STAT_CHANGE_APPLY 声明（group 用实际词条组名），
                         //   否则账本有 atk 词条、声明侧为 0（声明与账本不同源）。ttl 永久、op add，与 addMod 入参同值。
                         if (data.log) {
@@ -188,7 +188,7 @@ export function createXiaoZhaoSisterComponent() {
                 }
                 if (!abl.noQianKunAtk) {
                     atkGain = Math.max(1, Math.floor(getStat(atkTarget, 'def') * s.defToAtk));     // V1.0.6 乘法口径：defToAtk 即加攻比例
-                    addMod(atkTarget, 'atk', { source: '乾坤衍生', value: atkGain, ttl: 'permanent', group: 'qianKunDerived', op: 'add' });
+                    addMod(atkTarget, 'atk', { source: '乾坤衍生', value: atkGain, ttl: 'permanent', group: 'qianKunDerived', op: 'add' , kind: 'passive' });
                     // 白骨爪路线补 STAT_CHANGE_APPLY 声明（与常规通道 L126-130 同口径）：
                     //   走 derivedEntries（payload 无 log 字段，不能 data.log.push）；
                     //   由 core/209 把本条随爪击条目落进攻击组 entries，规则238 从 facts 读得到。
@@ -269,9 +269,9 @@ export function createXiaoZhaoSisterComponent() {
             const defTransfer = sister.state._baseDef * defRatio;
             const hpTransfer = sister.hp * hpRatio;
             Object.assign(sister.state, { _butterflyHpTransfer: hpTransfer });
-            addMod(host, 'atk', { source: '蝶变附身', value: atkTransfer, ttl: 'attached', group: 'butterfly', op: 'add' });
-            addMod(host, 'def', { source: '蝶变附身', value: defTransfer, ttl: 'attached', group: 'butterfly', op: 'add' });
-            addMod(host, 'maxHp', { source: '蝶变附身', value: hpTransfer, ttl: 'attached', group: 'butterfly', op: 'add' });
+            addMod(host, 'atk', { source: '蝶变附身', value: atkTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
+            addMod(host, 'def', { source: '蝶变附身', value: defTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
+            addMod(host, 'maxHp', { source: '蝶变附身', value: hpTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
             refreshMaxHp(host, sister, '蝶变附身血上限');
             emitEvent(host, UNIT_EVENT_TYPES.HP_CHANGE, { hp:host.hp, maxHp:host.maxHp, alive:host.alive, atk:getStat(host, 'atk'), def:getStat(host, 'def'), _phantomTarget:sister.uid });
             
