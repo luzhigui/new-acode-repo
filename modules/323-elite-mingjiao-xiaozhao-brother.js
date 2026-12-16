@@ -1,6 +1,6 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// 预估字节数：约 28.5 KB（29226 字节）
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.2.9';
+// 预估字节数：约 28.8 KB（29483 字节）
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.0';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -58,10 +58,10 @@ function toSpiderEgg(u, outLog) {
     // 老板拍板：卵血 = 妹妹结茧时最大生命值的 50%（原为满血；孵化时随 group 整组移除恢复）
     const eggMaxHpTarget = Math.floor(getStat(u, 'maxHp') * 0.5);
     const eggMaxHpDelta = eggModValue(u, 'maxHp', eggMaxHpTarget);
-    addMod(u, 'atk', { source: '蜘蛛卵', value: eggAtkDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' });
-    addMod(u, 'def', { source: '蜘蛛卵', value: eggDefDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' });
+    addMod(u, 'atk', { source: '蜘蛛卵', value: eggAtkDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add', kind: 'mechanic' });
+    addMod(u, 'def', { source: '蜘蛛卵', value: eggDefDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' , kind: 'mechanic' });
     if (u.hp < u.maxHp) applyStatChange(u, 'hp', u.maxHp - u.hp, null, '蜘蛛结茧', false, false);
-    addMod(u, 'maxHp', { source: '蜘蛛卵', value: eggMaxHpDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' });
+    addMod(u, 'maxHp', { source: '蜘蛛卵', value: eggMaxHpDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' , kind: 'mechanic' });
     refreshMaxHp(u, null, '蜘蛛结茧');
     emitHpChange(u);
     pushSkillAnnounce(outLog, u, '蜘蛛卵', `🥚 ${u.name} 原地结茧：0 攻 / ${fp.eggDef} 防 / ${fmtNum(eggMaxHpTarget)} 血（最大生命 50%），不可行动（打碎即死）`, { floatText: '🥚', floatUid: u.uid, eggAtkDelta, eggDefDelta });
@@ -140,18 +140,15 @@ export function createXiaoZhaoBrotherComponent() {
                         spiderReturn(brother, A, B, (data && data.log) ? data.log : log);
                     },
                     onExit() {}
-                },
-                dead: {
-                    onEnter() {},
-                    onExit() {}
                 }
             };
+            // V1.3.0：删掉不可达的 dead 相位（转移表无任何边指向它、全仓也无 transition('dead') ⇒
+            //   fsm.is('dead') 恒 false 是静默死分支；死亡剔除走 !u.alive 判定）。相位表见 elite-fsm-template-guard。
             const fsm = new StateMachine(states, 'normal', {
                 normal: ['flying', 'transforming'],
                 transforming: ['normal'],
                 flying: ['descending'],
-                descending: ['normal'],
-                dead: []
+                descending: ['normal']
             }, (s) => { brother.state._fsmPhase = s; });
             brother.state._fsmPhase = 'normal';
             return fsm;
@@ -172,7 +169,7 @@ export function createXiaoZhaoBrotherComponent() {
                 // 妹永久背水触发后本局永久禁飞天（modules/31 置 _noFlyNoEgg）
                 if (u.state._noFlyNoEgg) return;
                 const ufsm = u._fsm;
-                if (!ufsm || ufsm.is('flying') || ufsm.is('dead')) return;
+                if (!ufsm || ufsm.is('flying')) return;
                 if (u.state._spiderEgg) return;
                 const fp = requireSkillParams('小昭', 'spiderFly');
                 const hpAfter = Math.max(0, u.hp - (data.dmg || 0));
@@ -192,7 +189,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const u = data.unit;
                 if (!u || !u.isXiaoZhaoBrother || !u.alive) return;
                 const ufsm = u._fsm;
-                if ((ufsm && (ufsm.is('flying') || ufsm.is('dead'))) || u.state._spiderEgg) {
+                if ((ufsm && ufsm.is('flying')) || u.state._spiderEgg) {
                     data.declaration.skip = true;
                 }
             }
@@ -281,9 +278,9 @@ export function createXiaoZhaoBrotherComponent() {
                         + carryEnh.layersPerR1 * d.r1
                         + carryEnh.layersPerR2 * d.r2;
                     const per = requireSkillParams('小昭', 'mastery');
-                    addMod(bro, 'atk', { source: '小昭·妹永久carry', value: per.atkPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' });
-                    addMod(bro, 'def', { source: '小昭·妹永久carry', value: per.defPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' });
-                    addMod(bro, 'maxHp', { source: '小昭·妹永久carry', value: per.hpPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' });
+                    addMod(bro, 'atk', { source: '小昭·妹永久carry', value: per.atkPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' , kind: 'buff' });
+                    addMod(bro, 'def', { source: '小昭·妹永久carry', value: per.defPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' , kind: 'buff' });
+                    addMod(bro, 'maxHp', { source: '小昭·妹永久carry', value: per.hpPer * layers, ttl: 'round', group: 'xiaoZhaoCarry', op: 'add' , kind: 'buff' });
                     refreshMaxHp(bro, null, '小昭·妹永久carry');
                     log.push({ factType: FACT_TYPES.XIAO_ZHAO_CARRY_APPLY, data: { unitName: bro.name, unitUid: bro.uid, camp: bro.camp, layers, atk: per.atkPer * layers, def: per.defPer * layers, maxHp: per.hpPer * layers } });
                 }
