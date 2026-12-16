@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 32.0 KB（32700 字节）
-export const VER = 'core/203-battle-utils.js V6.6.0';
+// 预估字节数：约 32.8 KB（33543 字节）
+export const VER = 'core/203-battle-utils.js V6.7.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -97,17 +97,38 @@ export function isEffectivelyAlive(unit) {
     return !!(unit && unit.alive && unit.hp > 0 && !(unit.state && unit.state._pendingDeath));
 }
 
+// ── 单位状态标签（2026-12-16 战斗能力框架 L2「标签约束层」）──
+//   把散落的 state 标志收成受控标签，canBeTargeted 改由标签判（口径与原内联逐条一致、零行为变化）。
+//   以后新增「不在地面/不可选中/免疫」类形态，只扩标签表与 getUnitStateTags，不再各处写内联 if。
+export const UNIT_STATE_TAGS = Object.freeze({
+    DEAD: 'dead',
+    PENDING_DEATH: 'pendingDeath',
+    UNTARGETABLE: 'untargetable',
+    AIRBORNE: 'airborne'
+});
+
+export function getUnitStateTags(unit) {
+    if (!unit) return [UNIT_STATE_TAGS.DEAD];
+    const tags = [];
+    const st = unit.state || {};
+    if (!unit.alive) tags.push(UNIT_STATE_TAGS.DEAD);
+    if (st._pendingDeath) tags.push(UNIT_STATE_TAGS.PENDING_DEATH);
+    if (st._untargetable) tags.push(UNIT_STATE_TAGS.UNTARGETABLE);
+    if (st._flyMode === 'butterfly' || st._flyMode === 'spider' || st._spiderFlying
+        || (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying')))) {
+        tags.push(UNIT_STATE_TAGS.AIRBORNE);
+    }
+    return tags;
+}
+
 // 能否被选中：存活 + 未被标记不可选 + 不处于飞天/附身状态
 // 供成昆模仿有效性、混乱目标校验、锁定目标校验等共用
 export function canBeTargeted(unit) {
-    if (!unit || !unit.alive) return false;
-    // 加 _pendingDeath：血量归零到正式死亡之间不该再被选为目标
-    if (unit.state && unit.state._pendingDeath) return false;
-    if (unit.state && unit.state._untargetable) return false;
-    if (unit.state && (unit.state._flyMode === 'butterfly' || unit.state._flyMode === 'spider')) return false;
-    if (unit.state && unit.state._spiderFlying) return false;
-    if (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying'))) return false;
-    return true;
+    const tags = getUnitStateTags(unit);
+    return !tags.includes(UNIT_STATE_TAGS.DEAD)
+        && !tags.includes(UNIT_STATE_TAGS.PENDING_DEATH)
+        && !tags.includes(UNIT_STATE_TAGS.UNTARGETABLE)
+        && !tags.includes(UNIT_STATE_TAGS.AIRBORNE);
 }
 
 // ── 近战打前排 = 硬规则（2026-11-17 老板拍板「这他妈就是硬规则」）──────────────────

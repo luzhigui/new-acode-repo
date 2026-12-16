@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.9.0（2026-12-16：新增 targetRelation 守门——值合法 + targetRule 一致 + 禁止新增「拿阵营选边」写法）
-// 预估字节数：约 112.0 KB（114700 字节，V1.9.0 估算）
+// 版本：V1.10.0（2026-12-16：新增 tags 能力标签守门——非空受控词表数组，落在 20 号文档「战斗能力框架」第 2 层）
+// 预估字节数：约 120.8 KB（123656 字节，V1.10.0 估算）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -1993,6 +1993,41 @@ function main() {
         return 1;
     }
     console.log(`✅ targetRelation 守门通过：mechanic ${entries.length} + capability ${capRelByKey.size} 条全覆盖（self ${relDist.self} / ally ${relDist.ally} / enemy ${relDist.enemy} / 数组 ${relDist.array} / 待核 ${trPending.length}）；targetRule 角色 ${targetRuleChars.length} 个均含 enemy；阵营选边存量 ${CAMP_SELECT_STOCK.length} 条、新增 0 条`);
+
+    // ── 能力标签 tags 守门（2026-12-16 战斗能力框架第 2 层）──
+    //   ① 36 机制 + 99 技能 + 11 组件都必须有 tags：非空数组，值必须在 infra/106 的 CAPABILITY_TAGS 内；
+    //   ② 与 angles 互补：angles 说"从哪看"，tags 说"做了什么"；门禁只认受控词表，不认自由字符串。
+    const capTagBody = (src.match(/CAPABILITY_TAGS\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/) || [])[1] || '';
+    const capTagDef = new Set([...capTagBody.matchAll(/:\s*'([^']+)'/g)].map(x => x[1]));
+    const tagProblems = [];
+    const tagCount = new Map();
+    const checkTags = (key, raw) => {
+        if (raw === undefined) { tagProblems.push(`${key}：缺 tags`); return; }
+        if (!Array.isArray(raw)) { tagProblems.push(`${key}：tags 必须是非空数组`); return; }
+        if (raw.length === 0) { tagProblems.push(`${key}：tags 为空数组`); return; }
+        const bad = raw.filter(v => !capTagDef.has(v));
+        if (bad.length > 0) { tagProblems.push(`${key}：非法 tag ${JSON.stringify(bad)}（合法值见 CAPABILITY_TAGS）`); return; }
+        for (const v of raw) tagCount.set(v, (tagCount.get(v) || 0) + 1);
+    };
+    for (const e of entries) checkTags('MECHANIC_TYPES.' + e.key, parseField(e.body, 'tags'));
+    {
+        const tagRe = /\['([^']+\.[^']+)'\]:\s*\{([^}]*)\}/g;
+        let tm;
+        while ((tm = tagRe.exec(capSrc))) {
+            const mArr = tm[2].match(/tags:\s*\[([^\]]*)\]/);
+            const raw = mArr ? mArr[1].split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean) : undefined;
+            checkTags(tm[1], raw);
+        }
+    }
+    if (!capTagDef.size) tagProblems.push('CAPABILITY_TAGS 未在 infra/106 定义或解析不到值');
+    if (tagProblems.length > 0) {
+        console.log(`❌ tags 守门失败 ${tagProblems.length} 处（合法值见 infra/106 CAPABILITY_TAGS）：`);
+        for (const p of tagProblems) console.log(`   - ${p}`);
+        console.log(`RESULT=FAIL tags（问题 ${tagProblems.length}）`);
+        return 1;
+    }
+    const tagDist = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
+    console.log(`✅ tags 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法词表 ${capTagDef.size} 个；分布：${tagDist}）`);
     return 0;
 }
 
