@@ -1,4 +1,4 @@
-// tests/buff-ttl-contract.mjs V1.1.0 | 2026-12-16（看板 #201 · 第195轮）
+// tests/buff-ttl-contract.mjs | V1.1.0 | 2026-12-16（看板 #201 · 第195轮）
 // V1.1.0 | 2026-12-16：判据①收窄（A′ 方案落地）——两条轴分离 + 白名单侧行为级对账。
 //   轴1 permanent:true = 整局时长轴（createBuffObject 出 remaining = CONFIG.MAX_ROUND，有限递减）；
 //   轴2 XIAO_ZHAO_PERMANENT_BUFFS = 妹继承资格轴（妹账本 _permanentBuffs，remaining = Infinity）。
