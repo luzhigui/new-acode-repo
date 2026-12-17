@@ -1,10 +1,10 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 59.5 KB（60916 字节）
-export const VER = 'core/210-battle-round.js V6.6.5';
+// 预估字节数：约 59.5 KB（60925 字节）
+export const VER = 'core/210-battle-round.js V6.6.6';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
-import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
+import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { getTeamRoundBuffAppliers } from './219-mechanic-registry.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
@@ -579,8 +579,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     //   而它们又选不出可行动目标 → 阵营来回切换、死循环或拖到回合上限。
     //   真正死亡由本轮末尾的 finalizeRoundEnd → resolveDeaths 统一落地。
     while (
-        A.some(u => u.alive && u.hp > 0 && !u.state._pendingDeath && !u.state._acted) ||
-        B.some(u => u.alive && u.hp > 0 && !u.state._pendingDeath && !u.state._acted)
+        A.some(u => isEffectivelyAlive(u) && !u.state._acted) ||   // 已死/待死统一判据：core/203 isEffectivelyAlive
+        B.some(u => isEffectivelyAlive(u) && !u.state._acted)
     ) {
         const currentTeam = currentSide === CAMP_TYPES.ALLY ? A : B;
         // 首个友方回合相位：回合组件实现 onFirstAllyTurn 钩子（组件自找目标触发附身），
@@ -605,7 +605,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         }
         // hp>0 且非待死才算候选：一击致死会先挂 _pendingDeath、死亡结算在更后面，
         //   中间若还把他当候选，就会出现「0 血单位出手、反击伤害 0」这类战报（实机已见）。
-        const candidates = currentTeam.filter(u => u.alive && u.hp > 0 && !u.state._pendingDeath && !u.state._acted).sort((a, b) => a.pos - b.pos);
+        const candidates = currentTeam.filter(u => isEffectivelyAlive(u) && !u.state._acted).sort((a, b) => a.pos - b.pos);
         if (candidates.length === 0) {
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
             continue;

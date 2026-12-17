@@ -1,6 +1,6 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// 预估字节数：约 37.6 KB（37584 字节）
-export const VER = 'core/217-effect-handlers.js V6.4.2';
+// 预估字节数：约 36.8 KB（37652 字节）
+export const VER = 'core/217-effect-handlers.js V6.4.3';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
@@ -8,6 +8,7 @@ import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
 import { isImmuneTo } from './218-state-keys.js';
+import { isEffectivelyAlive } from './203-battle-utils.js';
 
 const effectHandlers = new Map();
 
@@ -456,7 +457,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
         let chainSource = decl.source;
         decl._events = decl._events || [];
         for (const hit of decl.hits) {
-            if (!chainTarget.alive || chainTarget._pendingDeath) break;
+            if (!isEffectivelyAlive(chainTarget)) break;   // 已死/待死统一判据：core/203 isEffectivelyAlive
             // 先广播后扣血：小昭·姊乾坤衍生在 payload 上写回 reduce，本爪按「伤害−减伤」落地（下限 0）。
             //   监听方没触发（姐姐不在/张无忌在场/被爪者非友方）时 reduce 缺省，等价旧行为。
             //   衍生条目随 payload 回传，挂到本爪上，由 core/10 随爪击条目逐条落进攻击组 entries（战报/飘字与爪同序）。
@@ -515,7 +516,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             hit._events = flushBattleEvents();
             if (hit._events && hit._events.length) decl._events.push(...hit._events);
         }
-        if (decl.execute && chainTarget.alive && !chainTarget._pendingDeath && chainTarget.hp > 0) {
+        if (decl.execute && isEffectivelyAlive(chainTarget)) {
             // 斩杀落地前广播（与 EXECUTE handler 同信号）：庄铮·断锤三式对白骨爪斩杀同样要能拦——
             //   2026-11-17 实机：庄铮 55 血被 5 段爪打到快 0，第 6 段「斩杀」直接带走，断锤一次没触发。
             const execGuard = { target: chainTarget, source: chainSource, cancelled: false, reason: '', allySide: ctx.allySide, enemySide: ctx.enemySide };   // 补侧数组：掌门傀儡策反需要挪数组（2026-12-06）

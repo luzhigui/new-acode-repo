@@ -1,9 +1,9 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 60.8 KB（62292 字节）
-export const VER = 'core/209-battle-attack.js V6.4.33';
+// 预估字节数：约 60.8 KB（62272 字节）
+export const VER = 'core/209-battle-attack.js V6.4.34';
 
 import { CONFIG } from './201-config-5v5-test.js';
-import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf } from './203-battle-utils.js';
+import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
 import {
@@ -181,13 +181,13 @@ function runExtraAttackRequests(requests, opts) {
     const executedUids = new Set();
     for (const req of requests) {
         if (executedUids.has(req.unit.uid)) continue;
-        if (!req.unit.alive) continue;
         // 「待死」= 本击已把他打到 0 血、死亡结算在更后面（resolveDeaths）——此时不得再出手。
         //   殷天正的反击请求在 AFTER_DAMAGE_APPLIED 入队，若同一击的白骨爪连锁（AFTER_ATTACK 之后才落地）
         //   把他斩了，只判 alive 仍会放行 →「已经死了还能反击」。这里与锁定目标判据同口径补严判据。
-        //   hp<=0 与 processUnitAttack 入口（L112）同口径：alive 尚未置 false 但血已归零的窗口也拦掉
+        //   hp<=0 与 processUnitAttack 入口同口径：alive 尚未置 false 但血已归零的窗口也拦掉
         //   （唐文亮冲刺的赠送攻击就是在这个窗口里被执行成「死了还冲刺」）。
-        if (req.unit.state._pendingDeath || req.unit.hp <= 0) continue;
+        // 已死/待死统一判据：core/203 isEffectivelyAlive（alive && hp>0 && !_pendingDeath）
+        if (!isEffectivelyAlive(req.unit)) continue;
         if (checkBlock && req.reason === 'doubleStrike' && !req.ignoreBlock && isBlocked(req.unit, allySide)) continue;
         executedUids.add(req.unit.uid);
         if (forceUnact) req.unit.state._acted = false;
@@ -246,7 +246,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   extraRequests（反击/随动/双击）可能带着「本击刚被打死」的 uid 进来，
     //   那种情况下出手会产出「0 血单位攻击、反击 0 伤害、被反击击杀」的假战报。
     //   静默返回（战报里该单位的死亡行已由 resolveDeaths 产出，不需要额外 SKIP 行）。
-    if (!unit || !unit.alive || unit.hp <= 0 || unit.state._pendingDeath) {
+    if (!unit || !isEffectivelyAlive(unit)) {   // 已死/待死统一判据 core/203 isEffectivelyAlive
         if (unit && unit.state) unit.state._acted = true;
         return false;
     }
@@ -894,14 +894,14 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     // 死亡登记：毒/反伤/自伤/斩杀致死时，死亡发生在「补刀/自伤/反伤」之后而非这一刀命中时，
     //   只靠 dmgResult.dead 会漏账。结算前把「本帧是否已经归零/待死」记进 attack fact，供死亡登记通道统一认领；
     //   只加审计字段，不动 alive 渲染口径。
-    const attackerDeadAtSettle = !unit.alive || unit.hp <= 0 || !!unit.state._pendingDeath;
-    const targetDeadAtSettle = !target.alive || target.hp <= 0 || !!target.state._pendingDeath;
+    const attackerDeadAtSettle = !isEffectivelyAlive(unit);
+    const targetDeadAtSettle = !isEffectivelyAlive(target);
     // 本帧所有「结算前已归零/待死」的 uid（含毒 DOT、反伤、自伤、斩杀打死的非本组对手）：
     //   统一死亡通道按 uid 认领，体检 184 不再只看这一刀打死的目标。
     const deadBeforeSettle = [];
     for (const u of [...(A || []), ...(B || [])]) {
         if (!u || u.uid == null || preFrameDead.has(u.uid)) continue;
-        if (!u.alive || u.hp <= 0 || (u.state && u.state._pendingDeath)) deadBeforeSettle.push({ uid: u.uid, name: u.name, camp: u.camp });
+        if (!isEffectivelyAlive(u)) deadBeforeSettle.push({ uid: u.uid, name: u.name, camp: u.camp });
     }
 
     // 死亡结算恒传固定阵营 A/B：allySide/enemySide 是「出手者视角」，敌方出手时两侧被对调，
