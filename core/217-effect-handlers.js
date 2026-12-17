@@ -1,6 +1,6 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// 预估字节数：约 34.9 KB（35691 字节）
-export const VER = 'core/217-effect-handlers.js V6.4.1';
+// 预估字节数：约 37.6 KB（37584 字节）
+export const VER = 'core/217-effect-handlers.js V6.4.2';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
@@ -130,6 +130,7 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
         if (!decl.source || !decl.source.alive) continue;
+        const hpBefore = decl.source.hp;
         if (decl.maxHp != null || decl.maxHpGain != null) {
             // 词条化：每次吸血只加上限增量，避免旧实现按 base 差值重复叠加。
             //   * 优先 maxHpGain（声明期算好的本次应抬量）：maxHp 是「目标绝对上限」，同帧第二击的
@@ -144,12 +145,37 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
                 //   显式告警，避免「战报写抬了、实际上限没动」的静默失真
                 console.warn('[LEECH] maxHpDelta<0 被静默吞：decl.maxHp=' + decl.maxHp + ' cur=' + cur + ' unit=' + (decl.source && decl.source.name));
             }
-            // 体检对照增量字段：把实际登记的词条增量回写 factData
+            // 内容表「等量提升生命上限和当前血量」：refreshMaxHp 已按上限增量等量抬血（升则 hp += ΔmaxHp），
+            //   旧实现随后又 applyStatChange('hp', min(value, maxHp-hp)) 再回一次血 ⇒ 血涨了「上限增量 + 缺口回血」两份，
+            //   且 factData.heal 只记第二次实落、与 maxHpDelta 分叉（体检 9045「heal=+1 但 maxHpDelta=3」）。
+            //   这里不再二次回血：本次吸血实落 = 上限增量带来的等量抬血（满血打满血也等量上涨）。
+            const newMaxHp = getStat(decl.source, 'maxHp');
+            const maxHpDelta = Math.max(0, newMaxHp - cur);
+            const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
+            // 体检对照增量字段：把实际登记的上限增量与实落回血回写 factData
             //   （core/10 随后按引用落 WEI_LEECH fact；fact 原有 newMaxHp 是目标绝对值，体检无法反推增量）
-            if (decl.factData) decl.factData.maxHpDelta = delta > 0 ? delta : 0;
+            if (decl.factData) {
+                decl.factData.maxHpDelta = maxHpDelta;
+                decl.factData.heal = actual;
+                decl.factData.healActual = actual;
+                decl.factData.healNominal = delta > 0 ? delta : 0;
+                decl.factData.newMaxHp = Math.floor(newMaxHp);
+                // 端点取结算后的真实血量，对齐 HEAL handler（本文件 L218-219）：
+                //   声明期端点是 previewHeal 预演值，同帧前序回血会让它偏——
+                //   实测「背水一战吸血+0，19→21」实落 0、端点却写 2，战报说谎。
+                decl.factData.hpBefore = fmtHp(hpBefore);
+                decl.factData.hpAfter = fmtHp(decl.source.hp);
+                if (actual > 0) {
+                    const mods = healModReasons(decl.source);
+                    if (mods.length > 0) decl.factData.healMods = mods;
+                }
+            }
+            decl.source.leechDone = (decl.source.leechDone || 0) + actual;
+            executed.push(decl);
+            continue;
         }
+        // 非 maxHp 通道（嗜血狂刀 / 热血奋战 / 灭绝等）：按缺口夹取 + applyStatChange 回血。
         const capped = Math.min(decl.value || 0, decl.source.maxHp - decl.source.hp);
-        const hpBefore = decl.source.hp;
         applyStatChange(decl.source, 'hp', capped, null, '吸血');
         // 显示与记账口径（不改数值）：heal 定为实落值——声明期 heal 是 previewHeal 预演（按当时 maxHp-hp 夹取），
         //   同帧前序回血/伤害会让预演与真正落地的值不等（体检 159「文本 +N 但 fact 流无 heal=N」的成因）。

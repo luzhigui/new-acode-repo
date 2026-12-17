@@ -1,6 +1,6 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.4 KB（22888 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.10.1';
+// 预估字节数：约 22.9 KB（22871 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.10.2';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -269,8 +269,8 @@ function submitOnHitEffects(data, onHitDecls) {
                 const ratio = eff.minRatio + (eff.maxRatio - eff.minRatio) * lostPct;
                 // 吸血量：rawHeal 未打折。上限增量 heal 只吃减疗、**不夹当前血量缺口**（rawOnly=true）——
                 //   满血时缺口=0，用默认口径会把上限增量也算成 0（2026-11-30 老板报「吸血+0，上限→85」）。
-                //   内容表「等量提升生命上限和当前血量，无上限」⇒ 先抬上限才产生缺口；core/217 先抬上限再
-                //   按 min(value, maxHp-hp) 回血，抬完缺口=heal，血与上限等量上涨（满血打满血）。
+                //   内容表「等量提升生命上限和当前血量，无上限」⇒ core/217 抬上限后由 refreshMaxHp 等量抬血，
+                //   血与上限等量上涨（满血打满血），不再二次 applyStatChange 回血。
                 const rawHeal = Math.max(1, Math.floor(dmg * ratio));
                 const heal = previewHeal(unit, rawHeal, true);
                 const newMaxHp = getStat(unit, 'maxHp') + heal;   // 与 core/217 L123 的 getStat 同源：unit.maxHp 已被 refreshMaxHp floor 成整数、getStat 保留 1 位小数，两者差 0.5 ⇒ heal=+3 但 delta=2.5，少抬的 0.5 永久丢失
