@@ -1,5 +1,5 @@
 // ui/703-ui-render-5v5-test.js — UI 层主渲染（格子重绘、详情弹窗、胜利特效）
-export const VER = 'ui/703-ui-render-5v5-test.js V6.1.6';
+export const VER = 'ui/703-ui-render-5v5-test.js V6.1.7';
 
 // getSkillDesc 已下沉到 ui/710-role-cards.js（技能说明统一查表），本文件不再直接用
 import { getStat } from '../core/214-battle-shared.js';
@@ -7,7 +7,7 @@ import { getSkillParams, CONFIG } from '../core/201-config-5v5-test.js';
 import { getRoleSkills } from './710-role-cards.js';   // 漏 import 补上（详情弹窗技能栏查名片表）
 import { fmtHpText, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getMissBreakdown } from '../core/203-battle-utils.js';
-import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
+import { GlobalStore, getPlayerContext, getSideUnits } from '../infra/104-global-store.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import {
     renderGrid,
@@ -37,16 +37,7 @@ function getCtx() {
     return getPlayerContext();
 }
 
-// 状态三轨收敛：战斗期一律读 battleStore，不再读 c.UI 的冗余拷贝
-function selectOrStore(ctx, key) {
-    const store = ctx && ctx.store;
-    if (store) {
-        const units = store.getState().units || [];
-        if (key === 'allyTeam') return units.filter(u => u.camp === CAMP_TYPES.ALLY);
-        if (key === 'enemyTeam') return units.filter(u => u.camp === CAMP_TYPES.ENEMY);
-    }
-    return (ctx && ctx.UI && ctx.UI[key]) || [];
-}
+// 状态读取统一走 infra/104 getSideUnits（原本地 selectOrStore 已删）
 
 // 详情弹窗
 let detailPopup = null;
@@ -140,8 +131,8 @@ function updateDetailPopupContent() {
         allyTeam = allUnits.filter(u => u.camp === CAMP_TYPES.ALLY);
         enemyTeam = allUnits.filter(u => u.camp === CAMP_TYPES.ENEMY);
     } else {
-        allyTeam = selectOrStore(ctx, 'allyTeam');
-        enemyTeam = selectOrStore(ctx, 'enemyTeam');
+        allyTeam = getSideUnits(ctx, 'allyTeam');
+        enemyTeam = getSideUnits(ctx, 'enemyTeam');
         latestUnit = allyTeam.concat(enemyTeam).find(u => u.uid === uid);
     }
     if (!latestUnit) { closeDetailPopup(); return; }

@@ -1,17 +1,17 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
-// 预估字节数：约 36.2 KB（37111 字节）
+// 预估字节数：约 36.2 KB（38058 字节）
 // V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
 //   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
 // V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
 //   原先读快照 state，图标/胶囊同样晚一步
-export const VER = 'render/403-grid-render.js V7.1.25';
+export const VER = 'render/403-grid-render.js V7.1.26';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { getDodgeRules } from '../core/221-registry-dodge.js';
 import { CONFIG, getSkillDesc, isNamedCharacter, hasSkills } from '../core/201-config-5v5-test.js';
 import { baseHeroName } from '../core/202-unit.js';
-import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
+import { GlobalStore, getPlayerContext, getSideUnits } from '../infra/104-global-store.js';
 import { FLASH_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { getStat, getTimedShieldTotal } from '../core/214-battle-shared.js';
@@ -35,15 +35,7 @@ let _ctx = null;
 
 export function setGridRenderCtx(ctx) { _ctx = ctx; }
 function getCtx() { return _ctx || getPlayerContext(); }
-function selectOrStore(ctx, key) {
-    const store = ctx && ctx.store;
-    if (store) {
-        const units = store.getState().units || [];
-        if (key === 'allyTeam') return units.filter(u => u.camp === CAMP_TYPES.ALLY);
-        if (key === 'enemyTeam') return units.filter(u => u.camp === CAMP_TYPES.ENEMY);
-    }
-    return (ctx && ctx.UI && ctx.UI[key]) || [];
-}
+
 function getStore() {
     if (!_store) _store = GlobalStore.get('battleStore');
     return _store;
@@ -63,7 +55,7 @@ export function renderGrid(id, camp) {
         const state = store.getState();
         team = state.units.filter(u => u.camp === camp);
     } else if (ctx && ctx.UI) {
-        team = selectOrStore(ctx, camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam');
+        team = getSideUnits(ctx, camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam');
     }
 
     // 摆位可调权限：单机只明教；本地双人 PVP 两队都可调；联网 PVP 各管一队（房主明教 / 从机六大派）
@@ -89,7 +81,7 @@ export function renderGrid(id, camp) {
     else if (netRole === 'guest') renderAdjust = isAdjustMode && camp === CAMP_TYPES.ENEMY;
     else renderAdjust = isAdjustMode && camp === CAMP_TYPES.ALLY;
     let activeBuffs = ctx ? (ctx.activeBuffs || []) : [];
-    let allyTeam = (store && store.getState) ? store.getState().units.filter(u => u.camp === CAMP_TYPES.ALLY) : selectOrStore(ctx, 'allyTeam');
+    let allyTeam = (store && store.getState) ? store.getState().units.filter(u => u.camp === CAMP_TYPES.ALLY) : getSideUnits(ctx, 'allyTeam');
     // 概率连击 uid 按阵营取：明教读 currentDoubleStrikeUid（step.doubleStrikeUid），
     //   六大派读 currentEnemyDoubleStrikeUid（step.enemyDoubleStrikeUid，player/504 写入）。
     //   原先两侧共用 currentDoubleStrikeUid（只含明教 uid），六大派连击永远不显示 ⚡。
@@ -97,7 +89,7 @@ export function renderGrid(id, camp) {
         ? (camp === CAMP_TYPES.ALLY ? ctx.currentDoubleStrikeUid : ctx.currentEnemyDoubleStrikeUid)
         : null;
     // 胖远桥·正义国字脸生效期间：本回合有敌人被锁定 → 他头顶换 🐷 嘲讽脸（回合级标记，回合开始自清）
-    const pangTauntUnits = (store && store.getState) ? store.getState().units : allyTeam.concat(selectOrStore(ctx, 'enemyTeam'));
+    const pangTauntUnits = (store && store.getState) ? store.getState().units : allyTeam.concat(getSideUnits(ctx, 'enemyTeam'));
     const pangTaunting = pangTauntUnits.some(u => u && u.alive && u.state && u.state._tauntedByPang);
 
     for (let i = 0; i < displayOrder.length; i++) {
@@ -221,7 +213,7 @@ export function renderGrid(id, camp) {
         let displayTierM = unit.m || 0;
         let phantomGiven = false;   // 幻影伪装是否真的接管了名字（目标找不到时不接管，回落成昆）
         if (unit.isChengKun && unit.state && unit.state._phantomTarget) {
-            const allUnits = selectOrStore(ctx, 'allyTeam').concat(selectOrStore(ctx, 'enemyTeam'));
+            const allUnits = getSideUnits(ctx, 'allyTeam').concat(getSideUnits(ctx, 'enemyTeam'));
             const mimicTarget = allUnits.find(u => u.uid === unit.state._phantomTarget);
             if (mimicTarget) {
                 displayName = displayNameOf(mimicTarget);
@@ -444,7 +436,7 @@ export function renderGrid(id, camp) {
         //   ② ☯ 两仪连接：已结连且搭档仍在场的一方（_liangyiPartnerUid 指向存活同伴）。
         //   ③ 🔻 摄魂降攻：挂有 group:'soulDrain' 的 atk 词条（ttl:'round' 每回合重挂），随降攻生灭。
         if (unit.state._heMarkRounds > 0) logoList.push('🎯');
-        if (unit.state._liangyiPartnerUid && selectOrStore(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === unit.state._liangyiPartnerUid)) logoList.push('☯');
+        if (unit.state._liangyiPartnerUid && getSideUnits(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === unit.state._liangyiPartnerUid)) logoList.push('☯');
         if ((unit._mods && unit._mods.atk ? unit._mods.atk : []).some(m => m.group === 'soulDrain')) logoList.push('🔻');
         // 杨逍改版：点穴眩晕走角色图标 😵（getRoleIcon），此处只挂 ❌ 禁疗（截脉中：治疗/吸血回复减半）
         if (unit.state._jinMai && unit.state._jinMai.rounds > 0) logoList.push('❌');

@@ -1,8 +1,8 @@
 // infra/104-global-store.js — 全局状态容器、UIHandler 通道与 PlayerContext 桥接
-export const VER = 'infra/104-global-store.js V6.1.1';
+export const VER = 'infra/104-global-store.js V6.2.0';
 
 import { pushBattleEvent, flushBattleEvents, onBattleEvents, getBattleState, setBattleState, isBattleStateKey } from './102-core-utils.js';
-import { UI_HANDLER_KEYS } from './106-battle-enums.js';
+import { UI_HANDLER_KEYS, CAMP_TYPES } from './106-battle-enums.js';
 import { validateStoreValue, isStoreKey } from './112-store-schema.js';
 
 // UIHandler 键校验：非法键立即抛错（不再靠拼写正确才生效）；合法但尚未注册仍返回 undefined，
@@ -273,3 +273,16 @@ export function getPlayerContext() {
     return _playerCtx;
 }
 // 原 window._getPlayerContext = getPlayerContext 已删：消费方（62/64/65/68）改为直接 import
+
+// 状态单点读取（V6.2.0 收敛，全仓只此一处）：战斗期唯一数据源是 battleStore
+//   （ctx.store 已是 battleStore 的代理，直接取 GlobalStore）。ctx.UI.allyTeam/enemyTeam
+//   只在无 store 的离线/单测桩场景回落。原 render/403 与 ui/703 各有一份同名副本，现统一走这里。
+export function getSideUnits(ctx, key) {
+    const store = (ctx && ctx.store) || GlobalStore.get('battleStore');
+    if (store && store.getState) {
+        const units = store.getState().units || [];
+        const camp = key === 'allyTeam' ? CAMP_TYPES.ALLY : CAMP_TYPES.ENEMY;
+        return units.filter(u => u.camp === camp);
+    }
+    return (ctx && ctx.UI && ctx.UI[key]) || [];
+}
