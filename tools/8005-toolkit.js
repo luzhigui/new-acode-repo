@@ -1,4 +1,9 @@
-export const VER = 'tools/8005-toolkit.js V6.4.2';
+export const VER = 'tools/8005-toolkit.js V6.5.0';
+// V6.5.0 | 2026-12-17 单次复制上限改「字节」口径（默认 65000，与 mkpacks 同步）：
+//           旧版按字符算，中文注释多的大文件（infra/106 枚举 108 KB 字节 / 字符数仅约 6 万）
+//           不触发切片、整包超限被截断，表现为「前几包超、后面不超」。
+//           现在读取 / 切片 / 装包 / 合并判定一律按 UTF-8 字节；charCount 字段语义同步为字节。
+// V6.4.2 | 2026-11-16 上限默认 160000 → 70000（配 804 V6.4.9，跟随 DeepSeek 单条上限下调）。
 // V6.4.0 | 2026-11-13 ① 新增「按序号复制单文件」输入框（803 / 803,806 / 808-hex，tools/ 优先，内容现读不缓存）；
 //           ② 存档组下面新增「📚 文档（汇总·不进复制包）」组：50 份 .md 一次性连路径复制，
 //              给网页端判断哪份该删该留；名单在 806 的 DOC_FILES，与「全选」隔离（全选不勾文档组）。
@@ -22,6 +27,11 @@ export const VER = 'tools/8005-toolkit.js V6.4.2';
 // V6.2.5 | 2026-10-30 上限框 max 100000 → 200000（102 V6.4.4，仅解锁输入范围）；默认值与 JS 兜底 80000 均不动。
 
 import { AI_EXCLUDE, ALL_PROJECT_FILES, FILE_GROUPS, GROUP_PROMPTS, AI_INTERFACE_NOTE, DOC_FILES } from './8007-ai-pack-config.js';
+
+// UTF-8 字节数：DeepSeek 单条上限按字节算（中文 1 字≈3 字节），按字符算会超发。
+//   charCount 字段名保留，语义已改为字节（2026-12-17）。
+const _enc = new TextEncoder();
+const byteLen = s => _enc.encode(s).length;
 
 // 标签页切换
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -413,18 +423,22 @@ function escapeHtml(text) {
         const lines = content.split('\n');
         const chunks = [];
         let current = '';
+        let curBytes = 0;
         for (const line of lines) {
             const l = line + '\n';
-            if (l.length > charLimit) {
-                if (current) { chunks.push(current); current = ''; }
+            const lb = byteLen(l);
+            if (lb > charLimit) {
+                if (current) { chunks.push(current); current = ''; curBytes = 0; }
                 chunks.push(l);
                 continue;
             }
-            if (current.length + l.length > charLimit) {
+            if (curBytes + lb > charLimit) {
                 chunks.push(current);
                 current = l;
+                curBytes = lb;
             } else {
                 current += l;
+                curBytes += lb;
             }
         }
         if (current) chunks.push(current);
@@ -434,13 +448,13 @@ function escapeHtml(text) {
             content: chunk,
             partIndex: idx + 1,
             partTotal: total,
-            charCount: chunk.length,
+            charCount: byteLen(chunk),
             lineCount: chunk.split('\n').length - 1
         }));
     }
 
     document.getElementById('fcBtnGenerate').addEventListener('click', async () => {
-        const charLimit = parseInt(document.getElementById('fcCharLimit').value) || 70000;
+        const charLimit = parseInt(document.getElementById('fcCharLimit').value) || 65000;
         const SOFT_LIMIT = charLimit;
         // V6.2.8：上限就是上限——去掉 1.5 倍余量与 90k 硬顶，填多少就切多少的包
         //   （>上限的巨型文件由 splitLargeFile 按字符上限切片，不再依赖「独占一包」的额外余量）
@@ -477,7 +491,7 @@ function escapeHtml(text) {
             clearTimeout(timer);
             if (res.ok) {
                 const content = await res.text();
-                return { fileName: file, content, charCount: content.length, lineCount: content.split('\n').length };
+                return { fileName: file, content, charCount: byteLen(content), chars: content.length, lineCount: content.split('\n').length };
             }
             return { fileName: file, content: null, charCount: 0, lineCount: 0, error: 'HTTP ' + res.status };
         }
@@ -610,25 +624,25 @@ function escapeHtml(text) {
 
         // 尝试追加到最后一个包，放不下就独立成包
         const lastBatch = mergedBatches[mergedBatches.length - 1];
-        if (lastBatch && lastBatch.totalChars + fileListContent.length <= SOFT_LIMIT) {
+        if (lastBatch && lastBatch.totalChars + byteLen(fileListContent) <= SOFT_LIMIT) {
             lastBatch.files.push({
                 fileName: '[附录] 完整文件路径清单',
                 content: fileListContent,
-                charCount: fileListContent.length,
+                charCount: byteLen(fileListContent),
                 lineCount: fileListContent.split('\n').length,
                 isFileList: true
             });
-            lastBatch.totalChars += fileListContent.length;
+            lastBatch.totalChars += byteLen(fileListContent);
         } else {
             mergedBatches.push({
                 files: [{
                     fileName: '[附录] 完整文件路径清单',
                     content: fileListContent,
-                    charCount: fileListContent.length,
+                    charCount: byteLen(fileListContent),
                     lineCount: fileListContent.split('\n').length,
                     isFileList: true
                 }],
-                totalChars: fileListContent.length,
+                totalChars: byteLen(fileListContent),
                 isFileList: true
             });
         }

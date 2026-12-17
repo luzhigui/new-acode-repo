@@ -1,5 +1,8 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.4.10 | 2026-12-02 弱精英评测：默认关卡只勾 2~7（第 8 关不再默认勾）、每关默认场次 60 → 100；
+<!-- V6.5.0 | 2026-12-17 复制器上限改「字节」口径，默认 65000（与 mkpacks 同步）：
+     旧版按字符算，中文注释多的大文件（806 枚举 108 KB 字节 / 字符数仅约 6 万）不切片、
+     整包超限被截断，表现为「前几包超、后面不超」。标签「字符」→「字节」，逻辑在 805 V6.5.0。
+     V6.4.10 | 2026-12-02 弱精英评测：默认关卡只勾 2~7（第 8 关不再默认勾）、每关默认场次 60 → 100；
      新增 weak-elite-table 窄屏样式（11px + 收窄内边距），只作用于弱精英表，不动 113/114/115 共用表。
      V6.4.7 | 2026-10-30 预加载补 002-hex-enhance.json（小昭 hexEnhance 迁出 200 后，建队/姐妹强化都读它）。
      V6.4.6 | 2026-10-30 页面级游戏数据预加载补 .catch：失败只 warn，不留未捕获 rejection（配 108 V6.6.8）。
@@ -435,8 +438,8 @@
 
     <div class="tab-content active" id="tab-file-copier">
         <div class="fc-config">
-            <label>📦 单次复制上限(字符)：</label>
-            <input type="number" id="fcCharLimit" value="70000" min="1000" max="200000" step="1000">
+            <label>📦 单次复制上限(字节)：</label>
+            <input type="number" id="fcCharLimit" value="65000" min="1000" max="200000" step="1000">
             <div class="select-all">
                 <button id="fcBtnSelectAll">全选</button>
                 <button id="fcBtnDeselectAll">全不选</button>
@@ -463,7 +466,7 @@
         </div>
 
         <div id="fcFileGroups"></div>
-        <div class="status-text" id="fcStatus">勾选需要复制的文件，设定字符上限，点击"生成复制包"</div>
+        <div class="status-text" id="fcStatus">勾选需要复制的文件，设定字节上限，点击"生成复制包"</div>
         <div class="batches" id="fcBatches"></div>
     </div>
 
