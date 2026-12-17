@@ -1,4 +1,6 @@
-export const VER = 'tools/8005-toolkit.js V6.5.0';
+export const VER = 'tools/8005-toolkit.js V6.5.1';
+// V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04 / 09 / 08 / 12 共约 30 KB），
+//           生成复制包后直接从这里开始粘，不用再手动点「复制网页端协议」；包名「协议与规范」。
 // V6.5.0 | 2026-12-17 单次复制上限改「字节」口径（默认 65000，与 mkpacks 同步）：
 //           旧版按字符算，中文注释多的大文件（infra/106 枚举 108 KB 字节 / 字符数仅约 6 万）
 //           不触发切片、整包超限被截断，表现为「前几包超、后面不超」。
@@ -542,7 +544,7 @@ function escapeHtml(text) {
             }
         }
 
-        // 逐组打包（按 FILE_GROUPS 顺序：引擎 → UI（画面特效等） → 工具 → 体检）
+        // 逐组打包（按 FILE_GROUPS 顺序：引擎核心 → 引擎扩展 → 播放器 → UI 与特效 → 工具 → 体检）
         for (const g of FILE_GROUPS) {
             const group = filesByGroup[g.name];
             if (!group || group.files.length === 0) continue;
@@ -599,6 +601,38 @@ function escapeHtml(text) {
                 }
             }
             if (!didMerge) mergedBatches.push(batch);
+        }
+
+        // 2026-12-17：第 1 个包自动带「网页端协议 + 技术规范」，不用再手动点「复制网页端协议」。
+        //   4 份合计约 30 KB，单包放得下；打 isRulesPack 标记，不参与后面的合并逻辑。
+        statusDiv.textContent = '正在读取协议与规范...';
+        const CORE_DOCS = [
+            ['04 网页端协议.md', '../04 网页端协议.md'],
+            ['09 架构铁律13条.md', '../文件汇总20260730/12 协议与准则/09 架构铁律13条.md'],
+            ['08 文件协议.md', '../文件汇总20260730/12 协议与准则/08 文件协议.md'],
+            ['12 网页端交付规范.md', '../文件汇总20260730/12 协议与准则/12 网页端交付规范.md']
+        ];
+        const coreParts = [];
+        for (const [docName, rel] of CORE_DOCS) {
+            const r = await readFileOnce(rel);
+            if (r.error) { console.warn('[复制器] 规范读取失败', docName, r.error); continue; }
+            coreParts.push(`// ===== ${docName} =====\n${r.content}`);
+        }
+        if (coreParts.length) {
+            const coreContent = coreParts.join('\n\n');
+            const coreBytes = byteLen(coreContent);
+            mergedBatches.unshift({
+                files: [{
+                    fileName: '【第 1 条·必发】网页端协议 + 技术规范',
+                    content: coreContent,
+                    charCount: coreBytes,
+                    lineCount: coreContent.split('\n').length,
+                    isRulesPack: true
+                }],
+                totalChars: coreBytes,
+                isRulesPack: true,
+                groupName: '协议与规范'
+            });
         }
 
         // 生成路径清单（全项目文件 + 规则提示）
@@ -679,7 +713,7 @@ function escapeHtml(text) {
 
             const manifestLines = batch.files.map(f => {
                 const fn = f.fileName || '';
-                const charInfo = `${f.charCount} 字符`;
+                const charInfo = `${f.charCount} 字节`;
                 const lineInfo = f.lineCount ? `${f.lineCount} 行` : '';
                 if (f.error) return `⚠️ ${fn}（读取失败: ${f.error}）`;
                 if (f.partTotal && f.partTotal > 1) return `📄 ${fn} [第 ${f.partIndex}/${f.partTotal} 片·${charInfo}]`;
@@ -689,7 +723,7 @@ function escapeHtml(text) {
             const partLabel = batch.isSplit ? '（文件分片）' : '';
             const failLabel = batch.hasFailures ? ' ⚠️ 含读取失败' : '';
             const groupLabel = gn && gn !== '读取失败' ? `【${gn}】` : '';
-            const manifest = `📦 ${groupLabel} 包 ${groupBatchIndex}/${groupBatchTotal}${partLabel}${failLabel}（共 ${batch.files.length} 个文件，合计 ${batch.totalChars} 字符）\n${manifestLines.join('\n')}`;
+            const manifest = `📦 ${groupLabel} 包 ${groupBatchIndex}/${groupBatchTotal}${partLabel}${failLabel}（共 ${batch.files.length} 个文件，合计 ${batch.totalChars} 字节）\n${manifestLines.join('\n')}`;
 
             let fullCode = batch.files.map(f => {
                 const fn = f.fileName || '';

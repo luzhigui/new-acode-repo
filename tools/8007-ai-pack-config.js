@@ -1,4 +1,8 @@
 // V6.0.83 | 2026-12-14 第362轮自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本（360/361 观察桶分档自证）
+// V6.0.92 | 2026-12-17 分组名改语义化（旧名「高频/中频」看不出该不该发）：
+//           引擎·高频 → 引擎核心（必发）｜引擎·中频 → 引擎扩展（角色渲染）｜UI → UI 与特效
+//           三个低频组加「（不随包）」后缀；GROUP_PROMPTS 同步换 key，并补上原先缺失的
+//           「引擎核心」「引擎扩展」提示词（旧 key 与 displayName 对不上，一直取到空）。
 // V6.0.78 | 2026-12-02 参数实验台 820-param-lab.html 下线（人工入口并入 831 消融实验室）；
 //   清单删 820 一条，822 核心 / 821 CLI / 823 worker / 824 说明表全部保留（AI 调参 + 835 参数扫描仍在用）。
 // V6.0.76 | 2026-11-30 引擎组按调用频率拆分：「引擎·高频」= T0 常驻包 43 个（exact），
@@ -631,14 +635,14 @@ export const ENGINE_HIGH_FREQ = new Set([
 ]);
 
 export const FILE_GROUPS = [
-    { name: 'engineHigh', displayName: '引擎·高频', exact: true, prefixes: [...ENGINE_HIGH_FREQ] },
-    { name: 'engineMid', displayName: '引擎·中频', prefixes: ['../infra/', '../core/', '../modules/', '../render/', '../content/', '../index.html', '../dev-index.html'] },
+    { name: 'engineHigh', displayName: '引擎核心（必发）', exact: true, prefixes: [...ENGINE_HIGH_FREQ] },
+    { name: 'engineMid', displayName: '引擎扩展（角色渲染）', prefixes: ['../infra/', '../core/', '../modules/', '../render/', '../content/', '../index.html', '../dev-index.html'] },
     { name: 'player', displayName: '播放器', prefixes: ['../player/'] },
-    { name: 'uiHigh', displayName: 'UI', prefixes: ['../ui/', '../fx/'] },
+    { name: 'uiHigh', displayName: 'UI 与特效', prefixes: ['../ui/', '../fx/'] },
     // packSkip: true = 复制器里照常显示、可手动勾选，但 AI 复制包自动跳过（只发高频地基）。
-    { name: 'engineLow', displayName: '引擎·低频', packSkip: true, exact: true, prefixes: [...ENGINE_LOW_FREQ] },
-    { name: 'playerLow', displayName: '播放器·低频', packSkip: true, exact: true, prefixes: [...PLAYER_LOW_FREQ] },
-    { name: 'uiLow', displayName: 'UI·低频', packSkip: true, exact: true, prefixes: [...UI_LOW_FREQ] },
+    { name: 'engineLow', displayName: '引擎低频（不随包）', packSkip: true, exact: true, prefixes: [...ENGINE_LOW_FREQ] },
+    { name: 'playerLow', displayName: '播放器低频（不随包）', packSkip: true, exact: true, prefixes: [...PLAYER_LOW_FREQ] },
+    { name: 'uiLow', displayName: 'UI 低频（不随包）', packSkip: true, exact: true, prefixes: [...UI_LOW_FREQ] },
     { name: 'tools', displayName: '工具', prefixes: ['../tools/'] },
     { name: 'tests', displayName: '体检', prefixes: ['../tests/'] },
     // 2026-11-10 第六类：下线存档层。老板要求——这些「不用了但怕以后要」的东西
@@ -710,7 +714,19 @@ export const GROUP_PROMPTS = {
         before: '请深入分析战斗引擎代码（基础设施、核心战斗、播放器、通用模块、渲染层、游戏内容数据、入口页面）。无需输出详细分析，收到全部代码后直接开始协助开发。',
         after: '战斗引擎代码发送完毕。'
     },
-    '引擎·低频': {
+    '引擎核心（必发）': {
+        before: '以下是战斗引擎**核心层**（基础设施 infra / 核心战斗 core / 游戏数据 content / 通用模块）：改任何机制都要先读这一层。无需输出详细分析，收到全部代码后直接开始协助开发。',
+        after: '引擎核心代码发送完毕。'
+    },
+    '引擎扩展（角色渲染）': {
+        before: '以下是引擎**扩展层**（角色与精英组件 modules、渲染与翻译层 render、入口页面）：改具体角色 / 表现 / 翻译时才需要读，请勿据此判断核心机制缺失。无需输出详细分析，收到全部代码后直接开始协助开发。',
+        after: '引擎扩展代码发送完毕。'
+    },
+    '协议与规范': {
+        before: '以下是**网页端协议 + 技术规范**（04 网页端协议 / 09 架构铁律 / 08 文件协议 / 12 网页端交付规范）：请先读完再动手，出「旧→新」清单时必须按交付规范给出《涉及文件清单》，不得只发局部代码。收到后回一句「协议与规范已读」。',
+        after: '协议与规范发送完毕。'
+    },
+    '引擎低频（不随包）': {
         before: '以下是引擎组的**低频文件**（空壳组件、开发入口页）：改到对应功能才需要读，日常开工不必读。请勿据此判断游戏功能存在缺失。无需输出详细分析。',
         after: '引擎低频文件发送完毕。'
     },
@@ -718,11 +734,11 @@ export const GROUP_PROMPTS = {
         before: '请深入分析战斗播放器层（战斗日志播放、攻击组渲染、事件处理、动画调度、结算渲染）。播放器是战斗引擎与画面演出之间的独立子系统，重点理解事件→事实→渲染的链路。无需输出详细分析，收到全部代码后直接开始协助开发。',
         after: '播放器层代码发送完毕。'
     },
-    'UI（画面特效等）': {
+    'UI 与特效': {
         before: '请深入分析 UI 与特效代码（血条渲染、弹窗对话框、飘字弹幕、飞箭冲撞、换位击退、子弹时间）。无需输出详细分析，收到全部代码后直接开始协助开发。',
         after: 'UI 与特效代码发送完毕。'
     },
-    'UI·低频': {
+    'UI 低频（不随包）': {
         before: '以下是 UI 组的**低频文件**（蓄力瞄准弹窗、8x 参数面板、倒针面板与核心、闪避子弹时间、轰拳爆发视觉、唐文亮冲刺）：改到对应功能才需要读，日常开工不必读。请勿据此判断游戏功能存在缺失。无需输出详细分析。',
         after: 'UI 低频文件发送完毕。'
     },
