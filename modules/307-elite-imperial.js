@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 14.4 KB（14705 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.1';
+// 预估字节数：约 14.4 KB（14701 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.2';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -249,7 +249,7 @@ function submitPhantomDisguiseTarget(data, decl) {
     const lostHpPct = (chengkun.maxHp - chengkun.hp) / chengkun.maxHp;
     const confuseChance = decl.baseChance + decl.per10pctLost * (lostHpPct * 10);
     if (getBattleRng().next() >= confuseChance) return;
-    const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !u.state._untargetable && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
+    const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !isUntargetable(u) && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
     if (phantomTarget) {
         declaration.targetResult = phantomTarget;
         if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算

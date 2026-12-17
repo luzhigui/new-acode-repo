@@ -1,12 +1,13 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
-// 预估字节数：约 36.7 KB（37597 字节）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.3';
+// 预估字节数：约 37.0 KB（37843 字节）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.4';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-attack-steps.js';
 import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
@@ -59,7 +60,7 @@ export function createTangWenLiangComponent() {
                 // 落点检查：被免疫/飞天占 → 直接失败（外层换列）
                 const occAtTarget = team.find(u => u !== unit && u.pos === targetPos && u.alive);
                 if (occAtTarget) {
-                    if (occAtTarget.state && occAtTarget.state._ctrlImmune) {
+                    if (isCCImmune(occAtTarget)) {
                         return { ok: false, reason: 'blocked-target-immune', blocked: occAtTarget, moved: [] };
                     }
                     if (isAirborne(occAtTarget)) {
@@ -84,7 +85,7 @@ export function createTangWenLiangComponent() {
                     const p = path[i];
                     const occ = team.find(u => u !== unit && u.pos === p && u.alive);
                     if (occ) {
-                        if (occ.state && occ.state._ctrlImmune) { blocked = occ; blockedReason = 'blocked-path-immune'; break; }  // 路径中间免疫 → 换列
+                        if (isCCImmune(occ)) { blocked = occ; blockedReason = 'blocked-path-immune'; break; }  // 路径中间免疫 → 换列
                         if (isAirborne(occ)) { blocked = occ; blockedReason = 'blocked-path-airborne'; break; }  // 飞天/附身格 → 当墙（推进入她格 = 落地同格）
                         if (isInBag(team, occ)) { blocked = occ; blockedReason = 'blocked-path-bag'; break; }      // 布袋格 → 同样当墙
                         continue;                        // 活人 → 继续往后

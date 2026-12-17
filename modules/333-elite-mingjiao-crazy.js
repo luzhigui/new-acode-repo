@@ -1,13 +1,13 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
-// 预估字节数：约 15.0 KB（15373 字节）
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.4';
+// 预估字节数：约 15.2 KB（15525 字节）
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
-import { buildTargetCandidates } from '../core/207-target-strategies.js';
+import { buildTargetCandidates, pickTargetByRule } from '../core/207-target-strategies.js';
 import { pushSkillAnnounce, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 
@@ -138,8 +138,9 @@ export const crazyHandler = {
                 //   这里不再自己拼池、也不再显式跑过滤链（技能侧不记得「要过滤」也不会漏）。
                 const rng = getBattleRng();
                 const pool = buildTargetCandidates(data.unit, [data.allySide, data.enemySide], { rng });
-                if (pool.length > 0) {
-                    const picked = pool[rng.nextInt(0, pool.length - 1)];
+                // 选敌规则走档案声明（MECHANIC_META 癫.targetRule = randomAny），统一入口 pickTargetByRule
+                const picked = pickTargetByRule(meta.targetRule, data.unit, pool, { rng });
+                if (picked) {
                     data.declaration.targetResult = picked;
                     // 报幕提前到「选完目标、攻击组生成之前」：原来挂在 AFTER_DAMAGE_APPLIED，
                     //   额外攻击等场景拿不到 data.group，只能落到日志尾部 → 报幕排到攻击组后面

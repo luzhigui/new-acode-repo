@@ -1,10 +1,10 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 59.9 KB（61371 字节）
-export const VER = 'core/210-battle-round.js V6.6.1';
+// 预估字节数：约 59.8 KB（61271 字节）
+export const VER = 'core/210-battle-round.js V6.6.2';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
-import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
+import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
 import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
@@ -551,7 +551,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
             // 「不争」者不攻击：走"生生不息"休息通道；endlessBreath 由 content 技能声明驱动（applyHeroFlags 自动设）
             if (u.endlessBreath) { passUnits.push({ unit: u, reason: '生生不息' }); continue; }
-            if (u.state._flyMode === 'butterfly' || u.state._flyMode === 'spider' || u.state._spiderFlying || (u._fsm && u._fsm.is('flying'))) { passUnits.push({ unit: u, reason: '飞天/附身' }); continue; }
+            if (isAirborne(u)) { passUnits.push({ unit: u, reason: '飞天/附身' }); continue; }
             const fullAllySide = u.camp === CAMP_TYPES.ALLY ? A : B;
             const fullEnemySide = u.camp === CAMP_TYPES.ALLY ? B : A;
             // 连击宿主无视遮挡，强行参战。

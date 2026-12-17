@@ -1,6 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 20.4 KB（20858 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.19';
+// 预估字节数：约 20.4 KB（20908 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.20';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -8,6 +8,7 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { applyLastStandBonus } from '../core/204-buff-system.js';
 import { hasBuff } from '../core/203-battle-utils.js';
+import { isCCImmune } from '../core/218-state-keys.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -253,7 +254,7 @@ export const duanChuiHandler = {
         eventBus.on(SIGNAL_TYPES[meta.signalKeys[5]], meta.priority[5], (data) => {
             if (!data || data.unitUid !== self.uid) return;
             if (data.changeType !== STATE_CHANGE_TYPES.STUNNED) return;
-            if (!self.state._ctrlImmune) return;
+            if (!isCCImmune(self)) return;
             self.state._stunned = false;
             emitHpChange(self, { _stunned: false });
         });

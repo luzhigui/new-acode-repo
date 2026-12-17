@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.12.0（2026-12-16：新增 stacking 叠加规则守门 + L5 叠加集中化；20 号框架 L5）
-// 预估字节数：约 126.7 KB（129725 字节，V1.12.0 估算）
+// 版本：V1.13.0（2026-12-16：新增 targetRule 消费对照守门——规则必须有运行期消费方；20 号框架 L3 运行期收口）
+// 预估字节数：约 129.7 KB（132775 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -82,7 +82,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.6.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -2113,6 +2113,43 @@ function main() {
     }
     const stackDistStr = [...stackDist.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' / ');
     console.log(`✅ stacking 守门通过：mechanic ${entries.length} + capability 110 条全覆盖（合法规则 ${stRuleDef.size} 个；分布：${stackDistStr}）；判定入口 core/203 canStackWith`);
+
+    // ── targetRule 消费对照守门（2026-12-16 框架 L3 运行期收口）──
+    //   档案里声明的每条选敌规则都必须有运行期消费方，不许「填了表没人读」：
+    //     A 组 统一入口 core/207 pickTargetByRule：lowestHp / highestHpPct / front / randomEnemy / randomAny / defaultEnemy
+    //     B 组 专用入口：eagleEye（core/207 飞行策略 unit.hasEagleEye 四层）、taunt（modules/312 _tauntedByPang + 216 优先级）
+    //     C 组 非单目标语义（由能力自身/事件载荷决定，不选目标）：self / allAllies / allEnemies / eventTarget / specific / na
+    //   校验：① META 用到的每个规则值必须落在 A∪B∪C；② A 组每条在 core/207 源码里必须有对应 TARGET_RULES.<KEY>；
+    //         ③ eagleEye 在 core/207 必须出现 hasEagleEye；④ taunt 在 modules/312 必须出现 _tauntedByPang。
+    const trSrc207 = fs.readFileSync(path.join(ROOT, 'core/207-target-strategies.js'), 'utf8');
+    const trSrc312 = fs.readFileSync(path.join(ROOT, 'modules/312-elite-sixsects-pangyuanqiao.js'), 'utf8');
+    const ruleConsumerProblems = [];
+    const pickEntryMap = {
+        lowestHp: 'LOWEST_HP', highestHpPct: 'HIGHEST_HP_PCT', front: 'FRONT',
+        randomEnemy: 'RANDOM_ENEMY', randomAny: 'RANDOM_ANY', defaultEnemy: 'DEFAULT_ENEMY'
+    };
+    const nonPickRules = new Set(['self', 'allAllies', 'allEnemies', 'eventTarget', 'specific', 'na']);
+    for (const [rule, n] of ruleDist.entries()) {
+        if (pickEntryMap[rule]) {
+            if (!trSrc207.includes(`TARGET_RULES.${pickEntryMap[rule]}`)) {
+                ruleConsumerProblems.push(`规则 ${rule}（${n} 条）应走 pickTargetByRule，但 core/207 源码里找不到 TARGET_RULES.${pickEntryMap[rule]}`);
+            }
+        } else if (rule === 'eagleEye') {
+            if (!trSrc207.includes('hasEagleEye')) ruleConsumerProblems.push('规则 eagleEye 无消费方：core/207 找不到 hasEagleEye 分支');
+        } else if (rule === 'taunt') {
+            if (!trSrc312.includes('_tauntedByPang')) ruleConsumerProblems.push('规则 taunt 无消费方：modules/312 找不到 _tauntedByPang');
+        } else if (!nonPickRules.has(rule)) {
+            ruleConsumerProblems.push(`规则 ${rule}（${n} 条）不在任何消费方分组里`);
+        }
+    }
+    if (ruleConsumerProblems.length > 0) {
+        console.log(`❌ targetRule 消费对照失败 ${ruleConsumerProblems.length} 处：`);
+        for (const p of ruleConsumerProblems) console.log(`   - ${p}`);
+        console.log(`RESULT=FAIL target-rule-consumer（问题 ${ruleConsumerProblems.length}）`);
+        return 1;
+    }
+    const pickUsed = [...ruleDist.keys()].filter(r => pickEntryMap[r]);
+    console.log(`✅ targetRule 消费对照通过：META 用到 ${ruleDist.size} 条规则（统一入口 pickTargetByRule ${pickUsed.length} 条：${pickUsed.join('/')}；专用入口 eagleEye/taunt 2 条；非单目标语义 ${nonPickRules.size} 条）`);
     return 0;
 }
 

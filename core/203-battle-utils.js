@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 34.8 KB（35632 字节）
-export const VER = 'core/203-battle-utils.js V6.11.1';
+// 预估字节数：约 34.7 KB（35483 字节）
+export const VER = 'core/203-battle-utils.js V6.11.2';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -59,7 +59,7 @@ export function getFrontsPure(units) {
     for (let col = 0; col < 3; col++) {
         const poses = [1 + col, 4 + col, 7 + col];
         // 袋中人（_bagged）当「被忽略」：不可选，也不能继续占着前排挡身后同列单位（2026-12-09）
-        const chars = list.filter(c => poses.includes(c.pos) && c.alive && !isAirborne(c) && !(c.state && c.state._bagged)).sort((a, b) => a.pos - b.pos);
+        const chars = list.filter(c => poses.includes(c.pos) && c.alive && !isAirborne(c) && !hasStateTag(c, STATE_TAGS.BAGGED)).sort((a, b) => a.pos - b.pos);
         if (chars.length > 0) fronts.push(chars[0]);
     }
     return fronts;
@@ -68,7 +68,7 @@ export function getFrontsPure(units) {
 export function getFronts(units) {
     const fronts = getFrontsPure(units);
     if (fronts.length === 0) {
-        const alive = (units || []).filter(c => c.alive && !(c.state && c.state._bagged));
+        const alive = (units || []).filter(c => c.alive && !hasStateTag(c, STATE_TAGS.BAGGED));
         if (alive.length > 0) fronts.push(alive[getBattleRng().nextInt(0, alive.length - 1)]);
     }
     return fronts;
@@ -77,14 +77,12 @@ export function getFronts(units) {
 export function isBlocked(unit, allies) {
     if (!isMelee(unit.role)) return false;
     if (unit.role === ROLE_TYPES.FLYER) return false;
-    if (unit.state._flyMode === 'butterfly') return false;
-    if (unit.state._flyMode === 'spider') return false;
-    if (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying'))) return false;
+    if (isAirborne(unit)) return false;
     let col = (unit.pos - 1) % 3;
     let poses = [1+col, 4+col, 7+col];
     // 前排口径必须与 getFronts 完全同源：飞天/附身的队友不算「前排占位」，
     //   否则近战会被一个根本打不到也挡不住的队友判成「被遮挡」而整回合不出手（getFronts 已排除这几种）
-    let front = poses.find(p => allies.some(a => a.pos === p && a.alive && !a.isHorse && !a.isLionCub && !isAirborne(a) && !(a.state && a.state._bagged)));
+    let front = poses.find(p => allies.some(a => a.pos === p && a.alive && !a.isHorse && !a.isLionCub && !isAirborne(a) && !hasStateTag(a, STATE_TAGS.BAGGED)));
     if (!front) return false;
     if (unit.pos === front) return false;
     return unit.pos > front;
