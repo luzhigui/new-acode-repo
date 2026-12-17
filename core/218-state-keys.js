@@ -1,6 +1,6 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// 预估字节数：约 55.1 KB（56407 字节）
-export const VER = 'core/218-state-keys.js V2.14.0';
+// 预估字节数：约 54.7 KB（56002 字节）
+export const VER = 'core/218-state-keys.js V2.15.0';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -67,7 +67,6 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     //   core/12 快照进 attack fact，render 层出【反击】等徽章与头顶飘字；结束即清。
     //   ⚠️ 已被 modules/27 当判定条件消费（鹰王威压/老当益壮仅在 _linkReason==='counterAttack' 时触发），不再是纯展示
     _linkReason:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
-    _spiderTriggeredThisRound: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderFlying:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _fortifyThisRound:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _xiaoZhaoDoubleStriked:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -189,9 +188,7 @@ export const BATTLE_STATE_SCHEMA = {
     _kongJianPending:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _butterflyHpTransfer:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE]
-    _linkedPartnerUid:       { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/03 三个特效声明按它放行）
     _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 何太冲·两仪连接对象 uid（建立即绑定不更换；搭档阵亡即视为断连）
@@ -343,17 +340,15 @@ export const BATTLE_STATE_SCHEMA = {
     _deathTime:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _tokenDropped:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _chestDropped:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _lastRole:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _neverMiss:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 行动过仍可闪避（韦一笑特权）：由组件声明，core 不再认 isWei
     _canAlwaysDodge:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 免疫斩杀（寒离飒常驻）：无法被战士斩杀或白骨爪斩杀带走，只能被普通伤害打死
     _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_EXECUTE] },   // [FLAG]
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _dodgeChance:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 飞行击杀惩罚：每击杀 1 人累加，攻击时叠加到未命中率（必中单位无效）
     _missChanceBonus:        { type: STATE_FIELD_TYPES.NUMBER, default: 0 },   // [COEF]
-    // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×2% 读，整场累计跨回合保留
+    // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×4% 读，整场累计跨回合保留
     _flyerKillCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _pendingDeath:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.PENDING_DEATH] },   // [FLAG]
     // 击杀者记账（uid 非引用）：core/13 致死出口写入，唐文亮「同归于尽」反噬击杀者用（modules/26 读）
@@ -394,7 +389,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 寒离飒·瞄准窗口状态（player/49 瞄准标记步写，hanlisa.js 消费后清零；持久化同现状放 battle 级）
     _hlsAimChosen:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _hlsAim:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _hlsAimHoldMs:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _hlsAimHoldMs:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]（预留·N1：寒离飒蓄力时长，当前只写不读）
     // 说不得·布袋：null 表示没装人；否则 { targetUid, mode: 'protect'|'capture', casterUid, casterName }
     _inBag:                  { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 说不得·布袋：本回合是否已报过「袋中已有人」（一次攻击多笔结算，只提示一次）
