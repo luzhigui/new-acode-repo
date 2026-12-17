@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.13.0（2026-12-16：新增 targetRule 消费对照守门——规则必须有运行期消费方；20 号框架 L3 运行期收口）
-// 预估字节数：约 129.7 KB（132775 字节）
+// 版本：V1.13.1（2026-12-16：新增 targetRule 消费对照守门——规则必须有运行期消费方；20 号框架 L3 运行期收口）
+// 预估字节数：约 130.0 KB（133078 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -82,7 +82,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.0';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -2149,7 +2149,9 @@ function main() {
         return 1;
     }
     const pickUsed = [...ruleDist.keys()].filter(r => pickEntryMap[r]);
-    console.log(`✅ targetRule 消费对照通过：META 用到 ${ruleDist.size} 条规则（统一入口 pickTargetByRule ${pickUsed.length} 条：${pickUsed.join('/')}；专用入口 eagleEye/taunt 2 条；非单目标语义 ${nonPickRules.size} 条）`);
+    const dedicatedUsed = [...ruleDist.keys()].filter(r => r === 'eagleEye' || r === 'taunt');
+    const nonPickUsed = [...ruleDist.keys()].filter(r => nonPickRules.has(r));
+    console.log(`✅ targetRule 消费对照通过：META 在用 ${ruleDist.size} 条规则（统一入口 pickTargetByRule ${pickUsed.length} 条：${pickUsed.join('/')}；专用入口 ${dedicatedUsed.length} 条：${dedicatedUsed.join('/')}；非单目标语义 ${nonPickUsed.length} 条：${nonPickUsed.join('/')}；词表共 ${trRuleDef.size} 条、未用 ${trRuleDef.size - ruleDist.size} 条）`);
     return 0;
 }
 

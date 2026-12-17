@@ -1,6 +1,6 @@
 // core/207-target-strategies.js
-// 预估字节数：约 10.4 KB（10634 字节）
-export const VER = 'core/207-target-strategies.js V1.3.4';
+// 预估字节数：约 12.4 KB（12679 字节）
+export const VER = 'core/207-target-strategies.js V1.3.5';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
 import { getGameData } from './201-config-5v5-test.js';
@@ -10,6 +10,8 @@ const _strategies = [];
 const _poolFilters = [];
 // 选目标前的引擎级过滤器：id → fn（Map 保序，同 id 覆盖＝幂等重挂，不堆积）
 const _targetFilters = new Map();
+// 选敌规则处理器：rule（infra/106 TARGET_RULES）→ fn(unit, validTargets, ctx)（2026-12-16 框架 L3 运行期收口）
+const _ruleHandlers = new Map();
 
 // 注册一条默认选敌策略。
 // fn(unit, validTargets, ctx) => { target } | { abort: true } | null
@@ -101,13 +103,39 @@ export function runTargetPoolFilters(unit, candidates, ctx) {
     return pool;
 }
 
-// 按注册顺序跑，返回第一个非 null 结果；全部不适用时返回 null
-export function runTargetStrategies(unit, validTargets, ctx) {
+// 注册一条选敌规则处理器（rule 取 infra/106 TARGET_RULES）
+export function registerTargetRuleHandler(rule, fn) {
+    if (typeof fn !== 'function') {
+        throw new Error('[07-target-strategies] registerTargetRuleHandler: fn 必须是函数');
+    }
+    _ruleHandlers.set(rule, fn);
+}
+
+// 单位出手选敌规则（唯一裁决入口）：鹰眼飞行 → EAGLE_EYE；其余 → DEFAULT_ENEMY（按职业默认链）
+export function resolveUnitTargetRule(unit) {
+    if (!unit) return TARGET_RULES.DEFAULT_ENEMY;
+    if (unit.hasEagleEye && unit.role === ROLE_TYPES.FLYER) return TARGET_RULES.EAGLE_EYE;
+    return TARGET_RULES.DEFAULT_ENEMY;
+}
+
+// 默认策略链：按注册顺序跑，返回第一个非 null 结果；全部不适用时返回 null
+function runDefaultStrategies(unit, validTargets, ctx) {
     for (const fn of _strategies) {
         const r = fn(unit, validTargets, ctx);
         if (r) return r;
     }
     return null;
+}
+
+// 按单位规则跑（规则处理器 → 默认链兜底），返回第一个非 null 结果
+export function runTargetStrategies(unit, validTargets, ctx) {
+    const rule = resolveUnitTargetRule(unit);
+    const handler = _ruleHandlers.get(rule);
+    if (handler) {
+        const r = handler(unit, validTargets, ctx);
+        if (r) return r;
+    }
+    return runDefaultStrategies(unit, validTargets, ctx);
 }
 
 // —— 默认策略（顺序敏感：飞行 → 近战 → 兜底随机，与原 core/12 三分支同序）——
@@ -117,26 +145,6 @@ registerTargetStrategy((unit, validTargets, ctx) => {
     if (unit.role !== ROLE_TYPES.FLYER) return null;
     const rng = ctx.rng;
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
-    // 杨逍·鹰眼选敌分层（2026-11-29 老板口径，四层）：
-    //   ① 未行动 && 点穴可用 && 没被截脉（一刀同时点住 + 禁疗）
-    //   ② 未行动 && 点穴可用（至少控住）
-    //   ③ 已行动 && 没被截脉（控不住人，就补禁疗）
-    //   ④ 其余按飞行通用（低血 → 前排 → 随机）
-    // 能力判定：鹰眼选敌分层（数据旗，任何有鹰眼的单位适用；2026-12-06 去 isYangXiao）
-    if (unit.hasEagleEye) {
-        const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
-        const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
-        // ① 未行动 + 点穴可用 + 没被截脉：一刀同时点住并挂禁疗（收益最高）
-        const tier1 = pool.filter(e => !e.state._acted && !hasCd(e) && !hasJinMai(e));
-        if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
-        // ② 未行动 + 点穴可用：至少能控住（已有禁疗也罢）
-        const tier2 = pool.filter(e => !e.state._acted && !hasCd(e));
-        if (tier2.length > 0) return { target: tier2[rng.nextInt(0, tier2.length - 1)] };
-        // ③ 已行动但没被截脉：控不住人，就至少补禁疗
-        //    旧第②层是「已行动 && 冷却中」，等于专门再打刚被自己点晕的人（第二刀只能「穴道还麻着」）
-        const tier3 = pool.filter(e => e.state._acted && !hasJinMai(e));
-        if (tier3.length > 0) return { target: tier3[rng.nextInt(0, tier3.length - 1)] };
-    }
     const lowHpTargets = pool.filter(u => u.hp / u.maxHp < 0.4);
     if (lowHpTargets.length > 0) {
         return { target: lowHpTargets[rng.nextInt(0, lowHpTargets.length - 1)] };
@@ -146,6 +154,29 @@ registerTargetStrategy((unit, validTargets, ctx) => {
         return { target: fronts[rng.nextInt(0, fronts.length - 1)] };
     }
     return { target: pool[rng.nextInt(0, pool.length - 1)] };
+});
+
+// 鹰眼选敌分层（2026-11-29 老板口径，四层；EAGLE_EYE 规则处理器，未命中回落默认链）：
+//   ① 未行动 && 点穴可用 && 没被截脉（一刀同时点住 + 禁疗）
+//   ② 未行动 && 点穴可用（至少控住）
+//   ③ 已行动 && 没被截脉（控不住人，就补禁疗）
+//   ④ 其余按飞行通用（低血 → 前排 → 随机）
+// 能力判定：数据旗 unit.hasEagleEye（任何有鹰眼的飞行单位适用；2026-12-06 去 isYangXiao）
+registerTargetRuleHandler(TARGET_RULES.EAGLE_EYE, (unit, validTargets, ctx) => {
+    if (!unit || unit.role !== ROLE_TYPES.FLYER) return null;
+    const rng = ctx.rng;
+    const pool = runTargetPoolFilters(unit, validTargets, ctx);
+    const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
+    const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
+    const tier1 = pool.filter(e => !e.state._acted && !hasCd(e) && !hasJinMai(e));
+    if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
+    const tier2 = pool.filter(e => !e.state._acted && !hasCd(e));
+    if (tier2.length > 0) return { target: tier2[rng.nextInt(0, tier2.length - 1)] };
+    // ③ 已行动但没被截脉：控不住人，就至少补禁疗
+    //    旧第②层是「已行动 && 冷却中」，等于专门再打刚被自己点晕的人（第二刀只能「穴道还麻着」）
+    const tier3 = pool.filter(e => e.state._acted && !hasJinMai(e));
+    if (tier3.length > 0) return { target: tier3[rng.nextInt(0, tier3.length - 1)] };
+    return null;   // 四层都没命中 → 回落默认链（飞行低血 → 前排 → 随机）
 });
 
 // 近战 / 拒马：打前排；无前排则主动放弃（不走兜底）
@@ -173,6 +204,9 @@ registerTargetStrategy((unit, validTargets, ctx) => {
     return { target: validTargets[ctx.rng.nextInt(0, validTargets.length - 1)] };
 });
 
+// 规则处理器挂载：DEFAULT_ENEMY = 职业默认链（飞行 → 近战 → 标枪 → 随机）
+registerTargetRuleHandler(TARGET_RULES.DEFAULT_ENEMY, (unit, validTargets, ctx) => runDefaultStrategies(unit, validTargets, ctx));
+
 // ── 选敌规则运行期统一入口（2026-12-16 框架 L3）──────────────────────────────
 // 所有「按声明规则选一个目标」的运行期路径统一走这里（216 的 lowestHp/highestHpPct 等），
 //   不再各写各的排序/并列处理；rule 取 infra/106 TARGET_RULES。
@@ -196,8 +230,17 @@ export function pickTargetByRule(rule, unit, validTargets, ctx = {}) {
     if (rule === TARGET_RULES.FRONT) {
         return pick(getFronts(validTargets));
     }
-    if (rule === TARGET_RULES.RANDOM_ENEMY || rule === TARGET_RULES.RANDOM_ANY || rule === TARGET_RULES.DEFAULT_ENEMY) {
+    if (rule === TARGET_RULES.RANDOM_ENEMY || rule === TARGET_RULES.RANDOM_ANY) {
         return pick(validTargets);
     }
+    // 规则处理器（DEFAULT_ENEMY 职业默认链 / EAGLE_EYE 鹰眼四层等）
+    const handler = _ruleHandlers.get(rule);
+    if (handler && unit) {
+        const c = { ...ctx, isMelee: ctx.isMelee !== undefined ? ctx.isMelee : (isMelee(unit.role) || !!unit.isHorse) };
+        const r = handler(unit, validTargets, c);
+        if (r && r.target) return r.target;
+        if (r && r.abort) return null;
+    }
+    if (rule === TARGET_RULES.DEFAULT_ENEMY) return pick(validTargets);
     return null;
 }

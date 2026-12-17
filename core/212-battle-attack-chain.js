@@ -1,6 +1,6 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.1 KB（43070 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.29';
+// 预估字节数：约 42.2 KB（43259 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.30';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -68,8 +68,9 @@ export function selectAttackTarget(unit, enemySide, allySide, log = null) {
         //   （emit payload 与策略看到的是同一份）。全被排除＝本次无目标，直接返回、不兜底。
         runTargetFilters(unit, validTargets, chainCtx);
         if (validTargets.length === 0) return { target: null, phantomFact: null };
-        // 默认选敌策略表（core/07）：飞行低血优先 → 近战打前排 → 兜底随机。
-        // abort 表示策略主动放弃本次选敌（近战无前排），不走兜底。
+        // 选敌规则驱动（core/07）：先由 resolveUnitTargetRule 裁决单位规则（鹰眼 EAGLE_EYE / 默认 DEFAULT_ENEMY），
+        //   再走该规则的处理器（鹰眼四层 / 职业默认链：飞行低血优先 → 近战打前排 → 标枪射程 → 兜底随机）。
+        // abort 表示规则主动放弃本次选敌（近战无前排），不走兜底。
         const result = runTargetStrategies(unit, validTargets, chainCtx);
         if (result && result.abort) return { target: null, phantomFact: null };
         target = result ? result.target : null;
