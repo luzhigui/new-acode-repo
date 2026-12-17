@@ -16,7 +16,10 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.1.2';
+export const VER = 'tools/8042-elite-bench.js V1.1.3';
+// V1.1.3 | 2026-12-17 修「点了跑一次却提示 至少各选一个明教/六大派单位」：collectCands 产出只有 camp、
+//   没带 tags，而 run() 用 c.tags.includes('明教') 分两栏 → 两栏恒空、直接 return。现在三个 out.push
+//   统一带上 tags: c.tags || []（V1.1.2 修的渲染侧同源）。
 // V1.1.2 | 2026-12-17 修「阵营列全显示派、样本恒 0 明教 × 0 六大派」：rows 里只有 camp 没有 tags，
 //   渲染时却用 r.tags.includes('明教') 判定 → 判定恒 false。改为一律读 r.camp；信息行补版本号。
 // V1.1.0 | 2026-11-29 跨阵营锚点校正：二部图 BT 存在一个「两侧整体等比偏移」的不可辨自由度，
@@ -106,20 +109,20 @@ function collectCands() {
         if (n === '鹤笔翁') continue;
         if (n === '鹿杖客') {
             out.push({
-                name: '玄冥二老', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: '远程',
+                name: '玄冥二老', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', tags: c.tags || [], m: c.m || 0, role: '远程',
                 members: [{ name: '鹿杖客', role: '远程' }, { name: '鹤笔翁', role: '飞行' }],
                 note: '连体，两人同场'
             });
             continue;
         }
         if (n === '小昭') {
-            out.push({ name: '小昭·姊', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: role || '远程', forceXiaoZhao: 'sister' });
-            out.push({ name: '小昭·妹', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0, role: role || '远程', forceXiaoZhao: 'brother', note: '职业随机' });
+            out.push({ name: '小昭·姊', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', tags: c.tags || [], m: c.m || 0, role: role || '远程', forceXiaoZhao: 'sister' });
+            out.push({ name: '小昭·妹', base: '小昭', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', tags: c.tags || [], m: c.m || 0, role: role || '远程', forceXiaoZhao: 'brother', note: '职业随机' });
             continue;
         }
         const inferred = role || roleFromEncounters(n);
         out.push({
-            name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m || 0,
+            name: n, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', tags: c.tags || [], m: c.m || 0,
             role: inferred || null,
             randomRole: !inferred,
             note: inferred ? '' : '职业随机（每场四选一）'
