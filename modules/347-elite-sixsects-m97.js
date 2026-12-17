@@ -1,6 +1,6 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 // 预估字节数：约 19.5 KB（19984 字节）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.2';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -11,7 +11,7 @@ import { canStackWith, teamOfDecl } from '../core/203-battle-utils.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
-// ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 50% 回血）──
+// ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 25% 回血）──
 export const taijiPushHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -22,7 +22,7 @@ export const taijiPushHandler = {
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'taijiPush');
         const prob = params.prob;
         const dmgRatio = params.dmgRatio;
-        const selfHealPct = params.selfHealPct != null ? params.selfHealPct : 0.50;
+        const selfHealPct = params.selfHealPct != null ? params.selfHealPct : 0.25;
 
         const meta = MECHANIC_META[MECHANIC_TYPES.TAIJI_PUSH];
         registerSettlementHook({
