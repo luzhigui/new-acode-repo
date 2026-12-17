@@ -4,10 +4,10 @@
   描述：圣火令为唯一货币；角色解锁 / 属性点购买 / 背包分配 / 宝箱掉落 / 每日折扣 / 串码导入导出
   数据：本页写 ming_shop_data（背包·购买计数·经验进度）、ming_cultivated_heroes（养成角色，游戏本体只读）、
         ming_holy_token_5v5_test（圣火令余额）、ming_chest_count（宝箱）、ming_vote_score_5v5_test（积分，只读展示）
-  版本：V2.7.0
+  版本：V2.7.1
   预估字节数：约 80 KB
   日期：2026-12-17
-  改动：宝箱支持长按连开（按住 400ms 连开、松手停并汇总产出）；删除底部 demo 测试栏（+圣火令 / +宝箱 / 重置存档）
+  改动：宝箱长按连开；删除底部 demo 测试栏；「重置养成存档」收进 🔐 串码弹窗（只清养成与宝箱，保留圣火令 / 积分）
 -->
 <html lang="zh-CN">
 <head>
@@ -348,7 +348,8 @@
             <button id="importBtn" style="width:100%;">📥 导入并恢复</button>
             <div class="result-text" id="resultText"></div>
         </div>
-        <button style="width:100%;margin-top:12px;background:#444;color:#ccc;" id="closeModalBtn">关闭</button>
+        <button style="width:100%;margin-top:12px;background:#3a1a1a;color:#e08a8a;font-size:0.72rem;" id="resetBtn">🗑️ 重置养成存档（保留圣火令 / 积分）</button>
+        <button style="width:100%;margin-top:8px;background:#444;color:#ccc;" id="closeModalBtn">关闭</button>
     </div>
 </div>
 
@@ -1497,6 +1498,18 @@ document.getElementById('importBtn').addEventListener('click', () => {
     renderAll();
     resultText.textContent = '导入成功！积分 ' + getScore() + '，圣火令 ' + getToken() + '，角色 ' + cultivated.list.length + ' 个';
     resultText.className = 'result-text ok';
+});
+
+// 重置养成存档（收进串码弹窗；只清养成，不动圣火令 / 积分）
+document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!confirm('重置养成存档？\n\n会清空：角色养成、背包属性点/经验、购买计数、宝箱\n会保留：圣火令、积分\n\n此操作不可撤销，确定吗？')) return;
+    localStorage.removeItem(SHOP_KEY);
+    localStorage.removeItem(HERO_KEY);
+    setChests(0);
+    rebuildState();
+    renderAll();
+    serialModal.classList.remove('show');
+    showToast('养成存档已重置（圣火令 / 积分已保留）');
 });
 
 // 返回游戏
