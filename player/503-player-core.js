@@ -1,6 +1,6 @@
 ﻿// player/503-player-core.js — 战斗播放入口（单机/从机/回放）+ clock 桥接 + 收尾结算
-// 预估字节数：约 28.8 KB（29506 字节）
-export const VER = 'player/503-player-core.js V7.0.10';
+// 预估字节数：约 29.1 KB（29779 字节）
+export const VER = 'player/503-player-core.js V7.0.11';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { recordXiaoZhaoPermanentBuff } from '../modules/329-buff-tools.js';
@@ -178,6 +178,7 @@ export async function playBattle() {
         const isFirstAttackRef = { value: true };
         const stepper = createRoundStepper(battleState, { ui: true, translateFacts: translateFactsToStageActions });
         let lastStep = null;
+        const roundLog = [];   // 生涯记录·走势：整回合 fact 累积（lastStep.log 只是最后一步，走势会全 0）
 
         for (const step of stepper) {
             if (abortSig && abortSig.aborted) return;
@@ -189,6 +190,7 @@ export async function playBattle() {
             if (step.zhangTargetPickerWindow) { await handleZhangTargetPicker(c, step); continue; }
             // 杨逍专属·左使令牌（2026-12-06）：出手后拖拽给队友——不播不录不发从机，收完 continue
             if (step.yangxiaoTokenWindow) { await handleYangxiaoTokenWindow(c, step); continue; }
+            if (Array.isArray(step.log)) roundLog.push(...step.log);
             if (battleState.activeBuffs) {
                 // 引擎账 → 显示账：本步引擎可能刚给队伍挂上整局海克斯（342 圣火不熄等），先并入再回写 UI
                 const _beforeCount = battleState.activeBuffs.length;
@@ -258,7 +260,7 @@ export async function playBattle() {
             }))
         });
         // 生涯记录：本回合伤害/击杀摘要（纯读 step.log）
-        careerRounds.push(summarizeRoundStep(lastStep, battleState.round));
+        careerRounds.push(summarizeRoundStep({ log: roundLog }, battleState.round));
 
         // 跨回合必须带上同一颗 _rng：漏带会让 11 兜底用 Date.now() 重新播种，
         // 从第 2 回合起同种子不可复现（与 06 批量路径「同一 rng 同序列」口径对齐）
@@ -339,7 +341,7 @@ async function finishBattle(c, finalStep, finalWinner, roundHistory) {
                 seed: c.snapshot ? c.snapshot._rngSeed : null,
                 winner: finalWinner,
                 rounds: roundHistory.length,
-                hexKeys: (c.activeBuffs || []).map(b => b.key),
+                hexKeys: (c.activeBuffs || []).filter(b => b && (!b.target || b.target === CAMP_TYPES.ALLY)).map(b => b.key),
                 report: c.battleResultForInfo || (finalStep ? { ally: finalStep.ally, enemy: finalStep.enemy } : null),
                 roundSummary: c._careerRounds
             });

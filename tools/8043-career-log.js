@@ -1,4 +1,5 @@
 // tools/8043-career-log.js — 生涯记录统计报表与导出（运行时记账已拆到 modules/332-career-log）
+// 预估字节数：约 58.4 KB（59824 字节）
 // 只存摘要（阵容/结果/单位统计/回合走势），不存 steps——localStorage 约 5MB，
 //   完整战报单局几百 KB 到 2MB，只有「保存战报」按钮按需导出单局时才用。
 // 摘要单局约 2~3KB，上限 200 局约 600KB。
@@ -26,7 +27,7 @@ function readRecords(hexMode) {
         .map(x => x.r);
 }
 
-export const VER = 'tools/8043-career-log.js V3.0.0';
+export const VER = 'tools/8043-career-log.js V3.0.1';
 // V3.0.0 | 2026-11-21 | 英雄跨局聚合 getHeroAggregates 排序改「按胜率降序」（胜率相同按出场多在前）：
 //   原来按出场次数排，出场最多的英雄恒排第一，强弱信息被埋（典型：135 局 41% 压在最前）。
 //   小样本虚高仍由 reliable/95% 区间标注提示，排序不做隐藏过滤；报告表头与 dev-index 面板标题同步改口径。
@@ -483,7 +484,13 @@ export function getHeroAggregates(includeEnemy = false, hexMode = null) {
     for (const r of arr) {
         const mWin = r.winner === '明教', eWin = r.winner === '六大派';
         // V2.1.0：只收真英雄（Boss + 强弱精英），普通兵/召唤物/三狮不进这张表
-        for (const u of (r.ally || [])) { if (!isAllyHero(u.name)) continue; touch(u, mWin, stageRateOf(r.stage, true)); }
+        // 同名单位一局多个（召唤/补员）只算 1 次出场，避免样本灌水
+        const seenAlly = new Set();
+        for (const u of (r.ally || [])) {
+            if (!isAllyHero(u.name) || seenAlly.has(u.name)) continue;
+            seenAlly.add(u.name);
+            touch(u, mWin, stageRateOf(r.stage, true));
+        }
         // V1.3.0 修：默认只统计明教侧。旧版把敌方英雄也并进同一张表，
         //   而敌方英雄「胜率高」= 明教输得多，含义正好相反，极容易被读反
         //   （测试里就出现过「张无忌 100% 胜率」其实是明教必输的假象）。
@@ -605,7 +612,13 @@ export function getHeroImpact(hexMode = null) {
     };
     for (const r of arr) {
         const mWin = r.winner === '明教';
-        for (const u of (r.ally || [])) { if (!isAllyHero(u.name)) continue; touch(u.name, !!u.alive, mWin); }
+        // 同名单位一局多个只算 1 次出场（取首个＝本体，召唤物追加在后面）
+        const seenAlly = new Set();
+        for (const u of (r.ally || [])) {
+            if (!isAllyHero(u.name) || seenAlly.has(u.name)) continue;
+            seenAlly.add(u.name);
+            touch(u.name, !!u.alive, mWin);
+        }
     }
     return Object.values(M).map(a => {
         const aliveWR = a.aliveGames ? a.aliveWins / a.aliveGames : null;
