@@ -59,6 +59,7 @@ import { auditSlice, soloBlockKeys, stripComments, selfCheck as truthSelfCheck }
 // 真值口径的枚举来源：与 fact-emission-census 同一取法（直接 import 对象，不做文本切片）。
 //   两套自称同源的面（本文件的文本切片 vs 这个 import）若不一致，就是取样面口径错位 —— 本轮要显形的对象。
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 
 const SCAN_ONLY = process.argv.includes('--scan');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -94,7 +95,7 @@ function walk(dir, exts, out = []) {
 //   公共件 auditSlice 用同样裸锚点也塌成 0 ⇒ 两条坏掉的路径「数出同一份 0」令 metaFails 自证通过（假绿）。
 //   修法只补取样前置：先 stripComments（公共件现成能力、字符级状态机保字符串），锚点才命中真声明。
 //   判据/阈值/退码/候选生成口径一字未动；真值口径（import FACT_TYPES）本就正常，只作对照。
-const enumsRaw = readFileSync(path.join(ROOT, 'infra/106-battle-enums.js'), 'utf8');
+const enumsRaw = readEnumsSource(ROOT);   // V1.18.0 起 106 只是聚合出口，实体在 114/115/116（拼接后等价原全文）
 const enumsSrc = stripComments(enumsRaw);
 const factBlock = enumsSrc.slice(enumsSrc.indexOf('FACT_TYPES'), enumsSrc.indexOf('MECHANIC_TYPES'));
 const FACT_KEYS = [...factBlock.matchAll(/([A-Z][A-Z0-9_]+)\s*:\s*'([^']+)'/g)].map(m => ({ key: m[1], val: m[2] }));

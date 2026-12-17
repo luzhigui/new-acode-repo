@@ -37,6 +37,7 @@
 //       node tests/fact-dead-field-scan.mjs --triage        （第 124 轮新增：候选自动分流，见下）
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 // 第 145 轮接入 · 静态真值口径审计公共件（tests/_lib/static-truth-slice.mjs V1.0.0）：
 //   本文件的 `factConstMap()` 用一条**平铺正则扫 infra/56 全文**建「factType 值 → 常量名」映射，
 //   是典型的"账号切片冒充静态真值"（与第 144 轮在 fact-coverage-selftest 抓到的是同一款病，第三次发作）。
@@ -89,7 +90,7 @@ function maskOf(f) {
 function factConstMap() {
     const m = new Map();
     try {
-        const txt = fs.readFileSync('infra/106-battle-enums.js', 'utf8');
+        const txt = readEnumsSource('.');   // V1.18.0：106 已拆为聚合出口，拼接 114/115/116 还原全文
         for (const mm of txt.matchAll(/([A-Z0-9_]+)\s*:\s*'([A-Za-z0-9_]+)'/g)) m.set(mm[2], mm[1]);
     } catch (e) { /* 读不到则退回猜名 */ }
     return m;
@@ -345,7 +346,7 @@ async function main() {
 //     ② triageOne 把**注释里出现的同名写法**也算成"第二种写法" ⇒ 本该 A 的候选被推去 B；
 //   两处都不修改既有分桶（切换 = 改既有结论 = 须拍板），只把口径、占比、差额摆到桌面上。
 function printTruthCaliber(src, constMap, candidates, buckets) {
-    const infraSrc = fs.readFileSync('infra/106-battle-enums.js', 'utf8');
+    const infraSrc = readEnumsSource('.');
     const A = truthCaliberAudit(infraSrc, constMap, candidates);
     const selfFails = truthSelfCheck();
     console.log('\n--- 取样面口径审计（第 145 轮新增 · 走 tests/_lib/static-truth-slice.mjs V1.0.0）---');

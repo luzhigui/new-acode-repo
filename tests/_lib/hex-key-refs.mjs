@@ -1,4 +1,4 @@
-// tests/_lib/hex-key-refs.mjs | V1.0.0 | 2026-11-08
+// tests/_lib/hex-key-refs.mjs | V1.0.1 | 2026-11-08
 //
 // 海克斯强化「配置键 → 消费方」静态引用的**唯一来源**。
 // 为什么抽它：同一套正则曾同时出现在 hex-enhance-wiring-guard（① 接线对账）与
@@ -13,6 +13,7 @@
 //
 // 返回 { refs:{sister:{k:[文件]},brother:{…}}, problems:[…], enumMap }
 import fs from 'node:fs';
+import { readEnumsSource } from './enums-source.mjs';
 import path from 'node:path';
 
 export function scanHexKeyRefs({ root, relDirs, baseKeys }) {
@@ -32,7 +33,7 @@ export function scanHexKeyRefs({ root, relDirs, baseKeys }) {
     // BUFF_TYPES 枚举名 → 值（动态派发也算消费）
     const enumMap = {};
     try {
-        const src = fs.readFileSync(path.join(root, 'infra', '106-battle-enums.js'), 'utf8');
+        const src = readEnumsSource(root);
         const mm = src.match(/export const BUFF_TYPES\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/);
         if (mm) for (const m of mm[1].matchAll(/([A-Z_]+)\s*:\s*'([^']+)'/g)) enumMap[m[1]] = m[2];
     } catch (e) { /* 枚举文件缺失由其他规则点名 */ }

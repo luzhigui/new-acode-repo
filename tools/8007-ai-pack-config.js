@@ -52,7 +52,7 @@
 // V6.0.89 | 2026-12-16 自动补全 4 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.91 | 2026-12-16 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.91';
+export const VER = 'tools/8007-ai-pack-config.js V6.0.92';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -149,7 +149,9 @@ export const ALL_PROJECT_FILES = [
     '../infra/101-event-bus.js',
     '../core/201-config-5v5-test.js', '../core/202-unit.js',
     '../core/203-battle-utils.js', '../core/204-buff-system.js', '../core/205-battle-horse.js',
-    '../infra/102-core-utils.js', '../infra/103-clock.js', '../infra/106-battle-enums.js', '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/109-net-pvp.js', '../infra/110-view-sheet.js',
+    '../infra/102-core-utils.js', '../infra/103-clock.js', '../infra/106-battle-enums.js',
+    // 2026-12-17 补登记 3：枚举按层拆分件（106 只做聚合出口；漏登则包内 106 的 export * 断裂）
+    '../infra/114-enums-core-types.js', '../infra/115-enums-mechanic-meta.js', '../infra/116-enums-signals.js', '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/109-net-pvp.js', '../infra/110-view-sheet.js',
     // 2026-10-31 补登记 62：特效门控（订阅链改造产物，fx 层统一入口判定；漏登则包内 import 断裂）
     '../infra/111-fx-gate.js',
     '../core/208-registry-elite.js',

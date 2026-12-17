@@ -15,11 +15,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRS = ['core', 'modules'];
 const MOD_KEYS = ['source', 'value', 'ttl', 'op', 'group', 'kind'];
-const enumSrc = readFileSync(join(ROOT, 'infra/106-battle-enums.js'), 'utf8');
+const enumSrc = readEnumsSource(ROOT);   // V1.18.0：106 拆为聚合出口，实体在 114/115/116
 const kindBody = (enumSrc.match(/export const MOD_SOURCE_KINDS\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/) || [])[1] || '';
 const allowedKinds = new Set([...kindBody.matchAll(/:\s*'([^']+)'/g)].map(x => x[1]));
 const kindDist = new Map();
