@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/state-key-outlet-359-case.mjs | V1.1.0 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
+// tests/state-key-outlet-359-case.mjs | V1.2.0 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
 // 咬什么：359 轮只加一个读数 —— **无出口状态键**（coverage-ledger V1.6.0 §3e）。
 //   由头是 358 §7 下轮优先②：「表面命中 9 项逐项量判据到底在哪个文件」。
 //   量的第一步先纠口径：358 在 module 里找「断言行」，可 module 是引擎 —— 逐节点扫过 25 个读过 value 字段的 module，
@@ -24,11 +24,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/state-key-outlet-359-case.mjs V1.1.0';
+export const VER = 'tests/state-key-outlet-359-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -138,7 +139,7 @@ const outletOrphans = (code, judges) => {
 // ---------- K359g：真树端到端 ----------
 let realOut = '';
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K359g 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K359g 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
@@ -158,7 +159,7 @@ let realOut = '';
     const outletLine = (realOut.match(/无出口状态键（第 359 轮新增.*/) || [''])[0];
     check('K359g 收窄后的反证：布尔标记不进桶（真树无出口名单里 _acted/_isDead 这类一条都不在）',
         !/_acted\[/.test(outletLine) && !/_isDead\[/.test(outletLine));
-    const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
+    const enf = runLedger({ enforce: true });
     check('K359g 新读数不进 --enforce 判定（既有缺口使 enforce 仍退 1，但与本桶无关：本桶不参与 exit 条件）',
         enf.status === 1 && /判定：不服从/.test(enf.stdout || ''));
 }

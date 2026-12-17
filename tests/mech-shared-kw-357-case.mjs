@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/mech-shared-kw-357-case.mjs | V1.2.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
+// tests/mech-shared-kw-357-case.mjs | V1.3.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
 // 咬什么：357 轮把「共享识别词」「本名占比」「命中落点」三件做成可复算读数（观察桶，均不判红）。
 //   由头是 356 §7 下轮优先③：「鹿杖客与鹤笔翁靠同一个『玄冥』拿契约命中，可量 42 项里有多少对机制共用同一个识别词」。
 //   本轮量到底：那一处契约侧代码命中是 stat-decl 的 XUAN_MING_DOT（二老共用的中毒 DoT），不是两人的招式。
@@ -23,11 +23,12 @@
 
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/mech-shared-kw-357-case.mjs V1.2.0';
+export const VER = 'tests/mech-shared-kw-357-case.mjs V1.3.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -201,7 +202,7 @@ const landing = (rows, moduleText) => rows.map((r) => {
 // ---------- K357h：真树端到端 ----------
 let realOut = '';
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K357h 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K357h 真树共享组 = 1 组且为 玄冥→鹿杖客/鹤笔翁', /共享识别词（第 357 轮新增，观察桶；一个证据同时撑多项机制）：1 组玄冥→鹿杖客\/鹤笔翁/.test(realOut),

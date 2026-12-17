@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/no-outlet-consumer-360-case.mjs | V1.1.0 | 2026-12-13 夜间第 360 轮 · 2026-12-17 第212轮快照重录
+// tests/no-outlet-consumer-360-case.mjs | V1.2.0 | 2026-12-13 夜间第 360 轮 · 2026-12-17 第212轮快照重录
 // 咬什么：360 只给 359 的「无出口状态键」4 项补一列「谁在读」（coverage-ledger V1.7.0 §3f，观察桶）。
 //   由头是 359 §7 下轮优先②：「三条真候选逐条量该不该有 fact 出口」。
 //   量的第一件事：359 的「无出口」说的是「没结算成 fact」，不是「没人读」。359 只扫了规则与 stat-decl 两条断言链，
@@ -24,11 +24,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/no-outlet-consumer-360-case.mjs V1.1.0';
+export const VER = 'tests/no-outlet-consumer-360-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -99,7 +100,7 @@ const tierOf = (key, owner, items) => {
 // ---------- K360h：真树端到端 ----------
 let realOut = '';
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K360h 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K360h 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
@@ -125,7 +126,7 @@ let realOut = '';
         line360.slice(0, 260));
     check('K360h 真树里声明表没有被当成消费点（core/218-state-keys.js 不出现在取数点里）',
         !/@core\/218-state-keys\.js/.test(line360));
-    const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
+    const enf = runLedger({ enforce: true });
     check('K360i 新分档不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1，但与本桶无关）',
         enf.status === 1 && /判定：不服从/.test(enf.stdout || ''));
 }

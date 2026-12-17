@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/regkeys-scope-370-case.mjs | V1.2.1 | 2026-12-16 夜间第 370 轮 · 2026-12-17 第210/212轮两次快照重录 · 第205轮七键清理后重录
+// tests/regkeys-scope-370-case.mjs | V1.3.0 | 2026-12-16 夜间第 370 轮 · 2026-12-17 第210/212轮两次快照重录 · 第205轮七键清理后重录
 // 咬什么：370 轮只补两处口径 —— 369 §3j 的「全仓」扫描面与访问形态（coverage-ledger V1.12.0，观察桶）。
 //   由头：369 把 154 个登记键分了 A/B/C/D 四档，标称「全仓」但实际只扫 CONSUMER_DIRS 五目录
 //   （core/modules/render/ui/infra），漏掉 player/（13 个 js）、fx/（20 个）、tools/（25 个）；
@@ -25,11 +25,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/regkeys-scope-370-case.mjs V1.2.1';
+export const VER = 'tests/regkeys-scope-370-case.mjs V1.3.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -118,7 +119,7 @@ const classifyKeys = (files, key) => {
 
 // ---------- K370j..K370p：真树端到端 ----------
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     const realOut = (run.stdout || '') + (run.stderr || '');
     check('K370j 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     const line = (realOut.match(/登记表 154 键读\/写分档.*/) || [''])[0];
@@ -156,7 +157,7 @@ const classifyKeys = (files, key) => {
     // 快照随 main 树重录（§6.9）：第205轮 七键清理落地（删 3B+2C）⇒ 11B+2C → 8B+0C 共 8 项。
     check('K370o 逐键分档共 8 项（main 树 8B+0C、D 清零，一一对应）',
         (line.match(/\[(?:B仅写|C仅字面量|D零出现)/g) || []).length === 8, line.slice(0, 300));
-    const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
+    const enf = runLedger({ enforce: true });
     check('K370p 新列不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',
         enf.status === 1, 'status=' + enf.status);
 }

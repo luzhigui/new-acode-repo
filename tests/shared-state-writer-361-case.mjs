@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/shared-state-writer-361-case.mjs | V1.2.0 | 2026-12-14 夜间第 361 轮 · 2026-12-17 第212轮快照重录 · 第205轮：死键清理后 34→32 组 / W2 14 / W4 2
+// tests/shared-state-writer-361-case.mjs | V1.3.0 | 2026-12-14 夜间第 361 轮 · 2026-12-17 第212轮快照重录 · 第205轮：死键清理后 34→32 组 / W2 14 / W4 2
 // 咬什么：361 给 358 的「同源共享状态」27 组补两列可复算事实（coverage-ledger V1.8.0 §3g，观察桶）。
 //   由头是 358 §7 下轮优先② 与 360 §7 下轮优先② 两次点名的旧账：「挑 2 至 3 组量读数互相污染」。
 //   358 的措辞「两项机制的 module 文件写同一个 state 键 ⇒ 一个状态面撑两项机制」——前半句可复算，
@@ -25,11 +25,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/shared-state-writer-361-case.mjs V1.2.0';
+export const VER = 'tests/shared-state-writer-361-case.mjs V1.3.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -159,7 +160,7 @@ const tierOf = (key, files) => {
 // ---------- K361h：真树端到端 ----------
 let realOut = '';
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K361h 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K361h 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
@@ -188,7 +189,7 @@ let realOut = '';
     check('K361h 实例分档「判不了」≤ 4 组（不许整批落 S0 当假盲区）',
         Number((sLine.match(/S0 判不了 (\d+)/) || [])[1] || 99) <= 4,
         (sLine.match(/S0 判不了 \d+/) || ['(无)'])[0]);
-    const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
+    const enf = runLedger({ enforce: true });
     check('K361i 新两列不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1，但与本桶无关）',
         enf.status === 1 && /判定：不服从/.test(enf.stdout || ''));
 }

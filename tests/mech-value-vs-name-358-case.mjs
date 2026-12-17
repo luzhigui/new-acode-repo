@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/mech-value-vs-name-358-case.mjs | V1.0.0 | 2026-12-13 夜间第 358 轮
+// tests/mech-value-vs-name-358-case.mjs | V1.1.0 | 2026-12-13 夜间第 358 轮
 // 咬什么：358 轮把「表面命中」「同源共享状态」「同源同值」三件做成可复算读数（观察桶，均不进 --enforce）。
 //   由头是 357 §7 下轮优先③：「鹿杖客 mechanics 逐条量有没有可判的数值」。量完发现 357 的三个读数
 //   都只是「本模块里有没有这个词」的数量账，答不了「读没读到值」—— 两件在 full 账本里一模一样。
@@ -23,11 +23,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/mech-value-vs-name-358-case.mjs V1.0.0';
+export const VER = 'tests/mech-value-vs-name-358-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -211,7 +212,7 @@ const sameValue = (rows, moduleText) => {
 // ---------- K358i：真树端到端 ----------
 let realOut = '';
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K358i 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K358i 口径逐字未动（这是只加读数的反证）：full 17 / partial 24 / none 1',

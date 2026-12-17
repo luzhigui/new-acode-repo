@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/hitlanding-373-case.mjs | V1.2.0 | 2026-12-16 夜间第 373 轮 · 2026-12-17 第205轮坐标漂移重录（9016 规则首落点 22→29）
+// tests/hitlanding-373-case.mjs | V1.3.0 | 2026-12-16 夜间第 373 轮 · 2026-12-17 第205轮坐标漂移重录（9016 规则首落点 22→29）
 // V1.1.0 | 2026-12-16 第195轮（看板 #204）：3 个「专属文件」零命中项已归位——庄铮/张中/回合推进 的 scan 词只写在
 //   模块文件**注释**里（去注释后不命中），各自补一个**只在该模块文件代码里出现**的代码级词：
 //   庄铮 +DUAN_CHUI（modules/337）、张中 +bengHanDu（modules/339）、回合推进 +prepareRoundStart（core/210）。
@@ -27,11 +27,12 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/hitlanding-373-case.mjs V1.2.0';
+export const VER = 'tests/hitlanding-373-case.mjs V1.3.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -89,7 +90,7 @@ const ruleLandingsOf = (files, kws) => {
 
 // ---------- K373g / K373h / K373i：真树端到端 ----------
 {
-    const run = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs')], { encoding: 'utf8', cwd: ROOT });
+    const run = runLedger();
     const realOut = (run.stdout || '') + (run.stderr || '');
     check('K373g 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     const line373 = (realOut.match(/命中落点面复核（第 373 轮新增.*/) || [''])[0];
@@ -129,7 +130,7 @@ const ruleLandingsOf = (files, kws) => {
     check('K373h §3e 旧行 main 实测：5 项（main 树无出口键增加到 5）',
         /：5 项：/.test(c3e) && c3e.includes('_baiGuHanDu') && c3e.includes('_xuanmingPoison'), c3e.slice(0, 220));
 
-    const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
+    const enf = runLedger({ enforce: true });
     check('K373i 新复核行不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',
         enf.status === 1, 'status=' + enf.status);
 }
