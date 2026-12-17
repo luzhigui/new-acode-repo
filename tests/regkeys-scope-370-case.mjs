@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/regkeys-scope-370-case.mjs | V1.0.0 | 2026-12-16 夜间第 370 轮
+// tests/regkeys-scope-370-case.mjs | V1.1.0 | 2026-12-16 夜间第 370 轮 · 2026-12-17 第210轮快照重录
 // 咬什么：370 轮只补两处口径 —— 369 §3j 的「全仓」扫描面与访问形态（coverage-ledger V1.12.0，观察桶）。
 //   由头：369 把 154 个登记键分了 A/B/C/D 四档，标称「全仓」但实际只扫 CONSUMER_DIRS 五目录
 //   （core/modules/render/ui/infra），漏掉 player/（13 个 js）、fx/（20 个）、tools/（25 个）；
@@ -29,7 +29,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/regkeys-scope-370-case.mjs V1.0.0';
+export const VER = 'tests/regkeys-scope-370-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -122,8 +122,9 @@ const classifyKeys = (files, key) => {
     const realOut = (run.stdout || '') + (run.stderr || '');
     check('K370j 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     const line = (realOut.match(/登记表 154 键读\/写分档.*/) || [''])[0];
-    check('K370j 补扫描面后四档总数不变：A 有读 217 · B 仅写 6 · C 仅字面量 2 · D 零出现 0',
-        /A 有读 217 · B 仅写 6 · C 仅字面量 2 · D 零出现 0/.test(line), line.slice(0, 240));
+    // 快照随 main 树重录（§6.9）：isUntargetable/isImmuneTo/isControlled 状态查询收编使 2 键由「点式读」转「旁路/只写」，A 217→215、B 6→8，总数 225 不变、判据口径不动。
+    check('K370j 补扫描面后四档总数不变：A 有读 215 · B 仅写 8 · C 仅字面量 2 · D 零出现 0',
+        /A 有读 215 · B 仅写 8 · C 仅字面量 2 · D 零出现 0/.test(line), line.slice(0, 240));
     check('K370k _hlsAimHoldMs 落 B 仅写、写数纠正为 2（读 0 / 写 2 / 字面量 0）',
         /_hlsAimHoldMs\[B仅写·读 0 \/ 写 2 \/ 字面量 0\]/.test(line),
         (line.match(/_hlsAimHoldMs\[[^\]]*\]/) || ['(无)'])[0]);
@@ -147,8 +148,9 @@ const classifyKeys = (files, key) => {
         /新形态命中 方括号 0 \/ 解构 0 \/ in 0/.test(scopeLine)
         && /B 档写数变化：_hlsAimHoldMs 写 1→2/.test(scopeLine),
         scopeLine.slice(0, 320));
-    check('K370o 逐键分档共 8 项（main 树 6B+2C、D 清零，一一对应）',
-        (line.match(/\[(?:B仅写|C仅字面量|D零出现)/g) || []).length === 8, line.slice(0, 300));
+    // 快照随 main 树重录（§6.9）：6B+2C → 8B+2C（_immuneExecute/_immunePoison/_puppetOriginalCamp/_sectBondStacks 现落 B 仅写），D 仍清零、判据口径不动。
+    check('K370o 逐键分档共 10 项（main 树 8B+2C、D 清零，一一对应）',
+        (line.match(/\[(?:B仅写|C仅字面量|D零出现)/g) || []).length === 10, line.slice(0, 300));
     const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
     check('K370p 新列不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',
         enf.status === 1, 'status=' + enf.status);

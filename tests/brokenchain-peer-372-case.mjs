@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/brokenchain-peer-372-case.mjs | V1.0.0 | 2026-12-16 夜间第 372 轮
+// tests/brokenchain-peer-372-case.mjs | V1.1.0 | 2026-12-16 夜间第 372 轮 · 2026-12-17 第210轮快照重录
 // 咬什么：372 轮只补一处口径 —— §3e 断链的「旁证点名」补充面复核（coverage-ledger V1.12.2，观察桶）。
 //   由头（371 §6 挂账第一条）：§3e 的「无出口」判定里有一条旁证 —— namedInJudges 只查规则文件与
 //   stat-decl 契约文本有没有点名这个键，不扫引擎八目录；371 只复核了 §3f 消费点的三目录漏读。
@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/brokenchain-peer-372-case.mjs V1.0.0';
+export const VER = 'tests/brokenchain-peer-372-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -82,8 +82,9 @@ const extraNamedOf = (files, key) => {
     check('K372g §3e 旧行 main 实测：5 项（main 树无出口键增加到 5）',
         /：5 项：/.test(c3e) && c3e.includes('_baiGuHanDu') && c3e.includes('_xuanmingPoison'), c3e.slice(0, 220));
     const c360 = (realOut.match(/无出口键消费点分档.*/) || [''])[0];
-    check('K372g 360 旧行 main 实测：5 项 · L1 真盲区 0 · L2 引擎旁路 3 · L3 模块侧 2',
-        /：5 项 · L1 真盲区 0 · L2 引擎旁路 3 · L3 模块侧 2：/.test(c360), c360.slice(0, 220));
+    // 快照随 main 树重录（§6.9）：同 371，杨逍·_jinMai 由 L3 转 L2（@core/207:128 选敌统一入口收编），L2 3→4、L3 2→1，判据口径不动。
+    check('K372g 360 旧行 main 实测：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1',
+        /：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1：/.test(c360), c360.slice(0, 220));
     const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
     check('K372h 新复核行不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',
         enf.status === 1, 'status=' + enf.status);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/consumers-scope-371-case.mjs | V1.0.0 | 2026-12-16 夜间第 371 轮
+// tests/consumers-scope-371-case.mjs | V1.1.0 | 2026-12-16 夜间第 371 轮 · 2026-12-17 第210轮快照重录
 // 咬什么：371 轮只补一处口径 —— 369 §3f 的消费点扫描面（coverage-ledger V1.12.1 §3f 补充面复核，观察桶）。
 //   由头（370 §6 挂账第一条）：§3j 在 370 已把扫描面从五目录（core/modules/render/ui/infra）补到八目录
 //   （+player/fx/tools），但 §3f 的 consumersOfKey / consumerFiles 仍只扫五目录（360 起原口径没动过）。
@@ -24,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/consumers-scope-371-case.mjs V1.0.0';
+export const VER = 'tests/consumers-scope-371-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -88,9 +88,9 @@ const extraHitsOf = (files, key) => {
     const scopeLine = (realOut.match(/§3f 消费点补充面复核.*/) || [''])[0];
     check('K371g 复核行读数：新增命中 0 键（无）', /新增命中 0 键（无）/.test(scopeLine), scopeLine.slice(0, 260));
     const c360 = (realOut.match(/无出口键消费点分档.*/) || [''])[0];
-    // 快照随 main 树重录（§6.9）：main 树 §3f 现为 5 项（无出口键增加），L2 3 项。
-    check('K371g 360 旧行 main 实测：5 项 · L1 真盲区 0 · L2 引擎旁路 3 · L3 模块侧 2',
-        /：5 项 · L1 真盲区 0 · L2 引擎旁路 3 · L3 模块侧 2：/.test(c360), c360.slice(0, 220));
+    // 快照随 main 树重录（§6.9）：main 树 §3f 现为 5 项；杨逍·_jinMai 因状态查询收编由 L3 模块侧转 L2 引擎旁路（@core/207:128），L2 3→4、L3 2→1，判据口径不动。
+    check('K371g 360 旧行 main 实测：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1',
+        /：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1：/.test(c360), c360.slice(0, 220));
     const c368 = (realOut.match(/W4 组内零读 3 组逐组拆.*/) || [''])[0];
     check('K371g 368 旧行原文不变：全仓零读 1 · 组外有读 2（核心 1 / 组外模块 1 / 界面 0）',
         /全仓零读 1 · 组外有读 2（核心 1 \/ 组外模块 1 \/ 界面 0）/.test(c368), c368.slice(0, 220));
