@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 69.8 KB（71497 字节）
-export const VER = 'modules/330-battle-init.js V7.16.1';
+// 预估字节数：约 70.6 KB（72322 字节）
+export const VER = 'modules/330-battle-init.js V7.17.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -670,7 +670,6 @@ export function initBattleTeams(currentStage, _rng) {
 
     if (enemySquad) {
         let enemyPosSet = new Set();
-        let xuanmingPairCount = 0;
         for (let item of enemySquad) {
             if (typeof item === 'object' && item.name) {
                 const sanDuRole = sanDuLayout ? (sanDuLayout.get(item.name) || {}).role : null;
@@ -683,7 +682,6 @@ export function initBattleTeams(currentStage, _rng) {
                 }
                 enemyUnits.push(unit);
                 usedEnemyNames.push(item.name);
-                if (unit.isLuZhangKe || unit.isHeBiWeng) xuanmingPairCount++;
             } else {
                 let mVal = item;
                 // 2026-12-01 老板拍板：数字槽统一改「R」＝每槽均匀随机 97/100/104（关间爬坡取消，
@@ -711,8 +709,12 @@ export function initBattleTeams(currentStage, _rng) {
                 usedEnemyNames.push(name);
             }
         }
-        if (currentStage === 5 && xuanmingPairCount === 2) {
-            let extraM = C.XUANMING_EXTRA_M;
+        // 关卡补员规则（原则1 数据化，表在 CONFIG.STAGE_EXTRA_RECRUITS）：本段不再写死关卡号/人名，
+        //   如第 5 关玄冥二老齐出补 1 名 M104 兵 = 表里一条 { stage:5, requireNames:['鹿杖客','鹤笔翁'], extraM:104 }。
+        for (const rule of C.STAGE_EXTRA_RECRUITS || []) {
+            if (rule.stage !== currentStage) continue;
+            if (!(rule.requireNames || []).every(n => enemyUnits.some(u => u.name === n))) continue;
+            let extraM = rule.extraM;
             let pool = Object.entries(ENEMY_M).filter(([n]) => ENEMY_POOL_TIER[n] === extraM);
             let usedNames = enemyUnits.map(u => u.name);
             let name = null;

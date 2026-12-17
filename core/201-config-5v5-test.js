@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 32.5 KB（33295 字节）
+// 预估字节数：约 33.4 KB（34191 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.25 | 2026-12-17 战士斩杀阈值 EXEC_THRESHOLD 15% → 12%
-export const VER = 'core/201-config-5v5-test.js V6.9.25';
+export const VER = 'core/201-config-5v5-test.js V6.9.26';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 

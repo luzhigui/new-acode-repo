@@ -1,7 +1,7 @@
 // ui/720-hanlisa-aim.js — 蓄意轰拳子弹时间（131 demo 舞台整体照搬）
-// 预估字节数：约 66.8 KB（68377 字节）
+// 预估字节数：约 66.9 KB（68457 字节）
 // shapeCellsAt（形状全格：预警凸包/深度/张角/蓄力红闪）与 hitCellsAt（实有命中：伤害数字/击退）必须拆开——
-export const VER = 'ui/720-hanlisa-aim.js V3.5.14';
+export const VER = 'ui/720-hanlisa-aim.js V3.5.15';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
@@ -443,7 +443,7 @@ function makeStage(D) {
         const ha = halfAng(level), aim = S.aim;
         let h = '';
 
-        /* 预警范围 = 实际命中格的凸包（虚线橙边 + 极淡填充，v21 改 HIT_MAP） */
+        /* 预警范围 = 实际命中格的凸包（虚线橙边 + 极淡填充；形状唯一真源 = content 寒离飒.xuLi.hitShapes，经 hitShapeOf 读取，无本地副本） */
         const Rv = visR(aim);
         const tele = telegraphPoly(APP.aimCellIndex || 0, 5);
         h += '<defs><radialGradient id="aimG' + U + '" gradientUnits="userSpaceOnUse" cx="' + ax + '" cy="' + ay + '" r="' + Rv.toFixed(1) + '">' +
