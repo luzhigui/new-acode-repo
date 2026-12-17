@@ -4,10 +4,10 @@
   描述：圣火令为唯一货币；角色解锁 / 属性点购买 / 背包分配 / 宝箱掉落 / 每日折扣 / 串码导入导出
   数据：本页写 ming_shop_data（背包·购买计数·经验进度）、ming_cultivated_heroes（养成角色，游戏本体只读）、
         ming_holy_token_5v5_test（圣火令余额）、ming_chest_count（宝箱）、ming_vote_score_5v5_test（积分，只读展示）
-  版本：V2.7.1
+  版本：V2.7.2
   预估字节数：约 80 KB
   日期：2026-12-17
-  改动：宝箱长按连开；删除底部 demo 测试栏；「重置养成存档」收进 🔐 串码弹窗（只清养成与宝箱，保留圣火令 / 积分）
+  改动：串码「导出」页更名「复制」，生成后页内直接提示复制结果（原先提示在导入页看不到，像没反应）
 -->
 <html lang="zh-CN">
 <head>
@@ -336,12 +336,13 @@
     <div class="modal-box">
         <h3>🔐 串码系统</h3>
         <div class="tab-row">
-            <button class="tab-btn active" data-tab="export">📤 导出</button>
+            <button class="tab-btn active" data-tab="export">📋 复制</button>
             <button class="tab-btn" data-tab="import">📥 导入</button>
         </div>
         <div class="tab-content active" id="tabExport">
             <div class="code-box" id="codeDisplay" title="点击复制">点击生成串码</div>
-            <button id="genCodeBtn" style="width:100%;">🔐 生成串码</button>
+            <button id="genCodeBtn" style="width:100%;">📋 生成并复制串码</button>
+            <div class="result-text" id="copyResult"></div>
         </div>
         <div class="tab-content" id="tabImport">
             <input class="code-input" id="importInput" placeholder="粘贴串码...">
@@ -1425,6 +1426,7 @@ const serialModal = document.getElementById('serialModal');
 const codeDisplay = document.getElementById('codeDisplay');
 const importInput = document.getElementById('importInput');
 const resultText = document.getElementById('resultText');
+const copyResult = document.getElementById('copyResult');
 
 document.getElementById('serialBtn').addEventListener('click', () => serialModal.classList.add('show'));
 document.getElementById('closeModalBtn').addEventListener('click', () => serialModal.classList.remove('show'));
@@ -1439,6 +1441,10 @@ document.querySelectorAll('#serialModal .tab-btn').forEach(btn => {
         document.getElementById('tab' + btn.dataset.tab.charAt(0).toUpperCase() + btn.dataset.tab.slice(1)).classList.add('active');
     });
 });
+function showCopyResult(ok) {
+    copyResult.textContent = ok ? '✅ 已复制到剪贴板，去「导入」页粘贴即可' : '⚠️ 自动复制失败，请长按/选中上方串码手动复制';
+    copyResult.className = 'result-text ' + (ok ? 'ok' : 'err');
+}
 document.getElementById('genCodeBtn').addEventListener('click', () => {
     rebuildState();
     const code = encode({
@@ -1450,10 +1456,11 @@ document.getElementById('genCodeBtn').addEventListener('click', () => {
         heroes: cultivated
     });
     codeDisplay.textContent = code;
+    codeDisplay.style.borderColor = '#333';
     copyText(code).then(ok => {
         codeDisplay.style.borderColor = ok ? '#4caf50' : '#f44336';
-        resultText.textContent = ok ? '✅ 串码已复制到剪贴板' : '⚠️ 自动复制失败，请手动长按/选中串码复制';
-        resultText.className = 'result-text ' + (ok ? 'ok' : 'err');
+        setTimeout(() => codeDisplay.style.borderColor = '#333', 1500);
+        showCopyResult(ok);
     });
 });
 // 2026-10-22 复制兜底：file:// 等无 clipboard API 场景下 writeText 会 reject，
@@ -1482,6 +1489,7 @@ codeDisplay.addEventListener('click', () => {
     copyText(codeDisplay.textContent).then(ok => {
         codeDisplay.style.borderColor = ok ? '#4caf50' : '#f44336';
         setTimeout(() => codeDisplay.style.borderColor = '#333', 1500);
+        showCopyResult(ok);
     });
 });
 document.getElementById('importBtn').addEventListener('click', () => {
