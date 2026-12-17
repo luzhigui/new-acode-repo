@@ -17,8 +17,8 @@ registerDodgeRule((unit, attacker) => {
     return 0;
 });
 
-// 飞行职业加成里的闪避（content roles.飞行.bonus.dodgeBonus）：与基础闪避各自独立掷骰，
-//   综合约 1-(1-0.15)(1-0.05)≈19.25%（不是直接相加）
+// 飞行职业加成里的闪避（content roles.飞行.bonus.dodgeBonus=0.03）：与基础闪避各自独立掷骰，
+//   综合约 1-(1-0.15)(1-0.03)≈17.55%（不是直接相加）
 registerDodgeRule((unit) => {
     if (unit.role === ROLE_TYPES.FLYER) return getRoleBonus(ROLE_TYPES.FLYER).dodgeBonus || 0;
     return 0;

@@ -1,7 +1,7 @@
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 25.4 KB（25988 字节）
-// V6.4.13 | 2026-12-17 飞行·猎杀取消生命上限 +5，闪避 +2% → +4%
-export const VER = 'modules/302-elite-skills.js V6.4.13';
+// V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
+export const VER = 'modules/302-elite-skills.js V6.4.14';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -360,7 +360,7 @@ registerQuery('xiaoPermanentActive', isXiaoZhaoPermanentActive);
 registerQuery('damageModifiers', applyDamageModifiers);
 
 // 飞行·猎杀成长（全局机制，不属于某个角色）：每击杀 1 名敌人，攻击永久 +3（与残血光环同值），
-//   另 +4% 闪避；不改未命中、不加上限（2026-12-17 老板拍板取消未命中与生命上限变动）。
+//   另 +3% 闪避；不改未命中、不加上限（2026-12-17 老板拍板取消未命中与生命上限变动）。
 //   作用范围：双方飞行单位对称生效——敌方飞行击杀我方同样成长（老板口径 2026-11-09）；
 //   排除项与改动前一致：只算杀敌（队友误伤不计）、杀者须存活且 role=FLYER。
 //   必须经 registerRoundHook 每回合重挂：core/210 每回合 eventBus.clearAll()，顶层直接挂会第一回合后失效。
@@ -382,14 +382,14 @@ export function registerFlyerKillGrowth() {
                 const missBefore = killer.state._missChanceBonus || 0;
                 const auraAtk = CONFIG.FLY_BLOOD_AURA_ATK;
                 addMod(killer, 'atk', { source: '飞行·猎杀', value: auraAtk, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
-                // 击杀回额外成长：+4% 闪避（按击杀数累计，规则表读 _flyerKillCount）；不再加上限
+                // 击杀回额外成长：+3% 闪避（按击杀数累计，规则表读 _flyerKillCount）；不再加上限
                 killer.state._flyerKillCount = (killer.state._flyerKillCount || 0) + 1;
                 const atkAfter = getStat(killer, 'atk');
                 const missAfter = killer.state._missChanceBonus || 0;
                 // 战报 + 头顶 🦇 飘字（金钟罩同款 floatText 路径：从格子升起后淡出）。
                 //   每次击杀独立一条，连续成长就连着升多个，不合并。
                 pushSkillAnnounce(data.log, killer, '飞行·猎杀',
-                    `🦇 ${killer.name} 飞行·猎杀（击杀 ${dead.name}）：攻击 ${fmtNum(atkBefore)} → ${fmtNum(atkAfter)}，闪避 +4%`,
+                    `🦇 ${killer.name} 飞行·猎杀（击杀 ${dead.name}）：攻击 ${fmtNum(atkBefore)} → ${fmtNum(atkAfter)}，闪避 +3%`,
                     {
                         floatText: '🦇', floatUid: killer.uid,
                         atkBefore, atkAfter, missChance: missAfter,
@@ -402,12 +402,12 @@ export function registerFlyerKillGrowth() {
 }
 registerRoundHook(registerFlyerKillGrowth);
 
-// 飞行·猎杀击杀闪避：每击杀 +4% 闪避，读 _flyerKillCount。
+// 飞行·猎杀击杀闪避：每击杀 +3% 闪避，读 _flyerKillCount。
 //   顶层注册 + 再封口：进基础段，clearEliteDodgeRules 每局清精英不伤本条；本模块每回合被
 //   roundHook 重挂的是上面那个 fn，本条只在模块求值时注册一次，不会叠。
 registerDodgeRule((target) => {
     const n = (target && target.state && target.state._flyerKillCount) || 0;
-    return n > 0 ? Math.min(n * 0.04, 1) : 0;
+    return n > 0 ? Math.min(n * 0.03, 1) : 0;
 });
 sealBaseDodgeRules();
 

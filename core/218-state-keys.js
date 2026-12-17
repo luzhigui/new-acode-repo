@@ -348,7 +348,7 @@ export const BATTLE_STATE_SCHEMA = {
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 飞行击杀惩罚：每击杀 1 人累加，攻击时叠加到未命中率（必中单位无效）
     _missChanceBonus:        { type: STATE_FIELD_TYPES.NUMBER, default: 0 },   // [COEF]
-    // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×4% 读，整场累计跨回合保留
+    // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×3% 读，整场累计跨回合保留
     _flyerKillCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _pendingDeath:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.PENDING_DEATH] },   // [FLAG]
     // 击杀者记账（uid 非引用）：core/13 致死出口写入，唐文亮「同归于尽」反噬击杀者用（modules/26 读）
