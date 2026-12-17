@@ -442,7 +442,7 @@ export function registerWarriorBreakDefense(eventBus) {
     });
 }
 
-// 远程成长：每次攻击后攻击 +2，走永久词条
+// 远程成长：每次攻击后攻击 +3，走永久词条
 function submitRangedGrowthDeclaration(data) {
     const { unit, target, dmg, group } = data;
     // 蝴蝶（小昭·姊）沿用远程成长：只改身份职业，不改打人方式

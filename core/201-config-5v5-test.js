@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
 // 预估字节数：约 32.5 KB（33295 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.21 | 2026-12-17 新增 FLY_BLOOD_AURA_ATK：残血光环/飞行猎杀共用攻击加成 3
-export const VER = 'core/201-config-5v5-test.js V6.9.21';
+// V6.9.22 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 2 → 3
+export const VER = 'core/201-config-5v5-test.js V6.9.22';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -436,7 +436,7 @@ const CONFIG = {
     ],
     // 每点防御的破防概率（口径 1 = 100%：0.025 = 2.5%）。读点 core/03 写成 × (该值 * 100)，与旧值 2.5 逐位一致
     WARRIOR_BREAK_CHANCE_PER_DEF: 0.025,
-    RANGED_GROWTH_ATK: 2,
+    RANGED_GROWTH_ATK: 3,
     FORTIFY_INCREMENT: 1,
     FORTIFY_CAP: 4,
     TOKEN_DROP_RATES: [0, 1.5, 2, 2.5, 4, 5.5, 6, 7], // 索引=关卡号，1.5→7 递增。统一口径：对齐 player/48 通关奖励的 10-02 定案表（此前两张表各修一半方向相反：core 头补0[0,0,1.5,...,6] vs 48 尾补7；统一后 s1 局内击杀也掉令1.5%，s7=7%）
