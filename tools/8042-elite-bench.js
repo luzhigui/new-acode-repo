@@ -16,7 +16,9 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.1.1';
+export const VER = 'tools/8042-elite-bench.js V1.1.2';
+// V1.1.2 | 2026-12-17 修「阵营列全显示派、样本恒 0 明教 × 0 六大派」：rows 里只有 camp 没有 tags，
+//   渲染时却用 r.tags.includes('明教') 判定 → 判定恒 false。改为一律读 r.camp；信息行补版本号。
 // V1.1.0 | 2026-11-29 跨阵营锚点校正：二部图 BT 存在一个「两侧整体等比偏移」的不可辨自由度，
 //   原来靠「全体几何平均 = 1」随手把它定成「六大派整体高、明教整体低」，导致明教 6 个单位全垫底。
 //   现在额外跑一对镜像锚点（同一无技能普通兵同时放进两侧骨架，各 RUNS×4 场），
@@ -395,7 +397,7 @@ async function run() {
 
 function render(rows, meta) {
     lastRows = rows;
-    const campTag = r => (r.tags || []).includes('明教')
+    const campTag = r => r.camp === '明教'
         ? '<span style="color:#ffd700">明</span>'
         : '<span style="color:#4fc3f7">派</span>';
     const delta = r => r.prev == null ? '—' : `<span style="color:${r.score >= r.prev ? '#4caf50' : '#f44336'}">${fmt(r.score - r.prev)}</span>`;
@@ -403,7 +405,7 @@ function render(rows, meta) {
 
     let html = `<p style="color:#888;font-size:12px;line-height:1.6;margin:0 0 10px">`
         + `强度分 =(对「平均精英」期望胜率 − 50%)×100，单位：胜率百分点，全体平均 = 0。<br>`
-        + `样本：${rows.filter(r => (r.tags || []).includes('明教')).length} 明教 × ${rows.filter(r => (r.tags || []).includes('六大派')).length} 六大派，每对 ${meta.runs} 场，共 ${meta.total} 场，耗时 ${Math.round(meta.ms / 1000)}s。<br>`
+        + `样本：${rows.filter(r => r.camp === '明教').length} 明教 × ${rows.filter(r => r.camp === '六大派').length} 六大派，每对 ${meta.runs} 场，共 ${meta.total} 场，耗时 ${Math.round(meta.ms / 1000)}s。｜版本 ${VER.replace(/^tools\/8042-elite-bench\.js\s*/, '')}<br>`
         + (meta.anchor
             ? `跨阵营锚点：${meta.anchor.name} 同时放两侧，明教侧胜率 ${(meta.anchor.p * 100).toFixed(1)}% → 骨架强弱比 ${meta.anchor.c.toFixed(3)}，已按此把明教侧分数校正到同一把尺子。<br>`
             : '')
