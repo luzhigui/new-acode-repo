@@ -1,3 +1,5 @@
+// V1.5.0 | 2026-12-17 #218 耗时治理：孤儿子进程由串行 spawnSync 改并发池（默认 4 路，ORPHAN_JOBS 可覆盖），
+//   超时闸门/结论行/红慢分箱/退出码口径逐字不变，输出顺序仍按原孤儿清单。
 // V1.4.0 | 2026-11-26 夜间第 275 轮：「跑不完」不再被写成「红了」。
 //   由头：孤儿名单里 `coverage-ceiling-probe` 与 `one-click-health-translation-selfcheck` 连挂多轮
 //   红灯，措辞是「红了没人盯」。本轮实测两者都是**确定性长耗时**、不是死锁、不是失败：
@@ -57,13 +59,13 @@
 //
 // 本件与主代码的关系：只读 tests/ 与 run-all.mjs，不改任何文件（含 run-all 自身）。
 //   ★ 它不自动把孤儿纳入清单 —— 那是改既有结论，须拍板。它只负责让这件事被看见。
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAnchorSites, stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/orphan-selftest-sweep.mjs V1.4.0';
+export const VER = 'tests/orphan-selftest-sweep.mjs V1.5.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -276,7 +278,43 @@ function classifySelfCheck() {
 // ---------------------------------------------------------------------------
 // 主流程
 // ---------------------------------------------------------------------------
-function main() {
+// #218 耗时治理：等价于旧 spawnSync(..., {timeout: CHILD_TIMEOUT_MS, maxBuffer: 64MB}) 的异步版。
+//   超时 → killed=true（旧版 r.error.code==='ETIMEDOUT'）；退出码/输出语义同旧版。
+function runOrphanChild(rel) {
+    return new Promise((resolve) => {
+        const t0 = Date.now();
+        let stdout = '', stderr = '', killed = false, done = false;
+        const finish = (status, errMsg) => {
+            if (done) return;
+            done = true;
+            if (timer) clearTimeout(timer);
+            resolve({
+                status: typeof status === 'number' ? status : 1,
+                stdout, stderr: stderr + (errMsg || ''), killed, elapsed: Date.now() - t0,
+            });
+        };
+        let timer = null, ch;
+        try {
+            ch = spawn(node, [path.join(root, rel)], {
+                cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe'],
+            });
+        } catch (e) {
+            resolve({ status: 1, stdout: '', stderr: String((e && e.message) || e), killed: false, elapsed: 0 });
+            return;
+        }
+        timer = setTimeout(() => {
+            killed = true;
+            try { ch.kill(); } catch (e) { /* 已退出 */ }
+            finish(124);
+        }, CHILD_TIMEOUT_MS);
+        ch.stdout.on('data', (d) => { if (stdout.length < 64 * 1024 * 1024) stdout += d; });
+        ch.stderr.on('data', (d) => { if (stderr.length < 64 * 1024 * 1024) stderr += d; });
+        ch.on('error', (e) => finish(1, String((e && e.message) || e)));
+        ch.on('close', (status) => finish(killed ? 124 : status));
+    });
+}
+
+async function main() {
     console.log('=== 孤儿自检普查（磁盘有 / 清单无）===');
 
     // 自证先行：公共件自己烂了，本件的清单结论就全是空的
@@ -327,25 +365,30 @@ function main() {
     console.log('· 逐个跑孤儿：');
     const reds = [];
     const slows = [];
-    for (const c of orphans) {
-        const t0 = Date.now();
-        let r;
-        try {
-            r = spawnSync(node, [path.join(root, c.rel)], {
-                cwd: root, encoding: 'utf8', env: process.env,
-                timeout: CHILD_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024,
-            });
-        } catch (e) {
-            r = { status: 1, stdout: '', stderr: String((e && e.message) || e) };
+    // #218 耗时治理：孤儿由串行 spawnSync 改为并发池（默认 4 路，可 ORPHAN_JOBS=N 覆盖）。
+    //   超时闸门/结论行/红慢分箱口径逐字不变；输出仍按原孤儿顺序打印，保证可对账。
+    const ORPHAN_JOBS = Math.max(1, Math.min(4, Number(process.env.ORPHAN_JOBS) || 4));
+    const results = new Array(orphans.length);
+    let oi = 0;
+    async function orphanWorker() {
+        while (true) {
+            const i = oi++;
+            if (i >= orphans.length) return;
+            results[i] = await runOrphanChild(orphans[i].rel);
         }
-        const killed = r.error && r.error.code === 'ETIMEDOUT';
+    }
+    await Promise.all(Array.from({ length: Math.min(ORPHAN_JOBS, orphans.length) }, () => orphanWorker()));
+    for (let idx = 0; idx < orphans.length; idx++) {
+        const c = orphans[idx];
+        const r = results[idx];
+        const killed = r.killed;
         const code = killed ? 124 : ((typeof r.status === 'number') ? r.status : 1);
         // ★ 结论行只从 stdout 取：node 的 MODULE_TYPELESS_PACKAGE_JSON 等告警走 stderr，
         //   混在一起会让"最后一行"落在告警上 —— 实测 param-read-guard 的红因曾被这句话盖住。
         const key = killed
             ? '超过 ' + (CHILD_TIMEOUT_MS / 1000) + 's 未退出（已杀）'
             : (pickKeyLine(r.stdout || '', code !== 0) || pickKeyLine(r.stderr || '', code !== 0));
-        const elapsed = Date.now() - t0;
+        const elapsed = r.elapsed;
         // V1.4.0：被闸门杀掉的与「跑完且判红」分箱陈述（同一判定函数 bucketOfChild，自证测的就是它）。
         //   前者是「尺子太短」，后者是「件本身红了」—— 处置方向相反，不许合并成一句「红了」。
         const bucket = bucketOfChild({ killed, status: r.status });
@@ -451,4 +494,4 @@ function timeoutBucketSelfCheck() {
     return out;
 }
 
-main();
+await main();
