@@ -1,7 +1,7 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
 // 预估字节数：约 33.4 KB（34198 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.27 | 2026-12-17 战士破防各档 +1（3/4/5/6/7，延伸档7起）
+// V6.9.28 | 2026-12-17 战士破防数值回退（不加1：2/3/4/5/6，延伸档6起）
 export const VER = 'core/201-config-5v5-test.js V6.9.28';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
@@ -426,18 +426,18 @@ const CONFIG = {
     BASE_DODGE_FLY: 0.12,
     BASE_DODGE_GROUND: 0.05,
     DODGE_REBOUND_RATIO: 0.5,
-    WARRIOR_BREAK_DEF: 3,
+    WARRIOR_BREAK_DEF: 2,
     // 战士破防分档表
     // 按目标防御值落档：defMax 为档位上限（null = 兜底档），reduce 破防量，chance 触发率（口径 1 = 100%）
     WARRIOR_BREAK_DEF_TIERS: [
-        { defMax: 40,   reduce: 3, chance: null },   // 低防：概率 = 防御 × WARRIOR_BREAK_CHANCE_PER_DEF（比例，读点 ×100 回百分点域）
-        { defMax: 50,   reduce: 4, chance: 1 },
-        { defMax: 60,   reduce: 5, chance: 1 },
-        { defMax: 70,   reduce: 6, chance: 1 },
-        { defMax: 80,   reduce: 7, chance: 1 }
+        { defMax: 40,   reduce: 2, chance: null },   // 低防：概率 = 防御 × WARRIOR_BREAK_CHANCE_PER_DEF（比例，读点 ×100 回百分点域）
+        { defMax: 50,   reduce: 3, chance: 1 },
+        { defMax: 60,   reduce: 4, chance: 1 },
+        { defMax: 70,   reduce: 5, chance: 1 },
+        { defMax: 80,   reduce: 6, chance: 1 }
     ],
     // 防御 >80 之后一直延伸：每再多 10 点防御，100% 破防量 +1
-    WARRIOR_BREAK_DEF_EXTEND: { fromDef: 80, baseReduce: 7, stepDef: 10, stepReduce: 1 },
+    WARRIOR_BREAK_DEF_EXTEND: { fromDef: 80, baseReduce: 6, stepDef: 10, stepReduce: 1 },
     // 每点防御的破防概率（口径 1 = 100%：0.025 = 2.5%）。读点 core/03 写成 × (该值 * 100)，与旧值 2.5 逐位一致
     WARRIOR_BREAK_CHANCE_PER_DEF: 0.025,
     RANGED_GROWTH_ATK: 3,
