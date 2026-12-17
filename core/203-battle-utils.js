@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 36.8 KB（37676 字节）
-export const VER = 'core/203-battle-utils.js V6.11.3';
+// 预估字节数：约 37.6 KB（38499 字节）
+export const VER = 'core/203-battle-utils.js V6.11.4';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -209,32 +209,48 @@ export function getBenefitTargets(team, opts = {}) {
 //       （被魅惑 / 策反改过的单位，关系按施加者算，不按这个单位原阵营算）
 //     - 无施加者：unit 在 side 里 → ally，不在 → enemy
 //   两种历史写法（camp 三目选边 / 按数组归属 includes）统一改走这里，禁止再按 camp 选边。
+//   同体判定走 sameUnit（对象同一 或 uid 相同）：回合跨步 clone 出来的副本与原体 uid 相同，
+//   只比引用会把副本误判成「不在 side 里 → enemy」。
+function sameUnit(a, b) {
+    if (!a || !b) return false;
+    return a === b || (a.uid != null && a.uid === b.uid);
+}
+
 export function resolveTargetRelation(unit, side, owner = null) {
     if (!unit) return null;
-    if (owner && owner === unit) return 'self';
-    if (side === unit) return 'self';
+    if (owner && sameUnit(owner, unit)) return 'self';
+    if (sameUnit(side, unit)) return 'self';
     const arr = Array.isArray(side) ? side : (side ? [side] : []);
     const st = unit.state || {};
     const applierUid = st._charmedBy || st._betrayedBy || null;
     if (applierUid) {
         const applier = arr.find(u => u && u.uid === applierUid);
-        if (applier) return applier === unit ? 'self' : 'ally';
+        if (applier) return sameUnit(applier, unit) ? 'self' : 'ally';
         return 'enemy';
     }
-    return arr.includes(unit) ? 'ally' : 'enemy';
+    return arr.some(u => sameUnit(u, unit)) ? 'ally' : 'enemy';
 }
 
 // 按关系选边（2026-12-17 收口 78 条阵营选边存量）：原写法 `unit.camp === ALLY ? A : B` 一律改走这里，
 //   内部统一调 resolveTargetRelation —— 关系按「谁在打我 / 谁让我打」算，不按 camp 算。
 //   teamOf / enemyTeamOf 传运行时 unit；teamOfDecl / enemyTeamOfDecl 传机制声明 decl（无 state/uid，
 //   先按 name（含现原形 _originName）在 A/B 找到本体再判关系，找不到才退回 decl.camp）。
+function inEitherSide(unit, A, B) {
+    return (Array.isArray(A) && A.some(u => sameUnit(u, unit)))
+        || (Array.isArray(B) && B.some(u => sameUnit(u, unit)));
+}
+
 export function teamOf(unit, A, B) {
     if (!unit) return B;
+    const st = unit.state || {};
+    if (!(st._charmedBy || st._betrayedBy) && !inEitherSide(unit, A, B)) return sideByCamp(unit.camp, A, B);
     return resolveTargetRelation(unit, A) === 'ally' ? A : B;
 }
 
 export function enemyTeamOf(unit, A, B) {
     if (!unit) return A;
+    const st = unit.state || {};
+    if (!(st._charmedBy || st._betrayedBy) && !inEitherSide(unit, A, B)) return enemySideByCamp(unit.camp, A, B);
     return resolveTargetRelation(unit, A) === 'ally' ? B : A;
 }
 
