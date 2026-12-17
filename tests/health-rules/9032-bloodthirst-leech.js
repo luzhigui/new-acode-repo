@@ -39,7 +39,13 @@
 //   另：判据2 的伤害基准取原始 ATTACK fact 的 dmgCalc.dmg（全额伤害），按攻击组名/净伤配对；
 //   配对不上就跳过该条（宁漏勿误），不再用组上的 _dmg（那是扣掉 hpBonus 的显示净伤）。
 // V6.1.23（2026-11-30 第68轮）：补版本日志行（VER 常量已抬 V6.1.23，此前日志停 V6.1.22；ver-drift 断言②补登）。
-export const VER = 'tests/health-rules/9032-bloodthirst-leech.js V6.1.23';
+export const VER = 'tests/health-rules/9032-bloodthirst-leech.js V6.1.24';
+// V6.1.24（2026-12-17 第214轮）：修「配置未加载→含姊摘要假阳」。用户体检报告 seed=20941874 关6：
+//   摘要「攻击吸血160%」被判「与 002 sister.bloodthirst（null%）不符」——content/002 真值 1.6 好好的，
+//   是跑批时 hexEnhanceData 未加载 ⇒ getSisterHexEnhance 返回 null ⇒ cfg.sisterPct=null。原第231行
+//   `sisRound && cfg.sisterPct != null` 因此不加 160% 档，摘要只剩 80% 可比 ⇒ 含姊局一律误报。
+//   按本判据既有设计意图（第224行「取不到对应配置→两档都认，宁漏勿误」）：配置没读到时无从对账，
+//   跳过该条百分比判定，绝不拿 null 配置否定文案。判据强度对「配置已加载」的正常局一字不变。
 // V6.1.22（2026-11-08）：判据1/2 的伤害基准由攻击组 _dmg（显示净伤）改为 dmgCalc.dmg（全额伤害）。
 //   病由：render/407 L139 `_dmg = dmg − hpBonus`，而 core/204 吸血按 dmgCalc.dmg 算；
 //   seed4/2「周芷若 +3 / _dmg=2.8」、seed17/4「+23 / _dmg=25.8」均为此类误报（全额伤害 4/28.8）。
@@ -226,6 +232,9 @@ export const rule98 = {
                 var sisRound = (rNow != null && Object.prototype.hasOwnProperty.call(btSisterRound, rNow))
                     ? btSisterRound[rNow] : snapshotSister;
                 var gotPct = parseInt(sm[2], 10);
+                // V6.1.24：含姊局但 002 配置没读到（sisterPct=null）⇒ 无从对账，跳过该条（宁漏勿误），
+                //   不再拿 null 配置把合法的 160% 摘要判红。配置正常加载时两档照旧严格对账。
+                if (sisRound && cfg.sisterPct == null) continue;
                 var allowedPct = [];
                 if (cfg.pct != null) allowedPct.push(cfg.pct);
                 if (sisRound && cfg.sisterPct != null) allowedPct.push(cfg.sisterPct);

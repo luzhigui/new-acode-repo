@@ -5,7 +5,14 @@
 //   2. 破防行的攻击者/目标与所在攻击组不一致（破防信息挂错攻击组）
 //   3. 破防行游离在攻击组之外
 //   4. 破防量 -X 不在合法区间 (0, 4]（V6.1.3 分档回归：reduce 归零/越界 = 破防逻辑回退）
-export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.6';
+export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.7';
+
+// V6.1.7 | 2026-12-17 第214轮：空闻破防豁免常量 20→30（真值跟随 content）。
+//   真值源 content/001-game-data.json 的空闻 yeHuo.params.breakDef：commit 078dc817「平衡(空闻): 破防30」
+//   把破防量由 20 改回 30，modules/344 L44/176 读该配置播报「防御 -30」。规则仍豁免到旧值 20 ⇒
+//   体检假阳（用户 12-17 报告：seed=2093904819 关7「空闻 破防：张无忌 防御 -30」→ 解析值30 判红）。
+//   判据语义不变：破防量必须 ≤ 该攻击者当前合法上限；只是常量跟上真值（同 #210/#212 快照重录性质，
+//   非放宽——20 本就是改动前的过期值）。消息区间模板同步按 cap 动态显示，杜绝「豁免30却写(0,4]」误导。
 
 // V6.1.6 | 2026-12-06：归属核对不再盲取 entries[0]。木桩代受提示（「🪵 X 挡在 Y 身前」）
 //   会占攻击组首条，破防行自身仍是合法的同组条目，旧取法把 8 例合法破防误判为「挂错组」。
@@ -60,9 +67,10 @@ export const rule82 = {
             var mr = plain.match(/防御\s*-(\d+(?:\.\d+)?)/);
             if (mr) {
                 var reduce = parseFloat(mr[1]);
-                // 空闻·不再慈悲（2026-11-29 老板三改拍板 30→20）：觉醒后每刀固定破防 20、
-                //   落账取 min(20, 当前防御)，不在战士档 (0,4] 体系内——按攻击者名豁免到 (0,20]
-                var brkCap = (ma && ma[1] === '空闻') ? 20 : MAX_BREAK_REDUCE;
+                // 空闻·不再慈悲：觉醒后每刀固定破防 = content yeHuo.params.breakDef（现为 30，078dc817 由20改回），
+                //   落账取 min(30, 当前防御)，不在战士档 (0,4] 体系内——按攻击者名豁免到 (0,30]。
+                //   V6.1.7 前此处写死 20 是 078dc817 之前的旧值，主代码改 30 后漏同步 ⇒ 体检假阳。
+                var brkCap = (ma && ma[1] === '空闻') ? 30 : MAX_BREAK_REDUCE;
                 // 破防量回归：0（归零）或 >cap（越界）才是信号；Math.min 夹取产生的 0.x 小数属正常
                 if (!(reduce > 0 && reduce <= brkCap)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce); }
             }
@@ -76,7 +84,7 @@ export const rule82 = {
         var msgs = [];
         if (latePos > 0) msgs.push(latePos + '/' + total + '处破防显示位置靠后（应在攻击组最前面、波动行之前）');
         if (misplace > 0) msgs.push(misplace + '处破防行与所在攻击组攻击者/目标不一致或游离在攻击组外');
-        if (badReduce > 0) msgs.push(badReduce + '处破防量不在合法区间(0,4]（V6.1.3 破防分档回归：归零或越界）：' + badSamples.slice(0, 3).join('；'));
+        if (badReduce > 0) msgs.push(badReduce + '处破防量超过合法上限（战士≤4 / 空闻≤30；V6.1.3 破防分档回归：归零或越界）：' + badSamples.slice(0, 3).join('；'));
         // ★ 第 132 轮：原 msg 为「复发：」+ msgs.join()，整体动态 ⇒ 无法定位到分支，现已补前缀
         if (msgs.length > 0) return { fail: true, msg: '复发：破防显示位置/破防量：' + msgs.join(' | ') };
         return { fail: false };
