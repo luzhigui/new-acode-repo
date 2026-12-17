@@ -1,5 +1,6 @@
-// 新增 getMechanicHandler：core/15 安装期字段 schema 校验需读注册表 handler 声明的 fields（字段契约与机制实现放在一起）
-export const VER = 'core/219-mechanic-registry.js V1.2.0';
+// core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
+// 预估字节数：约 4.9 KB（5036 字节）
+export const VER = 'core/219-mechanic-registry.js V1.3.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/30 等上层注册，core 只在 15 查表调用 install
@@ -33,4 +34,60 @@ export function installMechanicByType(eventBus, type, A, B, log, decl) {
     if (!handler) return false;
     handler.install({ eventBus, A, B, log, decl });
     return true;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 海克斯执行器注册面（架构终态蓝图「原则 2 单一执行器」）
+//   两处旧硬编码清单迁到这里，core/210 与 core/204 不再点名具体海克斯：
+//   1) 回合团队加成 applier：core/210 applyTeamRoundBuffs 只按 Map 顺序遍历本表逐个执行；
+//      新增团队海克斯/阵营加成 → 在模块侧 registerTeamRoundBuffApplier(key, fn)，不改 210。
+//      顺序 = 注册顺序（core/204 先加载先生效），既有 5 条顺序与旧硬编码一致：
+//      圣火令 → 严阵以待 → carry → 背水一战 → 众志成城。
+//   2) buff 效果装配器：core/204 installBuffMechanics 按 content buffs[*].effects 查本表调用 install(eventBus)；
+//      新增声明化 buff 效果 → 在模块侧 registerBuffEffectInstaller(effectName, installFn)，不改 204。
+//   两个 register* 都是幂等覆盖（同 key 后注册者替换前注册者），调用时机 = 模块求值期（顶层）。
+// ═══════════════════════════════════════════════════════════════
+
+// 回合团队加成 applier 表：key（仅作命名/去重，通常为 BUFF_TYPES.*）→ fn(unit, team, buffs, env)
+//   env = { state, log, isAlly, hasSister }；applier 自己判自己对应的 buff 是否在场，不在场直接 return。
+const teamRoundBuffAppliers = new Map();
+
+export function registerTeamRoundBuffApplier(key, fn) {
+    if (!key || typeof key !== 'string') {
+        throw new Error('[219-registry] registerTeamRoundBuffApplier: key 必须是非空字符串');
+    }
+    if (typeof fn !== 'function') {
+        throw new Error(`[219-registry] registerTeamRoundBuffApplier: 团队加成 "${key}" 的 applier 必须是函数`);
+    }
+    teamRoundBuffAppliers.set(key, fn);
+}
+
+// 按注册顺序返回全部 applier（新数组，供 core/210 遍历；遍历期间注册的新 applier 不影响当次快照）
+export function getTeamRoundBuffAppliers() {
+    return Array.from(teamRoundBuffAppliers.values());
+}
+
+export function hasTeamRoundBuffApplier(key) {
+    return teamRoundBuffAppliers.has(key);
+}
+
+// buff 效果装配器表：effectName（content buffs[*].effects 里的字符串）→ fn(eventBus)
+const buffEffectInstallers = new Map();
+
+export function registerBuffEffectInstaller(effectName, installFn) {
+    if (!effectName || typeof effectName !== 'string') {
+        throw new Error('[219-registry] registerBuffEffectInstaller: effectName 必须是非空字符串');
+    }
+    if (typeof installFn !== 'function') {
+        throw new Error(`[219-registry] registerBuffEffectInstaller: buff 效果 "${effectName}" 的安装器必须是函数`);
+    }
+    buffEffectInstallers.set(effectName, installFn);
+}
+
+export function getBuffEffectInstaller(effectName) {
+    return buffEffectInstallers.get(effectName);
+}
+
+export function hasBuffEffectInstaller(effectName) {
+    return buffEffectInstallers.has(effectName);
 }

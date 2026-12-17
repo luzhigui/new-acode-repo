@@ -1,11 +1,12 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 60.7 KB（62199 字节）
-export const VER = 'core/210-battle-round.js V6.6.3';
+// 预估字节数：约 60.9 KB（62364 字节）
+export const VER = 'core/210-battle-round.js V6.6.4';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
 import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
-import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
+import { computeBuffStats, logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
+import { getTeamRoundBuffAppliers } from './219-mechanic-registry.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
@@ -359,17 +360,18 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     // 妹背水后不吃团队海克斯：云身跳过强制置真（姊强化 noSkip 也不豁免）
     team.forEach(u => { if (isTeamHexExcluded(u)) u.state._cloudBodySkip = true; });
 
+    // 原则2 单一执行器：团队加成 applier 从 219 注册面取（顺序=注册顺序：圣火令→严阵以待→carry→背水→众志），
+    //   本文件不再点名任何具体海克斯；新增团队加成在模块侧注册即可。
+    const roundAppliers = getTeamRoundBuffAppliers();
+    const teamEnv = { state, log: ctx.log, isAlly, hasSister: isAlly ? isHolyFlameEnhanced(team) : false };
+
     team.forEach(u => {
         if (!u.alive) return;
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _stunned: false });
 
-        // 妹背水后不吃团队海克斯：五 apply 跳过（204 内也有闸，双保险）；摄魂保留=敌方减益照挨
+        // 妹背水后不吃团队海克斯：注册面 applier 全部跳过（204 内也有闸，双保险）；摄魂保留=敌方减益照挨
         if (!isTeamHexExcluded(u)) {
-            applyHolyFlameBonus(u, buffs, { hasSister: isAlly ? isHolyFlameEnhanced(team) : false, log: ctx.log });
-            applyFortifyBonus(u, buffs, team);
-            applyCarryBonus(u, team, state, ctx.log);
-            applyLastStandBonus(u, team, buffs, ctx.log);
-            applyUnityBonus(u, team, buffs, ctx.log);
+            for (const applyFn of roundAppliers) applyFn(u, team, buffs, teamEnv);
         }
         if (!hasTeamSoulDrain || soulDrainTargets.has(u.uid)) {
             applySoulDrain(u, enemyBuffs, { log: ctx.log, casterAlive, targetAlive, round: ctx.round, casterSide: enemy });

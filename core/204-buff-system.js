@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 77.3 KB（79107 字节）
-export const VER = 'core/204-buff-system.js V6.11.11';
+// 预估字节数：约 79.2 KB（81100 字节）
+export const VER = 'core/204-buff-system.js V6.12.0';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -20,6 +20,7 @@ import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } 
 import { FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
+import { registerTeamRoundBuffApplier, registerBuffEffectInstaller, getBuffEffectInstaller } from './219-mechanic-registry.js';
 const C = CONFIG;
 
 export function applyHolyFlameBonus(unit, activeBuffs, ctx) {
@@ -882,28 +883,39 @@ export function registerHolyFire() {
     registerSettlementHook({ when: SIGNAL_TYPES.ON_ROUND_START, priority: L.ROUND_START.HOLY_FIRE, handler: flushHolyFireRoundStart });
 }
 
-// Buff 声明化装配器
+// ═══════════════════════════════════════════════════════════════
+// 注册面（原则 2 单一执行器）：本文件内置的海克斯在这里自注册，core/210 与 installBuffMechanics 不再硬编码清单。
+//   新增团队海克斯/阵营加成 → 模块侧 registerTeamRoundBuffApplier(key, fn)，不改 core/210。
+//   新增声明化 buff 效果 → 模块侧 registerBuffEffectInstaller(effectName, installFn)，不改 core/204。
+//   注册顺序即执行顺序（与旧 210 硬编码顺序一致：圣火令 → 严阵以待 → carry → 背水一战 → 众志成城）。
+// ═══════════════════════════════════════════════════════════════
+registerTeamRoundBuffApplier(BUFF_TYPES.HOLY_FLAME, (u, team, buffs, env) => applyHolyFlameBonus(u, buffs, { hasSister: env.hasSister, log: env.log }));
+registerTeamRoundBuffApplier(BUFF_TYPES.FORTIFY, (u, team, buffs) => applyFortifyBonus(u, buffs, team));
+registerTeamRoundBuffApplier(BUFF_TYPES.CARRY, (u, team, buffs, env) => applyCarryBonus(u, team, env.state, env.log));
+registerTeamRoundBuffApplier(BUFF_TYPES.LAST_STAND, (u, team, buffs, env) => applyLastStandBonus(u, team, buffs, env.log));
+registerTeamRoundBuffApplier(BUFF_TYPES.UNITY, (u, team, buffs, env) => applyUnityBonus(u, team, buffs, env.log));
+
+registerBuffEffectInstaller('bloodthirstLeech', registerBloodthirst);
+registerBuffEffectInstaller('hotBloodHeal', registerHotBlood);
+registerBuffEffectInstaller('windAssaultSplash', registerWindAssault);
+registerBuffEffectInstaller('meteorShowerMain', registerMeteorShower);
+registerBuffEffectInstaller('mindControlSwap', registerMindControl);
+registerBuffEffectInstaller('holyFireRevive', registerHolyFire);
+registerBuffEffectInstaller('lastStandLeech', registerLastStandLeech);
+registerBuffEffectInstaller('lastStandTrigger', registerLastStand);
+// 韦一笑专属（2026-11-13）：青翼追魂
+registerBuffEffectInstaller('weiExclusive', registerWeiExclusive);
+// 成昆专属（2026-12-04）：召唤谢逊
+registerBuffEffectInstaller('chengKunSummon', registerChengKunSummon);
+
+// Buff 声明化装配器：按 content buffs[*].effects 到 219 注册面查安装器（未注册的 effect 静默跳过，与原表口径一致）
 export function installBuffMechanics(eventBus) {
     const gd = getGameData();
     if (!gd || !gd.buffs) return;
-    const processors = {
-        bloodthirstLeech: registerBloodthirst,
-        hotBloodHeal: registerHotBlood,
-        windAssaultSplash: registerWindAssault,
-        meteorShowerMain: registerMeteorShower,
-        mindControlSwap: registerMindControl,
-        holyFireRevive: registerHolyFire,
-        lastStandLeech: registerLastStandLeech,
-        lastStandTrigger: registerLastStand,
-        // 韦一笑专属（2026-11-13）：青翼追魂
-        weiExclusive: registerWeiExclusive,
-        // 成昆专属（2026-12-04）：召唤谢逊
-        chengKunSummon: registerChengKunSummon
-    };
     for (const buff of Object.values(gd.buffs)) {
         if (!buff.effects || !Array.isArray(buff.effects)) continue;
         for (const effectName of buff.effects) {
-            const install = processors[effectName];
+            const install = getBuffEffectInstaller(effectName);
             if (install) install(eventBus);
         }
     }
