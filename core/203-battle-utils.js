@@ -1,8 +1,8 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
 // 预估字节数：约 37.7 KB（38638 字节）
 // V6.11.6 | 2026-12-17 飞行猎杀未命中改为可负（-10pp/击杀，与残血光环同值反向）
-// V6.11.7 | 2026-12-17 战士破防支持防御 >80 后持续延伸（每 10 防 +1 破防，100%）
-export const VER = 'core/203-battle-utils.js V6.11.7';
+// V6.11.8 | 2026-12-17 远程成长攻击回退为 +2（注释同步）
+export const VER = 'core/203-battle-utils.js V6.11.8';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -450,7 +450,7 @@ export function registerWarriorBreakDefense(eventBus) {
     });
 }
 
-// 远程成长：每次攻击后攻击 +3，走永久词条
+// 远程成长：每次攻击后攻击 +2，走永久词条
 function submitRangedGrowthDeclaration(data) {
     const { unit, target, dmg, group } = data;
     // 蝴蝶（小昭·姊）沿用远程成长：只改身份职业，不改打人方式
