@@ -1,6 +1,6 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
-// 预估字节数：约 37.4 KB（38294 字节）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.5';
+// 预估字节数：约 37.3 KB（38218 字节）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.6';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -484,7 +484,6 @@ export function createTangWenLiangComponent() {
                 }
                 const defenderStats = computeBuffStats(victim, victimSide && victimSide._activeBuffs, victimSide);
                 const dodgeChance = computeDodgeChance(victim, dead, defenderStats);
-                victim.state._dodgeChance = Math.round(dodgeChance * 100);
                 if (dodgeChance > 0 && rng.nextInt(1, 100) <= dodgeChance * 100) {
                     // 同上：闪避也不走 DODGE 攻击事实，否则会多出「唐文亮(血0) → 范遥」「反击造成 0」
                     //   两行，像 0 血还在打人；这里只留一条反噬结果播报

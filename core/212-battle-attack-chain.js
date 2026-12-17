@@ -1,6 +1,6 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.7 KB（43728 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.31';
+// 预估字节数：约 42.5 KB（43470 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.32';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -15,7 +15,7 @@ import { getCalcModifier } from './222-registry-calc.js';
 import { runTargetStrategies, runTargetFilters } from './207-target-strategies.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { computeDodgeChance, snapshotUnitForFact } from './213-battle-attack-edge.js';
+import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { hasBrotherPermanent } from './204-buff-system.js';
 // 状态语义（受控/免控）：core/218 标签表是单一真源
 import { isControlled, isCCImmune } from './218-state-keys.js';
@@ -150,8 +150,6 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                 dodgeTriggered = true;
             }
         }
-        // 综合闪避率下沉 computeDodgeChance（与唐文亮·同归于尽「概率直读」同源，公式单点维护）
-        target.state._dodgeChance = Math.round(computeDodgeChance(target, unit, defenderBuffStats) * 100);
         if (dodgeTriggered) {
             target.dodgeCount++;
             emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: getStat(target, 'atk'), def: getStat(target, 'def'), dodgeCount: target.dodgeCount });

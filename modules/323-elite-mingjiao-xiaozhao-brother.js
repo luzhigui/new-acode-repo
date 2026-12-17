@@ -1,6 +1,6 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// 预估字节数：约 28.8 KB（29483 字节）
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.0';
+// 预估字节数：约 28.8 KB（29442 字节）
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.2';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -36,7 +36,6 @@ function markSpiderTier(state, tier) {
     if (tier === '70') state._spiderTriggered70 = true;
     else if (tier === '40') state._spiderTriggered40 = true;
     else if (tier === 'death') state._spiderTriggeredDeath = true;
-    state._spiderTriggeredThisRound = true;
 }
 // 卵属性词条逆算：getStat = (base+addSum)×(1+mulSum)，令结果= targetVal 反推 add 词条值（孵化时按 group 整组移除恢复）
 function eggModValue(unit, stat, targetVal) {
@@ -142,7 +141,7 @@ export function createXiaoZhaoBrotherComponent() {
                     onExit() {}
                 }
             };
-            // V1.3.0：删掉不可达的 dead 相位（转移表无任何边指向它、全仓也无 transition('dead') ⇒
+            // V1.3.1：删掉不可达的 dead 相位（转移表无任何边指向它、全仓也无 transition('dead') ⇒
             //   fsm.is('dead') 恒 false 是静默死分支；死亡剔除走 !u.alive 判定）。相位表见 elite-fsm-template-guard。
             const fsm = new StateMachine(states, 'normal', {
                 normal: ['flying', 'transforming'],
@@ -247,7 +246,6 @@ export function createXiaoZhaoBrotherComponent() {
                 if (bro.state._spiderTriggeredHit === undefined) Object.assign(bro.state, { _spiderTriggeredHit: false });
                 if (bro.state._spiderTriggered70 === undefined) Object.assign(bro.state, { _spiderTriggered70: false });
                 if (bro.state._spiderTriggered40 === undefined) Object.assign(bro.state, { _spiderTriggered40: false });
-                Object.assign(bro.state, { _spiderTriggeredThisRound: false });
                 const teamHasHorse = hasBuff(A._activeBuffs, BUFF_TYPES.HORSE_FORMATION);
                 const hasPermanent = bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HORSE_FORMATION);
                 if (!teamHasHorse && hasPermanent) {

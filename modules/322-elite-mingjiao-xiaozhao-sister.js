@@ -1,6 +1,6 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-// 预估字节数：约 28.5 KB（29168 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.16';
+// 预估字节数：约 28.3 KB（28945 字节）
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.17';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -268,7 +268,6 @@ export function createXiaoZhaoSisterComponent() {
             const atkTransfer = sister.state._baseAtk * atkRatio;
             const defTransfer = sister.state._baseDef * defRatio;
             const hpTransfer = sister.hp * hpRatio;
-            Object.assign(sister.state, { _butterflyHpTransfer: hpTransfer });
             addMod(host, 'atk', { source: '蝶变附身', value: atkTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
             addMod(host, 'def', { source: '蝶变附身', value: defTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
             addMod(host, 'maxHp', { source: '蝶变附身', value: hpTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
@@ -345,7 +344,6 @@ export function createXiaoZhaoSisterComponent() {
                     applyStatChange(sister, 'hp', -sister.hp, null, '蝶变飞回无队友', false);
                 }
                 Object.assign(sister.state, { _flyMode: null, _untargetable: false, _butterflyHost: null });
-                Object.assign(sister.state, { _butterflyHpTransfer: 0 });
                 sister._fsm.transition('normal');
                 emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostDead: true, hostUid: hostUidBeforeClear }, log);
                 // 附身窗口关闭载荷（体检总框架 D3）：带上宿主 uid，渲染器据此打 windowClosed 标记
@@ -379,7 +377,6 @@ export function createXiaoZhaoSisterComponent() {
             // 补清 _untargetable（对齐下方"宿主已死"路径）：此前宿主存活飞回漏清，
             //   姐姐整场不可被选 → 敌方越过的假前排同列队友，也是体检139"姐姐零承伤"的真根因
             Object.assign(sister.state, { _flyMode: null, _untargetable: false, _butterflyHost: null });
-            Object.assign(sister.state, { _butterflyHpTransfer: 0 });
             if (!A.find(a => a.uid === sister.uid)) {
                 A.push(sister);
             }
