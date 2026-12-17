@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/shared-state-writer-361-case.mjs | V1.1.0 | 2026-12-14 夜间第 361 轮 · 2026-12-17 第212轮快照重录
+// tests/shared-state-writer-361-case.mjs | V1.2.0 | 2026-12-14 夜间第 361 轮 · 2026-12-17 第212轮快照重录 · 第205轮：死键清理后 34→32 组 / W2 14 / W4 2
 // 咬什么：361 给 358 的「同源共享状态」27 组补两列可复算事实（coverage-ledger V1.8.0 §3g，观察桶）。
 //   由头是 358 §7 下轮优先② 与 360 §7 下轮优先② 两次点名的旧账：「挑 2 至 3 组量读数互相污染」。
 //   358 的措辞「两项机制的 module 文件写同一个 state 键 ⇒ 一个状态面撑两项机制」——前半句可复算，
@@ -18,7 +18,7 @@
 //   K361e 写入接收者是 partner.state（本文件绑定的角色）⇒ S3，且注明「同文件读写该对象」而非共享
 //   K361f Object.assign 形态（多行，键在新行）⇒ 接收者仍能解析，不落 S0 ★反向（第一版就漏在这里）
 //   K361g 只有注释里提到键 ⇒ 不算写、不算读（注释不许替判据签字）
-//   K361h 真树(main树重录)：34 组不变、W1 0 / W2 15 / W3 16 / W4 3，_xuanmingPoison 落 W3+S3，_butterflyHost 落 W3
+//   K361h 真树(main树重录)：32 组、W1 0 / W2 14 / W3 16 / W4 2，_xuanmingPoison 落 W3+S3，_butterflyHost 落 W3
 //   K361i 不进 --enforce（观察桶不判红）
 //   K361j 落地：两处版本一致 ≥ V1.8.0、新读数真接报告、留了 361 说明
 //
@@ -29,7 +29,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/shared-state-writer-361-case.mjs V1.1.0';
+export const VER = 'tests/shared-state-writer-361-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -165,15 +165,15 @@ let realOut = '';
     check('K361h 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
         /口径：full 17 \/ partial 24 \/ none 1（共 42 项）/.test(realOut),
         (realOut.match(/口径：full.*/) || ['(无)'])[0].slice(0, 60));
-    check('K361h 358 原行仍在、仍是 34 组（main树重录；键名账不破）',
-        /同源共享状态（第 358 轮新增[^\n]*：34 组/.test(realOut),
+    check('K361h 358 原行仍在、仍是 32 组（main树重录；键名账不破）',
+        /同源共享状态（第 358 轮新增[^\n]*：32 组/.test(realOut),
         (realOut.match(/同源共享状态（第 358[^\n]*/) || ['(无)'])[0].slice(0, 100));
     // 快照随 main 树重录（§6.9）：杨逍·_jinMai 与彭莹玉·_crossdressRounds 经状态查询收编转 L2 ⇒ L2 3→4、L3 2→1，判据口径不动。
     check('K361h 360 原行仍在、仍是 L1 0 / L2 4 / L3 1（main树重录；上一轮口径不破）',
         /无出口键消费点分档[^\n]*L1 真盲区 0[^\n]*L2 引擎旁路 4[^\n]*L3 模块侧 1/.test(realOut));
     const wLine = (realOut.match(/同源共享状态·写读角色.*/) || [''])[0];
-    check('K361h 真树 W1 0 / W2 15 / W3 16 / W4 3（main树重录）',
-        /单写多读 0/.test(wLine) && /各写各读 15/.test(wLine) && /单写同文件读 16/.test(wLine) && /无写点 3/.test(wLine),
+    check('K361h 真树 W1 0 / W2 14 / W3 16 / W4 2（main树重录）',
+        /单写多读 0/.test(wLine) && /各写各读 14/.test(wLine) && /单写同文件读 16/.test(wLine) && /无写点 2/.test(wLine),
         wLine.slice(0, 120));
     check('K361h _xuanmingPoison 落 W3 单写同文件读（不是「一个状态面撑两项」；main树无 _jinMai 组）',
         /_xuanmingPoison\[W3单写同文件读/.test(wLine),

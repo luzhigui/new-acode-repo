@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/consumers-scope-371-case.mjs | V1.1.0 | 2026-12-16 夜间第 371 轮 · 2026-12-17 第210轮快照重录
+// tests/consumers-scope-371-case.mjs | V1.2.0 | 2026-12-16 夜间第 371 轮 · 2026-12-17 第210轮快照重录 · 第205轮死键清理后重录（全仓零读 1→0）
 // 咬什么：371 轮只补一处口径 —— 369 §3f 的消费点扫描面（coverage-ledger V1.12.1 §3f 补充面复核，观察桶）。
 //   由头（370 §6 挂账第一条）：§3j 在 370 已把扫描面从五目录（core/modules/render/ui/infra）补到八目录
 //   （+player/fx/tools），但 §3f 的 consumersOfKey / consumerFiles 仍只扫五目录（360 起原口径没动过）。
@@ -24,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/consumers-scope-371-case.mjs V1.1.0';
+export const VER = 'tests/consumers-scope-371-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -92,8 +92,9 @@ const extraHitsOf = (files, key) => {
     check('K371g 360 旧行 main 实测：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1',
         /：5 项 · L1 真盲区 0 · L2 引擎旁路 4 · L3 模块侧 1：/.test(c360), c360.slice(0, 220));
     const c368 = (realOut.match(/W4 组内零读 3 组逐组拆.*/) || [''])[0];
-    check('K371g 368 旧行原文不变：全仓零读 1 · 组外有读 2（核心 1 / 组外模块 1 / 界面 0）',
-        /全仓零读 1 · 组外有读 2（核心 1 \/ 组外模块 1 \/ 界面 0）/.test(c368), c368.slice(0, 220));
+    // 快照随 main 树重录（§6.9）：第205轮删 5 个零读死键后 全仓零读 1→0，判据口径不动。
+    check('K371g 368 旧行原文不变：全仓零读 0 · 组外有读 2（核心 1 / 组外模块 1 / 界面 0）',
+        /全仓零读 0 · 组外有读 2（核心 1 \/ 组外模块 1 \/ 界面 0）/.test(c368), c368.slice(0, 220));
     const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
     check('K371h 新复核行不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',
         enf.status === 1, 'status=' + enf.status);

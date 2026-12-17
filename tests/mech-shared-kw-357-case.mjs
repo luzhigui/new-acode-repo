@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/mech-shared-kw-357-case.mjs | V1.1.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录
+// tests/mech-shared-kw-357-case.mjs | V1.2.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
 // 咬什么：357 轮把「共享识别词」「本名占比」「命中落点」三件做成可复算读数（观察桶，均不判红）。
 //   由头是 356 §7 下轮优先③：「鹿杖客与鹤笔翁靠同一个『玄冥』拿契约命中，可量 42 项里有多少对机制共用同一个识别词」。
 //   本轮量到底：那一处契约侧代码命中是 stat-decl 的 XUAN_MING_DOT（二老共用的中毒 DoT），不是两人的招式。
@@ -15,7 +15,7 @@
 //   K357e 命中落点：本模块代码零命中但别处有命中 ⇒ 进落点桶（来源不在登记源文件）
 //   K357f 命中落点：本模块代码有命中 ⇒ 不进落点桶（不能把正常项也报出来）★反向
 //   K357g 落点桶只数代码命中：本模块只在注释里提到不算命中（与 356 去注释口径一致）
-//   K357h 真树端到端：共享组 1 组（玄冥→鹿杖客/鹤笔翁）、鹿杖客本名占比 2/18、鹤笔翁 4/20、落点 12 项
+//   K357h 真树端到端：共享组 1 组（玄冥→鹿杖客/鹤笔翁）、鹿杖客本名占比 2/18、鹤笔翁 4/20、落点 9 项
 //     （分母按所在树重录；第360轮 main 实测值，夜间树原为 1/15、3/17。观测值可随树变，判据「有共用词且本名<1/4」不变）
 //   K357i 落地证据：两处版本一致且不低于 V1.4.0、三桶真接进报告、三桶都不进 --enforce 判定
 //   K357j 反向对照：同一棵固定树，去掉共用词那一项后不再成组 —— 口径差不是空话
@@ -27,7 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/mech-shared-kw-357-case.mjs V1.1.0';
+export const VER = 'tests/mech-shared-kw-357-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);

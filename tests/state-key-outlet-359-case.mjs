@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/state-key-outlet-359-case.mjs | V1.0.0 | 2026-12-13 夜间第 359 轮
+// tests/state-key-outlet-359-case.mjs | V1.1.0 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
 // 咬什么：359 轮只加一个读数 —— **无出口状态键**（coverage-ledger V1.6.0 §3e）。
 //   由头是 358 §7 下轮优先②：「表面命中 9 项逐项量判据到底在哪个文件」。
 //   量的第一步先纠口径：358 在 module 里找「断言行」，可 module 是引擎 —— 逐节点扫过 25 个读过 value 字段的 module，
@@ -28,7 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/state-key-outlet-359-case.mjs V1.0.0';
+export const VER = 'tests/state-key-outlet-359-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -154,8 +154,10 @@ let realOut = '';
         && /鹤笔翁\([^)]*_xuanmingPoison/.test(realOut) && /杨逍\([^)]*_jinMai/.test(realOut)
         && /彭莹玉[^)]*_crossdressRounds/.test(realOut),
         (realOut.match(/无出口状态键.*/) || ['(无)'])[0].slice(0, 120));
-    check('K359g 收窄后的反证：布尔标记不进桶（真树里 _acted/_isDead 这类一条都不在名单里）',
-        !/_acted\[/.test(realOut) && !/_isDead\[/.test(realOut));
+    // 第205轮：原断言扫整个 realOut，361 新增「写读角色」行里的 _acted[ 会误伤；改为只看无出口状态键那一行（判据口径不变）。
+    const outletLine = (realOut.match(/无出口状态键（第 359 轮新增.*/) || [''])[0];
+    check('K359g 收窄后的反证：布尔标记不进桶（真树无出口名单里 _acted/_isDead 这类一条都不在）',
+        !/_acted\[/.test(outletLine) && !/_isDead\[/.test(outletLine));
     const enf = spawnSync(process.execPath, [path.join(ROOT, 'tests/coverage-ledger.mjs'), '--enforce'], { encoding: 'utf8', cwd: ROOT });
     check('K359g 新读数不进 --enforce 判定（既有缺口使 enforce 仍退 1，但与本桶无关：本桶不参与 exit 条件）',
         enf.status === 1 && /判定：不服从/.test(enf.stdout || ''));

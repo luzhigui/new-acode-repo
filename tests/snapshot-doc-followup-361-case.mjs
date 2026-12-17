@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/snapshot-doc-followup-361-case.mjs | V1.0.0 | 2026-12-13 第361轮
+// tests/snapshot-doc-followup-361-case.mjs | V1.1.0 | 2026-12-13 第361轮 · 2026-12-17 第205轮：357 快照 token 12项→9项（第204轮已归位3项）
 // 咬什么：真树快照数字重录后，头部「牙」清单里的观测值必须跟着改 —— 文案与判据脱节是假绿。
 //   由头：第360轮把 357/358/359 三个 case 搬进 main 时，断言里的真树数字按 main 树重录
 //   （占比 1/15→2/18、3/17→4/20；表面命中 9→10；无出口 4→5），但三份文件的头部「牙」清单
@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/snapshot-doc-followup-361-case.mjs V1.0.0';
+export const VER = 'tests/snapshot-doc-followup-361-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -41,7 +41,7 @@ const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(n
 //   导致真绿被误判红。修正：快照观测值逐项显式登记（固定输入），只比这些 token；
 //   token 在声明行与断言行都出现才算对齐。这本身是「判据抓宽了会自伤」的活教材。
 const SPEC = [
-    { id: 'a', file: 'mech-shared-kw-357-case.mjs', tokens: ['2/18', '4/20', '12项'], old: ['1/15', '3/17'] },
+    { id: 'a', file: 'mech-shared-kw-357-case.mjs', tokens: ['2/18', '4/20', '9项'], old: ['1/15', '3/17', '12项'] },
     { id: 'b', file: 'mech-value-vs-name-358-case.mjs', tokens: ['10项'], old: ['9项'] },
     { id: 'c', file: 'state-key-outlet-359-case.mjs', tokens: ['5项'], old: ['4项'] },
 ];

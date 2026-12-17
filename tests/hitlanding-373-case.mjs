@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/hitlanding-373-case.mjs | V1.1.0 | 2026-12-16 夜间第 373 轮
+// tests/hitlanding-373-case.mjs | V1.2.0 | 2026-12-16 夜间第 373 轮 · 2026-12-17 第205轮坐标漂移重录（9016 规则首落点 22→29）
 // V1.1.0 | 2026-12-16 第195轮（看板 #204）：3 个「专属文件」零命中项已归位——庄铮/张中/回合推进 的 scan 词只写在
 //   模块文件**注释**里（去注释后不命中），各自补一个**只在该模块文件代码里出现**的代码级词：
 //   庄铮 +DUAN_CHUI（modules/337）、张中 +bengHanDu（modules/339）、回合推进 +prepareRoundStart（core/210）。
@@ -20,7 +20,7 @@
 //   K373d 文件只登记这一项机制 ⇒ solo ★正向
 //   K373e 规则落点：多文件命中数与首个落点行号可复算 ★正向
 //   K373f 契约落点：命中给行号、零命中给 null ★正反双向
-//   K373g 真树端到端：四档 5/1/3/3、12 项、逐项档位与首落点（含 stat-decl:354） ★正向
+//   K373g 真树端到端：四档 5/1/3/0、9 项、逐项档位与首落点（含 stat-decl:280） ★正向
 //   K373h 357 命中落点旧行与 §3e 旧行原文不变 ★反向
 //   K373i 新桶不进 --enforce（观察桶不判红）
 //   K373j 落地：两处版本一致 ≥ V1.13.0、新读数真接报告、留 373 说明、循环真扫 moduleZeroHit 与登记表计数
@@ -31,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/hitlanding-373-case.mjs V1.1.0';
+export const VER = 'tests/hitlanding-373-case.mjs V1.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -101,7 +101,7 @@ const ruleLandingsOf = (files, kws) => {
         && line373.includes('技能说明与引擎真值一致[共享文件·')
         && line373.includes('永久 buff / 跨局状态[共享文件·')
         && line373.includes('飘字 fx[目录坐标·规则 10 文件@9019-wind-push.js:90/契约 0]')
-        && line373.includes('破防与结算通用[坐标失效·规则 4 文件@9016-break-def-pos.js:22/契约@stat-decl:280]')
+        && line373.includes('破防与结算通用[坐标失效·规则 4 文件@9016-break-def-pos.js:29/契约@stat-decl:280]')
         && line373.includes('死亡结算与死亡特效[坐标失效·')
         && line373.includes('概率连击[坐标失效·')
         && line373.includes('拒马阵[坐标失效·')
