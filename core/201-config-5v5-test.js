@@ -539,8 +539,8 @@ const CONFIG = {
     // ── 参数体系收敛批 3：战斗通用规则常量 ──
     // 红血唯一定义：血条变红 / 残血光环判据 / 圣火令可用门槛 全部引用本值（2026-11-20 拍板，禁止再各写一份）
     LOW_HP_THRESHOLD: 0.4,
-    EXEC_THRESHOLD: 0.12,                  // 战士斩杀阈值（03）
-    EXEC_THRESHOLD_BLOODTHIRST: 0.20,      // 嗜血状态下战士斩杀阈值（03）
+    EXEC_THRESHOLD: 0.10,                  // 战士斩杀阈值（03）
+    EXEC_THRESHOLD_BLOODTHIRST: 0.15,      // 嗜血状态下战士斩杀阈值（03）
     HORSE_M: 15,                           // 拒马单位预算 M（05 spawnHorse）
     HOT_BLOOD_CRIT_INTERVAL: 3,            // 热血奋战双倍吸血间隔（04）
     DEF_WAVE_THRESHOLD: 7,                 // 攻击波动「防御波动」台词阈值（12，defVar + hpBonus 达标）
