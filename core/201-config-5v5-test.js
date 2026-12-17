@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 33.4 KB（34198 字节）
+// 预估字节数：约 33.5 KB（34341 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.29 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 3 → 2（回退）
-export const VER = 'core/201-config-5v5-test.js V6.9.29';
+export const VER = 'core/201-config-5v5-test.js V6.9.30';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -556,6 +556,10 @@ const CONFIG = {
 
     get ELITE_POOL() {
         return getGameData().encounters.elitePool;
+    },
+    // V6.9.30：六大派额外混入三档名单迁入 content encounters.weakElitePools（唯一数据源）
+    get SIX_SECTS_WEAK_ELITE_POOLS() {
+        return getGameData().encounters.weakElitePools;
     }
     // 精英技能参数在 gameData.characters.*.mechanics，读取统一走 getSkillParams（缺失即配置错误，调用方 throw）
 };

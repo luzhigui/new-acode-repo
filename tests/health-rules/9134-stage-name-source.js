@@ -9,10 +9,10 @@
 //   否则就是某条池/闸串关或被手改。
 // 判据：开场敌方每个名字 ∈（本关基础/变体阵 ∪ 普通兵档池 ∪ 已解锁额外混入池 ∪ 第5关玄冥补员档 ∪ 兜底弟子名 ∪ dev 强制名）。
 // 说明：额外混入池里不属于任何关固定池的名字（空见/何太冲/唐文亮/素问/少林圆真）按设计全关可出，不受关卡闸约束。
-export const VER = 'tests/health-rules/9134-stage-name-source.js V1.0.0';
+export const VER = 'tests/health-rules/9134-stage-name-source.js V1.0.1';
 import { CONFIG as C, loadGameData } from '../../core/201-config-5v5-test.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
-import { SIX_SECTS_WEAK_ELITE_POOLS } from '../../modules/330-battle-init.js';
+import { getSixSectsWeakElitePools } from '../../modules/330-battle-init.js';
 
 loadGameData().catch(() => { });
 
@@ -46,7 +46,7 @@ function squadTiers() {
 
 const SQUAD_TIERS = squadTiers();
 const TIER_NUMS = Object.keys(SQUAD_TIERS).map(Number);
-const EXTRA_POOLS = [SIX_SECTS_WEAK_ELITE_POOLS.M107, SIX_SECTS_WEAK_ELITE_POOLS.M104, SIX_SECTS_WEAK_ELITE_POOLS.M100].filter(function (p) { return Array.isArray(p); });
+function getExtraPools() { var p = getSixSectsWeakElitePools(); return [p.M107, p.M104, p.M100].filter(function (x) { return Array.isArray(x); }); }
 
 // 首次出现关卡（额外混入池的关卡闸口径）
 const FIRST_STAGE = (() => {
@@ -85,7 +85,7 @@ export const rule287 = {
             var pt = poolTier[n];
             if (pt != null && TIER_NUMS.indexOf(pt) !== -1) continue;
             // ② 额外混入池 + 关卡闸
-            var inExtra = EXTRA_POOLS.some(function (p) { return p.indexOf(n) !== -1; });
+            var inExtra = getExtraPools().some(function (p) { return p.indexOf(n) !== -1; });
             if (inExtra) {
                 var from = FIRST_STAGE[n];
                 if (from == null || stage >= from) continue;   // 不在任何关固定池 → 全关可出；在则须已解锁

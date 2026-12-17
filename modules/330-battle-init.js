@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 70.6 KB（72322 字节）
-export const VER = 'modules/330-battle-init.js V7.17.0';
+// 预估字节数：约 70.7 KB（72414 字节）
+export const VER = 'modules/330-battle-init.js V7.17.1';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -19,11 +19,12 @@ export const VER = 'modules/330-battle-init.js V7.17.0';
 export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
-export const SIX_SECTS_WEAK_ELITE_POOLS = Object.freeze({
-    M107: ['张三丰', '宋青书', '周芷若', '胖远桥', '灭绝师太'],
-    M104: ['何太冲', '唐文亮', '空见', '班淑娴'],
-    M100: ['俞莲舟', '素问', '少林圆真', '空闻', '空智', '宗维侠']
-});
+// V7.17.1：三档名单迁入 content/001 encounters.weakElitePools（唯一数据源），代码只读不抄。
+//   加新精英：只改 content 名单，本文件与体检规则均无需改。
+export function getSixSectsWeakElitePools() {
+    const p = CONFIG.SIX_SECTS_WEAK_ELITE_POOLS || {};
+    return { M107: p.M107 || [], M104: p.M104 || [], M100: p.M100 || [] };
+}
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName, getRoleBonus } from '../core/202-unit.js';
@@ -594,7 +595,7 @@ export function initBattleTeams(currentStage, _rng) {
     // —— 六大派额外精英/特殊兵混入池（保留原 WEAK_ELITE_MIX_RATE 混入率，另加 M107 / M100 两档独立判定）——
     //   命中后只替换「非具名、且不属于本关固定精英池」的杂兵位；找不到杂兵位就放弃，绝不顶掉关卡固定精英
     const fixedEnemyEliteNames = new Set(Object.values(C.ELITE_POOL || {}).flat().map(e => e && e.name));
-    const { M107: SIX_M107, M104: SIX_M104, M100: SIX_M100 } = SIX_SECTS_WEAK_ELITE_POOLS;
+    const { M107: SIX_M107, M104: SIX_M104, M100: SIX_M100 } = getSixSectsWeakElitePools();
     // 关卡解锁范围：名字若出现在任一关的固定精英池，只允许从它首次出现的关卡起被额外混入。
     //   例：灭绝师太只在第7关固定池 → 第1~6关不得靠额外混入提前出场；周芷若首次第4关 → 第3关不出。
     //   不在任何固定池的名字（何太冲/唐文亮/空见/俞莲舟/素问/少林圆真）不受关卡限制。
