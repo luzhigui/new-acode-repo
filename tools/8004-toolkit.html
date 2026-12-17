@@ -201,18 +201,17 @@
         .elite-stage-group label { color: #aaa; font-weight: normal; font-size: 12px; display: flex; align-items: center; gap: 3px; }
         /* 2026-10-28 只统一形状，不统一颜色：「弱精英评测」原先缺样式会退化成浏览器默认灰按钮，
            现补上与其他按钮一致的形状/字号/圆角，但各组业务配色全部恢复原样
-           （金=主表 / 蓝=强精英 / 灰蓝=无精英 / 绿=弱精英 / 绿=存结果 / 蓝=载入 / 棕=清历史）。 */
-        #eliteStartBtn, #eliteSoloBtn, #eliteNoEliteBtn, #weakEliteStartBtn,
+           （金=主表 / 蓝=强精英 / 绿=弱精英 / 绿=存结果 / 蓝=载入 / 棕=清历史）。 */
+        #eliteStartBtn, #eliteSoloBtn, #weakEliteStartBtn,
         #eliteDropSnapBtn, #weakEliteDropBtn {
             border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer;
         }
         #eliteStartBtn { background: #ffd700; color: #1a1a2e; }
         #eliteSoloBtn { background: #4fc3f7; color: #1a1a2e; }
-        #eliteNoEliteBtn { background: #90a4ae; color: #1a1a2e; }
         #weakEliteStartBtn { background: #4caf50; color: #1a1a2e; }
         #eliteDropSnapBtn, #weakEliteDropBtn { background: #6d4c41; color: #ddd; padding: 10px 16px; }
         #eliteStartBtn:disabled, #eliteSoloBtn:disabled,
-        #eliteNoEliteBtn:disabled, #weakEliteStartBtn:disabled,
+        #weakEliteStartBtn:disabled,
         #eliteDropSnapBtn:disabled, #weakEliteDropBtn:disabled { opacity: 0.4; cursor: not-allowed; }
         #eliteSnapStatus, #weakEliteSnapStatus { color: #8bc34a; font-size: 12px; }
         .elite-progress { color: #4fc3f7; font-size: 12px; min-height: 20px; margin-bottom: 10px; }
@@ -479,7 +478,7 @@
             列 = 明教六名精英：张无忌（M115 boss）/ 韦一笑 / 小昭·姊 / 小昭·妹 / 金毛狮王谢逊 / 寒离飒（M107 强精英，按 30% 概率混入）——谁在场记给谁，胜 = 明教获胜。<br>
             行 = 关卡，按敌方阵容拆行：第3关轮换阵容拆成「第3关 / 胖远桥」「第3关 / 宋青书」两行分开看胜率。<br>
             纯走引擎原逻辑（出率 / 站位 / 每 3 回合海克斯），不做强制上场，同场共现是真实环境。样本量因此不同：张无忌约 40%、韦一笑约 33%、姐妹各约 17%、寒离飒约 30%；每关 1200 局 ≈ 张无忌 480 / 韦一笑 400 / 姐妹各 200 / 寒离飒 360。<br>
-            另有两张控制变量表（共用「控制变量场数」）：⚔ 强精英（含 Boss·张无忌）、🛡 无精英基线。🐦 弱精英评测已独立成单独页签。
+            另有一张控制变量表（共用「控制变量场数」）：⚔ 强精英（含 Boss·张无忌）。🐦 弱精英评测已独立成单独页签。
         </p>
         <div class="elite-config">
             <label>每关总场次：</label>
@@ -500,9 +499,8 @@
             </div>
             <button id="eliteStartBtn">▶ 开始评测</button>
             <label style="color:#aaa; font-size:12px;">控制变量场数：</label>
-            <input type="number" id="eliteSoloRunsInput" value="200" min="100" max="5000" step="100" title="只作用于「⚔ 强精英胜率」「🛡 无精英基线」两张控制变量表；普通评测仍用左侧「每关总场次」">
+            <input type="number" id="eliteSoloRunsInput" value="200" min="100" max="5000" step="100" title="只作用于「⚔ 强精英胜率」控制变量表；普通评测仍用左侧「每关总场次」">
             <button id="eliteSoloBtn" title="强精英逐一单核选中关卡：韦一笑/小昭·姊/小昭·妹/谢逊/寒离飒 + Boss 张无忌（M115），同一张表一起评">⚔ 强精英胜率</button>
-            <button id="eliteNoEliteBtn" title="明教侧一个精英都不出的胜率（拒绝采样凑无精英局），作精英价值对照">🛡 无精英基线</button>
             <span style="color:#555">｜</span>
             <button id="eliteDropSnapBtn" title="清空已保存的评测结果（页面当前显示的表不受影响）">🗑 清空已存结果</button>
             <span id="eliteSnapStatus"></span>
@@ -511,8 +509,6 @@
         <div id="eliteResult"><div class="elite-empty">尚未运行</div></div>
         <div class="elite-progress" id="eliteSoloProgress" style="margin-top:14px;"></div>
         <div id="eliteSoloResult"><div class="elite-empty">强精英胜率：尚未运行（勾选关卡后点上方「⚔ 强精英胜率」按钮，含 Boss·张无忌）</div></div>
-        <div class="elite-progress" id="eliteNoEliteProgress" style="margin-top:14px;"></div>
-        <div id="eliteNoEliteResult"><div class="elite-empty">无精英基线：尚未运行（勾选关卡后点上方「🛡 无精英基线」按钮）</div></div>
     </div>
 
     <!-- 2026-11-11 弱精英评测从「⚔️ 精英战力评测」页签拆出，独立成页签（算法/排版 1:1 照抄，实现在 8041-weak-elite-eval.js）

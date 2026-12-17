@@ -3,6 +3,7 @@ import { runParallel } from './8018-shared-worker-runner.js';
 import { NATURAL_ELITES, SOLO_ELITES as SOLO_ELITE_NAMES, BOSS_ELITES as BOSS_ELITE_NAMES, STATS_TH } from './8027-tool-registry.js';
 import { VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
 
+// V3.15.4 | 2026-12-17 删除「🛡 无精英基线」整张表（按钮 / 进度 / 结果 / 派活 / 渲染 / 快照分支）：老板拍板「从来不用」。
 // V3.15.2 | 2026-11-26 默认场次下调：每关总场次 1800 → 1200，控制变量场数 300 → 200（无精英基线同步 600 → 400，恒 2× 不变）。
 // V3.15.3 | 2026-11-29 三渡独立成第8关：拆行改为第3关（胖远桥/宋青书）+ 第8关（三渡·正三角/三渡·倒三角），
 //   第6关只剩成昆单阵容、单行也写出守关精英名；「每变体各跑 RUNS 场」的派活口径不变。
@@ -114,17 +115,14 @@ const resultEl = document.getElementById('eliteResult');
 const soloBtn = document.getElementById('eliteSoloBtn');       // 2026-10-08 单英雄胜率（强精英）
 const soloProgressEl = document.getElementById('eliteSoloProgress');
 const soloResultEl = document.getElementById('eliteSoloResult');
-const noEliteBtn = document.getElementById('eliteNoEliteBtn'); // 2026-10-09 无精英基线
-const noEliteProgressEl = document.getElementById('eliteNoEliteProgress');
-const noEliteResultEl = document.getElementById('eliteNoEliteResult');
-const soloRunsInput = document.getElementById('eliteSoloRunsInput'); // 2026-10-09 单核表（强精英/无精英）专用场数（默认 200）：与普通表分开，免得忘改 1200 一跑就是 6 倍时长
+const soloRunsInput = document.getElementById('eliteSoloRunsInput'); // 单核表（强精英）专用场数（默认 200）：与普通表分开，免得忘改 1200 一跑就是 6 倍时长
 
 const CHUNK = 50; // 每片局数：细粒度分片（2026-10-16 从 300 收窄）——填满线程池无尾部空转；种子用 startIndex 口径，分片粗细不改采样
 
 // ============ 结果快照：只留一份，打开页面自动显示 ============
 const SNAP_KEY = 'ming_elite_eval_snaps';
 // V3.14.0：取消历史下拉/手动存/手动载入——只保留「最新一份」，新结果覆盖旧结果，打开页面即显示。
-const TABLE_LABEL = { elite: '主表·自然出场', solo: '强精英', boss: 'Boss·张无忌', none: '无精英基线' };
+const TABLE_LABEL = { elite: '主表·自然出场', solo: '强精英', boss: 'Boss·张无忌' };
 // 表头说明（定义在 applySnap 之前：autoRestoreLatest 在模块顶层立即执行，若定义靠后，
 //   const 尚在 TDZ，任何含 solo/boss 的历史快照都会触发 Cannot access 'SOLO_NOTE' before initialization，
 //   被 try/catch 吞掉显示「上次结果载入失败」。2026-11-15 上移修复）
@@ -132,7 +130,7 @@ const SOLO_NOTE = '强精英单挑 = force 该精英单核（抑制随机轮盘�
 const snapDropBtn = document.getElementById('eliteDropSnapBtn');
 const snapStatusEl = document.getElementById('eliteSnapStatus');
 // 本次跑出的表（未存盘前只活在内存）：{ stages, runs, byStage, ts, seed, ver }
-let latest = { elite: null, solo: null, none: null };
+let latest = { elite: null, solo: null };
 
 // V3.5.0 批次元数据：每张表各自记完成时间 / 种子 / 版本，不再由快照统一盖一个 ts
 const TOOL_VER = VER.replace(/^tools\/8013-elite-eval\.js\s*/, '');
@@ -223,7 +221,7 @@ function applySnap(rec, auto) {
     if (p.elite) { latest.elite = p.elite; renderResults(p.elite.byStage, p.elite.stages); progressEl.textContent = `${auto ? '📂 上次结果' : '📂 已载入历史快照'} ${label}`; loaded++; }
     // p.boss 是旧快照的 Boss 分表：已并入强精英（V3.13.0），页面不再单独渲染；826 判读仍会读它
     if (p.solo) { latest.solo = p.solo; renderSoloResults(p.solo.byStage, p.solo.stages, SOLO_ALL, soloResultEl, SOLO_NOTE, p.solo); soloProgressEl.textContent = `${auto ? '📂 上次结果' : '📂 已载入历史快照'} ${label}`; loaded++; }
-    if (p.none) { latest.none = p.none; renderNoEliteResults(p.none.byStage, p.none.stages); noEliteProgressEl.textContent = `${auto ? '📂 上次结果' : '📂 已载入历史快照'} ${label}`; loaded++; }
+    // V3.15.4：无精英基线整表删除（老板：从来不用），旧快照里的 parts.none 直接跳过
     // V3.9.0：旧快照里可能带 parts.weak（弱精英已拆到 846），这里直接跳过，不报错
     snapStatusEl.textContent = auto ? `📂 已自动显示上次结果 ${label}（想刷新就重新跑）` : `📂 已载入 ${label}`;
     return loaded > 0;
@@ -456,107 +454,8 @@ function soloTotalsOf(cfg, byStage, stages) {
     return { runs, wins, draws, sumSurv };
 }
 
-// ============ 2026-10-09 无精英基线：明教侧一个精英都不出 ============
-// 口径：不设任何 force 标志，由 worker（116 kind:'noElite'）重掷初始阵容凑出无精英局；
-//       海克斯开、胜 = 明教。作「精英价值」对照组——与上方两张表同关比，差额即精英的胜率增益。
-noEliteBtn.addEventListener('click', async () => {
-    const stages = Array.from(document.querySelectorAll('.elite-stage-check:checked')).map(cb => parseInt(cb.value));
-    const RUNS = parseInt(soloRunsInput.value) || 400;   // 与单英雄表共用「单英雄/无精英场数」（对照组样本量一致，恒为 2×）
-    if (stages.length === 0) { alert('请至少选择一个关卡'); return; }
-
-    noEliteBtn.disabled = true;
-    noEliteProgressEl.textContent = '开始无精英基线评测...';
-    noEliteResultEl.innerHTML = '<div class="elite-empty">运行中...</div>';
-
-    const byStage = {}; // stage -> variant -> {runs,wins,sumSurv}
-    for (const st of stages) {
-        byStage[st] = {};
-        for (const v of VARIANTS_ALL) byStage[st][v] = { runs: 0, wins: 0, sumSurv: 0 };
-    }
-    const startT = performance.now();
-    const masterSeed = readSeed();
-
-    const jobs = [];
-    for (const stage of stages) {
-        const runsTotal = stageRunsOf(stage, RUNS);
-        const chunks = Math.ceil(runsTotal / CHUNK);
-        for (let c = 0; c < chunks; c++) {
-            const runs = Math.min(CHUNK, runsTotal - c * CHUNK);
-            if (runs <= 0) continue;
-            jobs.push({ stage, seed: masterSeed + stage * 131, startIndex: c * CHUNK, runs, label: `第${stage}关#${c + 1}` });
-        }
-    }
-
-    try {
-        await runParallel({
-            jobs,
-            kind: 'noElite',
-            nextJobMsg: (job, id) => ({ jobId: id, kind: 'noElite', stage: job.stage, seed: job.seed, startIndex: job.startIndex || 0, runs: job.runs, enemyHex: enemyHexOn() }),
-            onJobDone: (finished, total, job, part) => {
-                // part = { 变体名: {runs,wins,sumSurv} }（无精英局同样按敌方变体分桶）
-                for (const [variant, d] of Object.entries((part && part.variants) || {})) {
-                    const a = byStage[job.stage] && byStage[job.stage][variant];
-                    if (!a) continue;
-                    a.runs += d.runs; a.wins += d.wins; a.draws = (a.draws || 0) + (d.draws || 0); a.sumSurv += d.sumSurv;
-                }
-                noEliteProgressEl.textContent = `第${job.stage}关 完成 (${finished}/${total}，已用 ${((performance.now() - startT) / 1000).toFixed(1)}s)`;
-            },
-            onAllDone: () => {
-                latest.none = { stages, runs: RUNS, byStage, ...batchMeta(masterSeed) };
-                renderNoEliteResults(byStage, stages);
-                noEliteProgressEl.textContent = `✅ 无精英基线完成，总耗时 ${((performance.now() - startT) / 1000).toFixed(1)}s`;
-                snapStatusEl.textContent = saveSnap(['none']).msg;    // V2.9.0 跑完自动存（不必手点）
-            }
-        });
-    } catch (e) {
-        console.error('[elite-noelite] 无精英基线异常:', e);
-        noEliteResultEl.innerHTML = `<div class="elite-empty">出错：${e.message}<br>完整堆栈已输出到 F12 控制台</div>`;
-        noEliteProgressEl.textContent = '❌ 无精英基线异常';
-    } finally {
-        noEliteBtn.disabled = false;
-    }
-});
-
-function renderNoEliteResults(byStage, stages) {
-    let html = metaLine(latest.none) + '<table class="elite-table elite-table-fit"><colgroup><col style="width:120px"><col><col></colgroup><tr><th>关卡</th><th class="elite-th">胜率 / 场次</th><th class="elite-th">平均存活</th></tr>';
-    for (const st of stages) {
-        for (const { variant: v, bucket: d } of rowsOfStage(st, byStage)) {   // 拆行口径同主表（V3.4.0）
-            if (!d || !d.runs) continue;
-            const label = v === '标准' ? `第${st}关` : `第${st}关<br>${v}`;
-            html += noEliteRowHtml(label, d);
-        }
-    }
-    html += noEliteRowHtml('总评', noEliteTotalsOf(byStage, stages));
-    html += '</table>';
-    html += '<div style="font-size:11px;color:#999;margin-top:6px;">无精英基线 = 明教侧一个精英都不出（重掷阵容凑无精英局；海克斯开、胜=明教）。作精英价值对照：与上面两张表同关比，差额就是精英带来的胜率增益。无精英局没有「主英雄」，第三列改记全队平均存活人数。</div>';
-    noEliteResultEl.innerHTML = html;
-    attachCopyBtn(noEliteResultEl);
-}
-
-// 无精英表一行：胜率/场次 + 全队平均存活人数（无精英时"存活率"没意义，改看剩几人）
-function noEliteRowHtml(label, d) {
-    if (!d || !d.runs) return `<tr><td class="elite-stage">${label}</td><td class="elite-cell">N/A</td><td class="elite-cell">N/A</td></tr>`;
-    const rate = (d.wins / d.runs * 100).toFixed(1);
-    const r = parseFloat(rate);
-    const color = r >= 50 ? '#4caf50' : r >= 25 ? '#ffd700' : '#ff5252';
-    const thin = d.runs < STATS_TH.THIN_SAMPLE ? ' <span style="color:#ff9800;">(样本少)</span>' : '';
-    return `<tr><td class="elite-stage">${label}</td>
-        <td class="elite-cell"><div class="cell-rate" style="color:${color}">胜率 ${rate}%</div><div class="cell-sub">${d.runs} 场${thin}</div>${drawSub(d)}</td>
-        <td class="elite-cell"><div class="cell-rate">${(d.sumSurv / d.runs).toFixed(2)} 人</div><div class="cell-sub">全队 5 人</div></td></tr>`;
-}
-
-// 跨关跨变体累加（无精英表总评行用）
-function noEliteTotalsOf(byStage, stages) {
-    let runs = 0, wins = 0, draws = 0, sumSurv = 0;
-    for (const st of stages) {
-        for (const v of VARIANTS_ALL) {
-            const d = byStage[st] && byStage[st][v];
-            if (!d) continue;
-            runs += d.runs; wins += d.wins; draws += d.draws || 0; sumSurv += d.sumSurv;
-        }
-    }
-    return { runs, wins, draws, sumSurv };
-}
+// V3.15.4 | 2026-12-17 删除「🛡 无精英基线」整张表（按钮 / 进度 / 结果 / 派活 / 渲染 / 快照分支）：
+//   老板拍板「从来不用，留着没意义」。worker 侧 kind:'noElite' 保留给 818 CLI 用，页面不再暴露。
 
 function renderResults(byStage, stages) {
     let html = metaLine(latest.elite) + '<table class="elite-table elite-table-fit"><colgroup><col style="width:56px">';
