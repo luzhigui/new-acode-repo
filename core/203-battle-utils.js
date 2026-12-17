@@ -1,7 +1,8 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
 // 预估字节数：约 37.7 KB（38638 字节）
 // V6.11.6 | 2026-12-17 飞行猎杀未命中改为可负（-10pp/击杀，与残血光环同值反向）
-export const VER = 'core/203-battle-utils.js V6.11.6';
+// V6.11.7 | 2026-12-17 战士破防支持防御 >80 后持续延伸（每 10 防 +1 破防，100%）
+export const VER = 'core/203-battle-utils.js V6.11.7';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -417,13 +418,20 @@ function submitWarriorBreakDefenseDeclaration(data) {
     if (!hasCombatSchool(unit, ROLE_TYPES.WARRIOR) || getStat(target, 'def') <= 0) return;
     // 参数三源收敛：分档表移入 CONFIG.WARRIOR_BREAK_DEF_TIERS（原先内联魔法数字）
     const targetDef = getStat(target, 'def');
-    const tier = (C.WARRIOR_BREAK_DEF_TIERS || []).find(t => t.defMax === null || targetDef <= t.defMax)
-        || { reduce: C.WARRIOR_BREAK_DEF, chance: null };
-    let defReduced = tier.reduce;
-    // 两档 chance 口径统一「1 = 100%」，比较前都 ×100 回百分点域：
-    //   分档档 → tier.chance * 100（如 0.5 → 50）
-    //   兜底档 → 防御 × (WARRIOR_BREAK_CHANCE_PER_DEF * 100)（如 30 × 2.5 = 75）
-    let breakChance = tier.chance === null ? targetDef * (C.WARRIOR_BREAK_CHANCE_PER_DEF * 100) : tier.chance * 100;
+    const tier = (C.WARRIOR_BREAK_DEF_TIERS || []).find(t => t.defMax !== null && targetDef <= t.defMax);
+    let defReduced, breakChance;
+    if (tier) {
+        defReduced = tier.reduce;
+        // 两档 chance 口径统一「1 = 100%」，比较前都 ×100 回百分点域：
+        //   分档档 → tier.chance * 100（如 0.5 → 50）
+        //   兜底档 → 防御 × (WARRIOR_BREAK_CHANCE_PER_DEF * 100)（如 30 × 2.5 = 75）
+        breakChance = tier.chance === null ? targetDef * (C.WARRIOR_BREAK_CHANCE_PER_DEF * 100) : tier.chance * 100;
+    } else {
+        // 防御 > 表内最高档（80）：一直延伸，每再多 10 点防御 100% 破防量 +1
+        const ext = C.WARRIOR_BREAK_DEF_EXTEND || { fromDef: 80, baseReduce: 6, stepDef: 10, stepReduce: 1 };
+        defReduced = ext.baseReduce + Math.ceil((targetDef - ext.fromDef) / ext.stepDef) * ext.stepReduce;
+        breakChance = 100;
+    }
     if (getBattleRng().nextInt(1, 100) > breakChance) return;
     // 破防口径：取整后再夹到当前防御（不取整会发出 2.5 这类小数破防，面板按整数记 → 对账差）；
     //   取整后归零则该次不声明（0 破防只挂空事实）。
