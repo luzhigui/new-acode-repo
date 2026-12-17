@@ -1,6 +1,6 @@
 // infra/102-core-utils.js — 无业务依赖的纯函数工具（状态机、RNG、事件缓冲、战斗数学、显示取整）
 // V6.1.8 | 2026-12-17 残血光环攻击力 +2 → +3（每残血单位）
-export const VER = 'infra/102-core-utils.js V6.1.8';
+export const VER = 'infra/102-core-utils.js V6.1.9';
 
 import { CAMP_TYPES, ROLE_TYPES } from './106-battle-enums.js';
 import { validateStoreValue } from './112-store-schema.js';
@@ -244,7 +244,7 @@ export function getAuraBonuses(unit, mySide, oppSide) {
     if (unit.isHorse) return { emptyCol: 0, bloodAura: 0 };
     // 空列光环：2026-11-02 起全局所有职业生效；看对方队伍空列，每空一列 +2 攻
     const emptyCol = countEnemyEmptyCols(oppSide) * 2;
-    // 残血光环：飞行专属；全场每个 <40% 存活单位 +2 攻
+    // 残血光环：飞行专属；全场每个 <40% 存活单位 +3 攻（getBloodAuraBonus 内硬编码 3，与 CONFIG.FLY_BLOOD_AURA_ATK 同值）
     const bloodAura = unit.role === ROLE_TYPES.FLYER ? getBloodAuraBonus(mySide.concat(oppSide)) : 0;
     return { emptyCol, bloodAura };
 }

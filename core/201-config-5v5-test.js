@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 33.4 KB（34191 字节）
+// 预估字节数：约 33.4 KB（34198 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.27 | 2026-12-17 战士破防各档 +1（3/4/5/6/7，延伸档7起）
-export const VER = 'core/201-config-5v5-test.js V6.9.27';
+export const VER = 'core/201-config-5v5-test.js V6.9.28';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -384,7 +384,7 @@ const CONFIG = {
     GROUND_MISS_CHANCE: 0.06,
     FLY_MISS_LOWHP_BONUS: 0.10,
     FLY_BLOOD_AURA_ATK: 3,           // 残血光环与飞行猎杀共用攻击加成（同口径同数值）
-    // 空列未命中减免：2026-11-02 起全局所有职业生效（原飞行专属），0.12 → 0.06。
+    // 空列未命中减免：2026-11-02 起全局所有职业生效（原飞行专属），0.12 → 0.10。
     //   键名保留 FLY_ 前缀：改名会断 core/03 引用与体检 145 断言，语义看本注释
     FLY_MISS_EMPTYCOL_REDUCE: 0.10,
     FANG_LEVELS: [0.150, 0.200, 0.240, 0.270, 0.290, 0.310, 0.330, 0.350, 0.370, 0.390, 0.410, 0.430, 0.460, 0.490, 0.530, 0.570, 0.620, 0.670, 0.730, 0.800, 0.900],

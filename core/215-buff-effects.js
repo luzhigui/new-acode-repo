@@ -1,6 +1,6 @@
 // core/215-buff-effects.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位）
-// 预估字节数：约 17.8 KB（18213 字节）
-export const VER = 'core/215-buff-effects.js V6.2.9';
+// 预估字节数：约 17.8 KB（18264 字节）
+export const VER = 'core/215-buff-effects.js V6.3.0';
 
 import { CONFIG, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getUnitRow, getUnitCol, isInBag } from './203-battle-utils.js';
@@ -11,7 +11,7 @@ import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, STA
 import { isPendingDeath, isCCImmune } from './218-state-keys.js';   // 待死/免控语义（标签表单一真源）
 const C = CONFIG;
 
-// 严阵以待：防御 +50%（mul 词条）
+// 严阵以待：防御 +20%（mul 词条，实际值读 CONFIG.BUFFS.fortify.defBonus，content 001 = 0.2）
 // 清死重：原 _Normal/_Sister/_Brother 三函数体逐字相同（外部AI清单#2），
 //   且 04 只调 _Normal——收口成一个，_Sister/_Brother 全库无调用
 export function applyFortifyDef(unit) {
