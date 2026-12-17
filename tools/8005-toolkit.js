@@ -1,4 +1,8 @@
-export const VER = 'tools/8005-toolkit.js V6.5.1';
+export const VER = 'tools/8005-toolkit.js V6.5.2';
+// V6.5.2 | 2026-12-17 修「第 2/3/4 包超 6.5 万被网页端 DeepSeek 截断」：
+//           根因是打包只拿文件正文合计卡 65000，实际 fullPayload 还要加清单+包裹提示语+每文件头+空行，
+//           正文卡线的包真实载荷变 65.5~68 KB。现抽出 buildBatchPayload() 逐包量真实载荷字节数，
+//           超限就拆尾部文件到新包，单文件仍超则按差值切片（splitLargeFile，超长单行也按字节切开）。
 // V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04 / 09 / 08 / 12 共约 30 KB），
 //           生成复制包后直接从这里开始粘，不用再手动点「复制网页端协议」；包名「协议与规范」。
 // V6.5.0 | 2026-12-17 单次复制上限改「字节」口径（默认 65000，与 mkpacks 同步）：
@@ -431,7 +435,17 @@ function escapeHtml(text) {
             const lb = byteLen(l);
             if (lb > charLimit) {
                 if (current) { chunks.push(current); current = ''; curBytes = 0; }
-                chunks.push(l);
+                // V6.5.2：超长单行（如压缩成一行的 JSON）按字节上限逐段切开，不再整行硬塞成超限包
+                let rest = line;
+                while (rest.length > 0) {
+                    let lo = 1, hi = rest.length, best = 1;
+                    while (lo <= hi) {
+                        const mid = (lo + hi) >> 1;
+                        if (byteLen(rest.slice(0, mid)) <= charLimit) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+                    }
+                    chunks.push(rest.slice(0, best));
+                    rest = rest.slice(best);
+                }
                 continue;
             }
             if (curBytes + lb > charLimit) {
@@ -692,25 +706,25 @@ function escapeHtml(text) {
             }
         }
 
-        // 预计算：每组有多少个包
-        const groupBatchCounts = {};
-        mergedBatches.forEach(b => {
-            const gn = b.groupName || '其他';
-            groupBatchCounts[gn] = (groupBatchCounts[gn] || 0) + 1;
-        });
+        // ===== V6.5.2：按「真实复制载荷」复核每包字节数 =====
+        //   旧版只拿文件正文合计（totalChars）去卡 65000，但实际粘给网页端的 fullPayload 还包含：
+        //   包裹前/后提示语 + 清单 manifest + 每个文件的 `// ===== 文件名 =====` 头 + 文件间空行；
+        //   这笔开销让「正文刚好卡线」的包实际变成 65.5~68 KB，网页端 DeepSeek 到上限就截断。
+        //   这里用与渲染完全同一个 buildBatchPayload() 逐包量真实载荷；超限就把尾部文件挪去新包，
+        //   单文件仍超就按差值切片（splitLargeFile），直到每包 fullPayload <= charLimit。
+        function assignGroupMeta(list) {
+            const counts = {};
+            list.forEach(b => { const gn = b.groupName || '其他'; counts[gn] = (counts[gn] || 0) + 1; });
+            const seen = {};
+            return list.map((b, idx) => {
+                const gn = b.groupName || '其他';
+                seen[gn] = (seen[gn] || 0) + 1;
+                return { batch: b, index: idx, groupBatchIndex: seen[gn], groupBatchTotal: counts[gn], globalTotal: list.length };
+            });
+        }
 
-        let currentGroup = null, groupBatchIndex = 0, groupBatchTotal = 0;
-
-        // 渲染
-        batchesDiv.innerHTML = '';
-        mergedBatches.forEach((batch, index) => {
+        function buildBatchPayload(batch, index, groupBatchIndex, groupBatchTotal, globalTotal) {
             const gn = batch.groupName || '其他';
-            if (gn !== currentGroup) { currentGroup = gn; groupBatchIndex = 0; groupBatchTotal = groupBatchCounts[gn] || 1; }
-            groupBatchIndex++;
-            const card = document.createElement('div');
-            card.className = 'batch-card';
-            if (batch.hasFailures) card.classList.add('read-fail');
-
             const manifestLines = batch.files.map(f => {
                 const fn = f.fileName || '';
                 const charInfo = `${f.charCount} 字节`;
@@ -739,10 +753,9 @@ function escapeHtml(text) {
                 fullCode = AI_INTERFACE_NOTE + '\n\n' + fullCode;
             }
 
-            const totalBytes = new Blob([fullCode]).size;
+            const totalBytes = byteLen(fullCode);
             const prompts = GROUP_PROMPTS[gn] || { before: '', after: '' };
             const globalIndex = index + 1;
-            const globalTotal = mergedBatches.length;
             const beforePrompt = groupBatchIndex === 1 && prompts.before
                 ? `（⚠️ 全局 ${globalIndex}/${globalTotal} · ${gn} 开始，共 ${groupBatchTotal} 包。\n${prompts.before}）\n\n`
                 : `（⚠️ 全局 ${globalIndex}/${globalTotal} · ${gn} 包 ${groupBatchIndex}/${groupBatchTotal} 开始，本包共 ${totalBytes} 字节。请回复"收到，${gn} 包 ${groupBatchIndex}"。）\n\n`;
@@ -750,6 +763,57 @@ function escapeHtml(text) {
                 ? `\n\n（⚠️ 全局 ${globalIndex}/${globalTotal} · ${gn} 包 ${groupBatchIndex}/${groupBatchTotal} 结束。${prompts.after}）`
                 : `\n\n（⚠️ 全局 ${globalIndex}/${globalTotal} · ${gn} 包 ${groupBatchIndex}/${groupBatchTotal} 结束，请回复"收到，${gn} 包 ${groupBatchIndex} 已完成"。）`;
             const fullPayload = beforePrompt + manifest + '\n\n--- 代码开始 ---\n\n' + fullCode + afterPrompt;
+            return { gn, groupLabel, partLabel, failLabel, manifest, fullCode, totalBytes, fullPayload };
+        }
+
+        // 复核循环：每轮量所有包真实载荷；第一只超限包 → 拆（尾部挪一文件 / 单文件切片）
+        for (let pass = 0; pass < 200; pass++) {
+            const metas = assignGroupMeta(mergedBatches);
+            let bad = null;
+            for (const m of metas) {
+                const p = buildBatchPayload(m.batch, m.index, m.groupBatchIndex, m.groupBatchTotal, m.globalTotal);
+                const bytes = byteLen(p.fullPayload);
+                if (bytes > charLimit) { bad = { meta: m, bytes }; break; }
+            }
+            if (!bad) break;
+            const b = bad.meta.batch;
+            if (b.hasFailures) break;
+            if (b.files.length > 1) {
+                const moved = b.files.pop();
+                b.totalChars -= moved.charCount;
+                mergedBatches.splice(bad.meta.index + 1, 0, { files: [moved], totalChars: moved.charCount, hasFailures: false, groupName: b.groupName });
+            } else {
+                const f = b.files[0];
+                if (!f.content) break;
+                const over = bad.bytes - charLimit;
+                const targetChunk = Math.max(2000, f.charCount - over - 512);
+                const parts = splitLargeFile(f.fileName, f.content, targetChunk);
+                if (parts.length <= 1) break;
+                mergedBatches.splice(bad.meta.index, 1, ...parts.map(p => ({ files: [p], totalChars: p.charCount, hasFailures: false, groupName: b.groupName })));
+            }
+        }
+
+        // 预计算：每组有多少个包
+        const groupBatchCounts = {};
+        mergedBatches.forEach(b => {
+            const gn = b.groupName || '其他';
+            groupBatchCounts[gn] = (groupBatchCounts[gn] || 0) + 1;
+        });
+
+        let currentGroup = null, groupBatchIndex = 0, groupBatchTotal = 0;
+
+        // 渲染
+        batchesDiv.innerHTML = '';
+        mergedBatches.forEach((batch, index) => {
+            const gn = batch.groupName || '其他';
+            if (gn !== currentGroup) { currentGroup = gn; groupBatchIndex = 0; groupBatchTotal = groupBatchCounts[gn] || 1; }
+            groupBatchIndex++;
+            const card = document.createElement('div');
+            card.className = 'batch-card';
+            if (batch.hasFailures) card.classList.add('read-fail');
+
+            const built = buildBatchPayload(batch, index, groupBatchIndex, groupBatchTotal, mergedBatches.length);
+            const { groupLabel, partLabel, failLabel, manifest, fullCode, fullPayload } = built;
 
             card.innerHTML = `
                 <div class="batch-header">
