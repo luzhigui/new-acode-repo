@@ -4,10 +4,10 @@
   描述：圣火令为唯一货币；角色解锁 / 属性点购买 / 背包分配 / 宝箱掉落 / 每日折扣 / 串码导入导出
   数据：本页写 ming_shop_data（背包·购买计数·经验进度）、ming_cultivated_heroes（养成角色，游戏本体只读）、
         ming_holy_token_5v5_test（圣火令余额）、ming_chest_count（宝箱）、ming_vote_score_5v5_test（积分，只读展示）
-  版本：V2.6.1（2026-10-26：HERO_META 小昭·姊 role → 蝴蝶，与 core/202-unit、infra/106-battle-enums 同步）
-  预估字节数：约 68 KB
-  日期：2026-10-18
-  改动：角色卡按档位配色「弱精英蓝 / 强精英紫 / boss 金」——对齐战斗格子名字分档（m≥112 金 / m≥107 紫 / m≥104 蓝）
+  版本：V2.7.0
+  预估字节数：约 80 KB
+  日期：2026-12-17
+  改动：宝箱支持长按连开（按住 400ms 连开、松手停并汇总产出）；删除底部 demo 测试栏（+圣火令 / +宝箱 / 重置存档）
 -->
 <html lang="zh-CN">
 <head>
@@ -54,8 +54,13 @@
         .stat-card .icon { font-size: 18px; margin-bottom: 2px; }
         .stat-card .value { font-size: 1.05rem; font-weight: bold; color: #ffd700; }
         .stat-card .label { font-size: 0.62rem; color: #888; margin-top: 2px; }
-        .stat-card.clickable { cursor: pointer; transition: all 0.2s; }
+        .stat-card .hint { font-size: 0.55rem; color: #666; margin-top: 1px; }
+        .stat-card.clickable {
+            cursor: pointer; transition: all 0.2s;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+        }
         .stat-card.clickable:hover { border-color: #ffd700; background: #1a1a3a; }
+        .stat-card.opening { border-color: #ffd700; background: #1a1a3a; box-shadow: 0 0 0 2px rgba(255,215,0,0.22) inset; }
 
         /* 今日折扣 */
         .discount-bar {
@@ -233,14 +238,6 @@
             max-width: 88%; text-align: center;
         }
         .toast.show { opacity: 1; }
-
-        /* 临时测试入口（demo 用，可删） */
-        .test-bar {
-            margin-top: 14px; padding-top: 10px; border-top: 1px dashed #333;
-            font-size: 0.68rem; color: #666; display: flex; gap: 6px;
-            align-items: center; flex-wrap: wrap;
-        }
-        .test-bar .mini-btn { background: #2a2a3e; color: #aaa; }
     </style>
 </head>
 <body>
@@ -265,10 +262,11 @@
             <div class="value" id="tokenVal">0</div>
             <div class="label">圣火令</div>
         </div>
-        <div class="stat-card clickable" id="chestCard" title="点击开箱">
+        <div class="stat-card clickable" id="chestCard" title="点击开 1 个 · 长按连续开（松手停）">
             <div class="icon">🎁</div>
             <div class="value" id="chestVal">0</div>
             <div class="label">宝箱</div>
+            <div class="hint">长按连开</div>
         </div>
         <div class="stat-card clickable" id="bagCard" title="打开背包">
             <div class="icon">🎒</div>
@@ -311,13 +309,6 @@
         <span id="exchangeNote">💡 圣火令来自战斗掉落与积分兑换</span><br>
         <span id="chestRateNote">宝箱通关掉落：随关卡递增（配置加载中…）</span><br>
         箱内：属性点 40% / 经验 40% / 圣火令 20%
-    </div>
-
-    <div class="test-bar">
-        <span>🧪 demo 测试：</span>
-        <button class="mini-btn" id="addTokenBtn">+10 圣火令</button>
-        <button class="mini-btn" id="addChestBtn">+1 宝箱</button>
-        <button class="mini-btn" id="resetBtn">重置养成存档</button>
     </div>
 </div>
 
@@ -1240,30 +1231,34 @@ function useExpPool(name) {
 }
 
 // ==================== 宝箱 ====================
-function openChest() {
+// 单次开箱；silent=true 时不弹单箱提示、也不整页重绘（长按连开用）
+function openChestOnce(opts) {
+    opts = opts || {};
     const c = getChests();
-    if (c <= 0) { showToast('暂无宝箱（通关掉落）'); return; }
+    if (c <= 0) return null;
     // 事务语义：箱内产出先落账、存档成功后才扣箱；失败整笔回滚（旧版先扣箱再落货，失败就白亏一个箱）
     const snapToken = getToken();
     const snapShop = JSON.parse(JSON.stringify(shopData));
     try {
-    const r = Math.random();
-    if (r < 0.4) {
-        const keys = ['atk', 'def', 'hp'];
-        const k = keys[Math.floor(Math.random() * 3)];
-        shopData.bag[k] += 1;
-        showToast('宝箱开出 属性点：' + POINT_LABEL[k] + ' +' + FREE_POINT_VALUE[k] + '（已进背包）');
-    } else if (r < 0.8) {
-        const gain = 8 + Math.floor(Math.random() * 8);  // 8-15
-        shopData.bag.exp += gain;
-        showToast('宝箱开出 经验 +' + gain + '（已进经验池）');
-    } else {
-        setToken(getToken() + 1);
-        showToast('宝箱开出 圣火令 +1');
-    }
-    saveShop();                   // 产出先落盘（写失败会抛到 catch，宝箱还没扣）
-    setChests(c - 1);             // 存档成功后才扣箱
-    renderAll();
+        const r = Math.random();
+        let result;
+        if (r < 0.4) {
+            const keys = ['atk', 'def', 'hp'];
+            const k = keys[Math.floor(Math.random() * 3)];
+            shopData.bag[k] += 1;
+            result = { kind: 'point', key: k };
+        } else if (r < 0.8) {
+            const gain = 8 + Math.floor(Math.random() * 8);  // 8-15
+            shopData.bag.exp += gain;
+            result = { kind: 'exp', amount: gain };
+        } else {
+            setToken(getToken() + 1);
+            result = { kind: 'token' };
+        }
+        saveShop();                   // 产出先落盘（写失败会抛到 catch，宝箱还没扣）
+        setChests(c - 1);             // 存档成功后才扣箱
+        if (opts.render === false) renderStats(); else renderAll();
+        return result;
     } catch (e) {
         console.warn('[shop] 开箱异常:', e);
         try {
@@ -1273,8 +1268,59 @@ function openChest() {
             saveShop();
             renderAll();
         } catch (e2) { console.warn('[shop] 开箱回滚写盘失败:', e2); }
-        showToast('开箱没完成（已还原，宝箱未消耗）：' + (e && e.name ? e.name + ' ' + String(e.message || '').slice(0, 40) : '未知错误'));
+        if (!opts.silent) showToast('开箱没完成（已还原，宝箱未消耗）：' + (e && e.name ? e.name + ' ' + String(e.message || '').slice(0, 40) : '未知错误'));
+        return null;
     }
+}
+
+function openChest() {
+    if (getChests() <= 0) { showToast('暂无宝箱（通关掉落）'); return; }
+    const r = openChestOnce();
+    if (!r) return;
+    if (r.kind === 'point') showToast('宝箱开出 属性点：' + POINT_LABEL[r.key] + ' +' + FREE_POINT_VALUE[r.key] + '（已进背包）');
+    else if (r.kind === 'exp') showToast('宝箱开出 经验 +' + r.amount + '（已进经验池）');
+    else showToast('宝箱开出 圣火令 +1');
+}
+
+// 长按连开：按住 400ms 进入连开，每 80ms 开 1 个，松手停下并汇总结果
+let chestHoldTimer = null;
+let chestLoop = null;
+let chestSuppressClick = false;
+let chestBatch = null;
+
+function chestStartBatch() {
+    chestBatch = { n: 0, atk: 0, def: 0, hp: 0, exp: 0, token: 0 };
+    document.getElementById('chestCard').classList.add('opening');
+    const step = () => {
+        const r = openChestOnce({ silent: true, render: false });
+        if (!r) { chestStopBatch(); return; }
+        chestBatch.n++;
+        if (r.kind === 'point') chestBatch[r.key]++;
+        else if (r.kind === 'exp') chestBatch.exp += r.amount;
+        else chestBatch.token++;
+        showToast('连开中… ' + chestBatch.n + ' 箱（松手停）');
+    };
+    step();
+    chestLoop = setInterval(step, 80);
+}
+
+function chestStopBatch() {
+    if (chestLoop) { clearInterval(chestLoop); chestLoop = null; }
+    document.getElementById('chestCard').classList.remove('opening');
+    renderAll();
+    const r = chestBatch;
+    chestBatch = null;
+    if (!r) return;
+    if (r.n === 0) {
+        showToast(getChests() > 0 ? '已停止' : '宝箱已开完');
+        return;
+    }
+    const parts = [];
+    const pts = r.atk + r.def + r.hp;
+    if (pts) parts.push('属性点 ' + pts + '（攻' + r.atk + ' / 防' + r.def + ' / 血' + r.hp + '）');
+    if (r.exp) parts.push('经验 +' + r.exp);
+    if (r.token) parts.push('圣火令 ×' + r.token);
+    showToast('连开 ' + r.n + ' 箱：' + parts.join(' · '));
 }
 
 // ==================== 串码系统 ====================
@@ -1331,7 +1377,30 @@ function rebuildState() {
 }
 
 document.getElementById('bagCard').addEventListener('click', openBag);
-document.getElementById('chestCard').addEventListener('click', openChest);
+
+// 宝箱卡：点一下开 1 个；按住 400ms 进入连开，松手停
+const chestCardEl = document.getElementById('chestCard');
+function chestCancelHold() {
+    if (chestHoldTimer) { clearTimeout(chestHoldTimer); chestHoldTimer = null; }
+    if (chestLoop) chestStopBatch();
+}
+chestCardEl.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    chestSuppressClick = false;
+    chestHoldTimer = setTimeout(function () {
+        chestHoldTimer = null;
+        if (getChests() <= 0) { showToast('暂无宝箱（通关掉落）'); return; }
+        chestSuppressClick = true;   // 长按已触发，松手后的 click 不再单开
+        chestStartBatch();
+    }, 400);
+});
+chestCardEl.addEventListener('pointerup', chestCancelHold);
+chestCardEl.addEventListener('pointercancel', chestCancelHold);
+chestCardEl.addEventListener('pointerleave', chestCancelHold);
+chestCardEl.addEventListener('click', function () {
+    if (chestSuppressClick) { chestSuppressClick = false; return; }
+    openChest();
+});
 document.getElementById('closeBagBtn').addEventListener('click', () => {
     document.getElementById('bagModal').classList.remove('show');
 });
@@ -1436,27 +1505,6 @@ document.getElementById('backBtn').addEventListener('click', () => {
     setTimeout(() => {
         if (!window.closed) window.location.href = '../index.html';
     }, 1000);
-});
-
-// demo 测试入口
-document.getElementById('addTokenBtn').addEventListener('click', () => {
-    setToken(getToken() + 10);
-    renderStats();
-    showToast('圣火令 +10');
-});
-document.getElementById('addChestBtn').addEventListener('click', () => {
-    setChests(getChests() + 1);
-    renderStats();
-    showToast('宝箱 +1');
-});
-document.getElementById('resetBtn').addEventListener('click', () => {
-    if (!confirm('重置养成存档？（清空角色养成 / 背包 / 购买计数 / 宝箱，不影响积分与圣火令）')) return;
-    localStorage.removeItem(SHOP_KEY);
-    localStorage.removeItem(HERO_KEY);
-    setChests(0);
-    rebuildState();
-    renderAll();
-    showToast('养成存档已重置');
 });
 
 // 掉率文案与引擎同源：读 content/001-game-data.json 的 dropRates（core/201 loadGameData 也从这里
