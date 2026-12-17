@@ -1,22 +1,22 @@
-// core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 60.9 KB（62364 字节）
-export const VER = 'core/210-battle-round.js V6.6.4';
+// core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算）
+// 预估字节数：约 59.5 KB（60916 字节）
+export const VER = 'core/210-battle-round.js V6.6.5';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
 import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
-import { computeBuffStats, logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
+import { logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { getTeamRoundBuffAppliers } from './219-mechanic-registry.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
-import { clearEliteDodgeRules, getDodgeRules } from './221-registry-dodge.js';
+import { clearEliteDodgeRules } from './221-registry-dodge.js';
 import { clearTargetFilters } from './207-target-strategies.js';
 import { installDeclaredSkills, installFromGameData } from './216-skill-mechanisms.js';
 import { resolveRoundStatGrants } from './217-effect-handlers.js';
 import { clearAllWatchers } from './220-unit-watch.js';
 
-import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getLinkPartnerPairs, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
+import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced, getTimedShieldTotal } from './214-battle-shared.js';
@@ -260,17 +260,7 @@ function installRoundMechanics(A, B, state, ctx, ds) {
     return { roundComps };
 }
 
-// 阶段5：搭档连线。
-function linkPartners(A, B) {
-    // 搭档连线：配对知识在英雄模块侧注册；仅扫敌方 B
-    for (const [partnerA, partnerB] of getLinkPartnerPairs()) {
-        const ua = B.find(u => u.name === partnerA && u.alive && !u.isUnityRecruit);
-        const ub = B.find(u => u.name === partnerB && u.alive && !u.isUnityRecruit);
-        if (ua && ub) { Object.assign(ua.state, { _linkedPartnerUid: ub.uid }); Object.assign(ub.state, { _linkedPartnerUid: ua.uid }); }
-    }
-}
-
-// 阶段6：重置每单位状态字段 → 摄魂点名 → 发 ON_ROUND_START 结算属性授予。
+// 阶段5：重置每单位状态字段 → 摄魂点名 → 发 ON_ROUND_START 结算属性授予。
 function prepareSoulDrain(A, B, ctx) {
     // 回合收尾的毒伤/灼烧只标 _pendingDeath，没人行动就不会结算；先补一次死亡结算，
     //   否则圣火不熄等复活钩子在本回合 ON_ROUND_START 认不到死者（2026-12-01 老板报：张中回合末毒死不复活）
@@ -292,28 +282,7 @@ function prepareSoulDrain(A, B, ctx) {
     resolveDeaths(A, B, ctx.log);
 }
 
-// 阶段7：计算每单位本回合闪避率。
-function computeDodgeChance(A, B) {
-    const dodgeUnits = [...A, ...B];
-    for (const u of dodgeUnits) {
-        if (!u.alive) continue;
-        const rates = [];
-        const dodgeRules = getDodgeRules();
-        for (const ruleFn of dodgeRules) {
-            const r = ruleFn(u, null) || 0;
-            if (r > 0) rates.push(r);
-        }
-        const allyTeam = teamOf(u, A, B);
-        const activeBuffs = teamOf(u, A, B)._activeBuffs;
-        const buffStats = computeBuffStats(u, activeBuffs, allyTeam);
-        if (buffStats.dodgeBonus > 0) rates.push(buffStats.dodgeBonus);
-        let product = 1;
-        for (const r of rates) { product *= (1 - r); }
-        u.state._dodgeChance = Math.round((1 - product) * 100);
-    }
-}
-
-// 阶段8：对单队施加回合 per-unit 加成。
+// 阶段6：对单队施加回合 per-unit 加成。
 function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     const buffs = team._activeBuffs || [];
     const enemyBuffs = enemy._activeBuffs || [];
@@ -397,7 +366,6 @@ function prepareRoundStart(A, B, state, ctx) {
     const ds = spawnHorsesAndPickDoubleStrike(A, B, state, ctx);
     if (globalThis.__DBG_DOUBLE_STRIKE) console.log('[dbg] ds =', ds && ds.unitUids, ds && ds.enemyUids);
     const { roundComps } = installRoundMechanics(A, B, state, ctx, ds);
-    linkPartners(A, B);
     prepareSoulDrain(A, B, ctx);
 
     A._butterflyTriggered = false;
@@ -409,8 +377,6 @@ function prepareRoundStart(A, B, state, ctx) {
     const alive = { A: aliveCountA, B: aliveCountB };
     applyTeamRoundBuffs(A, B, state, ctx, alive, true);
     applyTeamRoundBuffs(B, A, state, ctx, alive, false);
-
-    computeDodgeChance(A, B);
 
     logBuffSummary(A, { log: ctx.log, doubleStrikeUids: ds.unitUids || [] });
     logBuffSummary(B, { log: ctx.log, doubleStrikeUids: ds.enemyUids || [] });
