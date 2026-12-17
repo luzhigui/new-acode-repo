@@ -292,7 +292,7 @@
         }
       },
       "mechanics": [
-        {"type": "demonXiexun" }
+        {"type": "demonXiexun", "params": { "burstDmg": 18, "shieldPct": 0.06, "shotsPerVolley": 1 } }
       ]
     },
 

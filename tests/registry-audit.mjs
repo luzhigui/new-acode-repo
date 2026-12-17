@@ -11,6 +11,7 @@ export const VER = 'tests/registry-audit.mjs V1.0.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 
@@ -145,8 +146,8 @@ function analyze() {
 
     const enums = {
         EFFECT_TYPES: parseEnum(readRel(ENUMS_101_REL), 'EFFECT_TYPES'),
-        MECHANIC_TYPES: parseEnum(readRel(ENUMS_106_REL), 'MECHANIC_TYPES'),
-        FACT_TYPES: parseEnum(readRel(ENUMS_106_REL), 'FACT_TYPES')
+        MECHANIC_TYPES: parseEnum(readEnumsSource(ROOT), 'MECHANIC_TYPES'),
+        FACT_TYPES: parseEnum(readEnumsSource(ROOT), 'FACT_TYPES')
     };
 
     const regs = {

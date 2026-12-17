@@ -1,6 +1,6 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 38.3 KB（39189 字节）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.34';
+// 预估字节数：约 38.4 KB（39344 字节）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.36';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -35,12 +35,20 @@ function syncSanDuFortifyConsts() {
 // 流云/连击数值读 content monkLiuYun / monkDoubleAttack 的 params，不在此写死
 
 // ── 枯禅轮回阵（第6关倒三角变体）数值唯一来源 ──
-const SAN_DU_NAME_SET = new Set(['渡厄', '渡劫', '渡难']); // 三渡名单（枯禅轮回/8号位回血识别用）
+// 三渡本尊名单唯一来源：content encounters.sanDuLayouts.names（懒读+缓存）。
+//   仅在配置缺项时回退内置三名，正常路径不写死；供阵位技/枯禅8号位回血识别共用。
+let _sanDuNameSet = null;
+function sanDuNameSet() {
+    if (_sanDuNameSet) return _sanDuNameSet;
+    const names = (CONFIG.SAN_DU_LAYOUTS && CONFIG.SAN_DU_LAYOUTS.names) || ['渡厄', '渡劫', '渡难'];
+    _sanDuNameSet = new Set(names);
+    return _sanDuNameSet;
+}
 const SAN_DU_KUCHAN_HEAL_RATE = 0.2;   // 8 号位枯禅回血：20% 最大生命（V2.7.10 老板下调：40% 几乎回满，太强）
 // 渡厄/渡劫 的追加加成统一走 content roles 的职业加成表（V2.7.12 老板口径），不再本地写死数值
-const DEMON_BURST_DMG = 18;            // 魔化谢逊每发：28 点（打敌方=真伤 / 落自家=回血），V2.5.0 老板改回 28
+const DEMON_BURST_DMG = 18;            // 魔化谢逊每发 18 点（打敌方=真伤 / 落自家=回血）；现行值以 content params.burstDmg 为准
 const DEMON_SHOTS_PER_VOLLEY = 1;      // 每次「开轰」一发（V2.5.0 老板：轰两下太夸张，改回一发）
-const DEMON_SHIELD_PCT = 0.06;         // 每释放一次叠 2% 最大生命护盾（V2.7.24 老板口径，配 1188 血）
+const DEMON_SHIELD_PCT = 0.06;         // 每释放一次叠 6% 最大生命护盾（现行值以 content params.shieldPct 为准）
 // V2.7.8 老板口径：取消「每轰一炮叠护盾」——倒三角不再有护盾。
 // （枯禅轮回：跌破 70%/40% 两档触发；血最少者优先回 8 号位，无随机分支）
 
@@ -51,7 +59,6 @@ const DEMON_SHIELD_PCT = 0.06;         // 每释放一次叠 2% 最大生命护�
 // 三渡本尊名单：阵位技（2 号位严阵以待 / 受击反弹）只认三渡本人，
 //   不能给站到 2 号位的任何队友——众志成城补员池会把只写 mechanics 的渡厄算成"有技能"召出来，
 //   一旦队友被惑人心智换到 2 号位就会白拿严阵以待（2026-12-03 老板抓：峨眉弟子为什么有严阵以待）
-const SAN_DU_NAMES = new Set(['渡厄', '渡劫', '渡难']);
 
 export const monkFixedBuffHandler = {
     fields: { buffType: 'string' },
@@ -119,7 +126,7 @@ export const monkFixedBuffHandler = {
                     let fortifyUnit = null;
                     team.forEach(u => {
                         if (!u || !u.state) return;
-                        const atTwo = u.alive && u.pos === 2 && SAN_DU_NAMES.has(u.name);
+                        const atTwo = u.alive && u.pos === 2 && sanDuNameSet().has(u.name);
                         u.state._sanDuFortify = atTwo;
                         if (!atTwo) {
                             // 上回合的 round 上限词条已被 core/210 清掉，但 maxHp 是存值：不在 2 号位时把存量收回来
@@ -147,7 +154,7 @@ export const monkFixedBuffHandler = {
                 handler: (data) => {
                     const { unit, target, dmg } = data || {};
                     if (!unit || !target || !target.alive || !target.state || !target.state._sanDuFortify) return;
-                    if (!SAN_DU_NAMES.has(target.name)) return;   // 反弹同属阵位技，只认三渡本人
+                    if (!sanDuNameSet().has(target.name)) return;   // 反弹同属阵位技，只认三渡本人
                     // V2.7.8：倒三角里渡厄的个人「严阵以待」也置同一个旗，反弹口径一致
                     // V2.7.13：倒三角内不认站位（三渡站 1/3/8）；其它阵（正三角）仍只认 2 号位
                     if (!kuchanActive && target.pos !== 2) return;
@@ -363,6 +370,11 @@ export const demonXiexunHandler = {
     install({ A, B, decl }) {
         const self = findSelf(A, B, decl);
         if (!self) return;
+        // 数值唯一来源：content characters['魔化谢逊'].mechanics[0].params（缺项才回退下方内置常量）
+        const P = decl.params || {};
+        const pBurstDmg = P.burstDmg != null ? P.burstDmg : DEMON_BURST_DMG;
+        const pShieldPct = P.shieldPct != null ? P.shieldPct : DEMON_SHIELD_PCT;
+        const pShots = P.shotsPerVolley != null ? P.shotsPerVolley : DEMON_SHOTS_PER_VOLLEY;
         self.state._ctrlImmune = true;   // 免疫控制（同炎魔）
         self._allowStatWrite = true;     // 合法直写：三渡不普攻，构造期规范值
         self.atk = 0;                    // 不普攻：攻 0（含基础值），输出全走收尾真伤
@@ -372,7 +384,7 @@ export const demonXiexunHandler = {
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
         // 三渡花名册（本队、存活）
         const trio = () => (((teamOfDecl(decl, A, B) || [])))
-            .filter(u => u && SAN_DU_NAME_SET.has(u.name) && u.alive);
+            .filter(u => u && sanDuNameSet().has(u.name) && u.alive);
 
         // 开局先轰一发 28（轰完立刻续蓄）；之后只由 ①被攻击 ②回合收尾 触发开轰。
         // 每回合压 _stunned（同炎魔：_stunned 会被引擎每回合重置）
@@ -417,7 +429,7 @@ export const demonXiexunHandler = {
             // 自家人：改判回血，不回血判闪避
             if (victim.camp === self.camp) {
                 const hpBefore = victim.hp;
-                applyStatChange(victim, 'hp', DEMON_BURST_DMG, self, '魔化·枯禅回血');
+                applyStatChange(victim, 'hp', pBurstDmg, self, '魔化·枯禅回血');
                 emitHpChange(victim);
                 const healed = Math.max(0, Math.round(victim.hp - hpBefore));
                 pushSkillAnnounce(data && data.log, self, '魔化',
@@ -442,7 +454,7 @@ export const demonXiexunHandler = {
                 return;
             }
             const hpBefore = victim.hp;
-            applyStatChange(victim, 'hp', -DEMON_BURST_DMG, self, '魔化·枯禅真伤', true, false);
+            applyStatChange(victim, 'hp', -pBurstDmg, self, '魔化·枯禅真伤', true, false);
             // 真伤不走攻击链，没有扣血广播 → 格子血条不刷新（老板 2026-11-26 报「轰了但血条像没变」）
             emitHpChange(victim);
             const lost = Math.max(0, Math.round(hpBefore - victim.hp));
@@ -474,9 +486,9 @@ export const demonXiexunHandler = {
         function fireVolley(data, force, silentCharge) {
             if (!force && !self.state._demonCharged) return;
             self.state._demonCharged = false;
-            for (let i = 0; i < DEMON_SHOTS_PER_VOLLEY; i++) demonStrike(data);
-            // V2.7.24 老板口径：每释放一次（轰人/给队友回血都算）叠 2% 最大生命护盾
-            const shield = Math.floor(getStat(self, 'maxHp') * DEMON_SHIELD_PCT);
+            for (let i = 0; i < pShots; i++) demonStrike(data);
+            // 每释放一次（轰人/给队友回血都算）叠 pShieldPct 比例的最大生命护盾（content params.shieldPct）
+            const shield = Math.floor(getStat(self, 'maxHp') * pShieldPct);
             if (shield > 0) {
                 self.state._shield = (self.state._shield || 0) + shield;
                 pushSkillAnnounce(data && data.log, self, '魔化',

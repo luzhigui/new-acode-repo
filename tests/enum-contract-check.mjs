@@ -28,7 +28,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ENUM_FILES = ['infra/106-battle-enums.js', 'infra/107-battle-consts.js'];
+// 106 已拆为 114/115/116 三层（106 只剩 export * 聚合），枚举源码按层逐个解析，判据不变
+const ENUM_FILES = ['infra/114-enums-core-types.js', 'infra/115-enums-mechanic-meta.js', 'infra/116-enums-signals.js', 'infra/107-battle-consts.js'];
 const SCAN_DIRS = ['ui', 'player', 'modules', 'fx', 'render', 'core', 'infra'];
 const SKIP_DIRS = new Set(['node_modules', '_archive', '_bak_web', '_publish', 'output']);
 

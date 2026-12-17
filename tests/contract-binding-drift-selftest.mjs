@@ -55,6 +55,7 @@ import {
     judgeSample, checkThreshold, thinFloorOf, selfCheck
 } from './_lib/sample-sufficiency.mjs';
 import { readIfAbs } from './_lib/read-if-abs.mjs';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 // 主代码目录清单走公共件（第 202 轮「一事一源」收口，原先本文件手抄一份）
 import { mainSourceDirs as MAIN_DIRS } from './_lib/static-truth-slice.mjs';
 
@@ -199,7 +200,7 @@ if (!corpus) {
     console.error('❌ 主代码语料为空 —— 目录清单可能变了：' + MAIN_DIRS.join('/'));
     process.exit(1);
 }
-const enumMap = parseFactTypesEnum(readIfAbs(ENUM_FILE));
+const enumMap = parseFactTypesEnum(readEnumsSource(root));   // 106 已拆为 114/115/116
 const ledgerGroups = scanLedgerGroups();
 
 // ② 需要的 group 来源两种写法：`group: 'xxx'`（addMod）与 `recordHpAudit(u,'xxx',…)`（hp 记账）

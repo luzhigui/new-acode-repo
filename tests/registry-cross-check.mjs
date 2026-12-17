@@ -23,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 
 export const VER = 'tests/registry-cross-check.mjs V1.0.3';
 
@@ -152,7 +153,7 @@ function collect() {
 function loadRegistries() {
     const src17 = readNorm(path.join(ROOT, 'core/218-state-keys.js'));
     const src50 = readNorm(path.join(ROOT, 'infra/101-event-bus.js'));
-    const src56 = readNorm(path.join(ROOT, 'infra/106-battle-enums.js'));
+    const src56 = readEnumsSource(ROOT);   // 106 已拆为 114/115/116，拼接还原一份全文
     const src58 = readNorm(path.join(ROOT, 'infra/107-fact-contract.js'));
 
     // ① 状态 schema：两个块，key 一律 _ 开头

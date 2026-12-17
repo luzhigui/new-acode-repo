@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.13.3（2026-12-17：补「单位引用比对依赖同回合约定」的约定说明；isInBag 同体判定改 sameUnit）
+// 版本：V1.13.4（2026-12-17：枚举取样改走 tests/_lib/enums-source.mjs——106 已拆为 114/115/116 聚合出口，判据不变）
 // 预估字节数：约 123.9 KB（126871 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
@@ -87,9 +87,10 @@ export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readEnumsSource } from './_lib/enums-source.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ENUM_FILE = path.join(ROOT, 'infra', '106-battle-enums.js');
+const ENUM_FILE = path.join(ROOT, 'infra', '106-battle-enums.js');   // 106 现为聚合出口，源码取样统一走 readEnumsSource(ROOT)
 const LAYER_FILE = path.join(ROOT, 'infra', '101-event-bus.js');
 const BASELINE_FILE = path.join(ROOT, 'tests', 'mechanic-meta-baseline.json');
 const DECL_TYPES = 'export const MECHANIC_TYPES = Object.freeze({';
@@ -1437,7 +1438,7 @@ function main() {
     // --enum=<path> 仅给负路径取证用（沙箱副本），默认读仓库真身
     const enumArg = process.argv.find(a => a.startsWith('--enum='));
     const enumFile = enumArg ? path.resolve(enumArg.slice('--enum='.length)) : ENUM_FILE;
-    const src = fs.readFileSync(enumFile, 'utf8');
+    const src = enumArg ? fs.readFileSync(enumFile, 'utf8') : readEnumsSource(ROOT);   // 枚举已按层拆 114/115/116，默认走拼接读取还原一份全文
     const typeKeys = parseTypeKeys(src);
     const metaKeys = parseMetaKeys(src);
     if (typeKeys === null) {
@@ -1807,7 +1808,7 @@ function main() {
     const capProblems = [];
     let capSkill = 0, capComp = 0, capPending = 0;
     let cm;
-    const capSrc = fs.readFileSync(ENUM_FILE, 'utf8');
+    const capSrc = readEnumsSource(ROOT);
     while ((cm = capRe.exec(capSrc))) {
         const key = cm[1];
         const body = cm[2];
