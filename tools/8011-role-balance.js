@@ -1,4 +1,5 @@
-export const VER = 'tools/8011-role-balance.js V6.3.2';
+export const VER = 'tools/8011-role-balance.js V6.3.3';
+// V6.3.3 | 2026-12-17 「海克斯」开关默认勾选（双海克斯原本就默认勾），老板要求职业平衡分析默认带海克斯。
 // V6.3.2 | 2026-11-08 可复现：新增「种子」输入框（留空=Date.now()），结果顶部显示 masterSeed；
 //   填回上次的 masterSeed 即按同样随机流重跑。
 // V6.3.1 | 2026-11-08 池化去重：同一场对局在「我方/敌方」两视角各记一次，poolN 原为 at+et（=2×真实对局）。
@@ -89,7 +90,7 @@ window.openRoleBalance = function() {
                 <p class="role-bal-tip">6V6 标准模板循环赛：双方基础模板（1防战、2战士、5飞行、7远程、9远程）各加一名额外职业。M=100，明教侧按全自动规则选海克斯（开局1个+每3回合1个，仅明教方）；勾选「双海克斯」则六大派也自动选。统计明教视角胜率。</p>
                 <div class="role-bal-pos-config">
                     <label class="role-bal-toggle" id="roleBalHexLabel">
-                        <input type="checkbox" id="roleBalHex">
+                        <input type="checkbox" id="roleBalHex" checked>
                         <span class="switch"></span> 海克斯
                     </label>
                     <label class="role-bal-toggle" id="roleBalEnemyHexLabel">
