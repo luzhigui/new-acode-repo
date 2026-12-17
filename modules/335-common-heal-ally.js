@@ -1,6 +1,6 @@
 // modules/335-common-heal-ally.js — 峨眉素问·妙手回春（普通兵机制）
-// 预估字节数：约 6.0 KB（6100 字节）
-export const VER = 'modules/335-common-heal-ally.js V1.0.5';
+// 预估字节数：约 6.1 KB（6231 字节）
+export const VER = 'modules/335-common-heal-ally.js V1.0.6';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,6 +9,7 @@ import { getBattleRng, applyStatChange, addMod } from '../core/214-battle-shared
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
+import { teamOf } from '../core/203-battle-utils.js';
 
 export const healAllyOnHitHandler = {
     fields: { healAmount: 'number', overflowDefCap: 'number' },
@@ -25,7 +26,7 @@ export const healAllyOnHitHandler = {
                 if (!isAttacker && !isDefender) return;
 
                 const self = isAttacker ? unit : target;
-                const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const myTeam = teamOf(self, data.A, data.B);
                 
                 // 找存活友方
                 const pool = myTeam.filter(u => u.alive && !u.state._pendingDeath);

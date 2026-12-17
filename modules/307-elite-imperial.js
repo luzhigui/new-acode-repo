@@ -1,12 +1,12 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 14.4 KB（14701 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.2';
+// 预估字节数：约 14.6 KB（14937 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.3';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
-import { canBeTargeted } from '../core/203-battle-utils.js';
+import { canBeTargeted, teamOf } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { isImmuneTo, isUntargetable } from '../core/218-state-keys.js';
@@ -54,7 +54,7 @@ registerSettlementHook({
         // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
         if (!unit || !unit.isLuZhangKe || !unit.alive) return;
         if (!target || !target.alive || target.camp === unit.camp) return;
-        const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        const team = teamOf(unit, data.A, data.B);
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LU_POISON_BURST)) return;
         const p = target.state && target.state._xuanmingPoison;
         if (!p || !(p.remaining > 0) || !(p.stacks > 0)) return;
@@ -79,7 +79,7 @@ registerSettlementHook({
         if (!unit || !unit.isHeBiWeng || !unit.alive) return;
         if (!target || !target.alive || target.camp === unit.camp) return;
         if (isImmuneTo(target, 'poison')) return;   // 免疫毒不叠（与 216 上毒口径一致）
-        const team = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+        const team = teamOf(unit, data.A, data.B);
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_FEED_POISON)) return;
         const prev = target.state._xuanmingPoison;
         // 时长/毒率从本 buff 自己的配置读（不耦合鹿杖客玄冥毒），2026-12-07 解耦

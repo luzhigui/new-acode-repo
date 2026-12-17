@@ -1,12 +1,12 @@
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-// 预估字节数：约 12.9 KB（13247 字节）
-export const VER = 'modules/340-common-mech-disciples.js V1.4.1';
+// 预估字节数：约 13.1 KB（13412 字节）
+export const VER = 'modules/340-common-mech-disciples.js V1.4.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
-import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -54,7 +54,7 @@ export const desperateHandler = {
 export const woodenDummyHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const myTeam = decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []);
+        const myTeam = (teamOfDecl(decl, A, B) || []);
         const self0 = myTeam.find(u => u.name === decl.name);
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         // 攻击归零：200% 并入基础防御、500% 并入基础生命上限（getStat 读 _baseAtk/_baseDef/_baseMaxHp）
@@ -66,7 +66,7 @@ export const woodenDummyHandler = {
             refreshMaxHp(self0);
         }
         registerTargetFilter('woodenDummyShare', (unit, candidates) => {
-            const team = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));
+            const team = ((teamOfDecl(decl, A, B) || []));
             const self = team.find(u => u.name === decl.name);
             if (!self || !self.alive || self.pos == null) return null;
             const pool = Array.isArray(candidates) ? candidates : [];

@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 76.1 KB（77963 字节）
-export const VER = 'core/204-buff-system.js V6.11.10';
+// 预估字节数：约 77.3 KB（79107 字节）
+export const VER = 'core/204-buff-system.js V6.11.11';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -10,7 +10,7 @@ import {
 } from './215-buff-effects.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from './202-unit.js';
-import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation } from './203-battle-utils.js';
+import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
@@ -544,7 +544,7 @@ export function drainLastStandFacts(log) {
 export function registerLastStand(eventBus) {
     setHpLossHook((u) => {
         if (!u || !u.alive || (u.state && u.state._lastStandTriggered)) return;
-        const team = u.camp === CAMP_TYPES.ALLY ? _standTeams.A : _standTeams.B;
+        const team = teamOf(u, _standTeams.A, _standTeams.B);
         if (!Array.isArray(team)) return;
         applyLastStandBonus(u, team, team._activeBuffs || [], _standPendingFacts);
     });

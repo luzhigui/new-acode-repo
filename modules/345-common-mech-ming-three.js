@@ -1,6 +1,6 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 15.1 KB（15482 字节）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.4';
+// 预估字节数：约 15.4 KB（15804 字节）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.5';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -9,6 +9,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_SOURCES
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.* 的 params 在 install 时注入（不再代码写死）
@@ -30,7 +31,7 @@ function hasModGroup(unit, stat, group) {
 }
 
 function pickTeam(decl, A, B) {
-    return decl.camp === CAMP_TYPES.ALLY ? A : B;
+    return teamOfDecl(decl, A, B);
 }
 
 // ── 范遥：毁容潜伏 ──
@@ -38,7 +39,7 @@ export const fanYaoLurkHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
-        const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
+        const foeTeam = enemyTeamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const FAN_YAO = requireSkillParams(decl.stolenFrom || decl.name, 'huiRongQianFu');

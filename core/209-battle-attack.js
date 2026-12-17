@@ -1,9 +1,9 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 60.1 KB（61550 字节）
-export const VER = 'core/209-battle-attack.js V6.4.32';
+// 预估字节数：约 60.8 KB（62292 字节）
+export const VER = 'core/209-battle-attack.js V6.4.33';
 
 import { CONFIG } from './201-config-5v5-test.js';
-import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted } from './203-battle-utils.js';
+import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
 import {
@@ -219,8 +219,8 @@ function runExtraAttackRequests(requests, opts) {
         const extraTargetUid = req.targetUid || (target && target.alive && !target.state._pendingDeath ? target.uid : null);
         // 跨阵营额外攻击（如灭绝反击）：allySide/enemySide 是「原行动者视角」，反击者在对侧，
         //   必须按出手者阵营重算两侧，否则会从自己人里挑目标（同阵营出手者重算结果不变，天然兼容）。
-        const reqAllySide = req.unit.camp === CAMP_TYPES.ALLY ? A : B;
-        const reqEnemySide = req.unit.camp === CAMP_TYPES.ALLY ? B : A;
+        const reqAllySide = teamOf(req.unit, A, B);
+        const reqEnemySide = enemyTeamOf(req.unit, A, B);
         if (req.ignoreDodge) req.unit.state._ignoreDodge = true;
         // 被动出手伤害系数（反击×0.8/跟随×0.6）：进额外攻击前写 state，伤害计算统一乘，结束即清（-1=无）
         if (req.dmgRatio != null) req.unit.state._extraDmgRatio = req.dmgRatio;
@@ -362,15 +362,15 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         return false;
     }
 
-    let unitActiveBuffs = unit.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;
-    let unitAllyTeam = unit.camp === CAMP_TYPES.ALLY ? A : B;
+    let unitActiveBuffs = teamOf(unit, A, B)._activeBuffs;
+    let unitAllyTeam = teamOf(unit, A, B);
     if (hasBuff(unitActiveBuffs, BUFF_TYPES.CARRY) && unit.camp === CAMP_TYPES.ALLY) {
         unitAllyTeam = unitAllyTeam.concat(((state && (state.allAllies || state.ally)) || []).filter(c => !c.alive));   // 2026-11-29: state 缺省时(范遥现身连打等被动出手)安全降级,不再炸 CARRY 路径
         unitAllyTeam = unitAllyTeam.filter((u, i, arr) => arr.findIndex(v => v.uid === u.uid) === i);
     }
     let attackerBuffStats = computeBuffStats(unit, unitActiveBuffs, unitAllyTeam);
-    let targetActiveBuffs = target.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;
-    let targetAllyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;
+    let targetActiveBuffs = teamOf(target, A, B)._activeBuffs;
+    let targetAllyTeam = teamOf(target, A, B);
     let defenderBuffStats = computeBuffStats(target, targetActiveBuffs, targetAllyTeam);
 
     // 选敌完成·出手前带 log 广播：给「出手声明」类机制一个早于命中/闪避判定的日志通道
@@ -383,8 +383,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     if (sel.target !== target) {
         target = sel.target;
         if (target) {
-            targetActiveBuffs = target.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;
-            targetAllyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;
+            targetActiveBuffs = teamOf(target, A, B)._activeBuffs;
+            targetAllyTeam = teamOf(target, A, B);
             defenderBuffStats = computeBuffStats(target, targetActiveBuffs, targetAllyTeam);
         } else {
             targetActiveBuffs = null;

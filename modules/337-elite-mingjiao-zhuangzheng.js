@@ -1,13 +1,13 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 20.4 KB（20908 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.20';
+// 预估字节数：约 20.7 KB（21171 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.21';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { applyLastStandBonus } from '../core/204-buff-system.js';
-import { hasBuff } from '../core/203-battle-utils.js';
+import { hasBuff, teamOf, enemyTeamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -19,7 +19,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 export const duanChuiHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
         // 2026-12-01 老板报：庄铮被战士斩杀时日志仍写「直接击杀/阵亡」、不死也没提示。
@@ -191,8 +191,8 @@ export const duanChuiHandler = {
                 // 设计内不可选中的攻击者（范遥潜伏 _untargetable / 附身 / 飞天）打完仍无法被锁定，
                 //   反击本就该空过——静默返回，别落成「反击未产出」告警（2026-11-29 修）。
                 if (!canBeTargeted(attacker)) return;
-                const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;
-                const foeTeam = self.camp === CAMP_TYPES.ALLY ? data.B : data.A;
+                const myTeam = teamOf(self, data.A, data.B);
+                const foeTeam = enemyTeamOf(self, data.A, data.B);
                 const actedBefore = self.state._acted;
                 self.state._duanChuiCountering = true;
                 self.state._isLinkAttack = true;

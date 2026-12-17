@@ -1,13 +1,13 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 34.7 KB（35483 字节）
-export const VER = 'core/203-battle-utils.js V6.11.2';
+// 预估字节数：约 36.8 KB（37676 字节）
+export const VER = 'core/203-battle-utils.js V6.11.3';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
 import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES, STACK_RULES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import {
     calcDamage,
     getFangLevelPure,
@@ -222,6 +222,44 @@ export function resolveTargetRelation(unit, side, owner = null) {
         return 'enemy';
     }
     return arr.includes(unit) ? 'ally' : 'enemy';
+}
+
+// 按关系选边（2026-12-17 收口 78 条阵营选边存量）：原写法 `unit.camp === ALLY ? A : B` 一律改走这里，
+//   内部统一调 resolveTargetRelation —— 关系按「谁在打我 / 谁让我打」算，不按 camp 算。
+//   teamOf / enemyTeamOf 传运行时 unit；teamOfDecl / enemyTeamOfDecl 传机制声明 decl（无 state/uid，
+//   先按 name（含现原形 _originName）在 A/B 找到本体再判关系，找不到才退回 decl.camp）。
+export function teamOf(unit, A, B) {
+    if (!unit) return B;
+    return resolveTargetRelation(unit, A) === 'ally' ? A : B;
+}
+
+export function enemyTeamOf(unit, A, B) {
+    if (!unit) return A;
+    return resolveTargetRelation(unit, A) === 'ally' ? B : A;
+}
+
+function findDeclUnit(decl, A, B) {
+    const name = decl && decl.name;
+    if (!name) return null;
+    const units = [...(A || []), ...(B || [])];
+    return units.find(u => u && u.name === name)
+        || units.find(u => u && u.state && u.state._originName === name)
+        || null;
+}
+
+function sideByCamp(camp, A, B) { return camp === CAMP_TYPES.ALLY ? A : B; }
+function enemySideByCamp(camp, A, B) { return camp === CAMP_TYPES.ALLY ? B : A; }
+
+export function teamOfDecl(decl, A, B) {
+    const u = findDeclUnit(decl, A, B);
+    if (u) return teamOf(u, A, B);
+    return sideByCamp(decl && decl.camp, A, B);
+}
+
+export function enemyTeamOfDecl(decl, A, B) {
+    const u = findDeclUnit(decl, A, B);
+    if (u) return enemyTeamOf(u, A, B);
+    return enemySideByCamp(decl && decl.camp, A, B);
 }
 
 // 攻击未命中率：唯一算法源（12battle-attack-steps 与详情弹窗同源调用，改算法只改这里）

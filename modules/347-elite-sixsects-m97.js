@@ -1,13 +1,13 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 19.3 KB（19712 字节）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.1';
+// 预估字节数：约 19.5 KB（19984 字节）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
-import { canStackWith } from '../core/203-battle-utils.js';
+import { canStackWith, teamOfDecl } from '../core/203-battle-utils.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
@@ -15,7 +15,7 @@ import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChu
 export const taijiPushHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         // 参数在 content skills.taijiPush.params（decl 只带 mechanics 条目，不含技能参数）
@@ -82,7 +82,7 @@ export const taijiPushHandler = {
 export const kongtongQiShangHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'qiShang');
@@ -184,7 +184,7 @@ export const kongtongQiShangHandler = {
 export const emeiSwordIntentHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'swordIntent');
@@ -226,7 +226,7 @@ export const emeiSwordIntentHandler = {
 export const sectBondHandler = {
     fields: {},
     install({ A, B, log, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self || !self.state || self.state._sectBondApplied) return;
         const chars = getGameData()?.characters || {};
@@ -282,7 +282,7 @@ export const sectBondHandler = {
 export const shaolinYiJinHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const p = requireSkillParams(decl.stolenFrom || decl.name, 'yiJinJing');

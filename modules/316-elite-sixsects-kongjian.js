@@ -1,11 +1,12 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.0 KB（13268 字节）
+// 预估字节数：约 13.2 KB（13488 字节）
 
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.4';
+import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.5';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -20,7 +21,7 @@ export function createKongJianComponent() {
         register(eventBus, A, B, log, self) {
             const kj = selfOrFindAlive(self, [...A, ...B], 'isKongJian');
             if (!kj) return;
-            const myTeam = kj.camp === CAMP_TYPES.ALLY ? A : B;
+            const myTeam = teamOf(kj, A, B);
 
             const skill = requireSkillParams('空见', 'jinGangBuHuai');
             const maxUses = skill.maxUses ?? 5;
@@ -149,9 +150,9 @@ export function createKongJianComponent() {
             //   优先级 26（紧跟 25 的「大成」自动护罩之后）。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 26, (data) => {
                 if (!kj.alive) return;
-                const team = kj.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const team = teamOf(kj, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.KONG_JIAN_SALVATION)) return;
-                const foeTeam = kj.camp === CAMP_TYPES.ALLY ? data.B : data.A;
+                const foeTeam = enemyTeamOf(kj, data.A, data.B);
 
                 // ① 选到那一回合：一次性（补齐护罩 + 即时加成 + 锁存快照），本回合不叠加
                 if (!kj.state._kongJianSalvationSnapshot) {

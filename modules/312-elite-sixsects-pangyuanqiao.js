@@ -1,11 +1,11 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// 预估字节数：约 19.5 KB（19977 字节）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.19';
+// 预估字节数：约 19.7 KB（20194 字节）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.20';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
-import { canBeTargeted } from '../core/203-battle-utils.js';
+import { canBeTargeted, teamOf } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -27,7 +27,7 @@ export function createPangYuanQiaoComponent() {
             //   反偷攻击者 stealAtk 点攻击力（最低 0）。抽公共函数防两条路径口径分叉。
             const stealAtkFrom = (atker, logRef, groupRef) => {
                 if (!atker || !atker.alive || atker === pang) return;
-                const pangSide = pang.camp === CAMP_TYPES.ALLY ? A : B;
+                const pangSide = teamOf(pang, A, B);
                 if (!pangSide || !pangSide._activeBuffs || !hasBuff(pangSide._activeBuffs, BUFF_TYPES.PANG_STEAL)) return;
                 const stealDef = (getGameData().buffs || {}).pangSteal || {};
                 const stealAtk = stealDef.stealAtk != null ? stealDef.stealAtk : 3;
@@ -209,7 +209,7 @@ export function createPangYuanQiaoComponent() {
                 // 打歪的演出标记：本击 fact 带上，render/39 出手帧据此发 PANG_CLUMSY（生成步不发，避免抢画面）
                 if (data.group && data.group.data) data.group.data.pangClumsy = true;
                 // 战报行已在出手帧（AFTER_SELECT_TARGET）落过，这里只保留演出标记 + 击退/眩晕结算
-                resolvePushOrStun(tgt, tgt.camp === CAMP_TYPES.ALLY ? A : B, data.log, '😤 年轻气盛');
+                resolvePushOrStun(tgt, teamOf(tgt, A, B), data.log, '😤 年轻气盛');
             });
 
             // 正义国字脸的演出标记：与台词同帧写进本击 fact，render/39 出手帧据此发 PANG_TAUNT（战报行已前移到出手帧）

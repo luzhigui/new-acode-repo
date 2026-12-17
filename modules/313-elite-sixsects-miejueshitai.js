@@ -1,6 +1,6 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 20.9 KB（21382 字节）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.4';
+// 预估字节数：约 21.2 KB（21696 字节）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.5';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
@@ -8,6 +8,7 @@ import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } 
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
+import { teamOf } from '../core/203-battle-utils.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
 // 新增，作为新第七关精英。四技能分工：
@@ -60,7 +61,7 @@ export function createMieJueShiTaiComponent() {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
             const miejue = selfOrFindAlive(self, [...A, ...B], 'isMieJueShiTai');
             if (!miejue) return;
-            const myTeam = miejue.camp === CAMP_TYPES.ALLY ? A : B;
+            const myTeam = teamOf(miejue, A, B);
 
             const counter = requireSkillParams('灭绝师太', 'counterAttack');
             const third = requireSkillParams('灭绝师太', 'thirdStrike');

@@ -1,10 +1,10 @@
 // modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：组件工厂（carry 海克斯召唤·飞行）
-// 预估字节数：约 4.0 KB（4065 字节）
-export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.4';
+// 预估字节数：约 4.0 KB（4109 字节）
+export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.5';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
-import { isAirborne } from '../core/203-battle-utils.js';
+import { isAirborne, teamOf } from '../core/203-battle-utils.js';
 import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive } from './305-elite-helpers.js';
@@ -14,7 +14,7 @@ export function createEagleComponent() {
         register(eventBus, A, B, log) {
             const eagle = findAlive([A, B], 'isCarryEagle');
             if (!eagle) return;
-            const myTeam = eagle.camp === CAMP_TYPES.ALLY ? A : B;
+            const myTeam = teamOf(eagle, A, B);
             const spec = CONFIG.BUFFS?.carry?.params?.eagle;
             if (!spec || !spec.female) return;
             const femSpec = spec.female;

@@ -1,6 +1,6 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
-// 预估字节数：约 13.3 KB（13605 字节）
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.0';
+// 预估字节数：约 13.5 KB（13826 字节）
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -10,11 +10,12 @@ import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
 
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 
 export const summonBengBengHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
 
@@ -54,7 +55,7 @@ export const summonBengBengHandler = {
                 //   prob < 1.0 才掷骰：未配置时不消耗 RNG，保持旧随机序列逐字节一致。
                 const prob = params.prob != null ? params.prob : 1.0;
                 if (prob < 1.0 && getBattleRng().next() >= prob) return;
-                const myTeam = self.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const myTeam = teamOf(self, data.A, data.B);
                 summonBeng(myTeam, data.log);
             }
         });
@@ -99,7 +100,7 @@ export const summonBengBengHandler = {
                     if (getBattleRng().next() >= prob) continue;
                     // 同上：allySide/enemySide 是攻击方视角（死者的对手可能正在出手），
                     //   补召必须落到张中自己那队，用绝对 A/B（V1.4.2 修）。
-                    const myTeam = self.camp === CAMP_TYPES.ALLY ? A : B;
+                    const myTeam = teamOf(self, A, B);
                     summonBeng(myTeam, data.log);
                 }
             }

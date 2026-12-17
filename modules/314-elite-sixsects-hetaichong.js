@@ -1,6 +1,6 @@
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
-// 预估字节数：约 19.6 KB（20118 字节）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.9';
+// 预估字节数：约 19.9 KB（20410 字节）
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.10';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -9,6 +9,7 @@ import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnn
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
+import { teamOf } from '../core/203-battle-utils.js';
 
 // ========== 何太冲（六大派·昆仑·远程；「两仪双修」型弱精英） ==========
 // 重做 V3：旧三技能（连环箭/破甲箭/昆仑合击）整组删除，改由本组件全量承接。
@@ -106,7 +107,7 @@ export function createHeTaichongComponent() {
                 const p = partnerOf(he);
                 if (!p || !p.alive) return;
                 if (unit.uid !== he.uid && unit.uid !== p.uid) return;
-                const team = he.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const team = teamOf(he, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_LIANG_YI_LINK)) return;
                 if (unit.state._isLinkAttack) return;
                 const partner = unit.uid === he.uid ? p : he;

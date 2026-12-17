@@ -1,6 +1,6 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
-// 预估字节数：约 8.1 KB（8314 字节）
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.2';
+// 预估字节数：约 8.3 KB（8490 字节）
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
@@ -9,6 +9,7 @@ import { getBattleRng, rebasePanel } from '../core/214-battle-shared.js';
 import { Unit } from '../core/202-unit.js';
 import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES, SKILL_CUE_KINDS, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { teamOfDecl } from '../core/203-battle-utils.js';
 
 // 现原形 = 变回成昆：模板角色名即数据源，改角色时只改这里与 content
 const REVEAL_TEMPLATE = '成昆';
@@ -78,7 +79,7 @@ function reveal(eventBus, A, B, log, self) {
 export const yuanzhenRevealHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         // 2026-12-06：现形后内部 name 已改成「成昆」，按原名会找不到（每回合 phase4 重装就断了），
         //   故先按原名找，找不到再按「已现原形」标记找。
         const self = selfTeam.find(u => u.alive && u.name === decl.name)

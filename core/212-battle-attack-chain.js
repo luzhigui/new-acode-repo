@@ -1,12 +1,12 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.2 KB（43259 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.30';
+// 预估字节数：约 42.7 KB（43728 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.31';
 
 import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation } from './203-battle-utils.js';
+import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
@@ -91,8 +91,8 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     if (unit.state._neverMiss) return { skipped: false };
     const rng = getBattleRng();
     // 未命中率算法下沉 03.getMissBreakdown（与详情弹窗同源，避免两处漂移）
-    const missAllySide = unit.camp === CAMP_TYPES.ALLY ? (ctx.A || []) : (ctx.B || []);
-    const missEnemySide = unit.camp === CAMP_TYPES.ALLY ? (ctx.B || []) : (ctx.A || []);
+    const missAllySide = (teamOf(unit, ctx.A, ctx.B) || []);
+    const missEnemySide = (enemyTeamOf(unit, ctx.A, ctx.B) || []);
     const missChance = getMissBreakdown(unit, missAllySide, missEnemySide).total;
 
     if (missChance > 0 && rng.nextInt(1,100) <= missChance) {
@@ -130,7 +130,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
         return missData;
     }
 
-    const allyBuffs = (target.camp === CAMP_TYPES.ALLY && ctx.A ? ctx.A._activeBuffs : (target.camp === CAMP_TYPES.ENEMY && ctx.B ? ctx.B._activeBuffs : []));
+    const allyBuffs = (teamOf(target, ctx.A, ctx.B) || {})._activeBuffs || [];
     if (isControlled(target)) return { skipped: false };
     const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || isBrotherHerselfWithPermanent(target, BUFF_TYPES.CLOUD_BODY);
     // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/10 额外攻击循环）
@@ -160,7 +160,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                 actualAmount: 0
             });
             // 闪避反伤倍率：姊流云身法可覆盖（reboundRatio = 50%），否则走 CONFIG 默认
-            const dodgeTeam = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;
+            const dodgeTeam = teamOf(target, ctx.A, ctx.B);
             const xzCloud = dodgeTeam ? query('xiaoHexEnhance', dodgeTeam, dodgeTeam._activeBuffs || [], BUFF_TYPES.CLOUD_BODY) : null;
             const rebRatio = (xzCloud && xzCloud.reboundRatio) ? xzCloud.reboundRatio : C.DODGE_REBOUND_RATIO;
             let reboundDmg = Math.floor((getStat(target, 'atk') + getStat(target, 'def')) * rebRatio);
@@ -452,7 +452,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         const dropRate = Math.min(1, (C.TOKEN_DROP_RATES[stage] || 0) / 100 * (luck && luck.multiplier ? luck.multiplier : 1));
         // 张无忌专属·武学奇才（2026-11-13）：期间击杀必定掉落圣火令。
         //   rng.next() 无条件消耗一次（保证同种子 RNG 序与旧版一致），判定改成「必掉 OR 随机率」。
-        const zhangProdigyBuffs = (unit.camp === CAMP_TYPES.ALLY ? ctx.A._activeBuffs : ctx.B._activeBuffs) || [];
+        const zhangProdigyBuffs = (teamOf(unit, ctx.A, ctx.B)._activeBuffs) || [];
         const guaranteedToken = zhangProdigyBuffs.some(b => b.key === BUFF_TYPES.ZHANG_PRODIGY);
         // 2026-11-17 老板拍板：holyTokenLuck.firstKillToken——该英雄每局首次击杀必掉一枚（张无忌）。
         //   数据驱动不硬编码精英身份；首杀标记记在击杀者 unit.state（战斗级，重开局自动清）
@@ -483,7 +483,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     let horseReboundDeclarations = [];
     // 马阵反弹按「马所属阵营」取，不是恒取明教侧。
     //   马是 target，马阵 buff 挂在召唤它的那一队。
-    const horseTeam = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;
+    const horseTeam = teamOf(target, ctx.A, ctx.B);
     const horseBuffs = (horseTeam && horseTeam._activeBuffs) || [];
     const xiaoHEnhance = query('xiaoHexEnhance', horseTeam, horseBuffs, BUFF_TYPES.HORSE_FORMATION);
     if (target.isHorse && dmg > 0 && xiaoHEnhance && hasBuff(horseBuffs, BUFF_TYPES.HORSE_FORMATION)) {
@@ -502,11 +502,11 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
 
     let reboundEntry = null;
     let fortifyDeclarations = null;
-    let allyBuffs_fortify = (target.camp === CAMP_TYPES.ALLY ? ctx.A._activeBuffs : ctx.B._activeBuffs) || [];
+    let allyBuffs_fortify = (teamOf(target, ctx.A, ctx.B)._activeBuffs) || [];
     // 妹永久补 fortify 反弹：团队严阵以待过期后，队里任一防战被击都反弹（不只妹自己）。
     //   原判据 query('xiaoPermanentActive', target, ...) 要求 target 自己是妹，与 applyFortifyBonus 的
     //   hasBrotherPermanent(team, ...) 不一致——「全队加防、只有妹反弹」。现统一用 hasBrotherPermanent。
-    const targetTeamForFortify = target.camp === CAMP_TYPES.ALLY ? ctx.A : ctx.B;
+    const targetTeamForFortify = teamOf(target, ctx.A, ctx.B);
     const fortifyActive = hasBuff(allyBuffs_fortify, BUFF_TYPES.FORTIFY) || hasBrotherPermanent(targetTeamForFortify, BUFF_TYPES.FORTIFY);
     if (fortifyActive && target.role === ROLE_TYPES.DEFENDER && dmg > 0) {
         // 反弹比例走配置（BUFFS.fortify.reboundRatio，现值 0.4），不再写死一半

@@ -1,6 +1,6 @@
 // modules/348-elite-sixsects-zongweixia.js — 宗维侠·起势（M100 崆峒具名精英，职业随机）
-// 预估字节数：约 7.5 KB（7637 字节）
-export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.2';
+// 预估字节数：约 7.6 KB（7804 字节）
+export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.3';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -8,6 +8,7 @@ import { getStat, applyStatChange, emitHpChange } from '../core/214-battle-share
 // 截脉/寒毒抑疗原因清单（core/217 导出）：战报要写「回复 21（点穴截脉（回复-33%），原 32）」
 import { healModReasons } from '../core/217-effect-handlers.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
+import { teamOf } from '../core/203-battle-utils.js';
 
 const SKILL_KEY = 'qiShi';
 const SKILL_NAME = '起势';
@@ -18,7 +19,7 @@ export function createZongWeiXiaComponent() {
             if (!self || self.name !== '宗维侠') return;
             const P = requireSkillParams('宗维侠', SKILL_KEY);
             const times = P.times;
-            const myTeam = self.camp === CAMP_TYPES.ALLY ? A : B;
+            const myTeam = teamOf(self, A, B);
 
             // 站位档位：1~3 守 / 4~6 愈 / 7~9 攻；pos 未落位（null）则本回合无档
             const tierOf = () => {

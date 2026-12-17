@@ -1,6 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：组件工厂（弹指/选敌/先机）
-// 预估字节数：约 13.3 KB（13590 字节）
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.3';
+// 预估字节数：约 13.5 KB（13811 字节）
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.4';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -8,7 +8,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TY
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
-import { resolveTargetRelation } from '../core/203-battle-utils.js';
+import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 export function createYangXiaoComponent() {
     return {
         name: '杨逍',
@@ -145,7 +145,7 @@ export function createYangXiaoComponent() {
                 const u = data.unit;
                 if (!u || !u.isYangXiao || !u.alive) return;
                 if (u.uid !== yangxiao.uid) return;
-                const team = u.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const team = teamOf(u, data.A, data.B);
                 const buffs = (team && team._activeBuffs) || [];
                 if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) return;
                 u.state._tokenCount = (u.state._tokenCount || 0) + 1;
@@ -155,7 +155,7 @@ export function createYangXiaoComponent() {
             // 令牌过期清零：回合开始队伍没有 YANGXIAO_TOKEN buff → 未分配令牌作废
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 3, (data) => {
                 if (!yangxiao.alive) return;
-                const team = yangxiao.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const team = teamOf(yangxiao, data.A, data.B);
                 const buffs = (team && team._activeBuffs) || [];
                 if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
                     yangxiao.state._tokenCount = 0;

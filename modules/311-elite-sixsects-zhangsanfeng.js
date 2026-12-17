@@ -1,9 +1,9 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 29.0 KB（29659 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.7';
+// 预估字节数：约 29.3 KB（30001 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.8';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
-import { getBenefitTargets, canBeTargeted, hasBuff } from '../core/203-battle-utils.js';
+import { getBenefitTargets, canBeTargeted, hasBuff, teamOf } from '../core/203-battle-utils.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -29,7 +29,7 @@ export function createZhangSanfengComponent() {
 
             // ── 太极归一（张三丰专属海克斯 taijiUnity）──────────────────────────────
             // buff 在本方阵营（张三丰在六大派 → B）时生效；判据随手可查，不做缓存。
-            const taijiActive = () => hasBuff((zhang.camp === CAMP_TYPES.ALLY ? A : B)._activeBuffs || [], BUFF_TYPES.TAIJI_UNITY);
+            const taijiActive = () => hasBuff((teamOf(zhang, A, B))._activeBuffs || [], BUFF_TYPES.TAIJI_UNITY);
             // 攻防拉平：先清同组旧词条再按当前值重算——addMod 不去重、永久词条不清，不先清会越叠越多。
             //   口径：floor((攻+防)/2) 双向补齐；ttl:'permanent' 永久生效（2026-11-30 老板拍板：buff 结束后不还原）。
             function applyTaijiNormalize(target) {
@@ -242,7 +242,7 @@ export function createZhangSanfengComponent() {
             //   优先级 11 < 下面生生不息 12：先平血、再回血，避免「刚补齐又被治疗顶到上限」。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 11, (data) => {
                 if (!zhang.alive) return;
-                const buffs = (zhang.camp === CAMP_TYPES.ALLY ? data.A : data.B)?._activeBuffs || [];
+                const buffs = (teamOf(zhang, data.A, data.B))?._activeBuffs || [];
                 const buff = buffs.find(b => b.key === BUFF_TYPES.TAIJI_UNITY);
                 if (!buff || buff._taijiShared) return;
                 buff._taijiShared = true;

@@ -1,10 +1,10 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 八阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 59.8 KB（61271 字节）
-export const VER = 'core/210-battle-round.js V6.6.2';
+// 预估字节数：约 60.7 KB（62199 字节）
+export const VER = 'core/210-battle-round.js V6.6.3';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
-import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
+import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { computeBuffStats, logBuffSummary, applyHolyFlameBonus, applyFortifyBonus, applyCarryBonus, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, applyLastStandBonus, applyUnityBonus, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
@@ -302,8 +302,8 @@ function computeDodgeChance(A, B) {
             const r = ruleFn(u, null) || 0;
             if (r > 0) rates.push(r);
         }
-        const allyTeam = u.camp === CAMP_TYPES.ALLY ? A : B;
-        const activeBuffs = u.camp === CAMP_TYPES.ALLY ? A._activeBuffs : B._activeBuffs;
+        const allyTeam = teamOf(u, A, B);
+        const activeBuffs = teamOf(u, A, B)._activeBuffs;
         const buffStats = computeBuffStats(u, activeBuffs, allyTeam);
         if (buffStats.dodgeBonus > 0) rates.push(buffStats.dodgeBonus);
         let product = 1;
@@ -552,8 +552,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             // 「不争」者不攻击：走"生生不息"休息通道；endlessBreath 由 content 技能声明驱动（applyHeroFlags 自动设）
             if (u.endlessBreath) { passUnits.push({ unit: u, reason: '生生不息' }); continue; }
             if (isAirborne(u)) { passUnits.push({ unit: u, reason: '飞天/附身' }); continue; }
-            const fullAllySide = u.camp === CAMP_TYPES.ALLY ? A : B;
-            const fullEnemySide = u.camp === CAMP_TYPES.ALLY ? B : A;
+            const fullAllySide = teamOf(u, A, B);
+            const fullEnemySide = enemyTeamOf(u, A, B);
             // 连击宿主无视遮挡，强行参战。
             //   必须按单位阵营取对应数组——旧版只查 doubleStrikeUnitUids（明教的），
             //   六大派连击持有者（enemyDoubleStrikeUids）被遮挡时照样走 pass（周芷若实锤）。
@@ -690,7 +690,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             //   队首判断保持原逻辑（applyMindControlCore 内部判 frontUnit.uid === unit.uid）：
             //   张三丰被击退到后排时他自己不触发，跟正常队首一致——惑心的语义是「前排出手扰乱」。
             if (unit.endlessBreath) {
-                const ebEnemySide = unit.camp === CAMP_TYPES.ALLY ? B : A;
+                const ebEnemySide = enemyTeamOf(unit, A, B);
                 const ebBuffs = currentTeam._activeBuffs || [];
                 if (hasBuff(ebBuffs, BUFF_TYPES.MIND_CONTROL)) {
                     const hasSister = isSisterHexEnhanced(currentTeam);

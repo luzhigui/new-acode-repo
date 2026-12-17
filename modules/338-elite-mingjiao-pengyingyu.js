@@ -1,11 +1,11 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
-// 预估字节数：约 8.3 KB（8461 字节）
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.13';
+// 预估字节数：约 8.6 KB（8771 字节）
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.0.14';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5-test.js';
@@ -15,7 +15,7 @@ import { pushSkillAnnounce } from './305-elite-helpers.js';
 export const doubleFaceHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = selfTeam.find(u => u.alive && u.name === decl.name);
         if (!self) return;
 

@@ -1,6 +1,6 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 预估字节数：约 7.5 KB（7690 字节）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.2';
+// 预估字节数：约 7.7 KB（7861 字节）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,6 +9,7 @@ import { addMod, refreshMaxHp, getBattleRng, getStat, applyStatChange, emitHpCha
 import { fmtHp, getAdjacentPositions } from '../infra/102-core-utils.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
+import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
 
 const KONG_XING_SKILL = 'kongXingClaw';
 
@@ -35,7 +36,7 @@ const pushMaxHpHeal = (log, unit, hpBefore, atkGain, defGain, hpGain) => {
 export const kongXingClawHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const P = requireSkillParams(decl.stolenFrom || decl.name, KONG_XING_SKILL);
@@ -101,7 +102,7 @@ export const kongXingClawHandler = {
                 const dmg = Math.floor(getStat(self, 'atk') * ratio);
                 if (dmg <= 0) return;
                 const adj = getAdjacentPositions(target.pos);
-                const foeTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
+                const foeTeam = enemyTeamOfDecl(decl, A, B);
                 const hitNames = [];
                 for (const u of foeTeam) {
                     if (!u || !u.alive || !adj.includes(u.pos)) continue;

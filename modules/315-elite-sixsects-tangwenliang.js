@@ -1,12 +1,12 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
-// 预估字节数：约 37.0 KB（37843 字节）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.4';
+// 预估字节数：约 37.4 KB（38294 字节）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.5';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-attack-steps.js';
-import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { getMissBreakdown, makeFXSnapshot, isAirborne, isInBag, resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -221,8 +221,8 @@ export function createTangWenLiangComponent() {
                 const frontPos = ((target.pos - 1) % 3) + 1;
                 const twFromPos = tw.pos;
                 const targetFromPos = target.pos;
-                const allyTeam = target.camp === CAMP_TYPES.ALLY ? A : B;
-                const enemyTeam = tw.camp === CAMP_TYPES.ALLY ? A : B;
+                const allyTeam = teamOf(target, A, B);
+                const enemyTeam = teamOf(tw, A, B);
                 let allyRes = { ok: true, moved: [] };
                 let enemyRes;
                 if (target.camp === tw.camp) {
@@ -433,7 +433,7 @@ export function createTangWenLiangComponent() {
             //    优先级 34：紧跟在 33 的回合重置之后，不与 5/10/11/12/15/16/20/25/35/40/45/46/55 冲突。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 34, (data) => {
                 if (!tw.alive) return;
-                const team = tw.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const team = teamOf(tw, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.TANG_SELF_DAMAGE_SHIELD)) return;
                 const amt = Math.floor(tw.state._selfDamageLastRound || 0);
                 tw.state._selfDamageLastRound = 0;

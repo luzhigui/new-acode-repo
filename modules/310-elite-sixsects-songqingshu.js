@@ -1,9 +1,9 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 32.2 KB（32940 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.6';
+// 预估字节数：约 32.6 KB（33339 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.7';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
-import { getBenefitTargets, resolveTargetRelation, canStackWith } from '../core/203-battle-utils.js';
+import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -48,7 +48,7 @@ export function createSongQingshuComponent() {
                     const song = [...(data.A || []), ...(data.B || [])].find(u => u && u.isSongQingshu && u.alive);
                     if (!song) return;
                     song.state._songTrainCost = 0;   // 每轮先清掉上一轮未结算的代价
-                    const herSide = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    const herSide = teamOf(song, data.A, data.B);
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.SONG_TRAIN)) return;
                     const buffDef = (getGameData().buffs || {}).songQingShuTrain || {};
                     const pct = buffDef.hpCostPct != null ? buffDef.hpCostPct : 0.08;
@@ -105,7 +105,7 @@ export function createSongQingshuComponent() {
                     const song = all.find(u => u && u.isSongQingshu && u.alive);
                     if (!song) return;
                     song.state._lickerCounterFired = false;   // 护主每回合 1 次：回合开始复位
-                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    const side = teamOf(song, data.A, data.B);
                     upgradeSongQingShuToLicker(side, data.log);
                 }
             });
@@ -118,7 +118,7 @@ export function createSongQingshuComponent() {
                     const song = data.unit;
                     if (!song || !song.isSongQingshu || !song.alive) return;
                     // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
                     const gain = (getGameData().buffs || {}).songLicker?.atkPerHit ?? 3;
                     addMod(song, 'atk', { source: '舔狗', value: gain, ttl: 'permanent', group: 'songLicker', op: 'add', kind: 'growth' });
@@ -140,7 +140,7 @@ export function createSongQingshuComponent() {
                     const all = [...(data.A || []), ...(data.B || [])];
                     const song = all.find(u => u && u.isSongQingshu && u.alive);
                     if (!song || song === attacker || song.camp === attacker.camp) return;
-                    const side = song.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                    const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
                     if (song.state._lickerCounterFired) return;
                     song.state._lickerCounterFired = true;
@@ -404,7 +404,7 @@ export const xinHunHandler = {
             const zhou = findAlive(allySide, 'isZhouZhiruo');
             if (!zhou) return;
             // 舔狗形态（2026-12-08）：性奋代价改递增（见下方 maxHp 分支）
-            const ownSide = unit.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+            const ownSide = teamOf(unit, data.A, data.B);
             const licker = !!(ownSide && ownSide._activeBuffs && hasBuff(ownSide._activeBuffs, BUFF_TYPES.SONG_LICKER));
             const hpDeduct = decl.hpDeduct;
             const healLevels = decl.healLevels;

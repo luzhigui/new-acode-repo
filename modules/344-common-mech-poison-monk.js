@@ -1,6 +1,6 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 24.3 KB（24866 字节）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.3';
+// 预估字节数：约 24.7 KB（25292 字节）
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -10,6 +10,7 @@ import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.yeHuo / duJi 的 params 在 install 时注入（不再代码写死）
@@ -34,7 +35,7 @@ function hasModGroup(unit, stat, group) {
 export const kongWenFireHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
+        const selfTeam = teamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const YE_HUO = requireSkillParams(decl.stolenFrom || decl.name, 'yeHuo');
@@ -210,8 +211,8 @@ export const kongWenFireHandler = {
 export const banShuXianPoisonHandler = {
     fields: {},
     install({ A, B, log, decl }) {
-        const selfTeam = decl.camp === CAMP_TYPES.ALLY ? A : B;
-        const enemyTeam = decl.camp === CAMP_TYPES.ALLY ? B : A;
+        const selfTeam = teamOfDecl(decl, A, B);
+        const enemyTeam = enemyTeamOfDecl(decl, A, B);
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const DU_JI = requireSkillParams(decl.stolenFrom || decl.name, 'duJi');

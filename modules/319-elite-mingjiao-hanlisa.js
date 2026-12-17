@@ -1,9 +1,9 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 37.9 KB（38768 字节）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.0';
+// 预估字节数：约 38.3 KB（39225 字节）
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.1';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
-import { isEffectivelyAlive } from '../core/203-battle-utils.js';
+import { isEffectivelyAlive, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
@@ -56,7 +56,7 @@ export function createHanLiSaComponent() {
                 if (!ctx || !Array.isArray(ctx.log)) return;
                 pushSkillAnnounce(ctx.log, hls, skillName, text, { line: false, floatText: text, floatUid: hls.uid });
             };
-            const enemyOf = () => (hls.camp === CAMP_TYPES.ALLY ? B : A);
+            const enemyOf = () => (enemyTeamOf(hls, A, B));
 
             // —— 专属海克斯「寒离飒强化」（buffs.hlsPower1）——
             //   与普通蓄力的差别：① 直接置相位 2（普通是 1 → 下回合行动前跳过；强化版他本回合照常行动）
@@ -70,7 +70,7 @@ export function createHanLiSaComponent() {
                 hls.state._hlsTrueAbsorb = false;
                 if (!hls.alive || hls.state._hlsPowerUsed) return;
                 if ((hls.state._hlsCharging || 0) !== 0) return;
-                const myTeam = hls.camp === CAMP_TYPES.ALLY ? data.A : data.B;
+                const myTeam = teamOf(hls, data.A, data.B);
                 const activeBuffs = (myTeam && myTeam._activeBuffs) || [];
                 if (!activeBuffs.some(b => b && b.key === BUFF_TYPES.HLS_POWER_1)) return;
                 hls.state._hlsPowerUsed = true;

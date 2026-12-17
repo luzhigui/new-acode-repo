@@ -1,8 +1,8 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// 预估字节数：约 18.6 KB（19079 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.8';
+// 预估字节数：约 18.8 KB（19284 字节）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.2.9';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { getBenefitTargets } from '../core/203-battle-utils.js';
+import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, getStat } from '../core/214-battle-shared.js';
@@ -20,7 +20,7 @@ export function createXieXunComponent() {
             //   防双实例重复成长（RNG 双消耗）、双倍振奋、双份随动请求
             const xiexun = selfOrFindAlive(self, [...A, ...B], 'isXieXun');
             if (!xiexun) return;
-            const myTeam = xiexun.camp === CAMP_TYPES.ALLY ? A : B;
+            const myTeam = teamOf(xiexun, A, B);
 
             const summon = requireSkillParams('金毛狮王谢逊', 'summonLion');
             const inspire = requireSkillParams('金毛狮王谢逊', 'lionInspire');
@@ -153,7 +153,7 @@ export function createXieXunComponent() {
             // ── 群狮血誓（2026-12-06）────────────────────────────────
             //   ① 触发当回合补狮：雄狮/母狮/幼狮缺哪个补哪个（三个都在则不补）
             //   ② 持续期间：三狮所受伤害由谢逊分担 1/2
-            const _vowTeam = () => (xiexun.camp === CAMP_TYPES.ALLY ? A : B);
+            const _vowTeam = () => (teamOf(xiexun, A, B));
             const _hasVow = (team) => (team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LION_VOW);
 
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 1, (data) => {

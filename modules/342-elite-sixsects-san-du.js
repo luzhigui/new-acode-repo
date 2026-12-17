@@ -1,6 +1,6 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 37.8 KB（38675 字节）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.33';
+// 预估字节数：约 38.3 KB（39189 字节）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.34';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -11,10 +11,11 @@ import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
+import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 
 // 本回合在场的自己（decl.camp 指明站在哪一方；三渡/谢逊只会出现在敌方 B 队）
 function findSelf(A, B, decl) {
-    const team = decl.camp === CAMP_TYPES.ALLY ? A : B;
+    const team = teamOfDecl(decl, A, B);
     return (team || []).find(u => u && u.name === decl.name) || null;
 }
 
@@ -64,14 +65,14 @@ export const monkFixedBuffHandler = {
         // 三渡所在队伍开局携带「圣火不熄」（老板 2026-11-25 口径，正/倒三角通用）：
         //   走全局海克斯名额——每局首次有本队非巨马/非召唤单位阵亡 → 该单位原地复活一次（回 40% 最大生命）。
         //   挂在队伍 _activeBuffs（core/204 submitHolyFireRecord 认队伍 buff），不是每个三渡各发一份。
-        const myTeam = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));
+        const myTeam = ((teamOfDecl(decl, A, B) || []));
         if (!Array.isArray(myTeam._activeBuffs)) myTeam._activeBuffs = [];
         if (!myTeam._activeBuffs.some(b => b && b.key === BUFF_TYPES.HOLY_FIRE)) {
             myTeam._activeBuffs.push({ key: BUFF_TYPES.HOLY_FIRE, name: '圣火不熄', icon: '🕯️', permanent: true });
         }
         // UI 永久海克斯徽章由 ui/719 updateBuffSlots 按阵容自愈补齐（2026-11-27 收口，本文件不再往 UI store 写）
         // 枯禅轮回阵（第6关倒三角变体）在场判定：本队含魔化谢逊 → 金刚伏魔阵 30 点平回血停用（V2.2.0）
-        const kuchanActive = ((decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || [])))
+        const kuchanActive = (((teamOfDecl(decl, A, B) || [])))
             .some(u => u && u.name === '魔化谢逊');
 
         if (decl.buffType === 'defense') {
@@ -114,7 +115,7 @@ export const monkFixedBuffHandler = {
                 when: SIGNAL_TYPES[meta.signalKeys[1]],
                 priority: meta.priority[1],
                 handler: (data) => {
-                    const team = (decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || []));
+                    const team = ((teamOfDecl(decl, A, B) || []));
                     let fortifyUnit = null;
                     team.forEach(u => {
                         if (!u || !u.state) return;
@@ -269,7 +270,7 @@ export const blazeLionKingHandler = {
             const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
             // 可被闪避：只判闪避率（规则型 + buff 闪避），不走进攻链 resolveAttackHit，
             //   因此不会触发闪避后的反伤/眩晕/追击（老板口径：可闪，但无闪避反击）。
-            const vSide = victim.camp === CAMP_TYPES.ALLY ? ((data && data.A) || A) : ((data && data.B) || B);
+            const vSide = teamOf(victim, (data && data.A) || A, (data && data.B) || B);
             const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
             const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
             if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
@@ -370,7 +371,7 @@ export const demonXiexunHandler = {
         self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
         // 三渡花名册（本队、存活）
-        const trio = () => ((decl.camp === CAMP_TYPES.ALLY ? (A || []) : (B || [])))
+        const trio = () => (((teamOfDecl(decl, A, B) || [])))
             .filter(u => u && SAN_DU_NAME_SET.has(u.name) && u.alive);
 
         // 开局先轰一发 28（轰完立刻续蓄）；之后只由 ①被攻击 ②回合收尾 触发开轰。
