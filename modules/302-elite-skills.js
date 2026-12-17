@@ -1,6 +1,7 @@
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 25.5 KB（26119 字节）
-export const VER = 'modules/302-elite-skills.js V6.4.9';
+// V6.4.10 | 2026-12-17 飞行·猎杀攻击成长 +2 → +4
+export const VER = 'modules/302-elite-skills.js V6.4.10';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -359,7 +360,7 @@ registerQuery('xiaoHexEnhance', getXiaoZhaoHexEnhance);
 registerQuery('xiaoPermanentActive', isXiaoZhaoPermanentActive);
 registerQuery('damageModifiers', applyDamageModifiers);
 
-// 飞行·猎杀成长（全局机制，不属于某个角色）：每击杀 1 名敌人，攻击永久 +2；非必中单位同时
+// 飞行·猎杀成长（全局机制，不属于某个角色）：每击杀 1 名敌人，攻击永久 +4；非必中单位同时
 //   未命中率 +6 个百分点（getMissBreakdown 里 _missChanceBonus 按百分点直接相加）。
 //   作用范围：双方飞行单位对称生效——敌方飞行击杀我方同样成长（老板口径 2026-11-09）；
 //   排除项与改动前一致：只算杀敌（队友误伤不计）、杀者须存活且 role=FLYER。
@@ -380,7 +381,7 @@ export function registerFlyerKillGrowth() {
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;
                 const atkBefore = getStat(killer, 'atk');
                 const missBefore = killer.state._missChanceBonus || 0;
-                addMod(killer, 'atk', { source: '飞行·猎杀', value: 2, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
+                addMod(killer, 'atk', { source: '飞行·猎杀', value: 4, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 const neverMiss = !!killer.state._neverMiss;
                 if (!neverMiss) killer.state._missChanceBonus = missBefore + 6;
                 // 击杀回额外成长（2026-11-15 老板拍板）：+2% 闪避（按击杀数累计，规则表读 _flyerKillCount）+ 5 点生命上限

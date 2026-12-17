@@ -1,5 +1,6 @@
 // infra/102-core-utils.js — 无业务依赖的纯函数工具（状态机、RNG、事件缓冲、战斗数学、显示取整）
-export const VER = 'infra/102-core-utils.js V6.1.7';
+// V6.1.8 | 2026-12-17 残血光环攻击力 +2 → +3（每残血单位）
+export const VER = 'infra/102-core-utils.js V6.1.8';
 
 import { CAMP_TYPES, ROLE_TYPES } from './106-battle-enums.js';
 import { validateStoreValue } from './112-store-schema.js';
@@ -225,13 +226,13 @@ export function countEnemyEmptyCols(enemySide) {
     return count;
 }
 
-// 全员血量低于 40% 时每单位给飞行单位 +2 攻
+// 全员血量低于 40% 时每单位给飞行单位 +3 攻
 export function getBloodAuraBonus(allUnits) {
     let totalBonus = 0;
     allUnits.forEach(u => {
         if (!u.alive) return;
         const pct = u.hp / u.maxHp;
-        if (pct < 0.4) totalBonus += 2;
+        if (pct < 0.4) totalBonus += 3;
     });
     return totalBonus;
 }
