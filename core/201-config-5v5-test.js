@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
 // 预估字节数：约 32.5 KB（33295 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.22 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 2 → 3
-export const VER = 'core/201-config-5v5-test.js V6.9.22';
+// V6.9.23 | 2026-12-17 飞行基础闪避 BASE_DODGE_FLY 0.15 → 0.12
+export const VER = 'core/201-config-5v5-test.js V6.9.23';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -423,7 +423,7 @@ const CONFIG = {
     //      随机替换一个普通位混入正常阵容；② 六大派侧——何太冲/唐文亮同按本率锁定一处 M104 数字空位。
     //   两侧均「每局至多一名」，共用一个率值（老板拍板同值）
     WEAK_ELITE_MIX_RATE: 0.30,
-    BASE_DODGE_FLY: 0.15,
+    BASE_DODGE_FLY: 0.12,
     BASE_DODGE_GROUND: 0.05,
     DODGE_REBOUND_RATIO: 0.5,
     WARRIOR_BREAK_DEF: 2,
