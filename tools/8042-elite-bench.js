@@ -16,7 +16,9 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.1.3';
+export const VER = 'tools/8042-elite-bench.js V1.1.4';
+// V1.1.4 | 2026-12-17 进度终态改文案：跑完显示「✅ 跑完了：N 对全部完成（Xs），榜单见下方」，
+//   中途显示「⏳ 跑批中 n/N 对」——原来完成时也停在「n/n」，分不清是跑完还是卡住。
 // V1.1.3 | 2026-12-17 修「点了跑一次却提示 至少各选一个明教/六大派单位」：collectCands 产出只有 camp、
 //   没带 tags，而 run() 用 c.tags.includes('明教') 分两栏 → 两栏恒空、直接 return。现在三个 out.push
 //   统一带上 tags: c.tags || []（V1.1.2 修的渲染侧同源）。
@@ -315,8 +317,11 @@ async function run() {
                 cur.draws += Number(part?.draws || 0);
                 cur.runs += Number(part?.runs || 0);
                 acc.set(job.key, cur);
-                if (done % 10 === 0 || done === total) {
-                    progressEl.textContent = `跑批 ${done}/${total} 对（${Math.round((performance.now() - t0) / 1000)}s）…`;
+                if (done === total) {
+                    // 终态单独给一句明确的「跑完了」，不再显示 done/total，避免 n/n 到底完成还是卡住看不出来
+                    progressEl.textContent = `✅ 跑完了：${total} 对全部完成（${Math.round((performance.now() - t0) / 1000)}s），榜单见下方`;
+                } else if (done % 10 === 0) {
+                    progressEl.textContent = `⏳ 跑批中 ${done}/${total} 对（${Math.round((performance.now() - t0) / 1000)}s）…`;
                 }
             }
         });
