@@ -8,7 +8,7 @@ import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { getRoleBonus } from './202-unit.js';
 
 registerDodgeRule((unit, attacker) => {
-    if (unit.role === ROLE_TYPES.FLYER) return CONFIG.BASE_DODGE_FLY || 0.12;
+    if (unit.role === ROLE_TYPES.FLYER) return CONFIG.BASE_DODGE_FLY || 0.15;
     return 0;
 });
 
@@ -18,7 +18,7 @@ registerDodgeRule((unit, attacker) => {
 });
 
 // 飞行职业加成里的闪避（content roles.飞行.bonus.dodgeBonus=0.03）：与基础闪避各自独立掷骰，
-//   综合约 1-(1-0.12)(1-0.03)≈14.64%（不是直接相加）
+//   综合约 1-(1-0.15)(1-0.03)≈17.55%（不是直接相加）
 registerDodgeRule((unit) => {
     if (unit.role === ROLE_TYPES.FLYER) return getRoleBonus(ROLE_TYPES.FLYER).dodgeBonus || 0;
     return 0;

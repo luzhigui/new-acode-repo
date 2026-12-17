@@ -423,7 +423,7 @@ const CONFIG = {
     //      随机替换一个普通位混入正常阵容；② 六大派侧——何太冲/唐文亮同按本率锁定一处 M104 数字空位。
     //   两侧均「每局至多一名」，共用一个率值（老板拍板同值）
     WEAK_ELITE_MIX_RATE: 0.30,
-    BASE_DODGE_FLY: 0.12,
+    BASE_DODGE_FLY: 0.15,
     BASE_DODGE_GROUND: 0.05,
     DODGE_REBOUND_RATIO: 0.5,
     WARRIOR_BREAK_DEF: 2,
@@ -438,8 +438,8 @@ const CONFIG = {
     ],
     // 防御 >80 之后一直延伸：每再多 10 点防御，100% 破防量 +1
     WARRIOR_BREAK_DEF_EXTEND: { fromDef: 80, baseReduce: 6, stepDef: 10, stepReduce: 1 },
-    // 每点防御的破防概率（口径 1 = 100%：0.025 = 2.5%）。读点 core/03 写成 × (该值 * 100)，与旧值 2.5 逐位一致
-    WARRIOR_BREAK_CHANCE_PER_DEF: 0.025,
+    // 每点防御的破防概率（口径 1 = 100%：0.02 = 2%）
+    WARRIOR_BREAK_CHANCE_PER_DEF: 0.02,
     RANGED_GROWTH_ATK: 2,
     FORTIFY_INCREMENT: 1,
     FORTIFY_CAP: 4,

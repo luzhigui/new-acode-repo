@@ -424,7 +424,7 @@ function submitWarriorBreakDefenseDeclaration(data) {
         defReduced = tier.reduce;
         // 两档 chance 口径统一「1 = 100%」，比较前都 ×100 回百分点域：
         //   分档档 → tier.chance * 100（如 0.5 → 50）
-        //   兜底档 → 防御 × (WARRIOR_BREAK_CHANCE_PER_DEF * 100)（如 30 × 2.5 = 75）
+        //   兜底档 → 防御 × (WARRIOR_BREAK_CHANCE_PER_DEF * 100)（如 30 × 2 = 60）
         breakChance = tier.chance === null ? targetDef * (C.WARRIOR_BREAK_CHANCE_PER_DEF * 100) : tier.chance * 100;
     } else {
         // 防御 > 表内最高档（80）：一直延伸，每再多 10 点防御 100% 破防量 +1
