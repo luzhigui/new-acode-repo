@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/mech-shared-kw-357-case.mjs | V1.0.0 | 2026-12-13 夜间第 357 轮
+// tests/mech-shared-kw-357-case.mjs | V1.1.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录
 // 咬什么：357 轮把「共享识别词」「本名占比」「命中落点」三件做成可复算读数（观察桶，均不判红）。
 //   由头是 356 §7 下轮优先③：「鹿杖客与鹤笔翁靠同一个『玄冥』拿契约命中，可量 42 项里有多少对机制共用同一个识别词」。
 //   本轮量到底：那一处契约侧代码命中是 stat-decl 的 XUAN_MING_DOT（二老共用的中毒 DoT），不是两人的招式。
@@ -27,7 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/mech-shared-kw-357-case.mjs V1.0.0';
+export const VER = 'tests/mech-shared-kw-357-case.mjs V1.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -211,7 +211,8 @@ let realOut = '';
     check('K357h 真树鹿杖客/鹤笔翁本名占比偏低（分母按所在树重录，判据=有共用词且本名<1/4）',
         /鹿杖客\(2\/18=0\.11/.test(realOut) && /鹤笔翁\(4\/20=0\.20/.test(realOut),
         (realOut.match(/本名占比偏低.*/) || ['(无)'])[0].slice(0, 80));
-    check('K357h 真树落点 12 项且在报告里显形', /命中落点（第 357 轮新增，观察桶；坐标有效但本模块代码零命中 = 覆盖不来自登记源文件）：12 项/.test(realOut),
+    // 快照随 main 树重录（§6.9）：第204轮把「本模块零命中」12 项归位 3 项 → 真树落点 12→9，判据口径不动。
+    check('K357h 真树落点 9 项且在报告里显形', /命中落点（第 357 轮新增，观察桶；坐标有效但本模块代码零命中 = 覆盖不来自登记源文件）：9 项/.test(realOut),
         (realOut.match(/命中落点.*/) || ['(无)'])[0].slice(0, 60));
     check('K357h 真树借来的覆盖为「无」（只剩偏低桶，判据没有把偏低误报成借来）',
         /其中「借来的覆盖」（本名在规则文件里 0 命中 \+ 有共用词 \+ 该项为 full ⇒ 规则侧全靠共用词撑）：无/.test(realOut));
