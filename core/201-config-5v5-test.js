@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
 // 预估字节数：约 32.5 KB（33295 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.24 | 2026-12-17 战士破防档位扩展：>60→5 / >70→6 / >80 每 10 防一直 +1（100% 触发）
-export const VER = 'core/201-config-5v5-test.js V6.9.24';
+// V6.9.25 | 2026-12-17 战士斩杀阈值 EXEC_THRESHOLD 15% → 12%
+export const VER = 'core/201-config-5v5-test.js V6.9.25';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -530,11 +530,16 @@ const CONFIG = {
     // 未命中身份时的兜底表
     ENEMY_ELITE_POS_FALLBACK: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     XUANMING_EXTRA_M: 104,            // 第 5 关玄冥二老齐出时额外补的普通兵 M 值
+    // 关卡补员规则表（原则1 数据化，2026-12-17）：关卡=stage 且 requireNames 全员在场 → 额外补 1 名 extraM 档普通兵。
+    //   modules/330 只按本表执行，不再写死关卡号/人名；新增同类补员规则在此加一行即可（不改 330）。
+    get STAGE_EXTRA_RECRUITS() {
+        return [{ stage: 5, requireNames: ['鹿杖客', '鹤笔翁'], extraM: this.XUANMING_EXTRA_M }];
+    },
 
     // ── 参数体系收敛批 3：战斗通用规则常量 ──
     // 红血唯一定义：血条变红 / 残血光环判据 / 圣火令可用门槛 全部引用本值（2026-11-20 拍板，禁止再各写一份）
     LOW_HP_THRESHOLD: 0.4,
-    EXEC_THRESHOLD: 0.15,                  // 战士斩杀阈值（03）
+    EXEC_THRESHOLD: 0.12,                  // 战士斩杀阈值（03）
     EXEC_THRESHOLD_BLOODTHIRST: 0.20,      // 嗜血状态下战士斩杀阈值（03）
     HORSE_M: 15,                           // 拒马单位预算 M（05 spawnHorse）
     HOT_BLOOD_CRIT_INTERVAL: 3,            // 热血奋战双倍吸血间隔（04）
