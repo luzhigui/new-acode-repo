@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
 // 预估字节数：约 71.1 KB（72815 字节）
-export const VER = 'modules/330-battle-init.js V7.17.2';
+export const VER = 'modules/330-battle-init.js V7.17.3';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -149,10 +149,11 @@ export function initBattleTeams(currentStage, _rng) {
     const weakAllyForced = !!(forceWeakElite && mingWeakPool.some(w => w.name === forceWeakElite));
 
     // 明教带技能的普通兵池（M100 档补位用；反伤弟子在数据里是 m=97，建单位一律读 MING_M 实际值，不硬写 100）
-    const MING_SPECIAL_M100 = ['周颠', '说不得', '彭莹玉', '张中', '反伤弟子', '木桩弟子', '拼命弟子', '防化弟子', '冷谦', '胡青牛'];
+    // V7.17.3：名单唯一来源 content encounters.mingSpecialM100（懒读，顺序与成员一字不动 → RNG 抽签零变化）
+    const MING_SPECIAL_M100 = CONFIG.MING_SPECIAL_M100 || [];
     // 机制弟子四选一（2026-11-24 老板拍板）：不参与 M100/普通兵随机，每局走独立"弟子槽"固定只出 1 个；
     //   forceDisciple 指定则必出该弟子（摆位阶段 ui/709 四宫格可切 → ui/706 switchDisciple）。
-    const DISCIPLE_NAMES = ['反伤弟子', '木桩弟子', '拼命弟子', '防化弟子'];
+    const DISCIPLE_NAMES = CONFIG.DISCIPLE_NAMES || [];   // content encounters.discipleNames
 
     // ⚠️ RNG 序列更新（V7.6.7）：明教抽签次数从原 3 次变更为 7 次，旧冻结基线（固定种子回放/140 场体检）失效，
     //    联机双端需重新校准基线。骰子一律无条件消耗，force 只改「是否应用」。
