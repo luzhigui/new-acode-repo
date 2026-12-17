@@ -1,6 +1,6 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 37.6 KB（38499 字节）
-export const VER = 'core/203-battle-utils.js V6.11.4';
+// 预估字节数：约 37.7 KB（38638 字节）
+export const VER = 'core/203-battle-utils.js V6.11.5';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -46,9 +46,10 @@ export function isAirborne(unit) {
 // 布袋中统一判据：装袋期间不可选 / 不可打 / 不可行动 / 不可位移（与飞天同口径当墙）。
 //   「装谁」记在说不得自己的 state._inBag.targetUid 上（modules/325 putInBag），
 //   所以判据必须拿到队伍，不能只看 unit 自己。
+//   同体排除走 sameUnit（引用同或 uid 同）：跨步 clone 副本 uid 相同、引用不同，用 !== 会漏排除。
 export function isInBag(units, unit) {
     if (!unit || !Array.isArray(units)) return false;
-    return units.some(c => c && c !== unit && c.state && c.state._inBag && c.state._inBag.targetUid === unit.uid);
+    return units.some(c => c && !sameUnit(c, unit) && c.state && c.state._inBag && c.state._inBag.targetUid === unit.uid);
 }
 
 // 纯前排口径（无 RNG 兜底）：各纵列最前的存活非飞天单位。供 UI 拖拽 / 近战硬规则复用，

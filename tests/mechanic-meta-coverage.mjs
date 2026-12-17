@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.13.2（2026-12-17：78 条阵营选边存量全改走 core/203 teamOf/teamOfDecl，CAMP_SELECT_STOCK 基线清零）
-// 预估字节数：约 123.4 KB（126351 字节）
+// 版本：V1.13.3（2026-12-17：补「单位引用比对依赖同回合约定」的约定说明；isInBag 同体判定改 sameUnit）
+// 预估字节数：约 123.9 KB（126871 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -82,7 +82,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.2';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.3';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1881,6 +1881,10 @@ function main() {
         if (!rels.includes('enemy')) trProblems.push(`targetRule 角色 ${name}：能力档案 targetRelation 无 enemy（实际：${rels.join('/') || '无'}）`);
     }
     // ③ 禁拿阵营选边新写法（存量基线 = 当前存量代码文本签名，逐条计数）
+    // ⚠ 约定（2026-12-17）：全仓仍存的单位对象引用比对（`===` / `includes(unit)` 等约 54 处）安全性依赖
+    //   「同回合内 A/B 是同一组 clone 对象」这一当前实现约定（210 L453-454 每回合克隆一次，模块 self 与信号载荷同源），
+    //   不是结构保证；若将来引入跨回合/延迟信号载荷（传 unit 不传 uid），那些比对会一起失效。
+    //   新增跨回合逻辑一律按 uid（或 core/203 sameUnit）比同体。
     const CAMP_SELECT_STOCK = [];   // 2026-12-17：78 条存量已全改走 teamOf/teamOfDecl（core/203），基线清零
     const campStockCount = new Map();
     for (const s of CAMP_SELECT_STOCK) campStockCount.set(s, (campStockCount.get(s) || 0) + 1);
