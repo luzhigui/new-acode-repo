@@ -1,6 +1,7 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
 // 预估字节数：约 37.7 KB（38638 字节）
-export const VER = 'core/203-battle-utils.js V6.11.5';
+// V6.11.6 | 2026-12-17 飞行猎杀未命中改为可负（-10pp/击杀，与残血光环同值反向）
+export const VER = 'core/203-battle-utils.js V6.11.6';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -312,9 +313,9 @@ export function getMissBreakdown(unit, mySide, oppSide) {
         total = base;
         sources.push({ label: '地面基础', value: base });
     }
-    // 飞行击杀惩罚（_missChanceBonus，单位=百分点）：每击杀 1 名敌人 +6 个百分点未命中
+    // 飞行猎杀（_missChanceBonus，单位=百分点）：每击杀 1 名敌人未命中 -10 个百分点（可为负，减少未命中）
     const killBonus = unit.state ? (unit.state._missChanceBonus || 0) : 0;
-    if (killBonus > 0) {
+    if (killBonus !== 0) {
         total += killBonus;
         sources.push({ label: '飞行杀劫', value: killBonus });
     }
