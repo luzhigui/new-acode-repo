@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 70.7 KB（72414 字节）
-export const VER = 'modules/330-battle-init.js V7.17.1';
+// 预估字节数：约 71.1 KB（72815 字节）
+export const VER = 'modules/330-battle-init.js V7.17.2';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -653,20 +653,27 @@ export function initBattleTeams(currentStage, _rng) {
     //   枯禅轮回阵（倒三角，V2.2.0 老板任务书）：阵容含魔化谢逊时改锁 1/3/8，谢逊固定 5 号位；
     //   职业绑人、与站位无关（V2.2.1 老板 2026-11-24 纠正）——倒三角会中途轮转，职业必须跟着人走：
     //   渡厄恒防战 / 渡劫恒战士 / 渡难恒飞行。轮转与 8 号位回血由 modules/342 内驱动。
-    const SAN_DU_NAMES = ['渡厄', '渡劫', '渡难'];
-    const SAN_DU_ROLE_BY_POS = { 2: ROLE_TYPES.DEFENDER, 7: ROLE_TYPES.WARRIOR, 9: ROLE_TYPES.FLYER };
-    const SAN_DU_ROLE_KUCHAN = { '渡厄': ROLE_TYPES.DEFENDER, '渡劫': ROLE_TYPES.WARRIOR, '渡难': ROLE_TYPES.FLYER };
+    // V7.17.2：名单/站位/职业映射/触发关卡/倒三角触发人全部改读 content encounters.sanDuLayouts（唯一数据源），
+    //   本函数只剩「洗位 + 落表」；洗位骰数随 slots 长度（3 位 = 2 次），与旧实现逐字等价，RNG 契约不变。
+    const SAN_DU = C.SAN_DU_LAYOUTS || null;
     let sanDuLayout = null;
-    if ((currentStage === 6 || currentStage === 8) && Array.isArray(enemySquad)
-        && enemySquad.filter(it => it && it.name && SAN_DU_NAMES.includes(it.name)).length === 3) {
-        const kuchan = enemySquad.some(it => it && it.name === '魔化谢逊');
-        const slots = kuchan ? [1, 3, 8] : [2, 7, 9];
-        for (let i = slots.length - 1; i > 0; i--) {
-            const j = _rng.nextInt(0, i);
-            [slots[i], slots[j]] = [slots[j], slots[i]];
+    if (SAN_DU && Array.isArray(enemySquad) && (SAN_DU.stages || []).includes(currentStage)) {
+        const sanDuNames = SAN_DU.names || [];
+        const hitNames = enemySquad.filter(it => it && it.name && sanDuNames.includes(it.name)).length;
+        if (sanDuNames.length > 0 && hitNames === sanDuNames.length) {
+            const kuchan = enemySquad.some(it => it && it.name === SAN_DU.kuchanTrigger);
+            const layoutCfg = (kuchan ? SAN_DU.kuchan : SAN_DU.normal) || {};
+            const slots = (layoutCfg.slots || []).slice();
+            for (let i = slots.length - 1; i > 0; i--) {
+                const j = _rng.nextInt(0, i);
+                [slots[i], slots[j]] = [slots[j], slots[i]];
+            }
+            sanDuLayout = new Map();
+            sanDuNames.forEach((n, i) => {
+                const role = kuchan ? (layoutCfg.roleByName || {})[n] : (layoutCfg.roleByPos || {})[String(slots[i])];
+                sanDuLayout.set(n, { pos: slots[i], role });
+            });
         }
-        sanDuLayout = new Map();
-        SAN_DU_NAMES.forEach((n, i) => sanDuLayout.set(n, { pos: slots[i], role: kuchan ? SAN_DU_ROLE_KUCHAN[n] : SAN_DU_ROLE_BY_POS[slots[i]] }));
     }
 
     if (enemySquad) {
