@@ -1,6 +1,6 @@
 // ui/706-main-battle.js — UI 层战斗管理（阵容生成、Buff 选择弹窗、小昭形态切换、中止战斗）
-// 预估字节数：约 22.1 KB（22615 字节）
-export const VER = 'ui/706-main-battle.js V6.2.4';
+// 预估字节数：约 22.9 KB（22872 字节）
+export const VER = 'ui/706-main-battle.js V6.2.5';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { SeededRNG, fmtHpText, fmtAtk, fmtNum } from '../infra/102-core-utils.js';
@@ -35,7 +35,10 @@ export function doInitBattle(currentStage, UI, snapshot, activeBuffs, selectedBu
     // freshSeed=true 表示「全新一局」（下一关/重新开始/选关/回封面）：丢弃上一局残留种子，走时间随机。
     // 不传或 false 时维持原语义——snapshot 带着种子就严格按种子（布阵→开战同源、联机房主、种子复现）。
     if (freshSeed) delete snapshot._rngSeed;
-    const _rng = snapshot._rngSeed ? new SeededRNG(snapshot._rngSeed) : new SeededRNG(Date.now());
+    // ★ 保留「阵容初始种子」：布阵与开战都从它派生，供体检切片精确复现同一局。
+    //   下面 L50 的 _rngSeed 仍是开战刻状态（联机/复现语义不动），两者分工不同。
+    snapshot._initSeed = snapshot._rngSeed ? snapshot._rngSeed : Date.now();
+    const _rng = new SeededRNG(snapshot._initSeed);
     const { allyTeam, enemyTeam } = initBattleTeams(currentStage, _rng);
     
     snapshot.ally = allyTeam.map(u => Object.freeze(u.clone()));
