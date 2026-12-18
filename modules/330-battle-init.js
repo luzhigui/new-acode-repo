@@ -1,6 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 71.1 KB（72815 字节）
-export const VER = 'modules/330-battle-init.js V7.17.3';
+// 预估字节数：约 71.2 KB（72930 字节）
+export const VER = 'modules/330-battle-init.js V7.17.4';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -83,7 +83,8 @@ export function initBattleTeams(currentStage, _rng) {
 
     // 无名杂兵补名：同门派递增编号（少林弟子 / 少林弟子2 …）
     const makeFallbackName = (used) => {
-        const sects = ['少林弟子', '武当弟子', '峨眉弟子', '昆仑弟子', '崆峒弟子'];
+        // V7.17.4：五门派弟子名唯一来源 content encounters.fallbackDiscipleNames（顺序不变 → RNG 零变化）
+        const sects = C.FALLBACK_DISCIPLE_NAMES || [];
         const base = sects[_rand(0, sects.length - 1)];
         const existingCount = used.filter(n => n.startsWith(base)).length;
         return base + (existingCount > 0 ? String(existingCount + 1) : '');

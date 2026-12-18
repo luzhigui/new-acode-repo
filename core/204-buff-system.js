@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 79.2 KB（81100 字节）
-export const VER = 'core/204-buff-system.js V6.12.0';
+// 预估字节数：约 78.9 KB（80770 字节）
+export const VER = 'core/204-buff-system.js V6.12.1';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -908,15 +908,24 @@ registerBuffEffectInstaller('weiExclusive', registerWeiExclusive);
 // 成昆专属（2026-12-04）：召唤谢逊
 registerBuffEffectInstaller('chengKunSummon', registerChengKunSummon);
 
-// Buff 声明化装配器：按 content buffs[*].effects 到 219 注册面查安装器（未注册的 effect 静默跳过，与原表口径一致）
+// Buff 声明化装配器：按 content buffs[*].effects 到 219 注册面查安装器。
+//   V6.12.1 护栏：未注册的 effect 不再静默跳过——直接 throw（与 core/216 未知 type 同口径），
+//   防「效果名写错 → 上池可抽 → 点了没反应 → 控制台零提示」。
+//   例外：不走 219 安装器、由引擎别处显式承接的 effect 必须登记进本名单（不许悄悄漏）。
+const ENGINE_HANDLED_BUFF_EFFECTS = new Set([
+    'zhangRescue',    // core/210 L188 spawnZhangRescueIfNeeded（回合开头召唤）
+    'zhangProdigy',   // core/212 L453 zhangProdigyBuffs（武学奇才连击）
+]);
 export function installBuffMechanics(eventBus) {
     const gd = getGameData();
     if (!gd || !gd.buffs) return;
-    for (const buff of Object.values(gd.buffs)) {
+    for (const [buffKey, buff] of Object.entries(gd.buffs)) {
         if (!buff.effects || !Array.isArray(buff.effects)) continue;
         for (const effectName of buff.effects) {
             const install = getBuffEffectInstaller(effectName);
-            if (install) install(eventBus);
+            if (install) { install(eventBus); continue; }
+            if (ENGINE_HANDLED_BUFF_EFFECTS.has(effectName)) continue;
+            throw new Error(`[core/204] buff "${buffKey}" 的 effects 含未注册效果 "${effectName}"：请在 core/204 用 registerBuffEffectInstaller 注册；若由引擎别处显式承接，须登记进 ENGINE_HANDLED_BUFF_EFFECTS`);
         }
     }
 }
