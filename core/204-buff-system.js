@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 78.9 KB（80770 字节）
-export const VER = 'core/204-buff-system.js V6.12.1';
+// 预估字节数：约 79 KB（80943 字节）
+export const VER = 'core/204-buff-system.js V6.12.2';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -912,9 +912,10 @@ registerBuffEffectInstaller('chengKunSummon', registerChengKunSummon);
 //   V6.12.1 护栏：未注册的 effect 不再静默跳过——直接 throw（与 core/216 未知 type 同口径），
 //   防「效果名写错 → 上池可抽 → 点了没反应 → 控制台零提示」。
 //   例外：不走 219 安装器、由引擎别处显式承接的 effect 必须登记进本名单（不许悄悄漏）。
+//   承接方一律写「函数名 / 入口名」，不写行号（行号随重构漂移，注释一漂就撒谎）。
 const ENGINE_HANDLED_BUFF_EFFECTS = new Set([
-    'zhangRescue',    // core/210 L188 spawnZhangRescueIfNeeded（回合开头召唤）
-    'zhangProdigy',   // core/212 L453 zhangProdigyBuffs（武学奇才连击）
+    'zhangRescue',    // 承接：core/210 回合开头 spawnZhangRescueIfNeeded（快来护驾召唤）
+    'zhangProdigy',   // 承接：core/212 武学奇才连击判定（按 BUFF_TYPES.ZHANG_PRODIGY 读队伍 buff）
 ]);
 export function installBuffMechanics(eventBus) {
     const gd = getGameData();
