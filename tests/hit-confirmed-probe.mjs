@@ -14,6 +14,9 @@
 //   死后发动不咬属预期，不再算失败）；诊断行同步改「死后 N 次发动不咬（预期，不计入账）」
 // V1.0.0（2026-12-13）｜预估 5.3 KB
 
+// tests/hit-confirmed-probe.mjs | V1.1.0 | 2026-12-16 阶段 A 定点探针：护罩挡下 vs 常规命中
+export const VER = 'tests/hit-confirmed-probe.mjs V1.1.0';
+
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -12,6 +12,9 @@
 //
 // 版本 V1.1.0（2026-12-16）｜预估 5.3 KB（5382 字节）｜新增 kind 分档校验
 
+// tests/stat-source-audit.mjs | V1.1.0 | 2026-12-16 属性修饰来源审计（addMod 契约/禁裸改属性）
+export const VER = 'tests/stat-source-audit.mjs V1.1.0';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

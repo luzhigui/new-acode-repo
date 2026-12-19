@@ -13,6 +13,9 @@
 //
 // 版本 V1.1.0（2026-12-13）｜预估 7.2 KB
 
+// tests/kongjian-winrate-probe.mjs | V1.1.0 | 2026-12-13 空见在场 vs 不在场胜率探针
+export const VER = 'tests/kongjian-winrate-probe.mjs V1.1.0';
+
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

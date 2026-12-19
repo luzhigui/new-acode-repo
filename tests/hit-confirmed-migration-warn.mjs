@@ -13,6 +13,9 @@
 //
 // 版本 V1.0.0（2026-12-13）｜预估 2.6 KB
 
+// tests/hit-confirmed-migration-warn.mjs | V1.0.0 | 2026-12-13 阶段 A3 HIT_CONFIRMED 迁移提醒（警告级）
+export const VER = 'tests/hit-confirmed-migration-warn.mjs V1.0.0';
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
