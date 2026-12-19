@@ -1,3 +1,4 @@
+// V3.18.2 | 2026-12-19 看板 #241：重标定 METEOR_GROWTH 定向场次 FORCED_CASES（seed 8 → seed 21 × stage 1-4，forceXiaoZhao=sister；判据/契约/阈值未动）。
 // V3.18.1 | 2026-12-06 PANG_HIT_HEAL 识别标签同步：主代码回血文案「蓄力回复」→「攻击回血」（判据/阈值未动）。
 // V3.18.0 | 2026-11-17 第21轮：修 STAT_CHANGE 契约 extract 的口径错——把「背水战士」声明也算进来了。
 //   真凶：core/204:238-240 的战士声明发 STAT_CHANGE_APPLY(带 group:'lastStandWarrior')，但它的 addMod
@@ -106,7 +107,7 @@
 //           → 不跑契约、也不退码 1，只逐步对全体单位的 atk/def/maxHp/hp 做 FNV-1a 指纹并输出 `FINGERPRINT <hex>`。
 //             供 `tests/mutation-teeth.mjs` 判定「属性类变异是否真的改变了战斗状态」（属性变了指纹必变；
 //             日志/TEXT 类变异只改显示、不改状态，指纹不变）。
-export const VER = 'tests/stat-decl-vs-actual-check.mjs V3.18.1';
+export const VER = 'tests/stat-decl-vs-actual-check.mjs V3.18.2';
 
 // ★ 第 164 轮新增：嵌套 fact 采集收口 —— 把「phantomFact 那一层」一并吐出来
 //   幻影类 fact 挂在 attackFact.data.phantomFact，与 data.entries **并列、不在 entries 里**；
@@ -211,11 +212,14 @@ const FORCED_CASES = [
     //   摄魂/嗜血/惑心，明教侧抽不到 meteorShower ⇒ 远程没有溅射 ⇒ 契约零触发。
     //   第 175 轮实测重新标定：seed 8 × stage 1-4，小昭·姊存活且明教远程（石虎/弟子3）稳定带
     //   meteorShower，逐关都有 METEOR_SPLASH_GROWTH 样本（1-4 关分别 3/2/2/1 条）。
+    //   2026-12-19 看板 #241 重标定：seed 8 因海克斯池/职业变动再次退化到 0 条。
+    //   探针扫 seed 1-60 × stage 1（forceXiaoZhao=sister）命中 6/17/21/60；再对 4 个 seed 扫 stage 1-6，
+    //   seed 21 六关全有声明（1-6 关 3/3/2/1/1/2 条），取 1-4 关（3/3/2/1 条，合计 9 条）入表。
     //   ★ 以后若 buff 键表再增删导致这里回零，同法重标定（探针看「sister=小昭·姊 且 buff=meteorShower」）。
-    { seed: 8, stage: 1, force: 'sister' },
-    { seed: 8, stage: 2, force: 'sister' },
-    { seed: 8, stage: 3, force: 'sister' },
-    { seed: 8, stage: 4, force: 'sister' },
+    { seed: 21, stage: 1, force: 'sister' },
+    { seed: 21, stage: 2, force: 'sister' },
+    { seed: 21, stage: 3, force: 'sister' },
+    { seed: 21, stage: 4, force: 'sister' },
     // 第 159 轮补：LION_INSPIRE（A14 雄狮振奋）—— 谢逊上场才会召唤幼狮、幼狮成形为雄狮、雄狮命中才发 fact。
     //   场次实测（单 seed 单 stage 定点归因）：seed 17 stage 2 产出 102 条、seed 42 stage 1 产出 78 条，
     //   两条均偏差 0；stage 4 在 seed 17 / 42 上恒为 0 条，故只收 1、2 两关。
