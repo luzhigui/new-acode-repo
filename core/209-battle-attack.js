@@ -209,7 +209,7 @@ function runExtraAttackRequests(requests, opts) {
         const isLinkReq = ENGINE_GUARD_REASONS.has(req.reason);
         if (isLinkReq) req.unit.state._isLinkAttack = true;
         // 被动出手原因透传（纯展示用，不参与引擎判定）：反击/跟随/随动/联动/追击等
-        //   reason 记进 _linkReason，core/12 快照进 attack fact → render/34 战报行内徽章 + render/39 出手帧头顶飘字
+        //   reason 记进 _linkReason，core/213 快照进 attack fact → render/34 战报行内徽章 + render/39 出手帧头顶飘字
         if (req.reason) req.unit.state._linkReason = req.reason;
         // 提示行延迟到真正出手这一刻才落组（req.infoText）：入队时还不知道他是否真能出手
         //   （殷天正的反击请求可能被本击连锁斩杀作废），提前落行会写出「已死之人反击」的假日志
@@ -242,7 +242,7 @@ function pickFriendlyVictim(unit, allySide) {
 
 // 同步流程：UI 层异步包装保持逐步渲染，这里纯同步
 export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUid, lockedTargetUid, lockCtx) {
-    // 已死 / 待死不入攻击流程：core/11 的候选池与循环条件已排除，这里是第二道防线 ——
+    // 已死 / 待死不入攻击流程：core/210 的候选池与循环条件已排除，这里是第二道防线 ——
     //   extraRequests（反击/随动/双击）可能带着「本击刚被打死」的 uid 进来，
     //   那种情况下出手会产出「0 血单位攻击、反击 0 伤害、被反击击杀」的假战报。
     //   静默返回（战报里该单位的死亡行已由 resolveDeaths 产出，不需要额外 SKIP 行）。
@@ -429,7 +429,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         if (hitResult.dodgeFact) {
             const dodgeFact = hitResult.dodgeFact;
             if (phantomFact) dodgeFact.phantomFact = phantomFact;
-            // 只挂 _pendingDeath，交由 resolveDeaths 统一结算（与 core/12 主伤害路径同口径）：
+            // 只挂 _pendingDeath，交由 resolveDeaths 统一结算（与 core/212 主伤害路径同口径）：
             //   直接 alive=false 会绕过结算——hp 不清零出「带血尸体」，且 ON_BEFORE_DEATH/ON_UNIT_DEATH 不发，
             //   watchUnit 判不到死亡、谢逊替死失效。
             if (unit.hp <= 0) {
@@ -470,7 +470,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
 
     // 免疫回退只退「本次实际扣掉的血」（hpBeforeApply − 现血），不按 dmgCalc.dmg 全额补回：
-    //   小昭·妹飞天时 core/13「天上无敌」已把这一击的 hp 扣减整段挡掉，全额补回会凭空加血顶满 maxHp。
+    //   小昭·妹飞天时 core/214「天上无敌」已把这一击的 hp 扣减整段挡掉，全额补回会凭空加血顶满 maxHp。
     //   实际扣多少退多少：被挡掉时退 0，真正的免疫回退场景退真实损失。
     const hpBeforeApply = target.hp;
     let dmgResult = applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid });
@@ -776,7 +776,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     });
 
     // 同步 eventBus.emit，所有监听器同步执行，无需 await
-    // payload 补 atkAct/defAct：张三丰严阵以待反弹(26 组件)需与通用防战 core/12 同口径，按"被防御抵消部分"计算
+    // payload 补 atkAct/defAct：张三丰严阵以待反弹(26 组件)需与通用防战 core/212 同口径，按"被防御抵消部分"计算
     eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, dmg: dmgCalc.dmg, atkAct: dmgResult.atkAct, defAct: dmgResult.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests });
 
     if (dmgResult.fortifyDeclarations && dmgResult.fortifyDeclarations.length > 0) {
@@ -817,7 +817,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
 
     // 打中后触发的被动出手（灭绝反击、母狮随动）：reason 表自动置 _isLinkAttack（不吃行动权+防乒乓），
-    //   灭绝跨阵营反击自动换边；被动出手照样计入她的「每第三次攻击」次数（modules/26 只认本信号）。
+    //   灭绝跨阵营反击自动换边；被动出手照样计入她的「每第三次攻击」次数（modules/313 只认本信号）。
     // 反击延后（2026-12-06 方案A）：counterAttack 不在本击伤害后立即出，先只跑非反击的额外攻击；
     //   反击等 AFTER_ATTACK 的白骨爪等后置连击全部落地后再执行，死了就不再反击。
     const deferredCounterRequests = afterDamageExtraRequests.filter(r => r.reason === 'counterAttack');
@@ -854,7 +854,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                         if (hit.isClawHit) { e.isClawHit = true; e.clawAttackerUid = hit.clawAttackerUid; e.clawTargetUid = hit.clawTargetUid; e.isExecute = hit.isExecute; }
                         group.data.entries.push(e);
                     }
-                    // 本爪触发的小昭·姊乾坤衍生条目：紧跟该爪条目落组（core/16 逐爪广播回填；减伤已由 core/16 落地到爪伤）。
+                    // 本爪触发的小昭·姊乾坤衍生条目：紧跟该爪条目落组（core/217 逐爪广播回填；减伤已由 core/217 落地到爪伤）。
                     //   clawFast 标记经 projectFactEntry 透传进播放 entry：player/46 按随爪快节奏播（350ms+60ms），不再拖整场节奏
                     if (hit._derivedEntries && hit._derivedEntries.length > 0 && group && group.data.entries) {
                         for (const de of hit._derivedEntries) group.data.entries.push({ ...de, clawFast: true });

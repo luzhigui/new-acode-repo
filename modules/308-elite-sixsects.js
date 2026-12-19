@@ -17,7 +17,7 @@ import { createZongWeiXiaComponent } from './348-elite-sixsects-zongweixia.js';
 // 少林圆真（少林 m100，职业每局随机摇）：现原形 → 变成成昆本人（名字/职业/面板/M 值全换），完整继承混元霹雳劲+幻影伪装+坚盾增幅（2026-12-06 老板拍板，旧「坚盾不继承」作废）
 import { yuanzhenRevealHandler } from './336-elite-sixsects-yuanzhen.js';
 
-// ========== 机制 handler 集中注册（core/18 注册表；handler 对象实现分别在各角色文件） ==========
+// ========== 机制 handler 集中注册（core/219 注册表；handler 对象实现分别在各角色文件） ==========
 registerMechanicHandler(MECHANIC_TYPES.CHAIN_CLAW, chainClawHandler);
 registerMechanicHandler(MECHANIC_TYPES.KU_LIAN, kuLianHandler);
 registerMechanicHandler(MECHANIC_TYPES.XIN_HUN, xinHunHandler);
@@ -26,10 +26,10 @@ registerMechanicHandler(MECHANIC_TYPES.XING_FEN, xingFenHandler);
 registerMechanicHandler(MECHANIC_TYPES.FOLLOW_ATTACK, followAttackHandler);
 registerMechanicHandler(MECHANIC_TYPES.YUANZHEN_REVEAL, yuanzhenRevealHandler);
 
-// ========== 精英组件集中注册（core/08 注册表） ==========
+// ========== 精英组件集中注册（core/208 注册表） ==========
 registerElite('宋青书', createSongQingshuComponent);
 registerElite('周芷若', createZhouZhiruoComponent);
-// 搭档连线注册（core/11 特判收口）：白骨爪连锁配对知识住在英雄家
+// 搭档连线注册（core/210 特判收口）：白骨爪连锁配对知识住在英雄家
 registerLinkPartners('宋青书', '周芷若');
 registerElite('张三丰', createZhangSanfengComponent);
 registerElite('胖远桥', createPangYuanQiaoComponent);

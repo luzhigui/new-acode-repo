@@ -14,7 +14,7 @@ export function renderWindAssaultSplashFact(fact) {
     const details = fact.targets.map(t => t.name).join('、');
     const word = fact.targets.length > 1 ? '各-' : '-';
     let text = `<span class="orange">${fact.label}波及${details}，${word}${fmtNum(Math.abs(fact.splashDmg))}</span>`;
-    // 胖远桥莽撞：吃了溅射也 +攻，文本由 modules/26 随 fact 下发
+    // 胖远桥莽撞：吃了溅射也 +攻，文本由 modules/312 随 fact 下发
     if (fact.rageText) text += ' ' + fact.rageText;
     return { type:'buff-splash', text };
 }

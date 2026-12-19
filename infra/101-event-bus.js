@@ -11,7 +11,7 @@ import { beginSignalScope, endSignalScope } from './113-report-scope.js';
 class EventBus {
     constructor() {
         this._listeners = {};
-        // 运行时监听器错误追踪（DOM 无关）：页面端有 modules/21 劫持 console.error 的错误面板，
+        // 运行时监听器错误追踪（DOM 无关）：页面端有 modules/303 劫持 console.error 的错误面板，
         // 但 worker 跑批无 DOM、那条链路整段断掉。这里另维护可读计数，体检/批量工具每局读取、重置。
         this._errorCount = 0;
         this._lastError = null;
@@ -209,11 +209,11 @@ export const EXECUTION_LAYER = {
         // 斩杀挪到 45：升序执行，必须晚于 JIUYANG=40 的融会 BONUS_DMG 声明（以及 PANG_CLUMSY_LOG=42），斩杀才能把融会伤害计入有效血量
         WARRIOR_EXECUTE: 45,
         MIEJUE_COUNTER: 15,
-        YIN_COUNTER: 16,        // 殷天正·鹰爪功反击（modules/27）
+        YIN_COUNTER: 16,        // 殷天正·鹰爪功反击（modules/328）
         MIEJUE_CHASE: 17,
-        YIN_PRESSURE: 18,       // 殷天正·鹰王威压：命中后永久削目标攻防（modules/27）
+        YIN_PRESSURE: 18,       // 殷天正·鹰王威压：命中后永久削目标攻防（modules/328）
         HE_TAICHONG_MARK: 19,
-        YIN_GROW: 21,           // 殷天正·老当益壮：每次命中后自身永久成长 + 反击概率累计（modules/27）
+        YIN_GROW: 21,           // 殷天正·老当益壮：每次命中后自身永久成长 + 反击概率累计（modules/328）
         PANG_RAGE: 22,
         LION_INSPIRE: 23,
         LION_FOLLOW: 24,
@@ -242,7 +242,7 @@ export const EXECUTION_LAYER = {
         LENG_QIAN_COUNTER: 60   // 冷谦·冷面寒铁反噬（排在嗜血/热血/流星之后，读得到它们 push 的 dmgCalc）
     },
     AFTER_ATTACK: {
-        YIN_COUNTER_FIRE: 25,   // 殷天正·鹰爪功反击出手（modules/27）：把 AFTER_DAMAGE_APPLIED 暂存的反击转成本次出手的额外攻击
+        YIN_COUNTER_FIRE: 25,   // 殷天正·鹰爪功反击出手（modules/328）：把 AFTER_DAMAGE_APPLIED 暂存的反击转成本次出手的额外攻击
         PHANTOM_REROLL: 20,
         SHIELD_ATTACK: 30,
         PANG_TAUNT: 35,
@@ -253,7 +253,7 @@ export const EXECUTION_LAYER = {
         DOUBLE_STRIKE: 40,
         MIND_CONTROL: 40
     },
-    // 本击被免疫（飞天）：core/10 免疫分支的专用广播（不牵连 AFTER_ATTACK 下十余条监听）
+    // 本击被免疫（飞天）：core/209 免疫分支的专用广播（不牵连 AFTER_ATTACK 下十余条监听）
     AFTER_ATTACK_IMMUNE: { XINGFEN_EXTRA: 40 },
     AFTER_MISS: {
         PHANTOM_REROLL: 20,

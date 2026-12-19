@@ -13,8 +13,8 @@ import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, B
 // V1.7.21（2026-12-08）：宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
 export const VER = 'render/420-actions-defs.js V1.7.22';
 
-// 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/10 runExtraAttackRequests
-//   写进 state._linkReason → core/12 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
+// 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/209 runExtraAttackRequests
+//   写进 state._linkReason → core/212 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
 const LINK_FX_TEXT = {
     counterAttack: '⚔️反击！', followAttack: '👣跟随', lionFollow: '🦁随动',
     xuanmingLink: '☯️联动', liangYiLink: '☯️两仪', lickerCounter: '🐶护主！', chaseAttack: '⚡追击',
@@ -81,7 +81,7 @@ export const STAGE_ACTION_DEFS = {
                 eventBus.emit(FX_SIGNALS.MIEJUE_COUNT, { unit: attacker, text: action.miejueCountText });
             }
             // 胖远桥·正义国字脸：朝对手张开的扇形金锥 + 「你过来啊！～」气泡 + 全体被嘲讽者红闪😤，
-            //   锚在出手帧（标记由 modules/26 写进本击 fact，生成步不发，否则特效会抢在画面前）
+            //   锚在出手帧（标记由 modules/312 写进本击 fact，生成步不发，否则特效会抢在画面前）
             if (attacker && action.pangTaunt && !GlobalStore.get('fastForwardActive')) {
                 const foes = (c.store ? c.store.getState().units : [])
                     .filter(u => u.camp !== attacker.camp && u.alive && !u.isHorse);
@@ -329,7 +329,7 @@ export const STAGE_ACTION_DEFS = {
             }
         }
     },
-    // 雄鹰·恢复行动力（modules/27elite-mingjiao-eagle 报幕 → render/38 翻出）：引擎只写账本 pick.state._acted=false，
+    // 雄鹰·恢复行动力（modules/318-elite-mingjiao-eagle 报幕 → render/38 翻出）：引擎只写账本 pick.state._acted=false，
     //   UI 判灰是「账本 _acted」或「视图镜像 _renderActed」双路取或——镜像残留仍判灰。此处按 uid 双清。
     [STAGE_ACTION_TYPES.RESTORE_ACTED]: {
         grid: 'sync', log: 'sync', timing: 'afterText',
@@ -341,7 +341,7 @@ export const STAGE_ACTION_DEFS = {
     },
     [STAGE_ACTION_TYPES.DESTROY]: {
         grid: 'sync', log: 'sync', timing: 'afterText',
-        // 消散与死亡分家：引擎侧消散的马已从队伍直接移除（core/05 不设 _isDead），此处补双轨——
+        // 消散与死亡分家：引擎侧消散的马已从队伍直接移除（core/205 不设 _isDead），此处补双轨——
         //   store 立即摘格子（REMOVE_UNIT + _removedUids 防 syncStoreFromStep 灌回），fx 发「沙化消散」；
         //   被打死路径仍走 ATTACK dead 的死亡管线。
         store: (c, action, pendingDeaths) => {
@@ -574,7 +574,7 @@ export const STAGE_ACTION_DEFS = {
                     else crash.showMeleeCrash(attacker, target, onContact);
                 }).catch(() => {});
             }
-            // 飞天（flyData）走 core/10 原有分支：文本由 render/34 的 SPIDER_FLY 渲染，特效由飞行态 stageAction 负责
+            // 飞天（flyData）走 core/209 原有分支：文本由 render/34 的 SPIDER_FLY 渲染，特效由飞行态 stageAction 负责
         }
     },
     [STAGE_ACTION_TYPES.STAT_CHANGE]: {
@@ -682,7 +682,7 @@ export const STAGE_ACTION_DEFS = {
                         await eventBus.emit(FX_SIGNALS.BANNER, { text: '🦅 乘风突袭！' });
                         splashTargets.forEach(u => {
                             eventBus.emit(FX_SIGNALS.WIND_CLAW, { unit: u });
-                            // 乘风溅射掉血飘字：伤害 core/16 SPLASH 已实扣，与流星同口径；乘风不延时，同帧飘
+                            // 乘风溅射掉血飘字：伤害 core/217 SPLASH 已实扣，与流星同口径；乘风不延时，同帧飘
                             if (u.alive && !GlobalStore.get('fastForwardActive')) eventBus.emit(FX_SIGNALS.DAMAGE_FLOAT, { unit: u, dmg: action.splashDmg });
                             // 溅射减防（乘风配置无 defReduce 时为 null，不飘）
                             if (u.alive && action.splashDefReduce > 0 && !GlobalStore.get('fastForwardActive')) eventBus.emit(FX_SIGNALS.DEF_BUFF_FLOAT, { unit: u, gain: -action.splashDefReduce });
@@ -963,7 +963,7 @@ export const STAGE_ACTION_DEFS = {
             }
         }
     },
-    // 唐文亮冲刺：引擎侧位置已由 doDash 经 moveUnitPosition 落定（POS_CHANGE/STATE_CHANGE 走 core/13 既有链），
+    // 唐文亮冲刺：引擎侧位置已由 doDash 经 moveUnitPosition 落定（POS_CHANGE/STATE_CHANGE 走 core/214 既有链），
     //   演出层只在 storeAfter 把终位同步进 store + 清 fly 交棒。
     //   演出顺序（老板口径 2026-11-07）：克隆体从旧格飞到落点 → 收尾标枪 → 位置才写进 store 显真格 → 克隆体淡出。
     //   位置必须等演完再落：store 步先写位置，整张网格会当场跳到终位；而 fx 要先 await 动态 import
@@ -1013,7 +1013,7 @@ export const STAGE_ACTION_DEFS = {
         }
     },
     [STAGE_ACTION_TYPES.HANLISA_BURST]: {
-        // 蓄意轰拳爆发（回放/从机补触发通道）：主机单机由 modules/27 引擎直发同一信号，
+        // 蓄意轰拳爆发（回放/从机补触发通道）：主机单机由 modules/319 引擎直发同一信号，
         //   fx/93 按 seq 去重取先到者——此处只为战报回放/联机从机补上同款演出。
         //   载荷全 uid+数值（可序列化），fx/93 内部自查 DOM。
         grid: 'sync', log: 'sync', timing: 'afterText',

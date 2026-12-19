@@ -119,8 +119,8 @@ export function createXieXunComponent() {
             });
 
             // ④ 母狮·随动：母狮命中后，其他雄狮/母狮与谢逊各随动攻击一次，打母狮同一个目标。
-            //    走 extraRequests（core/10 只在 doubleStrike 判遮挡），因此「无论是否被遮挡」都能出手；
-            //    reason:'lionFollow' 会被 core/10 置 _isLinkAttack，随动自身不会再触发一次随动（防乒乓）。
+            //    走 extraRequests（core/209 只在 doubleStrike 判遮挡），因此「无论是否被遮挡」都能出手；
+            //    reason:'lionFollow' 会被 core/209 置 _isLinkAttack，随动自身不会再触发一次随动（防乒乓）。
             //    目标已阵亡 / 待死 → 整条随动取消。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_FOLLOW, (data) => {
                 const lioness = data.unit;
@@ -226,11 +226,11 @@ export function createXieXunComponent() {
 // 杨逍（光明左使·飞行·弱精英 m104）
 // ① 弹指神通：命中后 prob 概率点穴——回合级 _stunned（😵 复用现有渲染，本回合选人时被跳过）+ 同时挂截脉禁疗 _jinMai（❌）
 //    rounds 回合（本回合+下+下下，回合开始递减），冷却 _dianXueCd（同一目标 cdRounds 回合最多被点一次）。
-//    禁疗消费落点在 core/13 applyStatChange 单点收口（全库 10+ 治疗出口）。
+//    禁疗消费落点在 core/214 applyStatChange 单点收口（全库 10+ 治疗出口）。
 // ② 选敌：pool-filter 优先未行动敌人（点穴控到还有行动权的 target 才有意义）；敌方全部已行动 → 候选排空照飞行默认选敌，
 //    且本次伤害 ×allActedDmgRatio（BEFORE_DAMAGE_CALC 声明，战报明细可见）。
-// ③ 鹰眼被动（未命中 −12pp）实装在 core/03 getMissBreakdown 单源，详情弹窗自动同步。
+// ③ 鹰眼被动（未命中 −12pp）实装在 core/203 getMissBreakdown 单源，详情弹窗自动同步。
 // ④ 先机：每个队友拟出手前（他自己还没出手时）各掷一次 jumpProb——
-//    命中即声明 declaration.jumpConsume=true，core/11 里他插到本步队首出手，且本步本该出手的那名队友
-//    被他占用（本回合不再出手，core/11 置 _acted 并发 PASS fact '被先机占用'，render/35 已同步）；
+//    命中即声明 declaration.jumpConsume=true，core/210 里他插到本步队首出手，且本步本该出手的那名队友
+//    被他占用（本回合不再出手，core/210 置 _acted 并发 PASS fact '被先机占用'，render/35 已同步）；
 //    他一旦出过手就不再是候选 → 停止掷骰；若他已在队首（无人可抢）则无从占用、不掷骰。

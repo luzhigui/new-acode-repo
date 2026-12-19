@@ -23,7 +23,7 @@ export function createHanLiSaComponent() {
             const hls = findAlive([A, B], 'isHanLiSa');
             if (!hls) return;
 
-            // 控制位移免疫·开局常驻（老板口径：被闪避反击/击退/换位只掉血不动窝；守卫在 core/12+13）
+            // 控制位移免疫·开局常驻（老板口径：被闪避反击/击退/换位只掉血不动窝；守卫在 core/212+214）
             hls.state._ctrlImmune = true;
             // 免疫毒素（2026-11-15 老板拍板）：蹦蹦寒毒/玄冥毒/白骨爪链全部对我不生效——
             //   消费点全覆盖（216 施加/319+331+339 tick/叠层），此处只设开关
@@ -86,7 +86,7 @@ export function createHanLiSaComponent() {
                 hls.state._shieldExtra = stealShieldHalf(hls, hls.maxHp * (powerCfg.extraShieldPct || 0), A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
             });
 
-            // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/10 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
+            // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/209 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
             registerTargetFilter('hanlisaPowerTaunt', (unit, candidates) => {
                 if (!hls.alive || !hls.state._hlsTaunt) return null;
                 if (!unit || unit.camp === hls.camp) return null;      // 只约束敌方攻击者
@@ -110,7 +110,7 @@ export function createHanLiSaComponent() {
                     //   进永久护盾 _permShield（与蓄力临时 _shield 分家，整场累积）
                     const rawNominal = Math.floor(hls.maxHp * (jy.healPct ?? 0.12));
                     const nominal = previewHeal(hls, rawNominal, true);
-                    // 实回按 core/16 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
+                    // 实回按 core/217 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
                     const heal = previewHeal(hls, Math.min(rawNominal, Math.max(0, hls.maxHp - hls.hp)));
                     const shieldGain = Math.max(0, nominal - heal);
                     if (heal > 0) {
@@ -182,7 +182,7 @@ export function createHanLiSaComponent() {
             // —— 护盾吸收播报（承伤累计已迁 HP_LOSS_APPLIED 单监听，2026-11-21 老板拍板）——
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 3, (data) => {
                 if (data.target !== hls) return;
-                // core/12 写在本击的 absorbed 量：谁的日志归谁——护盾吸收是寒离飒的承伤反应，
+                // core/212 写在本击的 absorbed 量：谁的日志归谁——护盾吸收是寒离飒的承伤反应，
                 //   不再插进攻击者的攻击组（pushInfo），改为紧跟本击攻击组之后的独立播报行
                 if (hls.state._shieldAbsorbed > 0) {
                     const absVal = Math.round(hls.state._shieldAbsorbed);
@@ -191,7 +191,7 @@ export function createHanLiSaComponent() {
             });
 
             // ——低血双拳：血量 < doublePunchHpPct 时 doublePunchProb 概率追加一拳 ——
-            //   走 extraRequests（core/10 AFTER_ATTACK 口统一执行），第二拳是完整独立攻击：
+            //   走 extraRequests（core/209 AFTER_ATTACK 口统一执行），第二拳是完整独立攻击：
             //   独立选敌（targetUid=null，第一下打死就换人）、独立命中/伤害、独立触发九阳/寒冰。
             //   reason 刻意不进 LINK_REASONS —— 否则会被置 _isLinkAttack，技能特效 handler 首行就 return。
             //   _hlsDoubleFired 回合级防连锁（第二拳的 AFTER_ATTACK 直接返回）。
@@ -215,7 +215,7 @@ export function createHanLiSaComponent() {
                 pushSkillAnnounce(data.log, hls, '双拳', `👊👊 寒离飒双拳齐出！（生命 ${Math.floor(hls.hp)}/${Math.floor(hls.maxHp)}）`, { floatText: '👊👊', floatUid: hls.uid });
             });
 
-            // —— 蓄力回合：跳过行动（core/11 声明通道，产 PASS 行）——
+            // —— 蓄力回合：跳过行动（core/210 声明通道，产 PASS 行）——
             //   相位 1 → 本回合首次轮到：skip、转 3（已跳过，等回合末爆发）、护盾刷到上限。
             //   相位 3 → 已跳过又被雄鹰恢复行动力：仍 skip（不打人），攻击力原值累加进轰拳基数，护盾再刷。
             //   相位 2 属「寒离飒强化」路径（ON_ROUND_START 直接置 2、本回合照常攻击），这里不碰。
@@ -293,7 +293,7 @@ export function createHanLiSaComponent() {
             });
 
             // —— 蓄意轰拳结算（回合收尾 ON_ROUND_END·forced:true；V2.1 老板口径：轰在蓄力回合末，
-            //    战报行打印在「第N回合结束」线上方）——瞄准输入由「瞄准窗口标记步」（core/11 回合收尾前 yield）
+            //    战报行打印在「第N回合结束」线上方）——瞄准输入由「瞄准窗口标记步」（core/210 回合收尾前 yield）
             //    的播放层黑幕写入 _hlsAim*（与 generator 的 A/B 同引用直达此处）；未写=简单/全自动/快进/headless/PVP
             //    → 随机前排兜底（getBattleRng 保基线可复现）。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.HANLISA_BURST, (data) => {
@@ -308,7 +308,7 @@ export function createHanLiSaComponent() {
                     hls.state._hlsJiuYangDone = false;
                     hls.state._hlsHanBingDone = false;
                     hls.state._hlsExtraBonus = 0;   // 额外基数用完清零，下一轮蓄力重新累计
-                    const decls = [];   // ROUND_END 无 declarations 通道，本地攒齐后统一走 core/16 应用器
+                    const decls = [];   // ROUND_END 无 declarations 通道，本地攒齐后统一走 core/217 应用器
                     if (hls.alive) {
                         const enemies = enemyOf();
                         const buckets = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken.slice(-xl.recentRounds) : [];
@@ -457,7 +457,7 @@ export function createHanLiSaComponent() {
                         const aimLabel = isFull ? '【全屏】' : `【瞄准 ${aim} 号位】`;
                         const burstPayload = { seq: ++burstSeq, apexUid: hls.uid, aim, taken: N, hits, flight, bounces, vamp };
                         pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}；轰拳吸血 ${vamp > 0 ? '+' + fmtNum(vamp) : '0（满血封顶）'}${maxHpGain > 0 ? `；血上限 +${fmtNum(maxHpGain)}` : ''}`, { hlsBurst: burstPayload });
-                        // 结算应用：声明统一走 core/16 应用器；击杀落阵亡行（core/12 边裁）——都在 ROUND_END fact 之前。
+                        // 结算应用：声明统一走 core/217 应用器；击杀落阵亡行（core/213 边裁）——都在 ROUND_END fact 之前。
                         // 爆发视觉不再引擎直发：SKILL_ANNOUNCE 载 hlsBurst 载荷由 render/38→39 舞台动作补发（单机/回放/从机同一通道，时序与战报行对齐）
                         resolveRoundStatGrants(decls);
                         resolveDeaths(data.A, data.B, data.log);

@@ -1,4 +1,4 @@
-//   闪避气泡读 bubbleLife，均按当前 speed 档位取（core/23perf-params）
+//   闪避气泡读 bubbleLife，均按当前 speed 档位取（core/223perf-params）
 // 预估字节数：约 40.5 KB（41521 字节）
 export const VER = 'fx/601-fx-common-5v5-test.js V6.3.24';
 

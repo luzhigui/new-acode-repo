@@ -1,6 +1,6 @@
 // player/512-battle-flow.js — 回合间流程（选 Buff / 联网双向选 / 蝶变方向 / 蓄意轰拳瞄准窗口）
 // 预估字节数：约 16.7 KB（17071 字节）
-// 全自动选 buff 的候选门槛必须与 modules/28 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
+// 全自动选 buff 的候选门槛必须与 modules/329 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
 export const VER = 'player/512-battle-flow.js V6.5.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
@@ -256,7 +256,7 @@ export async function handleHanlisaAimWindow(c, step) {
             && !GlobalStore.get('fastForwardActive')
             && c.autoLevel !== 'full-auto'
             && GlobalStore.get('autoLevel') !== 'full-auto';
-        if (!interactive) return; // 引擎侧结算自动随机前排（modules/27 兜底）
+        if (!interactive) return; // 引擎侧结算自动随机前排（modules/319 兜底）
         const showAim = GlobalStore.getUIHandler('showHanlisaAim');
         if (typeof showAim !== 'function') return; // UI 未挂（异常环境）→ 引擎兜底
         // V3（demo 舞台照搬）：传敌我双方真值（卡面攻防血/血条 + 施术者格），图标/分档色由 ui/79 从战场活格现查

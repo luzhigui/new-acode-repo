@@ -154,7 +154,7 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
             const maxHpDelta = Math.max(0, newMaxHp - cur);
             const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
             // 体检对照增量字段：把实际登记的上限增量与实落回血回写 factData
-            //   （core/10 随后按引用落 WEI_LEECH fact；fact 原有 newMaxHp 是目标绝对值，体检无法反推增量）
+            //   （core/209 随后按引用落 WEI_LEECH fact；fact 原有 newMaxHp 是目标绝对值，体检无法反推增量）
             if (decl.factData) {
                 decl.factData.maxHpDelta = maxHpDelta;
                 decl.factData.heal = actual;
@@ -387,7 +387,7 @@ registerEffectHandler(EFFECT_TYPES.REBOUND, (ctx) => {
         const reboundGroup = decl.factType === FACT_TYPES.HORSE_REBOUND ? 'horseRebound' : decl.factType === FACT_TYPES.FORTIFY_REBOUND ? 'fortifyRebound' : decl.factType === FACT_TYPES.DISCIPLE_REBOUND ? 'discipleRebound' : null;
         if (reboundGroup) recordHpAudit(decl.target, reboundGroup, -(decl.value || 0), '反弹');
         if (decl.source) decl.source.reboundDone = (decl.source.reboundDone || 0) + (decl.value || 0);
-        // 严阵回血已改为 core/12 的独立 HEAL 声明，此处删掉旧的全额回血逻辑
+        // 严阵回血已改为 core/212 的独立 HEAL 声明，此处删掉旧的全额回血逻辑
         executed.push(decl);
     }
     return { executed };
@@ -460,11 +460,11 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             if (!isEffectivelyAlive(chainTarget)) break;   // 已死/待死统一判据：core/203 isEffectivelyAlive
             // 先广播后扣血：小昭·姊乾坤衍生在 payload 上写回 reduce，本爪按「伤害−减伤」落地（下限 0）。
             //   监听方没触发（姐姐不在/张无忌在场/被爪者非友方）时 reduce 缺省，等价旧行为。
-            //   衍生条目随 payload 回传，挂到本爪上，由 core/10 随爪击条目逐条落进攻击组 entries（战报/飘字与爪同序）。
+            //   衍生条目随 payload 回传，挂到本爪上，由 core/209 随爪击条目逐条落进攻击组 entries（战报/飘字与爪同序）。
             const clawPayload = { unit: chainSource, target: chainTarget, dmg: hit.dmg, derivedEntries: [] };
             eventBus.emit(SIGNAL_TYPES.CLAW_HIT_APPLIED, clawPayload);
             if (clawPayload.derivedEntries.length > 0) hit._derivedEntries = clawPayload.derivedEntries;
-            // 落地值源头收敛到 1 位小数：设计值 hit.dmg 已是 1 位小数（modules/26 floor(×10)/10）、
+            // 落地值源头收敛到 1 位小数：设计值 hit.dmg 已是 1 位小数（modules/310 floor(×10)/10）、
             //   reduce 是整数，但二进制浮点相减会出尾巴（2.8−2=0.7999999999999998）——
             //   必须在源头收敛，只在显示出口洗会让 fact / 规则读到尾巴值。
             const applied = Math.round(Math.max(0, hit.dmg - (clawPayload.reduce || 0)) * 10) / 10;

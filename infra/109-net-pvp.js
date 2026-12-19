@@ -66,9 +66,9 @@ function guestTopic(room) { return TOPIC_PREFIX + room + '/g2h'; }
 //
 // ⚠️ 与 player/513-battle-export.js 的 plainStep 是**两份、职责不同**，不是重复实现，不要合并：
 //   · 本文件（联机从机）：浅拷 + 下一步整份覆盖，不需要深拷 state。
-//   · player/50（战报导出）：state 必须按 core/17 schema 深拷（copyAllStateFields）断引用，
+//   · player/50（战报导出）：state 必须按 core/218 schema 深拷（copyAllStateFields）断引用，
 //     否则引擎原地改 state 会让整份战报读到终态 → 回放全程全灰。
-//   为什么不能合并：infra 不能反向依赖 core/17 的 schema（业务依赖），player→infra 单向合法。
+//   为什么不能合并：infra 不能反向依赖 core/218 的 schema（业务依赖），player→infra 单向合法。
 
 
 // buff 数组净化：cols/rows 是数组，浅拷贝一份避免共享引用

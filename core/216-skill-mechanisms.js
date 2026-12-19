@@ -70,7 +70,7 @@ function checkFields(obj, schema, where) {
 }
 
 // 安装期交叉校验：数据声明的每个 type 都必须有人接、每个被读取的字段都必须齐全。
-// 顶层 type：core/18 注册表（modules/26、30，字段契约取 handler.fields）或本地安装器（LOCAL_MECHANIC_FIELDS）；
+// 顶层 type：core/219 注册表（六大派精英 309~316、机制模块 301 系，字段契约取 handler.fields）或本地安装器（LOCAL_MECHANIC_FIELDS）；
 // targetRule：必须在 MECHANIC_TARGET_RULES 内；
 // 内层元素：必须落在所属容器的分发名单内且字段过 schema。任一不过立即抛错——
 // 漏注册/改名漏跟/字段缺失必须在开局暴露，禁止机制静默失效或算出 NaN。
@@ -286,7 +286,7 @@ function submitOnHitEffects(data, onHitDecls) {
                 // ★ 第三参 true（rawOnly）不可丢：只打折、不夹 maxHp 缺口。丢了满血时 nominal 会被 gap=0
                 //   夹成 0 ⇒ 满血九阳永不给护盾；改成用 rawNominal 直接算又会让「被打折掉的治疗量变护盾」。
                 const nominal = previewHeal(unit, rawNominal, true);
-                // 实回按 core/16 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
+                // 实回按 core/217 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
                 const heal = previewHeal(unit, Math.min(rawNominal, Math.max(0, unit.maxHp - unit.hp)));
                 // 回血声明恒发（含满血 heal=0）：溢出转盾交给 core/217 结算期按实回算。
                 //   旧版满血时 heal=0 直接跳过声明，九阳护盾永远发不出来（2026-12-03 老板报）。
@@ -308,7 +308,7 @@ function submitOnHitEffects(data, onHitDecls) {
                     continue;
                 }
                 // 不衰减 + 可叠加 + 无上限：每命中 stacks+1、remaining 刷新为 duration。
-                //   每回合伤害 = maxHp × dotPercents[0] × stacks（结算见 modules/30 dotTick）
+                //   每回合伤害 = maxHp × dotPercents[0] × stacks（结算见 modules/331 dotTick）
                 const prev = target.state._xuanmingPoison;
                 const stackDecision = canStackWith(STACK_RULES.STACK, prev);
                 const stacks = stackDecision.stacks;

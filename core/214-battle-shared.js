@@ -296,7 +296,7 @@ function applyStatChange(target, field, delta, source, reason, record = true, is
     //   反弹回复/乾坤衍生…），逐个改必漏；ratio 与 rounds 由 modules 侧从 content 写进 _jinMai，此处只读。
     let applied = delta;
     // 单次受伤上限（庄铮·断锤三式，字段 _dmgCap 单一来源）：收口所有直扣血出口
-    //   （毒/反弹/真伤/自伤）。正规攻击路径会先在 core/12 applyAttackResult 截断 hpLoss，
+    //   （毒/反弹/真伤/自伤）。正规攻击路径会先在 core/212 applyAttackResult 截断 hpLoss，
     //   那里必须在死亡标记之前截，故两处都读同一字段、只各截一次。
     if (field === 'hp' && delta < 0 && !ignoreCap && target.state && target.state._dmgCap > 0) {
         applied = Math.max(delta, -target.state._dmgCap);

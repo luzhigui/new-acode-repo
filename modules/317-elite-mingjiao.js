@@ -20,7 +20,7 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { requireSkillParams } from './305-elite-helpers.js';
 import { isControlled } from '../core/218-state-keys.js';
 
-// ========== 精英组件集中注册（core/08 注册表；逐字搬自原文件末尾，顺序严格保持） ==========
+// ========== 精英组件集中注册（core/208 注册表；逐字搬自原文件末尾，顺序严格保持） ==========
 registerElite('雄鹰', createEagleComponent);
 registerElite('张无忌', createZhangWujiComponent);
 registerElite('韦一笑', createWeiYixiaoComponent);
@@ -33,13 +33,13 @@ registerElite('殷天正', createYinTianZhengComponent);
 // 寒离飒（明教·战士·弱精英 M107，与韦一笑同池）：九阳/寒冰神掌/蓄力
 registerElite('寒离飒', createHanLiSaComponent);
 
-// 说不得·布袋：普通兵数据驱动机制（MECHANIC_TYPES.BAG_TRAP），注册进 core/18 注册表
+// 说不得·布袋：普通兵数据驱动机制（MECHANIC_TYPES.BAG_TRAP），注册进 core/219 注册表
 registerMechanicHandler(MECHANIC_TYPES.BAG_TRAP, bagTrapHandler);
 
 // 杨逍·选敌：2026-11-20 上移到 core/207 的分层策略（①未行动且点穴/截脉不在冷却 ②已行动但冷却中 ③飞行通用），
 //   原 pool-filter 只保留「未行动且未被控」一档，会把 ② 直接筛没，已删除。
 
-// ——V7.5.13 回合钩子注册（core/11 特判收口）：小昭的知识搬回小昭家 ——
+// ——V7.5.13 回合钩子注册（core/210 特判收口）：小昭的知识搬回小昭家 ——
 // 回合组件：姊/妹工厂产的是带相位方法的组件（onFirstAllyTurn/executeAttach/executeFly…），
 // 主循环工厂循环按此标记保留实例调度（原 core/11 小昭特判分支的泛化）
 registerRoundComponent('小昭·姊', CAMP_TYPES.ALLY);

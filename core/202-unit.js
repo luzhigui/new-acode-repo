@@ -63,7 +63,7 @@ export function applyHeroFlags(unit) {
     const eagleEye = getGameData().characters?.[name]?.tool?.hasEagleEye;
     if (typeof eagleEye === 'number' && eagleEye > 0) unit.hasEagleEye = eagleEye;
     // 不争数据旗：content 声明了 noContend 技能的英雄自动获得；
-    //   回合末「敌方仅剩一人且不争 → 对方胜」的判定不再认识具体英雄（core/11 特判收口）
+    //   回合末「敌方仅剩一人且不争 → 对方胜」的判定不再认识具体英雄（core/210 特判收口）
     if (getGameData().characters?.[name]?.skills?.noContend) unit.noContend = true;
     // 生生不息数据旗：content 声明了 endlessBreath 技能的英雄不攻击、
     //   每回合走「生生不息」休息通道（付费触发在组件侧，此处只管行动选择）
@@ -205,7 +205,7 @@ export class Unit {
     }
     initXiaoZhao(){
         // 姊：身份职业改蝴蝶（只改身份，不改打人方式）——避免把她算进「远程」而把流星赶月拉进海克斯候选池。
-        //   本函数在 modules/29:113 被调用，晚于 29:103 的随机职业赋值，故覆盖生效；妹不动。
+        //   本函数在 modules/330:113 被调用，晚于 29:103 的随机职业赋值，故覆盖生效；妹不动。
         if (this.isXiaoZhaoSister) this.role = ROLE_TYPES.BUTTERFLY;
         // 妹：初始身份固定蜘蛛（属性仍按「50% 血 + 剩余攻防对半」分配、不吃职业加成），
         //   回合开始蛛变才换成战士/防战/远程/飞行并叠对应加成（2026-11-29 老板拍板）。

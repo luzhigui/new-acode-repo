@@ -22,7 +22,7 @@ export function createChengKunComponent() {
     };
 }
 
-// 鹿杖客：玄冥毒 tick 已收归数据驱动的 dotTick 原语（modules/30 + content 声明），
+// 鹿杖客：玄冥毒 tick 已收归数据驱动的 dotTick 原语（modules/331 + content 声明），
 //   本组件不再持有 tick 逻辑——残存 register 空实现以保持注册表结构一致。
 export function createLuZhangKeComponent() {
     return {
@@ -260,7 +260,7 @@ function submitPhantomDisguiseTarget(data, decl) {
 registerElite('成昆', createChengKunComponent);
 registerElite('鹿杖客', createLuZhangKeComponent);
 registerElite('鹤笔翁', createHeBiWengComponent);
-// 搭档连线注册（core/11 特判收口）：玄冥二老配对知识住在英雄家
+// 搭档连线注册（core/210 特判收口）：玄冥二老配对知识住在英雄家
 registerLinkPartners('鹿杖客', '鹤笔翁');
 // core/15 迁移：两个机制改走 core/18 注册表（原先靠 core/15 本地安装器例外承接）
 registerMechanicHandler(MECHANIC_TYPES.LINK_ATTACK, linkAttackHandler);

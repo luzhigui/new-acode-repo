@@ -68,8 +68,8 @@ export function grantClearRewards(winner, currentStage) {
     if (winner !== '明教' || !currentStage) return;
     const rng = getBattleRng();
     const stage = currentStage;
-    // 掉率收口：killRate 改引 CONFIG.TOKEN_DROP_RATES（与 core/12 局内击杀掉落同源单表）。
-    //   值不变：1.5→7 递增、第7关 7%（10-02 定案口径），此前手写数组与 core/01 两张表各自修越界、方向相反
+    // 掉率收口：killRate 改引 CONFIG.TOKEN_DROP_RATES（与 core/212 局内击杀掉落同源单表）。
+    //   值不变：1.5→7 递增、第7关 7%（10-02 定案口径），此前手写数组与 core/201 两张表各自修越界、方向相反
     const killRate = CONFIG.TOKEN_DROP_RATES[stage] / 100;
     const clearRate = stage === 5 ? killRate * 6 : killRate * 5;
     if (rng.next() < clearRate) {

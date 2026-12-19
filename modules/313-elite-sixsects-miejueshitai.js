@@ -13,7 +13,7 @@ import { teamOf } from '../core/203-battle-utils.js';
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
 // 新增，作为新第七关精英。四技能分工：
 //   反击、每第三次攻击 → 本组件闭环（日志走 group.data.entries 的 { type:'info', text }）
-//   跟随攻击 → 走 content mechanics 的 followAttack 声明（core/15 安装）。
+//   跟随攻击 → 走 content mechanics 的 followAttack 声明（core/216 安装）。
 //     队友是任意普通单位、没法逐个登记，所以声明挂在灭绝自己名下，而不是像玄冥联动那样挂在攻击者名下。
 //   召唤周芷若 → 队友或她本人阵亡时在原位置召唤（全场 1 次），落位时机见下方 flushZhouSummon
 
@@ -23,7 +23,7 @@ const CN_NUM_TRA = ['壹', '貳', '參'];
 // 召唤周芷若的统一落位入口：V6.28.0 起在死亡当帧（ON_UNIT_DEATH 记位后）当场调用；
 //   同格「尸体 + 周芷若」由 render/32 保证「尸体优先渲、3 秒清尸后才露人」，不必等尸体被移除。
 //   待落位标记写灭绝自己的 state（battle 级、跨回合克隆保留），不写队伍数组：
-//   队伍数组每回合都会重新 map 出来（core/11 createRoundStepper），数组级标记过不了回合边界。
+//   队伍数组每回合都会重新 map 出来（core/210 createRoundStepper），数组级标记过不了回合边界。
 //   组件级 BEFORE_STATE_TRANSITION 监听保留作兜底（正常路径当场已召、anchor=-1 直接 return）。
 function flushZhouSummon(miejue, team, log) {
     const anchor = miejue.state._pendingZhouPos;
@@ -35,8 +35,8 @@ function flushZhouSummon(miejue, team, log) {
     if (team.some(u => u.isZhouZhiruo && u.alive)) return;
     const summon = getSkillParams('灭绝师太', 'summonZhou');
     if (!summon) return;
-    // 落位避让活人（与 modules/20 蛛落同一口径）：以阵亡者原格为 anchor 做「原格+1 环形顺延」
-    //   （7→8,9,1,2,3,4,5,6），交给 core/05 findFreePos 取第一个空位——它只算 alive 占位，所以尸体不算占格，
+    // 落位避让活人（与 modules/302 蛛落同一口径）：以阵亡者原格为 anchor 做「原格+1 环形顺延」
+    //   （7→8,9,1,2,3,4,5,6），交给 core/205 findFreePos 取第一个空位——它只算 alive 占位，所以尸体不算占格，
     //   保留「周芷若与尸体同格、render 尸体优先」的既有设计；但拒马/狮子/其他召唤物这些活着的单位必须避让。
     //   旧版直接落原格，而回合开始 spawnHorse 可能恰好刷进刚空出的格（fuzz seed159 关7 r2「周芷若 与 拒马 同占格 7」）。
     const order = [];
@@ -50,7 +50,7 @@ function flushZhouSummon(miejue, team, log) {
     }
 }
 
-// （V6.28.0 已移除跨回合 ON_ROUND_START 兜底：core/11 每回合 clearAll()，模块顶层监听器活不过
+// （V6.28.0 已移除跨回合 ON_ROUND_START 兜底：core/210 每回合 clearAll()，模块顶层监听器活不过
 //   第一回合，从未生效过；改为在 ON_UNIT_DEATH 里当场召唤，避免回合末暴毙不触发）
 
 export function createMieJueShiTaiComponent() {
@@ -73,9 +73,9 @@ export function createMieJueShiTaiComponent() {
             if (!getSkillParams('灭绝师太', 'summonZhou')) throw new Error('缺技能参数: 灭绝师太.summonZhou');
 
             // 技能1 反击：被攻击后 prob 概率反击攻击者，伤害 ×dmgRatio，可被闪避（撤掉不可闪避——
-            //   与设计对齐：她没有免闪避设计；系数走 extraRequests 的 dmgRatio，由 core/10 写 state、伤害计算统一乘）。
+            //   与设计对齐：她没有免闪避设计；系数走 extraRequests 的 dmgRatio，由 core/209 写 state、伤害计算统一乘）。
             // 走 extraRequests 而不是直接 applyStatChange——反击要过完整伤害管线（防御/格挡/修饰器/记账），
-            // 直接扣血等于绕开引擎。跨阵营换边由 core/10 的额外攻击循环处理。
+            // 直接扣血等于绕开引擎。跨阵营换边由 core/209 的额外攻击循环处理。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (data.target !== miejue || !miejue.alive) return;
                 // 这一击已经把她打进「待死」就不该再反击（此时 alive 还是 true，死亡结算在 resolveDeaths）
@@ -98,7 +98,7 @@ export function createMieJueShiTaiComponent() {
                     actedMode: 'restore',
                     actedSnapshot: miejue.state._acted,
                     priority: 12,
-                    // 谁的日志归谁：反击提示行随反击出手落进「灭绝自己的反击组」（core/10 req.infoText），
+                    // 谁的日志归谁：反击提示行随反击出手落进「灭绝自己的反击组」（core/209 req.infoText），
                     //   不再插进攻击者的组；入队即死被守卫作废时提示行也不会出现（同殷天正反击口径）
                     infoText: `<span class="gold">🗡 灭绝师太反击 ${attacker.name}！（伤害×${counter.dmgRatio}）</span>`
                 });
@@ -135,7 +135,7 @@ export function createMieJueShiTaiComponent() {
 
             // 技能1b 追击：她每次打中（普攻/反击/跟随/追击本身）后 prob 概率对同一目标再打一手，
             //   伤害×dmgMultiplier，走 extraRequests 过完整伤害管线（同反击）。
-            //   与反击的关键区别：追击**故意不进** core/10 的 LINK_REASONS——要允许追击自身再触发追击（链式），
+            //   与反击的关键区别：追击**故意不进** core/209 的 LINK_REASONS——要允许追击自身再触发追击（链式），
             //   所以不靠 _isLinkAttack 防乒乓；链式深度由 prob=0.1 自然收敛（连续 N 次的概率 0.1^N，无爆炸风险）。
             //   这一手同样走 processUnitAttack → 计入 _attackCount，故「第 3 下恰好是追击」时照吃三击 ×dmgMultiplier。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_CHASE, (data) => {
@@ -160,7 +160,7 @@ export function createMieJueShiTaiComponent() {
             });
 
             // 峨眉掌法：普攻伤害 ×1.2。被动出手（反击×0.8/跟随×0.6）不吃——
-            //   那两手在 core/10 里带着 _extraDmgRatio，此处跳过即"各自独立倍数、不再叠乘"。
+            //   那两手在 core/209 里带着 _extraDmgRatio，此处跳过即"各自独立倍数、不再叠乘"。
             //   优先级排在三击（15）之前：普攻 1.2 与三击系数按顺序叠乘，战报明细两条都可见。
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_NORMAL_MULT, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
@@ -203,8 +203,8 @@ export function createMieJueShiTaiComponent() {
                 }
                 if (!isThird) return;
                 const leechVal = Math.floor(data.dmg * third.leechRatio);
-                // 实际回血量按 core/16 LEECH handler 的同口径现算（封顶当前缺口）：LEECH 结算在本次
-                //   AFTER_DAMAGE_APPLIED 之后立刻执行（core/10 resolveAfterDamageEffects），此处算的就是最终值
+                // 实际回血量按 core/217 LEECH handler 的同口径现算（封顶当前缺口）：LEECH 结算在本次
+                //   AFTER_DAMAGE_APPLIED 之后立刻执行（core/209 resolveAfterDamageEffects），此处算的就是最终值
                 // 战报/飘字改实际值：声明 leechVal 会在结算时被截脉/寒毒打折，
                 //   旧写法用声明值拼「生命 A → B」= 假账（实测 42 报成实回 21）。
                 const capped = Math.max(0, Math.floor(Math.min(leechVal, miejue.maxHp - miejue.hp)));
@@ -241,8 +241,8 @@ export function createMieJueShiTaiComponent() {
 // 与玄冥联动的方向相反——联动是「攻击者声明带谁跟随」，队友固定；这里是「跟随者声明跟所有人」，
 // 队友是任意单位、没法逐个登记，所以声明挂在跟随者名下。
 // dmgRatio（可选）：跟随那手的伤害系数（如 0.6）——「越白嫖的出手越弱」。
-//   不配 = 全额，跟随机制对其他角色仍可用。系数由 core/10 进额外攻击前写 state、伤害计算统一乘。
-// 防乒乓：跟随攻击自身会走 AFTER_ATTACK，core/10 对 reason:'followAttack' 置 _isLinkAttack，
+//   不配 = 全额，跟随机制对其他角色仍可用。系数由 core/209 进额外攻击前写 state、伤害计算统一乘。
+// 防乒乓：跟随攻击自身会走 AFTER_ATTACK，core/209 对 reason:'followAttack' 置 _isLinkAttack，
 // 这里开头同样判 _isLinkAttack，保证一次额外攻击不会再触发一次跟随。
 export const followAttackHandler = {
     // 契约与原 LOCAL_MECHANIC_FIELDS 一致：dmgRatio 是可选字段（不配 = 全额），不进 schema 强校验

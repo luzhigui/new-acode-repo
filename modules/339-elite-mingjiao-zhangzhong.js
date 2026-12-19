@@ -61,7 +61,7 @@ export const summonBengBengHandler = {
         });
 
         // 攻击后召唤（V1.4.0 老板拍板）：张中命中后 0.2 / 蹦蹦命中后 0.1，不限数量（受空位限制）。
-        //   只认命中（dmg>0）：闪避走 AFTER_MISS 不在此列；被免疫的本击不广播 AFTER_ATTACK（core/10）。
+        //   只认命中（dmg>0）：闪避走 AFTER_MISS 不在此列；被免疫的本击不广播 AFTER_ATTACK（core/209）。
         //   召唤方恒为张中（按 self.camp 定阵营），与攻击者阵营一致（蹦蹦必属张中阵营）。
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[1]],

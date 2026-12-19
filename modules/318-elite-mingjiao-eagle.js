@@ -18,7 +18,7 @@ export function createEagleComponent() {
             const spec = CONFIG.BUFFS?.carry?.params?.eagle;
             if (!spec || !spec.female) return;
             const femSpec = spec.female;
-            // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/11 行动跳过口径一致
+            // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/210 行动跳过口径一致
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.EAGLE_RESTORE, (data) => {
                 const u = data.unit;
                 if (!u || !u.isCarryEagle || !u.alive) return;
@@ -53,4 +53,4 @@ export function createEagleComponent() {
 // ① 鹰爪功：被攻击后 (基础 22% + 老当益壮累计) 概率反击攻击者，伤害×dmgRatio，走 extraRequests 过完整伤害管线
 // ② 鹰王威压：殷天正「反击命中」后永久削目标攻/防各 2（addMod 无 ttl = 整局累积，可无限叠加）；普攻命中不触发
 // ③ 老当益壮：殷天正「反击命中」后自身永久 +攻/防各 2，并累计反击概率 +2%（反击率封顶 0.9）；普攻命中不触发
-// ②③ 的「仅反击」判定靠 core/10 runExtraAttackRequests 执行期写在 yin.state._linkReason 上的 'counterAttack'
+// ②③ 的「仅反击」判定靠 core/209 runExtraAttackRequests 执行期写在 yin.state._linkReason 上的 'counterAttack'

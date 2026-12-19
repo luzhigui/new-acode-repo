@@ -36,11 +36,11 @@ export function registerTargetPoolFilter(fn) {
     _poolFilters.push(fn);
 }
 
-// 注册一条「选目标前」的引擎级候选池过滤器（作用于 core/12 selectAttackTarget 的 validTargets）。
+// 注册一条「选目标前」的引擎级候选池过滤器（作用于 core/212 selectAttackTarget 的 validTargets）。
 // fn(unit, candidates, ctx) => 数组 | null
 //   返回数组 = 保留集，引擎原地写回同一 validTargets 引用（length=0 + push，绝不换数组）
 //   返回 null = 本过滤器不干预
-// 清场时机：core/10 每回合 eventBus.clearAll() 之后，与 clearEliteDodgeRules() 同一处调用
+// 清场时机：core/209 每回合 eventBus.clearAll() 之后，与 clearEliteDodgeRules() 同一处调用
 //   ——模块必须在自己的组件 register() 里用固定 id 重挂（同 id 覆盖＝幂等）；
 //   挂在模块顶层（import 期）的过滤器第 2 回合起会被清掉且无人重挂，等于静默失效。
 export function registerTargetFilter(id, fn) {
@@ -60,7 +60,7 @@ export function clearTargetFilters() {
 
 // ── 统一候选池出口（2026-11-08）────────────────────────────────────────────
 // 所有「挑能打的人」的地方都从这里出池：内部固定跑 canBeTargeted（死活/垂死/蝶蛛/附身/不可选）
-// + 全部引擎级过滤器（core/07 注册面，如女装＝敌人不忍下手），调用方只传攻击者与候选来源，
+// + 全部引擎级过滤器（core/207 注册面，如女装＝敌人不忍下手），调用方只传攻击者与候选来源，
 // 不再各自拼池、也不靠自己记得跑过滤链。
 // sides：来源数组列表（如 [allySide, enemySide]）；opts.excludeUids 默认排除攻击者本人；
 // opts.accept 是调用方的额外业务条件（如「不模仿马」），只做减法、不绕过引擎过滤器。
@@ -138,7 +138,7 @@ export function runTargetStrategies(unit, validTargets, ctx) {
     return runDefaultStrategies(unit, validTargets, ctx);
 }
 
-// —— 默认策略（顺序敏感：飞行 → 近战 → 兜底随机，与原 core/12 三分支同序）——
+// —— 默认策略（顺序敏感：飞行 → 近战 → 兜底随机，与原 core/212 三分支同序）——
 
 // 飞行：低血优先 → 前排 → 随机（池先过模块侧过滤器：杨逍排除已点穴/截脉的敌人）
 registerTargetStrategy((unit, validTargets, ctx) => {

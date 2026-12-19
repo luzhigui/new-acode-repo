@@ -60,7 +60,7 @@ export const ROLE_TYPES = Object.freeze({
     JAVELIN: '标枪',
     // 蝴蝶（小昭·姊独占·身份职业）：目的只是「不再是远程身份」，避免把流星赶月拉进海克斯候选池；
     //   进 CONFIG.ROLES 会污染随机职业池，故同标枪先例只作身份职业。
-    //   打人方式不变：未命中基础、远程成长、射箭演出由 core/03、fx/88 显式并入 RANGED 分支。
+    //   打人方式不变：未命中基础、远程成长、射箭演出由 core/203、fx/88 显式并入 RANGED 分支。
     BUTTERFLY: '蝴蝶',
     // 蜘蛛（小昭·妹·初始身份职业）：仅作初始身份，回合开始蛛变即换成四职业之一；
     //   不进 CONFIG.ROLES（不参与随机抽取）；打人方式按近战（203 isMelee 显式并入）。
@@ -116,7 +116,7 @@ export const SIGNAL_TYPES = Object.freeze({
     BEFORE_ACTION_SELECT: 'beforeActionSelect',
     BEFORE_ATTACK: 'beforeAttack',
     BEFORE_SELECT_TARGET: 'beforeSelectTarget',
-    // 选敌完成·出手前（core/10 带 log 广播）：给「出手声明」类机制一个早于命中/闪避判定的日志通道
+    // 选敌完成·出手前（core/209 带 log 广播）：给「出手声明」类机制一个早于命中/闪避判定的日志通道
     AFTER_SELECT_TARGET: 'afterSelectTarget',
     BEFORE_DAMAGE_CALC: 'beforeDamageCalc',
     BEFORE_DAMAGE_APPLY: 'beforeDamageApply',
@@ -134,7 +134,7 @@ export const SIGNAL_TYPES = Object.freeze({
     SKILL_ACTIVATED: 'skillActivated',
     AFTER_ATTACK: 'afterAttack',
     AFTER_MISS: 'afterMiss',
-    // 本击被免疫（小昭·妹飞天等）：core/10 免疫分支提前 return、不广播 AFTER_ATTACK；
+    // 本击被免疫（小昭·妹飞天等）：core/209 免疫分支提前 return、不广播 AFTER_ATTACK；
     //   给「这一击虽未落地、但仍算一次出手」的机制（宋青书性奋额外攻击）一条专用通道，零外溢
     AFTER_ATTACK_IMMUNE: 'afterAttackImmune',
     ON_UNIT_DEATH: 'onUnitDeath',

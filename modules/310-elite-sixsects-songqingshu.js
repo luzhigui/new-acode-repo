@@ -316,7 +316,7 @@ export const chainClawHandler = {
                 if (isDeadByHit) break;
                 if (isExecute) {
                     // 斩杀那一刀同样回血给宋青书（老板拍板）：斩杀伤害=目标残血（设计值，
-                    //   core/16 落地时取扣减后同口径），按每爪同公式计入 totalHeal
+                    //   core/217 落地时取扣减后同口径），按每爪同公式计入 totalHeal
                     if (song && song.alive) {
                         const execHeal = Math.min(Math.round(simulatedTargetHp), song.maxHp - simulatedSongHp);
                         if (execHeal > 0) { totalHeal += execHeal; simulatedSongHp += execHeal; }
@@ -468,7 +468,7 @@ export const xingFenHandler = {
             if (!canXingFenTrigger(unit)) return;
             consumeXingFen(unit);
             // 改走 extraRequests：AFTER_MISS 期间同步 processUnitAttack 会让整段「重试攻击组」排到 MISS 之前；
-            //   交给 core/10 在 MISS fact + 声明类 fact 落账之后统一执行，顺序才对。
+            //   交给 core/209 在 MISS fact + 声明类 fact 落账之后统一执行，顺序才对。
             const sink = Array.isArray(data.deferredFacts) ? data.deferredFacts : (data.log || []);
             sink.push({ factType: FACT_TYPES.XING_FEN_RETRY, data: { unitName: unit.name } });
             // 目标：原目标还活着就再打同一个

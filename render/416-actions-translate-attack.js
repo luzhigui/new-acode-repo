@@ -155,7 +155,7 @@ function makeAttackAction(data, index) {
     const attacker = data.attacker;
     const target = data.target;
     const dmgResult = data.dmgResult;
-    // 与伤害行/血条同源：hpBonus 在 core/12 已从扣血里抵掉，演出数字与血条预演不得再按原 dmg（否则飘字 18、血条掉 13）；
+    // 与伤害行/血条同源：hpBonus 在 core/212 已从扣血里抵掉，演出数字与血条预演不得再按原 dmg（否则飘字 18、血条掉 13）；
     // 单次受伤上限（cappedLoss）同理必须扣掉，否则演出层拿到截断前的大数字（庄铮断锤：实掉 1、这里 26）。
     const dmg = Math.round(Math.max(0, (dmgResult?.dmg ?? 0) - (data.dmgCalc?.hpBonus ?? 0) - (dmgResult?.cappedLoss ?? 0)));
     const dead = !!(dmgResult?.dead || dmgResult?.executeKill);
@@ -188,10 +188,10 @@ function makeAttackAction(data, index) {
         // 灭绝师太：出手计数文本（壹/貳/參）与三击吸血量，由 render/39 在她出手演出帧消费
         miejueCountText: data.miejueCountText ?? null,
         miejueLeech: data.miejueLeech ?? 0,
-        // 胖远桥：两技能演出标记（由 modules/26 写进本击 fact），render/39 出手帧据此发信号
+        // 胖远桥：两技能演出标记（由 modules/312 写进本击 fact），render/39 出手帧据此发信号
         pangTaunt: data.pangTaunt ?? false,
         pangClumsy: data.pangClumsy ?? false,
-        // 箭靶标记碎裂：本击消费了 🎯 时由 modules/26 写进本击 fact → 命中帧（伤害弹幕之前）播碎裂
+        // 箭靶标记碎裂：本击消费了 🎯 时由 modules/312 写进本击 fact → 命中帧（伤害弹幕之前）播碎裂
         markBurst: data.markBurst ?? false
     };
 
@@ -209,7 +209,7 @@ function makeAttackAction(data, index) {
                 primaryUid: e.primaryUid ?? target?.uid ?? null,
                 splashUids: e.splashUids ?? (e.data?.targets?.map(t => t.uid) ?? []),
                 splashDmg: e.splashDmg ?? null,
-                // 溅射减防（流星 splashDefReduce，core/04 对每个溅射目标 STAT_CHANGE 已实改）；
+                // 溅射减防（流星 splashDefReduce，core/204 对每个溅射目标 STAT_CHANGE 已实改）；
                 //   buff-splash/乘风等无此字段为 null，render/39 有值才飘「🛡-N」
                 splashDefReduce: e.data?.defReduce ?? null,
                 buffType: e.buffType ?? null,
@@ -244,7 +244,7 @@ function makeAttackAction(data, index) {
             }
             // 热血奋战：附一条 nonBlocking 横幅，翻倍时文案不同
             // 修「翻倍横幅不提示」：原先读 e.data.isDouble，但 isDouble 并不在声明携带的 factData 里——
-            //   core/04 把它挂在**声明顶层**，由 core/10 L314 落到 entry 顶层（entry.isDouble），
+            //   core/204 把它挂在**声明顶层**，由 core/209 L314 落到 entry 顶层（entry.isDouble），
             //   故 e.data.isDouble 恒为 undefined，横幅永远只出「❤️ 热血奋战」。改读 entry 顶层字段。
             if (e.factType === FACT_TYPES.HOT_BLOOD_HEAL) {
                 afterTextEffects.push({
@@ -345,7 +345,7 @@ function makeAttackAction(data, index) {
                 });
             }
         } else if (e.factType === FACT_TYPES.METEOR_SHOWER_MAIN) {
-            // 流星赶月 40% 加深：BONUS_DMG 在主伤害之后由 core/16 裁定器单独实扣（不在主攻击 dmg 里），
+            // 流星赶月 40% 加深：BONUS_DMG 在主伤害之后由 core/217 裁定器单独实扣（不在主攻击 dmg 里），
             //   此前只有金色战报行、头顶零飘字。目标恒为本击主目标；本击打死目标时裁定器对死目标不扣血（同 RONG_HUI 口径），故 !dead 才飘。
             const mm = e.data || {};
             const mmUid = mm.targetUid ?? target?.uid ?? null;
@@ -358,7 +358,7 @@ function makeAttackAction(data, index) {
                     timing: 'afterText'
                 });
             }
-            // 主目标减防（mainDefReduce，core/04 STAT_CHANGE 已实改）：走 STAT_CHANGE(def) 飘「🛡-N」，
+            // 主目标减防（mainDefReduce，core/204 STAT_CHANGE 已实改）：走 STAT_CHANGE(def) 飘「🛡-N」，
             //   与加深同组 afterText；目标已死则减防无意义不飘。减防飘字在头顶镜像位，与掉血数字不重叠。
             if (mmUid && mm.defReduce > 0 && !dead) {
                 afterTextEffects.push({
@@ -371,7 +371,7 @@ function makeAttackAction(data, index) {
                 });
             }
         } else if (e.factType === FACT_TYPES.WIND_ASSAULT_SPLASH || e.factType === FACT_TYPES.METEOR_SHOWER_SPLASH) {
-            // 胖远桥·莽撞的溅射分支：他被流星/乘风溅射到时同样 +攻（modules/26 在 SPLASH_DAMAGED 把
+            // 胖远桥·莽撞的溅射分支：他被流星/乘风溅射到时同样 +攻（modules/312 在 SPLASH_DAMAGED 把
             //   加攻量与本人 uid 写进本溅射 fact 的 data），与主路径同口径飘「⚔+N」——加攻对象是胖远桥本人（被溅射者）。
             const sp = e.data || {};
             if (sp.pangAtkUid && sp.pangAtkGain > 0) {
@@ -415,7 +415,7 @@ function makeAttackAction(data, index) {
         }
     }
 
-    // 胖远桥·正义国字脸：嘲讽那一下就永久加防（modules/26 在 AFTER_ATTACK 把加防量写进本击 fact），
+    // 胖远桥·正义国字脸：嘲讽那一下就永久加防（modules/312 在 AFTER_ATTACK 把加防量写进本击 fact），
     //   此前只有一行日志文字、无飘字。加防对象是胖远桥自己（= 本击攻击者），走 STAT_CHANGE(def) 通道。
     if (data.pangDefGain > 0 && attacker?.uid) {
         afterTextEffects.push({
@@ -428,7 +428,7 @@ function makeAttackAction(data, index) {
         });
     }
 
-    // 胖远桥·莽撞（被动：被攻击后攻击永久+N）：modules/26 在 AFTER_DAMAGE_APPLIED 把加攻量写进本击 fact，
+    // 胖远桥·莽撞（被动：被攻击后攻击永久+N）：modules/312 在 AFTER_DAMAGE_APPLIED 把加攻量写进本击 fact，
     //   此前只有金色战报行、头顶零飘字。加攻对象是胖远桥自己（= 本击**目标**，他被打了才涨攻），走 STAT_CHANGE(atk) → fx/80 飘「⚔+N」。
     if (data.pangAtkGain > 0 && target?.uid && !dead) {
         afterTextEffects.push({
@@ -441,7 +441,7 @@ function makeAttackAction(data, index) {
         });
     }
 
-    // 唐文亮·七伤拳自损掉血弹幕：自损量由 modules/26 写进本击攻击组 data（同 pangTaunt/pangClumsy
+    // 唐文亮·七伤拳自损掉血弹幕：自损量由 modules/315 写进本击攻击组 data（同 pangTaunt/pangClumsy
     //   的组标记口径）。自损恒不致死（引擎侧留 1 血），锚在出手者自己头顶飘 💥-N——此前只有战报行
     if (data.qiShangSelfDmg > 0 && attacker?.uid) {
         afterTextEffects.push({
@@ -466,7 +466,7 @@ function makeAttackAction(data, index) {
         });
     }
 
-    // 唐文亮·七伤齐发（满 7 档）组内横幅：满 7 的横幅文案由 modules/26 写进本击攻击组 data
+    // 唐文亮·七伤齐发（满 7 档）组内横幅：满 7 的横幅文案由 modules/315 写进本击攻击组 data
     //   （qiShangBanner），这里翻成 BANNER 演出、锚本组 factIndex → 与七伤拳那个攻击块同组播放
     if (data.qiShangBanner) {
         afterTextEffects.push({

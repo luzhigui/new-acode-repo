@@ -401,7 +401,7 @@ export function isBrotherHerselfWithPermanent(unit, buffKey) {
 }
 
 // 职业能力判据：默认「本职业才具备」，
-//   被授予 _dualSchools 的单位额外获得对应职业能力（连接搭档由 modules/26 打标）。
+//   被授予 _dualSchools 的单位额外获得对应职业能力（连接搭档由 modules/314 打标）。
 //   core 只读字段、不 import 英雄模块 —— 链路仍单向。
 export function hasCombatSchool(unit, role) {
     if (!unit) return false;
@@ -410,7 +410,7 @@ export function hasCombatSchool(unit, role) {
     return Array.isArray(extra) && extra.includes(role);
 }
 
-// 战士破防：只提交声明，由 core/16 的裁定器统一 addMod（见 V6.1.3：本处原有一次直改，与裁定重复导致双扣）
+// 战士破防：只提交声明，由 core/217 的裁定器统一 addMod（见 V6.1.3：本处原有一次直改，与裁定重复导致双扣）
 function submitWarriorBreakDefenseDeclaration(data) {
     const { unit, target, declarations } = data;
     if (!declarations) return;
@@ -496,7 +496,7 @@ function submitWarriorExecuteDeclaration(data) {
     const threshold = hasBloodthirst ? C.EXEC_THRESHOLD_BLOODTHIRST : C.EXEC_THRESHOLD;
     // 斩杀判定后置（修正版）：把张无忌融会贯通的额外伤害先算进有效血量再判阈值。
     //   监听器按 priority 升序执行：本监听 45（infra/50），融会 JIUYANG=40 先跑、BONUS_DMG 已在数组里；
-    //   结算（core/16 resolveAfterDamageEffects）按声明入数组顺序执行：BONUS_DMG 先扣血、EXECUTE 再清零，
+    //   结算（core/217 resolveAfterDamageEffects）按声明入数组顺序执行：BONUS_DMG 先扣血、EXECUTE 再清零，
     //   落地顺序天然 =「普攻 → 融会 → 斩杀」。上版把升序误当降序（20 vs 40），判定实际在融会之前，已修。
     const ronghuiDecl = Array.isArray(declarations)
         ? declarations.find(d => d && d.type === EFFECT_TYPES.BONUS_DMG && d.target === target)
@@ -670,4 +670,4 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
     });
 }
 
-// 清死码：registerEmptyColBonus 空壳（光环已改纯函数实时计算，外部AI清单#5）连同 core/11 调用点一并删除
+// 清死码：registerEmptyColBonus 空壳（光环已改纯函数实时计算，外部AI清单#5）连同 core/210 调用点一并删除

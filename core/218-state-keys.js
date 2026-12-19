@@ -63,9 +63,9 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _blocked:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _xingFenActive:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _isLinkAttack:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 被动出手原因：core/10 额外攻击执行期写入（counterAttack/followAttack/lionFollow/xuanmingLink/chaseAttack…），
-    //   core/12 快照进 attack fact，render 层出【反击】等徽章与头顶飘字；结束即清。
-    //   ⚠️ 已被 modules/27 当判定条件消费（鹰王威压/老当益壮仅在 _linkReason==='counterAttack' 时触发），不再是纯展示
+    // 被动出手原因：core/209 额外攻击执行期写入（counterAttack/followAttack/lionFollow/xuanmingLink/chaseAttack…），
+    //   core/213 快照进 attack fact，render 层出【反击】等徽章与头顶飘字；结束即清。
+    //   ⚠️ 已被 modules/328 当判定条件消费（鹰王威压/老当益壮仅在 _linkReason==='counterAttack' 时触发），不再是纯展示
     _linkReason:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _spiderFlying:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _fortifyThisRound:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
@@ -116,9 +116,9 @@ export const BATTLE_STATE_SCHEMA = {
     //   与抽得最少的职业相差 ≥4 次的职业不再进池，抽中后 +1）
     _roleCounts:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _permanentBuffs:         { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
-    // 妹永久carry死亡计数桶 {cur,r1,r2}（modules/27 计数钩子累 cur、回合初蛛变滚动；层数=1+2×r1+r2）
+    // 妹永久carry死亡计数桶 {cur,r1,r2}（modules/323 计数钩子累 cur、回合初蛛变滚动；层数=1+2×r1+r2）
     _xiaoCarryDeaths:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    // 妹永久圣火令每回合行列表 {cols,rows}（回合初蛛变掷骰，core/14 按妹落位命中判攻防加成）
+    // 妹永久圣火令每回合行列表 {cols,rows}（回合初蛛变掷骰，core/215 按妹落位命中判攻防加成）
     _xiaoHolyFlame:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 殷天正·老当益壮：反击命中累计的反击概率成长（本局累计，叠加在鹰爪功基础概率上）
     _counterProbBonus:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
@@ -143,7 +143,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 殷天正·鹰爪功反击暂存（定案「被白骨爪斩杀后不得反击」）：本击命中掷中反击后暂存
     //   待发的额外攻击请求，推迟到 AFTER_ATTACK 相位再出手——那时白骨爪连锁已落地，若他已死则不出手
     _yinCounterPending:      { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    // 通用护盾（数值 = 剩余可吸收伤害；core/12 攻击扣血前先扣盾）：寒离飒蓄力时挂 20% 最大生命
+    // 通用护盾（数值 = 剩余可吸收伤害；core/212 攻击扣血前先扣盾）：寒离飒蓄力时挂 20% 最大生命
     _shield:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 永久护盾（九阳满血溢出）：与蓄力临时护盾分家——蓄力爆发结算只清 _shield，不清本字段
     _permShield:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
@@ -167,7 +167,7 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsTrueAbsorb:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 最近三回合承伤（每回合一个桶，回合开始滚动；蓄力真伤 = 桶和）
     _hlsTaken:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
-    // 寒冰神掌寒毒（结构同 _xuanmingPoison：{remaining, dotPercents}，modules/27 组件自结算）
+    // 寒冰神掌寒毒（结构同 _xuanmingPoison：{remaining, dotPercents}，modules/319 组件自结算）
     _hlsHanDu:               { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 寒离飒/带 firstKillToken 英雄的本局首杀标记（2026-11-17 老板拍板首杀必掉令）
     _firstTokenDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -189,7 +189,7 @@ export const BATTLE_STATE_SCHEMA = {
     _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE]
-    // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/03 三个特效声明按它放行）
+    // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/203 三个特效声明按它放行）
     _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 何太冲·两仪连接对象 uid（建立即绑定不更换；搭档阵亡即视为断连）
     _liangyiPartnerUid:      { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
@@ -197,7 +197,7 @@ export const BATTLE_STATE_SCHEMA = {
     _redBloodUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 箭靶标记 🎯 剩余回合数（0 = 无标记；何太冲命中刷新为 3）
     _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/11 每回合开始先 -1、再随机点名置 2）
+    // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/210 每回合开始先 -1、再随机点名置 2）
     _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderTriggered70:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -277,7 +277,7 @@ export const BATTLE_STATE_SCHEMA = {
     _lastStandLeechRatio:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 背水一战整局触发标记（每个人仅触发一次获得战士加成，之后永久保留）
     _lastStandTriggered:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 妹永久背水专属（modules/27elite-mingjiao-brother-laststand）：
+    // 妹永久背水专属（modules/324-elite-mingjiao-brother-laststand）：
     //   一次性触发 / 永久吸血率 / 战士成长累计次数 / 本局永久禁飞天禁变卵
     _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
@@ -308,22 +308,22 @@ export const BATTLE_STATE_SCHEMA = {
     // 小昭·妹专属复活名额：妹永久 holyFire 的独立名额，与团队 _holyFire 名额叠加、互不占用
     _holyFireSelf:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 圣火不熄复活账（体检转交）：每次圣火复活逐条记录 {uid,name,camp,slot,tier,ratio,heal,raw,maxHp,hpBefore,hpAfter}
-    //   （core/14 applyHolyFireRevive 写入，写在阵亡者本人，跨回合存活）；
+    //   （core/215 applyHolyFireRevive 写入，写在阵亡者本人，跨回合存活）；
     //   摘要随团队圣火 buff 全量下发，体检按 uid 逐条归账。必须 battle 级——队伍数组每回合重建，挂数组过不了回合边界
     _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 杨逍·点穴冷却：同一目标 cdRounds 回合内最多被点一次（回合开始递减，>0 即免疫本次点穴判定）
     _dianXueCd:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 杨逍·截脉（禁疗❌）：点穴命中同时挂上 rounds 回合，{ rounds: 剩余回合数, ratio: 治疗/吸血回复乘率 }。
-    //   ratio 由 components 侧从 content 写入（单一数据源，core/13 不在热路径上查表）；
+    //   ratio 由 components 侧从 content 写入（单一数据源，core/214 不在热路径上查表）；
     //   只读不就地改——OBJECT 字段在 state 拷贝（copyBattleStateFields）里是浅拷贝，改内容会漏到 UI 镜像，递减时整对象换新
     _jinMai:                 { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 反伤弟子：反伤挂上的抑疗（与截脉同乘数）。独立字段——截脉只由 327 递减，
     //   共用会让反伤挂的永不递减，或与杨逍双递减。
     _reflectJinMai:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    // 不可闪避：仅一次攻击内有效，由 core/10 额外攻击循环置/清
+    // 不可闪避：仅一次攻击内有效，由 core/209 额外攻击循环置/清
     _ignoreDodge:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 被动出手伤害系数（反击×0.8/跟随×0.6）：仅一次攻击内有效，由 core/10 额外攻击循环置/清，
-    //   伤害计算（core/12 calcFinalDamage）读它当 dmgMultiplier 初值；-1 = 无（哨兵，同 _pendingZhouPos 风格）
+    // 被动出手伤害系数（反击×0.8/跟随×0.6）：仅一次攻击内有效，由 core/209 额外攻击循环置/清，
+    //   伤害计算（core/212 calcFinalDamage）读它当 dmgMultiplier 初值；-1 = 无（哨兵，同 _pendingZhouPos 风格）
     _extraDmgRatio:          { type: STATE_FIELD_TYPES.NUMBER,  default: -1 },   // [COEF]
 
     // 原顶层永久字段，迁入 state
@@ -351,11 +351,11 @@ export const BATTLE_STATE_SCHEMA = {
     // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×3% 读，整场累计跨回合保留
     _flyerKillCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _pendingDeath:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.PENDING_DEATH] },   // [FLAG]
-    // 击杀者记账（uid 非引用）：core/13 致死出口写入，唐文亮「同归于尽」反噬击杀者用（modules/26 读）
+    // 击杀者记账（uid 非引用）：core/214 致死出口写入，唐文亮「同归于尽」反噬击杀者用（modules/315 读）
     _killerUid:              { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 本次致命伤害是否算「击杀」（毒死/反伤死/自损死不记击杀，但 _killerUid 照写供追溯）
     _killCredit:             { type: STATE_FIELD_TYPES.BOOLEAN, default: true },   // [FLAG]
-    // 寒离飒·控制免疫标记（core/14 惑心换位 / core/12 攻击链 / core/13 控制判定读取；持久化与现状一致放 battle 级）
+    // 寒离飒·控制免疫标记（core/215 惑心换位 / core/212 攻击链 / core/214 控制判定读取；持久化与现状一致放 battle 级）
     _ctrlImmune:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC_IMMUNE] },   // [FLAG]
     // 庄铮·断锤形态免疫标记（modules/337 触发时挂；_immuneExecute 由 modules/310 白骨爪斩杀读取，挂毒入口读 _immunePoison）
     _immunePoison:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_POISON] },   // [FLAG]
@@ -384,7 +384,7 @@ export const BATTLE_STATE_SCHEMA = {
     _sectBondAllyGiven:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 冷谦·冷面寒铁：反噬成长累计闪避加成（0~1 比例，跨回合累计；modules/345 写、221 闪避规则表读）
     _lengQianDodge:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
-    // 唐文亮·冲刺跳物理攻击动画标记（modules/26 置 true，结算完置 false）
+    // 唐文亮·冲刺跳物理攻击动画标记（modules/315 置 true，结算完置 false）
     _isDashStrikeFx:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 寒离飒·瞄准窗口状态（player/49 瞄准标记步写，hanlisa.js 消费后清零；持久化同现状放 battle 级）
     _hlsAimChosen:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -421,7 +421,7 @@ export const BATTLE_STATE_SCHEMA = {
     //   不能用差值 add 词条模拟——差值按「锁定时实时值」算，会把当时生效的 ttl:'round' 词条
     //   （carry 的 +maxHp 等）算进去；回合末清临时词条后 base+差值变负数、被 refreshMaxHp 夹到 1。
     _maxHpLock:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    // 单次受伤上限（0 = 不限）：core/13 直扣血与 core/12 攻击扣血两条出口共读这一个字段。
+    // 单次受伤上限（0 = 不限）：core/214 直扣血与 core/212 攻击扣血两条出口共读这一个字段。
     // 例外清单（`applyStatChange` 第 8 参 ignoreCap=true 的唯一合法调用方）：**只有 `killUnit`**——
     //   「死亡收口把血归零」不是一次受伤，不吃本上限（否则会截在 0 以上，造出 alive=false 却 hp>0 的分裂状态）。
     //   任何其它直扣血出口都不得传 true，否则本字段形同废止；契约正文见 core/214 applyStatChange 注释。

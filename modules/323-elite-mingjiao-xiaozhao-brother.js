@@ -111,7 +111,7 @@ export function createXiaoZhaoBrotherComponent() {
                     onEnter(data) {
                         const currentLog = (data && data.log) ? data.log : log;
                         const incomingDmg = data ? data.incomingDmg : 0;
-                        // 飞天次数上限唯一来源：内容表 小昭.spiderFly.params（core/17 state 默认值只是镜像）
+                        // 飞天次数上限唯一来源：内容表 小昭.spiderFly.params（core/218 state 默认值只是镜像）
                         const flyParams = requireSkillParams('小昭', 'spiderFly');
                         // 档位消费：档位由 decideSpiderTier 在触发点算好随 data.tier 带入，这里只落账；
                         //   hatch（蜘蛛孵化）不占档——孵化时三档已全作废
@@ -165,7 +165,7 @@ export function createXiaoZhaoBrotherComponent() {
             function submitSpiderFlyDeclaration(data) {
                 const u = data.target;
                 if (!u || !u.isXiaoZhaoBrother || !data.A) return;
-                // 妹永久背水触发后本局永久禁飞天（modules/31 置 _noFlyNoEgg）
+                // 妹永久背水触发后本局永久禁飞天（modules/324 置 _noFlyNoEgg）
                 if (u.state._noFlyNoEgg) return;
                 const ufsm = u._fsm;
                 if (!ufsm || ufsm.is('flying')) return;
@@ -226,7 +226,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const bro = findBrotherBody(A);
                 if (!bro) return;
                 // 结茧冻结也要滚动/掷骰（回合对齐不断档）：死亡桶 r2←r1←cur←0；
-                //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（core/14 _Brother 读此命中判）
+                //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（core/215 _Brother 读此命中判）
                 const dd = bro.state._xiaoCarryDeaths || { cur: 0, r1: 0, r2: 0 };
                 Object.assign(bro.state, { _xiaoCarryDeaths: { cur: 0, r1: dd.cur, r2: dd.r1 } });
                 if (bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HOLY_FLAME)) {
@@ -288,7 +288,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const { unit, target, log } = data;
                 if (!unit.isXiaoZhaoBrother || !unit.alive || unit.state._xiaoZhaoDoubleStriked) return;
                 if (unit.state._doubleStriked) return;  // 团队连击已触发，不再重复
-                // 团队版概率连击在场时由 core/03 registerDoubleStrike 统一处理，
+                // 团队版概率连击在场时由 core/203 registerDoubleStrike 统一处理，
                 //   永久版不另掷（否则团队版掷失败后永久版还会再掷 = 妹有两次机会）
                 if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) return;
                 // 永久双击必须真拥有该海克斯：本局没选过 = 没有这个永久能力。
@@ -301,7 +301,7 @@ export function createXiaoZhaoBrotherComponent() {
                 if (getBattleRng().nextInt(1, 100) <= Math.round(dsEnh.chance * 100)) {
                     Object.assign(unit.state, { _xiaoZhaoDoubleStriked: true });
                     // AFTER_MISS 期间走 deferredFacts 暂存：AFTER_MISS 在 MISS fact 入 log 之前广播，
-                    //   直接 log.push 会让「连蛛」声明排到未命中之前（顺序错）。core/10 收到后紧跟 MISS 落账。
+                    //   直接 log.push 会让「连蛛」声明排到未命中之前（顺序错）。core/209 收到后紧跟 MISS 落账。
                     //   AFTER_ATTACK 期间没有该字段，直接进 log（原行为）
                     const sink = Array.isArray(data.deferredFacts) ? data.deferredFacts : log;
                     sink.push({ factType: FACT_TYPES.SPIDER_DOUBLE_STRIKE, data: {} });
@@ -333,14 +333,14 @@ export function createXiaoZhaoBrotherComponent() {
                 for (const u of data.units) {
                     if (!u.isXiaoZhaoBrother || !u.alive) continue;
                     // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
-                    // 妹永久背水触发后本局永久禁变卵（modules/31 置 _noFlyNoEgg）
+                    // 妹永久背水触发后本局永久禁变卵（modules/324 置 _noFlyNoEgg）
                     if (u.state._noFlyNoEgg) continue;
                     if (u.state._spiderEgg || u.state._spiderEggUsed || u.state._spiderTriggeredDeath) continue;
                     toSpiderEgg(u, data.log);
                 }
             });
-            // 卵计时：ON_ROUND_END 在 core/11 L459 是「每个单位行动完就发一次」（forced:false），
-            //   原先照收会同一回合内凑满 2 → 当回合孵化；改为只认真回合末（forced:true = core/11 L536 finalizeRoundEnd，
+            // 卵计时：ON_ROUND_END 在 core/210 L459 是「每个单位行动完就发一次」（forced:false），
+            //   原先照收会同一回合内凑满 2 → 当回合孵化；改为只认真回合末（forced:true = core/210 L536 finalizeRoundEnd，
             //   每回合恰一次）——结茧当回合末 +1、下一回合末 +2 → 先于蛛落（SPIDER_RETURN:10）孵化
             eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_EGG, (data) => {
                 if (!data.forced) return;
@@ -403,7 +403,7 @@ export function createXiaoZhaoBrotherComponent() {
 // 金毛狮王谢逊（明教 · 站 7 号位）：召唤幼狮 / 幼狮成长 / 雄狮振奋 / 母狮随动
 // 新增；改版：删「替死 / 集火 / 狮吼」，狮子改为一条成长链——
 //   召唤幼狮 → ON_ROUND_START 每回合 prob 概率随机空位 1 只（攻=0 故打不出伤害，轮到它走休息通道回血；
-//               被振奋抬到攻>0 后会正常出手，职业是防战 → core/12 走防战公式）
+//               被振奋抬到攻>0 后会正常出手，职业是防战 → core/212 走防战公式）
 //   幼狮成长 → ON_ROUND_START 上一回合留下的幼狮按所在位置成形（1-6 雄狮 / 7-9 母狮）
 //   雄狮振奋 → AFTER_DAMAGE_APPLIED：雄狮命中后，己方全体存活角色永久 +atkPerHit 攻
 //   母狮随动 → AFTER_DAMAGE_APPLIED：母狮命中后，其他雄狮/母狮与谢逊各随动攻击一次（目标同母狮）

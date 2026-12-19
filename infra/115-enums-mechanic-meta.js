@@ -854,7 +854,7 @@ export const MECHANIC_META = Object.freeze({
 
 /**
  * 机制内层效果类型：mechanics 数组容器内元素 type 的唯一来源，按容器分组。
- * 容器名与 content JSON 字段一一对应；core/15 安装期逐元素校验，未知 type 抛错。
+ * 容器名与 content JSON 字段一一对应；core/216 安装期逐元素校验，未知 type 抛错。
  * 注意 BONUS_LOST_HP 在 ON_HIT / BEFORE_DAMAGE 两容器都合法（同一值两组登记）。
  */
 export const MECHANIC_EFFECT_TYPES = Object.freeze({

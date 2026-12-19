@@ -14,7 +14,7 @@ import { healModReasons } from '../core/217-effect-handlers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 // 张三丰（六大派·防战）：不攻击的续航核心
 // 技能1 生生不息 / 技能3 八卦阵 / 技能5 第三回合严阵以待
-// 技能4 不争（仅剩一人判负）在 core/11 的胜负判定里
+// 技能4 不争（仅剩一人判负）在 core/210 的胜负判定里
 export function createZhangSanfengComponent() {
     return {
         name: '张三丰',
@@ -71,7 +71,7 @@ export function createZhangSanfengComponent() {
                     if (cands.length > 0) {
                         const pick = cands[getBattleRng().nextInt(0, cands.length - 1)];
                         const rHpBefore = pick.hp;
-                        // source 必须传张三丰：统计层按产出者记账（core/13 `(source||target).healDone`），
+                        // source 必须传张三丰：统计层按产出者记账（core/214 `(source||target).healDone`），
                         // 不传 source 会把溢出治疗记到接盘队友头上，张三丰的治疗量看起来少一大截
                         // 先预演再落账：截脉/寒毒打折后的量才是「应发」，再受 maxHp 夹取得「实收」
                         const willHeal = previewHeal(pick, overflow);
@@ -335,22 +335,22 @@ export function createZhangSanfengComponent() {
                 });
             });
 
-            // 严阵以待反弹：仅张三丰自身（不走 camp buff 检查，故不受 core/12 那条影响）
+            // 严阵以待反弹：仅张三丰自身（不走 camp buff 检查，故不受 core/212 那条影响）
             // 口径统一：原实现"实际伤害的一半"导致他越硬弹得越少，与配置「反弹{reboundRatio}伤害差值」
-            //   及通用防战(core/12)相反。改为逐字对齐 core/12：被防御抵消部分(atkAct-基础公式伤害)×配置比例
+            //   及通用防战(core/212)相反。改为逐字对齐 core/212：被防御抵消部分(atkAct-基础公式伤害)×配置比例
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
                 if (!zhang.state._tenRoundFired || !zhang.alive) return;
                 if (data.target !== zhang) return;
                 // 护罩挡下仍触发，见 19 号文档 §4.2
                 if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
-                // 去重：六大派有团队版严阵以待时，core/12 的通用逻辑已经弹一条，这里不再重复弹
+                // 去重：六大派有团队版严阵以待时，core/212 的通用逻辑已经弹一条，这里不再重复弹
                 const teamBuffs = (B || [])._activeBuffs || [];
                 if (teamBuffs.some(b => b.key === BUFF_TYPES.FORTIFY)) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === zhang) return;
                 if (typeof data.atkAct !== 'number' || typeof data.defAct !== 'number') return;
                 const baseDmg = Math.floor(data.atkAct * (data.atkAct / (data.atkAct + data.defAct)));
-                // 反弹比例走配置（与 core/12 通用防战同源），不再写死一半；
+                // 反弹比例走配置（与 core/212 通用防战同源），不再写死一半；
                 //   第 reboundBoostRound 回合后强化为 reboundBoostRatio（默认 12 回合后 60%）
                 const fortifyRatio = (zhang.state._roundCountForFortify || 0) > (tf.reboundBoostRound ?? 12)
                     ? (tf.reboundBoostRatio ?? 0.6)

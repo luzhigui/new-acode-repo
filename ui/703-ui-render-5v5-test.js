@@ -139,7 +139,7 @@ function updateDetailPopupContent() {
     detailPopupUnit = latestUnit;
     const u = latestUnit;
     // 面板阵营口径：每个单位只认自己阵营的团队 buff（b.target 定归属，无 target 的老数据归明教），
-    //   与 render/32 格子图标、core/11 引擎分边同源。sameCampTeam 供闪避姐姐强化/迷惑等「查同阵营队伍」的逻辑使用。
+    //   与 render/32 格子图标、core/210 引擎分边同源。sameCampTeam 供闪避姐姐强化/迷惑等「查同阵营队伍」的逻辑使用。
     const sameCampTeam = u.camp === CAMP_TYPES.ENEMY ? enemyTeam : allyTeam;
     const unitCampBuffs = activeBuffs.filter(b => u.camp === CAMP_TYPES.ALLY
         ? (b.target === CAMP_TYPES.ALLY || !b.target)

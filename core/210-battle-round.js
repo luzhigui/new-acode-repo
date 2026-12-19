@@ -32,7 +32,7 @@ const C = CONFIG;
 const _statGuardWarned = new Set();
 
 // 圣火不熄与判负时序（方案 A·新语义）：阵亡当帧只记 state._holyFire='pending'，
-//   真正复活落位要等「下一个行动步开头」的 BEFORE_STATE_TRANSITION（core/04 flushHolyFire）；
+//   真正复活落位要等「下一个行动步开头」的 BEFORE_STATE_TRANSITION（core/204 flushHolyFire）；
 //   而团灭判定在当步末就执行 —— 最后一名单位阵亡时战斗当场结束，排队的复活永远等不到那一步。
 //   新语义：有排队复活的单位视作「未死透」，不参与团灭判定，让流程走到复活落位再定胜负。
 //   不会无限延长：落位失败（9 格全被活人占）时 reviveHolyFireUnit 首行已把标记改成 'used'。
@@ -227,7 +227,7 @@ function installRoundMechanics(A, B, state, ctx, ds) {
     //   先装机制、再装组件：监听全场者先就位，组件在自己 install 期产生的信号也能被接住。
     installFromGameData(eventBus, A, B, ctx.log, getGameData());
 
-    // 工厂循环：回合组件标记在 modules 侧注册（core/08 注册面），引擎按「工厂名+camp」识别——
+    // 工厂循环：回合组件标记在 modules 侧注册（core/208 注册面），引擎按「工厂名+camp」识别——
     //   每轮首个存活同名单位实例化一次、每个同名单位都 register，实例保留供主循环相位调度（不收 declarations）。
     const factories = getEliteFactories();
     const roundCompSpecs = getRoundComponentNames();
@@ -487,7 +487,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             B._pendingStateTransitions = [];
         }
         eventBus.emit(SIGNAL_TYPES.BEFORE_STATE_TRANSITION, { A, B, log, declarations: stateTransitions });
-        // 状态迁移通用分发：路由表在 modules/27 注册，deferred 的攒下回合、即时的当场执行
+        // 状态迁移通用分发：路由表在 modules/317 注册，deferred 的攒下回合、即时的当场执行
         const delayedDecls = [];
         for (const decl of stateTransitions) {
             const spec = getStateTransitionSpec(decl.type);
@@ -540,7 +540,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
 
             if (isBlocked(u, fullAllySide) && isMelee(u.role) && !isDoubleStrikeHost && !isBloodthirstHost && !isCrazyHost) { passUnits.push({ unit: u, reason: '被遮挡' }); continue; }
             const decl = { priority: 0, skip: false, pass: false, jumpConsume: false };
-            // log 随载荷下发：先机插队公告由组件（modules/27）推 SKILL_ANNOUNCE，core 不认识杨逍
+            // log 随载荷下发：先机插队公告由组件（modules/327）推 SKILL_ANNOUNCE，core 不认识杨逍
             eventBus.emit(SIGNAL_TYPES.BEFORE_ACTION_SELECT, { unit: u, declaration: decl, allySide: fullAllySide, enemySide: fullEnemySide, log });
             // 组件声明 skip = 本回合不行动：必须就地消费掉行动权，否则该单位一直 alive && !_acted，
             //   外层 while 永不退出（小昭·妹蜘蛛卵卡死即此因）。

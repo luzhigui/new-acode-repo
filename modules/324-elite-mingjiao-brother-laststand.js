@@ -123,7 +123,7 @@ function onRoundStartGrow(data) {
 }
 
 // V1.4.0 互斥掷骰（老板拍板 2026-11-11 方案A）：每次攻击结算后掷硬币——
-//   50% 连击一刀（走 core/10 额外出手通道，同反击/随动管；reason brotherLastStrike 在 LINK_REASONS 内，
+//   50% 连击一刀（走 core/209 额外出手通道，同反击/随动管；reason brotherLastStrike 在 LINK_REASONS 内，
 //   执行期引擎自动置 _isLinkAttack，本钩子开头即挡 → 连击那一刀绝不再掷=不会连锁）；
 //   50% 吸血 80%（原档位不变）。门：_brotherLastStandLeech 只有背水触发才设值。
 function onDamageLeech(data) {

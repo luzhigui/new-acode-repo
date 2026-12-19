@@ -189,7 +189,7 @@ class Clock {
     }
 
     // 真实时间等待：ms 就是真实毫秒，不吃 timescale。暂停冻结、快进直接完成。
-    //   参数表（core/23perf-params）的所有消费点都该用这个，表里填什么就是什么。
+    //   参数表（core/223perf-params）的所有消费点都该用这个，表里填什么就是什么。
     waitReal(ms) {
         if (ms <= 0) return Promise.resolve();
         if (this.fastForward) return Promise.resolve();

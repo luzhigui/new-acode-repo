@@ -90,7 +90,7 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
 }
 
 // 妹永久摄魂：团队版在场时不启用（团队版全体削）；妹持永久摄魂时每回合按 pointChance 概率随机点名 1 名敌方
-//   （非巨马、非召唤物），写 _soulDrainRounds=pointRounds。core/11 先对存量 -1 再点名，稳态约 2 人同削。
+//   （非巨马、非召唤物），写 _soulDrainRounds=pointRounds。core/210 先对存量 -1 再点名，稳态约 2 人同削。
 export function preparePermanentSoulDrain(casterSide, targetSide, ctx) {
     if (!casterSide || !targetSide) return;
     if (hasBuff(casterSide._activeBuffs || [], BUFF_TYPES.SOUL_DRAIN)) return;
@@ -134,7 +134,7 @@ export function applyCarryBonus(unit, A, state, log) {
 }
 
 // carry 放开 5 号位门槛：5 号位无人时改召唤「雄鹰」顶位——整局仅 1 只（死了不补），
-//   随回合开始进场，故 core/11 组件工厂循环能当回合挂上雄鹰技能；数值读 content buffs.carry.params.eagle。
+//   随回合开始进场，故 core/210 组件工厂循环能当回合挂上雄鹰技能；数值读 content buffs.carry.params.eagle。
 export function spawnCarryEagle(team, log, camp) {
     if (!team || !team.length) return null;
     // carry 全场只能选一次后，雄鹰重召规则：carry 有效期内（buff 还在 remaining>0）每回合都检查，
@@ -194,7 +194,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     //   _lastStandTriggered 照常落标记，后续钩子不会再发=战士加成全 battle 只吃一笔。
     if (!teamLow && !permLow && !opts.force) return;
 
-    // 团队版不在场（纯妹永久场景）交给 modules/31 专属组件处理，避免双触发。
+    // 团队版不在场（纯妹永久场景）交给 modules/324 专属组件处理，避免双触发。
     //   团队版在场时走本函数老逻辑（团队版覆盖所有人，含妹）。
     if (!teamHas && permOwned) return;
     
@@ -292,7 +292,7 @@ export function applyUnityBonus(unit, team, activeBuffs, log) {
 //   直到 buff 到期（唯一上限是 9 格站位）。目标人数读 content unity.recruitTarget / hexEnhance.unity.recruitTarget。
 //   首回合标记挂 buff 对象（跨回合同一对象，且只出现在持有它的阵营列表里，天然按阵营隔离）。
 //   召唤细节（精英技能全开 + 属性下限钳制）收在 spawnOneUnityRecruit，团队补员与妹永久召唤共用。
-//   必须在 core/11 组件工厂循环「之前」调用，召唤物当回合才能被注册面挂上技能。
+//   必须在 core/210 组件工厂循环「之前」调用，召唤物当回合才能被注册面挂上技能。
 export function spawnUnityRecruits(team, log, camp) {
     if (!team || !team.length) return;
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.UNITY);
@@ -319,12 +319,12 @@ export function spawnUnityRecruits(team, log, camp) {
 }
 
 // 众志成城·单次补员（团队补员与妹永久召唤共用）：随机空位 + 池内随机 + 精英技能全开 + 属性下限钳制。
-//   召唤走 core/05 spawnUnit（自动 isSummon；英雄旗由本函数 applyHeroFlags 补打 → 精英技能全开）；属性下限：攻 <1 补到 1、
+//   召唤走 core/205 spawnUnit（自动 isSummon；英雄旗由本函数 applyHeroFlags 补打 → 精英技能全开）；属性下限：攻 <1 补到 1、
 //   防 <5 补到 5、生命上限 <25 补到 25。攻击力下限（老板定案 2026-11-09）：防战吃 -8 职业攻后，m=15 的补员
 //   基础攻可能为负 → getStat 显示 0，任何百分比加成（背水/众志）乘 0 仍是 0；改成攻 <1 补到 1。
 //   口径同 spawnHorse/spawnUnit(stats)：建人阶段直接写基础值并同步 state._base* / _init*（getStat 只认 _base*，
 //   不回写则加成后仍读旧值）+ 满血 hp。
-//   重名保护取消（定案「完全真技能」）：补员精英不降级白板，组件多实例化由 core/11 传 self 支撑。
+//   重名保护取消（定案「完全真技能」）：补员精英不降级白板，组件多实例化由 core/210 传 self 支撑。
 export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     if (!team || !team.length) return null;
     const cfg = C.BUFFS.unity;
@@ -418,7 +418,7 @@ export function submitBloodthirstDeclaration(data) {
         // 姊强化：吸血率翻倍（普通 80% → 强化 160%，读 content hexEnhance.bloodthirst.leechRatio）
         const enhanceBT = hasSister ? getSkillParams('小昭', 'hexEnhance').bloodthirst : null;
         const leechRatio = (enhanceBT && enhanceBT.leechRatio != null) ? enhanceBT.leechRatio : C.BUFFS.bloodthirst.leechRatio;
-        // 声明量必须填原值：core/16 LEECH handler 落账时还会再走一次截脉/寒毒打折，
+        // 声明量必须填原值：core/217 LEECH handler 落账时还会再走一次截脉/寒毒打折，
         //   这里若直接填 preview 值会被打两次折（50% 变 25%）；preview 只用于飘字/审计「实际落地值」
         const rawLeech = Math.floor(dmg * leechRatio);
         const leechVal = previewHeal(unit, rawLeech);
@@ -483,7 +483,7 @@ export function submitHotBloodDeclaration(data) {
         isDouble = unit.state._hotBloodCount % C.HOT_BLOOD_CRIT_INTERVAL === 0;
     }
     const ratio = isDouble ? leechPct * 2 : leechPct;
-    // 声明量填原值（core/16 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
+    // 声明量填原值（core/217 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
     //   preview 只用于飘字/审计的实际落地值
     const rawLeech = Math.min(Math.floor((unit.maxHp - unit.hp) * ratio), unit.maxHp - unit.hp);
     const leech = previewHeal(unit, rawLeech);
@@ -566,7 +566,7 @@ export function submitWindAssaultDeclaration(data) {
     const pushProb = enhance ? Math.floor(enhance.pushProb * 100) : Math.floor(C.BUFFS.windAssault.pushProb * 100);
     const label = brotherActive ? '🕷️ 蛛风' : '🦅 乘风突袭';
     if (rng.nextInt(1, 100) <= hitProb) {
-        // 姊强化不再额外加伤（改为持续 +1 回合，见 modules/28 createBuffObject）
+        // 姊强化不再额外加伤（改为持续 +1 回合，见 modules/329 createBuffObject）
         const row = getUnitRow(target.pos);
         const rowTargets = enemySide.filter(u => isEffectivelyAlive(u) && getUnitRow(u.pos) === row && u.uid !== target.uid && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
         if (rowTargets.length > 0) {
@@ -585,7 +585,7 @@ export function submitWindAssaultDeclaration(data) {
         log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '波及触发失败' } });
     }
     if (rng.nextInt(1, 100) <= pushProb) {
-        // 击退/眩晕统一判定：7-9 号位退无可退改为眩晕（与胖远桥·年轻气盛共用 core/13）
+        // 击退/眩晕统一判定：7-9 号位退无可退改为眩晕（与胖远桥·年轻气盛共用 core/214）
         // 取队口径：allySide/enemySide 是「攻击方视角」的别名（allySide=攻击方自己那队），而 target.camp 是全局阵营
         //   ——必须拿 unit.camp 作参照，不能拿 CAMP_TYPES.ALLY。原写法 `target.camp === CAMP_TYPES.ALLY ? allySide : enemySide`
         //   在敌方飞行单位触发时会取到攻击方自己那队，把敌方单位换进我方格（跨阵营换位、同阵营双人同格）。
@@ -683,7 +683,7 @@ export function registerMindControl(eventBus) {
 }
 
 // 飞行职业基础再生：每有一个非拒马角色阵亡，全场所有存活飞行立即回复 baseRegen 生命。
-// 数值唯一来源：content 的 roles.飞行.baseRegen；挂 ON_UNIT_DEATH（core/12 死亡广播），由 core/11 每回合注册监听。
+// 数值唯一来源：content 的 roles.飞行.baseRegen；挂 ON_UNIT_DEATH（core/213 死亡广播），由 core/210 每回合注册监听。
 // 回血弹幕走 fact 管线（render/35 渲染，isHealEntry 飘 "+N"）。
 export function onUnitDeathFlyerRegen(data, A, B, log) {
     const dead = (data && data.deadUnits ? data.deadUnits : []).filter(u => u && !u.isHorse);
@@ -805,7 +805,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
         u.state._holyFireUses = used + 1;
         reviveTier = used + 1;        // 第几次复活（体检按档位反推 70% / 40%）
     }
-    // 落位取格：原格若被活人占（召唤物/换位挤进来）→ core/05 findFreePos 按「原格+1 环形顺延」取首个空位
+    // 落位取格：原格若被活人占（召唤物/换位挤进来）→ core/205 findFreePos 按「原格+1 环形顺延」取首个空位
     //   （findFreePos 只算 alive 占位、尸体不占格，故通常直接原地复活）
     let landPos = u.pos;
     if (team.some(o => o !== u && o.alive && o.pos === u.pos)) {
@@ -819,7 +819,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     u.pos = landPos;
     u.alive = true;
     Object.assign(u.state, { _isDead: false, _pendingDeath: false, _deathTime: 0 });
-    // 回血出口与生生不息等同口径（目标血值取整；core/13 applyStatChange 自行落 0.1 精度）；复活不回写治疗统计
+    // 回血出口与生生不息等同口径（目标血值取整；core/214 applyStatChange 自行落 0.1 精度）；复活不回写治疗统计
     // 文案报实际落地值：下面 isHeal=false 不吃截脉/寒毒，故不能用 previewHeal（会误打折），按 maxHp 缺口夹取即实际值
     const reviveRaw = Math.round(u.maxHp * ratio);
     const reviveHeal = Math.min(reviveRaw, Math.max(0, u.maxHp - u.hp));
@@ -1056,7 +1056,7 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
 //   效果1：每次命中 → 额外造成目标已损失生命 10% 真实伤害（BONUS_DMG）
 //   效果2：每次成功闪避后 → 立即发动一次追击（每回合 1 次、不消耗行动力）
 //   海克斯配置 heroRequirement: 'isWei' → 只有韦一笑在场才进候选池
-//   效果2 复用 core/10 的 extraRequests 通道，走 counterAttack 语义（_isLinkAttack 防环）
+//   效果2 复用 core/209 的 extraRequests 通道，走 counterAttack 语义（_isLinkAttack 防环）
 //   ⚠️ 前置依赖：core/212 的 ON_DODGE emit 必须带 A/B/extraRequests（若未改，效果2 不触发）
 // ═══════════════════════════════════════════════════════════════
 function registerWeiExclusive(eventBus) {

@@ -113,7 +113,7 @@ export function initBattleTeams(currentStage, _rng) {
     // 精英配置由 characters 派生（core/201 getHeroPools：camp=明教 && tier∈{boss,strong}）——加精英只改 content，本文件不动
     //   tier='boss'   明教 Boss（独一档，Boss 局最多再配 1 个搭档）
     //   tier='strong' 强精英池（Boss 局可配、无 Boss 局走轮盘）
-    //   flag          直接取 characters[name].flag（core/02 HERO_FLAGS 已是该字段的 proxy，无第二份映射可补）
+    //   flag          直接取 characters[name].flag（core/202 HERO_FLAGS 已是该字段的 proxy，无第二份映射可补）
     //   power         已不参与建队（老板口径 2026-11-09：出场只按概率/配比，不按功率目标取人）
     // 无兜底：配置缺失一律抛错，避免静默按老口径算
     const allEliteConfigs = C.ELITE_CONFIGS;

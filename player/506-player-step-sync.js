@@ -34,7 +34,7 @@ export function syncStoreFromStep(c, step) {
         }
     }
     // 状态源唯一：格子数据不再从 _mods 词条原料现算、也不再从日志 snap 单点捞（那是补丁），
-    //   直接读引擎随 step 下发的 frozenValues——引擎每步为全部单位冻结一份真值（core/11 makeStep），
+    //   直接读引擎随 step 下发的 frozenValues——引擎每步为全部单位冻结一份真值（core/210 makeStep），
     //   所有下游读同一份，「谁现算谁对」的歧义消失。
     //   _mods 仍保留数组层深拷：step.ally/enemy 是引擎活体引用，避免引擎下一步 addMod 原地 push 污染
     //   已入 store 的快照（frozenValues 缺失时的 getStat 兜底数据源）。

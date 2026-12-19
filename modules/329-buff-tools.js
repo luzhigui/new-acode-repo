@@ -39,7 +39,7 @@ export function createBuffObject(key, duration = null, target = CAMP_TYPES.ALLY,
     const buff = { key, target, remaining: cfg.permanent ? CONFIG.MAX_ROUND : duration, name: cfg.name || key };
     if (cfg.permanent) buff.permanent = true;
     if (key === BUFF_TYPES.HOLY_FLAME) {
-        // 基础版形状 = 1 列 + 2 行（与 modules/27 每回合重掷的无姊口径、content desc 三处对齐）：
+        // 基础版形状 = 1 列 + 2 行（与 modules/323 每回合重掷的无姊口径、content desc 三处对齐）：
         //   创建值在每回合开头即被重掷覆盖，这里只保证首帧/工具口径与正式服一致，不额外抽第二列。
         const rng = getBattleRng();
         const cols = [rng.nextInt(1, 3)];
@@ -52,7 +52,7 @@ export function createBuffObject(key, duration = null, target = CAMP_TYPES.ALLY,
     return buff;
 }
 
-// 按阵营取 buff 列表。引擎侧（core/11）也是同一套归属判定：无 target 的历史 buff 归明教
+// 按阵营取 buff 列表。引擎侧（core/210）也是同一套归属判定：无 target 的历史 buff 归明教
 export function buffsOfCamp(activeBuffs, camp) {
     return (activeBuffs || []).filter(b => camp === CAMP_TYPES.ALLY
         ? (b.target === CAMP_TYPES.ALLY || !b.target)
@@ -60,8 +60,8 @@ export function buffsOfCamp(activeBuffs, camp) {
 }
 
 // 老板拍板放开门槛：carry 随时可入选，主代码不再调用本判据——
-//   5 号位无人时改由 core/04 spawnCarryEagle 召唤「雄鹰」顶位（雄鹰命中后恢复队友行动力 / 无人可恢复时召雌鹰）。
-//   函数保留导出供 tools/ 与 tests/ 复用（那边同步前仍引用，删会断链）；受益面仍由 core/04 carryPositions 决定。
+//   5 号位无人时改由 core/204 spawnCarryEagle 召唤「雄鹰」顶位（雄鹰命中后恢复队友行动力 / 无人可恢复时召雌鹰）。
+//   函数保留导出供 tools/ 与 tests/ 复用（那边同步前仍引用，删会断链）；受益面仍由 core/204 carryPositions 决定。
 export function hasCarryTarget(team) {
     return team.some(u => u.alive && u.pos === 5);
 }
@@ -69,7 +69,7 @@ export function hasCarryTarget(team) {
 // 候选池过滤收口：116（两处）/ 122 原各自复制一份同样的过滤逻辑，加条件要改 3~4 处；
 // 现统一由本函数提供，generateBuffChoices 也改调它（行为不变）。
 // opts.withFortifyRule：116 职业平衡 job 专用（无剩余 buff 时禁选严阵以待），默认关；116 hex job / 122 不开。
-// 注意：V6.2.4 已按老板拍板删掉 carry 过滤（无 5 号位时 core/04 会召唤雄鹰顶位），本函数同样不含。
+// 注意：V6.2.4 已按老板拍板删掉 carry 过滤（无 5 号位时 core/204 会召唤雄鹰顶位），本函数同样不含。
 // 记录已选过的「全场唯一」海克斯；选 buff 的四处流程（手选/全自动/联网/双海克斯）统一调这里
 //   全场唯一 = carry / permanent 海克斯（圣火不熄、背水一战）/ 专属海克斯（content 里带 heroRequirement 的）
 export function recordUsedBuffKey(key) {
@@ -155,7 +155,7 @@ export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
         if ((k === BUFF_TYPES.CARRY || k === BUFF_TYPES.HOLY_FIRE || k === BUFF_TYPES.LAST_STAND) && usedKeys.includes(k)) return false;
         if (withFortifyRule && k === BUFF_TYPES.FORTIFY && !ab.some(b => b.remaining > 0)) return false;
         // 众志成城门槛：本阵营「场上存活人数 ≤ 5」时都可能出现——
-        //   人数口径含拒马/幼狮/雄鹰等召唤物（与 core/04 applyUnityBonus 同口径）；超过 5 人（即满 6 人）不进候选
+        //   人数口径含拒马/幼狮/雄鹰等召唤物（与 core/204 applyUnityBonus 同口径）；超过 5 人（即满 6 人）不进候选
         if (k === BUFF_TYPES.UNITY && alive.length > 5) return false;
         // 圣火令：场上存活角色 < 3 时不再出现（包含召唤物）
         if (k === BUFF_TYPES.HOLY_FLAME && alive.length < 3) return false;

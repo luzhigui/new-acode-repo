@@ -49,7 +49,7 @@ export function createTangWenLiangComponent() {
             // 飞天/附身原格不可推——判据统一调 core/203 isAirborne（第 184 轮收口，全库唯一一份）
 
             // 只读扫描：算「unit 落到 targetPos」的推挤路径，不改任何 pos——
-            //   落地必须走 applyMoves→moveUnitPosition（免疫守卫/POS_CHANGE 事件/战报行全在接口里，不许绕过 core/13）。
+            //   落地必须走 applyMoves→moveUnitPosition（免疫守卫/POS_CHANGE 事件/战报行全在接口里，不许绕过 core/214）。
             //   落点被免疫/飞天占 → 失败（外层换列）；路径中间遇免疫/飞天 → 也失败（外层换列）。
             //   修（fuzz s127/r8）：飞天/附身单位的格子不能当「推挤目的地」——旧口径「穿过、视同空位继续往后找」
             //     会让 9 号队友被推进 2 号（小昭·姊正附身腾空在那格），她一落地就和本格地面单位同占格。
@@ -204,7 +204,7 @@ export function createTangWenLiangComponent() {
 
             // 冲刺存活判据（所有冲刺入口共用）：已死 / 血归零 / 待死清场都算不能出手，
             //   外加「本击已被判斩杀、但 EXECUTE 声明还没执行」的中间态——斩杀声明在 AFTER_DAMAGE_APPLIED
-            //   广播之后才由 core/16 落地，这一刻 alive 仍 true、hp 仍 >0，只判 alive/hp 会漏，
+            //   广播之后才由 core/217 落地，这一刻 alive 仍 true、hp 仍 >0，只判 alive/hp 会漏，
             //   死人照样冲刺（实机：唐文亮被战士斩杀 → 七伤拳（被击）满 7 → 冲刺 + 转战士 + 真伤）。
             function dashBlocked(declarations) {
                 if (!tw.alive || tw.hp <= 0 || tw.state._pendingDeath) return true;
@@ -304,7 +304,7 @@ export function createTangWenLiangComponent() {
                 }
             }
 
-            // 出手计数（整场）+ 冲刺触发 + 回春术叠层：core/10 在选敌完成、命中/闪避判定之前广播
+            // 出手计数（整场）+ 冲刺触发 + 回春术叠层：core/209 在选敌完成、命中/闪避判定之前广播
             //   （带 target 与 log）——故命中/闪避都算一次出手；射程内无人（休息）时不广播、不计。
             //   冲刺在本击命中判定前完成，本次出手的正常攻击流程随后继续 → 天然得到「冲刺 + 当回合再普攻一次」。
             //   优先级裸数字 12（晚于胖远桥出手声明 10；模块侧允许裸数字，同 AFTER_DAMAGE_APPLIED:55 先例）
@@ -343,7 +343,7 @@ export function createTangWenLiangComponent() {
                     idxInCycle = ((tw.state._qiShangCount - 1) % dash.cycle) + 1;
                     tw.state._qiShangDmg = real;
                 }
-                // 报幕文本 + 满档横幅先存 state：此刻攻击组还没建（group 由 core/10 命中结算后 buildAttackGroup
+                // 报幕文本 + 满档横幅先存 state：此刻攻击组还没建（group 由 core/209 命中结算后 buildAttackGroup
                 //   才产出），由下面 ①-b 钩子搬进「唐文亮自己的攻击组」，不做组外扁平行
                 tw.state._qiShangNote = `👊 唐文亮七伤拳：自损 ${fmtNum(real)} 点生命${real <= 0 ? '（残血保命，已无可损）' : (idxInCycle > 0 ? `（伤己 ${idxInCycle}/${dash.cycle}）` : '')}，本次伤害 ×${mult.toFixed(2)}${(lowHp && qi.lowHpExtra > 0) ? '（临危加成）' : ''}`;
                 tw.state._qiShangBanner = idxInCycle === dash.cycle ? '💢 七伤齐发！' : null;
@@ -454,7 +454,7 @@ export function createTangWenLiangComponent() {
             });
 
             // ④ 同归于尽：阵亡时反噬击杀者，扣其 maxHp×reflectRatio 的真实伤害——可被闪避、可直接致死。
-            //    击杀者来自 core/13 致死出口的 _killerUid 记账；找不到有效凶手（毒/无源伤害致死、
+            //    击杀者来自 core/214 致死出口的 _killerUid 记账；找不到有效凶手（毒/无源伤害致死、
             //    凶手同帧阵亡）时退回随机一名存活敌人。落空两层独立判（引擎同源公式、概率直读）：
             //   ①自身未命中 getMissBreakdown ②目标闪避 computeDodgeChance（含闪避规则表 + 流云身法）；
             //    反噬是死人出手，不吃「行动过不能闪避」引擎前置，故此处直调公式而非走 resolveAttackHit

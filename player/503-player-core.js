@@ -164,7 +164,7 @@ export async function playBattle() {
     let isBattleOver = false; let finalWinner = null; let finalStep = null;
 
     // 回合历史快照：每回合末存一份定稿（含 buff），供回放/存档/教学读取
-    // schema 约定：单位为 clone() 快照（state 字段走 core/17 V2 schema）；快照结构体带 version 便于未来演进
+    // schema 约定：单位为 clone() 快照（state 字段走 core/218 V2 schema）；快照结构体带 version 便于未来演进
     const SNAPSHOT_VERSION = 1;
     const roundHistory = [];
     // 生涯记录：只累计每回合伤害/击杀摘要，不存快照（localStorage 容量有限）
@@ -183,7 +183,7 @@ export async function playBattle() {
         for (const step of stepper) {
             if (abortSig && abortSig.aborted) return;
             lastStep = step;
-            // 蓄意轰拳瞄准窗口：core/11 回合收尾前 yield 的空标记步——不播不录不发从机，
+            // 蓄意轰拳瞄准窗口：core/210 回合收尾前 yield 的空标记步——不播不录不发从机，
             //   在此弹黑幕收瞄准（写进 step 的单位，与引擎 generator 的 A/B 同引用），随后收尾结算即读到
             if (step.hanlisaAimWindow) { await handleHanlisaAimWindow(c, step); continue; }
             // 张无忌专属·我命由我（2026-11-13）：出手前拖拽选目标窗口——不播不录不发从机，收完 continue

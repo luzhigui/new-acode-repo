@@ -35,7 +35,7 @@ export const FACT_TYPES = Object.freeze({
     WARRIOR_EXECUTE: 'warriorExecute',
     BLOOD_THIRST_LEECH: 'bloodthirstLeech', HOT_BLOOD_HEAL: 'hotBloodHeal', FLYER_REGEN: 'flyerRegen',
     // 通用回血事实：字段固定 { unitUid, heal, hpBefore, hpAfter, label, icon }。
-    // 引擎侧统一走 core/16 的 emitHeal() 发射 → 弹幕/日志自动接上；新增回血机制不再需要逐条登记翻译表。
+    // 引擎侧统一走 core/217 的 emitHeal() 发射 → 弹幕/日志自动接上；新增回血机制不再需要逐条登记翻译表。
     HEAL: 'heal',
     WIND_ASSAULT_SPLASH: 'windAssaultSplash', WIND_ASSAULT_PUSH: 'windAssaultPush',
     WIND_ASSAULT_FAIL: 'windAssaultFail',
@@ -43,19 +43,19 @@ export const FACT_TYPES = Object.freeze({
     PUSH_STUN: 'pushStun',
     // 通用属性裁定（EFFECT_TYPES.STAT_CHANGE）落地的数值声明 fact：供体检对照 statChange group，不进画面
     STAT_CHANGE_APPLY: 'statChangeApply',
-    // 空列/残血光环（core/11 每回合 addMod group=aura）：每存活单位每回合 1 条，两值为 0 也发，供体检对照
+    // 空列/残血光环（core/210 每回合 addMod group=aura）：每存活单位每回合 1 条，两值为 0 也发，供体检对照
     AURA_APPLY: 'auraApply',
-    // 圣火令（core/14 命中列加攻/命中行加防，op:mul 乘法词条）：每次 addMod 1 条，发乘率不发增量（共享乘区）
+    // 圣火令（core/215 命中列加攻/命中行加防，op:mul 乘法词条）：每次 addMod 1 条，发乘率不发增量（共享乘区）
     HOLY_FLAME_APPLY: 'holyFlameApply',
-    // 摄魂（core/04 applySoulDrain，op:mul 削弱型海克斯）：每回合每存活单位 1 条，发乘率（-0.30 为负，体检契约 allowNeg）
+    // 摄魂（core/204 applySoulDrain，op:mul 削弱型海克斯）：每回合每存活单位 1 条，发乘率（-0.30 为负，体检契约 allowNeg）
     SOUL_DRAIN_APPLY: 'soulDrainApply',
-    // 背水一战（core/04 applyLastStandBonus，op:mul 残血增伤）：触发即每回合每存活单位 1 条，发乘率（atk ×(1+atkBonus)）
+    // 背水一战（core/204 applyLastStandBonus，op:mul 残血增伤）：触发即每回合每存活单位 1 条，发乘率（atk ×(1+atkBonus)）
     LAST_STAND_APPLY: 'lastStandApply',
-    // 众志成城（core/04 applyUnityBonus，op:mul 人数阶梯攻防同乘）：每回合每存活单位 2 条（攻/防各一），发乘率
+    // 众志成城（core/204 applyUnityBonus，op:mul 人数阶梯攻防同乘）：每回合每存活单位 2 条（攻/防各一），发乘率
     UNITY_APPLY: 'unityApply',
     // 拼命弟子（modules/340 每损失 10% 血 permanent +10% 攻击，op:mul）：每层变化 1 条，发乘率
     DESPERATE_APPLY: 'desperateApply',
-    // 唐文亮冲刺·转战士（modules/26 addRoleBonus，op:add 永久职业加成）：每次冲刺 1 条，发 atk/def/maxHp 三 stat 增量
+    // 唐文亮冲刺·转战士（modules/315 addRoleBonus，op:add 永久职业加成）：每次冲刺 1 条，发 atk/def/maxHp 三 stat 增量
     TW_DASH_APPLY: 'twDashApply',
     XIAO_ZHAO_CARRY_APPLY: 'xiaoZhaoCarryApply',
     // 韦一笑·闪避反击吸血（WEI_HEAL）独立数值声明：此前体检只能借 dodgeFact.weiHeal 嵌套读取；纯账本不进画面（演出仍走 dodgeFact）
@@ -251,22 +251,22 @@ export const FLY_MODE_TYPES = Object.freeze({
 
 /**
  * 机制类型：content 里 characters.*.mechanics 顶层条目 type 的唯一来源。
- * 全部由 core/18 注册表承接——必须经 registerMechanicHandler 注册（modules/25、26、30），
- * core/15 安装期查不到注册即抛错（漏注册=开局炸，不静默）。2026-10-14 起无「core/15 本地安装器」例外组。
+ * 全部由 core/219 注册表承接——必须经 registerMechanicHandler 注册（modules/307、六大派精英 309~316、机制模块 301 系），
+ * core/216 安装期查不到注册即抛错（漏注册=开局炸，不静默）。2026-10-14 起无「core/216 本地安装器」例外组。
  */
 export const MECHANIC_TYPES = Object.freeze({
-    // 通用/六大派（modules/26、30）
-    CHAIN_CLAW: 'chainClaw',           // 周芷若·九阴白骨爪连锁（modules/26）
-    KU_LIAN: 'kuLian',                 // 宋青书·苦练（modules/26）
-    XIN_HUN: 'xinHun',                 // 宋青书·新婚（modules/26）
-    XING_FEN: 'xingFen',               // 宋青书·性奋（modules/26）
-    DOT_TICK: 'dotTick',               // 通用 DOT 逐回合扣血（modules/30）
-    DAMAGE_REFLECT: 'damageReflect',   // 反伤弟子·反伤护盾（modules/30）
-    FOLLOW_ATTACK: 'followAttack',     // 灭绝师太·跟随攻击（modules/26）
-    // 元朝朝廷（modules/25）
-    LINK_ATTACK: 'linkAttack',         // 玄冥二老联动（modules/25）
-    PHANTOM_DISGUISE: 'phantomDisguise', // 成昆·幻影伪装（modules/25）
-    BAG_TRAP: 'bagTrap',               // 说不得·布袋（普通兵机制，modules/27elite-mingjiao-shuobude）
+    // 通用/六大派（六大派精英 309~316、机制模块 301 系）
+    CHAIN_CLAW: 'chainClaw',           // 周芷若·九阴白骨爪连锁（modules/309）
+    KU_LIAN: 'kuLian',                 // 宋青书·苦练（modules/310）
+    XIN_HUN: 'xinHun',                 // 宋青书·新婚（modules/310）
+    XING_FEN: 'xingFen',               // 宋青书·性奋（modules/310）
+    DOT_TICK: 'dotTick',               // 通用 DOT 逐回合扣血（modules/331）
+    DAMAGE_REFLECT: 'damageReflect',   // 反伤弟子·反伤护盾（modules/331）
+    FOLLOW_ATTACK: 'followAttack',     // 灭绝师太·跟随攻击（modules/313）
+    // 元朝朝廷（modules/307）
+    LINK_ATTACK: 'linkAttack',         // 玄冥二老联动（modules/307）
+    PHANTOM_DISGUISE: 'phantomDisguise', // 成昆·幻影伪装（modules/307）
+    BAG_TRAP: 'bagTrap',               // 说不得·布袋（普通兵机制，modules/325-elite-mingjiao-shuobude）
     CRAZY: 'crazy',                    // 周颠·癫（普通兵机制，modules/333-elite-mingjiao-crazy）
     STAT_ABSORB: 'statAbsorb',         // 武当莲舟·吸星（普通兵机制，modules/334-common-absorb）
     HEAL_ALLY_ON_HIT: 'healAllyOnHit', // 峨眉素问·妙手回春（普通兵机制，modules/335-common-heal-ally）

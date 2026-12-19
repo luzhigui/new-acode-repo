@@ -14,7 +14,7 @@ import { teamOfDecl } from '../core/203-battle-utils.js';
 // 现原形 = 变回成昆：模板角色名即数据源，改角色时只改这里与 content
 const REVEAL_TEMPLATE = '成昆';
 
-// 把成昆的 mechanics 声明完整克隆给圆真（只换 name / camp），core/15 统一安装：
+// 把成昆的 mechanics 声明完整克隆给圆真（只换 name / camp），core/216 统一安装：
 //   继承混元霹雳劲（已损失生命真伤）+ 幻影伪装（变身模仿 + 变身回血 healRatio）+ 坚盾增幅。
 //   2026-12-06 老板拍板：现形后「他就是成昆」，旧拍板「坚盾增幅不继承」作废，不再摘除 attributeMods。
 //   eventBus 每回合 clearAll，故每回合开始都要重装一次；reveal 当回合也要立刻装。

@@ -63,7 +63,7 @@ export function getDodgeBreakdown(unit, activeBuffs, allyTeam) {
     }
 
     // 改走 computeBuffStats 现算：buffDodgeBonus 是 V6.1.1 词条化时剥离掉的顶层字段，
-    //   全库已无写入源（原读法让「流云身法」这行永远读不到值）。闪避真值本来就由本函数现算，与 core/10、core/12 同源。
+    //   全库已无写入源（原读法让「流云身法」这行永远读不到值）。闪避真值本来就由本函数现算，与 core/209、core/213 同源。
     const buffStats = computeBuffStats(unit, activeBuffs || [], allyTeam);
     if (buffStats.dodgeBonus > 0) {
         sources.push({ label: '流云身法', value: Math.round(buffStats.dodgeBonus * 100) });

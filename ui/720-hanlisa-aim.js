@@ -155,7 +155,7 @@ function scalePoly(pts, apex, s) {
     return pts.map(p => ({ x: apex.x + (p.x - apex.x) * s, y: apex.y + (p.y - apex.y) * s }));
 }
 
-/* 九位九形：唯一数据源 = content 寒离飒.xuLi.hitShapes（引擎 modules/27 也读这张表）；
+/* 九位九形：唯一数据源 = content 寒离飒.xuLi.hitShapes（引擎 modules/319 也读这张表）；
    本地不再抄一份——两份数据要同步维护，改一处另一处不跟会错位。
    0 / 未指定 = 全屏兜底（content 表里没有 "0"，全屏是 UI 侧兜底逻辑）。 */
 function hitShapeOf(aim) {
@@ -181,7 +181,7 @@ function cardHtml(u) {
         '<div class="hp-bar-wrap"><div class="hp-bar-inner" style="height:' + Math.round(p * 100) + '%;background:' + hpBar(p) + ';"></div></div></div>';
 }
 
-/* ================= 二、伤害真值（与 modules/27 结算同公式） ================= */
+/* ================= 二、伤害真值（与 modules/319 结算同公式） ================= */
 function tierOf(aim, p) {
     const r1 = Math.ceil(aim / 3), c1 = aim - (r1 - 1) * 3;
     const r2 = Math.ceil(p / 3), c2 = p - (r2 - 1) * 3;
@@ -780,7 +780,7 @@ export function showHanlisaAim(c, hls, payload, resolve) {
     const enemies = (payload && payload.enemies) || [];
     const allies = (payload && payload.allies) || [];
 
-    // N 与分档参数（与 modules/27 同源）
+    // N 与分档参数（与 modules/319 同源）
     // 无兜底：params 取不到/字段缺失一律报错，不静默按旧口径算
     //   （旧版 `|| {}` + dmgMapFor 里的字面量兜底会让 UI 显示与引擎结算脱钩且无声）
     // 但**不能直接抛**：本函数是 player/49 await 的 Promise 制造者，抛出后 resolve 永不调用 → 战斗卡死。

@@ -31,7 +31,7 @@ export const VER = 'ui/716-net-session.js V1.2.1';
 //   **洗掉妹的永久海克斯清单**（_permanentBuffs）——这清单是「本局内不过期」语义，跨局残留=上局记忆
 //   泄漏进新局（回放把旧单位灌回现场且不清场，妹带着上局永久巨马阵，新局 R1 就出马）。
 //   本局选的海克斯照常走 handleBuffSelection/addPermanentBuff 写入，不受影响；只杀跨局残留。
-//   引擎消费点（modules/27 妹组件马生成、core/12 流云身法）读不到旧条目即恢复默认行为。
+//   引擎消费点（modules/323 妹组件马生成、core/212 流云身法）读不到旧条目即恢复默认行为。
 export function clonePlainUnit(u) {
     const state = { ...(u.state || {}) };
     if (u.isXiaoZhaoBrother && Array.isArray(state._permanentBuffs)) delete state._permanentBuffs;

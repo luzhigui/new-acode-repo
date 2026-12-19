@@ -10,7 +10,7 @@ import { CONFIG } from '../core/201-config-5v5-test.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
-// 机制注册表已下沉 core/18，本文件只负责注册具体机制
+// 机制注册表已下沉 core/219，本文件只负责注册具体机制
 export { registerMechanicHandler, hasMechanicHandler, installMechanicByType } from '../core/219-mechanic-registry.js';
 
 // dotTick：通用 DOT tick 原语（每回合按剩余数取档扣血）。

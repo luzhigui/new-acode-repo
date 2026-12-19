@@ -9,7 +9,7 @@ export const CONTROL_TRANSLATORS = {
             kind: STAGE_ACTION_TYPES.IMMUNE,
             actorUid: data.attacker?.uid ?? null,
             targetUid: data.target?.uid ?? null,
-            reason: data.reason ?? null,   // 免疫原因透传（core/10 immuneFact 自带 reason），金刚不坏碎裂特效按前缀判断
+            reason: data.reason ?? null,   // 免疫原因透传（core/209 immuneFact 自带 reason），金刚不坏碎裂特效按前缀判断
             // 飞天免疫（小昭·妹）标记：reason 在带 flyData 时为 null，只有靠它才能让 IMMUNE
             //   动作认出「先演攻击到接触帧、再起飞」，见 render/420 的 IMMUNE 分支
             flyData: data.flyData ?? null,

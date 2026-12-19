@@ -18,7 +18,7 @@ import { pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams
 //   血越高越容易发动正义国字脸（全体敌人本回合后续只能打他，且自身防御永久+40、无上限叠加），
 //   攻越高越容易发动年轻气盛（随机目标 ×2.0 + 击退，退无可退则眩晕）。
 // 第三关与宋青书每局随机二选一（content 的 encounters.squadVariants["3"]）。
-// 三个技能全在本组件闭环：击退/眩晕复用 core/13 的公共 fact；出手声明走 SKILL_ANNOUNCE（出手帧落行），其余日志走 group.data.entries。
+// 三个技能全在本组件闭环：击退/眩晕复用 core/214 的公共 fact；出手声明走 SKILL_ANNOUNCE（出手帧落行），其余日志走 group.data.entries。
 export function createPangYuanQiaoComponent() {
     return {
         name: '胖远桥',
@@ -36,7 +36,7 @@ export function createPangYuanQiaoComponent() {
                 addMod(atker, 'atk', { source: '偷攻莽撞', value: stolen, ttl: 'permanent', group: 'pangSteal', op: 'add' , kind: 'growth' });
                 pushGroupTailAnnounce(groupRef, atker, '偷攻莽撞', `👊 偷攻莽撞：${pang.name} 反偷 ${atker.name} ${Math.abs(stolen)} 点攻击力`, undefined, logRef);
             };
-            // 不写死阵营：core/11 固定传（A=明教 / B=六大派），这里按身份标记在两侧找，
+            // 不写死阵营：core/210 固定传（A=明教 / B=六大派），这里按身份标记在两侧找，
             // 胖远桥将来换边也照样生效
             const pang = findAlive([A, B], 'isPangYuanQiao');
             if (!pang) return;
@@ -57,7 +57,7 @@ export function createPangYuanQiaoComponent() {
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' , kind: 'growth' });
                 // 飘字：加攻量随本击 fact 走一格（此前只有金色战报行、头顶零飘字）。
-                //   group.data === 本击 ATTACK fact 的 data（core/12 buildAttackGroup 同一对象），render/38 据此产
+                //   group.data === 本击 ATTACK fact 的 data（core/212 buildAttackGroup 同一对象），render/38 据此产
                 //   STAT_CHANGE(atk) → render/39 发 ATK_BUFF_FLOAT → fx/80 在胖远桥头顶飘「⚔+N」。
                 if (data.group && data.group.data) data.group.data.pangAtkGain = rage.atkPerHit;
                 // 数值声明 fact：发实际 addMod 的带符号值，供体检对照器按 group='rageOnHit' 隔离比对
@@ -72,7 +72,7 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 技能1 补充：流星赶月/乘风突袭的溅射（二次伤害）同样算「挨打」，与主目标口径一致。
-            //   AFTER_DAMAGE_APPLIED 只发主目标，溅射由 core/16 的 SPLASH handler 走 SPLASH_DAMAGED 窄信号。
+            //   AFTER_DAMAGE_APPLIED 只发主目标，溅射由 core/217 的 SPLASH handler 走 SPLASH_DAMAGED 窄信号。
             eventBus.on(SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
@@ -111,7 +111,7 @@ export function createPangYuanQiaoComponent() {
                 const f = CONFIG.PANG_CLUMSY_FORMULA;
                 const threshold = Math.min(f.cap, f.base + (getStat(pang, 'atk') - f.atkRef) / f.atkDiv);
                 const clumsyProb = Math.min(1, Math.max(0, (1 - hpRatio) / (1 - threshold)));
-                // 癫发作（core/333 已随机选好目标，含己方队友）：骰子照常消耗（同种子 RNG 序不变），
+                // 癫发作（modules/333 已随机选好目标，含己方队友）：骰子照常消耗（同种子 RNG 序不变），
                 //   但「年轻气盛」的落点不再覆盖癫已选中的目标，否则会把癫挑中的队友又改回敌人。
                 //   V6.29.9：旧版在掷骰后整段 return，把两个技能一起吞掉（胖远桥癫了等于没技能，
                 //   实机只有破防/波动/计算）——现在只跳过「改落点」，技能本身（×倍率+击退 / 嘲讽+加防）照常生效。
@@ -122,7 +122,7 @@ export function createPangYuanQiaoComponent() {
                     const steps = Math.round((young.dmgMultMax - young.dmgMultMin) / young.dmgMultStep) + 1;
                     pang.state._clumsyMult = Math.round((young.dmgMultMin + rng.nextInt(0, steps - 1) * young.dmgMultStep) * 10) / 10;
                     // 打歪落点池走 core/207 公共出口（含引擎过滤器）；被隐身剔空时不挑人，交下游声明层
-                    //   癫发作时不改落点（保留 core/333 随机选中的目标，含队友）
+                    //   癫发作时不改落点（保留 modules/333 随机选中的目标，含队友）
                     if (!pang.state._isCrazy) {
                         const pool = buildTargetCandidates(pang, [data.enemySide], { rng });
                         if (pool.length === 0) return;
@@ -137,7 +137,7 @@ export function createPangYuanQiaoComponent() {
                 // 修复：标记必须遍历全场存活敌人（data.enemySide），不能只遍历当前目标池 cands——
                 //   core/212 V1.0.18 起近战候选池被「近战打前排=硬规则」裁成只剩前排，不在池里的
                 //   后排敌人（如明教弟子3）会漏掉嘲讽标记，后续行动时无视嘲讽去打别人。
-                //   癫时 core/333 已含队友的目标在 cands，此处只标记敌方阵营，队友不受嘲讽。
+                //   癫时 modules/333 已含队友的目标在 cands，此处只标记敌方阵营，队友不受嘲讽。
                 const allEnemies = (data.enemySide || []).filter(t => t && t.alive && t !== pang);
                 for (const foe of allEnemies) {
                     if (foe.camp !== pang.camp) foe.state._tauntedByPang = true;
@@ -147,7 +147,7 @@ export function createPangYuanQiaoComponent() {
                 pendingDecl = { kind: 'face' };
             });
 
-            // 出手声明落日志：core/10 在选敌完成、命中/闪避判定之前广播本信号，
+            // 出手声明落日志：core/209 在选敌完成、命中/闪避判定之前广播本信号，
             //   因此被闪避反击时声明行仍在 DODGE 行之前（此前声明挂 AFTER_ATTACK/AFTER_DAMAGE_APPLIED，被闪时两条都不发）。
             //   走 SKILL_ANNOUNCE（契约五字段齐），只落战报行不飘字；演出仍由 pangTaunt/pangClumsy 标记在出手帧触发。
             eventBus.on(SIGNAL_TYPES.AFTER_SELECT_TARGET, L.AFTER_SELECT_TARGET.PANG_DECLARE, (data) => {
@@ -169,14 +169,14 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 出手蓄力改版：每次出手**命中后**自身回血 face.healPerAttack（放弃「上限永久成长」）。
-            //   走通用 HEAL 通道：把 HEAL 声明推进 data.declarations（core/10 结算后落进本击 ATTACK 组 entries），
+            //   走通用 HEAL 通道：把 HEAL 声明推进 data.declarations（core/209 结算后落进本击 ATTACK 组 entries），
             //   render/38 攻击组回血白名单（ATTACK_GROUP_HEAL_FACTS 已含 FACT_TYPES.HEAL）→ makeHealAction afterText 飘字；
             //   战报绿字由 render/35 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                // 声明量填原值（core/16 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
+                // 声明量填原值（core/217 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；
                 //   preview 只用于飘字/审计的实际落地值
                 const rawHeal = Math.min(face.healPerAttack, pang.maxHp - pang.hp);
                 const healed = previewHeal(pang, rawHeal);
@@ -194,13 +194,13 @@ export function createPangYuanQiaoComponent() {
                 });
             });
 
-            // 年轻气盛：该次伤害 ×本击掷定的随机倍率（DMG_MULTIPLIER 修饰器由 core/12 calcFinalDamage 消费）
+            // 年轻气盛：该次伤害 ×本击掷定的随机倍率（DMG_MULTIPLIER 修饰器由 core/212 calcFinalDamage 消费）
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.PANG_YOUNG_MULT, (data) => {
                 if (data.unit !== pang || !pang.state._clumsyHit) return;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: pang.state._clumsyMult || young.dmgMultMin, source: pang, label: '年轻气盛' });
             });
 
-            // 年轻气盛：命中后击退（退无可退则眩晕）——与乘风突袭共用 core/13 的判定
+            // 年轻气盛：命中后击退（退无可退则眩晕）——与乘风突袭共用 core/214 的判定
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_CLUMSY_LOG, (data) => {
                 if (data.unit !== pang || !pang.state._clumsyHit) return;
                 pang.state._clumsyHit = false;

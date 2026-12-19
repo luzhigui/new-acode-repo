@@ -180,7 +180,7 @@ export const duanChuiHandler = {
             handler: (data) => {
                 if (data.target !== self || !data.unit || data.unit.name === self.name) return;
                 if (!self.state._duanChuiTriggered || self.state._duanChuiCountering || !self.alive) return;
-                // 顺位修正（2026-11-13）：IMMUNE fact 已在 core/10 免疫分支落账，此处推 SKILL_ANNOUNCE，
+                // 顺位修正（2026-11-13）：IMMUNE fact 已在 core/209 免疫分支落账，此处推 SKILL_ANNOUNCE，
                 //   紧跟在 IMMUNE 之后、反击之前。去掉 needsSeparator——IMMUNE 已是独立的攻击组，
                 //   中间再插分隔符会显得「提示被切断」。
                 const halveCue = self.state._duanChuiHalveCue;

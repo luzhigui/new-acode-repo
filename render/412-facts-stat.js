@@ -26,7 +26,7 @@ export function renderMeteorShowerSplashFact(fact) {
     const word = fact.targets.length > 1 ? '各-' : '-';
     let text = `<span class="orange">${fact.label}溅射：${details}，${word}${fmtNum(Math.abs(fact.splashDmg))}，防御-${fmtNum(Math.abs(fact.defReduce))}</span>`;
     // 成长段由 METEOR_SPLASH_GROWTH fact 独立渲染，不在此追加（否则重复渲染两遍）
-    // 胖远桥莽撞：吃了溅射也 +攻，文本由 modules/26 随 fact 下发
+    // 胖远桥莽撞：吃了溅射也 +攻，文本由 modules/312 随 fact 下发
     if (fact.rageText) text += ' ' + fact.rageText;
     return { type:'buff-splash', text };
 }
@@ -211,9 +211,9 @@ export function renderXingFenGrantFact(fact) {
 export function renderClawHitFact(fact) {
     // 爪伤出口统一走 fmtNum：爪雨是「累减→重算」循环，浮点尾巴（0.6000…01）会在爪间渗透，
     //   无论源头哪条缝渗的，显示出口统一洗掉浮点尾巴（不自己另写取整）。
-    // designedDmg 透传：设计值随条目带出（core/16 回填），体检规则可还原「设计下限」守护
+    // designedDmg 透传：设计值随条目带出（core/217 回填），体检规则可还原「设计下限」守护
     //   （落地值 dmg 被减伤后可为 0~设计值，不能再当设计值用）
-    // shieldAbsorb：core/16 在护盾抵扣后另记的抵挡量（只用于显示补充）。dmg 本身是**实际掉血**，
+    // shieldAbsorb：core/217 在护盾抵扣后另记的抵挡量（只用于显示补充）。dmg 本身是**实际掉血**，
     //   与血条/账本同源；护盾吃掉的那部分只在这里以文字补充，避免「造成 13.4 点伤害」而目标一点血没掉。
     const absorbed = fmtNum(fact.shieldAbsorb) || 0;
     const dmgText = absorbed <= 0

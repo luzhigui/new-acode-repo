@@ -342,7 +342,7 @@ export function createZhangWujiComponent() {
                     }
                     // 补 targetUid / targetAlive：render/38 扫 entries 时据此在目标头上补一条额外伤害飘字
                     // （这笔 BONUS_DMG 在主攻击结算之后单独扣血，不进主攻击 dmg，此前完全没有飘字）；
-                    // targetAlive 与 core/16 裁定器的应用条件（decl.target.alive）一致——已死目标不扣这笔，也就不飘字
+                    // targetAlive 与 core/217 裁定器的应用条件（decl.target.alive）一致——已死目标不扣这笔，也就不飘字
                     group.data.entries.push({ factType: FACT_TYPES.RONG_HUI_BONUS, data: { unitName: unit.name, extra, targetUid: target.uid, targetAlive: target.alive, targetAtk: Math.floor(getStat(target, 'atk')), targetDef: Math.floor(getStat(target, 'def')) } });
                 }
             }

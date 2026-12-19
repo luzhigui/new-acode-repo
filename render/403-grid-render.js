@@ -233,7 +233,7 @@ export function renderGrid(id, camp) {
             if (freshUnit) latestUnit = freshUnit;
         }
 
-        // 状态源唯一：攻/防都优先读引擎随 step 下发的本步真值（core/11 frozenValues →
+        // 状态源唯一：攻/防都优先读引擎随 step 下发的本步真值（core/210 frozenValues →
         //   player/42 挂到 store 单位 _frozen）。
         //   V7.1.23：兜底改读「活体单位」getStat(unit)——冲刺/击退/换位这类步内先改属性再重绘时，
         //   store 快照可能慢一拍（_frozen 缺失），读 store 副本会退回建队时初始攻防（老板报「格子显示初始攻防」）。
@@ -336,7 +336,7 @@ export function renderGrid(id, camp) {
         }
         // 小昭·妹永久海克斯 logo（老板需求）：有全局激活海克斯优先显示全局（上面 buffIcons 已填）；
         //   全局缺位时补她账本里「最新的」一个受益永久海克斯图标（_permanentBuffs 按获得顺序 push，队尾即最新）。
-        //   carry/双击的永久效果直接挂妹自身（modules/27 给 bro addMod / 妹双击），不受 5 号位判定限制，恒显示。
+        //   carry/双击的永久效果直接挂妹自身（modules/323 给 bro addMod / 妹双击），不受 5 号位判定限制，恒显示。
         if (!buffIcons && unit.isXiaoZhaoBrother && Array.isArray(unit.state._permanentBuffs)) {
             const perms = unit.state._permanentBuffs;
             for (let bi = perms.length - 1; bi >= 0; bi--) {
@@ -345,7 +345,7 @@ export function renderGrid(id, camp) {
                 let ok;
                 if (pk === BUFF_TYPES.CARRY || pk === BUFF_TYPES.DOUBLE_STRIKE) ok = true;
                 else if (pk === BUFF_TYPES.HOLY_FLAME) {
-                    // 永久圣火令改命中制（core/14），账本里的旧 cols/rows 不作数，读每回合重画的 _xiaoHolyFlame
+                    // 永久圣火令改命中制（core/215），账本里的旧 cols/rows 不作数，读每回合重画的 _xiaoHolyFlame
                     const hfDraw = unit.state._xiaoHolyFlame;
                     ok = !!hfDraw && ((hfDraw.rows || []).includes(getUnitRow(unit.pos))
                         || (hfDraw.cols || []).includes(getUnitCol(unit.pos)));

@@ -765,13 +765,13 @@ const NO_TABLE_LIST = [
 ];
 
 // 速度类参数（px/ms，越大越快）。其余参数都是时间类（ms，越大越慢）。
-// 不再维护写死的数值表：直接以 core/23 的 '300' 列（即外部 2x 档）为基准动态计算。
+// 不再维护写死的数值表：直接以 core/223 的 '300' 列（即外部 2x 档）为基准动态计算。
 // 时间类：慢 ×2 / 正常 ×1 / 快 ×0.6 / 极快 ×0.4
 // 速度类：慢 ×0.5 / 正常 ×1 / 快 ×1.6 / 极快 ×2.4
 const SPEED_KEYS = new Set(['crashSpeed', 'arrowSpeed', 'meteorSpeed', 'clawSpeed']);
 
 // 出厂默认刻度（用户实机调定）：0=慢 1=正常 2=快 3=极快
-//   与 core/23 的 '50' 列无关——面板加载时 applyAllStops() 会按这张表把 '50' 列写成对应档位的值。
+//   与 core/223 的 '50' 列无关——面板加载时 applyAllStops() 会按这张表把 '50' 列写成对应档位的值。
 const DEFAULT_STOPS = Object.freeze({
     charMs: 1,
     lineGap: 1,

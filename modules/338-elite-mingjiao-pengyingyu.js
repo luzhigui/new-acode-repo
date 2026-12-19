@@ -97,7 +97,7 @@ export const doubleFaceHandler = {
 
         // 女装＝「别人不忍下手」（V1.0.11）：敌方照常可以选她，选中后在这里改打「攻击方自己的队友」——
         //   不新增抽签，按 pos 取第一个存活可选队友（同种子 RNG 序不变）。
-        //   挂 AFTER_SELECT_TARGET：core/12 选敌完成、命中/闪避判定之前；core/209 回读后重算目标账，
+        //   挂 AFTER_SELECT_TARGET：core/212 选敌完成、命中/闪避判定之前；core/209 回读后重算目标账，
         //   因此改人后的护罩/减伤都按队友算，不会拿彭莹玉的账去打队友。
         //   攻击方队友全灭＝本击跳过、她不挨打，写一条看得懂的理由（不兜底去打她）。
         registerSettlementHook({

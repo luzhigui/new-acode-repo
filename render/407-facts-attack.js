@@ -100,7 +100,7 @@ export function renderAttackFact(fact) {
     const dmgCalc = fact.dmgCalc;
     const dmgResult = fact.dmgResult;
     const snap = fact.snap || {};
-    // 波动减伤 hpBonus 在扣血时抵掉（core/12 hpLoss=max(0,dmg-hpBonus)），但 dmg 本身留给吸血/反伤/破防用。
+    // 波动减伤 hpBonus 在扣血时抵掉（core/212 hpLoss=max(0,dmg-hpBonus)），但 dmg 本身留给吸血/反伤/破防用。
     //   显示口径必须跟着掉血走，否则出现「造成 18」而血条只掉 13；扣到 0 为止，不出现负伤害。
     // 伤害行/飘字一律印「实际落地扣血」：dmg 是结算原值（吸血/反伤/破防按它算，不能改），
     //   波动减伤 hpBonus 从扣血里抵扣，单次受伤上限 _dmgCap 吃掉的部分（cappedLoss）也必须扣掉。
@@ -167,7 +167,7 @@ export function renderAttackFact(fact) {
         if (b) group.entries.unshift(b);
     }
     group.entries.push({type:'detail', text:`<span class="gray small">波动：攻${fmtAtk(dmgCalc.atkBase)}→${fmtAtk(dmgCalc.atkAct)} 防${fmtNum(dmgCalc.defBase)}→${fmtNum(dmgCalc.defAct)} 减伤${fmtNum(dmgCalc.hpBonus)}</span>`});
-    // 公式明细由引擎输出（core/12 calcFinalDamage 的 formula 字段），此处只排版。
+    // 公式明细由引擎输出（core/212 calcFinalDamage 的 formula 字段），此处只排版。
     // 不再自己调 calcDamage / 查 FANG_K / 反推 baseRaw —— 那会和引擎的实时值打架。
     let formulaText = '';
     // 加成明细：正项「+」、负项「-」（DMG_REDUCTION 减伤以负值入列，此前只保留 >0 会把减伤吞掉）
@@ -215,7 +215,7 @@ export function renderAttackFact(fact) {
             hpNow: fmtHpText(targetHpAfter)
         }).text
         : `<span class="damage-line ${ac}">${campA} ${unit.name}</span> 造成 <span class="red">${fmt1(shownDmg)}</span> 伤害${absorbSuffix}，<span class="${dc}">${campD} ${target.name}</span> ${fmtHpText(dmgResult.hpBefore)} → ${fmtHpText(targetHpAfter)} ${dmgResult.dead?'💀阵亡':''}`;
-    // 灭绝师太：出手计数提示挂在伤害行末（hint 文本由 modules/26 随 fact 下发）
+    // 灭绝师太：出手计数提示挂在伤害行末（hint 文本由 modules/313 随 fact 下发）
     // dmg：player/46 播到这行时用它弹伤害飘字（原先飘字由 fx/88 在命中后 1100ms 打，
     //   已改为「播到伤害行同帧打」，所以这里必须把数值带出来）。
     //   取值与上面 damageText 里显示的完全同源（都是 shownDmg＝dmg−hpBonus），数字与文案一致。

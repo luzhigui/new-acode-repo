@@ -40,7 +40,7 @@ function collectFactTypes(log, out, depth = 0) {
  * @param {number}   [o.hexInterval] 补海克斯的间隔，默认 3
  * @param {string}   [o.firstSide]   先手阵营，默认引擎规则（'ally' | 'enemy'）
  * @param {boolean}  [o.collectFacts] 是否收集 factType 序列，默认 false
- * @param {Function} [o.onStep]      每步回调：(step) => void。step 见 core/11 makeStep。
+ * @param {Function} [o.onStep]      每步回调：(step) => void。step 见 core/210 makeStep。
  *                                   给调用方读「本步为止的日志/画面数据」用（如 demo 页扫 group.data.entries 里的文案）。
  *                                   注意：引擎每回合会 eventBus.clearAll()，页面级 eventBus 监听器活不过第一回合，
  *                                   所以「读日志」必须走本回调，不能自己在页面里 eventBus.on。
@@ -102,7 +102,7 @@ export function runBattle(o) {
         state.ally = lastStep.ally;
         state.enemy = lastStep.enemy;
 
-        // buff 递减：引擎不递减（core/11 全文无 remaining），递减在消费方——
+        // buff 递减：引擎不递减（core/210 全文无 remaining），递减在消费方——
         // 真游戏 player/42 每回合 remaining-1，此处必须同口径，否则 buff 永不失效。
         // 双海克斯（V1.3.0）：两侧 buff 都要续存。旧版只捞 ally._activeBuffs，
         //   敌方 buff 会在下一回合被引擎整批丢弃（state.activeBuffs 重建时丢掉 B 那一份）。

@@ -67,7 +67,7 @@ function putInBag(caster, target, mode, log, readyImmediately = false) {
     Object.assign(caster.state, {
         _inBag: { targetUid: target.uid, mode, casterUid: caster.uid, casterName: caster.name, ready: readyImmediately }
     });
-    // 用 state._untargetable 屏蔽选敌（canBeTargeted 读它）；同时 state._stunned 屏蔽行动（core/11 跳过）
+    // 用 state._untargetable 屏蔽选敌（canBeTargeted 读它）；同时 state._stunned 屏蔽行动（core/210 跳过）
     //   _bagged：核心 203 前排/遮挡判定读它——袋中人当「被忽略」，同列后排才能补位
     Object.assign(target.state, { _untargetable: true, _stunned: true, _bagged: true });
     emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
@@ -172,7 +172,7 @@ function releaseBag(data) {
     }
 }
 
-// 机制 handler：走 core/18 注册表（参数真源在 content/001 说不得.skills.bagTrap.params）
+// 机制 handler：走 core/219 注册表（参数真源在 content/001 说不得.skills.bagTrap.params）
 export const bagTrapHandler = {
     fields: {},   // 参数由 getBagTrapParams() 从 skills.bagTrap.params 读取
     install({ eventBus, A, B, decl }) {

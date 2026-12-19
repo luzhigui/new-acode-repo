@@ -149,10 +149,10 @@ export function createXiaoZhaoSisterComponent() {
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.WARRIOR_BREAK, (data) => {
                 submitXiaoZhaoQianKunDerivedDeclaration(data);
             });
-            // 白骨爪连锁逐爪的乾坤衍生（core/16 CLAW_CHAIN 每爪【扣血前】广播，本处写回 payload.reduce 由它落地减伤）：
+            // 白骨爪连锁逐爪的乾坤衍生（core/217 CLAW_CHAIN 每爪【扣血前】广播，本处写回 payload.reduce 由它落地减伤）：
             //   减伤与治疗/加攻都比照常规路径（BEFORE_DAMAGE_CALC）同式；斩杀那一刀 payload.noReduce 照杀不减，只给治疗+加攻。
             //   门槛与常规乾坤衍生一致（姊在场存活未眩晕、张无忌不在场、被爪者是友方）；
-            //   受益池继续走 getBenefitTargets。条目随 payload 回传，由 core/10 落攻击组 entries。
+            //   受益池继续走 getBenefitTargets。条目随 payload 回传，由 core/209 落攻击组 entries。
             function submitClawQianKunDerived(data) {
     const abl = globalThis.MING_ABLATION || {};
     if (abl.noQianKun) return;   // 831 消融实验室：乾坤衍生总闸（白骨爪通道）

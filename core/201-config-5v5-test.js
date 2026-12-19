@@ -375,7 +375,7 @@ const CONFIG = {
     },
     ROLES: [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER],
     ATK_VAR: 6, DEF_VAR: 4, HP_BONUS_MIN: 0, HP_BONUS_MAX: 5,
-    // 未命中率统一「1 = 100%」：读点 core/03 getMissBreakdown 内 ×100 转百分点域。
+    // 未命中率统一「1 = 100%」：读点 core/203 getMissBreakdown 内 ×100 转百分点域。
     //   该函数对外契约仍是百分点（日志、详情弹窗、体检 145 均按 % 比对），只在"存储 → 计算"这一步换算。
     //   注：×100 写在同一括号内（如 C.X * 100），与旧值逐位一致（0.06*100 === 6，无 ulp 漂移）。
     // 2026-11-05 老板拍板：地面 / 远程（含蝴蝶）未命中率与飞行对齐，统一提升到 6%。
@@ -385,11 +385,11 @@ const CONFIG = {
     FLY_MISS_LOWHP_BONUS: 0.10,
     FLY_BLOOD_AURA_ATK: 3,           // 残血光环与飞行猎杀共用攻击加成（同口径同数值）
     // 空列未命中减免：2026-11-02 起全局所有职业生效（原飞行专属），0.12 → 0.10。
-    //   键名保留 FLY_ 前缀：改名会断 core/03 引用与体检 145 断言，语义看本注释
+    //   键名保留 FLY_ 前缀：改名会断 core/203 引用与体检 145 断言，语义看本注释
     FLY_MISS_EMPTYCOL_REDUCE: 0.10,
     FANG_LEVELS: [0.150, 0.200, 0.240, 0.270, 0.290, 0.310, 0.330, 0.350, 0.370, 0.390, 0.410, 0.430, 0.460, 0.490, 0.530, 0.570, 0.620, 0.670, 0.730, 0.800, 0.900],
     FANG_K: [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12, 0.13, 0.15, 0.17, 0.20, 0.23, 0.27, 0.31, 0.36, 0.47, 0.67, 0.89, 1.17, 1.80, 2.66],
-    // 防战血量伤害系数（z 值）分档表：按初始血量占比锁档，占比越高档位越高（core/02 getHpDmgRatio）
+    // 防战血量伤害系数（z 值）分档表：按初始血量占比锁档，占比越高档位越高（core/202 getHpDmgRatio）
     // 血量生成区间为 [0.4m, 0.6m]，占比达不到 0.57 以上极少，故最高档门槛为 0.57
     HP_DMG_RATIO_TIERS: [
         { min: 0.57, ratio: 0.06 },
@@ -400,7 +400,7 @@ const CONFIG = {
         { min: 0.43, ratio: 0.02 }
     ],
     HP_DMG_RATIO_FLOOR: 0.015,
-    // 属性生成（core/02 Unit.init / initXiaoZhao）
+    // 属性生成（core/202 Unit.init / initXiaoZhao）
     HP_ROLL_RANGE: [0.4, 0.6],       // 血量掷点区间（× m）
     HP_TO_MAXHP_MUL: 2.5,            // 掷出血量 → 生命上限 倍率
     XIAO_ZHAO_HP_ROLL: 0.5,          // 小昭血量分配比例（floor(m × 该值)），兼作她的 _hpDmgRatio 占比
@@ -408,7 +408,7 @@ const CONFIG = {
     DEFENDER_ATK_DEF_MAXGAP: 20,     // 防战约束：防 - 攻 ≤ 该值
     DPS_DEF_ROLL: [0.3, 0.5],        // 非防战防御掷点区间（× rem）
     DPS_ATK_DEF_GAP: [3, 13],        // 非防战约束：攻 - 防 ∈ 该区间
-    // 胖远桥「正义国字脸 / 年轻气盛」二选一阈值（modules/26）：
+    // 胖远桥「正义国字脸 / 年轻气盛」二选一阈值（modules/312）：
     //   T = min(cap, base + (atk - atkRef) / atkDiv)；p_打歪 = clamp((1 - 血量比) / (1 - T), 0, 1)
     PANG_CLUMSY_FORMULA: { base: 0.10, atkRef: 30, atkDiv: 200, cap: 0.95 },
     MAX_ROUND: 35,

@@ -64,11 +64,11 @@ export function selectAttackTarget(unit, enemySide, allySide, log = null) {
 
     if (!target) {
         const chainCtx = { rng, isMelee: isMelee(unit.role) || unit.isHorse };
-        // 选目标前过滤（core/07 注册面）：模块按注册序裁候选池，结果原地写回同一 validTargets 引用
+        // 选目标前过滤（core/207 注册面）：模块按注册序裁候选池，结果原地写回同一 validTargets 引用
         //   （emit payload 与策略看到的是同一份）。全被排除＝本次无目标，直接返回、不兜底。
         runTargetFilters(unit, validTargets, chainCtx);
         if (validTargets.length === 0) return { target: null, phantomFact: null };
-        // 选敌规则驱动（core/07）：先由 resolveUnitTargetRule 裁决单位规则（鹰眼 EAGLE_EYE / 默认 DEFAULT_ENEMY），
+        // 选敌规则驱动（core/207）：先由 resolveUnitTargetRule 裁决单位规则（鹰眼 EAGLE_EYE / 默认 DEFAULT_ENEMY），
         //   再走该规则的处理器（鹰眼四层 / 职业默认链：飞行低血优先 → 近战打前排 → 标枪射程 → 兜底随机）。
         // abort 表示规则主动放弃本次选敌（近战无前排），不走兜底。
         const result = runTargetStrategies(unit, validTargets, chainCtx);
@@ -112,7 +112,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
             let afterMissExtraRequests = [];
             // 未命中期间的声明类 fact（连击 / 连蛛 / 性奋重试）走这里暂存：
             //   AFTER_MISS 在 MISS fact 入 log 之前广播，监听器直接 log.push 会让声明行排到「未命中！」之前。
-            //   core/10 收到 pendingMissFacts 后紧跟在 MISS fact 之后落账，顺序才对。
+            //   core/209 收到 pendingMissFacts 后紧跟在 MISS fact 之后落账，顺序才对。
             const pendingMissFacts = [];
             const unitOnB = resolveTargetRelation(unit, ctx.A) === 'enemy';
             const allySide = unitOnB ? ctx.B : ctx.A;
@@ -133,7 +133,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     const allyBuffs = (teamOf(target, ctx.A, ctx.B) || {})._activeBuffs || [];
     if (isControlled(target)) return { skipped: false };
     const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || isBrotherHerselfWithPermanent(target, BUFF_TYPES.CLOUD_BODY);
-    // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/10 额外攻击循环）
+    // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/209 额外攻击循环）
     // _canAlwaysDodge 替代 isWei 硬编码：行动过仍可闪避由组件声明
     if (!unit.state._ignoreDodge && target.alive && (target.state._canAlwaysDodge || hasCloudBody || !target.state._acted)) {
         let dodgeTriggered = false;
@@ -227,7 +227,7 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
     const damageData = { unit, target, allySide: attackerTeam, enemySide: defenderTeam, log, declarations: damageDeclarations };
     eventBus.emit(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, damageData);
 
-    // 被动出手系数（core/10 额外攻击写入，-1=无）：反击/跟随那手按系数打折。
+    // 被动出手系数（core/209 额外攻击写入，-1=无）：反击/跟随那手按系数打折。
     //   记进 dmgMultiplierEntries：战报公式明细里能看到这一乘，日志不吹牛。
     const extraDmgRatio = unit.state._extraDmgRatio;
 
@@ -411,9 +411,9 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     target.state._shieldAbsorbed = shieldAbsorbed;
     // shieldAbsorbed 同时随 applyAttackResult 返回（→ fact.data.dmgResult）：render/407 在伤害行动态补
     //   「护盾抵挡 N 点」。此前只落 target.state，战报只显示掉血、看不到护盾吃掉了多少（老板实锤）。
-    // 单次受伤上限（庄铮·断锤三式）：必须截在 dead 判定之前——core/13 的 hp 截断只改落账值，
+    // 单次受伤上限（庄铮·断锤三式）：必须截在 dead 判定之前——core/214 的 hp 截断只改落账值，
     //   这里不改 hpLoss 的话，致死伤害照样把 hpAfter 算成 ≤0、死亡标记照样落下（上限形同虚设）。
-    //   上限只有 _dmgCap 一个来源；core/13 直扣血出口读同一字段。
+    //   上限只有 _dmgCap 一个来源；core/214 直扣血出口读同一字段。
     const hpLossBeforeCap = hpLoss;
     if (target.state._dmgCap > 0) hpLoss = Math.min(hpLoss, target.state._dmgCap);
     // 被单次受伤上限吃掉的那部分：战报的伤害行/飘字必须扣掉它（旧版仍印截断前的 53，

@@ -84,7 +84,7 @@ export function applyHolyFlame_Sister(unit, allyTeam, activeBuffs, log) {
 }
 
 // 妹永久圣火令改「画行列、判命中」（老板拍板）：不再无条件双加成——回合初蛛变按全局同口径
-//   掷 defRows 行 + atkCols 列存 state._xiaoHolyFlame（modules/27），妹落位命中行→吃防加成、命中列→吃攻加成。
+//   掷 defRows 行 + atkCols 列存 state._xiaoHolyFlame（modules/323），妹落位命中行→吃防加成、命中列→吃攻加成。
 //   3×3 宫格下等价 2/3 概率加防、1/3 概率加攻（独立判定），但逻辑是命中判定而非写死概率，未来扩宫格自适应。
 export function applyHolyFlame_Brother(unit, allyTeam, activeBuffs, log) {
     const draw = unit.state._xiaoHolyFlame;

@@ -165,6 +165,6 @@ export function createYangXiaoComponent() {
     };
 }
 
-// 雄鹰（carry 海克斯召唤 · 飞行）：5 号位无人时由 core/04 spawnCarryEagle 顶位到场（整局仅 1 只，死了不补）。
+// 雄鹰（carry 海克斯召唤 · 飞行）：5 号位无人时由 core/204 spawnCarryEagle 顶位到场（整局仅 1 只，死了不补）。
 //   命中后：己方一名「已行动过」的存活队友恢复行动力（_acted=false，不含自己 / 飞天 / 拒马）；
 //   无人可恢复（只有自己、队友都未行动、或都飞天）→ 召唤一只同 M 值白板「雌鹰」永久存在。
