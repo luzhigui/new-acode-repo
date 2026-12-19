@@ -1,7 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 71.4 KB（73346 字节）
-// V7.17.5 | 2026-12-19 唐文亮站位优先表删内置 1~9 兜底改 throw（缺 roster.enemyElitePos.isTangWenLiang 当场报错）
-export const VER = 'modules/330-battle-init.js V7.17.5';
+// 预估字节数：约 71.5 KB（73524 字节）
+// V7.17.6 | 2026-12-19 唐文亮站位优先表/明教强制上阵 MING_M 双处删内置兜底改 throw（与 pushMingSpecial 同口径）
+export const VER = 'modules/330-battle-init.js V7.17.6';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -275,7 +275,10 @@ export function initBattleTeams(currentStage, _rng) {
         if (!name || allyTeam.some(u => u.name === name)) return;
         const ch = getGameData()?.characters?.[name];
         const role = resolveAllyRole(ch);
-        const unit = new Unit(name, C.MING_M[name] || 100, role, CAMP_TYPES.ALLY);
+        // 缺 MING_M 当场抛错：与 pushMingSpecial 同一口径，禁止内置 100 兜底
+        const m = C.MING_M[name];
+        if (m == null) throw new Error(`缺 MING_M: ${name}`);
+        const unit = new Unit(name, m, role, CAMP_TYPES.ALLY);
         unit.init(_rng); unit.applyBonus();
         unit.pos = null;
         if (slotUnit) {
