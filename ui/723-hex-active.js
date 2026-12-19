@@ -1,9 +1,9 @@
 // ui/723-hex-active.js — 圣火令主动使用（一局一次）
-// 预估字节数：约 15.5 KB（15842 字节）
-export const VER = 'ui/723-hex-active.js V1.1.2';
+// 预估字节数：约 15.5 KB（15841 字节）
+export const VER = 'ui/723-hex-active.js V1.1.3';
 
 import { GlobalStore } from '../infra/104-global-store.js';
-import { submitHexAction } from '../core/210-battle-round.js';
+import { submitHexAction } from '../core/224-hex-actions.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
 // 红血门槛唯一源 = CONFIG.LOW_HP_THRESHOLD（2026-11-20 拍板：圣火令只认血条那个红，

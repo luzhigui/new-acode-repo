@@ -1,6 +1,6 @@
-// core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算）
-// 预估字节数：约 59.5 KB（60925 字节）
-export const VER = 'core/210-battle-round.js V6.6.6';
+// core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
+// 预估字节数：约 56.9 KB（58242 字节）
+export const VER = 'core/210-battle-round.js V6.6.7';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields, isControlled } from './218-state-keys.js';
@@ -20,10 +20,11 @@ import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, ge
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced, getTimedShieldTotal } from './214-battle-shared.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
+import { consumeHexActions } from './224-hex-actions.js';
 
 const C = CONFIG;
 
@@ -909,66 +910,4 @@ function finalizeRoundEnd(A, B, ctx) {
     finalizeDeaths(A);
     finalizeDeaths(B);
     return { winner, done, endEvents };
-}
-
-// ═══════════════════════════════════════════════════════════════
-// 圣火令主动使用（2026-11-13 · 一局一次）
-//   玩家拖圣火令落到红血单位 → ui/723 调 submitHexAction 入队
-//   → 下一次 makeStep 时 consumeHexActions 消费 → 本步 log 末尾追加 fact
-//   为什么是队列：UI 层只有 UI 镜像、拿不到引擎活体单位，
-//   必须等 generator 的 A/B 拿得到时再结算。
-// ═══════════════════════════════════════════════════════════════
-let _pendingHexActions = [];
-
-export function submitHexAction(uid, mode) {
-    if (!uid || (mode !== 'heal' && mode !== 'dmg')) return false;
-    _pendingHexActions.push({ uid, mode });
-    return true;
-}
-
-export function clearPendingHexActions() {
-    _pendingHexActions = [];
-}
-
-function consumeHexActions(A, B, log) {
-    if (_pendingHexActions.length === 0) return;
-    const batch = _pendingHexActions;
-    _pendingHexActions = [];
-    for (const { uid, mode } of batch) {
-        const target = [...A, ...B].find(u => u.uid === uid && u.alive);
-        if (!target) continue;
-        applyHexActive(A, B, target, mode, log);
-    }
-}
-
-// 直接结算（供消费队列或未来直接调用；本函数不做次数校验，由 UI 层保证一局一次）
-export function applyHexActive(A, B, target, mode, log) {
-    if (!target || !target.alive) return false;
-    const maxHp = getStat(target, 'maxHp');
-    if (maxHp <= 0) return false;
-    const hpBefore = target.hp;
-    if (mode === 'heal') {
-        const heal = Math.floor(maxHp * 0.30);
-        applyStatChange(target, 'hp', heal, null, '圣火令·救援');
-        pushFact(log, FACT_TYPES.HEX_ACTIVE_HEAL, {
-            unitUid: target.uid, unitName: target.name, camp: target.camp,
-            heal, hpBefore, hpAfter: target.hp, maxHp
-        });
-        return true;
-    }
-    if (mode === 'dmg') {
-        const dmg = Math.floor(maxHp * 0.15);
-        const isExecute = (hpBefore / maxHp) < 0.10;
-        applyStatChange(target, 'hp', -dmg, null, '圣火令·打击');
-        if (isExecute && target.hp > 0) {
-            target._lastDamageType = DAMAGE_TYPES.EXECUTE;
-            killUnit(target, null, '圣火令斩杀');
-        }
-        pushFact(log, FACT_TYPES.HEX_ACTIVE_DMG, {
-            unitUid: target.uid, unitName: target.name, camp: target.camp,
-            dmg, hpBefore, hpAfter: target.hp, maxHp, isExecute
-        });
-        return true;
-    }
-    return false;
 }
