@@ -15,6 +15,7 @@
 //   · 该单位出现任何已入账的血量变化（回血条目/组级回血/溅射/白骨爪/复活·回春类文案）⇒ 清掉前一击，
 //     下一击重新取基线，不再跨着这笔账判（谁的账、什么时候入账）。
 //   · 文案类回血若拿不到 uid（buff-splash 无 uid）⇒ 保守清空全部轨迹，宁可少判也不误判。
+// V1.0.5 | 2026-12-19 看板 #240：删冗余死键「流血」（主代码 0 命中、git 历史 0 命中，属臆造词；其余词表不动，判据不放宽）。
 // V1.0.4 | 2026-12-16 68427fc4：毒/反噬类文本（寒毒/中毒/毒发/灼烧/流血/反噬）清基线（补登版本日志行，判据本身未放宽）。
 // V1.0.3 | 2026-12-16 5d57b4ca：上限抬升文案（生命上限/上限+）清基线 + stat-change-apply(maxHp) 清该单位基线（补登版本日志行，判据本身未放宽）。
 // V1.0.2 | 2026-11-25 第56轮：补版本日志行（VER 已抬 V1.0.2，此前日志停 V1.0.1；ver-drift 断言②补登）。
@@ -25,7 +26,7 @@
 //   ② 组内渲染顺序 ≠ 结算顺序：回血条目排在伤害行之后（本击链前=回血后值）⇒ 判伤害行前先清基线。
 //   ③ 链后额外扣血：张无忌融会贯通由 core/12 在主结算后单独扣血（本组链后值 ≠ 真值）⇒ 同样先清基线。
 //   ④ 1 点级差异按显示颗粒度放过（断锤·耗血 每回合自损 1 点，modules/337 L116 record=false 无 fact）。
-export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.4';
+export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.5';
 import { plain } from '../9003health-utils.js';
 
 var HEAL_TEXT = /回血|回春|复活|回复|吸血|吸取|治疗|生生不息/;
@@ -62,7 +63,7 @@ export const rule230 = {
                 //   俞莲舟血量均摊掉几点，下一击链前直接跳过去）——出现即清基线，按 V1.0.0 头注释的
                 //   「中间插进别的条目 ⇒ 无法证明账目闭合」口径处理，不放宽判据。
                 var tOut = plain(e.text || '');
-                if (/均摊|两仪互换|红血|生命上限|上限\+|寒毒|中毒|毒发|灼烧|流血|反噬/.test(tOut)) clearAll();
+                if (/均摊|两仪互换|红血|生命上限|上限\+|寒毒|中毒|毒发|灼烧|反噬/.test(tOut)) clearAll();
                 // 背水一战等 maxHp 抬升会同步抬 hp（refreshMaxHp），组外血量因此跳变 ⇒ 清该单位基线
                 if (e.type === 'stat-change-apply' || e.type === 'statChangeApply') {
                     if (e.field === 'maxHp' && e.unitUid != null) clearUnit(e.unitUid);
