@@ -1,6 +1,6 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 38.4 KB（39344 字节）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.36';
+// 预估字节数：约 38.6 KB（39544 字节）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.37';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -36,11 +36,14 @@ function syncSanDuFortifyConsts() {
 
 // ── 枯禅轮回阵（第6关倒三角变体）数值唯一来源 ──
 // 三渡本尊名单唯一来源：content encounters.sanDuLayouts.names（懒读+缓存）。
-//   仅在配置缺项时回退内置三名，正常路径不写死；供阵位技/枯禅8号位回血识别共用。
+//   缺配置当场抛错，不设内置名单兜底（内置名单=隐性第二真源，改配置却悄悄不生效）。
 let _sanDuNameSet = null;
 function sanDuNameSet() {
     if (_sanDuNameSet) return _sanDuNameSet;
-    const names = (CONFIG.SAN_DU_LAYOUTS && CONFIG.SAN_DU_LAYOUTS.names) || ['渡厄', '渡劫', '渡难'];
+    const names = CONFIG.SAN_DU_LAYOUTS && CONFIG.SAN_DU_LAYOUTS.names;
+    if (!Array.isArray(names) || names.length === 0) {
+        throw new Error('[modules/342] 缺 encounters.sanDuLayouts.names（content/001-game-data.json）：三渡本尊名单唯一真源，禁止内置名单兜底');
+    }
     _sanDuNameSet = new Set(names);
     return _sanDuNameSet;
 }
