@@ -1,3 +1,5 @@
+// V1.6.0 | 2026-12-19 #227：孤儿里唯一的重型件 coverage-ceiling-probe 显式带 --jobs 2 并发跑（12 场样本不变），
+//   避免它在 180s 闸门内再串行 12 场；判据/结论行/红慢分箱/退出码零改动。
 // V1.5.0 | 2026-12-17 #218 耗时治理：孤儿子进程由串行 spawnSync 改并发池（默认 4 路，ORPHAN_JOBS 可覆盖），
 //   超时闸门/结论行/红慢分箱/退出码口径逐字不变，输出顺序仍按原孤儿清单。
 // V1.4.0 | 2026-11-26 夜间第 275 轮：「跑不完」不再被写成「红了」。
@@ -65,7 +67,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAnchorSites, stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/orphan-selftest-sweep.mjs V1.5.0';
+export const VER = 'tests/orphan-selftest-sweep.mjs V1.6.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -86,6 +88,13 @@ const HEAVY_SKIP = {
 
 // 子进程超时保护：孤儿是新面孔，没人知道它会不会挂住。卡住比红更糟（红至少报得出）。
 const CHILD_TIMEOUT_MS = 180000;
+
+// #227：重型孤儿自身的并发档位（只改跑法，不改样本/判据）。
+//   coverage-ceiling-probe 内部是 12 场单场回放，默认 --jobs 1 串行；外层池已 4 路，
+//   内层 2 路足够把 12 场压进闸门，又不会在 6 核机上把 CPU 超订到 4×2 路。
+const ORPHAN_ARGS = {
+    'tests/coverage-ceiling-probe.mjs': ['--jobs', '2'],
+};
 
 // V1.4.0：慢件的实测档案（每条必须带「怎么量出来的」，否则就是拍脑袋）。
 //   ★ 这里**不是白名单**：慢件仍每轮真跑，只是被闸门杀时按「慢件」陈述而非「红」。
@@ -295,7 +304,7 @@ function runOrphanChild(rel) {
         };
         let timer = null, ch;
         try {
-            ch = spawn(node, [path.join(root, rel)], {
+            ch = spawn(node, [path.join(root, rel), ...(ORPHAN_ARGS[rel] || [])], {
                 cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe'],
             });
         } catch (e) {
