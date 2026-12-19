@@ -1,3 +1,4 @@
+// tests/_lib/foundation-scan.mjs | V1.2.0 | 2026-12-19 #229 提速：git check-ignore 改一次 --stdin -z 批量判定 + 进程内缓存（原每个路径字面量各起一次），枚举改两遍走（先收候选、再整体过滤），判据/顺序/输出不变
 // tests/_lib/foundation-scan.mjs | V1.1.0 | 2026-10-28 夜间第 150 轮
 //
 // V1.1.0 | 2026-10-28 夜间第 150 轮：★ 根治第 149 轮撞上的「自证探针污染真值」。
@@ -35,7 +36,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './static-truth-slice.mjs';
 
-export const VER = 'tests/_lib/foundation-scan.mjs V1.1.0';
+export const VER = 'tests/_lib/foundation-scan.mjs V1.2.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,8 +79,29 @@ export const STRIP_NONE = 'none';
 export const STRIP_SELFCHECK = 'selfcheck';
 export const STRIP_ALL = 'all';
 
+// #229：进程内缓存 + 一次 `check-ignore --stdin -z` 批量判定（原每个路径各起一次 git）。
+//   check-ignore 只回"被忽略"的路径；无命中退码 1 属正常，故只读 stdout、不看退码。
+const ignoreCache = new Map();
+
+export function gitIgnoredBatch(rels) {
+    const todo = [...new Set(rels)].filter((r) => !ignoreCache.has(r));
+    if (todo.length) {
+        for (const r of todo) ignoreCache.set(r, false);
+        let out = '';
+        try {
+            const r = spawnSync('git', ['check-ignore', '--stdin', '-z'],
+                { cwd: ROOT, input: todo.join('\0') + '\0', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+            out = r.stdout || '';
+        } catch (e) {
+            out = ''; // 判据异常按"未忽略"处理，与原单次 spawnSync 读 status 的失败口径一致
+        }
+        for (const p of out.split('\0')) if (p) ignoreCache.set(p, true);
+    }
+    return rels.map((r) => ignoreCache.get(r) === true);
+}
+
 export function gitIgnored(rel) {
-    return spawnSync('git', ['check-ignore', '-q', rel], { cwd: ROOT, encoding: 'utf8' }).status === 0;
+    return gitIgnoredBatch([rel])[0];
 }
 
 // 已存在的被忽略产物：--directory 让整棵被忽略的目录折叠成一行
@@ -184,7 +206,8 @@ export function collectItems(src) {
  * @returns {Array<{rel:string, users:string[], why:string, present:boolean}>}
  */
 export function enumerateFoundations(items, scanDir = TESTS_DIR) {
-    const declared = new Map();
+    // #229：两遍走 —— 先按原顺序收全部候选（项序/字面量序不变），再一次性批量判 ignore。
+    const cands = [];
     for (const it of items) {
         let src = '';
         try {
@@ -193,11 +216,19 @@ export function enumerateFoundations(items, scanDir = TESTS_DIR) {
             continue;
         }
         for (const p of extractPathLits(src)) {
-            if (p.rel === it.script || !gitIgnored(p.rel)) continue;
-            if (!declared.has(p.rel)) declared.set(p.rel, { users: [], why: p.why });
-            const d = declared.get(p.rel);
-            if (!d.users.includes(it.name)) d.users.push(it.name);
+            if (p.rel === it.script) continue;
+            cands.push({ it, p });
         }
+    }
+    const ignored = gitIgnoredBatch(cands.map((c) => c.p.rel));
+
+    const declared = new Map();
+    for (let k = 0; k < cands.length; k++) {
+        if (!ignored[k]) continue;
+        const { it, p } = cands[k];
+        if (!declared.has(p.rel)) declared.set(p.rel, { users: [], why: p.why });
+        const d = declared.get(p.rel);
+        if (!d.users.includes(it.name)) d.users.push(it.name);
     }
 
     // ① 已存在的被忽略产物（本沙箱独有、白天拿到 patch 也看不见）
