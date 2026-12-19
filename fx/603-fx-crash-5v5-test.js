@@ -1,6 +1,7 @@
 // fx 层不直写账本语义字段 state._acted：起跳/收尾一律写视图表 _renderActed（步末引擎真值覆盖自愈）。
-// 预估字节数：约 14.3 KB（14652 字节）
-export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.3';
+// 预估字节数：约 16.5 KB（16938 字节）
+export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.4';
+// V6.4.4 | 2026-12-19 修「追击/连击第二下蓝色无字方块」：同单位旧飞撞没收尾时先强制收尾恢复原格，再克隆
 
 import { STORE_ACTION_TYPES, CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -9,8 +10,30 @@ import { snapshotUnitCellRobust, getUnitCell } from './611-fx-ref-manager.js';
 import { clock } from '../infra/103-clock.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 
-function finishCrash(clone, unitA) {
+// 同单位正在播的飞撞/闪避/扑空记录（uid → rec）：连击/追击或高倍速下旧演出还没收尾、新演出就起手。
+//   旧演出期间原格处于 _renderFlyMode 的 fly 空态（render/405 resetCell 已清空 innerHTML），
+//   直接 cloneNode 克隆出来的就是「纯蓝无字方块」。新演出克隆前先强制收尾旧演出并恢复原格。
+const _activeCrashByUid = new Map();
+
+function preemptActiveCrash(uid) {
+    const rec = _activeCrashByUid.get(uid);
+    if (!rec) return;
+    _activeCrashByUid.delete(uid);
+    rec.cancelled = true;
+    if (rec.clone && rec.clone.parentNode) rec.clone.remove();
+    const ctx = GlobalStore.get('playerContext');
+    if (ctx && ctx.store) {
+        ctx.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid, _renderFlyMode: null });
+        ctx.store.dispatch({ type: STORE_ACTION_TYPES.CLEAR_UNIT_FLASH, uid });
+    }
+    if (ctx) ctx.updateUI();
+    if (typeof rec.onCancel === 'function') rec.onCancel();
+}
+
+function finishCrash(clone, unitA, rec) {
     if (clone && clone.parentNode) clone.remove();
+    if (rec && rec.cancelled) return;
+    if (rec && _activeCrashByUid.get(unitA.uid) === rec) _activeCrashByUid.delete(unitA.uid);
     const ctx = GlobalStore.get('playerContext');
     if (ctx && ctx.store) {
         // 按账本 _acted 决定镜像，不再写死 true。
@@ -87,6 +110,8 @@ export function showMeleeCrash(unitA, unitD, onCrash) {
     const ctx = GlobalStore.get('playerContext');
 
     // 先 clone 原 cell（此时内容正常），再设置 _flyMode 触发重绘
+    //   若上一次飞撞还没收尾，先强制收尾恢复原格（否则原格是空态，克隆出纯蓝无字方块）
+    preemptActiveCrash(unitA.uid);
     const clone = cellA.cloneNode(true);
     clone.setAttribute('data-fx', 'temporary');
     clone.classList.remove('ready', 'acted');
@@ -114,6 +139,8 @@ export function showMeleeCrash(unitA, unitD, onCrash) {
     `;
     clone.querySelectorAll('*').forEach(el => { el.style.color = '#ffffff'; });
     document.body.appendChild(clone);
+    const rec = { clone, cancelled: false, onCancel: () => resolveContact() };
+    _activeCrashByUid.set(unitA.uid, rec);
 
     // 设置 _renderFlyMode，renderGrid 自动处理原格子（fly=透明，ghost=虚影）
     if (ctx && ctx.store) {
@@ -137,6 +164,7 @@ export function showMeleeCrash(unitA, unitD, onCrash) {
     // ghost 模式蓄力缩放 clone
     const startFly = () => {
         clock.animateReal(crashDur, (p) => {
+            if (rec.cancelled) return;
             const ease = 1 - Math.pow(1 - p, 3);
             const flown = flyDist * ease;
             clone.style.left = (rectA.left + nx * flown) + 'px';
@@ -146,10 +174,11 @@ export function showMeleeCrash(unitA, unitD, onCrash) {
                 resolveContact();
                 const crashX = rectA.left + nx * flyDist, crashY = rectA.top + ny * flyDist;
                 clock.animateReal(returnDur, (p2) => {
+                    if (rec.cancelled) return;
                     const ease2 = 1 - Math.pow(1 - p2, 4);
                     clone.style.left = (crashX + (rectA.left - crashX) * ease2) + 'px';
                     clone.style.top = (crashY + (rectA.top - crashY) * ease2) + 'px';
-                    if (p2 >= 1) finishCrash(clone, unitA);
+                    if (p2 >= 1) finishCrash(clone, unitA, rec);
                 });
             }
         });
@@ -186,6 +215,7 @@ export function showMeleeDodge(unitA, unitD) {
     const nx = dx / dist, ny = dy / dist;
     const approachDist = dist - rectD.width * 0.35;
 
+    preemptActiveCrash(unitA.uid);
     const clone = cellA.cloneNode(true);
     clone.classList.remove('ready', 'acted');
     clone.removeAttribute('data-flash');
@@ -212,6 +242,8 @@ export function showMeleeDodge(unitA, unitD) {
     `;
     clone.querySelectorAll('*').forEach(el => { el.style.color = '#ffffff'; });
     document.body.appendChild(clone);
+    const rec = { clone, cancelled: false };
+    _activeCrashByUid.set(unitA.uid, rec);
 
     // 补齐与 Crash/Miss 一致的 flyMode：原先漏设，闪避时原格全程可见，出现"人变两个"
     const flyMode = GlobalStore.get('crashMode') || 'fly';
@@ -226,6 +258,7 @@ export function showMeleeDodge(unitA, unitD) {
     let blocked = false;
 
     clock.animate(flyDur, (p) => {
+        if (rec.cancelled) return;
         const flown = approachDist * (1 - Math.pow(1 - p, 3));
         clone.style.left = (rectA.left + nx * flown) + 'px';
         clone.style.top = (rectA.top + ny * flown) + 'px';
@@ -239,6 +272,7 @@ export function showMeleeDodge(unitA, unitD) {
             const contactX = rectA.left + nx * approachDist;
             const contactY = rectA.top + ny * approachDist;
             clock.animate(returnDur, (p2) => {
+                if (rec.cancelled) return;
                 const ease2 = 1 - Math.pow(1 - p2, 2);
                 const perpX = -ny, perpY = nx;
                 const offsetMag = Math.sin(p2 * Math.PI) * 35;
@@ -247,7 +281,7 @@ export function showMeleeDodge(unitA, unitD) {
                 clone.style.top = (contactY - ny * retreatDist + perpY * offsetMag) + 'px';
                 clone.style.transform = `rotate(${8 * (1 - p2)}deg) scale(1.05)`;
                 clone.style.opacity = 0.6 + 0.4 * (1 - p2);
-                if (p2 >= 1) finishCrash(clone, unitA);
+                if (p2 >= 1) finishCrash(clone, unitA, rec);
             });
         }
     });
@@ -267,6 +301,7 @@ export function showMeleeMiss(unitA, unitD, onMiss) {
     const approach = dist - rectD.width * 0.5;
 
     // 配色改与命中一致的蓝色放大版（原灰底虚线"扑空感"太弱且显透明）
+    preemptActiveCrash(unitA.uid);
     const clone = cellA.cloneNode(true);
     clone.classList.remove('ready', 'acted');
     clone.removeAttribute('data-flash');
@@ -294,6 +329,9 @@ export function showMeleeMiss(unitA, unitD, onMiss) {
     `;
     clone.querySelectorAll('*').forEach(el => { el.style.color = '#ffffff'; });
     document.body.appendChild(clone);
+    let missResolve;
+    const rec = { clone, cancelled: false, onCancel: () => { if (missResolve) missResolve(); } };
+    _activeCrashByUid.set(unitA.uid, rec);
 
     // 原格进入扑空态：隐藏原格，避免"人变两个"
     const flyMode = GlobalStore.get('crashMode') || 'fly';
@@ -308,11 +346,14 @@ export function showMeleeMiss(unitA, unitD, onMiss) {
 
     // 返回 Promise：调用方可 await 动画播完再推下一组（原先同步返回，日志抢跑）
     return new Promise(resolve => {
+        missResolve = resolve;
         clock.animate(flyDur, (p) => {
+            if (rec.cancelled) return;
             const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
             clone.style.transform = `translate(${nx * approach * ease}px, ${ny * approach * ease}px) scale(1.15)`;
             if (p >= 1) {
                 clock.animate(returnDur, (p2) => {
+                    if (rec.cancelled) return;
                     clone.style.transform = `translate(${nx * approach * (1 - p2)}px, ${ny * approach * (1 - p2)}px) scale(1.15)`;
                     // 气泡在返回中段（撞了一半往回走）才弹，不再飞撞前抢跑
                     if (!missFired && p2 >= 0.5) {
@@ -321,6 +362,7 @@ export function showMeleeMiss(unitA, unitD, onMiss) {
                     }
                     if (p2 >= 1) {
                         if (clone.parentNode) clone.remove();
+                        if (_activeCrashByUid.get(unitA.uid) === rec) _activeCrashByUid.delete(unitA.uid);
                         if (ctx && ctx.store) {
                             ctx.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: unitA.uid, _renderFlyMode: null, _renderActed: null });
                         }
