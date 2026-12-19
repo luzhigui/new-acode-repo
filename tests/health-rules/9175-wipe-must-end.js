@@ -1,3 +1,4 @@
+// V1.1.1 | 2026-12-19 看板 #243：团灭后复活豁免判据改用真实事实 FACT_TYPES.SKILL_ANNOUNCE + reviveTier != null（旧写法 FACT_TYPES.REVIVE 在枚举表里不存在 = undefined，该豁免分支是死代码，复活续战会被误判为「团灭后仍继续」；由 9004 静态快检第四类复明后抓出）。
 // tests/health-rules/9175-wipe-must-end.js | 2026-12-06（第 333 轮·存活胜负与结算链域）
 // 体检规则：一方团灭后不得继续（进入下一回合 / 继续出手 / 继续弹选 Buff） | 预估字节数：约 5.6 KB
 //
@@ -14,7 +15,7 @@
 //     只有 ROUND_END 之类非流程事实，天然不报（ROUND_END 不在续跑集合里）。
 //   · 数据全部来自 facts / afterA / afterE，与 283/284/285 同一取数口径。
 // 基线口径：先量再立规 —— 默认样本 0 反例才保持硬判。
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.0';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.1';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
@@ -71,7 +72,9 @@ export const rule333 = {
             const f = fs[i];
             if (!f || !f.factType) continue;
             // 圣火不熄/复活：团灭后原地复活属合法续战（每局首次阵亡单位复活），不算「团灭后仍继续」
-            if (f.factType === FACT_TYPES.REVIVE && (f.data || {}).camp === camp) return 'skip';
+            //   V1.1.1：复活事实是 SKILL_ANNOUNCE + reviveTier（core/204 reviveHolyFireUnit 发射），枚举无 REVIVE
+            if (f.factType === FACT_TYPES.SKILL_ANNOUNCE && (f.data || {}).reviveTier != null
+                && (f.data || {}).camp === camp) return 'skip';
             if (!CONTINUE_TYPES.has(f.factType)) continue;
             const d = f.data || {};
 

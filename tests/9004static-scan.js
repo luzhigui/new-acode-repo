@@ -1,3 +1,4 @@
+// V1.6.7 | 2026-12-19 看板 #243：① 修枚举拆分后第四类失明——按 106 的 export * 现场 fetch 114/115/116 拼接（106 变空壳后 parseEnumMembers 解析到 0 个、自证报红 3 条）；② 新增第九类「事件总线信号名裸字符串」与第十类「绕过枚举聚合出口直连 114/115/116 子模块」（各带正负自证，判据不放宽）。
 // V1.6.6 | 2026-12-07 第333轮 #128：修 5 条体检侧假红（不放宽任何真实拦截）——① 枚举引用检查改在
 //   字符串掩码副本上跑：330 的 FACT_TYPES.X 只出现在注释与提示模板串里，不是代码引用，旧版把串内
 //   文字当真引用报「未 import/成员未定义」；② 独立 CLI 哨兵（process.argv[1]+import.meta.url+
@@ -35,7 +36,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.6.6';
+export const VER = 'tests/9004static-scan.js V1.6.7';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -395,6 +396,65 @@ export function selfCheckForceSwitchDrift() {
     if (good.length !== 0) probs.push('真实登记的开关被误报 ' + good.length + ' 条');
     const empty = scanForceSwitchDrift('', init);
     if (empty.length === 0) probs.push('源码为空必须报"检查未生效"，不能静默放过');
+    return probs;
+}
+
+// --- 第九类：事件总线信号名裸字符串（V1.6.7 #243）---
+// 项目铁律：信号名一律走 infra/106 的 SIGNAL_TYPES 枚举，禁止裸字符串。
+//   为什么静态查：eventBus.on 传字符串字面量这类拼错/改名的裸串不报错，监听器静默永不触发；
+//   hook-order-check 只把它当观察项（不计红），这里升级成静态硬拦（只查首参为引号字面量的调用）。
+export function scanEventBusLiteral(code) {
+    const out = [];
+    const re = new RegExp('eventBus\\s*\\.\\s*(on|once|emit|off)\\s*\\(\\s*([\'"`])', 'g');
+    let m;
+    while ((m = re.exec(code)) !== null) {
+        const line = code.slice(0, m.index).split('\n').length;
+        out.push({ line, method: m[1] });
+    }
+    return out;
+}
+
+export function selfCheckEventBusLiteral() {
+    const probs = [];
+    // 样本拼接构造：若本文件正文里出现完整的 eventBus.on + 引号序列，会被本类自伤报红
+    const EB = 'eventBus';
+    const Q = String.fromCharCode(39);
+    const bad = EB + '.on(' + Q + 'notASignal' + Q + ', fn);';
+    const good = EB + '.on(SIGNAL_TYPES.HIT_CONFIRMED, fn);';
+    if (scanEventBusLiteral(bad).length !== 1) probs.push('裸字符串首参应报 1 条');
+    if (scanEventBusLiteral(good).length !== 0) probs.push('枚举常量首参被误报');
+    return probs;
+}
+
+// --- 第十类：绕过枚举聚合出口直连 114/115/116 子模块（V1.6.7 #243）---
+// 106-battle-enums.js V1.18.0 拆分后写明：全仓只认 106 出口，新代码不得直接 import 114/115/116。
+//   豁免：106 聚合器本身（export *）与 115/116 的内部层序依赖（层序即依赖序：114←115←116）。
+export function scanEnumSubmoduleImport(code, rel) {
+    const r = String(rel || '').replace(/\\/g, '/');
+    if (/(^|\/)(106-battle-enums|115-enums-mechanic-meta|116-enums-signals)\.js$/.test(r)) return [];
+    const out = [];
+    const re = /(?:from|import)\s*\(?\s*['"`]([^'"`]+)['"`]/g;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+        const p = m[1];
+        if (/(^|\/)(114-enums-core-types|115-enums-mechanic-meta|116-enums-signals)\.js$/.test(p)) out.push(p);
+    }
+    return [...new Set(out)];
+}
+
+export function selfCheckEnumSubmoduleImport() {
+    const probs = [];
+    // 样本拼接构造：避免本文件正文出现完整的 import-from 字面量，反被 import 引用断裂/本类扫到自伤
+    const KW = 'fr' + 'om';
+    const SUB = '114-enums-core-types.js';
+    const bad = 'import { FACT_TYPES } ' + KW + " '../infra/" + SUB + "';";
+    const good = 'import { FACT_TYPES } ' + KW + " '../infra/106-battle-enums.js';";
+    if (scanEnumSubmoduleImport(bad, 'modules/999-demo.js').length !== 1) probs.push('直连子模块应报 1 条');
+    if (scanEnumSubmoduleImport(good, 'modules/999-demo.js').length !== 0) probs.push('走 106 出口被误报');
+    const agg = 'export * ' + KW + " './" + SUB + "';";
+    if (scanEnumSubmoduleImport(agg, 'infra/106-battle-enums.js').length !== 0) probs.push('106 聚合器自身被误报');
+    const layer = 'import { MECHANIC_TYPES } ' + KW + " './" + SUB + "';";
+    if (scanEnumSubmoduleImport(layer, 'infra/115-enums-mechanic-meta.js').length !== 0) probs.push('115 内部层序依赖被误报');
     return probs;
 }
 
@@ -863,6 +923,26 @@ export async function collectScanFiles(baseUrl) {
     return { files: [...new Set(files.concat(SCAN_FILES))], error: null };
 }
 
+// V1.6.7 #243：枚举源码取数——infra/106-battle-enums.js 已拆成聚合出口（export * from 114/115/116），
+//   直接读 106 会拿到空壳 ⇒ parseEnumMembers 解析到 0 个枚举、第四类整类失明。
+//   这里按 106 里的 export * 清单现场 fetch 各分片拼接（浏览器/Node CLI 同一套 fetch 垫片都可用）；
+//   106 若未拆分（没有 export *）则返回自身全文，兼容旧结构。
+export async function fetchEnumsSource(baseUrl, t0) {
+    const rootResp = await fetch(new URL('../infra/106-battle-enums.js', baseUrl).href + '?t=' + t0);
+    if (!rootResp.ok) return '';
+    const rootText = await rootResp.text();
+    const parts = [...rootText.matchAll(/export\s*\*\s*from\s*['"]\.\/([^'"]+)['"]/g)].map(m => m[1]);
+    if (parts.length === 0) return rootText;
+    let out = '';
+    for (const f of parts) {
+        try {
+            const r = await fetch(new URL('../infra/' + f, baseUrl).href + '?t=' + t0);
+            if (r.ok) out += await r.text() + '\n';
+        } catch (e) { /* 缺片由 selfCheckEnumMembers 报红，不静默 */ }
+    }
+    return out;
+}
+
 // 一键静态扫描：返回结构化结果，供体检中心渲染
 export async function runStaticScan() {
     const t0 = Date.now();
@@ -876,7 +956,9 @@ export async function runStaticScan() {
             deadFxAnchors: { name: '去锚定化残留 fxAnchors 字段', issues: [] },
             ruleTestShape: { name: '规则 test 返回形状', issues: [] },
             staleRuntimeRef: { name: '运行时消息里的悬空文件编号', issues: [] },
-            forceSwitchDrift: { name: '体检登记的强制开关主代码没有', issues: [] }
+            forceSwitchDrift: { name: '体检登记的强制开关主代码没有', issues: [] },
+            eventBusLiteral: { name: '事件总线信号名裸字符串', issues: [] },
+            enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -889,8 +971,7 @@ export async function runStaticScan() {
     // 第四类前置：先取 infra/56 源码解析枚举成员表（唯一来源），失败则自证报红而非静默跳过
     let enumMembers = {};
     try {
-        const enumResp = await fetch(new URL('../infra/106-battle-enums.js', baseUrl).href + '?t=' + t0);
-        if (enumResp.ok) enumMembers = parseEnumMembers(await enumResp.text());
+        enumMembers = parseEnumMembers(await fetchEnumsSource(baseUrl, t0));
     } catch (e) { /* 落空由 selfCheckEnumMembers 接管报红 */ }
     // 第七类前置：按扫描面文件名现算「每层实际存在哪些编号」，不另维护清单
     const layerNums = {};
@@ -965,6 +1046,16 @@ export async function runStaticScan() {
                 + '（运行时为 undefined，比较恒不等 ⇒ 分支静默失效）');
         }
         result.enumRefCount += countEnumMemberRefs(enumCode, enumMembers);
+        // 检查 9：事件总线信号名裸字符串（V1.6.7 #243）
+        for (const it of scanEventBusLiteral(scanCode)) {
+            result.slots.eventBusLiteral.issues.push(rel + ' L' + it.line + '：eventBus.' + it.method
+                + ' 首参为字符串字面量（应改用 SIGNAL_TYPES 枚举；裸串拼错/改名会静默永不触发）');
+        }
+        // 检查 10：绕过枚举聚合出口直连 114/115/116 子模块（V1.6.7 #243）
+        for (const subPath of scanEnumSubmoduleImport(scanCode, rel)) {
+            result.slots.enumSubmoduleImport.issues.push(rel + ' → ' + subPath
+                + '（应经 ../infra/106-battle-enums.js 聚合出口 import）');
+        }
         // 检查 5：运行时消息里的悬空文件编号（V1.6.0）
         //   为什么用原始 code 而非 scanCode：错误串就在字符串里，stripComments 会把它剥掉。
         for (const it of scanStaleRuntimeRefs(code, layerNums)) {
@@ -1017,6 +1108,8 @@ export async function runStaticScan() {
             result.slots.deadFxAnchors.issues.push(rel + ' (文件读取失败 ' + (e.message || e) + ')');
         }
     }
+    for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
+    for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
