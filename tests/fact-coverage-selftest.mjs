@@ -121,15 +121,25 @@ const statDecl = path.join(ROOT, 'tests/stat-decl-vs-actual-check.mjs');
 // ④ 渲染侧
 const renderFiles = walk(path.join(ROOT, 'render'), ['.js']);
 
-function countRefs(files, key) {
-    const pat = new RegExp('FACT_TYPES\\.' + key + '\\b');
-    let n = 0;
-    for (const f of files) {
-        const src = readFileSync(f, 'utf8');
-        const m = src.match(new RegExp(pat.source, 'g'));
-        if (m) n += m.length;
+// V1.19.0（2026-12-19 #237）：原实现每次调用都重读并重扫该组全部文件（145+ 键 × 3 组 ⇒ 数万次 readFileSync + 全套正则重扫）。
+//   改为每个文件集只读盘/只扫一次，用同一形态的正则一次统计全部键；计数口径与原逐 key 重扫逐位等价。
+const _FACT_REF_INDEX = new WeakMap();
+function _factRefIndex(files) {
+    let idx = _FACT_REF_INDEX.get(files);
+    if (!idx) {
+        idx = new Map();
+        for (const f of files) {
+            const src = readFileSync(f, 'utf8');
+            const re = /FACT_TYPES\.([A-Z][A-Z0-9_]*)\b/g;
+            let m;
+            while ((m = re.exec(src)) !== null) idx.set(m[1], (idx.get(m[1]) || 0) + 1);
+        }
+        _FACT_REF_INDEX.set(files, idx);
     }
-    return n;
+    return idx;
+}
+function countRefs(files, key) {
+    return _factRefIndex(files).get(key) || 0;
 }
 // 体检侧消费的严格形态（第 124 轮反思校准）：
 //   规则消费 fact 的可信标识符只有两种 —— ① FACT_TYPES.X 引用；② 裸键名 'KEY'（factType 字段值）。
@@ -138,23 +148,29 @@ function countRefs(files, key) {
 //   带前缀变体（WIND_ASSAULT_PUSH / HORSE_DESTROY …），裸 KEY 引擎本就不发。已剔除这两个误判源。
 //   注：规则按 fact.data 字段值 / 渲染后文本消费时，factType 字符串不出现，会落入 gaps 候选
 //   （不判红，交由样本驱动的结构扫描器核对实际覆盖）。
-function consumeRefs(key, val) {
-    let n = countRefs(ruleFiles, key);
-    const bare = new RegExp("'" + key + "'", 'g');
-    for (const f of ruleFiles) {
-        const src = readFileSync(f, 'utf8');
-        const b = src.match(bare); if (b) n += b.length;
+const _BARE_KEY_INDEX = new WeakMap();
+function _bareKeyIndex(files) {
+    let idx = _BARE_KEY_INDEX.get(files);
+    if (!idx) {
+        idx = new Map();
+        for (const f of files) {
+            const src = readFileSync(f, 'utf8');
+            const re = /'([A-Z][A-Z0-9_]*)'/g;
+            let m;
+            while ((m = re.exec(src)) !== null) idx.set(m[1], (idx.get(m[1]) || 0) + 1);
+        }
+        _BARE_KEY_INDEX.set(files, idx);
     }
-    return n;
+    return idx;
+}
+function consumeRefs(key, val) {
+    return countRefs(ruleFiles, key) + (_bareKeyIndex(ruleFiles).get(key) || 0);
 }
 // stat-decl 的契约用裸键名（'BLOOD_THIRST_LEECH' 风格），单独计
+const statDeclFiles = existsSync(statDecl) ? [statDecl] : [];
 function statDeclRefs(key) {
-    if (!existsSync(statDecl)) return 0;
-    const src = readFileSync(statDecl, 'utf8');
-    const m = src.match(new RegExp("'" + key + "'", 'g'));
-    return m ? m.length : 0;
+    return _bareKeyIndex(statDeclFiles).get(key) || 0;
 }
-
 // 白名单（棘轮：只许收缩）。理由分三类的这里必须写全，否则新增缺口会红。
 const WHITELIST = {
     // —— UI/流程展示类：进战报给玩家看，无数值/行为断言价值 ——
