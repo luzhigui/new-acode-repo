@@ -1,3 +1,4 @@
+// V1.0.2 | 2026-12-19 #232：① ROOT 改 fileURLToPath（原 new URL().pathname 在 Windows 得 /D:/...%20... 拼出双盘符 ENOENT 恒红，§6.13 抽取器自瞎）；② 补 emit/reg 非空下限（rg 缺失时二者塌成 0 假绿，§6.7 相等自证塌方）。判据/阈值/退码/基线一字未动。
 // V1.0.0 | 2026-12-08 第336轮：补 VER 与版本日志行，纳入版本漂移自检纳管（本件 2026-12-08 新增却漏登记，断言⑩报孤儿）。
 // tests/fact-render-audit.mjs — fact 渲染差集审计（2026-12-08 事故后新增常驻审计）
 // 起因：M97 弟子批次发了 factType: SECT_BOND 但 107 契约与 411 渲染注册都没登记，
@@ -16,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 // V1.0.1 | 2026-12-19 #232：ROOT 用 new URL().pathname 在 Windows 得到 /D:/...%20...（含 URL 编码空格），
 //   path.resolve 再拼出 D:\D:\... 双盘符 ⇒ ENOENT 恒红（§6.13 抽取器自瞎·Windows 路径分隔符失配）。改走 fileURLToPath。
-export const VER = 'tests/fact-render-audit.mjs V1.0.1';
+export const VER = 'tests/fact-render-audit.mjs V1.0.2';
 
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -51,6 +52,13 @@ for (const m of c107.matchAll(/\[FACT_TYPES\.([A-Z_0-9]+)\]\s*:\s*\{([^}]*)\}/g)
 const reg = new Set();
 for (const m of rg(['-o', String.raw`registerFactRenderer\(FACT_TYPES\.([A-Z_0-9]+)`, 'render/', '-r', '$1', '--no-filename']).split('\n')) {
     if (m.trim()) reg.add(m.trim());
+}
+
+// ── 3.5 取样面非空下限（§6.7 相等自证塌方 / §7 工具没活）：emit/reg 由 rg 产出，
+//   rg 不在 PATH 时上面的 rg() 把错误吞成 '' ⇒ emit=0/reg=0 ⇒ 差集空 ⇒ 假绿。取样塌方必须响，不许静默通过。
+if (emit.size === 0 || reg.size === 0) {
+    console.log('❌ 取样面塌方：发射类型 ' + emit.size + ' 个 / 渲染注册 ' + reg.size + ' 个（rg 是否可用？）—— 结论作废，不判绿');
+    process.exit(1);
 }
 
 // ── 4. 差集裁决 ──
