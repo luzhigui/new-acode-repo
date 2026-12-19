@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// V1.4.4 | 2026-12-19 看板 #242：回放改走 tests/lib/rules-replay-run.mjs 共享缓存（stats/msgs 一次真跑双落盘，
+//   GMDT_RULES_REPLAY_CACHE=0 可强制真跑）；命中/未命中输出与退码零改。
 // V1.4.3 | 2026-11-19 夜间第 242 轮：回放未产出分支 msg 落盘时打出证据块（剥噪 + 点出最后一条终止原因 + 尾部 8 行），
 //   判据与退码一字未动。由头：开场 17 红里本件是唯一一条「同根因却归并不进去」的 —— 它只报 exit=1，
 //   子进程真因（[core/218] 状态字段未注册）没被转上来，汇总层只好把它当成另一种故障。
@@ -75,12 +77,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { scanAllBranches, keyOf, bittenKeyOf, findBranchByMsg } from './_lib/rule-branch-extract.mjs';
 import { evidenceBlock } from './_lib/stderr-evidence.mjs'; // V1.4.3：剥噪/取真因收口为唯一来源（第 242 轮）
+import { runRulesReplay } from './lib/rules-replay-run.mjs';
 
-export const VER = 'tests/rule-branch-idle-selftest.mjs V1.4.3';
+export const VER = 'tests/rule-branch-idle-selftest.mjs V1.4.4';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -178,12 +180,7 @@ function main() {
 
     // --- 运行时：真实回放落盘 fired msg ---
     const tmp = path.join(os.tmpdir(), 'rule-branch-msgs-' + process.pid + '.json');
-    const res = spawnSync(process.execPath, [path.join(here, 'rules-replay.mjs')], {
-        cwd: root,
-        env: { ...process.env, RULE_MSGS_OUT: tmp },
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024
-    });
+    const res = runRulesReplay({ msgsOut: tmp });
     if (!fs.existsSync(tmp)) {
         // V1.4.3（2026-11-19 第 242 轮）：★ 转发子进程 stderr 尾部。
         //   与 rule-idle-selftest V1.5.5 同因同理：只报 exit 码等于让汇总层瞎猜，
