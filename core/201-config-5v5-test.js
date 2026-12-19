@@ -1,13 +1,29 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 36.5 KB（37330 字节）
+// 预估字节数：约 37.4 KB（38283 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.29 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 3 → 2（回退）
+// V6.9.34 | 2026-12-19 必填字段假默认收口：加载期 validateGameData + requireBuffField 改 throw，去 tags/encounters/roster/hexes 兜底 + GameData JSDoc
 export const VER = 'core/201-config-5v5-test.js V6.9.34';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
 // 游戏数据加载
 // 游戏数据唯一来源：content/001-game-data.json。加载失败直接抛错，不静默回退。
+/**
+ * content/001-game-data.json 顶层结构（必填表由 validateGameData 加载期校验）。
+ * @typedef {Object} GameData
+ * @property {string} [version]
+ * @property {Object<string, *>} characters
+ * @property {Object<string, *>} buffs
+ * @property {Object<string, *>} hexes
+ * @property {Object<string, *>} encounters
+ * @property {Object<string, *>} roster
+ * @property {Object<string, *>} roles
+ * @property {Object<string, *>} [taunts]
+ * @property {Object<string, *>} [dropRates]
+ * @property {Object<string, *>} [femaleCharacters]
+ */
+/** @type {GameData | null} */
 let gameData = null;
 
 async function loadGameData() {
@@ -35,6 +51,9 @@ function applyDropRates(dr) {
 
 // content 必填字段加载期校验（2026-12-19 必填假默认收口）：表型必填字段缺/坏当场 throw，不允许消费侧 `|| []` / `|| {}` 假默认。
 //   只校验「全表必填」项；可选字段（mechanics/skills/unitFlags/taunts 等）不在此列。
+/**
+ * @param {GameData} gd
+ */
 function validateGameData(gd) {
     const fail = (p, why) => { throw new Error(`[core/201] content/001-game-data.json 必填字段缺失/非法：${p}（${why}）`); };
     const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -57,12 +76,20 @@ function validateGameData(gd) {
     if (!isObj(enc.elitePool)) fail('encounters.elitePool', '应为对象');
 }
 
-// 同步获取（如果还没加载完就返回 null，调用方需要处理）
+/**
+ * 同步获取（如果还没加载完就返回 null，调用方需要处理）
+ * @returns {GameData | null}
+ */
 function getGameData() {
     return gameData;
 }
 
-// buff 专属必填字段统一取值：缺字段直接 throw，不给假默认（2026-12-19 收口；模板同 modules/344:376）。
+/**
+ * buff 专属必填字段统一取值：缺字段直接 throw，不给假默认（2026-12-19 收口；模板同 modules/344-common-mech-poison-monk.js）。
+ * @param {string} buffKey
+ * @param {string} field
+ * @returns {*}
+ */
 export function requireBuffField(buffKey, field) {
     const b = gameData?.buffs?.[buffKey];
     if (!b || b[field] == null) {
@@ -390,6 +417,7 @@ function getHeroPools() {
     return heroPoolsCache;
 }
 
+/** @type {Record<string, *>} */
 const CONFIG = {
     get MING_ALL() {
         return getHeroPools().mingAll;

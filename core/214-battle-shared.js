@@ -493,7 +493,7 @@ export function isSisterHexEnhanced(team) {
     if (!Array.isArray(team)) return false;
     if (team.some(u => u && u.alive && u.isXiaoZhaoSister)) return true;
     if (!team.some(u => u && u.alive && u.isXiaoZhaoBrother)) return false;
-    return (team._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
+    return (/** @type {any} */ (team)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
 }
 
 // ========== 属性词条系统 ==========

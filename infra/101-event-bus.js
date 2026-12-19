@@ -320,6 +320,7 @@ export function validateExecutionLayer() {
 /**
  * 结算时机注册入口：统一替代手写 eventBus.on(signal, L.X, fn)。
  * 内部透传 eventBus.on，行为零变化。
+ * @param {{ when: string, priority: number, handler: Function, key?: string }} hook
  */
 export function registerSettlementHook({ when, priority, handler, key }) {
     eventBus.on(when, priority, handler, key);

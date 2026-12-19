@@ -5,10 +5,33 @@ export const VER = 'infra/115-enums-mechanic-meta.js V1.0.1';
 
 import { MECHANIC_TYPES, ANGLE_TYPES } from './114-enums-core-types.js';
 
+/**
+ * MECHANIC_META 单条机制的元信息契约。
+ * @typedef {Object} MechanicMeta
+ * @property {string} label
+ * @property {string} kind
+ * @property {string|string[]} [targetRelation]
+ * @property {string[]} tags
+ * @property {string} [targetRule]
+ * @property {string|string[]} [requires]
+ * @property {boolean} [stealable]
+ * @property {string[]} [angles]
+ * @property {string|string[]} [trigger]
+ * @property {number|number[]|string} [priority]
+ * @property {string} [damageType]
+ * @property {string[]} [signalKeys]
+ * @property {string} [stacking]
+ * @property {string} [consumeAction]
+ * @property {string} [onScreen]
+ * @property {string[]} [factTypes]
+ * @property {string} [anglePending]
+ */
+
 
 // 能力标签（2026-12-16 战斗能力框架第 2 层）：每条机制/技能/组件"实际做了什么"的受控词表。
 //   消费方 = tests/mechanic-meta-coverage.mjs（tags 非空数组 + 值必须在表内）；
 //   与 angles（观察角度）互补：angles 说"从哪看"，tags 说"是什么效果"。
+/** @type {Readonly<Record<string, string>>} */
 export const CAPABILITY_TAGS = Object.freeze({
     DAMAGE: 'damage',           // 造成伤害
     TRUE_DAMAGE: 'trueDamage',  // 真实伤害
@@ -88,6 +111,7 @@ export const CAPABILITY_TAGS = Object.freeze({
  *       填不出（该角度在实现里没有独立信号承载）时保留角度但加 `anglePending`：一句话写清缺什么；
  *       守门跳过该条的信号对齐、单独列清单，不判红。禁止瞎填或留空数组。
  */
+/** @type {Readonly<Record<string, MechanicMeta>>} */
 export const MECHANIC_META = Object.freeze({
     // 反伤弟子·反伤：承伤后按比例反弹（modules/331 afterDamageApplied）
     [MECHANIC_TYPES.DAMAGE_REFLECT]: {
@@ -857,6 +881,7 @@ export const MECHANIC_META = Object.freeze({
  * 容器名与 content JSON 字段一一对应；core/216 安装期逐元素校验，未知 type 抛错。
  * 注意 BONUS_LOST_HP 在 ON_HIT / BEFORE_DAMAGE 两容器都合法（同一值两组登记）。
  */
+/** @type {Readonly<Record<string, Readonly<Record<string, string>>>>} */
 export const MECHANIC_EFFECT_TYPES = Object.freeze({
     ON_HIT: Object.freeze({
         LEECH: 'leech',                       // 命中吸血（韦一笑）
@@ -883,6 +908,7 @@ export const MECHANIC_EFFECT_TYPES = Object.freeze({
  * 只放行 lowestHp / highestHpPct 两值——core/216 只给它们装了 BEFORE_SELECT_TARGET 钩子；
  * TARGET_RULES 其余值不走 mechanics 入口（不声明即默认选敌，癫/嘲讽等由对应机制接管），勿把 TARGET_RULES 扩进本表。
  */
+/** @type {Readonly<Record<string, string>>} */
 export const MECHANIC_TARGET_RULES = Object.freeze({
     LOWEST_HP: 'lowestHp',           // 打当前血量最低
     HIGHEST_HP_PCT: 'highestHpPct'   // 打血量百分比最高
@@ -894,6 +920,7 @@ export const MECHANIC_TARGET_RULES = Object.freeze({
  *   与 MECHANIC_TARGET_RULES 重叠值（lowestHp / highestHpPct）保持同名，区别见各条注释。
  *   消费方 = tests/mechanic-meta-coverage.mjs（值合法 + 方向一致 + content targetRule 角色对得上）。
  */
+/** @type {Readonly<Record<string, string>>} */
 export const TARGET_RULES = Object.freeze({
     DEFAULT_ENEMY: 'defaultEnemy',   // 引擎默认选敌（近战前排 / 飞行低血优先→前排→随机 / 标枪射程 / 远程随机）
     LOWEST_HP: 'lowestHp',           // 按 targetRelation 的阵营选当前血量最低（友方=残血队友，敌方=残血敌人）
@@ -917,6 +944,7 @@ export const TARGET_RULES = Object.freeze({
  *   判据：有显式层数字段且效果随层数变化 → stack；时长被顺延 → refresh；
  *         整场/整回合只一次的开关 → once；只是「重复触发」而无层数 → na。
  */
+/** @type {Readonly<Record<string, string>>} */
 export const STACK_RULES = Object.freeze({
     STACK: 'stack',       // 叠层：每来一次层数+1 并刷新时长
     REFRESH: 'refresh',   // 刷新：保持层数，只把时长顺延
@@ -929,6 +957,7 @@ export const STACK_RULES = Object.freeze({
  *   来源可追溯 = 每个修饰都能回答「谁加的、什么性质」：source 答谁加的，kind 答性质。
  *   growth=永久成长累计 / buff=临时增益（回合/光环/技能增益）/ passive=常驻被动 · 职业加成 / mechanic=机制修正（破防/偷取/变形等）。
  */
+/** @type {Readonly<Record<string, string>>} */
 export const MOD_SOURCE_KINDS = Object.freeze({
     GROWTH: 'growth',
     BUFF: 'buff',

@@ -90,6 +90,11 @@ export function getHpDmgRatio(hpPct) {
     return CONFIG.HP_DMG_RATIO_FLOOR;
 }
 
+/**
+ * 战斗单位实体（字段由构造函数初始化；state 由 core/218 统一注册管理）。
+ * @class
+ * @property {*} [_fsm] 可选状态机实例（仅张无忌/小昭双形态挂载，不序列化）
+ */
 export class Unit {
     constructor(name,m,role,camp){
         this.name=name;this.m=m;this.role=role;this.camp=camp;this.pos=null;this.alive=true;
@@ -112,7 +117,7 @@ export class Unit {
         // 序列化出口：_fsm 是 StateMachine 实例（states 里是函数），且已无读者——
         //   渲染层改读 state._fsmPhase，故整段剔除，
         //   省掉每 step 载荷里的 FSM 骨架（战报体积随之下降）
-        const o = { ...this };
+        const o = /** @type {any} */ ({ ...this });
         delete o._fsm;
         return o;
     }
@@ -144,9 +149,10 @@ export class Unit {
         //   声明化只能挪骨架、动作仍须写 JS，收益不抵成本。若后续状态收口把 elite-state 并入
         //   Unit.state，transitions 随 state 统一 clone/reset，此处 JSON 深拷贝的脆弱点顺带解决，
         //   不再单独做声明化。此决定不再反复讨论。
-        if (this._fsm) {
-            const tr = this._fsm.transitions ? JSON.parse(JSON.stringify(this._fsm.transitions)) : null;
-            c._fsm = new StateMachine(this._fsm.states, this._fsm.current, tr);
+        const self = /** @type {any} */ (this);
+        if (self._fsm) {
+            const tr = self._fsm.transitions ? JSON.parse(JSON.stringify(self._fsm.transitions)) : null;
+            /** @type {any} */ (c)._fsm = new StateMachine(self._fsm.states, self._fsm.current, tr);
         }
         return c;
     }

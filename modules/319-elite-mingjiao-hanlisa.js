@@ -1,5 +1,6 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 38.4 KB（39311 字节）
+// 预估字节数：约 38.5 KB（39448 字节）
+// V2.5.2 | 2026-12-19 hlsPower1.shieldPct/extraShieldPct 改 requireBuffField 必填 throw（armorBonus 实值缺失保留 0 兜底）
 export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.2';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';

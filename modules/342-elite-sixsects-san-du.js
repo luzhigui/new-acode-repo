@@ -1,5 +1,6 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 38.6 KB（39574 字节）
+// 预估字节数：约 38.7 KB（39675 字节）
+// V2.7.38 | 2026-12-19 严阵以待 defBonus/hpBonus/reboundRatio 改 requireBuffField 必填 throw
 export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.38';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';

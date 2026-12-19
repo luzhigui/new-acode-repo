@@ -3,7 +3,11 @@
 // 预估字节数：约 21.3 KB（21785 字节）
 export const VER = 'infra/114-enums-core-types.js V1.0.0';
 
+/** 只读字符串枚举表（key → 值）；全部枚举表共用此类型 */
+/** @typedef {Readonly<Record<string, string>>} StringEnum */
+
 /** 事实类型：所有 factType 字符串的唯一来源 */
+/** @type {StringEnum} */
 export const FACT_TYPES = Object.freeze({
     ATTACK: 'attack', MISS: 'miss', DODGE: 'dodge', IMMUNE: 'immune',
     EMPTY_TARGET: 'emptyTarget', DROP: 'drop', BREAK_DEF: 'breakDef',
@@ -108,6 +112,7 @@ export const FACT_TYPES = Object.freeze({
 });
 
 /** Buff 类型：buff.key 唯一来源（与 CONFIG.BUFFS / XIAO_ZHAO_PERMANENT_BUFFS 13 项对应） */
+/** @type {StringEnum} */
 export const BUFF_TYPES = Object.freeze({
     FORTIFY: 'fortify', BLOODTHIRST: 'bloodthirst',
     METEOR_SHOWER: 'meteorShower', WIND_ASSAULT: 'windAssault',
@@ -161,6 +166,7 @@ export const BUFF_TYPES = Object.freeze({
 });
 
 /** 舞台动作类型：31 翻译和 42 消费的 kind 唯一来源 */
+/** @type {StringEnum} */
 export const STAGE_ACTION_TYPES = Object.freeze({
     ROUND_START: 'roundStart', ROUND_END: 'roundEnd', REST: 'rest',
     ATTACK: 'attack', MISS: 'miss', DODGE: 'dodge', IMMUNE: 'immune',
@@ -202,6 +208,7 @@ export const STAGE_ACTION_TYPES = Object.freeze({
  *   加一种新的上屏类型：这里加一行；504 补一个 case（漏了跑局时由 default 分支报错）。
  *   不在此表的类型（如顶层 detail：攻盾/远程熟练）真播本就不上屏。
  */
+/** @type {StringEnum} */
 export const LOG_ENTRY_TYPES = Object.freeze({
     INFO: 'info',
     BUFF_SUMMON: 'buff-summon',
@@ -219,6 +226,7 @@ export const LOG_ENTRY_TYPES = Object.freeze({
 });
 
 /** 轻量技能演出 cue 子类型：SKILL_CUE 载荷 kind 的唯一来源（fx/619 按此分派；不许裸字符串） */
+/** @type {StringEnum} */
 export const SKILL_CUE_KINDS = Object.freeze({
     ABSORB: 'absorb',           // 俞莲舟·吸星大法：细线收向他 + 被吸数值飘字 + 自身加深
     REVEAL: 'reveal',           // 圆真·现原形：碎裂环 + 换脸白闪 + 名字牌翻一下
@@ -234,6 +242,7 @@ export const SKILL_CUE_KINDS = Object.freeze({
 });
 
 /** Buff 特效子类型：BUFF_EFFECT stageAction 的 effectType 唯一来源（不再用裸字符串） */
+/** @type {StringEnum} */
 export const BUFF_EFFECT_TYPES = Object.freeze({
     SPLASH: 'splash',
     BONE_CLAW: 'boneClaw',
@@ -242,6 +251,7 @@ export const BUFF_EFFECT_TYPES = Object.freeze({
 });
 
 /** 飞行形态子类型：FLY_MODE stageAction 的 originalFactType 唯一来源 */
+/** @type {StringEnum} */
 export const FLY_MODE_TYPES = Object.freeze({
     BUTTERFLY_ATTACH: 'butterflyAttach',
     BUTTERFLY_RETURN: 'butterflyReturn',
@@ -254,6 +264,7 @@ export const FLY_MODE_TYPES = Object.freeze({
  * 全部由 core/219 注册表承接——必须经 registerMechanicHandler 注册（modules/307、六大派精英 309~316、机制模块 301 系），
  * core/216 安装期查不到注册即抛错（漏注册=开局炸，不静默）。2026-10-14 起无「core/216 本地安装器」例外组。
  */
+/** @type {StringEnum} */
 export const MECHANIC_TYPES = Object.freeze({
     // 通用/六大派（六大派精英 309~316、机制模块 301 系）
     CHAIN_CLAW: 'chainClaw',           // 周芷若·九阴白骨爪连锁（modules/309）
@@ -306,6 +317,7 @@ export const MECHANIC_TYPES = Object.freeze({
  *   tests/mechanic-meta-coverage.mjs 第 6 组判据拿 ANGLE_SIGNALS 反查 trigger 是否支撑。
  *   禁止新增第 9 个（19 号 §4.1：现有信号装得下 8 个角度）。
  */
+/** @type {StringEnum} */
 export const ANGLE_TYPES = Object.freeze({
     ATTACK: 'attack',       // 攻击 / 出手：这一回合真的挥出去了（不看打没打中、掉不掉血）
     HIT: 'hit',             // 命中：这一下有没有落到对方身上

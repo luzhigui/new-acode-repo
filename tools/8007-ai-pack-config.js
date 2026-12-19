@@ -52,7 +52,8 @@
 // V6.0.89 | 2026-12-16 自动补全 4 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.91 | 2026-12-16 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.92';
+// V6.0.93 | 2026-12-19 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.0.93';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -478,6 +479,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/elite-fsm-template-guard.mjs',
     // 2026-12-16 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/buff-inherit-eligibility-case.mjs', '../tests/buff-ttl-contract.mjs',
+    // 2026-12-19 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/old-code-ref-guard.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',

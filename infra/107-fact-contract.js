@@ -14,6 +14,14 @@ import { FACT_TYPES } from './106-battle-enums.js';
  * 实际映射：render/401 走副作用 import + registerFactRenderer 自注册；render/415 手工合成 FACT_TRANSLATORS。
  * buildRendererMap 仅供 tests/smoke-headless.mjs 对账；buildTranslatorMap 已删（零调用）。
  */
+/**
+ * 单条 fact 契约条目。
+ * @typedef {Object} FactSpec
+ * @property {string[]} requiredFields
+ * @property {string|null} renderFn
+ * @property {string|null} translateFn
+ */
+/** @type {Readonly<Record<string, FactSpec>>} */
 export const FACT_SPECS = Object.freeze({
     // 攻击/闪避核心
     [FACT_TYPES.ATTACK]: { requiredFields: ['attacker', 'target', 'dmgResult'], renderFn: 'renderAttackFact', translateFn: 'makeAttackAction' },
@@ -300,6 +308,7 @@ export function validateFactContract(type, data) {
  * @returns {Object<string, Function>} factType → 渲染函数
  */
 export function buildRendererMap(rendererFns) {
+    /** @type {Object<string, Function>} */
     const map = {};
     for (const [type, spec] of Object.entries(FACT_SPECS)) {
         if (!spec.renderFn) { map[type] = () => null; continue; }

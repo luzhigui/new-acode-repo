@@ -1,3 +1,5 @@
+// V1.80.0 | 2026-12-19 新主线：挂「TypeScript 静态类型检查」tsc --noEmit（tsconfig include 白名单：枚举/FACT/CONFIG/Unit/MechanicDecl 五面 JSDoc）→ CHECKS（CHECKS 34→35，--quick 跑批分母 30→31）；
+//   纯静态只读、确定性 ⇒ 计入退码；补 9004static-scan 的枚举成员引用/共享符号导入静态盲区。既有红项集合与判定行不动。
 // V1.79.0 | 2026-12-19 挂「主代码注释旧短编号守门」tests/old-code-ref-guard.mjs V1.0.0 → CHECKS（CHECKS 33→34，--quick 跑批分母 29→30）。
 //   由头：注释里 core/modules 老短编号已全量清账（279 处，68 文件）；本件只扫注释（跳过字符串/模板串/正则），命中即红，
 //   迁移说明白名单（同注释带「迁/搬/原」）计豁免不判红；纯静态只读、基线 0、确定性 ⇒ 计入退码。既有红项集合与判定行不动。
@@ -335,7 +337,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.79.0';
+export const VER = 'tests/run-all.mjs V1.80.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -344,6 +346,9 @@ const node = process.execPath;
 // 十项红线（V1.1.0 起），顺序 = 从快到慢、从结构到数值
 const CHECKS = [
     { name: '静态扫描(import/枚举)', script: 'tests/9004static-scan.js', args: [] },
+    // V1.80.0 | 2026-12-19：TypeScript 静态类型检查（tsc --noEmit，tsconfig include 白名单 + JSDoc）。
+    //   替掉 9004static-scan 的枚举导入/成员引用/共享符号导入静态盲区；纯静态只读、确定性 ⇒ 计入退码。
+    { name: 'TypeScript静态类型检查(tsc)', script: 'node_modules/typescript/bin/tsc', args: ['--noEmit'] },
     // V1.58.0 | 2026-11-17：挂「主代码编号守门」+「主代码陈旧引用扫描」（两件均新建 V1.0.0）。
     //   由头：duplicate-number-guard 只守 tests/health-rules/，主代码七层撞号没人拦
     //   （infra/107 两文件长期同号、靠人肉发现）；注释里 366 键旧短编号引用（core/10、player/46…）

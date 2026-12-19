@@ -5,8 +5,22 @@ export const VER = 'infra/116-enums-signals.js V1.0.1';
 
 import { ANGLE_TYPES } from './114-enums-core-types.js';
 
+/**
+ * 单种伤害类型的响应开关。
+ * @typedef {Object} DamageResponse
+ * @property {boolean} canDodge
+ * @property {boolean} canCounter
+ * @property {boolean} leechB
+ * @property {boolean} leechA
+ * @property {boolean} triggersReflect
+ * @property {boolean} reducedByMods
+ * @property {boolean} absorbedByShield
+ * @property {boolean} countsAsDamage
+ */
+
 
 /** 单位事件类型：emitEvent 发出、APPLY_EVENTS 消费的事件标识唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const UNIT_EVENT_TYPES = Object.freeze({
     HP_CHANGE: 'hp-change',
     POS_CHANGE: 'pos-change',
@@ -22,6 +36,7 @@ export const UNIT_EVENT_TYPES = Object.freeze({
  *   单位侧声明：state 上对应的布尔字段（如 _ctrlImmune / _immunePoison / _immuneExecute）——
  *   数据侧零改动，已有的声明原样有效。
  */
+/** @type {Readonly<Record<string, string>>} */
 export const IMMUNE_KINDS = Object.freeze({
     CONTROL: 'control',   // 眩晕/击退/换位等控制与位移（读 state._ctrlImmune）
     POISON:  'poison',    // 挂毒与 dot 结算（读 state._immunePoison）
@@ -30,12 +45,14 @@ export const IMMUNE_KINDS = Object.freeze({
 });
 
 /** 掉落类型：DROP fact 的 kind / dropKind 唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const DROP_TYPES = Object.freeze({
     TOKEN: 'token',
     CHEST: 'chest'
 });
 
 /** 格子闪示类型：SET_FLASH action 与 data-flash 的唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const FLASH_TYPES = Object.freeze({
     ATTACK: 'attack',
     DEFEND: 'defend',
@@ -44,12 +61,14 @@ export const FLASH_TYPES = Object.freeze({
 });
 
 /** 阵营类型：unit.camp 与所有阵营判断的唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const CAMP_TYPES = Object.freeze({
     ALLY: 'ally',
     ENEMY: 'enemy'
 });
 
 /** 职业类型：unit.role 与所有职业判断的唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const ROLE_TYPES = Object.freeze({
     WARRIOR: '战士',
     DEFENDER: '防战',
@@ -71,6 +90,7 @@ export const ROLE_TYPES = Object.freeze({
 });
 
 /** 伤害类型：这一刀「怎么算出来的」（只做标签记账，规则由后续步骤消费） */
+/** @type {Readonly<Record<string, string>>} */
 export const DAMAGE_TYPES = Object.freeze({
     FORMULA: 'formula',   // 走攻防公式（普攻 + 技能加成）
     TRUE: 'true',         // 直接扣血、打别人（白骨爪、吸星、业火、真伤）
@@ -87,6 +107,7 @@ export const DAMAGE_TYPES = Object.freeze({
  *   禁止在 core/modules 里再写 `dmgType === 'dot'` 这类硬编码分支（体检 332 规则会拦新增）。
  *   改行为 = 改这张表，不改散落各处的 if。
  */
+/** @type {Readonly<Record<string, DamageResponse>>} */
 export const DAMAGE_RESPONSE_TABLE = Object.freeze({
     [DAMAGE_TYPES.FORMULA]: { canDodge: true, canCounter: true, leechB: true, leechA: true, triggersReflect: true, reducedByMods: true, absorbedByShield: true, countsAsDamage: true },
     [DAMAGE_TYPES.TRUE]: { canDodge: false, canCounter: true, leechB: false, leechA: true, triggersReflect: true, reducedByMods: false, absorbedByShield: false, countsAsDamage: true },
@@ -98,6 +119,7 @@ export const DAMAGE_RESPONSE_TABLE = Object.freeze({
 });
 
 /** 伤害来源：这一刀「是谁打出来的」 */
+/** @type {Readonly<Record<string, string>>} */
 export const DAMAGE_SOURCES = Object.freeze({
     ATTACK: 'attack',     // 普通攻击
     SKILL: 'skill',       // 技能（主动或被动触发）
@@ -106,6 +128,7 @@ export const DAMAGE_SOURCES = Object.freeze({
 });
 
 /** 战斗信号类型：eventBus.on / eventBus.emit 的信号名唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const SIGNAL_TYPES = Object.freeze({
     ON_ROUND_START: 'onRoundStart',
     ON_ROUND_END: 'onRoundEnd',
@@ -176,6 +199,7 @@ export const SIGNAL_TYPES = Object.freeze({
  *     · 治疗/吸血无独立广播（§4.2-2：LEECH/HEAL 是挂在 AFTER_DAMAGE_APPLIED / 回合信号上的效果声明），
  *       故 SUSTAIN 只能按「承载它的信号」近似校验
  */
+/** @type {Readonly<Record<string, readonly string[]>>} */
 export const ANGLE_SIGNALS = Object.freeze({
     // 技能施放也算一次行动 —— 2026-12-14 补（SKILL_ACTIVATED = 机制核心效果真正落地的那一刻，等价于「技能真的用出去了」）
     [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, SIGNAL_TYPES.SKILL_ACTIVATED],
@@ -193,6 +217,7 @@ export const ANGLE_SIGNALS = Object.freeze({
 
 
 /** 单位状态变化类型：ON_UNIT_STATE_CHANGE 信号的 changeType 唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const STATE_CHANGE_TYPES = Object.freeze({
     DEATH: 'death',              // 单位死亡
     POSITION: 'position',        // 位置变更（换位/击退/落地）
@@ -206,6 +231,7 @@ export const STATE_CHANGE_TYPES = Object.freeze({
 });
 
 /** Buff 子类型：跨层传递的 buffType 唯一来源（不再用裸字符串） */
+/** @type {Readonly<Record<string, string>>} */
 export const BUFF_SUBTYPES = Object.freeze({
     BUFF_STAT: 'buff_stat',
     WIND_ASSAULT: 'wind_assault',
@@ -222,6 +248,7 @@ export const BUFF_SUBTYPES = Object.freeze({
 });
 
 /** Store 动作类型：battleReducer 消费的 action.type 唯一来源 */
+/** @type {Readonly<Record<string, string>>} */
 export const STORE_ACTION_TYPES = Object.freeze({
     INIT: 'INIT',
     SET_FLASH: 'SET_FLASH',
@@ -238,6 +265,7 @@ export const STORE_ACTION_TYPES = Object.freeze({
 });
 
 /** UIHandler 键：GlobalStore.setUIHandler / getUIHandler 的唯一合法取值来源（set/get 入口校验） */
+/** @type {Readonly<Record<string, string>>} */
 export const UI_HANDLER_KEYS = Object.freeze({
     // 主状态 / 渲染（ui/704-main-state.js、player/510-renderer.js 注册）
     UPDATE_UI: 'updateUI',

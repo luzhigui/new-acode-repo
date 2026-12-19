@@ -13,7 +13,22 @@ import { canStackWith } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 
+/**
+ * mechanics 条目声明形状（content/001 characters.*.mechanics[] / 拍平后带 name 的声明）。
+ * @typedef {Object} MechanicDecl
+ * @property {string} name 角色名（buildMechanicDeclarations 拍平时补入）
+ * @property {string} [type] 顶层机制类型（core/219 注册表/本地安装器）
+ * @property {string} [targetRule] 选敌规则（仅 MECHANIC_TARGET_RULES 两值）
+ * @property {string} [camp] 运行时阵营（withRuntimeCamp 补入）
+ * @property {Object[]} [onHitEffects]
+ * @property {Object[]} [beforeDamageEffects]
+ * @property {Object[]} [attributeMods]
+ * @property {Object[]} [dodgeRules]
+ */
+/** @typedef {Readonly<Record<string, string>>} FieldKindSchema */
+
 // 四类内层容器允许的元素 type 名单（值来自 infra/106 枚举，JSON 侧字符串由安装期校验兜）。
+/** @type {Readonly<Record<string, Set<string>>>} */
 const LOCAL_EFFECT_TYPES = Object.freeze({
     onHitEffects: new Set(Object.values(MECHANIC_EFFECT_TYPES.ON_HIT)),
     beforeDamageEffects: new Set(Object.values(MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE)),
@@ -22,6 +37,7 @@ const LOCAL_EFFECT_TYPES = Object.freeze({
 });
 
 // 四类内层效果的必需字段契约：字段名必须与下方分发链实际读取的一致，改读取先改这里。
+/** @type {Readonly<Record<string, Readonly<Record<string, FieldKindSchema>>>>} */
 const INNER_FIELD_SCHEMA = Object.freeze({
     onHitEffects: Object.freeze({
         [MECHANIC_EFFECT_TYPES.ON_HIT.LEECH]: { minRatio: 'number', maxRatio: 'number' },
@@ -74,6 +90,9 @@ function checkFields(obj, schema, where) {
 // targetRule：必须在 MECHANIC_TARGET_RULES 内；
 // 内层元素：必须落在所属容器的分发名单内且字段过 schema。任一不过立即抛错——
 // 漏注册/改名漏跟/字段缺失必须在开局暴露，禁止机制静默失效或算出 NaN。
+/**
+ * @param {MechanicDecl[]} declarations
+ */
 export function validateMechanicDeclarations(declarations) {
     for (const decl of declarations) {
         if (!decl) continue;
@@ -104,6 +123,10 @@ export function validateMechanicDeclarations(declarations) {
 }
 
 // 从 gameData 拍平 mechanics 声明（{name, ...mech}），安装与体检对账共用，避免两处各写一份遍历。
+/**
+ * @param {*} gameData
+ * @returns {MechanicDecl[]}
+ */
 export function buildMechanicDeclarations(gameData) {
     const declarations = [];
     if (!gameData || !gameData.characters) return declarations;
@@ -120,6 +143,12 @@ export function buildMechanicDeclarations(gameData) {
 //   按角色名在 A/B 两队找本体，找不到（本体不在场）返回 null —— 由 installDeclaredSkills 过滤掉，不安装。
 //   圆真现形后 unit.name 已改成「成昆」，靠 modules/336 写的 state._originName 反查。
 //   不返回原 decl：decl.camp 缺失时下游 11 个模块的 `decl.camp === ALLY ? A : B` 会一律判成敌方队。
+/**
+ * @param {MechanicDecl} decl
+ * @param {*} A
+ * @param {*} B
+ * @returns {MechanicDecl|null}
+ */
 function withRuntimeCamp(decl, A, B) {
     if (!decl || !decl.name) return decl;
     const units = [...(A || []), ...(B || [])];
@@ -129,6 +158,13 @@ function withRuntimeCamp(decl, A, B) {
     return { ...decl, camp: self.camp };
 }
 
+/**
+ * @param {*} eventBus
+ * @param {*} A
+ * @param {*} B
+ * @param {*} log
+ * @param {MechanicDecl[]} declarations
+ */
 export function installDeclaredSkills(eventBus, A, B, log, declarations) {
     // 安装期先校验全部 type 都有人接，再登记任何 hook（fail-fast，不留半装状态）
     validateMechanicDeclarations(declarations);

@@ -1,5 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 79.2 KB（81082 字节）
+// 预估字节数：约 79.3 KB（81199 字节）
+// V6.12.3 | 2026-12-19 背水/流星/众志/圣火不熄数值改 requireBuffField 必填 throw；去 tags 兜底
 export const VER = 'core/204-buff-system.js V6.12.3';
 import {
     applyFortifyDef,
