@@ -1,6 +1,6 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.9 KB（22871 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.10.2';
+// 预估字节数：约 22.5 KB（23080 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.10.3';
 
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
@@ -86,7 +86,7 @@ export function validateMechanicDeclarations(declarations) {
             if (schema) checkFields(decl, schema, `角色 ${decl.name} 的顶层 ${decl.type}`);
         }
         if (decl.targetRule !== undefined && !TARGET_RULE_TYPES.has(decl.targetRule)) {
-            throw new Error(`[core/216] 未知 targetRule "${decl.targetRule}"（角色 ${decl.name}）：合法值 ${[...TARGET_RULE_TYPES].join('/')}`);
+            throw new Error(`[core/216] 未知 targetRule "${decl.targetRule}"（角色 ${decl.name}）：mechanics 入口只放行 ${[...TARGET_RULE_TYPES].join(' / ')}（MECHANIC_TARGET_RULES，由 installTargetRule 挂 BEFORE_SELECT_TARGET 钩子）；其余 TARGET_RULES 值不走本入口——不声明即默认选敌，癫/嘲讽等由对应机制接管`);
         }
         for (const [container, allow] of Object.entries(LOCAL_EFFECT_TYPES)) {
             const arr = decl[container];

@@ -1,7 +1,7 @@
 // infra/115-enums-mechanic-meta.js — 机制元表层：能力标签 + MECHANIC_META + 机制效果/目标规则/叠加规则/修饰来源
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 70.6 KB（72256 字节）
-export const VER = 'infra/115-enums-mechanic-meta.js V1.0.0';
+// 预估字节数：约 70.9 KB（72571 字节）
+export const VER = 'infra/115-enums-mechanic-meta.js V1.0.1';
 
 import { MECHANIC_TYPES, ANGLE_TYPES } from './114-enums-core-types.js';
 
@@ -879,8 +879,9 @@ export const MECHANIC_EFFECT_TYPES = Object.freeze({
 });
 
 /**
- * 机制目标规则：mechanics 条目 targetRule 字段的唯一来源（core/15 installTargetRule）。
- * 未知值安装期抛错，不再 if/else 静默跳过。
+ * 机制目标规则：mechanics 条目 targetRule 字段的唯一合法来源（校验与钩子安装见 core/216 validateMechanicDeclarations / installTargetRule）。
+ * 只放行 lowestHp / highestHpPct 两值——core/216 只给它们装了 BEFORE_SELECT_TARGET 钩子；
+ * TARGET_RULES 其余值不走 mechanics 入口（不声明即默认选敌，癫/嘲讽等由对应机制接管），勿把 TARGET_RULES 扩进本表。
  */
 export const MECHANIC_TARGET_RULES = Object.freeze({
     LOWEST_HP: 'lowestHp',           // 打当前血量最低
