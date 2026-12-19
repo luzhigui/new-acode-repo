@@ -135,7 +135,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 崆峒弟子·满层回春是否已发放（整场只给一次，modules/347 写）
     _ktHcGiven:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 唐文亮·七伤拳「本击展示三件套」（仅本击有效：BEFORE_DAMAGE_CALC 写 → AFTER_DAMAGE_APPLIED
-    //   搬进**本击自己的攻击组** → 立即清零）：_qiShangDmg 自损量→组 data.qiShangSelfDmg（render/38 飘 💥-N）、
+    //   搬进**本击自己的攻击组** → 立即清零）：_qiShangDmg 自损量→组 data.qiShangSelfDmg（render/416 飘 💥-N）、
     //   _qiShangNote 报幕文本→组 entries 开头 info 行、_qiShangBanner 满 7 横幅→组 data.qiShangBanner（BANNER 演出）
     _qiShangDmg:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _qiShangNote:            { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
@@ -256,7 +256,7 @@ export const BATTLE_STATE_SCHEMA = {
     _fortifyCap:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _flyMode:                { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // FSM 当前相位镜像（张无忌 ranged/near/ronghui、小昭·姊 attached、小昭·妹 flying）。
-    //   由 infra/51 StateMachine 的 onChange 回调实时写入，随本 schema 走 clone/UI 同步，
+    //   由 infra/102 StateMachine 的 onChange 回调实时写入，随本 schema 走 clone/UI 同步，
     //   渲染层只读它判「附身/飞天」，不再伸手读引擎的 unit._fsm 实例。
     _fsmPhase:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _butterflyHost:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
@@ -386,7 +386,7 @@ export const BATTLE_STATE_SCHEMA = {
     _lengQianDodge:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 唐文亮·冲刺跳物理攻击动画标记（modules/315 置 true，结算完置 false）
     _isDashStrikeFx:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 寒离飒·瞄准窗口状态（player/49 瞄准标记步写，hanlisa.js 消费后清零；持久化同现状放 battle 级）
+    // 寒离飒·瞄准窗口状态（player/512 瞄准标记步写，hanlisa.js 消费后清零；持久化同现状放 battle 级）
     _hlsAimChosen:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _hlsAim:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _hlsAimHoldMs:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]（预留·N1：寒离飒蓄力时长，当前只写不读）

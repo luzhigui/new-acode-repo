@@ -30,7 +30,7 @@ export function normalizeDisplayText(text) {
     return out;
 }
 
-// ctx 说明（由调用方 render/32 传入，都是「渲染时的临时状态」，不是身份）：
+// ctx 说明（由调用方 render/403 传入，都是「渲染时的临时状态」，不是身份）：
 //   isStunned / isDead —— 眩晕、死亡；pangTaunting —— 胖远桥本回合已锁敌
 export const ROLE_CARDS = [
     // 眩晕不属于身份，但图标优先级最高（盖过一切），故单独占首位

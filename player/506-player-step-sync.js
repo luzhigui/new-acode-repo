@@ -88,7 +88,7 @@ export function setupDeathTimers(c) {
                 const uid = su.uid;
                 c._deathTimers[uid] = setTimeout(() => {
                     delete c._deathTimers[uid];
-                    // 重开/战后 store 已被 ui/74 清空：本 timer 属于上一局，直接放弃摘格
+                    // 重开/战后 store 已被 ui/715 清空：本 timer 属于上一局，直接放弃摘格
                     if (!c.store) return;
                     // 复活识别（与 syncStoreFromStep 出黑名单同源的双保险）：触发时 store 已报活 → 不摘格子
                     const cur = c.store.getState().units.find(u => u.uid === uid);

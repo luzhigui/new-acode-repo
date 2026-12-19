@@ -16,7 +16,7 @@ import { AudioManager } from '../modules/304-audio-manager.js';
 import { playBattleGuest } from '../player/503-player-core.js';
 // 2026-11-10 下线存档：新手引导已搬 archive/712-tutorial.js（恢复见 archive/README.md）；空实现保调用点不动
 const stepBattleStart = () => {};
-// 会话初始化公共件（与 ui/76replay-entry 共用）：重建 store + 收尾渲染各一行
+// 会话初始化公共件（与 ui/717-replay-entry 共用）：重建 store + 收尾渲染各一行
 import { rebuildSessionStore, finalizeSessionRender } from './714-session-common.js';
 // 抽签契约版本：联机双端必须同一版，否则各跑一套随机序列（打出来的不是同一场）
 import { RNG_CONTRACT_VERSION } from '../modules/330-battle-init.js';
@@ -26,7 +26,7 @@ export const VER = 'ui/716-net-session.js V1.2.1';
 
 // 纯数据化单位（与 76replay-entry 共用）：从机/回放的 steps 里恢复出的 plain object 再浅拷一份，断引用
 // ---- 联网对战阶段3：阵容 / 站位 / 海克斯双向 ----
-// 从机收到的单位是普通对象（infra/60 reviveUnit 的产物，没有 Unit 方法），浅拷贝 + 单拷 state 即可
+// 从机收到的单位是普通对象（infra/109 reviveUnit 的产物，没有 Unit 方法），浅拷贝 + 单拷 state 即可
 // V7.5.20 跨局泄漏修复（老板 22:04 报「妹哪来的巨马」）：回放/联机灌入的单位浅拷时
 //   **洗掉妹的永久海克斯清单**（_permanentBuffs）——这清单是「本局内不过期」语义，跨局残留=上局记忆
 //   泄漏进新局（回放把旧单位灌回现场且不清场，妹带着上局永久巨马阵，新局 R1 就出马）。
@@ -38,7 +38,7 @@ export function clonePlainUnit(u) {
     return { ...u, state };
 }
 
-// 从机不跑 doInitBattle，labelEnemy 的关卡文案没有别的地方会写（房主侧由 ui/65 写），统一走这里
+// 从机不跑 doInitBattle，labelEnemy 的关卡文案没有别的地方会写（房主侧由 ui/706 写），统一走这里
 export function setGuestStageLabel(stage) {
     const n = stage || 1;
     const labelEnemy = document.getElementById('labelEnemy');
@@ -54,7 +54,7 @@ export function clearNetBadge() {
     if (badge) { badge.style.display = 'none'; badge.textContent = ''; badge.classList.remove('warn'); }
 }
 
-// 从封面开单机 / 本地双人前必须摘掉联网身份：残留 netRole 会让网格限权、视角翻转错乱（render/32 读 netRole）。
+// 从封面开单机 / 本地双人前必须摘掉联网身份：残留 netRole 会让网格限权、视角翻转错乱（render/403 读 netRole）。
 // 从机「返回封面」是故意保留连接的（等房主发下一关），只有玩家真去开别的模式才在这里断。
 // 无条件 closeNetPvp：房主掉线后回封面时连接是留着的（等对手重连），不拆干净的话对手一「加入」
 // 会把已经开单机的房主又拽回对局里

@@ -209,7 +209,7 @@ function runExtraAttackRequests(requests, opts) {
         const isLinkReq = ENGINE_GUARD_REASONS.has(req.reason);
         if (isLinkReq) req.unit.state._isLinkAttack = true;
         // 被动出手原因透传（纯展示用，不参与引擎判定）：反击/跟随/随动/联动/追击等
-        //   reason 记进 _linkReason，core/213 快照进 attack fact → render/34 战报行内徽章 + render/39 出手帧头顶飘字
+        //   reason 记进 _linkReason，core/213 快照进 attack fact → render/407 战报行内徽章 + render/420 出手帧头顶飘字
         if (req.reason) req.unit.state._linkReason = req.reason;
         // 提示行延迟到真正出手这一刻才落组（req.infoText）：入队时还不知道他是否真能出手
         //   （殷天正的反击请求可能被本击连锁斩杀作废），提前落行会写出「已死之人反击」的假日志
@@ -628,7 +628,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         }
         // 免疫分支账实一致：破防 modifier 已在 BEFORE_DAMAGE_CALC 执行（账本有词条），但本分支不走 buildAttackGroup，
         //   破防 fact 不落 →「账上扣了、战报没显示」。补一个最小 attack-group 只装破防条目
-        //   （规则 135 要求破防行必须在攻击组内；直接建成带 text 的日志条目，避免裸 fact 流入 player/46 崩）。
+        //   （规则 135 要求破防行必须在攻击组内；直接建成带 text 的日志条目，避免裸 fact 流入 player/509 崩）。
         if (dmgCalc.pendingDefReduceFact) {
             const immuneBreakGroup = {
                 type: 'attack-group',
@@ -637,8 +637,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 attacker: { uid: unit.uid, name: unit.name, camp: unit.camp, pos: unit.pos, atk: Math.floor(unit.atk), hp: fmtHp(unit.hp) },
                 target: { uid: target.uid, name: target.name, camp: target.camp, pos: target.pos, def: Math.floor(target.def), hp: fmtHp(target.hp) },
                 // 破防行必须在攻击组内（规则 135），但本 group 自身不带 factType、不经 renderAttackFact，
-                // 故在此直接建成带 text 的日志条目（与 render/35 renderBreakDefFact 同格式），
-                // 避免裸 fact 条目流入 player/46 在 playLogLine(entry2.text) 处崩（playLineText:26 text.includes）。
+                // 故在此直接建成带 text 的日志条目（与 render/407 renderBreakDefFact 同格式），
+                // 避免裸 fact 条目流入 player/509 在 playLogLine(entry2.text) 处崩（playLineText:26 text.includes）。
                 entries: [{ type: 'detail', text: `<span class="purple small">🗡️ ${dmgCalc.pendingDefReduceFact.attackerName} 破防：${dmgCalc.pendingDefReduceFact.targetName} 防御 -${fmtNum(dmgCalc.pendingDefReduceFact.reduce)}</span>` }],
                 immuneBreak: true,
                 events: []
@@ -855,7 +855,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                         group.data.entries.push(e);
                     }
                     // 本爪触发的小昭·姊乾坤衍生条目：紧跟该爪条目落组（core/217 逐爪广播回填；减伤已由 core/217 落地到爪伤）。
-                    //   clawFast 标记经 projectFactEntry 透传进播放 entry：player/46 按随爪快节奏播（350ms+60ms），不再拖整场节奏
+                    //   clawFast 标记经 projectFactEntry 透传进播放 entry：player/509 按随爪快节奏播（350ms+60ms），不再拖整场节奏
                     if (hit._derivedEntries && hit._derivedEntries.length > 0 && group && group.data.entries) {
                         for (const de of hit._derivedEntries) group.data.entries.push({ ...de, clawFast: true });
                     }

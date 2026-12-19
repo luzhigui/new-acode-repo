@@ -30,7 +30,7 @@ export function createHanLiSaComponent() {
             hls.state._immunePoison = true;
             // 免疫斩杀：无法被战士斩杀或白骨爪斩杀直接带走，只能被磨死
             hls.state._immuneExecute = true;
-            // 蓄意轰拳爆发序号（fx/93 引擎直发与回放桥重放按 seq 去重）
+            // 蓄意轰拳爆发序号（fx/615 引擎直发与回放桥重放按 seq 去重）
             let burstSeq = 0;
 
             const jy = requireSkillParams('寒离飒', 'jiuYangQuan');
@@ -50,7 +50,7 @@ export function createHanLiSaComponent() {
                 pushSkillAnnounce(ctx.log, hls, '蓄力', note, { needsSeparator: true });
             };
             // 头顶弹幕（「技能1/技能2 出手说明」）：复用灭绝反击/何太冲的
-            //   SKILL_ANNOUNCE + floatText/floatUid 通道（render/38 → SKILL_FLOAT → fx/80 头顶放大上浮）；
+            //   SKILL_ANNOUNCE + floatText/floatUid 通道（render/419 → SKILL_FLOAT → fx/601 头顶放大上浮）；
             //   line:false → 不落战报行（战报行已由本击攻击组的 info 行承担）
             const announceFloat = (ctx, skillName, text) => {
                 if (!ctx || !Array.isArray(ctx.log)) return;
@@ -316,7 +316,7 @@ export function createHanLiSaComponent() {
                         //   + 蓄力期被雄鹰恢复累加的额外基数（攻击力原值，真伤）。
                         const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + (hls.state._hlsExtraBonus || 0));
 
-                        // —— 瞄准位：player/42 回合末交互写入优先（华丽模式按住-拖-松手）；
+                        // —— 瞄准位：player/503 回合末交互写入优先（华丽模式按住-拖-松手）；
                         //    V2.4.0（2026-11-17 老板拍板）：没写（简单/全自动/快进/AI/PVP）不再随机前排赌单点，
                         //    一律走下方按列穿深 AoE（确定性，无掷骰）——
                         let aim = 0;
@@ -452,13 +452,13 @@ export function createHanLiSaComponent() {
                             decls.push({ type: EFFECT_TYPES.ROUND_STAT_GRANT, field: 'maxHp', delta: maxHpGain, target: hls, source: hls, reason: '蓄意轰拳·血上限转化' });
                         }
 
-                        // —— 战报 + 爆发视觉（载荷全可序列化：回放/从机经 SKILL_ANNOUNCE 桥重放，fx/93 按 seq 去重）——
+                        // —— 战报 + 爆发视觉（载荷全可序列化：回放/从机经 SKILL_ANNOUNCE 桥重放，fx/615 按 seq 去重）——
                         const isFull = aim < 1 || aim > 9 || !Array.isArray(shapes[String(aim)]);
                         const aimLabel = isFull ? '【全屏】' : `【瞄准 ${aim} 号位】`;
                         const burstPayload = { seq: ++burstSeq, apexUid: hls.uid, aim, taken: N, hits, flight, bounces, vamp };
                         pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}；轰拳吸血 ${vamp > 0 ? '+' + fmtNum(vamp) : '0（满血封顶）'}${maxHpGain > 0 ? `；血上限 +${fmtNum(maxHpGain)}` : ''}`, { hlsBurst: burstPayload });
                         // 结算应用：声明统一走 core/217 应用器；击杀落阵亡行（core/213 边裁）——都在 ROUND_END fact 之前。
-                        // 爆发视觉不再引擎直发：SKILL_ANNOUNCE 载 hlsBurst 载荷由 render/38→39 舞台动作补发（单机/回放/从机同一通道，时序与战报行对齐）
+                        // 爆发视觉不再引擎直发：SKILL_ANNOUNCE 载 hlsBurst 载荷由 render/419→39 舞台动作补发（单机/回放/从机同一通道，时序与战报行对齐）
                         resolveRoundStatGrants(decls);
                         resolveDeaths(data.A, data.B, data.log);
                         // 蓄力结束护盾消散

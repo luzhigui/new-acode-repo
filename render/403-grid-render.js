@@ -62,7 +62,7 @@ export function renderGrid(id, camp) {
     // 从机视角必须「同源同帧」做两件事，否则会出现「角色在7号位却显示在前排」：
     //   ① 战场上下翻转（从机执六大派，自己队伍显示在下方）→ 给 #battlefield 加 guest-view
     //   ② 每队行序镜像（靠近两队中间的一行才是前置位 pos1-3）
-    // 原先 ① 在 ui/68 的 updateButtons() 里切、② 在这里算，两处时机一旦错开，上下与前后排就会对不上；
+    // 原先 ① 在 ui/709 的 updateButtons() 里切、② 在这里算，两处时机一旦错开，上下与前后排就会对不上；
     // 现在合并到本函数，每次渲染网格都保证两者一致。
     const netRole = GlobalStore.get('netRole');
     const mirrored = netRole === 'guest';
@@ -94,7 +94,7 @@ export function renderGrid(id, camp) {
 
     for (let i = 0; i < displayOrder.length; i++) {
         // 同格「尸体 + 新单位」（周芷若在原位召唤、击退换位）：先让尸体的死亡特效播完。
-        //   UI 3 秒清尸（player/42 REMOVE_UNIT）之前一律优先渲尸体，清尸触发 store 重绘后自然露出新单位；
+        //   UI 3 秒清尸（player/506 REMOVE_UNIT）之前一律优先渲尸体，清尸触发 store 重绘后自然露出新单位；
         //   否则新单位当帧就顶掉红底 ✕，看起来像死亡特效被吃掉。无存活单位同格时行为与原先一致。
         let pos = displayOrder[i];
         const corpseAtPos = team.find(c => c.pos === pos && (c.alive === false || (c.state && c.state._isDead)));
@@ -199,7 +199,7 @@ export function renderGrid(id, camp) {
         let isStunned = isControlled(unit);
 
         // 改查名片表（原为本地 7 分支 if/else 链）
-        //   表迁 render/37：import 由 ui/69 改 ./414-role-cards.js，切断 render→ui 反向依赖
+        //   表迁 render/414：import 由 ui/69 改 ./414-role-cards.js，切断 render→ui 反向依赖
         //   顺序/回落与原先完全一致：😵 > 无忌(非远程)⚔️ > 拒马🐴 > 小昭·姊🦋 > 幼狮🐱 > 胖远桥嘲讽🐷 > 职业图标
         let roleIcon = getRoleIcon(unit, { isStunned, isDead, pangTaunting });
 
@@ -234,7 +234,7 @@ export function renderGrid(id, camp) {
         }
 
         // 状态源唯一：攻/防都优先读引擎随 step 下发的本步真值（core/210 frozenValues →
-        //   player/42 挂到 store 单位 _frozen）。
+        //   player/506 挂到 store 单位 _frozen）。
         //   V7.1.23：兜底改读「活体单位」getStat(unit)——冲刺/击退/换位这类步内先改属性再重绘时，
         //   store 快照可能慢一拍（_frozen 缺失），读 store 副本会退回建队时初始攻防（老板报「格子显示初始攻防」）。
         const displayAtk = fmtAtk(latestUnit._frozen?.atk !== undefined ? Math.round(latestUnit._frozen.atk) : Math.round(getStat(unit, 'atk')));
@@ -481,7 +481,7 @@ export function renderGrid(id, camp) {
             let zzz = document.createElement('div'); zzz.className = 'zzz-mark'; zzz.innerHTML = '<span>z</span><span>Z</span><span>Z</span>'; div.appendChild(zzz);
         }
         // 灭绝师太的出手计数不再走格子徽章（顶个红底数字太丑），
-        //   改由 fx 层在她头顶飘出「壹/貳/參」气泡消散（信号 fx:mejueCount，见 fx/89）
+        //   改由 fx 层在她头顶飘出「壹/貳/參」气泡消散（信号 fx:mejueCount，见 fx/610）
         div.style.cursor = 'pointer';
         // click 已在 ensureGridCells 一次性绑定，这里只登记当前单位供回调取用
         slotUnits[i] = unit;
@@ -491,7 +491,7 @@ export function renderGrid(id, camp) {
 export function updateGridUI() {
     renderGrid('enemyGrid', CAMP_TYPES.ENEMY);
     renderGrid('allyGrid', CAMP_TYPES.ALLY);
-    // 寒离飒蓄力扇形：两网格都渲完后发信号，由 fx/89 订阅转给 fx/90 画（原先是本层直接 import fx/90）。
+    // 寒离飒蓄力扇形：两网格都渲完后发信号，由 fx/610 订阅转给 fx/612 画（原先是本层直接 import fx/612）。
     //   ① 本层不得直接调 fx：render → fx 是反向依赖（铁律第 6 条），改成发信号后方向变为 render → infra ← fx。
     //   ② 触发点必须留在渲染之后（扇形读的是刚渲好的格子坐标），所以不能改成「fx 自己订阅 store」——
     //      同一个 store 变化下多个订阅者的回调顺序不保证渲染先完成，会拿到 null 坐标。

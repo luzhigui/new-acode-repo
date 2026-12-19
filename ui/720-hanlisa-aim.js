@@ -783,7 +783,7 @@ export function showHanlisaAim(c, hls, payload, resolve) {
     // N 与分档参数（与 modules/319 同源）
     // 无兜底：params 取不到/字段缺失一律报错，不静默按旧口径算
     //   （旧版 `|| {}` + dmgMapFor 里的字面量兜底会让 UI 显示与引擎结算脱钩且无声）
-    // 但**不能直接抛**：本函数是 player/49 await 的 Promise 制造者，抛出后 resolve 永不调用 → 战斗卡死。
+    // 但**不能直接抛**：本函数是 player/512 await 的 Promise 制造者，抛出后 resolve 永不调用 → 战斗卡死。
     // 故：显式 console.error 报出缺失字段 + 立刻 resolve「未瞄准」，由引擎侧按列穿深结算（modules/319 有真值路径）。
     // 2026-11-17 老板拍板：预检键同步 colDen/vampPct（fullDen/vampDiv 已废）
     const xl = getSkillParams('寒离飒', 'xuLi');
@@ -858,7 +858,7 @@ export function showHanlisaAim(c, hls, payload, resolve) {
 /* 解说（老板口径：挪出战场、字大、上色——黑幕上金橙发光字） */
 #hlsAimOv .hint { width:100%; max-width:520px; text-align:center; font-size:14.5px; font-weight:700; color:#ffcf8a; margin-top:10px;
   letter-spacing:1px; text-shadow:0 0 10px rgba(255,140,40,.55), 0 2px 3px #000; }
-/* 跳过：照抄 fx/85 闪避子弹时间格式（右下角、斜放 -30°、半透明白大字） */
+/* 跳过：照抄 fx/606 闪避子弹时间格式（右下角、斜放 -30°、半透明白大字） */
 #hlsAimOv .hlsAimSkip { position:absolute; bottom:12%; right:8%; z-index:8; color:rgba(255,255,255,0.7);
   font-size:18px; font-weight:bold; cursor:pointer; line-height:1; letter-spacing:2px;
   transform:rotate(-30deg); background:none; border:none; padding:8px; font-family:inherit; }
@@ -942,7 +942,7 @@ export function showHanlisaAim(c, hls, payload, resolve) {
     flashEl.className = 'flash';
     overlay.appendChild(flashEl);
 
-    // 跳过：fx/85 闪避子弹时间同款（右下角斜放半透明白字）
+    // 跳过：fx/606 闪避子弹时间同款（右下角斜放半透明白字）
     const skipBtn = document.createElement('button');
     skipBtn.className = 'hlsAimSkip';
     skipBtn.textContent = '跳过';
@@ -1110,7 +1110,7 @@ export function showHanlisaAim(c, hls, payload, resolve) {
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
         const holdMs = holdStart ? Math.max(0, (performance.now() - holdStart) | 0) : 0;
-        // 标记：本次 79 完整演出（未跳过）——紧随的 fx/93 读到就降为轻量版。
+        // 标记：本次 79 完整演出（未跳过）——紧随的 fx/615 读到就降为轻量版。
         //   用一次性布尔而非时间戳：时间戳有 3.5s 窗口，玩家在战报里多看一会儿字就会漂出窗口、
         //   93 误演全套。布尔 + 93 消费即清，窗口问题彻底消失。
         //   跳过不设（战场照常完整播）。

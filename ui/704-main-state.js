@@ -30,7 +30,7 @@ GlobalStore.set('isBattleStarting', false);
 GlobalStore.set('adjustMode', false);
 GlobalStore.set('selectedAdjustPos', null);
 GlobalStore.set('currentStage', 1);
-// 特效开关（ui/67 弹窗）：3 个细分项各自独立；dodgeEffectEnabled 是派生值（= 任一项开着），
+// 特效开关（ui/708 弹窗）：3 个细分项各自独立；dodgeEffectEnabled 是派生值（= 任一项开着），
 //   只供按钮文案与体检读，运行时判定一律读下面 3 个 key
 GlobalStore.set('fxDodgeBullet', true);
 GlobalStore.set('fxHanlisaAim', true);
@@ -45,7 +45,7 @@ GlobalStore.set('UI', getStoreDefault('UI'));
 
 // gs 已统一由 GlobalStore 管理，不再需要模块级变量和同步函数
 
-// 状态读写已移至 infra/54
+// 状态读写已移至 infra/104
 export { getState, setState };
 export { getPlayerContext };
 
@@ -65,8 +65,8 @@ GlobalStore.setUIHandler('tickBuffDurations', () => {
 GlobalStore.setUIHandler('fadeBGMTo', (targetVol, durationMs) => { AudioManager.fadeTo(targetVol, durationMs); });
 GlobalStore.setUIHandler('showBattleReport', showBattleReport);
 GlobalStore.setUIHandler('showBuffPopup', showBuffPopup);
-// updateScoreBadge 的桥 2026-10-08 删除：V7.5.12 卫生包把真身迁到 player/47（顶层注册 UIHandler），
-//   infra/54 的 playerCtx.updateScoreBadge 同时改为「取 UIHandler 再调用」的通道——
+// updateScoreBadge 的桥 2026-10-08 删除：V7.5.12 卫生包把真身迁到 player/510（顶层注册 UIHandler），
+//   infra/104 的 playerCtx.updateScoreBadge 同时改为「取 UIHandler 再调用」的通道——
 //   这座旧桥（转回 playerCtx.updateScoreBadge）与通道互相调用 = 初始化即爆栈（线上 RangeError）。
 //   删后：47 加载前静默 no-op（与 updateUI 兄弟行为一致），加载后直通真身。
 GlobalStore.setUIHandler('updateButtons', updateButtons);

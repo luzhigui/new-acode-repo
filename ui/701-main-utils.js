@@ -106,7 +106,7 @@ export function initDevFlags() {
         localStorage.removeItem('_forceWeakElite');
     }
     // _startStage：指定开局关卡（1~7）。本函数在 DOMContentLoaded 时执行，
-    // 晚于 ui/63 模块顶层的 currentStage=1，且早于用户点封面触发的首次 doInitBattle，覆盖有效。
+    // 晚于 ui/704 模块顶层的 currentStage=1，且早于用户点封面触发的首次 doInitBattle，覆盖有效。
     const startStage = parseInt(localStorage.getItem('_startStage'), 10);
     if (startStage >= 1) {
         GlobalStore.set('currentStage', startStage);

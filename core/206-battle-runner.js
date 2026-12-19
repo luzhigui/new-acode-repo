@@ -103,7 +103,7 @@ export function runBattle(o) {
         state.enemy = lastStep.enemy;
 
         // buff 递减：引擎不递减（core/210 全文无 remaining），递减在消费方——
-        // 真游戏 player/42 每回合 remaining-1，此处必须同口径，否则 buff 永不失效。
+        // 真游戏 player/503 每回合 remaining-1，此处必须同口径，否则 buff 永不失效。
         // 双海克斯（V1.3.0）：两侧 buff 都要续存。旧版只捞 ally._activeBuffs，
         //   敌方 buff 会在下一回合被引擎整批丢弃（state.activeBuffs 重建时丢掉 B 那一份）。
         state.activeBuffs = [...(lastStep.ally._activeBuffs || []), ...(lastStep.enemy._activeBuffs || [])]
@@ -118,7 +118,7 @@ export function runBattle(o) {
                 picked = hexPicker(state.activeBuffs, lastStep.ally, rng);
                 if (picked) state.activeBuffs.push(picked);
             }
-            // 双海克斯：明教选完后给六大派也选一个（与主游戏 player/42 的 enemyAutoHex 时机一致）
+            // 双海克斯：明教选完后给六大派也选一个（与主游戏 player/503 的 enemyAutoHex 时机一致）
             if (enemyHexPicker) {
                 const enemyPicked = enemyHexPicker(state.activeBuffs, lastStep.enemy, lastStep.ally, rng);
                 if (enemyPicked) state.activeBuffs.push(enemyPicked);

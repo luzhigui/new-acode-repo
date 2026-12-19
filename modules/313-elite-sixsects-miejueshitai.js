@@ -21,7 +21,7 @@ import { teamOf } from '../core/203-battle-utils.js';
 const CN_NUM_TRA = ['壹', '貳', '參'];
 
 // 召唤周芷若的统一落位入口：V6.28.0 起在死亡当帧（ON_UNIT_DEATH 记位后）当场调用；
-//   同格「尸体 + 周芷若」由 render/32 保证「尸体优先渲、3 秒清尸后才露人」，不必等尸体被移除。
+//   同格「尸体 + 周芷若」由 render/403 保证「尸体优先渲、3 秒清尸后才露人」，不必等尸体被移除。
 //   待落位标记写灭绝自己的 state（battle 级、跨回合克隆保留），不写队伍数组：
 //   队伍数组每回合都会重新 map 出来（core/210 createRoundStepper），数组级标记过不了回合边界。
 //   组件级 BEFORE_STATE_TRANSITION 监听保留作兜底（正常路径当场已召、anchor=-1 直接 return）。
@@ -212,7 +212,7 @@ export function createMieJueShiTaiComponent() {
                 const hpBefore = miejue.hp;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: EFFECT_TYPES.LEECH, value: leechVal, source: miejue });
-                // 吸血飘字交给 render/39 的出手演出帧发（同计数飘字，避免抢在画面前）——传实际值
+                // 吸血飘字交给 render/420 的出手演出帧发（同计数飘字，避免抢在画面前）——传实际值
                 if (data.group && data.group.data) data.group.data.miejueLeech = actualHeal;
                 const mutedTag = actualHeal < capped ? '（治疗被削减）' : '';
                 pushInfo(data, `<span class="gold">🩸 灭绝三击：第 ${count} 次出手，回复 ${fmtNum(actualHeal)} 点${mutedTag}，生命 ${fmtNum(hpBefore)} → ${fmtNum(hpBefore + actualHeal)}</span>`);

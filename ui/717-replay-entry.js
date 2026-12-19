@@ -17,7 +17,7 @@ import { rehydrateReport, migrateReport, CURRENT_REPORT_VERSION } from '../playe
 // 2026-11-10 下线存档：新手引导已搬 archive/712-tutorial.js（恢复见 archive/README.md）；空实现保调用点不动
 const stepBattleStart = () => {};
 import { clonePlainUnit, setGuestStageLabel } from './716-net-session.js';
-// 会话初始化公共件（与 ui/75net-session 共用）：重建 store + 收尾渲染各一行
+// 会话初始化公共件（与 ui/716-net-session 共用）：重建 store + 收尾渲染各一行
 import { rebuildSessionStore, finalizeSessionRender } from './714-session-common.js';
 
 // 61 注入的闭包变量写点（enterReplay 用）：
@@ -32,7 +32,7 @@ export function installReplayEntry(ctx) {
     };
 }
 
-// 挂 UIHandler 通道：ui/64 的「📂 播放战报文件」按钮经 GlobalStore 取本函数，而不是 import 本文件。
+// 挂 UIHandler 通道：ui/705 的「📂 播放战报文件」按钮经 GlobalStore 取本函数，而不是 import 本文件。
 //   原因：64 已被 63 import（showBattleReport），而本文件与 75 都要 import 63 取 getState/setState——
 //   64 一旦 import 本文件就形成 63→64→76→63 的环。走通道后 64 不 import 本文件，ui 内部环归零。
 //   （函数声明会提升，此处注册即可直接引用。）

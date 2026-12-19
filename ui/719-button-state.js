@@ -10,7 +10,7 @@ import { buffsOfCamp } from '../modules/329-buff-tools.js';
 import { updateSpeedButtons } from './718-speed-controls.js';
 
 // buff 槽：联网从机显示自己（六大派）的海克斯，其余情况显示明教
-// 注意第二参在 infra/54 的旧调用里传的是 selectedBuffIndex（恒为 -1），必须校验合法性再当 camp 用
+// 注意第二参在 infra/104 的旧调用里传的是 selectedBuffIndex（恒为 -1），必须校验合法性再当 camp 用
 // 整局项分流：permanent 走阵营侧徽章，底部 2 槽只留轮换项
 const CAMP_BADGE_ID = { [CAMP_TYPES.ALLY]: 'campBadgesAlly', [CAMP_TYPES.ENEMY]: 'campBadgesEnemy' };
 
@@ -132,7 +132,7 @@ function updateAutoModeButton() {
 
 // 联网身份：房主身份标记
 // 房主 → 给"明 教"标签打 data-netrole="host"，CSS ::after 缀出".房"（放 DOM 文本里会被 65/64 重写冲掉）
-// 从机视角翻转（guest-view）已挪进 render/32 的 renderGrid：必须与行序镜像同帧，否则上下与前后排会对不上
+// 从机视角翻转（guest-view）已挪进 render/403 的 renderGrid：必须与行序镜像同帧，否则上下与前后排会对不上
 function updateNetIdentity() {
     const role = GlobalStore.get('netRole');
     const labelAlly = document.getElementById('labelAlly');
@@ -211,7 +211,7 @@ function updateButtons() {
             pauseBtn.disabled=true;pauseBtn.classList.remove('active');
             return;
         }
-        // 关卡上限修正：共 7 关（ui/61 的关卡推进与循环判据均为 curStage>=7 → 回第 1 关），
+        // 关卡上限修正：共 7 关（ui/702 的关卡推进与循环判据均为 curStage>=7 → 回第 1 关），
         //   原先写 >=6 导致第 6 关打完主按钮就变「重新开始」，丢掉了第 7 关。改 >=7 后：
         //   第 1~6 关结束显示「▶ 下一关」，第 7 关结束才显示「🔄 重新开始」。
         mainBtn.innerHTML=currentStage>=8?'🔄 重新<br>开始':'▶ 下一关';mainBtn.disabled=false;

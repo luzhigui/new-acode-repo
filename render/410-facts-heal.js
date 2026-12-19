@@ -62,7 +62,7 @@ export function renderHealFact(fact) {
     }
     // 第 97 轮修锚点静默失效：fallback 原写死 '回复'——HEAL fact 不传 anchorVerb 时
     //   （如唐文亮回春术）锚点「回复+N」与正文「🌿 回春术+N」不符，飘字永不触发（体检实证 9 处）。
-    //   改按 render/36 工厂原设计 anchorVerb || label 兜底（label 与正文同源，锚点恒为正文子串）。
+    //   改按 render/413 工厂原设计 anchorVerb || label 兜底（label 与正文同源，锚点恒为正文子串）。
     return makeHealRenderer({
         icon: fact.icon || '💚',
         label: fact.label || '回血',

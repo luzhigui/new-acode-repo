@@ -4,7 +4,7 @@ export const VER = 'modules/332-career-log.js V1.3.0';
 
 import { FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 // V2.6.0 起写库前读 GlobalStore.careerLogSuppress（体检会话标记，tests/121 置位）；
-// infra/54 无 DOM 依赖，浏览器/node 两侧都能安全 import
+// infra/104 无 DOM 依赖，浏览器/node 两侧都能安全 import
 import { GlobalStore } from '../infra/104-global-store.js';
 // 抽签契约版本（单一真源在 modules/330-battle-init.js，这里只读不写第二份）
 import { RNG_CONTRACT_VERSION } from './330-battle-init.js';

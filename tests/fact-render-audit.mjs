@@ -13,10 +13,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-export const VER = 'tests/fact-render-audit.mjs V1.0.0';
+import { fileURLToPath } from 'node:url';
+// V1.0.1 | 2026-12-19 #232：ROOT 用 new URL().pathname 在 Windows 得到 /D:/...%20...（含 URL 编码空格），
+//   path.resolve 再拼出 D:\D:\... 双盘符 ⇒ ENOENT 恒红（§6.13 抽取器自瞎·Windows 路径分隔符失配）。改走 fileURLToPath。
+export const VER = 'tests/fact-render-audit.mjs V1.0.1';
 
 
-const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const quiet = process.argv.includes('--quiet');
 
 const rg = (args) => {

@@ -31,7 +31,7 @@ export function createEagleComponent() {
                         unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '雄鹰',
                         note: `🦅 雄鹰振翅！${pick.name} 恢复行动力`, floatText: '🦅', floatUid: pick.uid,
                         // 恢复行动力：引擎只改账本 state._acted，UI 判灰是账本或视图镜像双路取或
-                        //   （render/32）——补 restoreActed 标记让 render/38 翻出 RESTORE_ACTED 舞台动作双清
+                        //   （render/403）——补 restoreActed 标记让 render/419 翻出 RESTORE_ACTED 舞台动作双清
                         restoreActed: true
                     } });
                     return;

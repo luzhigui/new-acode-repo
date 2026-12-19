@@ -4,7 +4,7 @@ import { clock } from '../infra/103-clock.js';
 import { getUnitCell } from './611-fx-ref-manager.js';
 
 // 锥/闪一律「从自身格指向对手行」：按阵营 team-row 的行序定朝向（首个 team-row = 上排）。
-// 不写死上下：联网从机视角下 32-grid-render 会互换两阵营行序（见 fx/90 L11-13），写死必反。
+// 不写死上下：联网从机视角下 32-grid-render 会互换两阵营行序（见 fx/612 L11-13），写死必反。
 function foeFacingDeg(cell) {
     const rows = document.querySelectorAll('.battlefield .team-row');
     if (!rows.length || !cell.closest) return 0;

@@ -425,7 +425,7 @@ export async function showCountdown(trashTalkAlly, trashTalkEnemy, randFn, autoS
     }
 }
 
-// 日志工具弹窗（从 ui/68 迁入，2026-10-14）：68↔76 的循环引用就断在这里——
+// 日志工具弹窗（从 ui/709 迁入，2026-10-14）：68↔76 的循环引用就断在这里——
 //   68 不再 import 76（本函数搬走后 68 里没人用 startReplayFromFile），
 //   本文件也不 import 76（回放入口经 UIHandler 通道取，见下方 onclick），
 //   61 的 bindCopyLogButton 改从本文件引（见 61 的 import 改动）。

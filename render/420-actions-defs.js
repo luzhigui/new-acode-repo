@@ -14,7 +14,7 @@ import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, B
 export const VER = 'render/420-actions-defs.js V1.7.22';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/209 runExtraAttackRequests
-//   写进 state._linkReason → core/212 attack fact → render/38 透传 → 此处按 reason 出头顶飘字。
+//   写进 state._linkReason → core/212 attack fact → render/416 透传 → 此处按 reason 出头顶飘字。
 const LINK_FX_TEXT = {
     counterAttack: '⚔️反击！', followAttack: '👣跟随', lionFollow: '🦁随动',
     xuanmingLink: '☯️联动', liangYiLink: '☯️两仪', lickerCounter: '🐶护主！', chaseAttack: '⚡追击',
@@ -64,7 +64,7 @@ export const STAGE_ACTION_DEFS = {
                 eventBus.emit(FX_SIGNALS.KULIAN, { unit: attacker, team });
                 await clock.wait(1200);
             }
-            // 飞撞/箭矢/台词弹幕（统一由 fx/88 的 _triggerFX 消费）
+            // 飞撞/箭矢/台词弹幕（统一由 fx/609 的 _triggerFX 消费）
             // 被动出手徽章：反击/跟随/随动/联动/追击出手前头顶飘字，一眼区分普攻。
             //   联动类先飘再等 1400ms（等待期正好展示）；追击等非联动类让开灭绝计数飘字 300ms 再飘
             if (attacker && action.linkReason && LINK_FX_TEXT[action.linkReason]) {
@@ -211,7 +211,7 @@ export const STAGE_ACTION_DEFS = {
                 await showDodgeBulletTime(snapA, snapD, action.reboundDmg || 0);
             } else if (attacker) {
                 eventBus.emit(FX_SIGNALS.DODGE_BUBBLE, { unit: attacker, text: '闪避！' });
-                // 简单模式闪避反击：补发 TRIGGER 给 fx/88 —— 远程与近战同款「冲过去被挡回」，
+                // 简单模式闪避反击：补发 TRIGGER 给 fx/609 —— 远程与近战同款「冲过去被挡回」，
                 //   不再按攻击者职业分派（原先远程会演成"箭射偏"，读作未命中，不是闪避）。
                 if (dodger) {
                     eventBus.emit(FX_SIGNALS.TRIGGER, {
@@ -243,7 +243,7 @@ export const STAGE_ACTION_DEFS = {
     },
     [STAGE_ACTION_TYPES.POS_SWAP]: {
         grid: 'sync', log: 'sync', timing: 'beforeText',
-        // 位置由 fx/83 动画落定后自 dispatch POS_CHANGE（store 先改位置 = 格子瞬移后才播动画，特效纯属重播）。
+        // 位置由 fx/604 动画落定后自 dispatch POS_CHANGE（store 先改位置 = 格子瞬移后才播动画，特效纯属重播）。
         fx: async (c, action) => {
             const unitA = findUnitByUidLocal(c, action.actorUid);
             const unitB = findUnitByUidLocal(c, action.targetUid);
@@ -329,7 +329,7 @@ export const STAGE_ACTION_DEFS = {
             }
         }
     },
-    // 雄鹰·恢复行动力（modules/318-elite-mingjiao-eagle 报幕 → render/38 翻出）：引擎只写账本 pick.state._acted=false，
+    // 雄鹰·恢复行动力（modules/318-elite-mingjiao-eagle 报幕 → render/419 翻出）：引擎只写账本 pick.state._acted=false，
     //   UI 判灰是「账本 _acted」或「视图镜像 _renderActed」双路取或——镜像残留仍判灰。此处按 uid 双清。
     [STAGE_ACTION_TYPES.RESTORE_ACTED]: {
         grid: 'sync', log: 'sync', timing: 'afterText',
@@ -396,8 +396,8 @@ export const STAGE_ACTION_DEFS = {
                 await eventBus.emit(FX_SIGNALS.SPIDER_DESCEND, { unit });
             }
         },
-        // 演出收尾即交棒占位格：起飞/附身写 _renderFlyMode（纯渲染态，fx/82·85 同口径），render/32 紧接着重绘 🦋/🕷️ 占位；
-        //   返程/宿亡/无宿/飞免等其余 FLY_MODE 一律清标记，回退 state._flyMode 权威源。fx/86 不再自愈格子样式（状态源唯一）。
+        // 演出收尾即交棒占位格：起飞/附身写 _renderFlyMode（纯渲染态，fx/603·85 同口径），render/403 紧接着重绘 🦋/🕷️ 占位；
+        //   返程/宿亡/无宿/飞免等其余 FLY_MODE 一律清标记，回退 state._flyMode 权威源。fx/607 不再自愈格子样式（状态源唯一）。
         storeAfter: (c, action) => {
             if (!c.store || !action.actorUid) return;
             const flyVal = action.originalFactType === FLY_MODE_TYPES.BUTTERFLY_ATTACH ? 'butterfly'
@@ -410,7 +410,7 @@ export const STAGE_ACTION_DEFS = {
         store: (c, action, pendingDeaths) => {
             c.store.getState().units.forEach(u => {
                 // 镜像同清：_renderActed 由 fx 动画起跳写 true（立即变灰），其余收尾只写 true 不清 null，
-                //   仅扑空/子弹时间两路会写 null → 镜像跨回合残留，render/32 判灰双路取或把未行动单位判成已行动（非绿）。
+                //   仅扑空/子弹时间两路会写 null → 镜像跨回合残留，render/403 判灰双路取或把未行动单位判成已行动（非绿）。
                 //   回合开始=人人未行动，随账本一并归零。
                 if (u.alive) c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: u.uid, _acted: false, _renderActed: null });
             });
@@ -527,7 +527,7 @@ export const STAGE_ACTION_DEFS = {
                 // 真机实锤（2026-10-23 手机端）：首次 await import 在慢网络下阻塞播放主循环——「卡一下才继续」。
                 //   所以这里一律不 await：双模块并行加载，加载完再播；首载期间碎裂晚一拍可接受，卡场不可接受
                 if (action.splashBreak) {
-                    // 溅射破罩：箭雨演出已由 fx/81 播完（同组 afterText），只补碎裂不叠飞撞
+                    // 溅射破罩：箭雨演出已由 fx/602 播完（同组 afterText），只补碎裂不叠飞撞
                     import('../fx/617-immune-shield-break.js').then((m) => {
                         // 音效：溅射破罩也放攻击者职业音效——此前整个免疫分支完全静音，读起来像卡帧
                         const atk = findUnitByUidLocal(c, action.actorUid);
@@ -574,7 +574,7 @@ export const STAGE_ACTION_DEFS = {
                     else crash.showMeleeCrash(attacker, target, onContact);
                 }).catch(() => {});
             }
-            // 飞天（flyData）走 core/209 原有分支：文本由 render/34 的 SPIDER_FLY 渲染，特效由飞行态 stageAction 负责
+            // 飞天（flyData）走 core/209 原有分支：文本由 render/407 的 SPIDER_FLY 渲染，特效由飞行态 stageAction 负责
         }
     },
     [STAGE_ACTION_TYPES.STAT_CHANGE]: {
@@ -935,7 +935,7 @@ export const STAGE_ACTION_DEFS = {
     },
     [STAGE_ACTION_TYPES.SKILL_FLOAT]: {
         // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% 飘目标格 / 昆仑合击🎯×N 飘何太冲格）：
-        //   fx/89 复用「灭绝计数」的任意文本头顶上飘通道（showMiejueCountFloat），不另造字形。
+        //   fx/610 复用「灭绝计数」的任意文本头顶上飘通道（showMiejueCountFloat），不另造字形。
         //   timing 允许动作自报：女装「不忍下手」要抢在攻击文本之前飘（默认仍是文本后）。
         grid: 'none', log: 'sync', timing: (action) => (action && action.timing) || 'afterText',
         fx: (c, action) => {
@@ -997,7 +997,7 @@ export const STAGE_ACTION_DEFS = {
             // ② 清 fly：真格在克隆体下面显形（此时已在终位，不会出现位移闪回）
             const ids = moves.length > 0 ? moves.map(m => m.uid) : [action.dash.fromUid, action.dash.targetUid];
             for (const uid of ids) if (uid != null) c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid, _renderFlyMode: null });
-            // ③ 交棒顺序（fx/82 口径）：先清 fly 让真格子显出来（在克隆体下面），克隆体随后才淡出——
+            // ③ 交棒顺序（fx/603 口径）：先清 fly 让真格子显出来（在克隆体下面），克隆体随后才淡出——
             //   顺序反了会出现「旧格闪回一帧」
             if (action._dashGhosts && action._dashGhosts.length > 0) {
                 import('../fx/616-tangwenliang-dash.js').then(m => m.fadeOutDashGhosts(action._dashGhosts)).catch(() => {});
@@ -1014,8 +1014,8 @@ export const STAGE_ACTION_DEFS = {
     },
     [STAGE_ACTION_TYPES.HANLISA_BURST]: {
         // 蓄意轰拳爆发（回放/从机补触发通道）：主机单机由 modules/319 引擎直发同一信号，
-        //   fx/93 按 seq 去重取先到者——此处只为战报回放/联机从机补上同款演出。
-        //   载荷全 uid+数值（可序列化），fx/93 内部自查 DOM。
+        //   fx/615 按 seq 去重取先到者——此处只为战报回放/联机从机补上同款演出。
+        //   载荷全 uid+数值（可序列化），fx/615 内部自查 DOM。
         grid: 'sync', log: 'sync', timing: 'afterText',
         fx: (c, action) => {
             if (isFxSkipped()) return;

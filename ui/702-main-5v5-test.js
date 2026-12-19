@@ -133,7 +133,7 @@ GlobalStore.set('voteChoice', null); GlobalStore.set('battleHasZhang', false); G
 const TRASH_TALK_ALLY = ['明教必胜！六大派受死！','光明顶，我守定了！','六大派也不过如此！','来战！明教弟子，何惧！','今日便让尔等见识魔教之威！'];
 const TRASH_TALK_ENEMY = ['魔教余孽，今日必灭！','少林武当，放马过来！','邪魔歪道，不足为惧！','今日便要踏平光明顶！'];
 
-// 去重：实现唯一留在 infra/54，此处直接用 playerContext 版本，不再维护第二份
+// 去重：实现唯一留在 infra/104，此处直接用 playerContext 版本，不再维护第二份
 const updateScoreBadge = () => { const ctx = getPlayerContext(); if (ctx && ctx.updateScoreBadge) ctx.updateScoreBadge(); };
 export function onAnyButtonClick() { if (!gameStarted) return; if (AudioManager && AudioManager.enabled && parseFloat(localStorage.getItem('ming_bgm_volume') || '0.5') > 0.3) lowerBGM(); }
 function autoScrollLog() { if (userScrolled) return; let logDiv = document.getElementById('log'); if (logDiv) logDiv.scrollTop = logDiv.scrollHeight; }
@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // 倍速按钮初始化
     initSpeedButtons();
 
-    // 任意按钮点击钩子注册到 UIHandler 通道（ui/68 的 6 个按钮经此调用）
+    // 任意按钮点击钩子注册到 UIHandler 通道（ui/709 的 6 个按钮经此调用）
     GlobalStore.setUIHandler('onAnyButtonClick', onAnyButtonClick);
     import('./719-button-state.js').then(m => GlobalStore.setUIHandler('syncPauseState', m.syncPauseState));
 
@@ -523,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         // 房主主动退出 / 单机路径：拆掉房间并擦角标，把左侧标题让回来
         const asGuest = GlobalStore.get('netRole') === 'guest';
         if (!asGuest && !keepNet) {
-            // 残留 netRole 会让单机网格不可点（render/32 按 netRole 限权），必须一起清
+            // 残留 netRole 会让单机网格不可点（render/403 按 netRole 限权），必须一起清
             net.closeNetPvp();
             GlobalStore.set('netRole', null);
             clearNetBadge();

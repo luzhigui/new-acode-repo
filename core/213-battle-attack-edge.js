@@ -143,7 +143,7 @@ export function resolveDeaths(allySide, enemySide, log) {
         u.state._pendingDeath = false;
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: false, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _isDead: true });
         // 死亡不再发 UNIT_REMOVE：伤口一结算就把格子从 store 摘掉，会出现「格子先空、死亡特效后到」。
-        //   改为只保留 _isDead 状态 → 格子当帧就上死亡态（红底 ✕），尸体交给 player/42 的 3 秒清尸计时统一移除。
+        //   改为只保留 _isDead 状态 → 格子当帧就上死亡态（红底 ✕），尸体交给 player/506 的 3 秒清尸计时统一移除。
         emitStateChange(u, STATE_CHANGE_TYPES.DEATH, {}, log);
         // 死亡登记 fact（体检 231/184 归账）：resolveDeaths 是唯一真实死亡出口，此前只发信号、零日志。
         //   只加事实、不改判死/结算逻辑；render/411 注册隐藏渲染器，战报不会多出重复死亡行。

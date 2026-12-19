@@ -8,7 +8,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
-// 轰拳内部各段统一按 burstDur 等比缩放（对齐 fx/85 子弹时间的 T()）。
+// 轰拳内部各段统一按 burstDur 等比缩放（对齐 fx/606 子弹时间的 T()）。
 //   BASE = 2300 = '300' 档 burstDur → 2x 下 k=1，观感与改前完全一致；
 //   其余档按 burstDur / 2300 缩放。下限 60ms 防止高倍速下某段被压成 0 帧。
 const BURST_BASE = 2300;
@@ -319,7 +319,7 @@ function vampFloat(apex, vamp) {
 }
 
 // 引擎直发与回放桥共用入口；seq 去重（先到者赢，后到的同 seq 静默丢弃）
-// 归属：ui/79 黑幕本轮已完整演过 ⇒ 93 直接 return，0 演出；回放/简单/自动/玩家跳过无标记照常完整
+// 归属：ui/720 黑幕本轮已完整演过 ⇒ 93 直接 return，0 演出；回放/简单/自动/玩家跳过无标记照常完整
 let _lastSeq = null;
 export function showHanLiSaBurst(d) {
     if (!d || d.apexUid == null) return;

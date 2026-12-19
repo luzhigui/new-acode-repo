@@ -23,7 +23,7 @@ export function findUnitSnapshotByUid(uid) {
 //   · render/420-actions-defs.js 里的 STAGE_ACTION_DEFS
 // 历史上这里还有 _translators / _actions 两张 Map 和 registerFactTranslator / registerStageAction
 // 两个注册入口，但全库零调用——38/39 从来没走过注册制。留着会让后人误以为有注册入口，
-// 与 infra/58 的注释（「buildTranslatorMap 已删（零调用）」）互相矛盾。2026-11-01 删。
+// 与 infra/107 的注释（「buildTranslatorMap 已删（零调用）」）互相矛盾。2026-11-01 删。
 const _renderers = new Map();     // factType -> fn(data) -> 渲染条目
 
 export function registerFactRenderer(factType, fn) {

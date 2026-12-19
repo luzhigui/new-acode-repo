@@ -395,7 +395,7 @@ async function performFinishingPunch(twEl, targetEl, T = (v) => v) {
 // 时长用真实时钟（每段 minRealMs），倍速 2x/4x 压不短；快进/自动入口直接返回 []。
 //   与快版共用 makeGhost / freezeGhosts / performFinishingPunch；慢版自己造粗锁链与高 z 环/火花
 //   （快版 createBeam 的 z 写死 10/11/12、impactRing/sparkBurstAt 的 z 写死 20/35，都会被遮罩盖住）。
-//   返回 ghosts 交 render/39 storeAfter 淡出（交棒顺序与快版一致：先清 fly 显真格，再淡出克隆体）。
+//   返回 ghosts 交 render/420 storeAfter 淡出（交棒顺序与快版一致：先清 fly 显真格，再淡出克隆体）。
 async function _dashSlowImpl(dash) {
     if (!dash || isFxSkipped()) return [];
     ensureDashWatchdog();

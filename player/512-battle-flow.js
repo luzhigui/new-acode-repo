@@ -259,7 +259,7 @@ export async function handleHanlisaAimWindow(c, step) {
         if (!interactive) return; // 引擎侧结算自动随机前排（modules/319 兜底）
         const showAim = GlobalStore.getUIHandler('showHanlisaAim');
         if (typeof showAim !== 'function') return; // UI 未挂（异常环境）→ 引擎兜底
-        // V3（demo 舞台照搬）：传敌我双方真值（卡面攻防血/血条 + 施术者格），图标/分档色由 ui/79 从战场活格现查
+        // V3（demo 舞台照搬）：传敌我双方真值（卡面攻防血/血条 + 施术者格），图标/分档色由 ui/720 从战场活格现查
         const enemyTeam = hls.camp === CAMP_TYPES.ALLY ? step.enemy : step.ally;
         const allyTeam = hls.camp === CAMP_TYPES.ALLY ? step.ally : step.enemy;
         const mk = (u) => ({ pos: u.pos, hp: u.hp, maxHp: u.maxHp, name: u.name, atk: Math.round(getStat(u, 'atk')), def: Math.round(getStat(u, 'def')) });

@@ -153,8 +153,8 @@ export async function playBattle() {
     if (c.snapshot._rngSeed !== undefined) battleState._rng = new SeededRNG(c.snapshot._rngSeed);
     const hasSisterAtStart = battleState.ally && battleState.ally.some(u => u.isXiaoZhaoSister && u.alive);
     if (hasSisterAtStart) {
-        // 去反向依赖：player 层不 import ui 层，弹窗经 UIHandler 通道取（注册方见 ui/65 顶层）
-        //   与回合结束路径（player/49 handleFlyDirection）同一条通道，两条路径行为一致
+        // 去反向依赖：player 层不 import ui 层，弹窗经 UIHandler 通道取（注册方见 ui/706 顶层）
+        //   与回合结束路径（player/512 handleFlyDirection）同一条通道，两条路径行为一致
         const showFlyDirectionPopup = GlobalStore.getUIHandler('showFlyDirectionPopup');
         const direction = (typeof showFlyDirectionPopup === 'function')
             ? await new Promise(resolve => { showFlyDirectionPopup(resolve); })
@@ -309,7 +309,7 @@ async function finishBattle(c, finalStep, finalWinner, roundHistory) {
             if (c.spawnVictoryEffects) c.spawnVictoryEffects(winner, aliveUnits);
         }
         let winColor = winner === '明教' ? 'blue' : 'orange';
-        // 胜利横幅去重：有存活单位时 ui/62 spawnVictoryEffects 已在台词后输出横幅，此处不再重复；
+        // 胜利横幅去重：有存活单位时 ui/703 spawnVictoryEffects 已在台词后输出横幅，此处不再重复；
         //   仅当无存活单位（spawnVictoryEffects 未被调用）时兜底输出一行。
         if (c.gs === 'GAMEOVER' && aliveUnits.length === 0) renderVictoryLine(`<span class="gold">🎉🏆 <span class="${winColor}">${winner}</span>获得最终胜利！ 🏆🎉</span><br>`);
         autoScrollLog();
@@ -388,7 +388,7 @@ export async function playBattleGuest() {
     // 时间层与房主一致：从机本地控制演出节奏，不影响房主（快进跟随由 installClockBridge 注册）
     installClockBridge(c);
 
-    // 从机主循环的刹车：房主重发 lineup（换关/开下一局）时由 ui/61 调 abort()，
+    // 从机主循环的刹车：房主重发 lineup（换关/开下一局）时由 ui/702 调 abort()，
     // 否则旧循环会继续播上一局的残留 step，最后还会把 gs 打回 GAMEOVER
     c.abortController = new AbortController();
     const abortSig = c.abortController.signal;
@@ -467,7 +467,7 @@ export async function playBattleGuest() {
 /**
  * 回放入口：从战报文件播放整场。
  * 与 playBattleGuest 同构——不跑引擎，数据源从「网络 step」换成「文件 steps」。
- * 调用方（ui/61 startReplayFromFile）负责：abort 旧循环、UI 队伍/store 重建、关封面、gs=RUNNING。
+ * 调用方（ui/702 startReplayFromFile）负责：abort 旧循环、UI 队伍/store 重建、关封面、gs=RUNNING。
  */
 export async function playBattleReplay(report) {
     const c = getCtx();

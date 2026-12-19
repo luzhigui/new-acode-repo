@@ -115,13 +115,13 @@ export function createZhangSanfengComponent() {
                     if (receiver) applyTaijiNormalize(receiver);
                 }
 
-                // 回血弹幕不在这里发了：改由下面的 fact → render/38 翻译 → 39 HEAL 动作，
+                // 回血弹幕不在这里发了：改由下面的 fact → render/415 翻译 → 39 HEAL 动作，
                 // 跟其它所有治疗一样「随文本行播出」。原先此处直接 emit(HEAL_FLOAT) 是引擎解算瞬间发信号，
                 // 弹幕会抢在日志文字前面（全项目唯一一处这么干的治疗）。
                 if (!GlobalStore.get('fastForwardActive')) {
                     // 太极印：三处触发共用（回合开始 / 轮到自己 / 八卦阵）。
                     // 1 号位会出现「回合开始 + 立刻轮到自己」两次紧邻——不去抖会连出两个，
-                    // 由 fx/80 showMeditateEffect 内部按 uid 去抖（1.2s），此处只管发。
+                    // 由 fx/601 showMeditateEffect 内部按 uid 去抖（1.2s），此处只管发。
                     eventBus.emit(FX_SIGNALS.MEDITATE, { unit });
                 }
                 // 日志：走 fact（两处触发都进主 log，随 step 渲染）

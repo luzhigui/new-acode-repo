@@ -1,4 +1,4 @@
-// fx 只管演出、不收尾格子：飞行态格子统一交 render/32 按 _renderFlyMode 重绘占位（🦋/🕷️ dimmed）。
+// fx 只管演出、不收尾格子：飞行态格子统一交 render/403 按 _renderFlyMode 重绘占位（🦋/🕷️ dimmed）。
 // 预估字节数：约 12.1 KB（12424 字节）
 export const VER = 'fx/607-fx-butterfly-spider.js V6.2.0';
 
@@ -63,7 +63,7 @@ export async function showButterflyFlyOut(fromUnit, toUnit) {
     await clock.wait(300);
     butterfly.remove();
     toCell.classList.remove('pink-flash');
-    // 收尾不恢复 fromCell：保持缩小淡出的「离开态」，由 render/32 重绘接管画 🦋 占位格
+    // 收尾不恢复 fromCell：保持缩小淡出的「离开态」，由 render/403 重绘接管画 🦋 占位格
 }
 
 /**
@@ -184,7 +184,7 @@ export async function showSpiderAscend(fromUnit) {
     spider.remove();
     ghost.remove();
     silks.forEach(s => s.remove());
-    // 收尾不恢复 fromCell：保持隐形「离开态」，由 render/32 重绘接管画 🕷️ 占位格
+    // 收尾不恢复 fromCell：保持隐形「离开态」，由 render/403 重绘接管画 🕷️ 占位格
 }
 
 /**

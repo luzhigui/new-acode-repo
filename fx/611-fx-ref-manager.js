@@ -1,7 +1,7 @@
 export const VER = 'fx/611-fx-ref-manager.js V6.1.1';
 
-// 2026-10-31：getGridId/getCellByPos 下移到 render/32grid-cells（DOM 查询归渲染层）。
-// 这里保留 re-export，fx/83、fx/94 等既有调用不用改；player 侧不再需要 import 本文件。
+// 2026-10-31：getGridId/getCellByPos 下移到 render/405-grid-cells（DOM 查询归渲染层）。
+// 这里保留 re-export，fx/604、fx/616 等既有调用不用改；player 侧不再需要 import 本文件。
 import { getGridId, getCellByPos } from '../render/405-grid-cells.js';
 export { getCellByPos };
 

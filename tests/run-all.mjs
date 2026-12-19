@@ -487,7 +487,8 @@ const CHECKS = [
     { name: '妹继承资格×整局时长轴对账', script: 'tests/buff-ttl-contract.mjs', args: [] },
     // V1.79.0 | 2026-12-19：挂「主代码注释旧短编号守门」tests/old-code-ref-guard.mjs（新建 V1.0.0）。
     //   由头：重编号后注释里 core/modules 老短编号已全量清账（279 处，68 文件），没守门会回潮（清账期间并行拷入带回 15 处）。
-    //   只扫注释（跳过引号串/模板串/正则字面量），core/<n><200 或 modules/<n><300 即红；同注释带「迁/搬/原」的迁移说明计豁免。
+    //   只扫注释（跳过引号串/模板串/正则字面量），七层旧短号即红（按 dd099cb0 rename 表阈值：core<200 / infra<100 / modules<300 / player<500 / render<400 / ui<700 / fx<600）；
+    //   同注释带「迁/搬/原」的迁移说明计豁免（guard V1.1.0 扩到七层，纯注释改动不抬 run-all VER）。
     //   纯静态只读、基线 0、确定性 ⇒ 计入退码；CHECKS 33→34（--quick 跑批分母 29→30），既有红项集合与判定行不动。
     { name: '主代码注释旧短编号守门', script: 'tests/old-code-ref-guard.mjs', args: [] }
 ];

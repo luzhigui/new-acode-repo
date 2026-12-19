@@ -13,7 +13,7 @@ import { canStackWith } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 
-// 四类内层容器允许的元素 type 名单（值来自 infra/56 枚举，JSON 侧字符串由安装期校验兜）。
+// 四类内层容器允许的元素 type 名单（值来自 infra/106 枚举，JSON 侧字符串由安装期校验兜）。
 const LOCAL_EFFECT_TYPES = Object.freeze({
     onHitEffects: new Set(Object.values(MECHANIC_EFFECT_TYPES.ON_HIT)),
     beforeDamageEffects: new Set(Object.values(MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE)),

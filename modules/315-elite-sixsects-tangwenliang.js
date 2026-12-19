@@ -291,7 +291,7 @@ export function createTangWenLiangComponent() {
                           dash: { fromUid: tw.uid, fromPos: twFromPos, toPos: tw.pos, fromCamp: tw.camp,
                                   targetUid: target.uid, targetFromPos, targetToPos: target.pos, targetCamp: target.camp,
                                   moves,
-                                  // 子弹时间慢速档 ⑥ 伤害数字数据源（fx/94 按 uid 找格子浮字）；
+                                  // 子弹时间慢速档 ⑥ 伤害数字数据源（fx/616 按 uid 找格子浮字）；
                                   //   hpBefore/hpAfter 是引擎真值，fx/616 克隆体血条只认这两个值
                                   hits: [
                                       toFoe > 0 ? { uid: target.uid, dmg: toFoe, hpBefore: targetHpBefore, hpAfter: targetHpAfter } : null,
@@ -401,9 +401,9 @@ export function createTangWenLiangComponent() {
 
             // ①-b 攻击组内演出把手：把本击的「报幕文本 / 横幅 / 自损量」搬进**本击攻击组**（老板口径：单位自己
             //   产生的攻击前置与特效必须落在自己的攻击组内）——报幕行插在本组 entries 开头（与殷天正 pushInfo
-            //   同口径）；自损量/横幅挂本组 data，由 render/38 翻成同组演出（💥-N 掉血弹幕 / 💢 横幅）。
+            //   同口径）；自损量/横幅挂本组 data，由 render/416 翻成同组演出（💥-N 掉血弹幕 / 💢 横幅）。
             //   自损发生在命中判定之后（MISS/DODGE 分支不进 BEFORE_DAMAGE_CALC），故此标记天然只挂命中路径；
-            //   优先级裸数字 55（不新增 infra/50 层键，与胖远桥蓄力回血钩子同口径）
+            //   优先级裸数字 55（不新增 infra/101 层键，与胖远桥蓄力回血钩子同口径）
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 55, (data) => {
                 if (data.unit !== tw) return;
                 const selfDmg = tw.state._qiShangDmg;

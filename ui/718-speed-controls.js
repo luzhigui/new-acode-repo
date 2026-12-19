@@ -7,7 +7,7 @@ import { clock } from '../infra/103-clock.js';
 import { getNoTableScale } from '../core/223-perf-params.js';
 
 // 统一任意按钮点击钩子：原先 6 处直接调 window.onAnyButtonClick，
-// 而该函数从未挂到 window 上（定义在 ui/61 且未导出），属静默失效；改为走 UIHandler 通道。
+// 而该函数从未挂到 window 上（定义在 ui/702 且未导出），属静默失效；改为走 UIHandler 通道。
 export function onAnyButtonClick() {
     const fn = GlobalStore.getUIHandler('onAnyButtonClick');
     if (typeof fn === 'function') fn();
@@ -141,10 +141,10 @@ function restoreSpeedFromScroll() {
     updateSpeedButtons();
 }
 
-// 倍速按钮初始化由 ui/61 在 DOM 就绪后调用（export，不再挂 window）
+// 倍速按钮初始化由 ui/702 在 DOM 就绪后调用（export，不再挂 window）
 function initSpeedButtons() {
     attachSpeedButton('btnSpeed2', 300);
-    // 8x 按钮改造：点它 = 切到 8x + 暂停 + 打开参数面板（面板由 ui/80 注册 openPerfPanel）
+    // 8x 按钮改造：点它 = 切到 8x + 暂停 + 打开参数面板（面板由 ui/721 注册 openPerfPanel）
     const btn8x = document.getElementById('btnSpeed8x');
     if (btn8x) {
         btn8x.addEventListener('click', () => {

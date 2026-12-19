@@ -19,7 +19,7 @@ import { resetBattleRuntime } from './715-reset-runtime.js';
 import { getRoleLogTag } from './710-role-cards.js';
 // 2026-11-10 下线存档：新手引导已搬 archive/712-tutorial.js（恢复见 archive/README.md）；空实现保调用点不动
 const stepBuff = () => {};
-// 蓄意轰拳瞄准黑幕：模块加载即注册 showHanlisaAim UIHandler（player/49 回合末取用）
+// 蓄意轰拳瞄准黑幕：模块加载即注册 showHanlisaAim UIHandler（player/512 回合末取用）
 import './720-hanlisa-aim.js';
 import './722-buff-tooltip.js';
 
@@ -124,7 +124,7 @@ export function showFlyDirectionPopup(callback) {
     btnRight.onclick = () => { if (overlay.parentNode) overlay.remove(); wrappedCallback('right'); };
 }
 
-// 注册到 UIHandler 通道，供 player/49 调用（消除 player → ui 反向 import）
+// 注册到 UIHandler 通道，供 player/512 调用（消除 player → ui 反向 import）
 GlobalStore.setUIHandler('showFlyDirectionPopup', showFlyDirectionPopup);
 
 // Buff-创建：构建Buff对象（含圣火令随机行列）—— 实现已移至 modules/329-buff-tools.js

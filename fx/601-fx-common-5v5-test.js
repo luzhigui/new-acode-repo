@@ -300,7 +300,7 @@ export function showAtkBuffFloat(unit, atk) {
 }
 
 // 灭绝师太出手计数：头顶正中飘出大写数字（壹/貳/參 轮换），放大后上浮消散。
-//   不走对象池——一次性元素用完即删，与 fx/91 的「吼」字同套路；快进判断由 emit 侧（fx/89）拦。
+//   不走对象池——一次性元素用完即删，与 fx/613 的「吼」字同套路；快进判断由 emit 侧（fx/610）拦。
 export function showMiejueCountFloat(unit, text, small) {
     const rect = snapshotUnitCell(unit);
     if (!rect || !text) return;
@@ -328,7 +328,7 @@ export function showMiejueCountFloat(unit, text, small) {
 }
 
 // 何太冲箭靶碎裂（消费 🎯 的命中帧）：🎯 急弹放大 → 崩裂消散，同时金色冲击环扩散、4 片碎光四散。
-//   一次性元素（data-fx="temporary"），不走对象池；快进在调用方（fx/88 _triggerFX 入口）已拦。
+//   一次性元素（data-fx="temporary"），不走对象池；快进在调用方（fx/609 _triggerFX 入口）已拦。
 export function showMarkBurst(unit) {
     const rect = snapshotUnitCell(unit);
     if (!rect) return;

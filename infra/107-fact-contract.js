@@ -11,7 +11,7 @@ import { FACT_TYPES } from './106-battle-enums.js';
  *   - translateFn: 402-stage-actions.js 中的翻译函数名（null 表示不产生 stageAction）
  *
  * 新增 factType 只需在此登记一条（本表供契约校验 / 体检对账用）。
- * 实际映射：render/30 走副作用 import + registerFactRenderer 自注册；render/38 手工合成 FACT_TRANSLATORS。
+ * 实际映射：render/401 走副作用 import + registerFactRenderer 自注册；render/415 手工合成 FACT_TRANSLATORS。
  * buildRendererMap 仅供 tests/smoke-headless.mjs 对账；buildTranslatorMap 已删（零调用）。
  */
 export const FACT_SPECS = Object.freeze({
@@ -294,7 +294,7 @@ export function validateFactContract(type, data) {
 
 /**
  * 从 FACT_SPECS 生成渲染映射表。
- * 生产渲染走 render/30 的副作用 import + registerFactRenderer 自注册；
+ * 生产渲染走 render/401 的副作用 import + registerFactRenderer 自注册；
  * 本函数现仅被 tests/smoke-headless.mjs 用于「FACT_SPECS → 渲染器映射完整性」对账。
  * @param {Object<string, Function>} rendererFns - 渲染函数集合（key 为函数名，value 为函数）
  * @returns {Object<string, Function>} factType → 渲染函数

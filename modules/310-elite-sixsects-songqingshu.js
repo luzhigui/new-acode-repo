@@ -305,7 +305,7 @@ export const chainClawHandler = {
                 // 免疫斩杀拦截
                 const isExecute = !isDeadByHit && hpPctAfter <= execThreshold && simulatedTargetHp > 0 && !isImmuneTo(target, 'execute');
                 // hpAfter 出口洗一位小数：连锁是「累减→重算」循环，simulatedTargetHp 浮点减法会攒尾巴（7.8000…001），
-                //   不洗会渗进血条同步（player/46 HP_CHANGE）和下一爪的 lostHp 输入
+                //   不洗会渗进血条同步（player/509 HP_CHANGE）和下一爪的 lostHp 输入
                 const hpAfterClean = Math.round(simulatedTargetHp * 10) / 10;
                 hits.push({ dmg: bonusDmg, factType: FACT_TYPES.CLAW_HIT, data: { unitName: unit.name, targetName: target.name, dmg: bonusDmg, isExecute, jealous: jealousTier > 0, jealousTier, depth, hpAfter: hpAfterClean, targetUid: target.uid }, isClawHit: true, clawAttackerUid: unit.uid, clawTargetUid: target.uid, isExecute });
                 if (song && song.alive) {

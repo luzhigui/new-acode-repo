@@ -13,7 +13,7 @@ import { clock } from '../infra/103-clock.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 
 // 唐文亮「标枪」抛出外观（老板指正：标枪该掷矛，不该近战飞撞）：
-//   起手图标沿用职业图标 🪠（与 render/37 同源），枪身木色更粗更长、枪头金属灰
+//   起手图标沿用职业图标 🪠（与 render/414 同源），枪身木色更粗更长、枪头金属灰
 const JAVELIN_SHOT_STYLE = { icon: '🪠', len: 54, thick: 4, color: '#6b4a2f', headSize: 10, headColor: '#b9c1c9' };
 
 // 颤动规则单一入口：目前仅远程飞箭命中触发，未来调整规则只改此处
@@ -23,7 +23,7 @@ export function shakeTarget(uid, durationMs = 350) {
 }
 
 // 统一视觉特效入口：弹幕/箭矢/飞撞/死亡
-//   伤害飘字不在此处负责：改由 player/46 播到 damage-text 行时同帧打（原先这里等 1100ms，
+//   伤害飘字不在此处负责：改由 player/509 播到 damage-text 行时同帧打（原先这里等 1100ms，
 //   与动画时长强绑，文字一加速就错位）。
 export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, isBlock, dmg, waveTaunt, waveUnit, attackerRole, markBurst) {
     if (isFxSkipped()) return;
@@ -44,7 +44,7 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
         }
         // 被闪避优先于「远程/近战」分流：远程被闪避与近战同款——克隆体冲过去被挡回。
         //   原先远程走 showRangedArrow(isMiss=true) 演成「箭射偏」，读作未命中而非闪避。
-        //   开着「闪避反击·子弹时间」时子弹时间在 render/39 的 DODGE stage action 里演，这里只管关着的情况。
+        //   开着「闪避反击·子弹时间」时子弹时间在 render/420 的 DODGE stage action 里演，这里只管关着的情况。
         if (!isBlock && isDodge) {
             if (!GlobalStore.get('fxDodgeBullet')) {
                 showMeleeDodge(unitA, unitD);
@@ -61,7 +61,7 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
             } else {
                 showRangedArrow(unitA, unitD, false, () => {
                     shakeTarget(unitD.uid, 350);
-                    // 箭靶碎裂：命中帧炸 🎯（飘字已移交 player/46，此处不再延后）
+                    // 箭靶碎裂：命中帧炸 🎯（飘字已移交 player/509，此处不再延后）
                     if (markBurst) showMarkBurst(unitD);
                 }, false, shotStyle);
             }
@@ -73,7 +73,7 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
                 });
             } else {
                 showMeleeCrash(unitA, unitD, () => {
-                    // 箭靶碎裂：命中帧炸 🎯（飘字已移交 player/46，此处不再延后）
+                    // 箭靶碎裂：命中帧炸 🎯（飘字已移交 player/509，此处不再延后）
                     if (markBurst) showMarkBurst(unitD);
                     // 死亡态不再由这里派发：原先在撞完 1100ms 后才发 DEAD flash（远程分支压根不发），
                     //   与「死亡特效不能延后」冲突，且替死/免疫回退取消死亡时会把格子错标成尸体。
@@ -82,5 +82,5 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
             }
         }
     }
-    // 伤害飘字由 player/46 播到 damage-text 行时打出，此处不重复
+    // 伤害飘字由 player/509 播到 damage-text 行时打出，此处不重复
 }

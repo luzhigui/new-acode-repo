@@ -198,7 +198,7 @@ function waitWhilePaused() {
         check();
     });
 }
-// infra 不摸 document：日志/徽章渲染归 player/47，此处只经 UIHandler 通道调用。
+// infra 不摸 document：日志/徽章渲染归 player/510，此处只经 UIHandler 通道调用。
 // 页面内消费方一律 import 或走 UIHandler，禁止 window 桥。
 
 let _playerCtx = null;
@@ -260,7 +260,7 @@ export function getPlayerContext() {
         enableAllButtons: () => { const fn = GlobalStore.getUIHandler('enableAllButtons'); if (fn) fn(); },
         updateSpeedButtons: () => { const fn = GlobalStore.getUIHandler('updateSpeedButtons'); if (fn) fn(); },
         waitWhilePaused,
-        // V7.5.12：DOM 实现迁 player/47，此处只留 UIHandler 间接通道（消费方 c.autoScrollLog() / c.updateScoreBadge() 调用方式不变）
+        // V7.5.12：DOM 实现迁 player/510，此处只留 UIHandler 间接通道（消费方 c.autoScrollLog() / c.updateScoreBadge() 调用方式不变）
         autoScrollLog: () => { const fn = GlobalStore.getUIHandler('autoScrollLog'); if (fn) fn(); },
         updateScoreBadge: () => { const fn = GlobalStore.getUIHandler('updateScoreBadge'); if (fn) fn(); },
         tickBuffDurations: () => { const fn = GlobalStore.getUIHandler('tickBuffDurations'); if (fn) fn(); },

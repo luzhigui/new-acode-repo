@@ -333,7 +333,7 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
     dmg = qkFull ? 0 : Math.max(1, dmg);
 
     // 计算明细（结构化，不是字符串）：渲染层照着排版，不再自己重算一遍。
-    // 历史问题：render/30 为拼"计算：…"那行，又调了一次 calcDamage + 查了一次 FANG_K，
+    // 历史问题：render/401 为拼"计算：…"那行，又调了一次 calcDamage + 查了一次 FANG_K，
     // 而且用的是开局快照的 m/maxHp，引擎用的是实时值 —— 两边会对不上。
     const baseRaw = Math.round((raw - bonusDmgTotal) / dmgMultiplier * 100) / 100;
     const formula = unit.role === ROLE_TYPES.DEFENDER

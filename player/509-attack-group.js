@@ -262,7 +262,7 @@ export async function handleAttackGroup(c, entry, roundResult, abortSig, isFirst
     // 血量事件延迟到特效快结束才应用，避免与受击特效冲突
     // 修击退剧透：POS_CHANGE 不随攻击组提前落账——原先是攻击组末尾就把击退/换位的位置写进
     // store（格子瞬移），随后的 PUSH/POS_SWAP 特效纯属重播 = 剧透。位置的唯一即时写入点=对应 fx 动画
-    // 收尾（fx/83/84 落定后自 dispatch POS_CHANGE）；无专属动画的路径由步末 syncStoreFromStep 兜底。
+    // 收尾（fx/604/84 落定后自 dispatch POS_CHANGE）；无专属动画的路径由步末 syncStoreFromStep 兜底。
     // 修溅射剧透（2026-11-07）：溅射目标的血账也不能在攻击组末尾落——流星赶月的小飞箭还没飞、
     //   血条就先掉。把溅射目标的 HP_CHANGE 摘出来挂到溅射演出动作上，由箭矢落点后再落账；
     //   找不到溅射动作才退回旧路径（步末 sync 兜底也能保证最终值正确）。

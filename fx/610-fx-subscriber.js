@@ -28,7 +28,7 @@ import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
 //   以前 ui/715 直接 import 这两个函数——ui 层引 fx 层功能函数，反向依赖。
 import { resetDanmakuPool, resetFloatTables } from './601-fx-common-5v5-test.js';
 
-// 快进判断归位于表现层：统一走 infra/62 的 isFxSkipped（顶部以同名别名 inFastForward 引入，
+// 快进判断归位于表现层：统一走 infra/111 的 isFxSkipped（顶部以同名别名 inFastForward 引入，
 //   本文件十几处 inFastForward() 调用点零改动）
 
 // fx: 信号空间内单订阅者，优先级取中位
@@ -111,8 +111,8 @@ eventBus.on(FX_SIGNALS.SKILL_CUE, P, (d) => {
     if (inFastForward()) return;
     return showSkillCue(d);
 });
-// 九宫格渲完（render/32 在两网格渲染后 emit）：重算寒离飒蓄力扇形。
-//   原先由 render/32 直接 import fx/90 调用，属 render → fx 反向依赖（铁律第 6 条），
+// 九宫格渲完（render/403 在两网格渲染后 emit）：重算寒离飒蓄力扇形。
+//   原先由 render/403 直接 import fx/612 调用，属 render → fx 反向依赖（铁律第 6 条），
 //   2026-10-29 改为发信号。这里不做快进拦截——扇形是常驻指示物（蓄力期间要一直显示），
 //   与一次性演出不同，快进时也应保持可见。
 eventBus.on(FX_SIGNALS.GRID_RENDERED, P, (d) => { updateHanLiSaChargeFx(d.units); });

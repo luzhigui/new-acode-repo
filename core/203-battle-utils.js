@@ -495,7 +495,7 @@ function submitWarriorExecuteDeclaration(data) {
     const hasBloodthirst = hasBuff(unitBuffs, BUFF_TYPES.BLOODTHIRST);
     const threshold = hasBloodthirst ? C.EXEC_THRESHOLD_BLOODTHIRST : C.EXEC_THRESHOLD;
     // 斩杀判定后置（修正版）：把张无忌融会贯通的额外伤害先算进有效血量再判阈值。
-    //   监听器按 priority 升序执行：本监听 45（infra/50），融会 JIUYANG=40 先跑、BONUS_DMG 已在数组里；
+    //   监听器按 priority 升序执行：本监听 45（infra/101），融会 JIUYANG=40 先跑、BONUS_DMG 已在数组里；
     //   结算（core/217 resolveAfterDamageEffects）按声明入数组顺序执行：BONUS_DMG 先扣血、EXECUTE 再清零，
     //   落地顺序天然 =「普攻 → 融会 → 斩杀」。上版把升序误当降序（20 vs 40），判定实际在融会之前，已修。
     const ronghuiDecl = Array.isArray(declarations)

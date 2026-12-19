@@ -127,7 +127,7 @@ export function renderAttackFact(fact) {
         : makeFXSnapshot(unit, target);
     const killLine = dmgResult.dead || dmgResult.executeKill;
     // 斩杀图标顺序：伤害行的 💀 只认「本击直接打死」（dmgResult.dead）。
-    //   战士斩杀（executeKill）时本击血量未到 0，💀 由后续「⚔️ 战士斩杀」行统一标（render/35），
+    //   战士斩杀（executeKill）时本击血量未到 0，💀 由后续「⚔️ 战士斩杀」行统一标（render/412），
     //   避免「84 → 43 💀阵亡」这种图标与血线矛盾的行。group.isDead 仍取 killLine，死亡特效不受影响。
     const directKill = !!dmgResult.dead;
     const group = {
@@ -216,14 +216,14 @@ export function renderAttackFact(fact) {
         }).text
         : `<span class="damage-line ${ac}">${campA} ${unit.name}</span> 造成 <span class="red">${fmt1(shownDmg)}</span> 伤害${absorbSuffix}，<span class="${dc}">${campD} ${target.name}</span> ${fmtHpText(dmgResult.hpBefore)} → ${fmtHpText(targetHpAfter)} ${dmgResult.dead?'💀阵亡':''}`;
     // 灭绝师太：出手计数提示挂在伤害行末（hint 文本由 modules/313 随 fact 下发）
-    // dmg：player/46 播到这行时用它弹伤害飘字（原先飘字由 fx/88 在命中后 1100ms 打，
+    // dmg：player/509 播到这行时用它弹伤害飘字（原先飘字由 fx/609 在命中后 1100ms 打，
     //   已改为「播到伤害行同帧打」，所以这里必须把数值带出来）。
     //   取值与上面 damageText 里显示的完全同源（都是 shownDmg＝dmg−hpBonus），数字与文案一致。
     group.entries.push({
         type:'damage-text',
         deadFlag: directKill,
         dmg: fmtNum(shownDmg),
-        // 2026-11-04 补丢字段：player/46 发飘字与血条预演的门槛是 dmg>0 且 hpAfter!==undefined——
+        // 2026-11-04 补丢字段：player/509 发飘字与血条预演的门槛是 dmg>0 且 hpAfter!==undefined——
         //   飘字从 fx 层搬到 player 层时只带出了 dmg，hpAfter 忘带 → 全仓普攻掉血飘字集体哑火（老板实锤三轮）
         hpAfter: targetHpAfter,
         // 护盾吸收行可归账（体检转交）：补目标 uid + 减伤/护盾前的实数血量与结算后实数血量，
@@ -244,7 +244,7 @@ export function renderAttackFact(fact) {
         const leadEntries = [];   // 组内报幕（周颠·癫的出手开场白）：压到组首 → 分隔线之后、攻击头行之前
         for (const e of fact.entries) {
             if (e && e.factType === FACT_TYPES.BREAK_DEF) continue; // 已前置到攻击组开头
-            // 无渲染声明的 fact（58 显式 renderFn:false）→ projectFactEntry 返回 null，跳过，避免 null 流入 entries 在 player/46 崩
+            // 无渲染声明的 fact（58 显式 renderFn:false）→ projectFactEntry 返回 null，跳过，避免 null 流入 entries 在 player/509 崩
             if (e && e.factType) {
                 const _re = projectFactEntry(e);
                 if (!_re) continue;
@@ -355,7 +355,7 @@ export function renderBreakDefFact(fact) {
 
 // 何太冲技能报幕（连环箭·补射 / 昆仑合击 ×N）：note 为战报文本整行。
 //   line===false（破甲箭：只做伤害行后缀 + 目标格飘字）时返回 null → renderLog 返回 null，
-//   该 fact 的 stageAction（SKILL_FLOAT 飘字）仍由 player/42 在「无渲染」分支照常播放。
+//   该 fact 的 stageAction（SKILL_FLOAT 飘字）仍由 player/503 在「无渲染」分支照常播放。
 export function renderSkillAnnounceFact(fact) {
     if (!fact || fact.line === false) return null;
     // needsSeparator 由发射方按需声明（当前仅标枪·突进 true）：播放层 shouldStartNewGroup 读它画「- - - - -」，

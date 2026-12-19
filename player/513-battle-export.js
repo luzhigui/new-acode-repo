@@ -6,7 +6,7 @@ import { copyAllStateFields } from '../core/218-state-keys.js';
 // 抽签契约版本（单一真源在 modules/330-battle-init.js）
 import { RNG_CONTRACT_VERSION } from '../modules/330-battle-init.js';
 
-// ---- 收集（player/42 在开战时 startRecording、每步 feed、收尾 finish）----
+// ---- 收集（player/503 在开战时 startRecording、每步 feed、收尾 finish）----
 
 let _recording = null;
 let _lastReport = null;   // finishBattleRecording 封卷后留档，战报弹窗按钮从这里取
@@ -71,7 +71,7 @@ function countRounds(steps) {
 //   · 本文件（战报导出）：state 必须按 core/218 schema 深拷（copyAllStateFields）断引用——
 //     引擎行动循环原地改 unit.state（_acted 等），浅引用会让整份战报在 finish 序列化时
 //     全部读到「整场终态」→ 回放全程全灰。
-//   · infra/60（联机从机）：单位浅拷即可——从机不跑引擎、不拿 step 里的 state 做后续判定，
+//   · infra/109（联机从机）：单位浅拷即可——从机不跑引擎、不拿 step 里的 state 做后续判定，
 //     渲染层只读 state._fsmPhase 镜像，且下一步整份覆盖，深拷纯属多余开销。
 // 为什么不能合并：player→infra 单向合法，但 infra 不能反向依赖 core/218 的 schema 深拷（业务依赖）。
 
@@ -367,7 +367,7 @@ function showManualCopyDialog(text, name) {
     document.body.appendChild(overlay);
 }
 
-// ---- 战报弹窗按钮挂载（ui/64 调用）----
+// ---- 战报弹窗按钮挂载（ui/705 调用）----
 
 /**
  * 在战报弹窗按钮区加「保存录像」按钮。

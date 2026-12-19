@@ -29,7 +29,7 @@ export const ATTACK_TRANSLATORS = {
         isKuLianAttack: data.attacker?.state?._kuLianActive === true,
         reboundDmg: data.reboundDmg,
         dead: data.attackerHpAfter <= 0,
-        // 是否真被眩晕（_ctrlImmune 单位 false）：render/39 据此决定是否置灰
+        // 是否真被眩晕（_ctrlImmune 单位 false）：render/420 据此决定是否置灰
         stunned: data.stunned !== false,
         linkReason: data.attacker?.state?._linkReason ?? null,
         // 韦一笑闪避反击吸血带给演出层，用于补吸血飘字
@@ -182,13 +182,13 @@ function makeAttackAction(data, index) {
         waveUnit: data.dmgCalc?.waveUnit ?? null,
         isKuLianAttack: data.snap?.isKuLianAttack ?? false,
         isLinkAttack: data.snap?.isLinkAttack ?? false,
-        // 被动出手原因：render/39 出手帧据此发头顶飘字徽章
+        // 被动出手原因：render/420 出手帧据此发头顶飘字徽章
         linkReason: data.snap?.linkReason ?? null,
         isDashStrikeFx: data.isDashStrikeFx ?? false,
-        // 灭绝师太：出手计数文本（壹/貳/參）与三击吸血量，由 render/39 在她出手演出帧消费
+        // 灭绝师太：出手计数文本（壹/貳/參）与三击吸血量，由 render/420 在她出手演出帧消费
         miejueCountText: data.miejueCountText ?? null,
         miejueLeech: data.miejueLeech ?? 0,
-        // 胖远桥：两技能演出标记（由 modules/312 写进本击 fact），render/39 出手帧据此发信号
+        // 胖远桥：两技能演出标记（由 modules/312 写进本击 fact），render/420 出手帧据此发信号
         pangTaunt: data.pangTaunt ?? false,
         pangClumsy: data.pangClumsy ?? false,
         // 箭靶标记碎裂：本击消费了 🎯 时由 modules/312 写进本击 fact → 命中帧（伤害弹幕之前）播碎裂
@@ -210,7 +210,7 @@ function makeAttackAction(data, index) {
                 splashUids: e.splashUids ?? (e.data?.targets?.map(t => t.uid) ?? []),
                 splashDmg: e.splashDmg ?? null,
                 // 溅射减防（流星 splashDefReduce，core/204 对每个溅射目标 STAT_CHANGE 已实改）；
-                //   buff-splash/乘风等无此字段为 null，render/39 有值才飘「🛡-N」
+                //   buff-splash/乘风等无此字段为 null，render/420 有值才飘「🛡-N」
                 splashDefReduce: e.data?.defReduce ?? null,
                 buffType: e.buffType ?? null,
                 factIndex: index,
@@ -429,7 +429,7 @@ function makeAttackAction(data, index) {
     }
 
     // 胖远桥·莽撞（被动：被攻击后攻击永久+N）：modules/312 在 AFTER_DAMAGE_APPLIED 把加攻量写进本击 fact，
-    //   此前只有金色战报行、头顶零飘字。加攻对象是胖远桥自己（= 本击**目标**，他被打了才涨攻），走 STAT_CHANGE(atk) → fx/80 飘「⚔+N」。
+    //   此前只有金色战报行、头顶零飘字。加攻对象是胖远桥自己（= 本击**目标**，他被打了才涨攻），走 STAT_CHANGE(atk) → fx/601 飘「⚔+N」。
     if (data.pangAtkGain > 0 && target?.uid && !dead) {
         afterTextEffects.push({
             kind: STAGE_ACTION_TYPES.STAT_CHANGE,
@@ -454,7 +454,7 @@ function makeAttackAction(data, index) {
     }
 
     // 灭绝师太三击吸血：回血飘字改走 HEAL 动作（timing:afterText），与其他角色（九阳/热血/韦一笑/
-    //   乾坤）完全同一条已验证通道。此前在 render/39 ATTACK.fx 出手帧同步补发 HEAL_FLOAT，紧贴飞撞/闪光
+    //   乾坤）完全同一条已验证通道。此前在 render/420 ATTACK.fx 出手帧同步补发 HEAL_FLOAT，紧贴飞撞/闪光
     //   之后，1.2s 的池化小字（z-index 10003）全程被攻击动画与闪光盖住 → 实机看不到 ❤+N。
     if (data.miejueLeech > 0 && attacker?.uid) {
         afterTextEffects.push({

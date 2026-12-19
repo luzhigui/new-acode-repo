@@ -94,7 +94,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
         }
     }
 
-    // 原始 fact 累积：供 ui/64 的走势分析直接消费（不经渲染层反推）
+    // 原始 fact 累积：供 ui/705 的走势分析直接消费（不经渲染层反推）
     const _bf = GlobalStore.get('battleFacts');
     if (Array.isArray(_bf)) { for (const _e of log) _bf.push(_e); }
 

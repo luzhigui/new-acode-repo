@@ -152,7 +152,7 @@ export function renderSpiderDoubleStrikeFact(fact) {
 }
 
 // 战士斩杀
-// 斩杀图标顺序：伤害行（render/34）斩杀时不再提前标 💀，阵亡标记由本行统一出。
+// 斩杀图标顺序：伤害行（render/407）斩杀时不再提前标 💀，阵亡标记由本行统一出。
 export function renderWarriorExecuteFact(fact) {
     return { type:'info', text:`<span class="red">⚔️ 战士斩杀！${fact.unitName} 直接击杀 ${fact.targetName}！💀阵亡💀</span>` };
 }

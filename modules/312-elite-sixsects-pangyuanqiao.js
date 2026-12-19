@@ -57,8 +57,8 @@ export function createPangYuanQiaoComponent() {
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' , kind: 'growth' });
                 // 飘字：加攻量随本击 fact 走一格（此前只有金色战报行、头顶零飘字）。
-                //   group.data === 本击 ATTACK fact 的 data（core/212 buildAttackGroup 同一对象），render/38 据此产
-                //   STAT_CHANGE(atk) → render/39 发 ATK_BUFF_FLOAT → fx/80 在胖远桥头顶飘「⚔+N」。
+                //   group.data === 本击 ATTACK fact 的 data（core/212 buildAttackGroup 同一对象），render/416 据此产
+                //   STAT_CHANGE(atk) → render/420 发 ATK_BUFF_FLOAT → fx/601 在胖远桥头顶飘「⚔+N」。
                 if (data.group && data.group.data) data.group.data.pangAtkGain = rage.atkPerHit;
                 // 数值声明 fact：发实际 addMod 的带符号值，供体检对照器按 group='rageOnHit' 隔离比对
                 if (data.log) {
@@ -87,7 +87,7 @@ export function createPangYuanQiaoComponent() {
                 // 谁的日志归谁：溅射莽撞台词不再挂攻击者组内的溅射 fact 行尾，改独立播报行
                 pushSkillAnnounce(data.log, pang, '莽撞', `💢 莽撞：胖远桥吃了溅射，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`);
                 stealAtkFrom(data.attacker, data.log, null);   // 溅射路径：data.attacker=攻击者（217:334 载荷）
-                // 飘字通道不动：溅射 fact 仍在攻击者组 entries 里，render/38 扫到按 uid/加攻量飘「⚔+N」
+                // 飘字通道不动：溅射 fact 仍在攻击者组 entries 里，render/416 扫到按 uid/加攻量飘「⚔+N」
                 if (data.factData) {
                     data.factData.pangAtkUid = pang.uid;
                     data.factData.pangAtkGain = rage.atkPerHit;
@@ -170,8 +170,8 @@ export function createPangYuanQiaoComponent() {
 
             // 出手蓄力改版：每次出手**命中后**自身回血 face.healPerAttack（放弃「上限永久成长」）。
             //   走通用 HEAL 通道：把 HEAL 声明推进 data.declarations（core/209 结算后落进本击 ATTACK 组 entries），
-            //   render/38 攻击组回血白名单（ATTACK_GROUP_HEAL_FACTS 已含 FACT_TYPES.HEAL）→ makeHealAction afterText 飘字；
-            //   战报绿字由 render/35 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
+            //   render/416 攻击组回血白名单（ATTACK_GROUP_HEAL_FACTS 已含 FACT_TYPES.HEAL）→ makeHealAction afterText 飘字；
+            //   战报绿字由 render/410 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
@@ -206,20 +206,20 @@ export function createPangYuanQiaoComponent() {
                 pang.state._clumsyHit = false;
                 const tgt = data.target;
                 if (!tgt || !tgt.alive) return;
-                // 打歪的演出标记：本击 fact 带上，render/39 出手帧据此发 PANG_CLUMSY（生成步不发，避免抢画面）
+                // 打歪的演出标记：本击 fact 带上，render/420 出手帧据此发 PANG_CLUMSY（生成步不发，避免抢画面）
                 if (data.group && data.group.data) data.group.data.pangClumsy = true;
                 // 战报行已在出手帧（AFTER_SELECT_TARGET）落过，这里只保留演出标记 + 击退/眩晕结算
                 resolvePushOrStun(tgt, teamOf(tgt, A, B), data.log, '😤 年轻气盛');
             });
 
-            // 正义国字脸的演出标记：与台词同帧写进本击 fact，render/39 出手帧据此发 PANG_TAUNT（战报行已前移到出手帧）
+            // 正义国字脸的演出标记：与台词同帧写进本击 fact，render/420 出手帧据此发 PANG_TAUNT（战报行已前移到出手帧）
             eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, L.AFTER_ATTACK.PANG_TAUNT, (data) => {
                 if (data.unit !== pang || !pang.alive || !pang.state._tauntFired) return;
                 pang.state._tauntFired = false;
                 if (data.group && data.group.data) {
                     data.group.data.pangTaunt = true;
                     // 加防量随 fact 走一格（此前只有上面那行文字、无飘字），
-                    //   render/38 据此产 STAT_CHANGE(def) → fx/80 飘「🛡+N」
+                    //   render/416 据此产 STAT_CHANGE(def) → fx/601 飘「🛡+N」
                     data.group.data.pangDefGain = face.defGain;
                 }
                 // 战报行已在出手帧（AFTER_SELECT_TARGET）落过，这里只保留演出标记（pangTaunt/pangDefGain → 出手帧特效）

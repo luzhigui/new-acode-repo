@@ -3,7 +3,7 @@
 // `export {...} from` 只转出、不产生本模块局部绑定：本文件要用的符号必须显式 import（否则 ReferenceError）。
 export const VER = 'ui/709-ui-controls.js V7.12.2';
 
-// 打断 63↔68 循环依赖：getState/setState 直接取自 infra/54（63 只做转发）
+// 打断 63↔68 循环依赖：getState/setState 直接取自 infra/104（63 只做转发）
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { resetBattleTransientState } from '../core/218-state-keys.js';
 import { updateUI, renderGrid, setRenderStore } from './703-ui-render-5v5-test.js';
@@ -162,7 +162,7 @@ export function bindNextButton(setState, updateButtons, enableAllButtons, update
             // 原班再战：恢复初始阵容（含全部单位、满血、初始属性），拒马不包含在内
             if (ctx && ctx._originalSnapshot) {
                 // 跨局状态清洗（根因修复）：_originalSnapshot 克隆自「选完海克斯后的开战快照」
-                //   （ui/61 L320 把 UI 队写进快照是当局合法路径），妹的 _permanentBuffs 等整场字段会被一并存档；
+                //   （ui/702 L320 把 UI 队写进快照是当局合法路径），妹的 _permanentBuffs 等整场字段会被一并存档；
                 //   不洗的话上局的巨马阵带进新局 → 第1回合蛛变就召拒马（老板 10-21 实锤）。恢复后统一
                 //   resetBattleTransientState：保留基础数值/落位锚，局内累计（永久海克斯/回春层/精通/计数）全归零
                 snap.ally = ctx._originalSnapshot.ally.map(u => resetBattleTransientState(u.clone()));
@@ -173,7 +173,7 @@ export function bindNextButton(setState, updateButtons, enableAllButtons, update
                 setState.UI(currentUI);
             }
             // 原班的只是阵容，战斗随机序列必须全新：snap 复用上局对象、带着旧 _rngSeed，
-            //   不换的话 player/42 开战按旧种子重建 RNG，配合跨回合保 _rng 会从头到尾重演上一局。
+            //   不换的话 player/503 开战按旧种子重建 RNG，配合跨回合保 _rng 会从头到尾重演上一局。
             snap._rngSeed = Date.now();
             setState.snapshot(snap);
             setState.gs('IDLE');

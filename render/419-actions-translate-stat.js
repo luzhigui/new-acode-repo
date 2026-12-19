@@ -215,7 +215,7 @@ function translateSkillAnnounce(data, index) {
         return acts;
     }
     // 蓄意轰拳：播报载荷带 hlsBurst → 补一条 HANLISA_BURST 舞台动作（回放/从机没有引擎直发，
-    //   靠这里补触发 fx/93；主机单机两条都到时 fx/93 按 seq 去重，取先到者）
+    //   靠这里补触发 fx/615；主机单机两条都到时 fx/615 按 seq 去重，取先到者）
     if (data.hlsBurst && data.hlsBurst.apexUid != null) {
         const acts = [{ kind: STAGE_ACTION_TYPES.HANLISA_BURST, actorUid: data.hlsBurst.apexUid, hlsBurst: data.hlsBurst, factIndex: index, timing: 'afterText' }];
         if (data.floatText && data.floatUid != null) {
@@ -230,7 +230,7 @@ function translateSkillAnnounce(data, index) {
         return acts;
     }
     // 雄鹰·恢复行动力：报幕带 restoreActed + floatUid=被恢复者 uid →
-    //   除飘字外补一条 RESTORE_ACTED 舞台动作，让 render/39 把 _acted=false 同步进 store
+    //   除飘字外补一条 RESTORE_ACTED 舞台动作，让 render/420 把 _acted=false 同步进 store
     //   并清 _renderActed 视图镜像（判灰双路取或，镜像残留会仍判灰）。
     if (data.restoreActed && data.floatUid != null) {
         const acts = [{ kind: STAGE_ACTION_TYPES.RESTORE_ACTED, actorUid: data.floatUid, factIndex: index, timing: 'afterText' }];
@@ -248,7 +248,7 @@ function translateSkillAnnounce(data, index) {
             timing: 'afterText'
         };
     }
-    // 金刚不坏护罩被溅射打破：产出 IMMUNE 动作，splashBreak 标记让 render/39 只播碎裂不播飞撞
+    // 金刚不坏护罩被溅射打破：产出 IMMUNE 动作，splashBreak 标记让 render/420 只播碎裂不播飞撞
     if (data.shieldBreak && data.shieldTargetUid != null) {
         return {
             kind: STAGE_ACTION_TYPES.IMMUNE,

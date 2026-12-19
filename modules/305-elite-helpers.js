@@ -79,7 +79,7 @@ export function applyRoleBonusMods(unit, role, label, group) {
     return bonus;
 }
 
-// 换职业 + 广播（HP_CHANGE 让 UI 重画攻防，ROLE_CHANGED 走 infra/59 状态变更通道）。
+// 换职业 + 广播（HP_CHANGE 让 UI 重画攻防，ROLE_CHANGED 走 infra/108 状态变更通道）。
 //   不含任何 addMod：加成本身走 applyRoleBonusMods，调用时序由各角色自己掌握
 //   （何太冲 switchRole 内嵌加成，唐文亮 doDash 是「先加成、再打 fact、后换职业」两步）。
 export function switchRoleOnly(unit, role, label, outLog) {

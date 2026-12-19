@@ -114,7 +114,7 @@ export function createXieXunComponent() {
                 }
                 // 狮吼演出改由表现层发：引擎在「生成步」时就 emit 会让吼抢在画面前面
                 //   （随动出手的演出被 isLinkAttack 延后 1400ms、苦练延后 1200ms），看起来像「母狮出手反而吼」。
-                //   现由 render/39 的 ATTACK 演出在雄狮真正出手的那一帧发 LION_ROAR + ATK_BUFF_FLOAT。
+                //   现由 render/420 的 ATTACK 演出在雄狮真正出手的那一帧发 LION_ROAR + ATK_BUFF_FLOAT。
                 pushInfo(data, `<span class="gold">🦁 雄狮振奋！己方全体攻击力 +${fmtNum(gain)}</span>`);
             });
 
@@ -232,5 +232,5 @@ export function createXieXunComponent() {
 // ③ 鹰眼被动（未命中 −12pp）实装在 core/203 getMissBreakdown 单源，详情弹窗自动同步。
 // ④ 先机：每个队友拟出手前（他自己还没出手时）各掷一次 jumpProb——
 //    命中即声明 declaration.jumpConsume=true，core/210 里他插到本步队首出手，且本步本该出手的那名队友
-//    被他占用（本回合不再出手，core/210 置 _acted 并发 PASS fact '被先机占用'，render/35 已同步）；
+//    被他占用（本回合不再出手，core/210 置 _acted 并发 PASS fact '被先机占用'，render/409 已同步）；
 //    他一旦出过手就不再是候选 → 停止掷骰；若他已在队首（无人可抢）则无从占用、不掷骰。
