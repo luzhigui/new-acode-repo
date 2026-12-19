@@ -1,12 +1,13 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.2 KB（13488 字节）
+// 预估字节数：约 13.4 KB（13728 字节）
+// V1.2.6 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
+import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, requireField, emitSkillActivated } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.5';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.6';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -24,8 +25,8 @@ export function createKongJianComponent() {
             const myTeam = teamOf(kj, A, B);
 
             const skill = requireSkillParams('空见', 'jinGangBuHuai');
-            const maxUses = skill.maxUses ?? 5;
-            const lowThreshold = skill.lowHpThreshold ?? 0.7;
+            const maxUses = requireField(skill, 'maxUses', '空见.jinGangBuHuai');
+            const lowThreshold = requireField(skill, 'lowHpThreshold', '空见.jinGangBuHuai');
 
             // 首次注册时初始化五个条件标记（battle 级字段，跨回合保留）
             if (!kj.state._kongJianFlags) {

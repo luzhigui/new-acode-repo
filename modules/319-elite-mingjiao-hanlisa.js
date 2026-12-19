@@ -1,7 +1,7 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 38.5 KB（39448 字节）
-// V2.5.2 | 2026-12-19 hlsPower1.shieldPct/extraShieldPct 改 requireBuffField 必填 throw（armorBonus 实值缺失保留 0 兜底）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.2';
+// 预估字节数：约 38.8 KB（39710 字节）
+// V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.3';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
@@ -14,7 +14,7 @@ import { resolveRoundStatGrants } from '../core/217-effect-handlers.js';
 import { resolveDeaths } from '../core/211-battle-attack-steps.js';
 import { stealShieldHalf } from './343-common-shield-steal.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 export function createHanLiSaComponent() {
@@ -105,11 +105,11 @@ export function createHanLiSaComponent() {
 
                 // ①/② 每次普攻独立掷一次 50/50：出九阳（回最大生命 healPct）或出寒冰（给被打目标挂寒毒）；
                 //   与「本循环是否触发过」无关，同一种可以连出多次
-                if (getBattleRng().next() < (jy.prob ?? 0.5)) {
+                if (getBattleRng().next() < requireField(jy, 'prob', '寒离飒.jiuYangQuan')) {
                     hls.state._hlsJiuYangDone = true;   // 标记只为「凑齐解锁蓄力」，不锁技能
                     // 满血转护盾：rawOnly 拿打折后应发额度（不夹 maxHp 缺口），应发 − 实回 = 溢出，
                     //   进永久护盾 _permShield（与蓄力临时 _shield 分家，整场累积）
-                    const rawNominal = Math.floor(hls.maxHp * (jy.healPct ?? 0.12));
+                    const rawNominal = Math.floor(hls.maxHp * requireField(jy, 'healPct', '寒离飒.jiuYangQuan'));
                     const nominal = previewHeal(hls, rawNominal, true);
                     // 实回按 core/217 HEAL handler 口径（先夹 maxHp 缺口、再打折），保证文案/飘字 = 血条
                     const heal = previewHeal(hls, Math.min(rawNominal, Math.max(0, hls.maxHp - hls.hp)));
@@ -148,9 +148,11 @@ export function createHanLiSaComponent() {
                         } else {
                             const prev = target.state._hlsHanDu;
                             const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-                            target.state._hlsHanDu = { remaining: hb.duration ?? 3, dotPercents: [...(hb.dotPercents || [0.04])], stacks };
-                            const pctText = Math.round(((hb.dotPercents || [0.04])[0] || 0) * 100);
-                            pushInfo(data, `<span class="gold">❄️ 寒离飒右拳·寒冰：${target.name} 寒气入体（${hb.duration ?? 3} 回合，每回合 ${pctText}%×${stacks} 层最大生命）</span>`);
+                            const hbDuration = requireField(hb, 'duration', '寒离飒.hanBingShenZhang');
+                            const hbDots = requireField(hb, 'dotPercents', '寒离飒.hanBingShenZhang');
+                            target.state._hlsHanDu = { remaining: hbDuration, dotPercents: [...hbDots], stacks };
+                            const pctText = Math.round((hbDots[0] || 0) * 100);
+                            pushInfo(data, `<span class="gold">❄️ 寒离飒右拳·寒冰：${target.name} 寒气入体（${hbDuration} 回合，每回合 ${pctText}%×${stacks} 层最大生命）</span>`);
                             announceFloat(data, '右拳·寒冰', '❄️ 右拳·寒冰');
                         }
                     }

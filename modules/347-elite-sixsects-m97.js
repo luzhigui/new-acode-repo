@@ -1,6 +1,7 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 19.5 KB（19984 字节）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.3';
+// 预估字节数：约 20.1 KB（20618 字节）
+// V1.10.4 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,7 +10,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, 
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { canStackWith, teamOfDecl } from '../core/203-battle-utils.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
+import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, requireField, addHuiChunStack, tickHuiChun, pushFact } from './305-elite-helpers.js';
 
 // ── 1. 武当弟子：太极推手（被攻击后 60% 反击 ×0.85，反击命中按该次伤害 25% 回血）──
 export const taijiPushHandler = {
@@ -188,10 +189,10 @@ export const emeiSwordIntentHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'swordIntent');
-        const atkPerHit = params.atkPerHit || 0;
-        const defPerHit = params.defPerHit || 0;
-        const dodgePerHit = (params.dodgePerHit || 0) / 100;   // 内容里按百分点填，闪避规则表吃 0~1 比例
-        const maxHpPerHit = params.maxHpPerHit || 0;
+        const atkPerHit = requireField(params, 'atkPerHit', '峨眉弟子.swordIntent');
+        const defPerHit = requireField(params, 'defPerHit', '峨眉弟子.swordIntent');
+        const dodgePerHit = requireField(params, 'dodgePerHit', '峨眉弟子.swordIntent') / 100;   // 内容里按百分点填，闪避规则表吃 0~1 比例
+        const maxHpPerHit = requireField(params, 'maxHpPerHit', '峨眉弟子.swordIntent');
 
         // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
         if (dodgePerHit > 0) {
@@ -242,9 +243,9 @@ export const sectBondHandler = {
         if (allies.length === 0) return;
         const p = requireSkillParams(self.name, 'sectBond');
         const stacks = Math.min(p.maxStacks != null ? p.maxStacks : 2, allies.length);
-        const atkGain = (p.atkPerAlly || 0) * stacks;
-        const defGain = (p.defPerAlly || 0) * stacks;
-        const hpGain = (p.hpPerAlly || 0) * stacks;
+        const atkGain = requireField(p, 'atkPerAlly', '峨眉弟子.sectBond') * stacks;
+        const defGain = requireField(p, 'defPerAlly', '峨眉弟子.sectBond') * stacks;
+        const hpGain = requireField(p, 'hpPerAlly', '峨眉弟子.sectBond') * stacks;
         self.state._sectBondApplied = true;
         self.state._sectBondStacks = stacks;
         if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
@@ -255,9 +256,9 @@ export const sectBondHandler = {
             emitHpChange(self);
         }
         // 互惠（2026-12-08 老板口径）：场上每个同门精英各得一份 +3/+3/+30，不叠、每单位只领一次
-        const eAtk = p.eliteAtkPerAlly || 0;
-        const eDef = p.eliteDefPerAlly || 0;
-        const eHp = p.eliteHpPerAlly || 0;
+        const eAtk = requireField(p, 'eliteAtkPerAlly', '峨眉弟子.sectBond');
+        const eDef = requireField(p, 'eliteDefPerAlly', '峨眉弟子.sectBond');
+        const eHp = requireField(p, 'eliteHpPerAlly', '峨眉弟子.sectBond');
         const eliteGained = [];
         for (const ally of allies) {
             if (!ally.state || ally.state._sectBondAllyGiven) continue;
@@ -286,9 +287,9 @@ export const shaolinYiJinHandler = {
         const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
         if (!self) return;
         const p = requireSkillParams(decl.stolenFrom || decl.name, 'yiJinJing');
-        const healPct = p.healLostPct != null ? p.healLostPct : 0.06;
-        const defPerHit = p.defPerHit || 0;
-        const maxHpPerHit = p.maxHpPerHit || 0;
+        const healPct = requireField(p, 'healLostPct', '少林弟子.yiJinJing');
+        const defPerHit = requireField(p, 'defPerHit', '少林弟子.yiJinJing');
+        const maxHpPerHit = requireField(p, 'maxHpPerHit', '少林弟子.yiJinJing');
 
         const meta = MECHANIC_META[MECHANIC_TYPES.SHAOLIN_YI_JIN];
         registerSettlementHook({

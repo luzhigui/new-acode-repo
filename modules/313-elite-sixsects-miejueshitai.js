@@ -1,12 +1,13 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.2 KB（21696 字节）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.5';
+// 预估字节数：约 21.5 KB（22031 字节）
+// V6.29.6 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.6';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams, requireField, emitSkillActivated } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
 
@@ -87,7 +88,7 @@ export function createMieJueShiTaiComponent() {
                 // 反击上限：每回合对同一施法者最多 2 次（_counterBySource 回合级清零）
                 const cbs = miejue.state._counterBySource || (miejue.state._counterBySource = {});
                 if ((cbs[attacker.uid] || 0) >= 2) return;
-                if (getBattleRng().next() >= (counter.prob ?? 1)) return;
+                if (getBattleRng().next() >= requireField(counter, 'prob', '灭绝师太.counterAttack')) return;
                 cbs[attacker.uid] = (cbs[attacker.uid] || 0) + 1;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
@@ -119,7 +120,7 @@ export function createMieJueShiTaiComponent() {
                 if (!target || target.camp !== miejue.camp || target.uid === miejue.uid) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                if (getBattleRng().next() >= (guard.guardChance ?? 0)) return;
+                if (getBattleRng().next() >= requireField(guard, 'guardChance', 'buffs.miejueGuard')) return;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: miejue,
@@ -145,7 +146,7 @@ export function createMieJueShiTaiComponent() {
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const t = data.target;
                 if (!t || !t.alive || t.state._pendingDeath) return;   // 目标已倒，不追击（不换目标）
-                if (getBattleRng().next() >= (chase.prob ?? 0)) return;
+                if (getBattleRng().next() >= requireField(chase, 'prob', '灭绝师太.chaseAttack')) return;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: miejue,
@@ -262,7 +263,7 @@ function submitFollowAttack(data, decl) {
     if (!unit || unit.state._isLinkAttack || dmg <= 0 || !target || !target.alive) return;
     const follower = allySide.find(u => u.name === decl.name && u.alive);
     if (!follower || follower.uid === unit.uid) return;
-    if (getBattleRng().next() >= (decl.chance || 0)) return;
+    if (getBattleRng().next() >= requireField(decl, 'chance', '灭绝师太.followAttack')) return;
     if (data.group && data.group.data && data.group.data.entries) {
         const ratioText = decl.dmgRatio != null ? `（伤害×${decl.dmgRatio}）` : '';
         data.group.data.entries.push({ type: 'info', text: `<span class="gold">🐺 ${follower.name} 跟随 ${unit.name} 出手！${ratioText}</span>` });

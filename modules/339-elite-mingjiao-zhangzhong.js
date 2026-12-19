@@ -1,6 +1,7 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
-// 预估字节数：约 13.5 KB（13826 字节）
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.1';
+// 预估字节数：约 13.8 KB（14136 字节）
+// V1.5.2 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.2';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -9,7 +10,7 @@ import { getBattleRng, recordHpAudit, poisonBlockedByHook } from '../core/214-ba
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
 
-import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 
 export const summonBengBengHandler = {
@@ -127,8 +128,8 @@ export const summonBengBengHandler = {
                     return;
                 }
 
-                const duration = params.poisonDuration ?? 3;
-                const dotPercents = params.poisonDot || [0.04];
+                const duration = requireField(params, 'poisonDuration', '张中.summonBengBeng');
+                const dotPercents = requireField(params, 'poisonDot', '张中.summonBengBeng');
                 const prev = victim.state._bengHanDu;
                 const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
                 victim.state._bengHanDu = { remaining: duration, dotPercents: [...dotPercents], stacks };
@@ -192,8 +193,8 @@ export const summonBengBengHandler = {
                     if (killer.camp === dead.camp) continue;                             // 友方误伤不挂
                     // 免疫毒素（庄铮·断锤形态）：完全不上毒
                     if (isImmuneTo(killer, 'poison')) continue;
-                    const duration = params.poisonDuration ?? 3;
-                    const dotPercents = params.poisonDot || [0.04];
+                    const duration = requireField(params, 'poisonDuration', '张中.summonBengBeng');
+                    const dotPercents = requireField(params, 'poisonDot', '张中.summonBengBeng');
                     const prev = killer.state._bengHanDu;
                     const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
                     killer.state._bengHanDu = { remaining: duration, dotPercents: [...dotPercents], stacks };

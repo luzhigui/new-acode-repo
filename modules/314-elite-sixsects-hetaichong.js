@@ -1,11 +1,12 @@
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
-// 预估字节数：约 19.9 KB（20410 字节）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.10';
+// 预估字节数：约 20.1 KB（20616 字节）
+// V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.11';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams } from './305-elite-helpers.js';
+import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -29,7 +30,7 @@ export function createHeTaichongComponent() {
             const mark = requireSkillParams('何太冲', 'targetMark');
             const red = requireSkillParams('何太冲', 'redBlood');
             const team = B;
-            const redThreshold = (red.thresholdPct || 40) / 100;
+            const redThreshold = requireField(red, 'thresholdPct', '何太冲.redBlood') / 100;
 
             // 连接搭档（存活才算；阵亡 / 未连接 → null，即单人态）
             const partnerOf = (u) => (u.state._liangyiPartnerUid ? team.find(p => p.alive && p.uid === u.state._liangyiPartnerUid) : null);

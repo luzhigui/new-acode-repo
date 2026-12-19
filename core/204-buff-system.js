@@ -1,7 +1,7 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 79.3 KB（81199 字节）
-// V6.12.3 | 2026-12-19 背水/流星/众志/圣火不熄数值改 requireBuffField 必填 throw；去 tags 兜底
-export const VER = 'core/204-buff-system.js V6.12.3';
+// 预估字节数：约 79.4 KB（81285 字节）
+// V6.12.4 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+export const VER = 'core/204-buff-system.js V6.12.4';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -85,7 +85,7 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
     // 降防走乘法：defRatio = (1+defBonus)×(1+perRoundBonus)^(N-1) - 1，渐近封顶（线性版会在第 19 回合归零）。
     //   词条 mul 是多条求和，故先把累计乘率算好挂单条；ttl:'round' 每回合重挂，恒 1 条不残留。
     const round = ctx?.round || 1;
-    const defRatio = (1 + (cfg.defBonus || 0)) * Math.pow(1 + (cfg.perRoundBonus || 0), round - 1) - 1;
+    const defRatio = (1 + requireBuffField('soulDrain', 'defBonus')) * Math.pow(1 + requireBuffField('soulDrain', 'perRoundBonus'), round - 1) - 1;
     addMod(unit, 'def', { source: '摄魂', value: defRatio, ttl: 'round', op: 'mul', group: 'soulDrain' , kind: 'buff' });
     if (ctx?.log) ctx.log.push({ factType: FACT_TYPES.SOUL_DRAIN_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: defRatio } });
 }
