@@ -1,3 +1,6 @@
+// V1.79.0 | 2026-12-19 挂「主代码注释旧短编号守门」tests/old-code-ref-guard.mjs V1.0.0 → CHECKS（CHECKS 33→34，--quick 跑批分母 29→30）。
+//   由头：注释里 core/modules 老短编号已全量清账（279 处，68 文件）；本件只扫注释（跳过字符串/模板串/正则），命中即红，
+//   迁移说明白名单（同注释带「迁/搬/原」）计豁免不判红；纯静态只读、基线 0、确定性 ⇒ 计入退码。既有红项集合与判定行不动。
 // V1.78.0 | 2026-12-16 第195轮（看板 #201）：妹继承资格×整局时长轴两轴契约落地——判据①收窄（A′）：
 //   tests/buff-ttl-contract.mjs V1.1.0（7 条假阳转绿，7 红→0 红、该脚本退码 1→0）挂 CHECKS（CHECKS 32→33，--quick 跑批分母 28→29）；
 //   tests/buff-inherit-eligibility-case.mjs V1.1.0（两轴分档 4/7/16/12 + 三条真牙各自可独立变红）挂 OBSERVES+hard。
@@ -332,7 +335,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.78.0';
+export const VER = 'tests/run-all.mjs V1.79.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -481,7 +484,12 @@ const CHECKS = [
     //   判据①收窄（A′）后由 7 条假阳转绿：①a 白名单每键在 CONFIG.BUFFS / ①b 白名单每键真能写进妹账本
     //   （实调 addPermanentBuff + isXiaoZhaoPermanentActive）/ ①c 白名单每键真能进选池（实调 filterAvailableBuffs）。
     //   纯离线（只调导出函数、不跑战局）+ 确定性 ⇒ 计入退码；CHECKS 32→33（--quick 跑批分母 28→29），既有红项集合与判定行不动。
-    { name: '妹继承资格×整局时长轴对账', script: 'tests/buff-ttl-contract.mjs', args: [] }
+    { name: '妹继承资格×整局时长轴对账', script: 'tests/buff-ttl-contract.mjs', args: [] },
+    // V1.79.0 | 2026-12-19：挂「主代码注释旧短编号守门」tests/old-code-ref-guard.mjs（新建 V1.0.0）。
+    //   由头：重编号后注释里 core/modules 老短编号已全量清账（279 处，68 文件），没守门会回潮（清账期间并行拷入带回 15 处）。
+    //   只扫注释（跳过引号串/模板串/正则字面量），core/<n><200 或 modules/<n><300 即红；同注释带「迁/搬/原」的迁移说明计豁免。
+    //   纯静态只读、基线 0、确定性 ⇒ 计入退码；CHECKS 33→34（--quick 跑批分母 29→30），既有红项集合与判定行不动。
+    { name: '主代码注释旧短编号守门', script: 'tests/old-code-ref-guard.mjs', args: [] }
 ];
 
 // V1.2.0 | 2026-10-21 第 112 轮：挂观察项（不影响退码）——第 113 轮沙箱交接规格的主线重写产物。
