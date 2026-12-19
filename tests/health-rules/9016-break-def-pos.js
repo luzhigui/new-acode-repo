@@ -5,8 +5,12 @@
 //   2. 破防行的攻击者/目标与所在攻击组不一致（破防信息挂错攻击组）
 //   3. 破防行游离在攻击组之外
 //   4. 破防量 -X 不在合法区间 (0, 4]（V6.1.3 分档回归：reduce 归零/越界 = 破防逻辑回退）
-export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.7';
+export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.8';
 
+// V6.1.8 | 2026-12-19：破防上限读取 core/201 CONFIG（WARRIOR_BREAK_DEF_TIERS + WARRIOR_BREAK_DEF_EXTEND），
+//   不再硬编码 4。主代码 core/203 L418-439 按目标防御落档：≤40→2、≤50→3、≤60→4、≤70→5、≤80→6，
+//   >80 每 10 防 +1，最后夹到 floor(目标防御)。旧常量 4 使 5/6 档合法破防被判红（用户 12-19 报告关2/关5）。
+//   判据语义不变：仍要求 reduce∈(0, 当时合法上限]，并保留空闻配置豁免上限 30。
 // V6.1.7 | 2026-12-17 第214轮：空闻破防豁免常量 20→30（真值跟随 content）。
 //   真值源 content/001-game-data.json 的空闻 yeHuo.params.breakDef：commit 078dc817「平衡(空闻): 破防30」
 //   把破防量由 20 改回 30，modules/344 L44/176 读该配置播报「防御 -30」。规则仍豁免到旧值 20 ⇒
@@ -22,12 +26,48 @@ export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.7';
 //   core/203 L219 `defReduced = Math.min(defReduced, getStat(target,'def'))` 会把整数档夹成小数
 //   （实测 0.8）——旧正则 `防御 -(\d+)` 把 -0.8 截成 0，再撞整数白名单被判非法（seed=20 stage=1 误报）。
 //   判定改为区间 (0, 4]：0 = reduce 归零、>4 = 越界，两者才是回归信号；夹取产生的任意小数放行。
-const MAX_BREAK_REDUCE = 4;
+import { CONFIG } from '../../core/201-config-5v5-test.js';
+const KONG_WEN_BREAK_CAP = 30;   // content yeHuo.params.breakDef（空闻不再慈悲）
+
+// 主代码 core/203 同款：目标防御 → 破防量上限（表内档位；>最高档按扩展表线性 +1）
+function breakCapByDef(targetDef) {
+    var tiers = CONFIG && CONFIG.WARRIOR_BREAK_DEF_TIERS;
+    var maxTier = 0;
+    if (Array.isArray(tiers)) {
+        for (var ti = 0; ti < tiers.length; ti++) {
+            if (tiers[ti] && typeof tiers[ti].reduce === 'number') {
+                if (tiers[ti].reduce > maxTier) maxTier = tiers[ti].reduce;
+                if (tiers[ti].defMax !== null && targetDef <= tiers[ti].defMax) return tiers[ti].reduce;
+            }
+        }
+    }
+    var ext = CONFIG && CONFIG.WARRIOR_BREAK_DEF_EXTEND;
+    if (ext && typeof ext.fromDef === 'number' && typeof ext.baseReduce === 'number'
+        && typeof ext.stepDef === 'number' && ext.stepDef > 0 && typeof ext.stepReduce === 'number'
+        && targetDef > ext.fromDef) {
+        return ext.baseReduce + Math.ceil((targetDef - ext.fromDef) / ext.stepDef) * ext.stepReduce;
+    }
+    return maxTier || 6;
+}
+
+// 目标防御取四份快照里的最大值：破防会累减防御，不能用被削减后的值反推上限（否则 5 档会被误判成 4）
+function findTargetDef(name, beforeA, beforeE, afterA, afterE) {
+    var lists = [beforeA, beforeE, afterA, afterE], best = -1;
+    for (var li = 0; li < lists.length; li++) {
+        var arr = lists[li];
+        if (!Array.isArray(arr)) continue;
+        for (var ui = 0; ui < arr.length; ui++) {
+            var u = arr[ui];
+            if (u && u.name === name && typeof u.def === 'number' && isFinite(u.def) && u.def > best) best = u.def;
+        }
+    }
+    return best;
+}
 
 export const rule82 = {
     group: '战报渲染回归',
     name: '破防显示位置/破防量(回归)',
-    test: function(ctx, log) {
+    test: function(ctx, log, beforeA, beforeE, afterA, afterE) {
         var misplace = 0, latePos = 0, badReduce = 0, total = 0, badSamples = [];
         for (var i = 0; i < log.length; i++) {
             var e = log[i];
@@ -67,12 +107,18 @@ export const rule82 = {
             var mr = plain.match(/防御\s*-(\d+(?:\.\d+)?)/);
             if (mr) {
                 var reduce = parseFloat(mr[1]);
-                // 空闻·不再慈悲：觉醒后每刀固定破防 = content yeHuo.params.breakDef（现为 30，078dc817 由20改回），
-                //   落账取 min(30, 当前防御)，不在战士档 (0,4] 体系内——按攻击者名豁免到 (0,30]。
-                //   V6.1.7 前此处写死 20 是 078dc817 之前的旧值，主代码改 30 后漏同步 ⇒ 体检假阳。
-                var brkCap = (ma && ma[1] === '空闻') ? 30 : MAX_BREAK_REDUCE;
+                // 空闻·不再慈悲：觉醒后每刀固定破防 = content yeHuo.params.breakDef（现为 30），
+                //   按攻击者名豁免到 30；其余战士走 core/201 分档表 + core/203 的 floor(目标防御) 夹取。
+                var brkCap;
+                if (ma && ma[1] === '空闻') {
+                    brkCap = KONG_WEN_BREAK_CAP;
+                } else {
+                    var tDef = ma ? findTargetDef(ma[2], beforeA, beforeE, afterA, afterE) : -1;
+                    brkCap = breakCapByDef(tDef >= 0 ? tDef : 80);
+                    if (tDef >= 0) brkCap = Math.min(brkCap, Math.floor(tDef));
+                }
                 // 破防量回归：0（归零）或 >cap（越界）才是信号；Math.min 夹取产生的 0.x 小数属正常
-                if (!(reduce > 0 && reduce <= brkCap)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce); }
+                if (!(reduce > 0 && reduce <= brkCap)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce + '，上限 ' + brkCap); }
             }
         }
         // 3) 游离：破防行不应出现在攻击组之外
@@ -84,7 +130,7 @@ export const rule82 = {
         var msgs = [];
         if (latePos > 0) msgs.push(latePos + '/' + total + '处破防显示位置靠后（应在攻击组最前面、波动行之前）');
         if (misplace > 0) msgs.push(misplace + '处破防行与所在攻击组攻击者/目标不一致或游离在攻击组外');
-        if (badReduce > 0) msgs.push(badReduce + '处破防量超过合法上限（战士≤4 / 空闻≤30；V6.1.3 破防分档回归：归零或越界）：' + badSamples.slice(0, 3).join('；'));
+        if (badReduce > 0) msgs.push(badReduce + '处破防量超过当时合法上限（按 core/201 破防分档表 + core/203 夹取；空闻≤30；归零或越界）：' + badSamples.slice(0, 3).join('；'));
         // ★ 第 132 轮：原 msg 为「复发：」+ msgs.join()，整体动态 ⇒ 无法定位到分支，现已补前缀
         if (msgs.length > 0) return { fail: true, msg: '复发：破防显示位置/破防量：' + msgs.join(' | ') };
         return { fail: false };

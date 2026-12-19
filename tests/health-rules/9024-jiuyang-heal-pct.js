@@ -46,13 +46,16 @@
 //     · 期望值改为**落地口径** min(floor(maxHp×12%), 缺口)，抑疗档另算 round(落地值×0.5)，逐档精确比对；
 //     · 回退检测（12%→10%/8%）保留，且只在"夹取与抑疗都解释不了"时才报，杜绝拿旧比例冒充回退；
 //     · 截脉 ratio 取自 content（本规则读不到），命中该档时按"有抑疗信号且低于落地期望"降级不误报。
+// V6.3.7 | 2026-12-19：满血溢出转盾的「当时血上限」补第三来源 fact.data.maxHp（core/216 L333 写入）。
+//   张无忌是中途召唤（快来护驾等）、战斗结束前阵亡时，开局/终局快照都找不到他（maxHp=0、atFull 恒 false），
+//   旧规则把合法的 heal=0+溢出转盾判成「回复量为0」。仍保留 heal===0、血线不动、±3条内同 uid 溢出转盾的全部条件。
 // V6.3.6 | 2026-12-13 第 338 轮：满血也发回血声明的口径（core/216 L282-288 恒发 heal=0，
 //   core/217 L206-217 把应发额度转成永久护盾，fact 流里是 SKILL_ANNOUNCE「九阳神功：溢出转盾 +N」）。
 //   旧版 L230 无条件判 heal>0 ⇒ 满血吃一发九阳必报「回复量为 0」假红。本版加**可证豁免**：
 //   ① heal 恰为 0 ② 血线没动(hpBefore===hpAfter) ③ 当时已满血(触到终局/开局上限，容差2)
 //   ④ 同 unitUid、±3 条内存在九阳溢出转盾事实且额度>0；四条同时成立才放过。
 //   只放 heal=0，负数/其它非正数照旧报红；非满血 heal=0（真·结算没落地）不会误放（无"满血"证据）。
-export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.6';
+export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.7';
 // 旧 V6.3.4 残留说明（本轮已并入 V6.3.5，编号不再单列，避免版本绊线取到旧号）：
 //   随上游「引擎内部一律实数」（9cc40588）+ fmtHp 改 Math.round 重定标容差 ——
 //   ① 血线一致性：hpBefore/hpAfter 为四舍五入显示值、heal 是精确值，两边各 ±0.5 ⇒ 容差 1 → 2。
@@ -106,8 +109,9 @@ function fullHpOverflowShielded(pin, h, factHeals, shields, maxHp, startMaxHp) {
     if (h.heal !== 0) return false;
     if (h.hpBefore !== h.hpAfter) return false;   // 血线动了却报 0 = 真矛盾，不许放
     var atFull = (maxHp > 0 && h.hpAfter >= maxHp - 2) || (startMaxHp > 0 && h.hpAfter >= startMaxHp - 2);
-    if (!atFull) return false;                    // 非满血没有"溢出"可言（防掩盖真结算 bug）
     var hf = factHeals[pin];
+    if (hf && typeof hf.maxHp === 'number' && hf.maxHp > 0 && h.hpAfter >= hf.maxHp - 2) atFull = true;
+    if (!atFull) return false;                    // 非满血没有"溢出"可言（防掩盖真结算 bug）
     if (!hf || typeof hf.fidx !== 'number') return false;
     for (var i = 0; i < shields.length; i++) {
         var s = shields[i];
@@ -146,7 +150,8 @@ export function factHealValues(facts) {
             actual: (typeof d.healActual === 'number' && d.healActual > 0) ? d.healActual : d.heal,
             mods: Array.isArray(d.healMods) ? d.healMods : null,
             hpBefore: d.hpBefore,
-            hpAfter: d.hpAfter
+            hpAfter: d.hpAfter,
+            maxHp: (typeof d.maxHp === 'number' && d.maxHp > 0) ? d.maxHp : null
         });
     }
     return out;

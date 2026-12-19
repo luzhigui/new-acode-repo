@@ -15,6 +15,9 @@
 //   · 该单位出现任何已入账的血量变化（回血条目/组级回血/溅射/白骨爪/复活·回春类文案）⇒ 清掉前一击，
 //     下一击重新取基线，不再跨着这笔账判（谁的账、什么时候入账）。
 //   · 文案类回血若拿不到 uid（buff-splash 无 uid）⇒ 保守清空全部轨迹，宁可少判也不误判。
+// V1.0.6 | 2026-12-19：反伤/反弹条目（巨马反伤、反伤弟子护盾、严阵以待反弹）挂在攻击组 entries 内且改的是攻击者血量，
+//   旧规则未清基线 ⇒ 同组下一击把「反弹扣血」当静默回血判断点（用户 12-19 报告关4 昆仑白鹿子 63→47 后接 44→23）。
+//   现于组内预扫/主循环及组外条目遇 反弹|反伤|反震 即清基线（按已入账血量变化处理，不放宽真断点）。
 // V1.0.5 | 2026-12-19 看板 #240：删冗余死键「流血」（主代码 0 命中、git 历史 0 命中，属臆造词；其余词表不动，判据不放宽）。
 // V1.0.4 | 2026-12-16 68427fc4：毒/反噬类文本（寒毒/中毒/毒发/灼烧/流血/反噬）清基线（补登版本日志行，判据本身未放宽）。
 // V1.0.3 | 2026-12-16 5d57b4ca：上限抬升文案（生命上限/上限+）清基线 + stat-change-apply(maxHp) 清该单位基线（补登版本日志行，判据本身未放宽）。
@@ -26,12 +29,14 @@
 //   ② 组内渲染顺序 ≠ 结算顺序：回血条目排在伤害行之后（本击链前=回血后值）⇒ 判伤害行前先清基线。
 //   ③ 链后额外扣血：张无忌融会贯通由 core/12 在主结算后单独扣血（本组链后值 ≠ 真值）⇒ 同样先清基线。
 //   ④ 1 点级差异按显示颗粒度放过（断锤·耗血 每回合自损 1 点，modules/337 L116 record=false 无 fact）。
-export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.5';
+export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.6';
 import { plain } from '../9003health-utils.js';
 
 var HEAL_TEXT = /回血|回春|复活|回复|吸血|吸取|治疗|生生不息/;
 // 链后额外扣血（不是回血，但同样让伤害行的链后值不等于真值）：融会贯通 / 伤害加深声明
 var EXTRA_DMG_TEXT = /融会贯通额外|伤害加深/;
+// 反伤/反弹（render/412 巨马反伤·反伤护盾·严阵以待反弹）：改的是攻击者血量，组内 info 条目入账
+var REBOUND_TEXT = /反弹|反伤|反震/;
 // 显示颗粒度 = 1 点：血量链只用两位显示值接龙，1 点内的差异要么是取整越界，
 //   要么是「断锤·耗血」这类 1 点级静默自损（modules/337 L116 applyStatChange record=false，无 fact）。
 //   这类 1 点差异无法归因，按显示颗粒度放过（宁漏勿误）。
@@ -63,7 +68,7 @@ export const rule230 = {
                 //   俞莲舟血量均摊掉几点，下一击链前直接跳过去）——出现即清基线，按 V1.0.0 头注释的
                 //   「中间插进别的条目 ⇒ 无法证明账目闭合」口径处理，不放宽判据。
                 var tOut = plain(e.text || '');
-                if (/均摊|两仪互换|红血|生命上限|上限\+|寒毒|中毒|毒发|灼烧|反噬/.test(tOut)) clearAll();
+                if (/均摊|两仪互换|红血|生命上限|上限\+|寒毒|中毒|毒发|灼烧|反噬|反弹|反伤|反震/.test(tOut)) clearAll();
                 // 背水一战等 maxHp 抬升会同步抬 hp（refreshMaxHp），组外血量因此跳变 ⇒ 清该单位基线
                 if (e.type === 'stat-change-apply' || e.type === 'statChangeApply') {
                     if (e.field === 'maxHp' && e.unitUid != null) clearUnit(e.unitUid);
@@ -89,7 +94,7 @@ export const rule230 = {
                 var t0 = plain(s0.text || '');
                 if ((s0.isHealEntry && s0.healAmount > 0)
                     || ((s0.type === 'info' || s0.type === 'detail' || s0.type === 'buff-splash')
-                        && (HEAL_TEXT.test(t0) || EXTRA_DMG_TEXT.test(t0)))) {
+                        && (HEAL_TEXT.test(t0) || EXTRA_DMG_TEXT.test(t0) || REBOUND_TEXT.test(t0)))) {
                     if (s0.healUnitUid != null) clearUnit(s0.healUnitUid);
                     else clearAll();
                     if (EXTRA_DMG_TEXT.test(t0)) extraAfter = true;
@@ -114,6 +119,11 @@ export const rule230 = {
                 if ((s.type === 'info' || s.type === 'detail' || s.type === 'buff-splash') && HEAL_TEXT.test(plain(s.text))) {
                     if (s.healUnitUid != null) clearUnit(s.healUnitUid);
                     else clearAll();
+                }
+                // 反伤/反弹：被反弹的攻击者血量已变，条目不带受击 uid ⇒ 保守清空全部基线
+                if ((s.type === 'info' || s.type === 'detail' || s.type === 'buff-splash') && REBOUND_TEXT.test(plain(s.text))) {
+                    clearAll();
+                    continue;
                 }
                 if (s.type !== 'damage-text') continue;
                 // 只认「链式结算」行（A → B）；无链的行（闪避飘字等）不构成血量轨迹

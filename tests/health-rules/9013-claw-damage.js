@@ -26,7 +26,9 @@
 //   133 路径2 的口径改为校验斩杀条目带 isExecute + clawTargetUid。
 //
 //
-export const VER = 'tests/health-rules/9013-claw-damage.js V6.3.1';
+// V6.3.2 | 2026-12-19：承认 core/217 EXECUTE_APPLIED 的合法取消——目标带掌门傀儡/断锤三式免斩时
+//   会发 SKILL_ANNOUNCE「免疫斩杀」且 decl.execute=null，不再判「斩杀声明缺失」；其余无取消说明仍判红。
+export const VER = 'tests/health-rules/9013-claw-damage.js V6.3.2';
 // 用 as 保留原调用名 collectNodes：调用点（下方遍历）不改，避免"改名漏改调用点"这类回归。
 import { collectNodesGrouped as collectNodes } from '../9003health-utils.js';
 import { getGameData } from '../../core/201-config-5v5-test.js';
@@ -92,7 +94,25 @@ export const rule79 = {
         var nodes = collectNodes(log);
         // 判据 2 的组级信号（V6.1.16）：处决条目与标记斩杀的 hit 谁先渲染未证，先收集后判定
         var execHitGroups = {};   // gi -> 有标记斩杀的 hit（isExecute 且带 dmg 字段）
+        var execHitUid = {};      // gi -> 被斩目标 uid（hit 节点 clawTargetUid）
         var execEntryGroups = {}; // gi -> 有处决条目（renderClawExecuteFact，文本固定含「九阴白骨爪斩杀！」）
+        var cancelTextGroups = {}; // gi -> 同组渲染出合法免斩原因（掌门傀儡/断锤三式）
+        for (var cj = 0; cj < nodes.length; cj++) {
+            var ce = nodes[cj].e;
+            var ct = ce && ce.text ? String(ce.text) : '';
+            if (ct && /掌门傀儡|断锤三式/.test(ct)) cancelTextGroups[nodes[cj].gi] = true;
+        }
+        var cancelFacts = [];
+        if (facts && facts.length) {
+            for (var cf = 0; cf < facts.length; cf++) {
+                var cff = facts[cf];
+                if (!cff || cff.factType !== FACT_TYPES.SKILL_ANNOUNCE) continue;
+                var cfd = cff.data || {};
+                if (cfd.skillName === '免疫斩杀' && /掌门傀儡|断锤三式/.test(String(cfd.note || ''))) {
+                    cancelFacts.push({ uid: cfd.unitUid != null ? cfd.unitUid : cfd.floatUid });
+                }
+            }
+        }
         for (var j = 0; j < nodes.length; j++) {
             var e = nodes[j].e;
             var gi = nodes[j].gi;
@@ -100,7 +120,10 @@ export const rule79 = {
             if (e.text.indexOf('九阴白骨爪') === -1) continue;
             // 组级收集要在下面的 continue 之前（处决条目过不了伤害正则，hit 判定也不能依赖正则命中）
             if (e.text.indexOf('九阴白骨爪斩杀！') !== -1) { execEntryGroups[gi] = true; continue; }
-            if (e.isExecute === true && e.dmg !== undefined) execHitGroups[gi] = true;
+            if (e.isExecute === true && e.dmg !== undefined) {
+                execHitGroups[gi] = true;
+                if (e.clawTargetUid != null) execHitUid[gi] = e.clawTargetUid;
+            }
             // 伤害为小数（如 1.5 / 2.5），必须捕获小数，否则规则会跳过全部真实爪击而漏检。
             // V6.1.19：再放宽到可捕获负数/NaN —— 判据1 改校验「有限且≥0」，这两类必须被正则吃到，
             //   否则「造成 -1/NaN 点伤害」会因正则不匹配而整条跳过，判据1 反而空转。
@@ -191,7 +214,15 @@ export const rule79 = {
         //    缺失 = execute 声明被吞/丢失（回放器曾有的"吞数组"bug 正是这种形态，第 6 轮修过一次）。
         for (var g in execHitGroups) {
             if (!execEntryGroups[g]) {
-                return { fail: true, msg: '复发：九阴白骨爪标记斩杀但同组无处决条目（第' + g + '组，execute 声明缺失/被吞）' };
+                var lawfulCancel = !!cancelTextGroups[g];
+                if (!lawfulCancel && execHitUid[g] != null) {
+                    for (var ci = 0; ci < cancelFacts.length; ci++) {
+                        if (cancelFacts[ci].uid != null && String(cancelFacts[ci].uid) === String(execHitUid[g])) { lawfulCancel = true; break; }
+                    }
+                }
+                if (!lawfulCancel) {
+                    return { fail: true, msg: '复发：九阴白骨爪标记斩杀但同组无处决条目（第' + g + '组，execute 声明缺失/被吞）' };
+                }
             }
         }
         // 4. 源头级守护（V6.2.0，仅回放器传第 7 参 facts 时）：原始 fact 流独立于渲染文案，读 data 段。

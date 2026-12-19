@@ -15,11 +15,12 @@
 //     ④ 当回合不出手：PUSH_STUN 之后到本回合结束，目标不得再有攻击事实；解除公告之后才放行
 //     ⑤ 宣称窗口不许越界：点穴「本回合无法行动」→ 之后回合不得再因它被跳过；布袋「回合末放出」→ 释放在下一回合开始前必须出现
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
+// V1.1.1 | 2026-12-19：名册纳入战斗中 SUMMON_UNIT 召唤物（如张中召唤的「蹦蹦」），不再把中途召唤又阵亡的合法目标判成「不在名册」。
 // V1.1.0 | 2026-12-06：① 装袋报幕 floatUid=被装袋者、unitName=施法者，旧版把施法者当受害人显示；
 //   ② modules/325 明确「下一回合末放出」是设计窗口，旧判据一律要求「下一回合开始前」⇒ 合法跨回合袋判红；
 //   ③ 多次装袋时旧版拿第一条放出公告套所有后续跳过 ⇒ 后续袋中跳过被误判「放出后仍被眩晕跳过」。
 //   只修窗口口径与配对归因；放出后无新控制源仍跳过的真红判据保留。
-export const VER = 'tests/health-rules/9149-control-window-consistency.js V1.1.0';
+export const VER = 'tests/health-rules/9149-control-window-consistency.js V1.1.1';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
@@ -39,6 +40,7 @@ export const rule302 = {
     const fs = (facts && facts.length ? facts : (ctx && ctx.facts) || []);
     if (fs.length === 0) return 'pass';
     const roster = nameMap(beforeA, beforeE);
+    const dynamicRoster = new Set(roster.keys());
     const finalAll = [...(afterA || []), ...(afterE || [])];
     const finalByName = nameMap(finalAll, []);
     const finalDead = new Set();
@@ -73,9 +75,13 @@ export const rule302 = {
         if (round > maxRound.v) maxRound.v = round;
         return;
       }
+      if (t === FACT_TYPES.SUMMON_UNIT) {
+        if (d.summonName) dynamicRoster.add(d.summonName);
+        return;
+      }
       if (t === FACT_TYPES.PUSH_STUN) {
         const tg = d.target || {};
-        if (!tg.uid || !roster.has(tg.name) && !finalByName.has(tg.name)) {
+        if (!tg.uid || (!dynamicRoster.has(tg.name) && !finalByName.has(tg.name))) {
           msgs.push(`定身目标不在名册：${tg.name || tg.uid}`);
         }
         if (tg.uid) {
@@ -116,7 +122,7 @@ export const rule302 = {
         }
       } else if (t === FACT_TYPES.STUN_SKIP) {
         skips.push({ index, round, uid: null, name: d.unitName, via: 'stunSkip' });
-        if (!roster.has(d.unitName) && !finalByName.has(d.unitName)) {
+        if (!dynamicRoster.has(d.unitName) && !finalByName.has(d.unitName)) {
           msgs.push(`眩晕跳过单位不在名册：${d.unitName || '?'}`);
         }
       } else if (t === FACT_TYPES.ATTACK) {
