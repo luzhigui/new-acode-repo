@@ -1,3 +1,7 @@
+// V1.7.0 | 2026-12-19 #238：新增「重件耗时表（只报不判红）」——按实测 elapsed 列耗时前五，把关键路径显形。
+//   由头：#231 报孤儿普查 71.4s 回升，但 #227 已优化 ceiling-probe；本轮量清——回升非代码回归（#227 代码今日重跑同为 61s），
+//   是 4 路池里两件 census 探针(mechanism-coverage ~35s / coverage-ceiling-probe ~35s 独占)争 6 核各涨到 ~50s。
+//   本段只输出读数、不进 reds/slows、不改退出码/判据/样本/阈值/基线。
 // V1.6.0 | 2026-12-19 #227：孤儿里唯一的重型件 coverage-ceiling-probe 显式带 --jobs 2 并发跑（12 场样本不变），
 //   避免它在 180s 闸门内再串行 12 场；判据/结论行/红慢分箱/退出码零改动。
 // V1.5.0 | 2026-12-17 #218 耗时治理：孤儿子进程由串行 spawnSync 改并发池（默认 4 路，ORPHAN_JOBS 可覆盖），
@@ -67,7 +71,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAnchorSites, stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/orphan-selftest-sweep.mjs V1.6.0';
+export const VER = 'tests/orphan-selftest-sweep.mjs V1.7.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -420,6 +424,21 @@ async function main() {
                 + (s.hint ? '；' + s.hint : '；耗时未知，需人量'));
         }
         console.log('  ★ 慢件不计红、不计绿，只点名 —— 若哪天它跑进闸门内却 exit≠0，会自然落回红名单。');
+    }
+
+
+    // #238：重件耗时表（只报不判红）——把关键路径显形，避免下次再手工拆 71s 回升。
+    //   慢件段只列被闸门杀的，跑进闸门内却耗 50s 的绿孤儿（census 探针）在报告上隐形。
+    //   本段只读 results[].elapsed 排序输出，不进 reds/slows、不改退出码/判据/样本/阈值/基线。
+    if (orphans.length) {
+        const heavy = orphans.map((c, i) => ({ rel: c.rel, ms: results[i] && results[i].elapsed || 0 }))
+            .filter((x) => x.ms > 0).sort((a, b) => b.ms - a.ms).slice(0, 5);
+        if (heavy.length) {
+            console.log('· 重件耗时表（耗时前五·只读不判红；#238 新增，关键路径显形）：');
+            for (const h of heavy) console.log('    ⏱ ' + h.rel + ' —— ' + (h.ms / 1000).toFixed(1) + 's');
+            console.log('  ★ 墙钟≈最慢子件（非求和）：两件 census 探针独占各 ~35s，4 路池争 6 核各涨到 ~50s；'
+                + 'ORPHAN_JOBS=2/3/4/6 实测均 ~61s，调并发不降墙钟；真压需改样本/判据=红线，本轮只显形。');
+        }
     }
 
     console.log('---------------------------------------------------------');
