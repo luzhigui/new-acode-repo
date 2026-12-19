@@ -1,6 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 71.2 KB（72930 字节）
-export const VER = 'modules/330-battle-init.js V7.17.4';
+// 预估字节数：约 71.4 KB（73346 字节）
+// V7.17.5 | 2026-12-19 唐文亮站位优先表删内置 1~9 兜底改 throw（缺 roster.enemyElitePos.isTangWenLiang 当场报错）
+export const VER = 'modules/330-battle-init.js V7.17.5';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -884,7 +885,9 @@ export function initBattleTeams(currentStage, _rng) {
             }
             // 唐文亮的"优先兜底数组"也走 content（content.roster.enemyElitePos.isTangWenLiang）；
             //   他不走 general 循环（不是 eliteUnits），此处显式引用
-            const twPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isTangWenLiang || [1, 2, 3, 4, 5, 6, 7, 8, 9];
+            // 缺配置当场抛错：内置 1~9=隐性第二真源，改配置却悄悄不生效
+            const twPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isTangWenLiang;
+            if (!Array.isArray(twPriority)) throw new Error('[modules/330] 缺 roster.enemyElitePos.isTangWenLiang（content/001-game-data.json）：唐文亮站位优先唯一真源，禁止内置 1~9 兜底');
             for (const p of twOrder.concat(twPriority)) {
                 if (!enemyPosSet.has(p)) { twJavelin.pos = p; twJavelin.state._originalPos = p; enemyPosSet.add(p); break; }
             }

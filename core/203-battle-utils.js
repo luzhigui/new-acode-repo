@@ -1,8 +1,7 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 37.7 KB（38638 字节）
-// V6.11.6 | 2026-12-17 飞行猎杀未命中改为可负（-10pp/击杀，与残血光环同值反向）
-// V6.11.8 | 2026-12-17 远程成长攻击回退为 +2（注释同步）
-export const VER = 'core/203-battle-utils.js V6.11.8';
+// 预估字节数：约 38.5 KB（39428 字节）
+// V6.11.9 | 2026-12-19 破防延伸表删内置兜底改 throw（缺 WARRIOR_BREAK_DEF_EXTEND 当场报错，指向 201 常量）
+export const VER = 'core/203-battle-utils.js V6.11.9';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -428,7 +427,9 @@ function submitWarriorBreakDefenseDeclaration(data) {
         breakChance = tier.chance === null ? targetDef * (C.WARRIOR_BREAK_CHANCE_PER_DEF * 100) : tier.chance * 100;
     } else {
         // 防御 > 表内最高档（80）：一直延伸，每再多 10 点防御 100% 破防量 +1
-        const ext = C.WARRIOR_BREAK_DEF_EXTEND || { fromDef: 80, baseReduce: 6, stepDef: 10, stepReduce: 1 };
+        // 缺配置当场抛错：内置延伸表=隐性第二真源，改配置却悄悄不生效
+        const ext = C.WARRIOR_BREAK_DEF_EXTEND;
+        if (!ext) throw new Error('[core/203] 缺 CONFIG.WARRIOR_BREAK_DEF_EXTEND（core/201-config-5v5-test.js 的 WARRIOR_BREAK_DEF_EXTEND 常量）：防御延伸破防表唯一真源，禁止内置表兜底');
         defReduced = ext.baseReduce + Math.ceil((targetDef - ext.fromDef) / ext.stepDef) * ext.stepReduce;
         breakChance = 100;
     }
