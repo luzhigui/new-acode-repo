@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// tests/commit-claim-audit.mjs | V1.2.0 | 2026-12-17 #218 耗时治理：listNightCommits 单次 git log 取父提交（原逐笔 rev-list）；makeExisting 支持批量预取（1 次 git grep 覆盖本笔全部声称点 + 文件内容缓存），判据/输出/退码不变
-// （前版 V1.1.0 | 2026-10-29 夜间第 154 轮）
+// tests/commit-claim-audit.mjs | V1.3.0 | 2026-12-19 #228 二次提速：diff-tree --stdin 一次取全部 diff（原逐笔 git show）、消息 --no-walk 一次取全部、父树只查"未落盘候选"（原查全部声称点）、HEAD 存在性一次批量 grep（原逐 token），判据/输出/退码不变
+// （前版 V1.2.0 | 2026-12-17 #218 并发池 + 批量预取）
 //
 // 「提交声称 vs 实际落盘」对账：把第 152 轮那款病从"人工发现"变成"机械点名"。
 //
@@ -40,7 +40,7 @@ import {
     VER as TRUTH_VER, selfCheck as truthSelfCheck, stripCommentsMapped
 } from './_lib/static-truth-slice.mjs';
 
-const VER = 'tests/commit-claim-audit.mjs V1.2.0';
+const VER = 'tests/commit-claim-audit.mjs V1.3.0';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
@@ -226,9 +226,87 @@ function gitAsync(args) {
     });
 }
 
+/**
+ * #228：一次 `git cat-file --batch` 取多个 <treeish>:<path> 的内容（原逐文件 git show）。
+ * 入参/返回均按 paths 顺序对齐；某路径在 tree 里不存在时对应 null。
+ */
+function parseCatFileBatch(buf, paths) {
+    const out = new Map();
+    let pos = 0;
+    for (const p of paths) {
+        if (pos >= buf.length) { out.set(p, null); continue; }
+        const nl = buf.indexOf(10, pos);
+        if (nl < 0) { out.set(p, null); break; }
+        const header = buf.slice(pos, nl).toString('utf8');
+        pos = nl + 1;
+        const parts = header.split(' ');
+        if (parts.length < 3 || parts[1] === 'missing') { out.set(p, null); continue; }
+        const size = Number(parts[2]) || 0;
+        out.set(p, buf.slice(pos, pos + size).toString('utf8'));
+        pos += size + 1;
+    }
+    return out;
+}
+
+function gitCatFileBatch(treeish, paths) {
+    if (!paths.length) return new Map();
+    const input = paths.map(p => treeish + ':' + p).join('\n') + '\n';
+    const buf = execFileSync('git', ['cat-file', '--batch'],
+        { cwd: root, input, maxBuffer: 512 * 1024 * 1024 });
+    return parseCatFileBatch(buf, paths);
+}
+
+// 异步版：保持并发池不被同步 spawn 阻塞；stdin 一次喂完。
+function gitCatFileBatchAsync(treeish, paths) {
+    if (!paths.length) return Promise.resolve(new Map());
+    const input = paths.map(p => treeish + ':' + p).join('\n') + '\n';
+    return new Promise((resolve, reject) => {
+        const child = execFile('git', ['cat-file', '--batch'],
+            { cwd: root, encoding: 'buffer', maxBuffer: 512 * 1024 * 1024 },
+            (err, stdout) => { if (err) reject(err); else resolve(parseCatFileBatch(stdout, paths)); });
+        child.stdin.end(input);
+    });
+}
+
+/**
+ * #228：一次 `git log --no-walk` 取全部入选提交的完整消息（原逐笔 `git show --format=%B`）。
+ * 返回 Map<hash, msg>；取不到的 hash 不在表里，由调用方退回逐笔 git show。
+ */
+function loadCommitBodies(hashes) {
+    const map = new Map();
+    if (!hashes.length) return map;
+    const raw = execFileSync('git', ['log', '--no-walk=unsorted', '--format=%x01%H%x02%B%x03', ...hashes],
+        { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+    for (const ch of raw.split('\x01').slice(1)) {
+        const hEnd = ch.indexOf('\x02');
+        const mEnd = ch.indexOf('\x03');
+        if (hEnd < 0 || mEnd < hEnd) continue;
+        map.set(ch.slice(0, hEnd).trim(), ch.slice(hEnd + 1, mEnd));
+    }
+    return map;
+}
+
+/**
+ * #228：一次 `git diff-tree --stdin` 取全部入选提交的 diff（原逐笔 `git show --unified=0`）。
+ * 输出形如 `<hash>\n<diff>`（--pretty 打 \x01 前缀）；路径过滤与原口径一致（tests/ + tools/）。
+ * 返回 Map<hash, files[]>；缺少的 hash 由调用方退回逐笔 git show。
+ */
+function loadCommitDiffs(hashes) {
+    const map = new Map();
+    if (!hashes.length) return map;
+    const raw = execFileSync('git',
+        ['diff-tree', '--stdin', '-p', '--unified=0', '--pretty=format:%x01%H', '--', 'tests/', 'tools/'],
+        { cwd: root, input: hashes.join('\n') + '\n', encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+    for (const ch of raw.split('\x01').slice(1)) {
+        const nl = ch.indexOf('\n');
+        if (nl < 0) continue;
+        map.set(ch.slice(0, nl).trim(), parseShow(ch.slice(nl + 1)).files);
+    }
+    return map;
+}
+
 /** 取夜间轮提交清单（每轮只取最新一笔，跳过 merge 提交） */
-function listNightCommits() {
-    // #218 耗时治理：一条 git log 同时取父提交（%P），不再逐笔 spawn rev-list（原每笔 1 次）。
+function listNightCommits() {    // #218 耗时治理：一条 git log 同时取父提交（%P），不再逐笔 spawn rev-list（原每笔 1 次）。
     const raw = git(['log', '--format=%H%x09%P%x09%s', BASE + '..HEAD']).split('\n');
     const chosen = new Map();
     for (const line of raw) {
@@ -260,16 +338,23 @@ function listNightCommits() {
 function makeExisting(treeish, prefetchTokens) {
     const cache = new Map();
     const codeCache = new Map();
-    const loadCode = (p) => {
-        if (codeCache.has(p)) return codeCache.get(p);
-        let code = null;
+    const loadCodes = (paths) => {
+        const need = [...new Set(paths)].filter((p) => !codeCache.has(p));
+        if (!need.length) return;
+        let got = new Map();
         try {
-            code = stripCommentsMapped(git(['show', treeish + ':' + p])).code;
+            got = gitCatFileBatch(treeish, need); // #228：一次进程取全部候选文件（原逐文件 git show）
         } catch (e2) {
-            code = null; // 该文件在本 tree 里已不存在（或二进制），跳过
+            got = new Map(); // 取不到就按"不存在"处理，与原逐文件 catch 同口径
         }
-        codeCache.set(p, code);
-        return code;
+        for (const p of need) {
+            const src = got.get(p);
+            codeCache.set(p, typeof src === 'string' ? stripCommentsMapped(src).code : null);
+        }
+    };
+    const loadCode = (p) => {
+        if (!codeCache.has(p)) loadCodes([p]);
+        return codeCache.get(p);
     };
     const batchLookup = (tokens) => {
         const todo = [...new Set(tokens)].filter((t) => !cache.has(t));
@@ -284,9 +369,9 @@ function makeExisting(treeish, prefetchTokens) {
         } catch (e) {
             return; // grep 无命中会退码 1，属正常
         }
-        for (const raw of files) {
-            // ★ git grep 在 tree-ish 上搜索时输出带 "<treeish>:" 前缀，必须剥掉再取文件内容
-            const p = raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw;
+        const paths = files.map((raw) => (raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw));
+        loadCodes(paths);
+        for (const p of paths) {
             const code = loadCode(p);
             if (code == null) continue;
             for (const t of todo) if (code.includes(t)) cache.set(t, true);
@@ -485,9 +570,16 @@ async function main() {
         await Promise.all(Array.from({ length: Math.min(n, Math.max(1, list.length)) }, () => worker()));
         return out;
     };
-    const parsedList = await runPool(commits, AUDIT_JOBS, async (c) => {
+    // #228：diff 与消息各一次进程批量取（原逐笔 git show），取不到的 hash 才退回逐笔 show。
+    const hashes = commits.map(c => c.hash);
+    const bodyMap = loadCommitBodies(hashes);
+    const diffMap = loadCommitDiffs(hashes);
+    const parsedList = commits.map((c) => {
+        const files = diffMap.get(c.hash);
+        const msg = bodyMap.get(c.hash);
+        if (files && typeof msg === 'string') return { msg, files };
         try {
-            const out = await gitAsync(['show', '--format=%B', '--unified=0', c.hash, '--', 'tests/', 'tools/']);
+            const out = git(['show', '--format=%B', '--unified=0', c.hash, '--', 'tests/', 'tools/']);
             return parseShow(out);
         } catch (e) {
             return null;
@@ -497,7 +589,9 @@ async function main() {
         const parsed = parsedList[k];
         const set = new Set();
         if (!parsed || !parsed.files.length) return set;
-        const tokens = extractClaims(parsed.msg);
+        // #228：只查"未落盘候选"（既不在新增代码、也不在删除行）——原先把全部声称点都拿去 grep 父树；
+        //   最终判据仍由下方 auditCommitClaims 复算，口径不变，只是把必然不走的查询省掉。
+        const tokens = auditCommitClaims({ msg: parsed.msg, files: parsed.files, isPreExisting: () => false }).miss;
         if (!tokens.length) return set;
         const treeish = c.hash + '^';
         let files = [];
@@ -509,14 +603,16 @@ async function main() {
         } catch (e) {
             return set; // grep 无命中会退码 1，属正常
         }
-        for (const raw of files) {
-            const p = raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw;
-            let src = '';
-            try {
-                src = await gitAsync(['show', treeish + ':' + p]);
-            } catch (e2) {
-                continue; // 该文件在本 tree 里已不存在（或二进制），跳过
-            }
+        const paths = files.map((raw) => (raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw));
+        let got = new Map();
+        try {
+            got = await gitCatFileBatchAsync(treeish, paths); // #228：一次进程取本笔全部候选文件
+        } catch (e2) {
+            return set; // 取不到与"文件不存在"同口径：跳过
+        }
+        for (const p of paths) {
+            const src = got.get(p);
+            if (typeof src !== 'string') continue;
             const code = stripCommentsMapped(src).code;
             for (const t of tokens) if (code.includes(t)) set.add(t);
         }
@@ -535,10 +631,12 @@ async function main() {
         preCount += r.preHit.length;
         removedCount += r.removedHit.length;
         for (const t of r.miss) {
-            // ★ 分桶依据 = 当前 HEAD 侧是否还存在（自证⑪ 咬住这个判据，两端都咬）
-            missAll.push({ round: c.round, hash: c.hash.slice(0, 8), token: t, real: atHead(t) });
+            missAll.push({ round: c.round, hash: c.hash.slice(0, 8), token: t });
         }
     }
+    // #228：HEAD 侧存在性一次批量 grep 覆盖全部待分桶 token（原逐 token 各起一次 grep）。
+    const atHeadBatch = makeExisting('HEAD', [...new Set(missAll.map(x => x.token))]);
+    for (const x of missAll) x.real = atHeadBatch(x.token);
     const real = missAll.filter(x => x.real);
     const stub = missAll.filter(x => !x.real);
     console.log('【真漏 · 该符号当前 HEAD 代码里存在 ⇒ 本该落盘却漏了】' + real.length + ' 条 / 棘轮上限 ' + CLAIM_MISS_RATCHET + '：');
