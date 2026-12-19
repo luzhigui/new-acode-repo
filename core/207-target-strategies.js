@@ -1,6 +1,6 @@
 // core/207-target-strategies.js
-// 预估字节数：约 12.4 KB（12679 字节）
-export const VER = 'core/207-target-strategies.js V1.3.5';
+// 预估字节数：约 12.6 KB（12871 字节）
+export const VER = 'core/207-target-strategies.js V1.3.6';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
 import { getGameData } from './201-config-5v5-test.js';
@@ -193,7 +193,10 @@ registerTargetStrategy((unit, validTargets, ctx) => {
     if (unit.role !== ROLE_TYPES.JAVELIN) return null;
     // 射程三分支：789 打对方 123 / 456 打 1~6 / 123 打全场（原 123 与 456 共用 mid）
     const rowKey = unit.pos >= 7 ? 'back' : (unit.pos >= 4 ? 'mid' : 'front');
-    const range = getGameData()?.roles?.[ROLE_TYPES.JAVELIN]?.rangeByRow?.[rowKey] || [];
+    const range = getGameData()?.roles?.[ROLE_TYPES.JAVELIN]?.rangeByRow?.[rowKey];
+    if (!Array.isArray(range)) {
+        throw new Error(`[core/207] content/001-game-data.json 缺 roles.${ROLE_TYPES.JAVELIN}.rangeByRow.${rowKey}（必填，禁止空数组兜底）`);
+    }
     const pool = validTargets.filter(t => range.includes(t.pos));
     if (pool.length === 0) return { abort: true };
     return { target: pool[ctx.rng.nextInt(0, pool.length - 1)] };

@@ -1,6 +1,6 @@
 // ui/706-main-battle.js — UI 层战斗管理（阵容生成、Buff 选择弹窗、小昭形态切换、中止战斗）
-// 预估字节数：约 22.9 KB（22872 字节）
-export const VER = 'ui/706-main-battle.js V6.2.5';
+// 预估字节数：约 22.3 KB（22866 字节）
+export const VER = 'ui/706-main-battle.js V6.2.6';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { SeededRNG, fmtHpText, fmtAtk, fmtNum } from '../infra/102-core-utils.js';
@@ -301,7 +301,7 @@ export function switchDisciple(name, uid) {
     if (!cur || cur.name === name) return;   // 本局没弟子 / 已经是它：无需重建
     const cfg = getGameData()?.characters?.[name];
     if (!cfg) return;
-    const role = cfg.role || (cfg.tags || []).find(t => CONFIG.ROLES.includes(t)) || CONFIG.ROLES[Math.floor(Math.random() * 4)];
+    const role = cfg.role || cfg.tags.find(t => CONFIG.ROLES.includes(t)) || CONFIG.ROLES[Math.floor(Math.random() * 4)];
     const unit = new Unit(name, cfg.m, role, CAMP_TYPES.ALLY);
     // 属性掷点（2026-11-25 老板报「切换后属性不对劲」）：
     //   ① 必须先 init，否则 atk/def/maxHp 停在 0、只剩职业加成（防化弟子 攻3 防3 血30）；

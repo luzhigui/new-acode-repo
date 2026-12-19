@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 14.6 KB（14937 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.3';
+// 预估字节数：约 14.7 KB（15067 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.4';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -12,7 +12,7 @@ import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { isImmuneTo, isUntargetable } from '../core/218-state-keys.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 
 // 成昆
 export function createChengKunComponent() {
@@ -83,9 +83,10 @@ registerSettlementHook({
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_FEED_POISON)) return;
         const prev = target.state._xuanmingPoison;
         // 时长/毒率从本 buff 自己的配置读（不耦合鹿杖客玄冥毒），2026-12-07 解耦
-        const cfg = getGameData().buffs?.heBiWengFeedPoison || {};
+        const poisonDuration = requireBuffField('heBiWengFeedPoison', 'poisonDuration');
+        const poisonDotPercents = requireBuffField('heBiWengFeedPoison', 'poisonDotPercents');
         const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-        target.state._xuanmingPoison = { remaining: cfg.poisonDuration, dotPercents: (prev && prev.dotPercents) || cfg.poisonDotPercents, stacks };
+        target.state._xuanmingPoison = { remaining: poisonDuration, dotPercents: (prev && prev.dotPercents) || poisonDotPercents, stacks };
         pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid });
     }
 });

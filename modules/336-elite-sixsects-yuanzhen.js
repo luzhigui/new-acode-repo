@@ -1,6 +1,6 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
-// 预估字节数：约 8.3 KB（8490 字节）
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.3';
+// 预估字节数：约 8.3 KB（8483 字节）
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
@@ -43,7 +43,7 @@ function transformToChengkun(self) {
         throw new Error(`缺角色面板: characters.${REVEAL_TEMPLATE}（少林圆真·现原形依赖成昆面板）`);
     }
     const oldName = self.name;
-    const role = (template.tags || []).find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.DEFENDER;
+    const role = template.tags.find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.DEFENDER;
     const tpl = new Unit(REVEAL_TEMPLATE, template.m, role, self.camp);
     tpl.init(getBattleRng());
     tpl.applyBonus();

@@ -1,11 +1,11 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 38.3 KB（39225 字节）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.1';
+// 预估字节数：约 38.4 KB（39311 字节）
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.2';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -82,8 +82,8 @@ export function createHanLiSaComponent() {
                     `🌀 寒离飒强化：立刻起蓄，获得 ${fmtNum(powerCfg.armorBonus || 0)} 点护盾；嘲讽全场敌人本回合只攻击他（承伤按实际伤害全额计入轰拳）`,
                     { floatText: '🌀强化', floatUid: hls.uid });
                 // 2026-11-18 老板拍板：起蓄盾与普通蓄力同口径（30% 重置语义）+ 20% 独立护盾池（先扣普通盾，爆发清零）
-                hls.state._shield = stealShieldHalf(hls, hls.maxHp * (powerCfg.shieldPct || 0), A, B, { log: data.log });
-                hls.state._shieldExtra = stealShieldHalf(hls, hls.maxHp * (powerCfg.extraShieldPct || 0), A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
+                hls.state._shield = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'shieldPct'), A, B, { log: data.log });
+                hls.state._shieldExtra = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'extraShieldPct'), A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
             });
 
             // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/209 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
@@ -235,7 +235,7 @@ export function createHanLiSaComponent() {
                     // 动作播报优先：先落「强化蓄力中」，再刷盾——智取须排在蓄力播报之后
                     announce({ log: data.log }, `🌀 ${hls.name} 强化蓄力中（本回合不行动，攻击力记入轰拳基数，回合末爆发，30% 盾已刷新）`);
                     // 轮到行动刷新 30% 盾（与普通蓄力同「重置为上限」语义）；20% 独立池不刷新
-                    hls.state._shield = stealShieldHalf(hls, hls.maxHp * (powerCfg.shieldPct || 0), A, B, { log: data.log });
+                    hls.state._shield = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'shieldPct'), A, B, { log: data.log });
                     addAtkEntry();
                     hls.state._hlsCharging = 3;
                     return;

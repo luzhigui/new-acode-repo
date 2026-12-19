@@ -1,13 +1,13 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：组件工厂（空壳，由灭绝师太召唤入场）
-// 预估字节数：约 5.5 KB（5619 字节）
-export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.1';
+// 预估字节数：约 5.7 KB（5826 字节）
+export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushFact } from '../infra/102-core-utils.js';
 import { hasBuff, resolveTargetRelation } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { getBattleRng } from '../core/214-battle-shared.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 
 export function createZhouZhiruoComponent() {
     return {
@@ -27,9 +27,8 @@ export function createZhouZhiruoComponent() {
                     // data.allySide/enemySide 是「攻击方视角」别名：关系统一走 resolveTargetRelation，不拿 camp 选边
                     const herSide = resolveTargetRelation(src, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.ZHOU_PUPPET)) return;
-                    const buffDef = (getGameData().buffs || {}).zhouZhiRuoPuppet || {};
-                    const chance = buffDef.puppetChance != null ? buffDef.puppetChance : 0.8;
-                    const rounds = buffDef.puppetRounds != null ? buffDef.puppetRounds : 3;
+                    const chance = requireBuffField('zhouZhiRuoPuppet', 'puppetChance');
+                    const rounds = requireBuffField('zhouZhiRuoPuppet', 'puppetRounds');
                     const roll = getBattleRng().nextInt(1, 100);
                     if (roll > Math.round(chance * 100)) return;   // 未中 80%：放行斩杀，原样杀死
                     const target = data.target;

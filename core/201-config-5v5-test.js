@@ -1,8 +1,8 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 34.3 KB（35089 字节）
+// 预估字节数：约 36.5 KB（37330 字节）
 // V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
 // V6.9.29 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 3 → 2（回退）
-export const VER = 'core/201-config-5v5-test.js V6.9.33';
+export const VER = 'core/201-config-5v5-test.js V6.9.34';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -15,6 +15,7 @@ async function loadGameData() {
     const resp = await fetch(new URL('../content/001-game-data.json', import.meta.url), { cache: 'no-store' });
     if (!resp.ok) throw new Error(`游戏数据加载失败：HTTP ${resp.status}`);
     gameData = await resp.json();
+    validateGameData(gameData);
     // 掉率表真源在 content（引擎与商店页双端可达）：加载即合并进 CONFIG。
     //   禁止在任何 JS/HTML 里再写第二份数字——旧版三份口径（商店页 3%→9% / 通关固定 1% /
     //   击杀 0.2%）让「玩家看到的期望」与「实际体验」差一个数量级（known-transfers 商店三条第 1 项）。
@@ -32,9 +33,42 @@ function applyDropRates(dr) {
     if (typeof dr.chestKill === 'number') CONFIG.CHEST_DROP_RATE = dr.chestKill;
 }
 
+// content 必填字段加载期校验（2026-12-19 必填假默认收口）：表型必填字段缺/坏当场 throw，不允许消费侧 `|| []` / `|| {}` 假默认。
+//   只校验「全表必填」项；可选字段（mechanics/skills/unitFlags/taunts 等）不在此列。
+function validateGameData(gd) {
+    const fail = (p, why) => { throw new Error(`[core/201] content/001-game-data.json 必填字段缺失/非法：${p}（${why}）`); };
+    const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (!isObj(gd) || !isObj(gd.characters)) fail('characters', '应为对象');
+    for (const [name, ch] of Object.entries(gd.characters)) {
+        if (!isObj(ch) || !Array.isArray(ch.tags)) fail(`characters.${name}.tags`, '应为数组（全角色必填，缺了会给假默认）');
+    }
+    if (!isObj(gd.hexes) || !Array.isArray(gd.hexes.permanentBuffKeys)) fail('hexes.permanentBuffKeys', '应为数组');
+    if (!isObj(gd.roster) || !isObj(gd.roster.enemyElitePos)) fail('roster.enemyElitePos', '应为对象');
+    const enc = gd.encounters;
+    if (!isObj(enc)) fail('encounters', '应为对象');
+    if (!Array.isArray(enc.randomEliteStages)) fail('encounters.randomEliteStages', '应为数组');
+    if (!isObj(enc.squadVariants)) fail('encounters.squadVariants', '应为对象');
+    if (!isObj(enc.weakElitePools)) fail('encounters.weakElitePools', '应为对象');
+    for (const k of ['M107', 'M104', 'M100']) {
+        if (!Array.isArray(enc.weakElitePools[k])) fail(`encounters.weakElitePools.${k}`, '应为数组');
+    }
+    if (!Array.isArray(enc.mingSpecialM100)) fail('encounters.mingSpecialM100', '应为数组');
+    if (!Array.isArray(enc.discipleNames)) fail('encounters.discipleNames', '应为数组');
+    if (!isObj(enc.elitePool)) fail('encounters.elitePool', '应为对象');
+}
+
 // 同步获取（如果还没加载完就返回 null，调用方需要处理）
 function getGameData() {
     return gameData;
+}
+
+// buff 专属必填字段统一取值：缺字段直接 throw，不给假默认（2026-12-19 收口；模板同 modules/344:376）。
+export function requireBuffField(buffKey, field) {
+    const b = gameData?.buffs?.[buffKey];
+    if (!b || b[field] == null) {
+        throw new Error(`[core/201] content/001-game-data.json 缺 buffs.${buffKey}.${field}（必填字段，禁止默认值兜底）`);
+    }
+    return b[field];
 }
 
 // content 版本（content/001-game-data.json 的 version 字段）：生涯记录/跑批据此判「混版本榜」，
@@ -297,7 +331,7 @@ function getHeroPools() {
     const names = Object.keys(H);
     const order = (key) => (a, b) => ((H[a][key] ?? 1e9) - (H[b][key] ?? 1e9));
     const pick = (fn) => names.filter(fn);
-    const roleOf = (n) => (H[n].tags || []).find(t => HERO_ROLE_TAGS.includes(t)) || null;
+    const roleOf = (n) => H[n].tags.find(t => HERO_ROLE_TAGS.includes(t)) || null;
     const mapOf = (list) => Object.fromEntries(list.map(n => [n, H[n].m]));
     // 池档与数值档分离：入池资格只看 poolTier（= 拆字段时冻结的原 m 值），面板数值仍走 m。
     //   everyday 角色缺 poolTier 直接抛错——不做「缺了就用 m」的静默回落，否则等于没拆。
@@ -307,8 +341,8 @@ function getHeroPools() {
         return t;
     };
     const poolTierMap = (list) => Object.fromEntries(list.map(n => [n, poolTierOf(n)]));
-    const mingEveryday = pick(n => (H[n].tags || []).includes('明教') && H[n].everyday).sort(order('mingOrder'));
-    const enemyEveryday = pick(n => (H[n].tags || []).includes('六大派') && H[n].everyday).sort(order('enemyOrder'));
+    const mingEveryday = pick(n => H[n].tags.includes('明教') && H[n].everyday).sort(order('mingOrder'));
+    const enemyEveryday = pick(n => H[n].tags.includes('六大派') && H[n].everyday).sort(order('enemyOrder'));
     const titles = {};
     for (const sect of data.roster.enemySects) {
         // 门派名册 = enemyTitles 原成员（含何太冲这类「在名册里的弱精英」）；靠 titleOrder 标记，不按 tier 猜
@@ -330,7 +364,7 @@ function getHeroPools() {
     //   展开成具体形态（小昭·姊 / 小昭·妹），带各自 flag，由 204 召唤时落旗、组件正常挂载。
     const recruit = (camp) => {
         const out = [];
-        for (const n of pick(n => (H[n].tags || []).includes(camp) && (H[n].summon || hasSkill(n))).sort(order('recruitOrder'))) {
+        for (const n of pick(n => H[n].tags.includes(camp) && (H[n].summon || hasSkill(n))).sort(order('recruitOrder'))) {
             const h = H[n];
             const forms = h.forms && typeof h.forms === 'object' ? Object.values(h.forms) : null;
             if (forms && forms.length) {
@@ -347,7 +381,7 @@ function getHeroPools() {
         enemyM: mapOf(enemyEveryday),
         mingPoolTier: poolTierMap(mingEveryday),
         enemyPoolTier: poolTierMap(enemyEveryday),
-        eliteConfigs: pick(n => (H[n].tags || []).includes('明教') && (H[n].tier === 'boss' || H[n].tier === 'strong'))
+        eliteConfigs: pick(n => H[n].tags.includes('明教') && (H[n].tier === 'boss' || H[n].tier === 'strong'))
             .sort(order('eliteOrder'))
             .map(n => ({ name: n, m: H[n].m, role: roleOf(n), flag: H[n].flag ?? H[n].forms?.brother?.flag ?? null, tier: H[n].tier })),
         enemyTitles: titles,
@@ -478,7 +512,7 @@ const CONFIG = {
         windAssault: ROLE_TYPES.FLYER
     },
     get XIAO_ZHAO_PERMANENT_BUFFS() {
-        return getGameData().hexes?.permanentBuffKeys || [];
+        return getGameData().hexes.permanentBuffKeys;
     },
     get ELITE_POWER() {
         return getGameData().roster.elitePower;
@@ -493,7 +527,7 @@ const CONFIG = {
     // 六大派精英身份 → 站位优先数组（{ flag: [优先级数组] }）——数据源 content.roster.enemyElitePos
     // 加新精英：若需要固定站位就在 content 加一行
     get ENEMY_ELITE_POS_FLAGS_MAP() {
-        return getGameData().roster.enemyElitePos || {};
+        return getGameData().roster.enemyElitePos;
     },
     get NORMAL_POWER() {
         return getGameData().roster.normalPower;
@@ -507,7 +541,7 @@ const CONFIG = {
     },
     // 随机精英关（2026-11-13）：列在这的关卡从所有六大派具名精英里随机抽 N 人组队
     get RANDOM_ELITE_STAGES() {
-        return getGameData().encounters.randomEliteStages || [];
+        return getGameData().encounters.randomEliteStages;
     },
     get ENEMY_SQUADS() {
         return getGameData().encounters.enemySquads;
@@ -518,7 +552,7 @@ const CONFIG = {
     // 关卡阵容变体：encounters.squadVariants[stage] 存在时，330-battle-init 每局随机抽一组
     //   现有变体关：第 3 关（宋青书 / 胖远桥）、第 8 关（魔化谢逊+三渡 / 炎魔狮王+三渡）
     get ENCOUNTER_VARIANTS() {
-        return getGameData().encounters.squadVariants || {};
+        return getGameData().encounters.squadVariants;
     },
     ELITE_POS_PRIORITY: {
         [ROLE_TYPES.WARRIOR]: [1, 2, 3, 4, 5, 6, 7, 8, 9],

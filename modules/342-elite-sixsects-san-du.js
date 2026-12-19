@@ -1,12 +1,12 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 38.6 KB（39544 字节）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.37';
+// 预估字节数：约 38.6 KB（39574 字节）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.38';
 
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp } from '../core/214-battle-shared.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
@@ -27,10 +27,9 @@ let SAN_DU_FORTIFY_REBOUND = 0;
 // ⚠️ 不能在模块顶层读 CONFIG.BUFFS：它是 getGameData() 的懒取代理，worker / 无头（以及首屏 import 早于
 //   数据加载时）gameData 还是 null → 直接 TypeError。改为 install 时同步一次。
 function syncSanDuFortifyConsts() {
-    const f = (CONFIG.BUFFS && CONFIG.BUFFS.fortify) || {};
-    SAN_DU_DEF_BONUS = f.defBonus || 0;
-    SAN_DU_HP_BONUS = f.hpBonus || 0;
-    SAN_DU_FORTIFY_REBOUND = f.reboundRatio || 0;
+    SAN_DU_DEF_BONUS = requireBuffField('fortify', 'defBonus');
+    SAN_DU_HP_BONUS = requireBuffField('fortify', 'hpBonus');
+    SAN_DU_FORTIFY_REBOUND = requireBuffField('fortify', 'reboundRatio');
 } // 受击反弹 50%
 // 流云/连击数值读 content monkLiuYun / monkDoubleAttack 的 params，不在此写死
 

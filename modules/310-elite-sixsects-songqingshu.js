@@ -1,7 +1,7 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 32.6 KB（33339 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.7';
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+// 预估字节数：约 32.5 KB（33257 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.8';
+import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
@@ -50,8 +50,7 @@ export function createSongQingshuComponent() {
                     song.state._songTrainCost = 0;   // 每轮先清掉上一轮未结算的代价
                     const herSide = teamOf(song, data.A, data.B);
                     if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.SONG_TRAIN)) return;
-                    const buffDef = (getGameData().buffs || {}).songQingShuTrain || {};
-                    const pct = buffDef.hpCostPct != null ? buffDef.hpCostPct : 0.08;
+                    const pct = requireBuffField('songQingShuTrain', 'hpCostPct');
                     const cost = Math.floor(getStat(song, 'maxHp') * pct);
                     if (cost <= 0 || song.hp <= cost) return;   // 血量不足 8% 上限：不把自己练死
                     // 2026-12-09 老板拍板：开局只给名额、不扣血；扣血与播报延后到真正消耗额度、第二击之前。
@@ -120,7 +119,7 @@ export function createSongQingshuComponent() {
                     // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                     const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
-                    const gain = (getGameData().buffs || {}).songLicker?.atkPerHit ?? 3;
+                    const gain = requireBuffField('songLicker', 'atkPerHit');
                     addMod(song, 'atk', { source: '舔狗', value: gain, ttl: 'permanent', group: 'songLicker', op: 'add', kind: 'growth' });
                     pushSkillAnnounce(data.log, song, '舔狗',
                         `🐶 舔狗：${song.name} 命中后攻击力 +${fmtNum(gain)}（当前 ${fmtNum(Math.floor(getStat(song, 'atk')))}）`,

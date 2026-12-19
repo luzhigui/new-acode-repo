@@ -1,7 +1,7 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 29.3 KB（30001 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.8';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+// 预估字节数：约 29.3 KB（30029 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.9';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff, teamOf } from '../core/203-battle-utils.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -354,7 +354,7 @@ export function createZhangSanfengComponent() {
                 //   第 reboundBoostRound 回合后强化为 reboundBoostRatio（默认 12 回合后 60%）
                 const fortifyRatio = (zhang.state._roundCountForFortify || 0) > (tf.reboundBoostRound ?? 12)
                     ? (tf.reboundBoostRatio ?? 0.6)
-                    : (CONFIG.BUFFS.fortify.reboundRatio ?? 0.5);
+                    : requireBuffField('fortify', 'reboundRatio');
                 const rebound = Math.floor((data.atkAct - baseDmg) * fortifyRatio);
                 if (rebound <= 0) return;
                 data.declarations = data.declarations || [];

@@ -1,6 +1,6 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 79 KB（80943 字节）
-export const VER = 'core/204-buff-system.js V6.12.2';
+// 预估字节数：约 79.2 KB（81082 字节）
+export const VER = 'core/204-buff-system.js V6.12.3';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -8,7 +8,7 @@ import {
     calcCarryBonus_Normal, calcCarryBonus_Sister,
     applyMindControl_Normal, applyMindControl_Sister
 } from './215-buff-effects.js';
-import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
+import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from './201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from './202-unit.js';
 import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
@@ -174,7 +174,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     
     const enh = (teamHas && Array.isArray(team) && isSisterHexEnhanced(team))
         ? (getSkillParams('小昭', 'hexEnhance').lastStand || null) : null;
-    const teamThreshold = (enh && enh.hpThreshold != null) ? enh.hpThreshold : (cfg.hpThreshold ?? 0.35);
+    const teamThreshold = (enh && enh.hpThreshold != null) ? enh.hpThreshold : requireBuffField('lastStand', 'hpThreshold');
     // 妹永久背水触发阈值：只在 permOwned 为真时才读 201——
     //   团队版场景（teamHas=true, permOwned=false）的普通单位不碰 201，避免 worker 无 201 环境误炸
     // b7a9784e 有意废弃 brother.lastStand.hpThreshold（002 改为空对象保留键存在）；
@@ -200,15 +200,15 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     
     // 首次触发！
     unit.state._lastStandTriggered = true;
-    // 挂上易伤标记：承受伤害增加系数（默认 1.2 即多受 20% 伤害）
-    unit.state._lastStandTakenMul = cfg.takenDmgMul ?? 1.2;
+    // 挂上易伤标记：承受伤害系数以 content 为准（原默认 1.2 已与 content 1.5 漂移，改为必填 throw）
+    unit.state._lastStandTakenMul = requireBuffField('lastStand', 'takenDmgMul');
     
     // 判定最终攻击加成（姐姐强化版若给定了专属数值则用姐姐的，否则走基础配置）
     const finalAtkBonus = (teamLow && enh && enh.atkBonus != null) ? enh.atkBonus : cfg.atkBonus;
     addMod(unit, 'atk', { source: '背水一战', value: finalAtkBonus, ttl: 'permanent', op: 'mul', group: 'lastStand' , kind: 'buff' });
     
     // 背水一战：防御力永久降低（用 mul 负词条，吃基础防御乘区）
-    const finalDefPenalty = cfg.defPenalty ?? 0.2;
+    const finalDefPenalty = requireBuffField('lastStand', 'defPenalty');
     if (finalDefPenalty > 0) {
         addMod(unit, 'def', { source: '背水一战', value: -finalDefPenalty, ttl: 'permanent', op: 'mul', group: 'lastStand' , kind: 'buff' });
     }
@@ -302,7 +302,7 @@ export function spawnUnityRecruits(team, log, camp) {
     // 姊强化接线：小昭·姊在场且有团队众志 → 补员 M 值 / 首回合目标人数取 hexEnhance.unity
     const enh = query('xiaoHexEnhance', team, team._activeBuffs || [], BUFF_TYPES.UNITY);
     const m = (enh && enh.recruitM != null) ? enh.recruitM : cfg.recruitM;
-    const target = (enh && enh.recruitTarget != null) ? enh.recruitTarget : (cfg.recruitTarget ?? 4);
+    const target = (enh && enh.recruitTarget != null) ? enh.recruitTarget : requireBuffField('unity', 'recruitTarget');
     const aliveN = team.filter(u => u.alive).length;
     let toSpawn;
     if (!buff._spawnStarted) {
@@ -640,18 +640,20 @@ export function submitMeteorShowerDeclaration(data) {
     }
     const label = brotherActive ? '🦋 蝶星' : '☄️ 流星赶月';
     const bonusDmg = Math.floor(dmg * C.BUFFS.meteorShower.bonusRatio);
+    const mainDefReduce = requireBuffField('meteorShower', 'mainDefReduce');
+    const splashDefReduce = requireBuffField('meteorShower', 'splashDefReduce');
     if (!data.declarations) data.declarations = [];
-    data.declarations.push({ type: EFFECT_TYPES.STAT_CHANGE, field: 'def', delta: -(C.BUFFS.meteorShower.mainDefReduce || 2), target, reason: '流星赶月', logText: null });
-    data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: bonusDmg, target, buffType: BUFF_SUBTYPES.METEOR_BONUS, factType: FACT_TYPES.METEOR_SHOWER_MAIN, factData: { label, targetName: target.name, targetUid: target.uid, bonusDmg, defReduce: C.BUFFS.meteorShower.mainDefReduce || 2 } });
+    data.declarations.push({ type: EFFECT_TYPES.STAT_CHANGE, field: 'def', delta: -mainDefReduce, target, reason: '流星赶月', logText: null });
+    data.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: bonusDmg, target, buffType: BUFF_SUBTYPES.METEOR_BONUS, factType: FACT_TYPES.METEOR_SHOWER_MAIN, factData: { label, targetName: target.name, targetUid: target.uid, bonusDmg, defReduce: mainDefReduce } });
     const splashDmg = Math.floor(dmg * C.BUFFS.meteorShower.splashRatio);
     const adjPositions = getAdjacentPositions(target.pos);
     const splashSide = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
     const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
     // 0 伤害溅射不声明：主伤被护罩全吸收时 dmg=0，声明出去会白触发挨打增益/流星成长（体检 2/156 场）
     if (splashTargets.length > 0 && splashDmg > 0) {
-        data.declarations.push({ type: EFFECT_TYPES.SPLASH, value: splashDmg, targets: splashTargets, buffType: BUFF_SUBTYPES.METEOR_SPLASH, attackerUid: unit.uid, primaryUid: target.uid, splashUids: splashTargets.map(st => st.uid), splashDmg, factType: FACT_TYPES.METEOR_SHOWER_SPLASH, factData: { label, targets: splashTargets.map(st => ({ uid: st.uid, name: st.name })), splashDmg, defReduce: C.BUFFS.meteorShower.splashDefReduce || 1 } });
+        data.declarations.push({ type: EFFECT_TYPES.SPLASH, value: splashDmg, targets: splashTargets, buffType: BUFF_SUBTYPES.METEOR_SPLASH, attackerUid: unit.uid, primaryUid: target.uid, splashUids: splashTargets.map(st => st.uid), splashDmg, factType: FACT_TYPES.METEOR_SHOWER_SPLASH, factData: { label, targets: splashTargets.map(st => ({ uid: st.uid, name: st.name })), splashDmg, defReduce: splashDefReduce } });
         for (const st of splashTargets) {
-            data.declarations.push({ type: EFFECT_TYPES.STAT_CHANGE, field: 'def', delta: -(C.BUFFS.meteorShower.splashDefReduce || 1), target: st, reason: '流星溅射', logText: null });
+            data.declarations.push({ type: EFFECT_TYPES.STAT_CHANGE, field: 'def', delta: -splashDefReduce, target: st, reason: '流星溅射', logText: null });
         }
     }
 }
@@ -777,8 +779,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
         } });
     }
     u.state[mark] = 'used';
-    const cfg = C.BUFFS.holyFire || {};
-    // 姊增强接线：复活方小昭·姊存活在场 → 回血 40%→60%（hexEnhance.holyFire）
+        // 姊增强接线：复活方小昭·姊存活在场 → 回血 40%→60%（hexEnhance.holyFire）
     const enhance = isSisterHexEnhanced(team) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
     // 妹永久名额（slot='self'）回血固定 30%（content.buffs.holyFire.brotherReviveRatio），
     //   不吃姊增强——与「永久版一律用团队基础值」的既定口径一致（圣火令/摄魂同款）
@@ -801,7 +802,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
         ratio = enhance
             ? (used === 0 ? (enhance.firstReviveRatio != null ? enhance.firstReviveRatio : 1.0)
                           : (enhance.secondReviveRatio != null ? enhance.secondReviveRatio : 0.7))
-            : (cfg.reviveRatio != null ? cfg.reviveRatio : 0.4);
+            : requireBuffField('holyFire', 'reviveRatio');
         u.state._holyFireUses = used + 1;
         reviveTier = used + 1;        // 第几次复活（体检按档位反推 70% / 40%）
     }
@@ -960,7 +961,7 @@ export function summonZhangRescue(team, log, camp) {
     const ROLE_POOL = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER, ROLE_TYPES.JAVELIN, '蝴蝶'];
     const candidates = Object.keys(gd.characters || {}).filter(n => {
         const ch = gd.characters[n];
-        if (!ch || !(ch.tags || []).includes('明教') || !ch.skills) return false;
+        if (!ch || !ch.tags.includes('明教') || !ch.skills) return false;
         if (usedNames.has(n)) return false;
         // 姐姐/妹的基础名都是「小昭」，content key 是「小昭」，读 forms.sister 的锚点
         const anchor = n === '小昭' ? stdPosOf(n, 'sister') : stdPosOf(n);
@@ -983,7 +984,7 @@ export function summonZhangRescue(team, log, camp) {
     } else {
         landPos = freePositions[rng.nextInt(0, freePositions.length - 1)];
     }
-    const role = ch.role || (ch.tags || []).find(t => ROLE_POOL.includes(t)) || ROLE_TYPES.WARRIOR;
+    const role = ch.role || ch.tags.find(t => ROLE_POOL.includes(t)) || ROLE_TYPES.WARRIOR;
     const unit = spawnUnit(team, finalName, ch.m, role, landPos, null, camp);
     if (finalName === '小昭·姊' && team._flyDirection == null) team._flyDirection = 'right';
     pushFact(log, FACT_TYPES.SUMMON_UNIT, {
@@ -1036,7 +1037,7 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
     if (!ch) return null;
     const landPos = pickFreePos(team, rng);
     if (landPos == null) return null;   // 9 格全被活人占：放弃本次落位（下回合再试）
-    const role = ch.role || (ch.tags || []).find(t => ROLE_NAME_SET.has(t)) || ROLE_TYPES.WARRIOR;
+    const role = ch.role || ch.tags.find(t => ROLE_NAME_SET.has(t)) || ROLE_TYPES.WARRIOR;
     // 炎魔狮王 / 魔化谢逊的 content.fixedStats 是锁定数值（与 modules/330 建队同口径），不吃职业加成
     const fixedStats = ch.fixedStats ? { ...ch.fixedStats, skipRoleBonus: true } : null;
     const summon = spawnUnit(team, name, ch.m, role, landPos, fixedStats, chengKun.camp);

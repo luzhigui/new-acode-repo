@@ -1,7 +1,7 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// 预估字节数：约 19.7 KB（20194 字节）
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.20';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+// 预估字节数：约 19.7 KB（20153 字节）
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.21';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -29,8 +29,7 @@ export function createPangYuanQiaoComponent() {
                 if (!atker || !atker.alive || atker === pang) return;
                 const pangSide = teamOf(pang, A, B);
                 if (!pangSide || !pangSide._activeBuffs || !hasBuff(pangSide._activeBuffs, BUFF_TYPES.PANG_STEAL)) return;
-                const stealDef = (getGameData().buffs || {}).pangSteal || {};
-                const stealAtk = stealDef.stealAtk != null ? stealDef.stealAtk : 3;
+                const stealAtk = requireBuffField('pangSteal', 'stealAtk');
                 const stolen = -Math.min(stealAtk, Math.max(0, getStat(atker, 'atk')));
                 if (stolen >= 0) return;   // 攻击者已是 0 攻：无从偷起
                 addMod(atker, 'atk', { source: '偷攻莽撞', value: stolen, ttl: 'permanent', group: 'pangSteal', op: 'add' , kind: 'growth' });

@@ -1,7 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 71.5 KB（73524 字节）
-// V7.17.6 | 2026-12-19 唐文亮站位优先表/明教强制上阵 MING_M 双处删内置兜底改 throw（与 pushMingSpecial 同口径）
-export const VER = 'modules/330-battle-init.js V7.17.6';
+// 预估字节数：约 71.7 KB（73420 字节）
+// V7.17.7 | 2026-12-19 必填字段假默认收口（201 加载期校验 + 去 || [] / || {} 兜底）
+export const VER = 'modules/330-battle-init.js V7.17.7';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -23,8 +23,8 @@ export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
 // V7.17.1：三档名单迁入 content/001 encounters.weakElitePools（唯一数据源），代码只读不抄。
 //   加新精英：只改 content 名单，本文件与体检规则均无需改。
 export function getSixSectsWeakElitePools() {
-    const p = CONFIG.SIX_SECTS_WEAK_ELITE_POOLS || {};
-    return { M107: p.M107 || [], M104: p.M104 || [], M100: p.M100 || [] };
+    const p = CONFIG.SIX_SECTS_WEAK_ELITE_POOLS;
+    return { M107: p.M107, M104: p.M104, M100: p.M100 };
 }
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
@@ -53,7 +53,7 @@ function getStdPosByFlag(flag) {
 // 加新精英：若需要固定站位就在 content 加一行 { "isXxx": [优先级数组] }，本文件无需改
 // ⚠️ 匹配顺序 = JSON 键序（Object.entries 按书写顺序），靠前的身份优先命中
 function getEnemyElitePosFlags() {
-    return Object.entries(C.ENEMY_ELITE_POS_FLAGS_MAP || {});
+    return Object.entries(C.ENEMY_ELITE_POS_FLAGS_MAP);
 }
 
 // 战斗-初始化：生成明教+六大派阵容（纯逻辑，无 DOM）
@@ -67,7 +67,7 @@ export function initBattleTeams(currentStage, _rng) {
     //   明教弱精英 / 技能兵 / dev 强制兵 / 精英配置一律走这里，禁止再写 `if (!role) throw`。
     //   背景：胡青牛改随机后 pushWeakElite 硬抛「明教弱精英缺职业」，整组 worker 作废。
     const resolveAllyRole = (ch) =>
-        ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t) || t === ROLE_TYPES.JAVELIN) || C.ROLES[_rand(0, 3)];
+        ch?.role || (ch?.tags?.find(t => C.ROLES.includes(t) || t === ROLE_TYPES.JAVELIN)) || C.ROLES[_rand(0, 3)];
 
     // 具名兵职业解析（主建队与凑数池两条路径同口径）：
     //   content `role` 字段（标枪等非 CONFIG.ROLES 职业）> tags 命中 CONFIG.ROLES 或标枪 > 随机四选一。
@@ -76,7 +76,7 @@ export function initBattleTeams(currentStage, _rng) {
     const resolveEnemyRole = (name) => {
         let role = C.ROLES[_rand(0, 3)];
         const chNamed = getGameData()?.characters?.[name];
-        let tagRole = chNamed?.role || (chNamed?.tags || []).find(t => C.ROLES.includes(t) || t === ROLE_TYPES.JAVELIN);
+        let tagRole = chNamed?.role || (chNamed?.tags?.find(t => C.ROLES.includes(t) || t === ROLE_TYPES.JAVELIN));
         if (name === '何太冲') tagRole = _rng.next() < 0.5 ? ROLE_TYPES.WARRIOR : ROLE_TYPES.RANGED;
         if (tagRole) role = tagRole;
         return role;
@@ -152,10 +152,10 @@ export function initBattleTeams(currentStage, _rng) {
 
     // 明教带技能的普通兵池（M100 档补位用；反伤弟子在数据里是 m=97，建单位一律读 MING_M 实际值，不硬写 100）
     // V7.17.3：名单唯一来源 content encounters.mingSpecialM100（懒读，顺序与成员一字不动 → RNG 抽签零变化）
-    const MING_SPECIAL_M100 = CONFIG.MING_SPECIAL_M100 || [];
+    const MING_SPECIAL_M100 = CONFIG.MING_SPECIAL_M100;
     // 机制弟子四选一（2026-11-24 老板拍板）：不参与 M100/普通兵随机，每局走独立"弟子槽"固定只出 1 个；
     //   forceDisciple 指定则必出该弟子（摆位阶段 ui/709 四宫格可切 → ui/706 switchDisciple）。
-    const DISCIPLE_NAMES = CONFIG.DISCIPLE_NAMES || [];   // content encounters.discipleNames
+    const DISCIPLE_NAMES = CONFIG.DISCIPLE_NAMES;   // content encounters.discipleNames
 
     // ⚠️ RNG 序列更新（V7.6.7）：明教抽签次数从原 3 次变更为 7 次，旧冻结基线（固定种子回放/140 场体检）失效，
     //    联机双端需重新校准基线。骰子一律无条件消耗，force 只改「是否应用」。
@@ -225,7 +225,7 @@ export function initBattleTeams(currentStage, _rng) {
             if (allyTeam.some(u => u.name === n)) return;
             const cfg = getGameData()?.characters?.[n];
             if (!cfg) return;
-            const role = cfg.role || (cfg.tags || []).find(t => C.ROLES.includes(t));
+            const role = cfg.role || cfg.tags.find(t => C.ROLES.includes(t));
             const unit = new Unit(n, cfg.m, role, CAMP_TYPES.ALLY);
             unit.init(_rng);
             unit.applyBonus();
@@ -402,7 +402,7 @@ export function initBattleTeams(currentStage, _rng) {
         if (!allyTeam.some(u => u.name === pickName)) {
             const chDisciple = getGameData()?.characters?.[pickName];
             if (chDisciple) {
-                const discRole = chDisciple.role || (chDisciple.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[_rng.nextInt(0, 3)];
+                const discRole = chDisciple.role || chDisciple.tags.find(t => C.ROLES.includes(t)) || C.ROLES[_rng.nextInt(0, 3)];
                 const unit = new Unit(pickName, chDisciple.m, discRole, CAMP_TYPES.ALLY);
                 unit.init(_rng); unit.applyBonus();
                 unit.pos = null;
@@ -544,13 +544,13 @@ export function initBattleTeams(currentStage, _rng) {
     //   能出啥全看运气。squadSize 沿用该关原阵容人数（第一关 5 人）。
     //   走 _rng（PVP 双端同源、同种子可复现）；resolveEnemyRole 内部会消耗 RNG（每抽 1 人固定 1 次 + 何太冲额外 1 次）。
     //   抽完直接覆盖 enemySquad，下面的 if (enemySquad) 原构建逻辑完全不动。
-    const randomEliteStages = C.RANDOM_ELITE_STAGES || [];
+    const randomEliteStages = C.RANDOM_ELITE_STAGES;
     if (randomEliteStages.includes(currentStage)) {
         const allChars = getGameData().characters || {};
         const elitePool = Object.keys(allChars)
             .filter(n => {
                 const ch = allChars[n];
-                return ch && (ch.tags || []).includes('六大派') && ch.named === true
+                return ch && ch.tags.includes('六大派') && ch.named === true
                     && ch.m != null && ch.tier !== 'summon';
             })
             .map(n => ({ name: n, m: allChars[n].m }));
@@ -600,13 +600,13 @@ export function initBattleTeams(currentStage, _rng) {
 
     // —— 六大派额外精英/特殊兵混入池（保留原 WEAK_ELITE_MIX_RATE 混入率，另加 M107 / M100 两档独立判定）——
     //   命中后只替换「非具名、且不属于本关固定精英池」的杂兵位；找不到杂兵位就放弃，绝不顶掉关卡固定精英
-    const fixedEnemyEliteNames = new Set(Object.values(C.ELITE_POOL || {}).flat().map(e => e && e.name));
+    const fixedEnemyEliteNames = new Set(Object.values(C.ELITE_POOL).flat().map(e => e && e.name));
     const { M107: SIX_M107, M104: SIX_M104, M100: SIX_M100 } = getSixSectsWeakElitePools();
     // 关卡解锁范围：名字若出现在任一关的固定精英池，只允许从它首次出现的关卡起被额外混入。
     //   例：灭绝师太只在第7关固定池 → 第1~6关不得靠额外混入提前出场；周芷若首次第4关 → 第3关不出。
     //   不在任何固定池的名字（何太冲/唐文亮/空见/俞莲舟/素问/少林圆真）不受关卡限制。
     const eliteFirstStage = new Map();
-    for (const [stageStr, list] of Object.entries(C.ELITE_POOL || {})) {
+    for (const [stageStr, list] of Object.entries(C.ELITE_POOL)) {
         const stage = Number(stageStr);
         for (const e of (list || [])) {
             const n = e && e.name;
@@ -777,7 +777,7 @@ export function initBattleTeams(currentStage, _rng) {
                 if (devForced) console.warn(`[dev] 第 ${currentStage} 关无可替换位（全为固定精英），强制 ${en} 未生效`);
                 continue;                                          // 全被固定精英/具名填满 → 放弃，不 append
             }
-            const role = ch?.role || (ch?.tags || []).find(t => C.ROLES.includes(t)) || C.ROLES[0];
+            const role = ch?.role || (ch?.tags?.find(t => C.ROLES.includes(t))) || C.ROLES[0];
             const newUnit = new Unit(en, m, role, CAMP_TYPES.ENEMY);
             newUnit.pos = null;
             newUnit.init(_rng);
@@ -852,7 +852,7 @@ export function initBattleTeams(currentStage, _rng) {
             for (let [role, poses] of Object.entries(template)) { if (role === 'random') continue; templateNeeds[role] = poses.length; }
             // 具名角色（characters 表且有 ROLES tag，如 何太冲=远程）：职业是身份，不参与下面的凑模板改职
             //   补 content `role` 字段（标枪等非 CONFIG.ROLES 职业）同判 isTagFixed
-            const isTagFixed = (u) => { const gd = getGameData()?.characters || {}; const ch = gd[u.name] || gd[baseHeroName(u.name)]; return !!(ch && (ch.role || (ch.tags || []).find(t => C.ROLES.includes(t)))); };
+            const isTagFixed = (u) => { const gd = getGameData()?.characters || {}; const ch = gd[u.name] || gd[baseHeroName(u.name)]; return !!(ch && (ch.role || (ch.tags.find(t => C.ROLES.includes(t))))); };
             for (let role of [ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER, ROLE_TYPES.WARRIOR]) {
                 let need = templateNeeds[role] || 0;
                 let current = roleCounts[role] || 0;

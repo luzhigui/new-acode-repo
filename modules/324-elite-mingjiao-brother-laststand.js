@@ -1,8 +1,8 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 预估字节数：约 10.2 KB（10396 字节）
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.1';
+// 预估字节数：约 10.3 KB（10497 字节）
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.2';
 
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, applyStatChange, emitEvent } from '../core/214-battle-shared.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -22,8 +22,8 @@ function triggerBrotherLastStand(brother, A, B, log) {
 
     const cfg = CONFIG.BUFFS.lastStand;
     addMod(brother, 'atk', { source: '背水一战·妹', value: cfg.atkBonus, ttl: 'permanent', group: 'brotherLastStand', op: 'mul', kind: 'passive' });
-    addMod(brother, 'def', { source: '背水一战·妹', value: -(cfg.defPenalty ?? 0.2), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' , kind: 'passive' });
-    brother.state._lastStandTakenMul = cfg.takenDmgMul ?? 1.4;
+    addMod(brother, 'def', { source: '背水一战·妹', value: -requireBuffField('lastStand', 'defPenalty'), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' , kind: 'passive' });
+    brother.state._lastStandTakenMul = requireBuffField('lastStand', 'takenDmgMul');
     brother.state._brotherLastStandLeech = 0.8;
 
     brother.role = ROLE_TYPES.WARRIOR;
@@ -83,7 +83,7 @@ function triggerBrotherLastStand(brother, A, B, log) {
 
     if (log) {
         pushSkillAnnounce(log, brother, '背水一战·妹',
-            `🩸 妹背水触发·突袭：精通转战士+精通拉满(+${masteredLayers}层)+蛛袭×${strikeCount}（飞天${brother.state._spiderRemaining}+永久海克斯折算${inheritedCount}）+ 攻+${Math.round(cfg.atkBonus * 100)}%/防-${Math.round((cfg.defPenalty ?? 0.2) * 100)}%/承伤+${Math.round(((cfg.takenDmgMul ?? 1.4) - 1) * 100)}%/吸血80%/禁飞天禁变卵${inheritedCount > 0 ? '，已丢弃继承永久海克斯' : ''}`,
+            `🩸 妹背水触发·突袭：精通转战士+精通拉满(+${masteredLayers}层)+蛛袭×${strikeCount}（飞天${brother.state._spiderRemaining}+永久海克斯折算${inheritedCount}）+ 攻+${Math.round(cfg.atkBonus * 100)}%/防-${Math.round(requireBuffField('lastStand', 'defPenalty') * 100)}%/承伤+${Math.round((requireBuffField('lastStand', 'takenDmgMul') - 1) * 100)}%/吸血80%/禁飞天禁变卵${inheritedCount > 0 ? '，已丢弃继承永久海克斯' : ''}`,
             { floatText: '🩸背水！', floatUid: brother.uid });
     }
 }

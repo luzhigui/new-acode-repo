@@ -1,8 +1,8 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.5 KB（43470 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.32';
+// 预估字节数：约 42.5 KB（43504 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.33';
 
-import { CONFIG, getSkillParams, getGameData } from './201-config-5v5-test.js';
+import { CONFIG, getSkillParams, getGameData, requireBuffField } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -508,7 +508,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     const fortifyActive = hasBuff(allyBuffs_fortify, BUFF_TYPES.FORTIFY) || hasBrotherPermanent(targetTeamForFortify, BUFF_TYPES.FORTIFY);
     if (fortifyActive && target.role === ROLE_TYPES.DEFENDER && dmg > 0) {
         // 反弹比例走配置（BUFFS.fortify.reboundRatio，现值 0.4），不再写死一半
-        const fortifyRatio = C.BUFFS.fortify.reboundRatio ?? 0.5;
+        const fortifyRatio = requireBuffField('fortify', 'reboundRatio');
         const reboundDmg = Math.floor((atkAct - Math.floor(atkAct * (atkAct / (atkAct + defAct)))) * fortifyRatio);
         if (reboundDmg > 0) {
             // 姊判定按「防御者阵营」取，与上面 allyBuffs_fortify / 下面 hasBrotherPermanent 同口径。

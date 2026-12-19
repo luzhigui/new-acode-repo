@@ -1,6 +1,6 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 24.7 KB（25292 字节）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.4';
+// 预估字节数：约 24.7 KB（25284 字节）
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -350,7 +350,7 @@ export const banShuXianPoisonHandler = {
                 if (!tpl || typeof tpl.m !== 'number') {
                     throw new Error(`缺角色面板: characters.${DA_DU_DISCIPLE}（班淑娴·大度召唤依赖）`);
                 }
-                const role = (tpl.tags || []).find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.WARRIOR;
+                const role = tpl.tags.find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.WARRIOR;
                 const disciple = spawnUnit(selfTeam, DA_DU_DISCIPLE, tpl.m, role, pos, null, self.camp);
                 disciple.state._daDuOwnerUid = self.uid;
                 daDuBuff._daDuSummoned = true;
