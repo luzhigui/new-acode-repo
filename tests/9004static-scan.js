@@ -1,3 +1,4 @@
+// V1.7.4 | 2026-12-21 #256：SCAN_FILES 补登 9183-same-round-duplicate-pass.js（普通单位同回合重复 PASS 检测）；判据/阈值/基线零改。
 // V1.7.3 | 2026-12-21 #259：新增第十四类「121 RULE_MODULES 重复登记（local / from+export）」（scanRuleModuleRegistryDuplicates，带正反自证；跨文件同名 ruleNNN 属合法别名机制不报）；判据/阈值/基线零改。
 // V1.7.2 | 2026-12-21 #258：新增第十三类「主代码文件 VER 常量里的文件名与实际路径不一致」（scanVerPath，带正反自证）；判据/阈值/基线零改。
 // V1.7.1 | 2026-12-21 #251：SCAN_FILES 补登 9182-hex-active-damage-heal.js（圣火令主动数值与斩杀落账）；判据/阈值/基线零改。
@@ -43,7 +44,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.3';
+export const VER = 'tests/9004static-scan.js V1.7.4';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -104,6 +105,7 @@ export const SCAN_FILES = [
     './health-rules/9180-drop-ledger-consistency.js',
     './health-rules/9181-summon-action-rights.js',
     './health-rules/9182-hex-active-damage-heal.js',
+    './health-rules/9183-same-round-duplicate-pass.js',
     './health-rules/9022-zhangsanfeng-fortify-round.js',
     './health-rules/9023-zhangsanfeng-endless-roundstart.js',
     './health-rules/9024-jiuyang-heal-pct.js',
