@@ -1,3 +1,4 @@
+// V6.0.94 | 2026-12-21 #245：打包清单补登 9180-drop-ledger-consistency.js（掉落账本单调自洽）。
 // V6.0.83 | 2026-12-14 第362轮自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本（360/361 观察桶分档自证）
 // V6.0.92 | 2026-12-17 分组名改语义化（旧名「高频/中频」看不出该不该发）：
 //           引擎·高频 → 引擎核心（必发）｜引擎·中频 → 引擎扩展（角色渲染）｜UI → UI 与特效
@@ -53,7 +54,7 @@
 // V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.91 | 2026-12-16 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.93 | 2026-12-19 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.93';
+export const VER = 'tools/8007-ai-pack-config.js V6.0.94';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -456,7 +457,8 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-02 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/health-report-parse-selftest.mjs', '../tests/two-ledger-selfcheck.mjs',
     // 2026-12-07 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/health-rules/9175-wipe-must-end.js', '../tests/health-rules/9176-death-has-show.js', '../tests/one-click-health.mjs',
+    '../tests/health-rules/9175-wipe-must-end.js', '../tests/health-rules/9176-death-has-show.js',
+    '../tests/health-rules/9180-drop-ledger-consistency.js', '../tests/one-click-health.mjs',
     // 2026-12-12 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/mechanic-meta-coverage.mjs',
     // 2026-12-13 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
