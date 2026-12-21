@@ -1,7 +1,7 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.5 KB（22031 字节）
-// V6.29.6 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.6';
+// 预估字节数：约 21.8 KB（22332 字节）
+// V6.29.7 | 2026-12-21 三击吸血数值改读统一结算事实 payload.settlement（core/209）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.7';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
@@ -189,8 +189,11 @@ export function createMieJueShiTaiComponent() {
 
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_THIRD_LEECH, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
+                const settlement = data.settlement;
+                if (!settlement) throw new Error('313 灭绝三击吸血: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                if ((!settlement.dmg || settlement.dmg <= 0) && !settlement.shielded) return;
                 const isThird = isThirdHit();
                 miejue.state._attackCount = (miejue.state._attackCount || 0) + 1;
                 const count = miejue.state._attackCount;
@@ -203,7 +206,7 @@ export function createMieJueShiTaiComponent() {
                     data.group.data.miejueHint = `<span class="gold small">（第 ${count} 次出手）</span>`;
                 }
                 if (!isThird) return;
-                const leechVal = Math.floor(data.dmg * third.leechRatio);
+                const leechVal = Math.floor(settlement.dmg * third.leechRatio);
                 // 实际回血量按 core/217 LEECH handler 的同口径现算（封顶当前缺口）：LEECH 结算在本次
                 //   AFTER_DAMAGE_APPLIED 之后立刻执行（core/209 resolveAfterDamageEffects），此处算的就是最终值
                 // 战报/飘字改实际值：声明 leechVal 会在结算时被截脉/寒毒打折，
