@@ -48,7 +48,7 @@ import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 import { runRulesReplay } from './lib/rules-replay-run.mjs';
 
-export const VER = 'tests/rule-idle-selftest.mjs V1.5.3';
+export const VER = 'tests/rule-idle-selftest.mjs V1.5.4';
 
 // 取样充分性判定与对照器守卫 / 契约绑定 / fact 普查共用同一份口径，不另写一份。
 import {
@@ -100,7 +100,25 @@ const MIN_RULES = 45;
 //   ★ 教训：在叠了 WIP 的共享主仓树上报「恒空转」不可信——必须先锁定远端稳定提交、进干净
 //     detached worktree 复跑，再下「样本未覆盖」结论；否则会把健康规则误判成盲区豁免。
 //   ★ 判据阈值一字未动；205 的五项断言本轮未改。
-const IDLE_WHITELIST = [];
+// V1.5.4 | 2026-12-21 #251：取证登记 1 条**结构性恒空转**（不是放宽，是如实挂账）。
+//   「圣火令主动伤害治疗与斩杀落账(回归)」(9182)：HEX_ACTIVE_HEAL / HEX_ACTIVE_DMG 两个 fact
+//   只由 UI 拖圣火令入队产出（ui/723 submitHexAction → core/224 consumeHexActions L19-38），
+//   rules-replay 标准样本从不触发 UI 队列 ⇒ 该规则在回放里 pass=0 fail=0 skip=N，结构性地零触发。
+//   已排除三种病因：① 判据键过期？否——FACT_TYPES.HEX_ACTIVE_HEAL/DMG 与 core/224 pushFact 逐字一致；
+//   ② 数据源错位？否——fact.data 字段与 infra/107 requiredFields 逐字一致；
+//   ③ 样本未覆盖？是，但属**结构性不可达**（非换 seed 能补），正解是离线定向注入：
+//   tests/hex-active-heal-dmg-selftest.mjs 喂 22 条合成 fact 流（正向 9 / skip 2 / 反向 11）证明判据可咬。
+//   ★ 可咬性不靠本白名单：该 selftest 已挂 run-all CHECKS（V1.80.1），改坏公式/阈值/落账会当场红；
+//     本条只免「回放恒空转」这一项，不放宽任何判据/阈值/退码。哪天回放能触发 UI 队列（规则被激活），
+//     按第②条自动要求撤登记，白名单同步收缩。
+const IDLE_WHITELIST = [
+    {
+        name: '圣火令主动伤害治疗与斩杀落账(回归)',
+        file: '9182-hex-active-damage-heal.js',
+        why: '结构性恒空转：HEX_ACTIVE_HEAL/DMG 仅由 UI 拖拽入队产出，rules-replay 无 UI 队列零触发；'
+            + '可咬性由 tests/hex-active-heal-dmg-selftest.mjs 离线 22 条定向注入自证（已挂 run-all CHECKS）'
+    }
+];
 
 function fail(msg) {
     console.log('  ❌ ' + msg);
