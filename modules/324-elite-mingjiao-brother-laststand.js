@@ -1,6 +1,6 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 预估字节数：约 10.3 KB（10497 字节）
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.2';
+// 预估字节数：约 10.5 KB（10721 字节）
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.3';
 
 import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -151,7 +151,7 @@ function onDamageLeech(data) {
     if (rawLeech <= 0) return;
     if (!data.declarations) data.declarations = [];
     // 声明必须带 factType/factData（对照 204 嗜血同款）：否则 209 落账成无文本 info 行=战报里看不见回血
-    data.declarations.push({ type: EFFECT_TYPES.LEECH, value: rawLeech, source: unit, factType: FACT_TYPES.BLOOD_THIRST_LEECH, factData: { unitName: unit.name, leechVal: rawLeech, isBrother: true, unitUid: unit.uid } });
+    data.declarations.push({ type: EFFECT_TYPES.LEECH, value: rawLeech, source: unit, factType: FACT_TYPES.BLOOD_THIRST_LEECH, auditGroup: 'bloodthirstLeech', auditSource: '背水·吸血', factData: { unitName: unit.name, leechVal: rawLeech, isBrother: true, unitUid: unit.uid } });
 }
 
 function installBrotherLastStandHooks() {

@@ -33358,6 +33358,24 @@
                       "source": "热血奋战",
                       "ttl": "permanent",
                       "value": 28
+                    },
+                    {
+                      "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 183.20635931213405,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 42
+                    },
+                    {
+                      "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 112.70635931213405,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 42
                     }
                   ]
                 },
@@ -54377,6 +54395,15 @@
                     },
                     {
                       "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 201.77224988247457,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 27
+                    },
+                    {
+                      "_healClaimed": false,
                       "group": "fortifyRebound",
                       "hpAfter": 180.77224988247457,
                       "op": "add",
@@ -57074,6 +57101,15 @@
                     },
                     {
                       "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 201.77224988247457,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 27
+                    },
+                    {
+                      "_healClaimed": false,
                       "group": "fortifyRebound",
                       "hpAfter": 180.77224988247457,
                       "op": "add",
@@ -57954,6 +57990,15 @@
                       "source": "飞天落地回血",
                       "ttl": "permanent",
                       "value": 2
+                    },
+                    {
+                      "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 201.77224988247457,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 27
                     },
                     {
                       "_healClaimed": false,
@@ -63117,6 +63162,15 @@
                     },
                     {
                       "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 201.77224988247457,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 27
+                    },
+                    {
+                      "_healClaimed": false,
                       "group": "fortifyRebound",
                       "hpAfter": 180.77224988247457,
                       "op": "add",
@@ -63141,6 +63195,15 @@
                       "source": "反弹",
                       "ttl": "permanent",
                       "value": -20
+                    },
+                    {
+                      "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 113.89323015999088,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 43
                     },
                     {
                       "_healClaimed": false,
@@ -70573,7 +70636,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 22.399999999999977,
+                "leechDone": 22,
                 "m": 100,
                 "maxHp": 297.5,
                 "name": "空闻",
@@ -72565,7 +72628,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 80.39999999999998,
+                "leechDone": 80,
                 "m": 100,
                 "maxHp": 307.5,
                 "name": "空闻",
@@ -75444,7 +75507,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 190.09999999999997,
+                "leechDone": 190,
                 "m": 100,
                 "maxHp": 317.5,
                 "name": "空闻",
@@ -76419,7 +76482,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 190.09999999999997,
+                "leechDone": 190,
                 "m": 100,
                 "maxHp": 317.5,
                 "name": "空闻",
@@ -77404,7 +77467,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 190.09999999999997,
+                "leechDone": 190,
                 "m": 100,
                 "maxHp": 317.5,
                 "name": "空闻",
@@ -78561,7 +78624,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 304.09999999999997,
+                "leechDone": 304,
                 "m": 100,
                 "maxHp": 327.5,
                 "name": "空闻",
@@ -79637,7 +79700,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 304.09999999999997,
+                "leechDone": 304,
                 "m": 100,
                 "maxHp": 327.5,
                 "name": "空闻",
@@ -81281,7 +81344,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 304.09999999999997,
+                "leechDone": 304,
                 "m": 100,
                 "maxHp": 347.5,
                 "name": "空闻",
@@ -188679,7 +188742,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 77.19999999999999,
+                "leechDone": 77,
                 "m": 115,
                 "maxHp": 177.5,
                 "name": "灭绝师太",
@@ -195721,7 +195784,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 111.19999999999999,
+                "leechDone": 111,
                 "m": 115,
                 "maxHp": 177.5,
                 "name": "灭绝师太",
@@ -196099,7 +196162,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 131.2,
+                "leechDone": 131,
                 "m": 115,
                 "maxHp": 177.5,
                 "name": "灭绝师太",
@@ -196469,7 +196532,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 131.2,
+                "leechDone": 131,
                 "m": 115,
                 "maxHp": 177.5,
                 "name": "灭绝师太",
@@ -197538,12 +197601,30 @@
                     },
                     {
                       "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 301.49959389009996,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 36
+                    },
+                    {
+                      "_healClaimed": false,
                       "group": "meteorSplash",
                       "hpAfter": 275.99959389009996,
                       "op": "add",
                       "source": "溅射",
                       "ttl": "permanent",
                       "value": -10
+                    },
+                    {
+                      "_healClaimed": false,
+                      "group": "bloodthirstLeech",
+                      "hpAfter": 352.5,
+                      "op": "add",
+                      "source": "背水·吸血",
+                      "ttl": "permanent",
+                      "value": 29
                     }
                   ]
                 },
@@ -198119,7 +198200,7 @@
                 "isXiaoZhaoBrother": true,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 64.7179523979957,
+                "leechDone": 65,
                 "m": 107,
                 "maxHp": 352.5,
                 "name": "小昭·妹",
@@ -201592,7 +201673,7 @@
                 "isXiaoZhaoBrother": false,
                 "isXiaoZhaoSister": false,
                 "isZhang": false,
-                "leechDone": 131.2,
+                "leechDone": 131,
                 "m": 115,
                 "maxHp": 177.5,
                 "name": "灭绝师太",

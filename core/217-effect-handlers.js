@@ -1,6 +1,6 @@
 // core/217-effect-handlers.js — 伤害结算后的特效裁定器（回血、吸血、溅射、反伤等 Effect Handler）
-// 预估字节数：约 36.8 KB（37652 字节）
-export const VER = 'core/217-effect-handlers.js V6.4.3';
+// 预估字节数：约 35.6 KB（36483 字节）
+export const VER = 'core/217-effect-handlers.js V6.5.0';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
@@ -9,6 +9,7 @@ import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, 
 import { registerCalcModifier } from './222-registry-calc.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { isEffectivelyAlive } from './203-battle-utils.js';
+import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 
 const effectHandlers = new Map();
 
@@ -132,6 +133,7 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
     for (const decl of ctx.decls) {
         if (!decl.source || !decl.source.alive) continue;
         const hpBefore = decl.source.hp;
+        let settled;
         if (decl.maxHp != null || decl.maxHpGain != null) {
             // 词条化：每次吸血只加上限增量，避免旧实现按 base 差值重复叠加。
             //   * 优先 maxHpGain（声明期算好的本次应抬量）：maxHp 是「目标绝对上限」，同帧第二击的
@@ -147,58 +149,31 @@ registerEffectHandler(EFFECT_TYPES.LEECH, (ctx) => {
                 console.warn('[LEECH] maxHpDelta<0 被静默吞：decl.maxHp=' + decl.maxHp + ' cur=' + cur + ' unit=' + (decl.source && decl.source.name));
             }
             // 内容表「等量提升生命上限和当前血量」：refreshMaxHp 已按上限增量等量抬血（升则 hp += ΔmaxHp），
-            //   旧实现随后又 applyStatChange('hp', min(value, maxHp-hp)) 再回一次血 ⇒ 血涨了「上限增量 + 缺口回血」两份，
-            //   且 factData.heal 只记第二次实落、与 maxHpDelta 分叉（体检 9045「heal=+1 但 maxHpDelta=3」）。
-            //   这里不再二次回血：本次吸血实落 = 上限增量带来的等量抬血（满血打满血也等量上涨）。
+            //   不再二次回血：本次吸血实落 = 上限增量带来的等量抬血（满血打满血也等量上涨）。
             const newMaxHp = getStat(decl.source, 'maxHp');
-            const maxHpDelta = Math.max(0, newMaxHp - cur);
-            const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
+            // 统一结算结果（core/226）：实落 / 前后端点 / 上限增量 / 减疗原因一次产出，
+            //   fact 与统计只读同一结果，不再各自相减反推（旧实现 fact 与 leechDone 口径分叉）。
+            settled = resolveHealSettlement({ hpBefore, hpAfter: decl.source.hp, nominal: delta > 0 ? delta : 0, maxHpBefore: cur, maxHpAfter: newMaxHp });
+            if (settled.actual > 0) settled = attachHealMods(settled, healModReasons(decl.source));
             // 体检对照增量字段：把实际登记的上限增量与实落回血回写 factData
             //   （core/209 随后按引用落 WEI_LEECH fact；fact 原有 newMaxHp 是目标绝对值，体检无法反推增量）
-            if (decl.factData) {
-                decl.factData.maxHpDelta = maxHpDelta;
-                decl.factData.heal = actual;
-                decl.factData.healActual = actual;
-                decl.factData.healNominal = delta > 0 ? delta : 0;
-                decl.factData.newMaxHp = Math.floor(newMaxHp);
-                // 端点取结算后的真实血量，对齐 HEAL handler（本文件 L218-219）：
-                //   声明期端点是 previewHeal 预演值，同帧前序回血会让它偏——
-                //   实测「背水一战吸血+0，19→21」实落 0、端点却写 2，战报说谎。
-                decl.factData.hpBefore = fmtHp(hpBefore);
-                decl.factData.hpAfter = fmtHp(decl.source.hp);
-                if (actual > 0) {
-                    const mods = healModReasons(decl.source);
-                    if (mods.length > 0) decl.factData.healMods = mods;
-                }
-            }
-            decl.source.leechDone = (decl.source.leechDone || 0) + actual;
-            executed.push(decl);
-            continue;
+            writeHealFactData(decl.factData, settled, { writeNominal: true, writeMaxHp: true });
+        } else {
+            // 非 maxHp 通道（嗜血狂刀 / 热血奋战 / 灭绝等）：按缺口夹取 + applyStatChange 回血。
+            const capped = Math.min(decl.value || 0, decl.source.maxHp - decl.source.hp);
+            applyStatChange(decl.source, 'hp', capped, null, '吸血');
+            // 显示与记账口径（不改数值）：heal 定为实落值——声明期 heal 是 previewHeal 预演（按当时 maxHp-hp 夹取），
+            //   同帧前序回血/伤害会让预演与真正落地的值不等（体检 159「文本 +N 但 fact 流无 heal=N」的成因）。
+            //   预演值改存 healNominal，供「被截脉/寒毒砍了多少」文案与对照。
+            settled = resolveHealSettlement({ hpBefore, hpAfter: decl.source.hp, nominal: capped });
+            if (settled.actual > 0) settled = attachHealMods(settled, healModReasons(decl.source));
+            writeHealFactData(decl.factData, settled, { writeNominal: true });
         }
-        // 非 maxHp 通道（嗜血狂刀 / 热血奋战 / 灭绝等）：按缺口夹取 + applyStatChange 回血。
-        const capped = Math.min(decl.value || 0, decl.source.maxHp - decl.source.hp);
-        applyStatChange(decl.source, 'hp', capped, null, '吸血');
-        // 显示与记账口径（不改数值）：heal 定为实落值——声明期 heal 是 previewHeal 预演（按当时 maxHp-hp 夹取），
-        //   同帧前序回血/伤害会让预演与真正落地的值不等（体检 159「文本 +N 但 fact 流无 heal=N」的成因）。
-        //   预演值改存 healNominal，供「被截脉/寒毒砍了多少」文案与对照。
-        if (decl.factData) {
-            // 取整口径对齐 previewHeal 出口（Math.round 级）：applyStatChange 内部按 ratio 实数相乘，
-            //   直接相减会留下 3.999999999999993 这类浮点残渣（体检 159 判定「必须为非负整数」）
-            const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
-            decl.factData.heal = actual;
-            decl.factData.healActual = actual;
-            decl.factData.healNominal = capped;
-            // 端点取结算后的真实血量，对齐 HEAL handler（本文件 L218-219）：
-            //   声明期端点是 previewHeal 预演值，同帧前序回血会让它偏——
-            //   实测「背水一战吸血+0，19→21」实落 0、端点却写 2，战报说谎。
-            decl.factData.hpBefore = fmtHp(hpBefore);
-            decl.factData.hpAfter = fmtHp(decl.source.hp);
-            if (actual > 0) {
-                const mods = healModReasons(decl.source);
-                if (mods.length > 0) decl.factData.healMods = mods;
-            }
+        // 统计与账本读同一实落结果：leechDone 不再按打折前的 capped 记（旧版会被截脉/寒毒抬高账面）。
+        decl.source.leechDone = (decl.source.leechDone || 0) + settled.actual;
+        if (decl.auditGroup && settled.actual > 0) {
+            recordHpAudit(decl.source, decl.auditGroup, settled.actual, decl.auditSource || '吸血');
         }
-        decl.source.leechDone = (decl.source.leechDone || 0) + capped;
         executed.push(decl);
     }
     return { executed };
@@ -218,12 +193,15 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
         }
         // 显示口径（不改数值）：被点穴截脉/寒毒打折时，实落值通常小于声明值，把实落值与原因回写 factData，
         //   战报据此写「实际值（原因，原 N）」，不再把声明值当成回血量。
-        // 金额 / 前后血量一律以「应用后」的实落值为准：声明提交时 hp 快照在同帧多次回血时会偏，
-        //   直接覆盖 heal/hpBefore/hpAfter，保证「印的 = 落的」。
-        // 取整口径对齐 LEECH handler（本文件 L157 Math.round）：applyStatChange 内部按 ratio 实数相乘，
-        //   直接相减会留下 3.999999999999993 这类浮点残渣（落进账本后不会像战报那样被 fmtNum 洗掉）。
-        //   ★ actual 必须算在 if (decl.factData) 之外：账本记账（下方 auditGroup）不依赖 factData 是否存在。
-        const actual = Math.max(0, Math.round(decl.source.hp - hpBefore));
+        // 金额 / 前后血量一律以「应用后」的实落值为准：声明提交时 hp 快照在同帧多次回血时会偏。
+        // 统一结算结果（core/226）：实落 / 前后端点 / 减疗原因一次产出；★ actual 在 if (decl.factData) 之外，
+        //   账本记账（下方 auditGroup）不依赖 factData 是否存在。
+        let settled = resolveHealSettlement({
+            hpBefore,
+            hpAfter: decl.source.hp,
+            nominal: (decl.factData && typeof decl.factData.healRaw === 'number') ? decl.factData.healRaw : capped
+        });
+        const actual = settled.actual;
         // 溢出转盾（2026-12-03）：声明带 overflowToShield 时，回血真正落地后按「应发 - 实回」转永久护盾。
         //   必须在结算期算：声明期预演会被同帧前面的吸血/同名回血改变缺口（预演 +25、落地 +0 的分叉就出在这）。
         //   overflowValue = 应发额度（已过减疗打折），有别于 decl.value（原始值）。
@@ -243,24 +221,17 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
                 }
             }
         }
+        if (capped > 0) {
+            // 声明带 healRaw（技能标称值，如胖远桥攻击回血 20）时，「原 N」用标称值；
+            //   其它回血无 healRaw 仍用夹取后的 capped（行为不变）。
+            // 没有减疗原因但实落 < 标称值 = 只是快满血/上限空位不够，补一句原因，免得看着像凭空少了血。
+            settled = attachHealMods(settled, healModReasons(decl.source), { nearFullFallback: true });
+        }
         if (decl.factData) {
-            decl.factData.heal = actual;
-            decl.factData.hpBefore = fmtHp(hpBefore);
-            decl.factData.hpAfter = fmtHp(decl.source.hp);
-            if (capped > 0) {
-                // 声明带 healRaw（技能标称值，如胖远桥攻击回血 20）时，「原 N」用标称值，
-                //   让战报能写清「应回20、实回9」；其它回血无 healRaw 仍用夹取后的 capped（行为不变）。
-                const nominal = (typeof decl.factData.healRaw === 'number') ? decl.factData.healRaw : capped;
-                decl.factData.healActual = actual;
-                decl.factData.healNominal = nominal;
-                let mods = healModReasons(decl.source);
-                // 没有减疗原因但实落 < 标称值 = 只是快满血/上限空位不够，补一句原因，免得看着像凭空少了血。
-                if (mods.length === 0 && nominal > actual) mods = ['接近满血'];
-                if (mods.length > 0) decl.factData.healMods = mods;
-            }
+            writeHealFactData(decl.factData, settled, { writeNominal: capped > 0 });
             delete decl.source.state._zhiQuNote;   // 智取后缀一次性，读后即清（防残留到下一次回血行）
         }
-        // 审计账本：与 factData.heal 同源（同一个 actual 变量）。声明期只发预演的声明（core/216 九阳、
+        // 审计账本：与 factData.heal 同源（同一个 settled.actual）。声明期只发预演的声明（core/216 九阳、
         //   modules/319 左拳九阳已改为声明只带 auditGroup/auditSource），记账统一收口到这里，
         //   保证「账本 == fact.heal == applyStatChange 的实际 hp 增量」三者恒等。
         //   无 auditGroup 的其它 HEAL 声明（嗜血/热血/幻影/乾坤衍生/掷骰回血…）行为完全不变。
