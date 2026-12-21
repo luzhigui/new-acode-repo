@@ -1,4 +1,5 @@
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
+// V1.7.8 | 2026-12-21 #262/#263：新增第十八类「主代码同层文件编号重复」（scanDuplicateLayerNumbers）与第十九类「121 RULE_MODULES.from 文件不存在」（scanRuleModuleMissingFiles，均带正反自证）；判据/阈值/基线零改。
 // V1.7.6 | 2026-12-21 #264：新增第十七类「主代码七层反向 import tests/」（scanMainImportsTests，带正反自证；单向依赖红线）；判据/阈值/基线零改。
 // V1.7.5 | 2026-12-21 #260/#261：新增第十五类「规则中文 name 重复」（scanRuleNameDuplicates，只扫顶层导出 rule 对象）与第十六类「import 相对路径大小写不符」（checkImportCase + Node 目录项严格比对；带正反自证）；判据/阈值/基线零改。
 // V1.7.4 | 2026-12-21 #256：SCAN_FILES 补登 9183-same-round-duplicate-pass.js（普通单位同回合重复 PASS 检测）；判据/阈值/基线零改。
@@ -47,7 +48,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.7';
+export const VER = 'tests/9004static-scan.js V1.7.8';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -688,6 +689,62 @@ export function selfCheckMainImportsTests() {
     return probs;
 }
 
+// --- 第十八类：主代码七层同层文件编号重复（V1.7.7 #262）---
+export function scanDuplicateLayerNumbers(rels) {
+    const map = new Map();
+    for (const rel of rels || []) {
+        const s = String(rel).replace(/\\/g, '/').replace(/^\.\.\//, '');
+        const m = s.match(/^(core|infra|modules|player|render|ui|fx)\/(\d{1,3})[^/]*$/);
+        if (!m) continue;
+        const key = m[1] + '/' + m[2];
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(s.split('/').pop());
+    }
+    const issues = [];
+    for (const [key, names] of map) {
+        if (names.size > 1) issues.push('主代码同层编号重复 ' + key + '：' + [...names].join('、') + '（同层两个文件共用编号前缀，易被误认同一文件）');
+    }
+    return issues;
+}
+
+export function selfCheckDuplicateLayerNumbers() {
+    const probs = [];
+    if (scanDuplicateLayerNumbers(['../core/204-a.js', '../core/205-b.js', '../modules/204-c.js']).length) probs.push('正样本（跨层同号/同层异号）被误报');
+    const bad = scanDuplicateLayerNumbers(['../core/204-a.js', '../core/204-b.js']);
+    if (!bad.some(x => x.includes('core/204') && x.includes('204-a.js') && x.includes('204-b.js'))) probs.push('反例未红（同层同号重复未报出文件）');
+    return probs;
+}
+
+// --- 第十九类：121 RULE_MODULES.from 指向文件存在性（V1.7.7 #263）---
+export function scanRuleModuleMissingFiles(source, existingRelSet) {
+    const src = stripComments(String(source || ''));
+    const a = src.indexOf('const RULE_MODULES = [');
+    if (a < 0) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    const b = src.indexOf('];', a);
+    const seg = src.slice(a, b < 0 ? src.length : b);
+    const re = /\bfrom:\s*['"]([^'"]+)['"]/g;
+    const froms = [];
+    let m;
+    while ((m = re.exec(seg))) froms.push(m[1]);
+    if (!froms.length) return ['RULE_MODULES 解析到 0 条 from（抽取器失明）'];
+    const norm = p => String(p).replace(/\\/g, '/').replace(/^\.\//, '');
+    const set = new Set([...(existingRelSet || [])].map(norm));
+    const issues = [];
+    for (const f of [...new Set(froms)]) {
+        if (!set.has(norm(f))) issues.push('121 RULE_MODULES.from 指向不存在文件：' + f + '（登记失效会静默漏跑规则）');
+    }
+    return issues;
+}
+
+export function selfCheckRuleModuleMissingFiles() {
+    const probs = [];
+    const good = "const RULE_MODULES = [\n { local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule1' },\n];";
+    if (scanRuleModuleMissingFiles(good, new Set(['health-rules/mock-a.js'])).length) probs.push('正样本（from 文件存在）被误报');
+    if (!scanRuleModuleMissingFiles(good, new Set()).some(x => x.includes('health-rules/mock-a.js'))) probs.push('反例未红（from 指向不存在文件被放过）');
+    if (!scanRuleModuleMissingFiles('const x = 1;', new Set()).some(x => x.includes('未找到'))) probs.push('反例未红（缺 RULE_MODULES 表被放过）');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -1197,7 +1254,9 @@ export async function runStaticScan() {
             ruleRegistryDup: { name: '121 规则表重复登记(local / from+export)', issues: [] },
             ruleNameDup: { name: '规则中文 name 重复', issues: [] },
             importCaseMismatch: { name: 'import 相对路径大小写不符', issues: [] },
-            mainImportTests: { name: '主代码反向 import tests/', issues: [] }
+            mainImportTests: { name: '主代码反向 import tests/', issues: [] },
+            layerNumDup: { name: '主代码同层文件编号重复', issues: [] },
+            ruleModuleFileMissing: { name: '121 RULE_MODULES.from 文件不存在', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1229,6 +1288,15 @@ export async function runStaticScan() {
     } catch (e) { /* 落空由 scanRuleModuleRegistryDuplicates 的「未找到」报红接管 */ }
     for (const it of scanRuleModuleRegistryDuplicates(ruleRegistrySrc)) {
         result.slots.ruleRegistryDup.issues.push(it);
+    }
+    // 第十八类：主代码七层同层文件编号重复（V1.7.7 #262）
+    for (const it of scanDuplicateLayerNumbers(scan.files)) {
+        result.slots.layerNumDup.issues.push(it);
+    }
+    // 第十九类：121 RULE_MODULES.from 指向文件存在性（V1.7.7 #263）
+    const existingScanRels = new Set(scan.files);
+    for (const it of scanRuleModuleMissingFiles(ruleRegistrySrc, existingScanRels)) {
+        result.slots.ruleModuleFileMissing.issues.push(it);
     }
     // 自证：抽取器腐烂时先把自己报红，否则本类恒绿＝假绿
     for (const it of selfCheckStaleRuntimeRefs()) {
@@ -1394,6 +1462,8 @@ export async function runStaticScan() {
     for (const it of selfCheckRuleNameDuplicates()) result.slots.ruleNameDup.issues.push('（自证）' + it);
     for (const it of selfCheckImportCase()) result.slots.importCaseMismatch.issues.push('（自证）' + it);
     for (const it of selfCheckMainImportsTests()) result.slots.mainImportTests.issues.push('（自证）' + it);
+    for (const it of selfCheckDuplicateLayerNumbers()) result.slots.layerNumDup.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleModuleMissingFiles()) result.slots.ruleModuleFileMissing.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
