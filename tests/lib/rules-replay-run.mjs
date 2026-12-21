@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// tests/lib/rules-replay-run.mjs | V1.0.0 | 2026-12-19 看板 #242
+// tests/lib/rules-replay-run.mjs | V1.0.1 | 2026-12-19 看板 #242
+// V1.0.1 | 2026-12-21：缓存键补 tools/ 与 tests 根层脚本/known-transfers.md（回放规则会读 tools 与 run-all），防漏失效。
 // 描述：给 rule-idle-selftest / rule-branch-idle-selftest 共享的 rules-replay 调用器——同一棵树只真跑一次回放，
 //   一次真跑同时落盘 RULE_STATS_OUT 与 RULE_MSGS_OUT，其余调用命中磁盘缓存。
-//   缓存键 = tests/rules-replay.mjs + 主代码/规则/content/测试支撑件内容哈希；缓存只落 os.tmpdir()，不进仓库。
+//   缓存键 = tests/rules-replay.mjs + 主代码/规则/content/tools/测试支撑件内容哈希；缓存只落 os.tmpdir()，不进仓库。
 //   设 GMDT_RULES_REPLAY_CACHE=0 可强制真跑（排查缓存疑云用），不改变任何判据/阈值/基线/退码口径。
-// 预估字节数：约 3.6 KB
-// 版本：V1.0.0
-export const VER = 'tests/lib/rules-replay-run.mjs V1.0.0';
+// 预估字节数：约 4.2 KB
+// 版本：V1.0.1
+export const VER = 'tests/lib/rules-replay-run.mjs V1.0.1';
 
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -18,8 +19,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const REPLAY = path.join(ROOT, 'tests', 'rules-replay.mjs');
-const SCAN_DIRS = ['core', 'modules', 'render', 'ui', 'infra', 'player', 'fx', 'content', 'tests/health-rules', 'tests/_lib', 'tests/_registry'];
+const SCAN_DIRS = ['core', 'modules', 'render', 'ui', 'infra', 'player', 'fx', 'content', 'tools', 'tests/health-rules', 'tests/_lib', 'tests/_registry'];
 const EXTRA_FILES = ['tests/9003health-utils.js', 'tests/9005rule-recipes.js'];
+const SCAN_EXTS = ['.js', '.mjs', '.json'];
+const TOP_FILE_EXTS = ['.js', '.mjs', '.json', '.md'];
 
 const walkFiles = (dir, out) => {
   let ents;
@@ -27,7 +30,15 @@ const walkFiles = (dir, out) => {
   for (const e of ents) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walkFiles(p, out);
-    else if (e.isFile() && (e.name.endsWith('.js') || e.name.endsWith('.json') || e.name.endsWith('.mjs'))) out.push(p);
+    else if (e.isFile() && SCAN_EXTS.some(x => e.name.endsWith(x))) out.push(p);
+  }
+};
+
+const collectTopFiles = (dir, out) => {
+  let ents;
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of ents) {
+    if (e.isFile() && TOP_FILE_EXTS.some(x => e.name.endsWith(x))) out.push(path.join(dir, e.name));
   }
 };
 
@@ -35,6 +46,7 @@ const cacheKey = () => {
   const files = [REPLAY];
   for (const rel of EXTRA_FILES) files.push(path.join(ROOT, rel));
   for (const d of SCAN_DIRS) walkFiles(path.join(ROOT, d), files);
+  collectTopFiles(path.join(ROOT, 'tests'), files);
   files.sort();
   const h = createHash('sha256');
   for (const f of files) {
