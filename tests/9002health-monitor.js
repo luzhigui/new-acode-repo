@@ -1,3 +1,4 @@
+// V6.15.8 | 2026-12-21 #265：RULE_MODULES/allRules 补登 9185 伤害结算 hpLossApplied 与血量链/死亡边界对账（rule340）；判据/阈值/基线零改。
 // V6.15.7 | 2026-12-21 #254：RULE_MODULES/allRules 补登 9184 治疗吸血结算 HP 与实落数值对账（rule339）；判据/阈值/基线零改。
 // V6.15.6 | 2026-12-21 #256：RULE_MODULES/allRules 补登 9183 普通单位同回合重复 PASS 检测（rule338）；判据/阈值/基线零改。
 // V6.15.5 | 2026-12-21 #251：RULE_MODULES/allRules 补登 9182 圣火令主动数值与斩杀落账（rule337）；判据/阈值/基线零改。
@@ -32,7 +33,7 @@
 //   （本文件不再 import 9004static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
-export const VER = 'tests/9002health-monitor.js V6.15.7';
+export const VER = 'tests/9002health-monitor.js V6.15.8';
 // V6.12.1 | 2026-11-09 白天合入：保留夜间第 196 轮的表驱动逐条容错骨架，把白天新增的 39 条规则补回 RULE_MODULES 表与 allRules（两边都动过 121，直接取任一边都会让规则掉出执行面）。
 // V6.12.0 | 2026-11-08 夜间第 196 轮：规则装载从 123 条**静态 import** 改为 RULE_MODULES 表 + 动态 import 逐条容错。
 //   动因：249~252 四个规则文件上游从未提交，静态 import 让整个模块解析失败 —— 浏览器侧 9001test-runner.html
@@ -245,6 +246,7 @@ const RULE_MODULES = [
     { local: 'rule337', from: './health-rules/9182-hex-active-damage-heal.js', export: 'rule337' },
     { local: 'rule338', from: './health-rules/9183-same-round-duplicate-pass.js', export: 'rule338' },
     { local: 'rule339', from: './health-rules/9184-heal-settlement-hp-consistency.js', export: 'rule339' },
+    { local: 'rule340', from: './health-rules/9185-hp-loss-settlement-consistency.js', export: 'rule340' },
     { local: 'rule311', from: './health-rules/9157-mind-swap-bag-exclusion.js', export: 'rule311' },
     { local: 'rule295', from: './health-rules/9142-selfcheck-red-path.js', export: 'rule295' },
     { local: 'rule296', from: './health-rules/9143-selfcheck-reverse-sample.js', export: 'rule296' },
@@ -1008,7 +1010,7 @@ function runRuleChecks(ctx, doc) {
         B('rule246'), B('rule247'), B('rule248'), B('rule249'), B('rule250'), B('rule251'), B('rule252'), B('rule277'), B('rule278'), B('rule279'),
         B('rule280'), B('rule294'), B('rule319'), B('rule320'), B('rule321'), B('rule322'), B('rule323'), B('rule325'), B('rule326'), B('rule327'),
         B('rule328'), B('rule329'), B('rule311'), B('rule295'), B('rule296'), B('rule315'), B('rule316'), B('rule317'), B('rule318'),
-        B('rule333'), B('rule334'), B('rule335'), B('rule336'), B('rule337'), B('rule338'), B('rule339')
+        B('rule333'), B('rule334'), B('rule335'), B('rule336'), B('rule337'), B('rule338'), B('rule339'), B('rule340')
     ]
         .filter(fn => fn && typeof fn.test === 'function')  // V6.14.3：规则导出的是 {name,test} 对象，旧版按 typeof==='function' 过滤 ⇒ 169 条全被滤成 0
     // 规则配方裁剪：只跑目标规则（其余不参与计数/不占skip名单）；null=全部
