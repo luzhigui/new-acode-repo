@@ -1,3 +1,5 @@
+// V1.7.6 | 2026-12-21 #264：新增第十七类「主代码七层反向 import tests/」（scanMainImportsTests，带正反自证；单向依赖红线）；判据/阈值/基线零改。
+// V1.7.5 | 2026-12-21 #260/#261：新增第十五类「规则中文 name 重复」（scanRuleNameDuplicates，只扫顶层导出 rule 对象）与第十六类「import 相对路径大小写不符」（checkImportCase + Node 目录项严格比对；带正反自证）；判据/阈值/基线零改。
 // V1.7.4 | 2026-12-21 #256：SCAN_FILES 补登 9183-same-round-duplicate-pass.js（普通单位同回合重复 PASS 检测）；判据/阈值/基线零改。
 // V1.7.3 | 2026-12-21 #259：新增第十四类「121 RULE_MODULES 重复登记（local / from+export）」（scanRuleModuleRegistryDuplicates，带正反自证；跨文件同名 ruleNNN 属合法别名机制不报）；判据/阈值/基线零改。
 // V1.7.2 | 2026-12-21 #258：新增第十三类「主代码文件 VER 常量里的文件名与实际路径不一致」（scanVerPath，带正反自证）；判据/阈值/基线零改。
@@ -44,7 +46,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.4';
+export const VER = 'tests/9004static-scan.js V1.7.6';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -598,6 +600,92 @@ export function selfCheckRuleRegistryDup() {
     return probs;
 }
 
+// --- 第十五类：health-rules 规则中文 name 重复（V1.7.5 #260）---
+// 只取每个规则文件顶层 export const ruleNNN = { ... } 对象里的首个 name（不扫 helper 对象）；
+// 同名会让体检报告聚合时把两条规则混成一条，排查时无法区分是谁红。
+export function scanRuleNameDuplicates(entries) {
+    const byName = new Map();
+    for (const { rel, code } of entries || []) {
+        const src = stripComments(String(code || ''));
+        const blockRe = /export\s+const\s+rule\d+\s*=\s*\{[\s\S]*?^\};/gm;
+        let bm;
+        while ((bm = blockRe.exec(src))) {
+            const nm = bm[0].match(/^\s*name:\s*(['"])([^'"]+)\1/m);
+            if (!nm) continue;
+            const name = nm[2];
+            if (!byName.has(name)) byName.set(name, []);
+            byName.get(name).push(rel);
+        }
+    }
+    const issues = [];
+    for (const [name, files] of byName) {
+        if (files.length > 1) issues.push('规则中文 name 重复「' + name + '」：' + [...new Set(files)].join('、') + '（报告聚合会混淆）');
+    }
+    return issues;
+}
+
+export function selfCheckRuleNameDuplicates() {
+    const probs = [];
+    const mk = (rel, nm) => ({ rel, code: "export const rule1 = {\n    group: '示例',\n    name: '" + nm + "',\n    test() { return 'skip'; }\n};" });
+    if (scanRuleNameDuplicates([mk('a.js', '规则甲'), mk('b.js', '规则乙')]).length) probs.push('正样本（不同 name）被误报');
+    const dup = scanRuleNameDuplicates([mk('a.js', '规则甲'), mk('b.js', '规则甲')]);
+    if (!dup.some(x => x.includes('规则甲') && x.includes('a.js') && x.includes('b.js'))) probs.push('反例未红（重复 name 未报出值与文件名）');
+    return probs;
+}
+
+// --- 第十六类：import 相对路径大小写与真实目录项不一致（V1.7.5 #261）---
+// 仅比对大小写：某一段目录项精确匹配 → 通过；否则存在大小写不敏感同名项 → 报大小写不符；
+// 完全不存在 → 返回 null（由 importRef 的 HTTP 404 负责，不重复报）。
+export function checkImportCase(relSpec, startParts, listDir) {
+    const parts = Array.isArray(startParts) ? startParts.slice() : [];
+    const declared = [];
+    for (const seg of String(relSpec || '').replace(/\\/g, '/').split('/')) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { if (parts.length) parts.pop(); declared.push(seg); continue; }
+        declared.push(seg);
+        const entries = listDir(parts.slice());
+        if (!Array.isArray(entries)) return null;
+        if (entries.includes(seg)) { parts.push(seg); continue; }
+        const ci = entries.find(e => e.toLowerCase() === seg.toLowerCase());
+        if (!ci) return null;
+        parts.push(ci);
+        return '相对路径大小写不符：' + declared.join('/') + '（实际目录项为 ' + ci + '，真实路径 ' + parts.join('/') + '）';
+    }
+    return null;
+}
+
+export function selfCheckImportCase() {
+    const probs = [];
+    const map = { '/': ['core'], '/core': ['123-foo.js'] };
+    const listDir = parts => map['/' + parts.join('/')] || null;
+    if (checkImportCase('../core/123-foo.js', [], listDir) !== null) probs.push('正样本（大小写一致）被误报');
+    const bad = checkImportCase('../Core/123-foo.js', [], listDir);
+    if (!bad || !bad.includes('大小写不符') || !bad.includes('core')) probs.push('反例未红（目录大小写不符被放过）');
+    if (checkImportCase('../nope/123-foo.js', [], listDir) !== null) probs.push('不存在路径不应由大小写检查报（交给 importRef）');
+    return probs;
+}
+
+// --- 第十七类：主代码七层反向 import tests/（V1.7.6 #264）---
+export function scanMainImportsTests(code, rel) {
+    if (!/^\.\.\/(?:core|infra|modules|player|render|ui|fx)\//.test(String(rel || ''))) return [];
+    const src = stripComments(code);
+    const out = [];
+    const re = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]*tests\/[^'"]*)['"]/g;
+    let m;
+    while ((m = re.exec(src))) out.push(m[1]);
+    return out;
+}
+
+export function selfCheckMainImportsTests() {
+    const probs = [];
+    const q = String.fromCharCode(39);
+    if (scanMainImportsTests('import { a } from ' + q + '../core/123-x.js' + q + ';', '../core/123-foo.js').length) probs.push('正样本（主代码 import 主代码）被误报');
+    const bad = scanMainImportsTests('import { a } from ' + q + '../tests/999-x.js' + q + ';', '../core/123-foo.js');
+    if (!bad.length) probs.push('反例未红（主代码反向 import tests/ 被放过）');
+    if (scanMainImportsTests('import { a } from ' + q + '../tests/999-x.js' + q + ';', '../tests/999-x.js').length) probs.push('体检代码 import tests/ 不应报');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -722,7 +810,7 @@ function collectImports(code) {
     re = /import\s*['"]([^'"]+)['"]/g;
     while ((m = re.exec(code)) !== null) fromPaths.push(m[1]);
     // 动态 import 装载表（第 196 轮补）：9002health-monitor.js 把 123 条规则静态 import 改成
-    //   `const RULE_MODULES = [{ local: 'rule70', from: './health-rules/123-...js', export: 'rule70' }, ...]`
+    //   表里的 from 字面量（示例写成 health-rules/123-...js，不带点前缀避免被 collectImports 当代码扫）。
     //   + `Promise.allSettled(RULE_MODULES.map(m => import(m.from)))`。上面几条正则只认静态 import 与
     //   字面量动态 import，看不到这种「表驱动」的路径 —— 若不补，改写法本身就把 4 条 import 断裂
     //   顺手抹掉了，等于用换写法换一次绿色。故显式认表里的 from 字面量。
@@ -995,6 +1083,29 @@ export async function scanImportRefs(code, fileUrl) {
     return broken;
 }
 
+// 检查 2.5（V1.7.5 #261）：import 相对路径大小写严格比对。
+// 仅 Node 可列目录；浏览器无目录列表能力，返回空数组（不伪装报红，Node/手动 CLI 体检可见）。
+export async function scanImportCaseMismatch(code, fileUrl) {
+    if (!IS_NODE) return [];
+    const nodeFs = await import('node:fs');
+    const nodePath = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const { fromPaths } = collectImports(code);
+    const startDir = nodePath.dirname(fileURLToPath(String(fileUrl).replace(/\?t=\d+$/, '')));
+    const startParts = startDir.split(/[\\/]+/).filter(Boolean);
+    const prefix = startDir.startsWith(nodePath.sep) ? nodePath.sep : '';
+    const listDir = (parts) => {
+        try { return nodeFs.readdirSync(prefix + nodePath.join(...parts)); } catch (e) { return null; }
+    };
+    const out = [];
+    for (const p of fromPaths) {
+        if (!p.startsWith('.')) continue;
+        const diff = checkImportCase(p, startParts, listDir);
+        if (diff) out.push(diff);
+    }
+    return out;
+}
+
 // 扫描面解析：主代码七个目录自动发现 + tests/ 显式登记项。
 //   Node：fs 直接遍历（不依赖 manifest 新鲜度）；
 //   浏览器：列不了目录，改读 manifest.json（全量文件唯一清单）再按同口径过滤。
@@ -1081,7 +1192,10 @@ export async function runStaticScan() {
             ruleContract: { name: '规则文件契约字段缺失', issues: [] },
             fileVer: { name: '主代码文件缺少 export const VER', issues: [] },
             verPath: { name: '主代码文件 VER 常量文件名与实际路径不一致', issues: [] },
-            ruleRegistryDup: { name: '121 规则表重复登记(local / from+export)', issues: [] }
+            ruleRegistryDup: { name: '121 规则表重复登记(local / from+export)', issues: [] },
+            ruleNameDup: { name: '规则中文 name 重复', issues: [] },
+            importCaseMismatch: { name: 'import 相对路径大小写不符', issues: [] },
+            mainImportTests: { name: '主代码反向 import tests/', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1134,6 +1248,7 @@ export async function runStaticScan() {
     }
     // 第 196 轮：文件缺失先攒着，收尾时与 import 侧合并判定（见循环内注释）
     const unreachable = [];
+    const ruleNameEntries = [];
     for (const rel of scan.files) {
         const fileUrl = new URL(rel, baseUrl).href;
         let code;
@@ -1170,6 +1285,10 @@ export async function runStaticScan() {
         // 检查 2：import 引用断裂
         const broken = await scanImportRefs(scanCode, fileUrl);
         for (const b of broken) result.slots.importRef.issues.push(rel + ' → ' + b);
+        // 检查 2.5：import 相对路径大小写与真实目录项不一致（V1.7.5 #261）
+        for (const cm of await scanImportCaseMismatch(scanCode, fileUrl)) {
+            result.slots.importCaseMismatch.issues.push(rel + ' → ' + cm);
+        }
         // 检查 3：枚举成员引用完整性（ENUM.KEY 未在 infra/56 定义 ⇒ 恒 undefined 的静默死分支）
         //   V1.6.6 #128：同样在掩码副本上跑，字符串里的 FACT_TYPES.X 不算引用。
         const enumCode = maskStrings(scanCode);
@@ -1187,6 +1306,10 @@ export async function runStaticScan() {
         for (const subPath of scanEnumSubmoduleImport(scanCode, rel)) {
             result.slots.enumSubmoduleImport.issues.push(rel + ' → ' + subPath
                 + '（应经 ../infra/106-battle-enums.js 聚合出口 import）');
+        }
+        // 检查 17：主代码七层反向 import tests/（V1.7.6 #264）
+        for (const badT of scanMainImportsTests(scanCode, rel)) {
+            result.slots.mainImportTests.issues.push(rel + ' → ' + badT + '（主代码不得依赖体检代码，单向依赖红线）');
         }
         // 检查 12：主代码七层文件缺少 export const VER（V1.7.1 #255）
         if (/^\.\.\/(?:core|infra|modules|player|render|ui|fx)\//.test(rel) && !scanHasVer(code)) {
@@ -1208,6 +1331,7 @@ export async function runStaticScan() {
         // 检查 4：规则 test 返回形状（只对 health-rules/ 生效）
         //   失败返回普通字符串 ⇒ 回放器一律算 pass（229/227/228 假绿的根因），必须当场红。
         if (/\/health-rules\/[^/]+\.js$/.test(rel)) {
+            ruleNameEntries.push({ rel, code });
             const shape = scanRuleTestShape(code);
             if (shape === null && isStandaloneCliGuard(code)) {
                 // 独立 CLI 哨兵（929/930/931）：真退码通道，不经回放器，无需 test 函数
@@ -1264,6 +1388,10 @@ export async function runStaticScan() {
     for (const it of selfCheckHasVer()) result.slots.fileVer.issues.push('（自证）' + it);
     for (const it of selfCheckVerPath()) result.slots.verPath.issues.push('（自证）' + it);
     for (const it of selfCheckRuleRegistryDup()) result.slots.ruleRegistryDup.issues.push('（自证）' + it);
+    for (const it of scanRuleNameDuplicates(ruleNameEntries)) result.slots.ruleNameDup.issues.push(it);
+    for (const it of selfCheckRuleNameDuplicates()) result.slots.ruleNameDup.issues.push('（自证）' + it);
+    for (const it of selfCheckImportCase()) result.slots.importCaseMismatch.issues.push('（自证）' + it);
+    for (const it of selfCheckMainImportsTests()) result.slots.mainImportTests.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
