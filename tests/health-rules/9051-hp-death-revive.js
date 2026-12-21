@@ -36,7 +36,7 @@
 //   8) 静态侧配套：tests/hp-death-exit-guard.mjs 拦「裸写 hp 自减/写 0 / 自己置 _pendingDeath / 自己发死亡事实」。
 // 误报规避：本场既无圣火不熄又无回血 fact → skip；配置/增强参数读不到时只跳名额上限判据；
 //   妹在不在场只认开局名单的 isXiaoZhaoBrother 标记（拿不到标记就按「可能在」放宽 +1，绝不错杀）。
-export const VER = 'tests/health-rules/9051-hp-death-revive.js V1.1.0';
+export const VER = 'tests/health-rules/9051-hp-death-revive.js V1.1.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG, getSkillParams, getBrotherHexEnhance } from '../../core/201-config-5v5-test.js';
 
@@ -78,6 +78,7 @@ function maxHpByUid(units, map) {
 }
 
 export const rule173 = {
+    group: '血量/判死/复活',
     name: '血量/判死/复活闭环(回归)',
     test(ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         const list = Array.isArray(facts) ? facts : (ctx && Array.isArray(ctx.facts) ? ctx.facts : []);

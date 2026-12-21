@@ -1,3 +1,4 @@
+// V1.7.0 | 2026-12-21 #252：新增第十一类「规则文件契约字段缺失」（scanRuleContract：导出 ruleNNN + group + 中文 name，静态守卫豁免；带正负自证），手动「⚡ 快速静态体检」直接可见；判据/阈值/基线零改。
 // V1.6.9 | 2026-12-21 #247：SCAN_FILES 补登 9181-summon-action-rights.js（召唤物行动权与名册一致性）；判据/阈值/基线零改。
 // V1.6.8 | 2026-12-21 #245：SCAN_FILES 补登 9180-drop-ledger-consistency.js（掉落账本单调自洽）；判据/阈值/基线零改。
 // V1.6.7 | 2026-12-19 看板 #243：① 修枚举拆分后第四类失明——按 106 的 export * 现场 fetch 114/115/116 拼接（106 变空壳后 parseEnumMembers 解析到 0 个、自证报红 3 条）；② 新增第九类「事件总线信号名裸字符串」与第十类「绕过枚举聚合出口直连 114/115/116 子模块」（各带正负自证，判据不放宽）。
@@ -38,7 +39,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.6.9';
+export const VER = 'tests/9004static-scan.js V1.7.0';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -481,6 +482,35 @@ export function isStandaloneCliGuard(code) {
         && /import\s*\.\s*meta\s*\.\s*url/.test(src)
         && /process\s*\.\s*exit\s*\(\s*1\s*\)/.test(src)
         && /export\s+(?:async\s+)?function\s+scan[A-Za-z0-9_]*\s*\(/.test(src);
+}
+
+// --- 第十一类（按 slots 定义顺序）：规则文件契约字段缺失（V1.7.0 #252）---
+// 回放规则文件必须导出 ruleNNN 对象，并带 group 与中文 name（9005 配方/报告分组依赖它们）。
+// 独立 CLI 静态守卫无规则对象，调用方按 isStandaloneCliGuard 豁免；带正反自证防抽取器自瞎。
+export function scanRuleContract(code) {
+    const src = stripComments(code);
+    const missing = [];
+    if (!/export\s+(?:const|let|var)\s+rule\d+\s*=/.test(src) && !/export\s+(?:async\s+)?function\s+rule\d+\s*\(/.test(src)) missing.push('export ruleNNN');
+    if (!/^\s*group:\s*['"][^'"]+['"]/m.test(src)) missing.push('group');
+    if (!/^\s*name:\s*['"][^'"]*[\u4e00-\u9fff][^'"]*['"]/m.test(src)) missing.push('中文 name');
+    return missing;
+}
+
+export function selfCheckRuleContract() {
+    const good = "export const rule999 = {\n    group: '示例',\n    name: '示例规则(回归)',\n    test() { return 'skip'; }\n};";
+    const probs = [];
+    const ok = scanRuleContract(good);
+    if (ok.length) probs.push('正样本误报：' + ok.join(','));
+    const bads = [
+        [good.replace(/^\s*group:.*\n/m, ''), 'group'],
+        [good.replace('export const rule999 = {', 'const rule999 = {'), 'export ruleNNN'],
+        [good.replace("name: '示例规则(回归)'", "name: 'demo'"), '中文 name'],
+    ];
+    for (const [bad, token] of bads) {
+        const got = scanRuleContract(bad);
+        if (!got.some(x => x.includes(token))) probs.push(`反例未红（缺 ${token}）：` + JSON.stringify(got));
+    }
+    return probs;
 }
 
 export function scanRuleTestShape(code) {
@@ -962,7 +992,8 @@ export async function runStaticScan() {
             staleRuntimeRef: { name: '运行时消息里的悬空文件编号', issues: [] },
             forceSwitchDrift: { name: '体检登记的强制开关主代码没有', issues: [] },
             eventBusLiteral: { name: '事件总线信号名裸字符串', issues: [] },
-            enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] }
+            enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] },
+            ruleContract: { name: '规则文件契约字段缺失', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1080,6 +1111,13 @@ export async function runStaticScan() {
                         + ' ' + it.text + ' —— 回放器只认 {fail:boolean,msg}，这种写法失败会被算成 pass（假绿）');
                 }
             }
+            if (!isStandaloneCliGuard(code)) {
+                const missingContract = scanRuleContract(code);
+                if (missingContract.length) {
+                    result.slots.ruleContract.issues.push(rel + '：缺少契约字段 ' + missingContract.join(' / ')
+                        + '（回放规则须导出 ruleNNN + group + 中文 name）');
+                }
+            }
         }
     }
     // 自证断言放收尾（引用总数要等全仓扫完才知道）—— 抽取器/扫描器任一腐烂，先把自己报红
@@ -1114,6 +1152,7 @@ export async function runStaticScan() {
     }
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
