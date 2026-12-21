@@ -1,3 +1,4 @@
+// V1.7.3 | 2026-12-21 #259：新增第十四类「121 RULE_MODULES 重复登记（local / from+export）」（scanRuleModuleRegistryDuplicates，带正反自证；跨文件同名 ruleNNN 属合法别名机制不报）；判据/阈值/基线零改。
 // V1.7.2 | 2026-12-21 #258：新增第十三类「主代码文件 VER 常量里的文件名与实际路径不一致」（scanVerPath，带正反自证）；判据/阈值/基线零改。
 // V1.7.1 | 2026-12-21 #251：SCAN_FILES 补登 9182-hex-active-damage-heal.js（圣火令主动数值与斩杀落账）；判据/阈值/基线零改。
 // V1.7.1 | 2026-12-21 #255：新增第十二类「主代码七层文件缺少 export const VER」（scanHasVer 剥注释后核对，带正反自证；303 注释隔断写法验证放行）；判据/阈值/基线零改。
@@ -42,7 +43,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.2';
+export const VER = 'tests/9004static-scan.js V1.7.3';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -554,6 +555,47 @@ export function selfCheckVerPath() {
     return probs;
 }
 
+// --- 第十四类：121 RULE_MODULES 重复登记（V1.7.3 #259）---
+// 跨文件导出同名 ruleNNN 是合法别名机制（9002 用 namespace import + local 绑定），不能报；
+// 真正危险的是 RULE_MODULES 里 local 重名（RULE_BINDINGS 静默覆盖）或 from+export 重复登记（同规则跑两遍）。
+export function scanRuleModuleRegistryDuplicates(source) {
+    const src = stripComments(String(source || ''));
+    const a = src.indexOf('const RULE_MODULES = [');
+    if (a < 0) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    const b = src.indexOf('];', a);
+    const seg = src.slice(a, b < 0 ? src.length : b);
+    const re = /\{\s*local:\s*['"]([^'"]+)['"]\s*,\s*from:\s*['"]([^'"]+)['"]\s*,\s*export:\s*['"]([^'"]+)['"]\s*\}/g;
+    const rows = [];
+    let m;
+    while ((m = re.exec(seg))) rows.push({ local: m[1], from: m[2], ex: m[3] });
+    if (!rows.length) return ['RULE_MODULES 解析到 0 行（抽取器失明）'];
+    const issues = [];
+    const byLocal = new Map();
+    const byTarget = new Map();
+    for (const r of rows) {
+        if (!byLocal.has(r.local)) byLocal.set(r.local, []);
+        byLocal.get(r.local).push(r.from);
+        const tk = r.from + '#' + r.ex;
+        if (!byTarget.has(tk)) byTarget.set(tk, []);
+        byTarget.get(tk).push(r.local);
+    }
+    for (const [k, v] of byLocal) if (v.length > 1) issues.push('121 RULE_MODULES 重复 local「' + k + '」：' + v.join('、') + '（后者会静默覆盖前者绑定）');
+    for (const [k, v] of byTarget) if (v.length > 1) issues.push('121 RULE_MODULES 重复登记同一规则 ' + k + '：local ' + v.join('、') + '（同规则会被跑两遍）');
+    return issues;
+}
+
+export function selfCheckRuleRegistryDup() {
+    const probs = [];
+    const good = "const RULE_MODULES = [\n { local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule9' },\n { local: 'rule2', from: 'health-rules/mock-b.js', export: 'rule9' },\n];";
+    if (scanRuleModuleRegistryDuplicates(good).length) probs.push('正样本（跨文件同 export、local 不同）被误报');
+    const d1 = "const RULE_MODULES = [\n { local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule1' },\n { local: 'rule1', from: 'health-rules/mock-b.js', export: 'rule2' },\n];";
+    if (!scanRuleModuleRegistryDuplicates(d1).some(x => x.includes('重复 local'))) probs.push('反例未红（重复 local 被放过）');
+    const d2 = "const RULE_MODULES = [\n { local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule1' },\n { local: 'rule2', from: 'health-rules/mock-a.js', export: 'rule1' },\n];";
+    if (!scanRuleModuleRegistryDuplicates(d2).some(x => x.includes('重复登记同一规则'))) probs.push('反例未红（from+export 重复登记被放过）');
+    if (!scanRuleModuleRegistryDuplicates('const x = 1;').some(x => x.includes('未找到'))) probs.push('反例未红（缺 RULE_MODULES 表被放过）');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -1036,7 +1078,8 @@ export async function runStaticScan() {
             enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] },
             ruleContract: { name: '规则文件契约字段缺失', issues: [] },
             fileVer: { name: '主代码文件缺少 export const VER', issues: [] },
-            verPath: { name: '主代码文件 VER 常量文件名与实际路径不一致', issues: [] }
+            verPath: { name: '主代码文件 VER 常量文件名与实际路径不一致', issues: [] },
+            ruleRegistryDup: { name: '121 规则表重复登记(local / from+export)', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1059,6 +1102,15 @@ export async function runStaticScan() {
         const L = mm[1];
         if (!SCAN_DIRS.includes(L)) continue;
         (layerNums[L] || (layerNums[L] = new Set())).add(mm[2]);
+    }
+    // 第十四类前置：fetch 121 规则表（9002 RULE_MODULES）查重复登记（V1.7.3 #259）
+    let ruleRegistrySrc = '';
+    try {
+        const reg = await fetch(new URL('./9002health-monitor.js', baseUrl).href + '?t=' + t0);
+        if (reg.ok) ruleRegistrySrc = await reg.text();
+    } catch (e) { /* 落空由 scanRuleModuleRegistryDuplicates 的「未找到」报红接管 */ }
+    for (const it of scanRuleModuleRegistryDuplicates(ruleRegistrySrc)) {
+        result.slots.ruleRegistryDup.issues.push(it);
     }
     // 自证：抽取器腐烂时先把自己报红，否则本类恒绿＝假绿
     for (const it of selfCheckStaleRuntimeRefs()) {
@@ -1209,6 +1261,7 @@ export async function runStaticScan() {
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
     for (const it of selfCheckHasVer()) result.slots.fileVer.issues.push('（自证）' + it);
     for (const it of selfCheckVerPath()) result.slots.verPath.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleRegistryDup()) result.slots.ruleRegistryDup.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
