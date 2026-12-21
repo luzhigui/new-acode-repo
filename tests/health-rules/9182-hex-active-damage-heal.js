@@ -135,9 +135,11 @@ export const rule337 = {
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         const r = auditHexActiveFacts(facts);
         // 红路显式落在 test() 内：判据主体在纯函数里供离线自证复用，这里把失败原样透出，
-        // 让 rule-false-green-scan 等静态守卫能看见 test() 确有 fail:true 出口（不是装饰品闸门）。
+        // 让 rule-false-green-scan 能看见 test() 确有 fail:true 出口（不是装饰品闸门）。
+        // msg 带静态前缀「圣火令主动数值/落账异常」：rule-branch-idle-selftest 靠它抽指纹做分支级裁定，
+        // 纯变量透传（msg: r.msg）会被判「无可抽取指纹」⇒ 新增盲区，故这里补可定位前缀。
         if (r && r.fail === true) {
-            return { fail: true, msg: r.msg };
+            return { fail: true, msg: '圣火令主动数值/落账异常：' + r.msg };
         }
         return r;
     }
