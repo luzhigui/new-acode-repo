@@ -1,7 +1,7 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 81.1 KB（83080 字节）
-// V6.12.5 | 2026-12-21 AFTER_DAMAGE_APPLIED 数值消费口改读统一结算事实 payload.settlement（core/209）
-export const VER = 'core/204-buff-system.js V6.12.5';
+// 预估字节数：约 81.1 KB（83077 字节）
+// V6.12.6 | 2026-12-21 热血奋战解构去掉未使用的 dmg（数值消费口已全部改读 payload.settlement）
+export const VER = 'core/204-buff-system.js V6.12.6';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -463,7 +463,7 @@ export function registerBloodthirst(eventBus) {
 
 // 热血奋战：攻击后回复已损失生命
 export function submitHotBloodDeclaration(data) {
-    const { unit, dmg, allySide, enemySide, log } = data;
+    const { unit, allySide, enemySide, log } = data;
     if (!unit.alive || unit.hp >= unit.maxHp) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const unitBuffs = allySide._activeBuffs || [];

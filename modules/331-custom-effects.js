@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-// 预估字节数：约 8.9 KB（9072 字节）
-export const VER = 'modules/331-custom-effects.js V1.3.1';
+// 预估字节数：约 9.4 KB（9590 字节）
+export const VER = 'modules/331-custom-effects.js V1.3.2';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -86,13 +86,16 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
             handler: (data) => {
-                const { unit, target, dmg } = data || {};
+                const { unit, target } = data || {};
+                // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错
+                const settlement = data && data.settlement;
+                if (!settlement) throw new Error('331 反伤弟子: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
                 // 仅反伤弟子存活并实际承伤时触发。去名字字面量：用声明自带的 decl.name
                 //   （buildMechanicDeclarations 注入的角色名），不再硬编码「反伤弟子」
                 if (!target || target.name !== decl.name || !target.alive) return;
                 // 护罩挡下仍触发，见 19 号文档 §4.2
-                if ((!dmg || dmg <= 0) && !data.shielded) return;
-                const value = Math.floor(dmg * ratio);
+                if ((!settlement.dmg || settlement.dmg <= 0) && !settlement.shielded) return;
+                const value = Math.floor(settlement.dmg * ratio);
                 if (value <= 0) return;
                 // 2026-12-02 老板拍板：反伤同时削弱攻击者——抑疗 2 回合（-33%）+ 每次 -4 防御（可无限叠）
                 const defDown = typeof decl.defDown === 'number' ? decl.defDown : 4;

@@ -1,7 +1,7 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 38.5 KB（39428 字节）
-// V6.11.9 | 2026-12-19 破防延伸表删内置兜底改 throw（缺 WARRIOR_BREAK_DEF_EXTEND 当场报错，指向 201 常量）
-export const VER = 'core/203-battle-utils.js V6.11.9';
+// 预估字节数：约 39.0 KB（39956 字节）
+// V6.11.10 | 2026-12-21 AFTER_DAMAGE_APPLIED 的远程成长/坚盾判定改读统一结算事实 payload.settlement（core/209）
+export const VER = 'core/203-battle-utils.js V6.11.10';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
@@ -451,9 +451,18 @@ export function registerWarriorBreakDefense(eventBus) {
     });
 }
 
+// 阶段三（2026-12-21）：AFTER_DAMAGE_APPLIED 数值消费口统一改读 payload.settlement（core/209 挂载）；
+//   缺 settlement 直接抛错，禁止回退旧 data.dmg 形成双轨。
+function readAttackSettlement(data) {
+    const settlement = data && data.settlement;
+    if (!settlement) throw new Error('AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+    return settlement;
+}
+
 // 远程成长：每次攻击后攻击 +2，走永久词条
 function submitRangedGrowthDeclaration(data) {
-    const { unit, target, dmg, group } = data;
+    const { unit, target, group } = data;
+    const dmg = readAttackSettlement(data).dmg;
     // 蝴蝶（小昭·姊）沿用远程成长：只改身份职业，不改打人方式
     if ((!hasCombatSchool(unit, ROLE_TYPES.RANGED) && unit.role !== ROLE_TYPES.BUTTERFLY) || dmg <= 0) return;
     const growth = C.RANGED_GROWTH_ATK;
@@ -561,7 +570,8 @@ export function registerFortifyShield(eventBus) {
     const fortifyCfg = getGameData().roles[ROLE_TYPES.DEFENDER].fortify;
 
     function submitFortifyShieldDefend(data) {
-        const { target, dmg, group } = data;
+        const { target, group } = data;
+        const dmg = readAttackSettlement(data).dmg;
         if (dmg <= 0) return;
         tryFortify(target, fortifyCfg.defendChance, group, null, '坚盾');
     }

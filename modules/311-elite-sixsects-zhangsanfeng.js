@@ -1,6 +1,6 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 29.3 KB（30029 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.9';
+// 预估字节数：约 29.9 KB（30587 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.10';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff, teamOf } from '../core/203-battle-utils.js';
@@ -341,21 +341,25 @@ export function createZhangSanfengComponent() {
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
                 if (!zhang.state._tenRoundFired || !zhang.alive) return;
                 if (data.target !== zhang) return;
+                // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错；
+                //   同时兑现下方「护罩挡下仍触发」：旧护罩 payload 无 atkAct/defAct，被类型守卫早退，从未真正反弹。
+                const settlement = data.settlement;
+                if (!settlement) throw new Error('311 严阵以待反弹: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
                 // 护罩挡下仍触发，见 19 号文档 §4.2
-                if ((!data.dmg || data.dmg <= 0) && !data.shielded) return;
+                if ((!settlement.dmg || settlement.dmg <= 0) && !settlement.shielded) return;
                 // 去重：六大派有团队版严阵以待时，core/212 的通用逻辑已经弹一条，这里不再重复弹
                 const teamBuffs = (B || [])._activeBuffs || [];
                 if (teamBuffs.some(b => b.key === BUFF_TYPES.FORTIFY)) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === zhang) return;
-                if (typeof data.atkAct !== 'number' || typeof data.defAct !== 'number') return;
-                const baseDmg = Math.floor(data.atkAct * (data.atkAct / (data.atkAct + data.defAct)));
+                if (typeof settlement.atkAct !== 'number' || typeof settlement.defAct !== 'number') return;
+                const baseDmg = Math.floor(settlement.atkAct * (settlement.atkAct / (settlement.atkAct + settlement.defAct)));
                 // 反弹比例走配置（与 core/212 通用防战同源），不再写死一半；
                 //   第 reboundBoostRound 回合后强化为 reboundBoostRatio（默认 12 回合后 60%）
                 const fortifyRatio = (zhang.state._roundCountForFortify || 0) > (tf.reboundBoostRound ?? 12)
                     ? (tf.reboundBoostRatio ?? 0.6)
                     : requireBuffField('fortify', 'reboundRatio');
-                const rebound = Math.floor((data.atkAct - baseDmg) * fortifyRatio);
+                const rebound = Math.floor((settlement.atkAct - baseDmg) * fortifyRatio);
                 if (rebound <= 0) return;
                 data.declarations = data.declarations || [];
                 data.declarations.push({

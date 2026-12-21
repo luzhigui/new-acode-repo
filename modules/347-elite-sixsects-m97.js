@@ -1,7 +1,7 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 20.1 KB（20618 字节）
-// V1.10.4 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.4';
+// 预估字节数：约 20.4 KB（20920 字节）
+// V1.10.5 | 2026-12-21 太极推手回气数值改读统一结算事实 payload.settlement（core/209）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -64,14 +64,18 @@ export const taijiPushHandler = {
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (self.state._linkReason !== 'counterAttack') return;
-                if (!data.dmg || data.dmg <= 0) return;
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
+                const settlement = data.settlement;
+                if (!settlement) throw new Error('347 太极推手回气: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                const dmg = settlement.dmg;
+                if (!dmg || dmg <= 0) return;
                 if (self.hp >= self.maxHp) return;
-                const heal = Math.floor(data.dmg * selfHealPct);
+                const heal = Math.floor(dmg * selfHealPct);
                 if (heal <= 0) return;
                 applyStatChange(self, 'hp', heal, self, '太极推手·回气', false, true);
                 emitHpChange(self);
                 if (data.log) {
-                    pushFact(data.log, FACT_TYPES.TAIJI_PUSH_HEAL, { unitName: self.name, heal, dmg: data.dmg });
+                    pushFact(data.log, FACT_TYPES.TAIJI_PUSH_HEAL, { unitName: self.name, heal, dmg });
                 }
                 if (data.log) pushSkillAnnounce(data.log, self, '太极推手', `☯ 太极推手回气：${self.name} +${heal} 生命`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
             }

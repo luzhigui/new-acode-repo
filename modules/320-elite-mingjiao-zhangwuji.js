@@ -1,7 +1,7 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 24.3 KB（24925 字节）
-// V1.3.4 | 2026-11-20 光环面板可见：content 补 skills.zhangAura「四邻光环」，数值真源迁到 params
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.2';
+// 预估字节数：约 25.0 KB（25600 字节）
+// V1.6.3 | 2026-12-21 HIT_CONFIRMED 九阳回血数值改读统一结算事实 payload.settlement（core/209）
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.3';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
@@ -195,7 +195,10 @@ export function createZhangWujiComponent() {
             const submitZhangJiuYangDeclaration = this.submitZhangJiuYangDeclaration;
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
                 if (data.unit.uid !== zhang.uid) return;
-                submitZhangJiuYangDeclaration(data.unit, data.target, { dmg: data.dmg }, data.group, A, data.log, data);
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
+                const settlement = data.settlement;
+                if (!settlement) throw new Error('320 九阳回血: HIT_CONFIRMED 缺 settlement（core/209 统一结算事实）');
+                submitZhangJiuYangDeclaration(data.unit, data.target, { dmg: settlement.dmg }, data.group, A, data.log, data);
             });
             // 前排切换判定：交给裁判。任何单位状态变化都会触发重判，条件翻转的瞬间切换。
             // 不再订阅死亡/换位/回合开始三个独立信号——那些漏发就 bug，且回合开始兜底违背实时切换语义。
