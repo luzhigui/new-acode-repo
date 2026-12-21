@@ -1,6 +1,6 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 62.7 KB（64208 字节）
-export const VER = 'core/209-battle-attack.js V6.4.35';
+// 预估字节数：约 62.8 KB（64302 字节）
+export const VER = 'core/209-battle-attack.js V6.4.36';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive } from './203-battle-utils.js';
@@ -591,7 +591,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             //   declarations 必须是具名数组：监听器（反伤弟子/妙手回春等）往这里 push，
             //   旧版传字面量 [] 传完就丢，写进去的声明没有消费方。
             eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, {
-                unit, target, dmg: shieldSettlement.dmg, group: shieldGroup, allySide, enemySide, log, A, B, state,
+                unit, target, dmg: shieldSettlement.dmg, hpLossApplied: shieldSettlement.hpLossApplied, group: shieldGroup, allySide, enemySide, log, A, B, state,
                 shielded: true, shieldAbsorbed: shieldSettlement.shieldAbsorbed,
                 declarations: shieldAfterDamageDeclarations, extraRequests: shieldAfterDamageExtraRequests,
                 settlement: shieldSettlement
@@ -811,7 +811,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // 同步 eventBus.emit，所有监听器同步执行，无需 await
     // payload 补 atkAct/defAct：张三丰严阵以待反弹(26 组件)需与通用防战 core/212 同口径，按"被防御抵消部分"计算
-    eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, dmg: attackSettlement.dmg, atkAct: attackSettlement.atkAct, defAct: attackSettlement.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests, settlement: attackSettlement });
+    eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, dmg: attackSettlement.dmg, hpLossApplied: attackSettlement.hpLossApplied, atkAct: attackSettlement.atkAct, defAct: attackSettlement.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests, settlement: attackSettlement });
 
     if (dmgResult.fortifyDeclarations && dmgResult.fortifyDeclarations.length > 0) {
         afterDamageDeclarations.push(...dmgResult.fortifyDeclarations);
