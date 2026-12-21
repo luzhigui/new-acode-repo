@@ -1,3 +1,4 @@
+// V1.3.7 | 2026-12-21 #254：RULE_META 补登 9184「治疗吸血结算HP与实落数值对账(回归)」；判据/阈值/基线零改。
 // V1.3.6 | 2026-12-21 #256：RULE_META 补登 9183「普通单位同回合重复PASS(回归)」；判据/阈值/基线零改。
 // V1.3.5 | 2026-12-21 #251：RULE_META 补登 9182「圣火令主动伤害治疗与斩杀落账(回归)」；判据/阈值/基线零改。
 // V1.3.4 | 2026-12-21 #250：RULE_META 补登 9053「明教固定站位锚点(回归)」（四方逐文件对账发现漏登）；判据/阈值/基线零改。
@@ -45,7 +46,7 @@
 //   也**不臆造**改动内容 —— 具体改了什么以抬升时的提交为准，待其补记。
 // V1.1.0 | ~6600 bytes | 2026-09-25 补 export const VER（此前全库唯一无 VER 的体检 js，tools/118 的
 // tag 语义: hero=我方英雄(部分可强制) / enemy=敌方精英(随机出阵) / mechanic=通用机制(双方都可能) / generic=通用
-export const VER = 'tests/9005rule-recipes.js V1.3.6';
+export const VER = 'tests/9005rule-recipes.js V1.3.7';
 
 export const RULE_META = {
     '张无忌九阳神功回复量(回归)': { tag: 'hero:张无忌', force: 'forceZhang' },
@@ -275,6 +276,7 @@ export const RULE_META = {
     '掉落账本单调自洽(回归)': { tag: 'generic:通用', note: '9180 号段（#245）：DROP token/chest 的 total 同 kind 严格 +1，kind/uid/名字载荷合法；首条允许持久化基数' },
     '召唤物行动权与名册一致性(回归)': { tag: 'generic:召唤物', note: '9181 号段（#247）：SUMMON_UNIT uid 唯一/落点 1~9；召唤物行动不得早于召唤、同回合 PASS/主行动不重复、阵亡后不再参与结算' },
     '普通单位同回合重复PASS(回归)': { tag: 'generic:通用', note: '9183 号段（#256）：同回合同一非召唤单位收到第 2 条 PASS 即红；同回合圣火不熄复活后的补 PASS 豁免（实测合法链路）；召唤物由 rule336 管' },
+    '治疗吸血结算HP与实落数值对账(回归)': { tag: 'generic:通用', note: '9184 号段（#254）：HEAL/吸血家族 fact 的 hpAfter-hpBefore 与实落 heal 一致（≤1.05 取整容差，双向咬）；heal≥0、hpAfter≥-0.11、heal>0 不得 hpAfter≤0；core/226 统一结算后 heal 恒为实落值，减疗只改 healNominal' },
     '圣火令主动伤害治疗与斩杀落账(回归)': { tag: 'generic:圣火令', note: '9182 号段（#251）：HEX_ACTIVE_HEAL/DMG 的 heal=floor(maxHp*0.30)/dmg=floor(maxHp*0.15)、isExecute=(hpBefore/maxHp<0.10)、斩杀 hp=0 有 UNIT_DEATH、hpAfter 与血量差一致；回放无 UI 队列故恒 skip，可咬性由离线定向注入自证' },
 };
 

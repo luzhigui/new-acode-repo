@@ -1,3 +1,4 @@
+// V1.80.2 | 2026-12-21 #254：挂「治疗吸血结算 HP 对账判据自检」tests/heal-settlement-hp-selftest.mjs（离线 18 条）→ CHECKS（纯静态/确定性，无 tier）；判据/阈值/基线零改。
 // V1.80.1 | 2026-12-21 #251：挂「圣火令主动数值与斩杀落账判据自检」tests/hex-active-heal-dmg-selftest.mjs（离线定向注入 22 条）→ CHECKS（纯静态/确定性，无 tier）；判据/阈值/基线零改。
 // V1.80.0 | 2026-12-19 新主线：挂「TypeScript 静态类型检查」tsc --noEmit（tsconfig include 白名单：枚举/FACT/CONFIG/Unit/MechanicDecl 五面 JSDoc）→ CHECKS（CHECKS 34→35，--quick 跑批分母 30→31）；
 //   纯静态只读、确定性 ⇒ 计入退码；补 9004static-scan 的枚举成员引用/共享符号导入静态盲区。既有红项集合与判定行不动。
@@ -338,7 +339,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.80.1';
+export const VER = 'tests/run-all.mjs V1.80.2';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -395,6 +396,9 @@ const CHECKS = [
     // V1.80.1 | 2026-12-21 #251：圣火令主动 HEX_ACTIVE_HEAL/DMG  facts 仅在 UI 拖拽入队时产出，回放恒 skip
     //   ⇒ 靠离线定向注入喂合成 fact 流证明判据可咬（正向 9 / skip 2 / 反向 11），非回放校准、不改阈值。
     { name: '圣火令主动数值与斩杀落账自检(离线断言)', script: 'tests/hex-active-heal-dmg-selftest.mjs', args: [] },
+    // V1.80.2 | 2026-12-21 #254：core/226 统一结算后补「HEAL/吸血 hpAfter-hpBefore≈实落 heal」双向对账离线自检
+    //   （正向 7 / skip 3 / 反向 8，回放 5731 条零命中不足以证明有牙，故离线喂样本）。不改阈值。
+    { name: '治疗吸血结算HP对账自检(离线断言)', script: 'tests/heal-settlement-hp-selftest.mjs', args: [] },
     // V1.39.0 | 2026-11-08 夜间第 195 轮：挂「流星成长渲染判据自检」tests/meteor-growth-render-selftest.mjs。
     //   155 曾因只认「攻击+N」而在 156 场里恒空转（主代码 negative 成长写「攻击-N」），
     //   而 153 头注称「单位名缺失/渲染两遍已拆到 155」、实现里却只剩成长量一条 ⇒ 两块覆盖双重失守。
