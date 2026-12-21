@@ -1,3 +1,4 @@
+// V1.6.9 | 2026-12-21 #247：SCAN_FILES 补登 9181-summon-action-rights.js（召唤物行动权与名册一致性）；判据/阈值/基线零改。
 // V1.6.8 | 2026-12-21 #245：SCAN_FILES 补登 9180-drop-ledger-consistency.js（掉落账本单调自洽）；判据/阈值/基线零改。
 // V1.6.7 | 2026-12-19 看板 #243：① 修枚举拆分后第四类失明——按 106 的 export * 现场 fetch 114/115/116 拼接（106 变空壳后 parseEnumMembers 解析到 0 个、自证报红 3 条）；② 新增第九类「事件总线信号名裸字符串」与第十类「绕过枚举聚合出口直连 114/115/116 子模块」（各带正负自证，判据不放宽）。
 // V1.6.6 | 2026-12-07 第333轮 #128：修 5 条体检侧假红（不放宽任何真实拦截）——① 枚举引用检查改在
@@ -37,7 +38,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.6.8';
+export const VER = 'tests/9004static-scan.js V1.6.9';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -96,6 +97,7 @@ export const SCAN_FILES = [
     './health-rules/9018-kulian-prompt.js', './health-rules/9019-wind-push.js',
     './health-rules/9020-spider-butterfly-target.js',     './health-rules/9179-wei-dodge-cloud.js',
     './health-rules/9180-drop-ledger-consistency.js',
+    './health-rules/9181-summon-action-rights.js',
     './health-rules/9022-zhangsanfeng-fortify-round.js',
     './health-rules/9023-zhangsanfeng-endless-roundstart.js',
     './health-rules/9024-jiuyang-heal-pct.js',
