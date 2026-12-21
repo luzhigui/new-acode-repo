@@ -1,13 +1,14 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.7 KB（14011 字节）
-// V1.2.7 | 2026-12-21 首次受伤判定改读统一结算事实 payload.settlement（core/209）
+// 预估字节数：约 13.7 KB（14005 字节）
+// V1.2.8 | 2026-12-21 首次受伤判定改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, requireField, emitSkillActivated } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.7';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.8';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -98,8 +99,7 @@ export function createKongJianComponent() {
             }
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, TRIGGER_PRIORITY, (data) => {
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('316 空见首次受伤: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                const settlement = readAttackSettlement(data, '316 空见首次受伤');
                 onHurt(data.log, data.target, settlement.dmg, '');
             });
             eventBus.on(SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {

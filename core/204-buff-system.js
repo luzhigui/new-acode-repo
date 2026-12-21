@@ -1,7 +1,8 @@
 // core/204-buff-system.js — 海克斯机制集中营（圣火令/严阵/摄魂/carry/背水/众志/嗜血/热血/乘风/流星/惑心/圣火不熄）
-// 预估字节数：约 81.1 KB（83077 字节）
-// V6.12.6 | 2026-12-21 热血奋战解构去掉未使用的 dmg（数值消费口已全部改读 payload.settlement）
-export const VER = 'core/204-buff-system.js V6.12.6';
+// 预估字节数：约 80.9 KB（82823 字节）
+// V6.12.7 | 2026-12-21 消费口统一走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
+export const VER = 'core/204-buff-system.js V6.12.7';
+import { readAttackSettlement } from './225-damage-settlement.js';
 import {
     applyFortifyDef,
     applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother,
@@ -406,18 +407,10 @@ export function logBuffSummary(allyTeam, ctx) {
     });
 }
 
-// 阶段三（2026-12-21）：AFTER_DAMAGE_APPLIED 的数值消费口统一改读 payload.settlement（core/209 挂载）；
-//   缺 settlement 直接抛错，禁止回退旧 data.dmg 形成双轨。
-function readAttackSettlement(data) {
-    const settlement = data && data.settlement;
-    if (!settlement) throw new Error('AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
-    return settlement;
-}
-
 // 嗜血狂刀：战士攻击吸血
 export function submitBloodthirstDeclaration(data) {
     const { unit, target, allySide, enemySide, log } = data;
-    const dmg = readAttackSettlement(data).dmg;
+    const dmg = readAttackSettlement(data, '204 嗜血狂刀').dmg;
     if (!unit.alive) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯（她有自己的背水掷骰吸血）
     const unitBuffs = allySide._activeBuffs || [];
@@ -516,7 +509,7 @@ export function registerHotBlood(eventBus) {
 // 背水一战·姐姐强化专属吸血（15%）
 function submitLastStandLeechDeclaration(data) {
     const { unit } = data;
-    const dmg = readAttackSettlement(data).dmg;
+    const dmg = readAttackSettlement(data, '204 背水姐姐吸血').dmg;
     if (!unit || !unit.alive || !dmg || dmg <= 0) return;
     const ratio = unit.state._lastStandLeechRatio;
     if (!ratio) return;
@@ -565,7 +558,7 @@ export function registerLastStand(eventBus) {
 // 乘风突袭：飞行单位攻击时波及同行 + 概率击退
 export function submitWindAssaultDeclaration(data) {
     const { unit, target, allySide, enemySide, log } = data;
-    const dmg = readAttackSettlement(data).dmg;
+    const dmg = readAttackSettlement(data, '204 乘风突袭').dmg;
     const rng = getBattleRng();
     if (!unit.alive || !target || !target.alive) return;
     if (target.camp === unit.camp) return;
@@ -621,7 +614,7 @@ export function registerWindAssault(eventBus) {
 // 流星赶月：远程攻击加深 + 溅射 + 降防
 export function submitMeteorShowerDeclaration(data) {
     const { unit, target, allySide, enemySide, log } = data;
-    const dmg = readAttackSettlement(data).dmg;
+    const dmg = readAttackSettlement(data, '204 流星赶月').dmg;
     if (!unit.alive || !target || !target.alive) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const unitBuffs = allySide._activeBuffs || [];
@@ -1079,7 +1072,7 @@ function registerWeiExclusive(eventBus) {
     //   追加伤害落地后目标血量更低，斩杀判定更容易进阈值
     eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 4, (data) => {
         const { unit, target } = data;
-        const dmg = readAttackSettlement(data).dmg;
+        const dmg = readAttackSettlement(data, '204 青翼追魂').dmg;
         // 身份定位：韦一笑专属 buff 注册
         if (!unit || !unit.isWei || !unit.alive) return;
         if (!target || !target.alive) return;

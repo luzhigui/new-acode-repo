@@ -1,5 +1,5 @@
 // infra/107-fact-contract.js — fact 契约定义（FACT_SPECS）与渲染/翻译校验
-export const VER = 'infra/107-fact-contract.js V1.5.25';
+export const VER = 'infra/107-fact-contract.js V1.5.26';
 
 import { FACT_TYPES } from './106-battle-enums.js';
 
@@ -218,6 +218,28 @@ export const FACT_SPECS = Object.freeze({
         requiredFields: ['unitUid', 'unitName', 'dmg', 'hpBefore', 'hpAfter', 'isExecute'],
         renderFn: 'renderHexActiveDmgFact', translateFn: 'translateHexActiveDmg'
     },
+});
+
+/**
+ * ATTACK_SETTLEMENT_FIELDS —— 攻击统一结算事实 payload.settlement 字段字典（阶段三/四，2026-12-21）。
+ * 挂载点：core/209 的 HIT_CONFIRMED / AFTER_DAMAGE_APPLIED emit（两信号共用同一冻结对象：
+ *   正常命中为 attackSettlement，护罩挡下为 shieldSettlement）。
+ * 消费口统一经 core/225 readAttackSettlement(data, site) 读取，缺字段直接抛错。
+ * 字段定义唯一真源在此；core/225 resolveDamageSettlement 产出前 8 项，core/209 追加 atkAct/defAct/shielded/immune。
+ */
+export const ATTACK_SETTLEMENT_FIELDS = Object.freeze({
+    dmg: '结算原值（dmgCalc.dmg；护罩挡下为 0）——吸血/反伤/成长等数值消费口径',
+    hpLossApplied: '真正落到血条上的实扣（护罩挡下为 0）',
+    shieldAbsorbed: '护盾/护罩吸收量（正常命中为 0）',
+    cappedLoss: '被单次受伤上限截断的部分',
+    hpBefore: '本击应用前真实血量',
+    hpAfterHit: '本击扣血落定当刻血量（同帧后续回血之前）',
+    dead: '本击是否直接致死',
+    displayDamage: '战报与飘字共用的展示伤害（= 实扣 + 护盾吸收）',
+    atkAct: '本次攻击有效攻击力（严阵以待反弹/反伤按攻防比计算）',
+    defAct: '本次受击有效防御力',
+    shielded: '是否护罩挡下（true 时打中成立、伤害为 0）',
+    immune: '是否被护罩/免疫拦下（与 shielded 同步）'
 });
 
 /**

@@ -1,7 +1,8 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 22.5 KB（23080 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.10.3';
+// 预估字节数：约 24.3 KB（24923 字节）
+export const VER = 'core/216-skill-mechanisms.js V6.10.4';
 
+import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { registerDodgeRule } from './221-registry-dodge.js';
@@ -289,7 +290,8 @@ function installAttributeModifiers(A, B, decl) {
 function submitOnHitEffects(data, onHitDecls) {
     const unit = data.unit;
     const target = data.target;
-    const dmg = data.dmg;
+    // 阶段四（2026-12-21）：HIT_CONFIRMED 顶层旧 data.dmg 退场，改读统一结算事实（core/225 入口）
+    const dmg = readAttackSettlement(data, '216 onHitEffects').dmg;
     // 2026-12-15 信号即语义：本 hook 改挂 HIT_CONFIRMED（打中即触发，护罩挡下 dmg=0 照发）。
     //   原先 dmg<=0 整体早退会把「护罩挡下」也当成没打中；按规则分档：
     //   上毒 / 九阳回血属 hit（dmg 无关）照常触发；吸血 / 额外伤害属 damage（依赖实扣伤害）仍需 dmg>0。

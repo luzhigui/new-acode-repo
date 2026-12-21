@@ -1,8 +1,9 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 40.2 KB（41144 字节）
-// V2.7.39 | 2026-12-21 AFTER_DAMAGE_APPLIED 数值消费口（严阵反弹/魔化/枯禅轮回）改读统一结算事实 payload.settlement（core/209）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.39';
+// 预估字节数：约 39.9 KB（40860 字节）
+// V2.7.40 | 2026-12-21 消费口统一走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.40';
 
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
@@ -156,9 +157,8 @@ export const monkFixedBuffHandler = {
                 priority: meta.priority[5],
                 handler: (data) => {
                     const { unit, target } = data || {};
-                    // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                    const settlement = data && data.settlement;
-                    if (!settlement) throw new Error('342 严阵以待反击: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                    // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
+                    const settlement = readAttackSettlement(data, '342 严阵以待反击');
                     if (!unit || !target || !target.alive || !target.state || !target.state._sanDuFortify) return;
                     if (!sanDuNameSet().has(target.name)) return;   // 反弹同属阵位技，只认三渡本人
                     // V2.7.8：倒三角里渡厄的个人「严阵以待」也置同一个旗，反弹口径一致
@@ -509,8 +509,7 @@ export const demonXiexunHandler = {
             priority: meta.priority[3],
             handler: (data) => {
                 if (!self.alive || !data || data.target !== self) return;
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('342 魔化谢逊: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                const settlement = readAttackSettlement(data, '342 魔化谢逊');
                 if (!(settlement.dmg > 0)) return;
                 if (self.state._demonCharged) fireVolley(data);
                 else enterCharge(data);
@@ -532,8 +531,7 @@ export const demonXiexunHandler = {
             priority: meta.priority[4],
             handler: (data) => {
                 if (!data || !data.target) return;
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('342 枯禅轮回: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                const settlement = readAttackSettlement(data, '342 枯禅轮回');
                 if (!(settlement.dmg > 0)) return;
                 const monks = trio();
                 if (monks.length < 3) return;

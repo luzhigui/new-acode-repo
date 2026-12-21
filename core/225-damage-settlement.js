@@ -1,7 +1,7 @@
 // core/225-damage-settlement.js — 普通攻击结算结果纯函数（减伤 / 护盾 / 上限 / 实扣 / 展示同源）
-// 预估字节数：约 2.6 KB（2662 字节）
-// V1.0.0 | 2026-12-21 统一结算出口：core/212 生成展示伤害，render/407 不再反推
-export const VER = 'core/225-damage-settlement.js V1.0.0';
+// 预估字节数：约 3.4 KB（3486 字节）
+// V1.1.0 | 2026-12-21 新增 readAttackSettlement 统一入口（消费口缺 settlement 抛错并带调用点）
+export const VER = 'core/225-damage-settlement.js V1.1.0';
 
 const EPSILON = 1e-7;
 
@@ -53,4 +53,18 @@ export function resolveDamageSettlement(input) {
         throw new Error(`[core/225] 伤害结算不守恒: 展示=${displayDamage}, 实扣+护盾=${displayedLoss}`);
     }
     return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, hpAfterHit, hpBefore, displayDamage };
+}
+
+/**
+ * 读取 core/209 挂载的统一攻击结算事实 payload.settlement（阶段四扩展点收口：所有
+ * HIT_CONFIRMED / AFTER_DAMAGE_APPLIED 消费口唯一读取入口；缺字段直接抛错并带调用点，
+ * 禁止静默 undefined，也禁止回退旧 payload.dmg）。
+ * @param {object} data 信号 payload
+ * @param {string} site 调用点（机制名 / 函数名），错误信息用于定位
+ * @returns {DamageSettlement & { atkAct: number, defAct: number, shielded: boolean, immune: boolean }}
+ */
+export function readAttackSettlement(data, site = '未命名消费口') {
+    const settlement = data && data.settlement;
+    if (!settlement) throw new Error(`[core/225] ${site}: 信号缺 payload.settlement（core/209 统一结算事实）`);
+    return settlement;
 }

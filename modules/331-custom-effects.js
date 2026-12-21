@@ -1,7 +1,8 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）
-// 预估字节数：约 9.4 KB（9590 字节）
-export const VER = 'modules/331-custom-effects.js V1.3.2';
+// 预估字节数：约 9.3 KB（9562 字节）
+export const VER = 'modules/331-custom-effects.js V1.3.3';
 
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
@@ -87,9 +88,8 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
             priority: meta.priority[0],
             handler: (data) => {
                 const { unit, target } = data || {};
-                // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                const settlement = data && data.settlement;
-                if (!settlement) throw new Error('331 反伤弟子: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
+                const settlement = readAttackSettlement(data, '331 反伤弟子');
                 // 仅反伤弟子存活并实际承伤时触发。去名字字面量：用声明自带的 decl.name
                 //   （buildMechanicDeclarations 注入的角色名），不再硬编码「反伤弟子」
                 if (!target || target.name !== decl.name || !target.alive) return;

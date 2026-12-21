@@ -1,6 +1,6 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 62.8 KB（64302 字节）
-export const VER = 'core/209-battle-attack.js V6.4.36';
+// 预估字节数：约 62.9 KB（64457 字节）
+export const VER = 'core/209-battle-attack.js V6.5.0';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive } from './203-battle-utils.js';
@@ -561,8 +561,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             const shieldAfterDamageDeclarations = [];
             const shieldAfterDamageExtraRequests = [];
             // 阶段三（2026-12-21）：统一攻击结算事实（护罩挡下分支）——同一对象挂进 HIT_CONFIRMED /
-            //   AFTER_DAMAGE_APPLIED 的 payload.settlement；旧字段（dmg/hpLossApplied/shieldAbsorbed）全部保留，
-            //   且由 settlement 派生，防同一事实两处各写一份分叉。
+            //   AFTER_DAMAGE_APPLIED 的 payload.settlement；hpLossApplied/shieldAbsorbed 等旧字段保留并由 settlement 派生。
+            // 阶段四（2026-12-21）：顶层旧字段 dmg 退场（消费口全切 settlement.dmg；缺字段经 core/225 readAttackSettlement 抛错）。
             const shieldSettlement = Object.freeze({
                 dmg: 0,
                 hpLossApplied: 0,
@@ -579,7 +579,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             });
             // 阶段 A：护罩挡下也算「打中」——HIT_CONFIRMED 发、AFTER_DAMAGE_APPLIED 仍不发（第 2 步再放开）
             eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
-                unit, target, dmg: shieldSettlement.dmg, hpLossApplied: shieldSettlement.hpLossApplied, shieldAbsorbed: shieldSettlement.shieldAbsorbed,
+                unit, target, hpLossApplied: shieldSettlement.hpLossApplied, shieldAbsorbed: shieldSettlement.shieldAbsorbed,
                 group: shieldGroup, allySide, enemySide, log, A, B, state,
                 declarations: shieldAfterDamageDeclarations, extraRequests: shieldAfterDamageExtraRequests,
                 immune: true, absorb: 'shield', settlement: shieldSettlement
@@ -591,7 +591,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             //   declarations 必须是具名数组：监听器（反伤弟子/妙手回春等）往这里 push，
             //   旧版传字面量 [] 传完就丢，写进去的声明没有消费方。
             eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, {
-                unit, target, dmg: shieldSettlement.dmg, hpLossApplied: shieldSettlement.hpLossApplied, group: shieldGroup, allySide, enemySide, log, A, B, state,
+                unit, target, hpLossApplied: shieldSettlement.hpLossApplied, group: shieldGroup, allySide, enemySide, log, A, B, state,
                 shielded: true, shieldAbsorbed: shieldSettlement.shieldAbsorbed,
                 declarations: shieldAfterDamageDeclarations, extraRequests: shieldAfterDamageExtraRequests,
                 settlement: shieldSettlement
@@ -787,7 +787,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     // 阶段 A：打中确认。常规路径下「打中」必然成立（能走到这里 = 没被闪避/遮挡/免疫拦下），
     //   与「掉了多少血」解耦：shieldAbsorbed 恒 0（本路径不经过护罩），实扣取 applyAttackResult 后的差值。
     // 阶段三（2026-12-21）：统一攻击结算事实（正常命中分支）——数值全部取自 core/225/212 的 dmgResult，
-    //   同一对象挂进 HIT_CONFIRMED / AFTER_DAMAGE_APPLIED 的 payload.settlement；旧字段保留并由 settlement 派生。
+    //   同一对象挂进 HIT_CONFIRMED / AFTER_DAMAGE_APPLIED 的 payload.settlement；hpLossApplied/atkAct 等旧字段保留并由 settlement 派生。
+    // 阶段四（2026-12-21）：顶层旧字段 dmg 退场（消费口全切 settlement.dmg；缺字段经 core/225 readAttackSettlement 抛错）。
     const attackSettlement = Object.freeze({
         dmg: dmgCalc.dmg,
         hpLossApplied: hitHpLossApplied,
@@ -803,7 +804,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         immune: false
     });
     eventBus.emit(SIGNAL_TYPES.HIT_CONFIRMED, {
-        unit, target, dmg: attackSettlement.dmg, hpLossApplied: attackSettlement.hpLossApplied, shieldAbsorbed: attackSettlement.shieldAbsorbed,
+        unit, target, hpLossApplied: attackSettlement.hpLossApplied, shieldAbsorbed: attackSettlement.shieldAbsorbed,
         group, allySide, enemySide, log, A, B, state,
         declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests,
         immune: false, absorb: null, settlement: attackSettlement
@@ -811,7 +812,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // 同步 eventBus.emit，所有监听器同步执行，无需 await
     // payload 补 atkAct/defAct：张三丰严阵以待反弹(26 组件)需与通用防战 core/212 同口径，按"被防御抵消部分"计算
-    eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, dmg: attackSettlement.dmg, hpLossApplied: attackSettlement.hpLossApplied, atkAct: attackSettlement.atkAct, defAct: attackSettlement.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests, settlement: attackSettlement });
+    eventBus.emit(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, { unit, target, hpLossApplied: attackSettlement.hpLossApplied, atkAct: attackSettlement.atkAct, defAct: attackSettlement.defAct, group, allySide, enemySide, log, A, B, declarations: afterDamageDeclarations, extraRequests: afterDamageExtraRequests, settlement: attackSettlement });
 
     if (dmgResult.fortifyDeclarations && dmgResult.fortifyDeclarations.length > 0) {
         afterDamageDeclarations.push(...dmgResult.fortifyDeclarations);

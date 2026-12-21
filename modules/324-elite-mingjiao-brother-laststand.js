@@ -1,7 +1,8 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 预估字节数：约 10.9 KB（11121 字节）
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.4';
+// 预估字节数：约 10.8 KB（11030 字节）
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.5';
 
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, applyStatChange, emitEvent } from '../core/214-battle-shared.js';
@@ -130,10 +131,8 @@ function onDamageLeech(data) {
     const unit = data.unit;
     if (!unit || !unit.isXiaoZhaoBrother) return;
     const leechRatio = unit.state._brotherLastStandLeech;
-    // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209 挂载），不再读旧 data.dmg；
-    //   缺 settlement 直接抛错，禁止回退旧字段形成双轨。
-    const settlement = data.settlement;
-    if (!settlement) throw new Error('324 onDamageLeech: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+    // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209 挂载）；阶段四统一经 core/225 入口
+    const settlement = readAttackSettlement(data, '324 onDamageLeech');
     const dmg = settlement.dmg;
     if (!leechRatio || !dmg || dmg <= 0) return;
     // 连击那一刀不再掷（引擎连招守卫：LINK 类额外出手执行期置位、结束即清）

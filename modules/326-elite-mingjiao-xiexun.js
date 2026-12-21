@@ -1,6 +1,7 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// 预估字节数：约 19.2 KB（19625 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.0';
+// 预估字节数：约 19.1 KB（19605 字节）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.1';
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -213,9 +214,8 @@ export function createXieXunComponent() {
                 if (!target || !target.alive) return;
                 if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
                 if (!_hasVow(_vowTeam())) return;
-                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('326 群狮血誓: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
+                const settlement = readAttackSettlement(data, '326 群狮血誓');
                 // 狮子已在计算阶段被砍半，这里谢逊承担的就是「狮子实际吃的那一半」
                 const share = Math.floor(settlement.dmg || 0);
                 if (share <= 0) return;

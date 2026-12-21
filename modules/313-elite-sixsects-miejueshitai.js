@@ -1,7 +1,8 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.8 KB（22332 字节）
-// V6.29.7 | 2026-12-21 三击吸血数值改读统一结算事实 payload.settlement（core/209）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.7';
+// 预估字节数：约 21.8 KB（22336 字节）
+// V6.29.8 | 2026-12-21 三击吸血改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.8';
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
@@ -189,9 +190,8 @@ export function createMieJueShiTaiComponent() {
 
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_THIRD_LEECH, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
-                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('313 灭绝三击吸血: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
+                const settlement = readAttackSettlement(data, '313 灭绝三击吸血');
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 if ((!settlement.dmg || settlement.dmg <= 0) && !settlement.shielded) return;
                 const isThird = isThirdHit();

@@ -1,8 +1,9 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
-// 预估字节数：约 20.4 KB（20920 字节）
-// V1.10.5 | 2026-12-21 太极推手回气数值改读统一结算事实 payload.settlement（core/209）
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.5';
+// 预估字节数：约 20.4 KB（20924 字节）
+// V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.6';
 
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
@@ -64,9 +65,8 @@ export const taijiPushHandler = {
             handler: (data) => {
                 if (data.unit !== self || !self.alive) return;
                 if (self.state._linkReason !== 'counterAttack') return;
-                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
-                const settlement = data.settlement;
-                if (!settlement) throw new Error('347 太极推手回气: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
+                const settlement = readAttackSettlement(data, '347 太极推手回气');
                 const dmg = settlement.dmg;
                 if (!dmg || dmg <= 0) return;
                 if (self.hp >= self.maxHp) return;
