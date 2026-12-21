@@ -1,3 +1,4 @@
+// V6.0.96 | 2026-12-21 #250：打包清单补登 health-meta-reconcile.mjs（元数据四方逐文件对账脚本）。
 // V6.0.95 | 2026-12-21 #247：打包清单补登 9181-summon-action-rights.js（召唤物行动权与名册一致性）。
 // V6.0.94 | 2026-12-21 #245：打包清单补登 9180-drop-ledger-consistency.js（掉落账本单调自洽）。
 // V6.0.83 | 2026-12-14 第362轮自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本（360/361 观察桶分档自证）
@@ -55,7 +56,7 @@
 // V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.91 | 2026-12-16 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.93 | 2026-12-19 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.0.95';
+export const VER = 'tools/8007-ai-pack-config.js V6.0.96';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -329,6 +330,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/9021-baseline.js', '../tests/baselines/baseline-v1.json',
     // 2026-09-27 补登记三个 node 直跑入口（V6.0.16：长期漏登，体检的主力命令都靠它们）
     '../tests/rules-replay.mjs', '../tests/smoke-headless.mjs', '../tests/registration-check.mjs',
+    '../tests/health-meta-reconcile.mjs',
     // 2026-09-27 再补登两个 node 直跑入口（经用户授权）：覆盖度体检 + 逐步真值对照器
     '../tests/coverage-report.mjs', '../tests/stat-decl-vs-actual-check.mjs',
     // 2026-10-08 补登记：变异测试主力（stat-decl-vs-actual-check 与 153/157 规则注释均引用它）
