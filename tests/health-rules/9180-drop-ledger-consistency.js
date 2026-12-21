@@ -8,7 +8,7 @@
 //   ② total 必须是 ≥1 的整数，且同 kind 逐条严格 +1（首条允许从持久化基数起步）；
 //   ③ killerName / victimName 为非空字符串，unitUid 为有效字符串或有限数字；
 //   ④ 本场没有任何 DROP fact 时返回 skip（不空转记账、不误报）。
-// 预估字节数：约 3.2 KB
+// 预估字节数：约 4.0 KB（4046 字节）
 // V1.0.0 | 2026-12-21 新增：击杀掉落账本单调自洽（#245），121/123/124 + rule-domains 登记
 export const VER = 'tests/health-rules/9180-drop-ledger-consistency.js V1.0.0';
 
