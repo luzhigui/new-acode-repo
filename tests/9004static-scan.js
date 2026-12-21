@@ -1,4 +1,5 @@
 // V1.7.1 | 2026-12-21 #251：SCAN_FILES 补登 9182-hex-active-damage-heal.js（圣火令主动数值与斩杀落账）；判据/阈值/基线零改。
+// V1.7.1 | 2026-12-21 #255：新增第十二类「主代码七层文件缺少 export const VER」（scanHasVer 剥注释后核对，带正反自证；303 注释隔断写法验证放行）；判据/阈值/基线零改。
 // V1.7.0 | 2026-12-21 #252：新增第十一类「规则文件契约字段缺失」（scanRuleContract：导出 ruleNNN + group + 中文 name，静态守卫豁免；带正负自证），手动「⚡ 快速静态体检」直接可见；判据/阈值/基线零改。
 // V1.6.9 | 2026-12-21 #247：SCAN_FILES 补登 9181-summon-action-rights.js（召唤物行动权与名册一致性）；判据/阈值/基线零改。
 // V1.6.8 | 2026-12-21 #245：SCAN_FILES 补登 9180-drop-ledger-consistency.js（掉落账本单调自洽）；判据/阈值/基线零改。
@@ -515,6 +516,20 @@ export function selfCheckRuleContract() {
     return probs;
 }
 
+// --- 第十二类：主代码七层文件缺少 export const VER（V1.7.1 #255）---
+// 303 的 `export // 注释\nconst VER = ...` 语法合法，必须剥注释后再匹配；注释里写 VER 不算。
+export function scanHasVer(code) {
+    return /export\s+const\s+VER\b/.test(stripComments(code));
+}
+
+export function selfCheckHasVer() {
+    const probs = [];
+    if (!scanHasVer("export // 注释\nconst VER = 'x V1.0.0';")) probs.push('正样本（注释隔断的 export const VER）被误报');
+    if (scanHasVer("// export const VER = 'x';\nconst x = 1;")) probs.push('反例未红（注释里的 export const VER 被当成真导出）');
+    if (scanHasVer('const VER = "x";')) probs.push('反例未红（缺 export 被放过）');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -995,7 +1010,8 @@ export async function runStaticScan() {
             forceSwitchDrift: { name: '体检登记的强制开关主代码没有', issues: [] },
             eventBusLiteral: { name: '事件总线信号名裸字符串', issues: [] },
             enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] },
-            ruleContract: { name: '规则文件契约字段缺失', issues: [] }
+            ruleContract: { name: '规则文件契约字段缺失', issues: [] },
+            fileVer: { name: '主代码文件缺少 export const VER', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1093,6 +1109,10 @@ export async function runStaticScan() {
             result.slots.enumSubmoduleImport.issues.push(rel + ' → ' + subPath
                 + '（应经 ../infra/106-battle-enums.js 聚合出口 import）');
         }
+        // 检查 12：主代码七层文件缺少 export const VER（V1.7.1 #255）
+        if (/^\.\.\/(?:core|infra|modules|player|render|ui|fx)\//.test(rel) && !scanHasVer(code)) {
+            result.slots.fileVer.issues.push(rel + '：缺少 export const VER（文件头规范要求版本常量；剥注释后仍未找到）');
+        }
         // 检查 5：运行时消息里的悬空文件编号（V1.6.0）
         //   为什么用原始 code 而非 scanCode：错误串就在字符串里，stripComments 会把它剥掉。
         for (const it of scanStaleRuntimeRefs(code, layerNums)) {
@@ -1155,6 +1175,7 @@ export async function runStaticScan() {
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
+    for (const it of selfCheckHasVer()) result.slots.fileVer.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
