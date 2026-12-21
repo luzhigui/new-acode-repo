@@ -15,6 +15,8 @@
 //   ③ 阵营字面量写死 'ALLY'，而 CAMP_TYPES.ALLY === 'ally' ⇒ 所有明教摘要都被判成「挂到敌方」。
 //      改用 CAMP_TYPES.ALLY（铁律：阵营不许裸字符串）。
 //   修后全量回放 pass=9 / fail=0 / skip=147；自检可证仍能红（挂敌方/剩余非 MAX/中途消失）能 skip。
+export const VER = 'tests/health-rules/9080-buff-permanent.js V1.0.0';
+
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG } from '../../core/201-config-5v5-test.js';
 

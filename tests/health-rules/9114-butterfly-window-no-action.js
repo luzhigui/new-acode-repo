@@ -5,6 +5,8 @@
 // 判据：窗口 (ATTACH → RETURN/HOST_DEAD) 区间的每条 ATTACK，attacker/target 的 uid 都不得等于 sisterUid。
 // 实测（156 场）：364 个窗口内 0 次出手 / 0 次被选（0 误报 → 直接升硬判据）。
 // 未关闭的窗口按「到本场结束」算；这类窗口另由 262 报红，本规则重复报不冲突（两个角度都该红）。
+export const VER = 'tests/health-rules/9114-butterfly-window-no-action.js V1.0.0';
+
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule263 = {

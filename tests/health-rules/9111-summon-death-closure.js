@@ -5,6 +5,8 @@
 // 实测（156 场）：525 只召唤物里 361 只阵亡，阵亡后出手/被选/被激励/被治疗/成长 **0 次** → 判据 0 误报。
 // 已知缺口（登记 known-transfers）：主代码没有独立的「召唤物阵亡」fact，死亡只能由攻击 dead 推断；
 //   被非攻击来源清场（如消散类）时本规则看不到，故不把「必须有一条死亡 fact」写成硬判据。
+export const VER = 'tests/health-rules/9111-summon-death-closure.js V1.0.0';
+
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule260 = {

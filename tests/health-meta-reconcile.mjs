@@ -1,11 +1,12 @@
 // 干什么：health-rules 目录 ↔ 四处元数据（9002 RULE_MODULES+allRules / 9004 SCAN_FILES /
-//   9005 RULE_META / tests/_registry/rule-domains.json）逐文件对账，漏登直接点名到文件+位置。
-// 为什么要有它：registration-check 只报大类数量且不核 rule-domains；本件把每个规则文件 × 四处登记
-//   逐个列缺口，并带正反样本自证（漏任一处必红）。只读核对，不改判据/阈值/基线。
-// 预估字节数：9003 字节
-// V1.0.0 | 2026-12-21 #250：新建元数据四方对账脚本（纯函数 checkFourWay + 正反自证 + CLI）。
+//   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
+// 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
+//   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
+// 预估字节数：约 8.8 KB
+// V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
+//   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
 // 运行：node tests/health-meta-reconcile.mjs
-export const VER = 'tests/health-meta-reconcile.mjs V1.0.0';
+export const VER = 'tests/health-meta-reconcile.mjs V2.0.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -16,26 +17,37 @@ const readBlock = (src, re) => {
     return m ? m[1] : '';
 };
 
-// 规则文件导出的中文名（与 registration-check 同口径：只认含非 ASCII 中文字面的 name）
-export function ruleName(code) {
+// 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
+export function ruleExports(code) {
     const src = String(code || '');
-    // 优先只在导出规则对象 { ... } 内找 name，避免把文件顶部查表常量（如 9053 的 ANCHORS）误当规则名。
-    const obj = src.match(/export\s+(?:const|let|var)\s+[\w$]+\s*=\s*\{([\s\S]*?)\n\};/);
-    const pool = obj ? obj[1] : src;
-    const m = pool.match(/(?:^|[\s,])name:\s*['"]([^'"]*[\u4e00-\u9fff][^'"]*)['"]/m);
-    return m ? m[1] : null;
+    const out = [];
+    const re = /export\s+(?:const|let|var)\s+(rule\d+)\s*=\s*\{([\s\S]*?)\n\};/g;
+    let m;
+    while ((m = re.exec(src))) {
+        const nm = m[2].match(/(?:^|[\s,])name:\s*['"]([^'"]*[\u4e00-\u9fff][^'"]*)['"]/m);
+        out.push({ export: m[1], name: nm ? nm[1] : null });
+    }
+    return out;
+}
+
+// 兼容旧调用：取文件首个规则导出的中文名。
+export function ruleName(code) {
+    const list = ruleExports(code);
+    return list.length ? list[0].name : null;
 }
 
 function parseMonitor(src) {
     const t = stripComments(src);
     const tableBlock = readBlock(t, /const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
-    const byFile = new Map();
+    const rowsByFile = new Map();
     for (const m of tableBlock.matchAll(/\{[^{}]*\}/g)) {
         const e = m[0];
         const from = (e.match(/from:\s*'\.\/health-rules\/([^']+)'/) || [])[1];
         const local = (e.match(/local:\s*'([^']+)'/) || [])[1];
         const exp = (e.match(/export:\s*'([^']+)'/) || [])[1];
-        if (from) byFile.set(from, { local, export: exp });
+        if (!from) continue;
+        if (!rowsByFile.has(from)) rowsByFile.set(from, []);
+        rowsByFile.get(from).push({ local, export: exp });
     }
     const arrBlock = readBlock(t, /const\s+allRules\s*=\s*\[([\s\S]*?)\];/)
         || readBlock(t, /const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
@@ -43,7 +55,7 @@ function parseMonitor(src) {
     for (const m of arrBlock.matchAll(/B\(\s*'([^']+)'\s*\)/g)) used.add(m[1]);
     const withoutB = arrBlock.replace(/B\(\s*'[^']+'\s*\)/g, ' ');
     for (const m of withoutB.matchAll(/\b(rule\d+)\b/g)) used.add(m[1]);
-    return { byFile, used };
+    return { rowsByFile, used };
 }
 
 function parseScanPaths(src) {
@@ -68,7 +80,7 @@ function hasExport(code, name) {
 }
 
 // 纯函数：入参全部是源码/数据，供主流程与正反自证共用。
-// 返回 { issues: [{ file, missing: [...] }], counts: { r121, r123, r124, domain }, guards }
+// 返回 { issues: [{ file, missing: [...] }], counts: { r121, r123, r124, domain }, guards, exportsTotal }
 export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, recipesSrc, domains }) {
     const monitor = parseMonitor(monitorSrc);
     const scanPaths = parseScanPaths(staticSrc);
@@ -77,6 +89,7 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
     const issues = [];
     const counts = { r121: 0, r123: 0, r124: 0, domain: 0 };
     let guards = 0;
+    let exportsTotal = 0;
 
     for (const f of ruleFiles) {
         const missing = [];
@@ -87,23 +100,29 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
         else counts.r123++;
 
         if (!guard) {
-            const entry = monitor.byFile.get(f);
-            if (!entry) {
-                missing.push('121 RULE_MODULES');
-            } else {
-                if (!entry.local || !monitor.used.has(entry.local)) {
-                    missing.push(`121 allRules(未引用 ${entry.local || 'local?'})`);
+            const code = ruleCodes[f] || '';
+            const exps = ruleExports(code);
+            if (!exps.length) missing.push('规则导出缺失(未发现 export const ruleNNN = { ... }; 对象)');
+            const rows = monitor.rowsByFile.get(f) || [];
+            for (const ex of exps) {
+                exportsTotal++;
+                const matches = rows.filter(r => r.export === ex.export);
+                if (!matches.length) {
+                    missing.push(`121 RULE_MODULES(${ex.export})`);
                 } else {
-                    counts.r121++;
+                    const unregisteredExport = !hasExport(code, ex.export);
+                    if (unregisteredExport) missing.push(`121 export(${ex.export} 不存在)`);
+                    const usedRows = matches.filter(r => r.local && monitor.used.has(r.local));
+                    if (!usedRows.length) {
+                        missing.push(`121 allRules(${ex.export} 未引用 ${matches.map(r => r.local || 'local?').join('/')})`);
+                    } else if (!unregisteredExport) {
+                        counts.r121++;
+                    }
                 }
-                if (entry.export && !hasExport(ruleCodes[f] || '', entry.export)) {
-                    missing.push(`121 export(${entry.export} 不存在)`);
-                }
+                if (!ex.name) missing.push(`124 规则名缺失(${ex.export})`);
+                else if (!metaKeys.has(ex.name)) missing.push(`124 RULE_META「${ex.name}」`);
+                else counts.r124++;
             }
-            const nm = ruleName(ruleCodes[f] || '');
-            if (!nm) missing.push('124 规则名缺失');
-            else if (!metaKeys.has(nm)) missing.push(`124 RULE_META「${nm}」`);
-            else counts.r124++;
         }
 
         if (!Object.prototype.hasOwnProperty.call(domFiles, f)) missing.push('rule-domains 映射');
@@ -111,30 +130,37 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
 
         if (missing.length) issues.push({ file: f, missing });
     }
-    return { issues, counts, guards };
+    return { issues, counts, guards, exportsTotal };
 }
 
 export function selftest() {
-    const demoCode = "export const rule900 = { group: 'x', name: '示例规则(回归)', test() { return 'skip'; } };";
+    const demoCode = "export const rule900 = {\n    group: 'x', name: '示例规则(回归)', test() { return 'skip'; }\n};\n"
+        + "export const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};";
     const guardCode = 'export function scanDemo() { return []; }';
     const base = {
         ruleFiles: ['9198-demo.js', '9199-demo-guard.js'],
         ruleCodes: { '9198-demo.js': demoCode, '9199-demo-guard.js': guardCode },
-        monitorSrc: "const RULE_MODULES = [\n    { local: 'rule900', from: './health-rules/9198-demo.js', export: 'rule900' },\n];\nconst allRules = [B('rule900')];",
+        monitorSrc: "const RULE_MODULES = [\n"
+            + "    { local: 'rule900', from: './health-rules/9198-demo.js', export: 'rule900' },\n"
+            + "    { local: 'rule901', from: './health-rules/9198-demo.js', export: 'rule901' },\n"
+            + "];\n"
+            + "const allRules = [B('rule900'), B('rule901')];",
         staticSrc: "export const SCAN_FILES = ['./health-rules/9198-demo.js', './health-rules/9199-demo-guard.js'];",
-        recipesSrc: "export const RULE_META = {\n    '示例规则(回归)': { tag: 'x' },\n};",
+        recipesSrc: "export const RULE_META = {\n    '示例规则(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n};",
         domains: { files: { '9198-demo.js': 'D1', '9199-demo-guard.js': 'D15' } },
     };
     const ok = checkFourWay(base);
     if (ok.issues.length !== 0) throw new Error('正样本误报: ' + JSON.stringify(ok.issues));
-    if (ok.counts.r121 !== 1 || ok.counts.r123 !== 2 || ok.counts.r124 !== 1 || ok.counts.domain !== 2) {
-        throw new Error('正样本计数异常: ' + JSON.stringify(ok.counts));
+    if (ok.counts.r121 !== 2 || ok.counts.r123 !== 2 || ok.counts.r124 !== 2 || ok.counts.domain !== 2 || ok.exportsTotal !== 2) {
+        throw new Error('正样本计数异常: ' + JSON.stringify({ counts: ok.counts, exportsTotal: ok.exportsTotal }));
     }
     const bad = [
-        ['漏 121 表', { monitorSrc: base.monitorSrc.replace(/.*9198-demo.*\n/, '') }, '121 RULE_MODULES'],
-        ['121 未进 allRules', { monitorSrc: base.monitorSrc.replace("[B('rule900')]", '[]') }, '121 allRules'],
+        ['漏 121 首个导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule900'.*\n/, '') }, '121 RULE_MODULES(rule900)'],
+        ['漏 121 次级导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule901'.*\n/, '') }, '121 RULE_MODULES(rule901)'],
+        ['121 未进 allRules 次级导出', { monitorSrc: base.monitorSrc.replace(", B('rule901')", '') }, '121 allRules(rule901'],
         ['漏 123', { staticSrc: "export const SCAN_FILES = ['./health-rules/9199-demo-guard.js'];" }, '123 SCAN_FILES'],
-        ['漏 124', { recipesSrc: "export const RULE_META = {\n    '占位(回归)': { tag: 'x' },\n};" }, '124 RULE_META'],
+        ['漏 124 首个导出', { recipesSrc: "export const RULE_META = {\n    '占位(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n};" }, '124 RULE_META「示例规则(回归)」'],
+        ['漏 124 次级导出', { recipesSrc: "export const RULE_META = {\n    '示例规则(回归)': { tag: 'x' },\n    '占位(回归)': { tag: 'x' },\n};" }, '124 RULE_META「示例规则二(回归)」'],
         ['漏 rule-domains', { domains: { files: { '9199-demo-guard.js': 'D15' } } }, 'rule-domains'],
     ];
     for (const [label, patch, expectToken] of bad) {
@@ -142,7 +168,7 @@ export function selftest() {
         const hit = r.issues.some(x => x.file === '9198-demo.js' && x.missing.some(m => m.includes(expectToken)));
         if (!hit) throw new Error(`反例未红（${label}）: ` + JSON.stringify(r.issues));
     }
-    console.log(`正反自证: 1 正样本 PASS（含 guard 豁免 121/124），${bad.length} 反例全红`);
+    console.log(`正反自证: 1 正样本 PASS（含多导出两规则），${bad.length} 反例全红`);
     return true;
 }
 
@@ -158,7 +184,7 @@ async function main() {
         read('./9005rule-recipes.js'), read('./_registry/rule-domains.json'),
     ]);
     const res = checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, recipesSrc, domains: JSON.parse(domainsRaw) });
-    console.log(`登记一致性（四方逐文件）：health-rules ${ruleFiles.length} 个文件 · 静态守卫 ${res.guards} 个（按既定口径仅核 123+域）`);
+    console.log(`登记一致性（四方逐文件逐导出）：health-rules ${ruleFiles.length} 个文件 / 规则导出 ${res.exportsTotal} 条 · 静态守卫 ${res.guards} 个（按既定口径仅核 123+域）`);
     if (res.issues.length) {
         console.log(`❌ 发现 ${res.issues.length} 个文件存在元数据缺口：`);
         for (const it of res.issues) console.log(`  ✗ ${it.file}：缺 ${it.missing.join(' / ')}`);

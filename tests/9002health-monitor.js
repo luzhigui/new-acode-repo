@@ -1,3 +1,4 @@
+// V6.15.9 | 2026-12-21 #277：RULE_MODULES/allRules 补登 9052/9054/9055/9058 共 12 个多导出次级规则（浏览器健康监测与 rules-replay 189 条对齐）；判据/阈值/基线零改。
 // V6.15.8 | 2026-12-21 #265：RULE_MODULES/allRules 补登 9185 伤害结算 hpLossApplied 与血量链/死亡边界对账（rule340）；判据/阈值/基线零改。
 // V6.15.7 | 2026-12-21 #254：RULE_MODULES/allRules 补登 9184 治疗吸血结算 HP 与实落数值对账（rule339）；判据/阈值/基线零改。
 // V6.15.6 | 2026-12-21 #256：RULE_MODULES/allRules 补登 9183 普通单位同回合重复 PASS 检测（rule338）；判据/阈值/基线零改。
@@ -33,7 +34,7 @@
 //   （本文件不再 import 9004static-scan.js / 不绑 btnModeStatic / 不留第二份 renderStaticReport）；
 //   ② 报告加 coverage 字段与「覆盖不足」显形：在册/执行/未触发/跳过率一次写清，
 //     不再把「规则大面积没触发」呈现成「代码没问题」。判据、规则表、回放口径一字未动。
-export const VER = 'tests/9002health-monitor.js V6.15.8';
+export const VER = 'tests/9002health-monitor.js V6.15.9';
 // V6.12.1 | 2026-11-09 白天合入：保留夜间第 196 轮的表驱动逐条容错骨架，把白天新增的 39 条规则补回 RULE_MODULES 表与 allRules（两边都动过 121，直接取任一边都会让规则掉出执行面）。
 // V6.12.0 | 2026-11-08 夜间第 196 轮：规则装载从 123 条**静态 import** 改为 RULE_MODULES 表 + 动态 import 逐条容错。
 //   动因：249~252 四个规则文件上游从未提交，静态 import 让整个模块解析失败 —— 浏览器侧 9001test-runner.html
@@ -156,6 +157,19 @@ const RULE_MODULES = [
     { local: 'rule184', from: './health-rules/9055-enemy-mix-integrity.js', export: 'rule179' },
     { local: 'rule188', from: './health-rules/9056-stage3-variant.js', export: 'rule181' },
     { local: 'rule180', from: './health-rules/9058-damage-precision.js', export: 'rule180' },
+    // #277：多导出规则补登（此前仅登记每文件首个导出，其余导出在 rules-replay 自动全装但浏览器健康监测漏跑）
+    { local: 'allyRoster175', from: './health-rules/9052-ally-roster.js', export: 'rule175' },
+    { local: 'enemyStage178', from: './health-rules/9054-enemy-stage-roster.js', export: 'rule178' },
+    { local: 'enemyMix180', from: './health-rules/9055-enemy-mix-integrity.js', export: 'rule180' },
+    { local: 'damagePrecision181', from: './health-rules/9058-damage-precision.js', export: 'rule181' },
+    { local: 'damagePrecision182', from: './health-rules/9058-damage-precision.js', export: 'rule182' },
+    { local: 'damagePrecision183', from: './health-rules/9058-damage-precision.js', export: 'rule183' },
+    { local: 'damagePrecision184', from: './health-rules/9058-damage-precision.js', export: 'rule184' },
+    { local: 'damagePrecision185', from: './health-rules/9058-damage-precision.js', export: 'rule185' },
+    { local: 'damagePrecision186', from: './health-rules/9058-damage-precision.js', export: 'rule186' },
+    { local: 'damagePrecision187', from: './health-rules/9058-damage-precision.js', export: 'rule187' },
+    { local: 'damagePrecision188', from: './health-rules/9058-damage-precision.js', export: 'rule188' },
+    { local: 'damagePrecision189', from: './health-rules/9058-damage-precision.js', export: 'rule189' },
     { local: 'rule227', from: './health-rules/9078-buff-lifecycle.js', export: 'rule227' },
     { local: 'rule228', from: './health-rules/9079-buff-effect-decl.js', export: 'rule228' },
     { local: 'rule229', from: './health-rules/9080-buff-permanent.js', export: 'rule229' },
@@ -1001,6 +1015,8 @@ function runRuleChecks(ctx, doc) {
         B('rule191'), B('rule192'), B('rule193'), B('rule194'), B('rule195'), B('rule196'), B('rule197'), B('rule198'), B('rule202'), B('rule203'),
         B('rule204'), B('rule205'), B('rule181'), B('rule182'), B('rule183'), B('rule185'), B('rule186'), B('rule187'), B('rule199'), B('rule200'),
         B('rule230'), B('deathRights184'), B('multiAttack188'), B('rule174'), B('rule175'), B('rule178'), B('rule184'), B('rule188'), B('rule180'), B('rule227'),
+        B('allyRoster175'), B('enemyStage178'), B('enemyMix180'), B('damagePrecision181'), B('damagePrecision182'), B('damagePrecision183'), B('damagePrecision184'), B('damagePrecision185'), B('damagePrecision186'), B('damagePrecision187'),
+        B('damagePrecision188'), B('damagePrecision189'),
         B('rule228'), B('rule229'), B('rule231'), B('rule232'), B('rule233'), B('rule234'), B('rule235'), B('rule236'), B('rule237'), B('rule238'),
         B('rule239'), B('rule240'), B('rule241'), B('rule242'), B('rule267'), B('rule268'), B('rule269'), B('rule270'), B('rule255'), B('rule256'),
         B('rule257'), B('rule258'), B('rule265'), B('rule266'), B('rule286'), B('rule287'), B('rule288'), B('rule289'), B('rule290'), B('rule291'),

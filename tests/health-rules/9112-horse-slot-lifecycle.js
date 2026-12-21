@@ -11,6 +11,8 @@
 //   成功重复 0、消散后参战 0。XIAO_ZHAO_HORSE 的整条链是通的：契约 infra/107 登记 renderFn/translateFn →
 //   render/412 `renderXiaoZhaoHorseFact`（L147，注册在 L249）负责「出现」行，消散走 `renderHorseDestroyFact`，
 //   两条都带 pos，播放层会把文本追加进战报。
+export const VER = 'tests/health-rules/9112-horse-slot-lifecycle.js V1.0.0';
+
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule261 = {

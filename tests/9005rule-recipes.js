@@ -1,3 +1,4 @@
+// V1.3.9 | 2026-12-21 #277：RULE_META 补登 9052/9054/9055/9058/9135 共 13 个多导出规则名；判据/阈值/基线零改。
 // V1.3.8 | 2026-12-21 #265：RULE_META 补登 9185「伤害结算hpLossApplied与血量链一致(回归)」；判据/阈值/基线零改。
 // V1.3.7 | 2026-12-21 #254：RULE_META 补登 9184「治疗吸血结算HP与实落数值对账(回归)」；判据/阈值/基线零改。
 // V1.3.6 | 2026-12-21 #256：RULE_META 补登 9183「普通单位同回合重复PASS(回归)」；判据/阈值/基线零改。
@@ -47,7 +48,7 @@
 //   也**不臆造**改动内容 —— 具体改了什么以抬升时的提交为准，待其补记。
 // V1.1.0 | ~6600 bytes | 2026-09-25 补 export const VER（此前全库唯一无 VER 的体检 js，tools/118 的
 // tag 语义: hero=我方英雄(部分可强制) / enemy=敌方精英(随机出阵) / mechanic=通用机制(双方都可能) / generic=通用
-export const VER = 'tests/9005rule-recipes.js V1.3.8';
+export const VER = 'tests/9005rule-recipes.js V1.3.9';
 
 export const RULE_META = {
     '张无忌九阳神功回复量(回归)': { tag: 'hero:张无忌', force: 'forceZhang' },
@@ -280,6 +281,20 @@ export const RULE_META = {
     '治疗吸血结算HP与实落数值对账(回归)': { tag: 'generic:通用', note: '9184 号段（#254）：HEAL/吸血家族 fact 的 hpAfter-hpBefore 与实落 heal 一致（≤1.05 取整容差，双向咬）；heal≥0、hpAfter≥-0.11、heal>0 不得 hpAfter≤0；core/226 统一结算后 heal 恒为实落值，减疗只改 healNominal' },
     '圣火令主动伤害治疗与斩杀落账(回归)': { tag: 'generic:圣火令', note: '9182 号段（#251）：HEX_ACTIVE_HEAL/DMG 的 heal=floor(maxHp*0.30)/dmg=floor(maxHp*0.15)、isExecute=(hpBefore/maxHp<0.10)、斩杀 hp=0 有 UNIT_DEATH、hpAfter 与血量差一致；回放无 UI 队列故恒 skip，可咬性由离线定向注入自证' },
     '伤害结算hpLossApplied与血量链一致(回归)': { tag: 'generic:通用', note: '9185 号段（#265）：ATTACK fact 的 dmgResult 中 hpLossApplied≥-0.11、|hpBefore-hpLossApplied-hpAfterHit|≤0.11、displayDamage 与 hpLossApplied+shieldAbsorbed 守恒、dead 与 hpAfterHit 零界一致、snap.targetHpAfterReal 与 hpAfterHit 差≤0.11' },
+    // #277：多导出规则补登（9052/9054/9055/9058/9135）
+    '明教阵容名字来源(回归)': { tag: 'generic:阵容', note: '9052 rule175：校验明教 ally 名字来源池与强制小昭入口' },
+    '关卡解锁闸·后段精英不得提前(回归)': { tag: 'generic:阵容', note: '9054 rule178：关卡解锁闸，后段固定精英不得提前出现' },
+    '具名敌方职业与身份一致(回归)': { tag: 'generic:阵容', note: '9055 rule180：具名敌方职业/身份必须与配置一致' },
+    '伤害公式与明细一致性(回归)': { tag: 'generic:通用', note: '9058 rule181：ATTACK 伤害与公式明细一致' },
+    '攻击防御波动与减伤边界(回归)': { tag: 'generic:通用', note: '9058 rule182：攻防波动与减伤边界' },
+    '完全挡下仍记伤害(回归)': { tag: 'generic:通用', note: '9058 rule183：完全挡下仍记录伤害事实' },
+    '暴击计数与事实一致(回归)': { tag: 'generic:通用', note: '9058 rule184：暴击计数与事实一致' },
+    '溅射击中数值与目标(回归)': { tag: 'generic:通用', note: '9058 rule185：溅射击中数值与目标对账' },
+    '真伤数值与公式一致(回归)': { tag: 'generic:通用', note: '9058 rule186：真伤数值与公式一致' },
+    '护盾吸收与扣血对账(回归)': { tag: 'generic:通用', note: '9058 rule187：护盾吸收与扣血对账' },
+    '破防后伤害与减防值一致(回归)': { tag: 'generic:通用', note: '9058 rule188：破防后伤害与减防值一致' },
+    '多段攻击段间血量链(回归)': { tag: 'generic:通用', note: '9058 rule189：多段攻击段间血量链正确' },
+    '张三丰恒 1 号位(跨关混入同样适用)': { tag: 'generic:阵容', note: '9135 rule299：张三丰恒 1 号位（跨关混入同样适用）' },
 };
 
 // tag 分组（体检中心面板按此渲染；key 顺序即展示顺序）

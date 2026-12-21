@@ -10,6 +10,8 @@
 // 已知契约缺口（登记 tests/known-transfers.md）：具名召唤点 313/318/326/339 已于 0c9f44f7 补 `byUid`；
 //   仍缺 core/204 两处——L154 雌鹰召唤无 byName/byUid、L344 众志成城补员只有 byName 无 byUid，
 //   同名双谢逊/双张中时无法按 uid 核对「谁召唤的谁」。补齐后本条再加「byName/byUid 必填」硬判据。
+export const VER = 'tests/health-rules/9110-summon-uid-trace.js V1.0.0';
+
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule259 = {

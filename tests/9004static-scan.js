@@ -1,3 +1,4 @@
+// V1.9.1 | 2026-12-21 #277：ruleMultiExport 由「多导出即报」精确化为「多导出且存在未逐导出登记 121 的项才报」（9052/9054/9055/9058/9135 的 13 个次级导出已补登 121/RULE_META，全部覆盖后归零；新增漏登仍会报红）；判据/阈值/基线零改。
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
 // V1.9.0 | 2026-12-21 #278-#327：新增第二十八~七十七类共 50 项声明式静态契约检查（domains/rule-domains/health-rules/121/RULE_META/8007 路径契约；每项带正样本+反例自证）；判据/阈值/基线零改。
 // V1.8.0 | 2026-12-21 #266-#273：新增第二十~二十七类注册/打包一致性静态槽位（域码定义/单文件单规则导出/8007 文件存在与重复/域登记文件存在/121 export 存在/SCAN_FILES 重复/规则漏登 121，均带正反自证）；判据/阈值/基线零改。
@@ -51,7 +52,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.0';
+export const VER = 'tests/9004static-scan.js V1.9.1';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -788,21 +789,48 @@ export function selfCheckRuleDomainCodes() {
     return probs;
 }
 
-// 第二十一类：health-rules 每文件最多一个顶层 export const ruleNNN（#267）
-export function scanRuleMultiExports(ruleEntries) {
+// 第二十一类：health-rules 多规则导出必须逐导出登记 121 RULE_MODULES（#267；#277 精确化）
+export function scanRuleMultiExports(ruleEntries, registrySource) {
+    const rows = registrySource === undefined ? null : parseRuleModuleRows(registrySource);
+    if (registrySource !== undefined && !rows) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    const coveredByFile = new Map();
+    if (rows) {
+        for (const r of rows) {
+            const k = normRegPath(r.from);
+            if (!coveredByFile.has(k)) coveredByFile.set(k, new Set());
+            coveredByFile.get(k).add(r.ex);
+        }
+    }
     const issues = [];
     for (const { rel, code } of ruleEntries || []) {
         const src = stripComments(String(code || ''));
-        const names = [...src.matchAll(/\bexport\s+(?:const|let|var)\s+(rule\d+)\b/g)].map(m => m[1]);
-        if (new Set(names).size > 1) issues.push(rel + ' 导出多个规则：' + [...new Set(names)].join('、') + '（121 按 export 名显式登记，请核对是否漏登）');
+        const names = [...new Set([...src.matchAll(/\bexport\s+(?:const|let|var)\s+(rule\d+)\b/g)].map(m => m[1]))];
+        if (names.length <= 1) continue;
+        if (rows) {
+            const covered = coveredByFile.get(normRegPath(rel)) || new Set();
+            const uncovered = names.filter(n => !covered.has(n));
+            if (!uncovered.length) continue;
+            issues.push(rel + ' 多规则导出但未逐导出登记 121 RULE_MODULES：' + uncovered.join('、') + '（漏登导出的规则会在浏览器监测漏跑）');
+        } else {
+            issues.push(rel + ' 导出多个规则：' + names.join('、') + '（121 按 export 名显式登记，请核对是否漏登）');
+        }
     }
     return issues;
 }
 
 export function selfCheckRuleMultiExports() {
     const probs = [];
-    if (scanRuleMultiExports([{ rel: 'health-rules/mock-a.js', code: 'export const rule1 = {};' }]).length) probs.push('正样本（单导出）被误报');
-    if (!scanRuleMultiExports([{ rel: 'health-rules/mock-b.js', code: 'export const rule1 = {};\nexport const rule2 = {};' }]).length) probs.push('反例未红（多 ruleNNN 导出被放过）');
+    const multi = [{ rel: 'health-rules/mock-b.js', code: 'export const rule1 = {};\nexport const rule2 = {};' }];
+    const regAll = "const RULE_MODULES = [\n"
+        + "    { local: 'rule1', from: 'health-rules/mock-b.js', export: 'rule1' },\n"
+        + "    { local: 'rule2', from: 'health-rules/mock-b.js', export: 'rule2' }\n"
+        + "];";
+    const regMissing = "const RULE_MODULES = [\n"
+        + "    { local: 'rule1', from: 'health-rules/mock-b.js', export: 'rule1' }\n"
+        + "];";
+    if (scanRuleMultiExports([{ rel: 'health-rules/mock-a.js', code: 'export const rule1 = {};' }], regMissing).length) probs.push('正样本（单导出）被误报');
+    if (!scanRuleMultiExports(multi, regMissing).some(x => x.includes('rule2'))) probs.push('反例未红（多导出漏登次级导出被放过）');
+    if (scanRuleMultiExports(multi, regAll).length) probs.push('正样本（多导出全部逐项登记）被误报');
     return probs;
 }
 
@@ -1584,7 +1612,7 @@ export async function runStaticScan() {
             layerNumDup: { name: '主代码同层文件编号重复', issues: [] },
             ruleModuleFileMissing: { name: '121 RULE_MODULES.from 文件不存在', issues: [] },
             domainCode: { name: 'rule-domains 域码未在 domains.json 定义', issues: [] },
-            ruleMultiExport: { name: 'health-rules 单文件多规则导出', issues: [] },
+            ruleMultiExport: { name: 'health-rules 多导出存在未登记 121 的规则', issues: [] },
             packFileMissing: { name: '8007 打包清单 tests 文件不存在', issues: [] },
             domainFileMissing: { name: 'rule-domains 登记规则文件不存在', issues: [] },
             ruleExportMissing: { name: '121 RULE_MODULES export 名称不存在', issues: [] },
@@ -1826,7 +1854,7 @@ export async function runStaticScan() {
     for (const it of selfCheckMainImportsTests()) result.slots.mainImportTests.issues.push('（自证）' + it);
     for (const it of selfCheckDuplicateLayerNumbers()) result.slots.layerNumDup.issues.push('（自证）' + it);
     for (const it of selfCheckRuleModuleMissingFiles()) result.slots.ruleModuleFileMissing.issues.push('（自证）' + it);
-    for (const it of scanRuleMultiExports(ruleNameEntries)) result.slots.ruleMultiExport.issues.push(it);
+    for (const it of scanRuleMultiExports(ruleNameEntries, ruleRegistrySrc)) result.slots.ruleMultiExport.issues.push(it);
     for (const it of scanRuleModuleExports(ruleRegistrySrc, ruleNameEntries)) result.slots.ruleExportMissing.issues.push(it);
     for (const it of scanRuleUnregistered(ruleNameEntries, ruleRegistrySrc)) result.slots.ruleUnregistered.issues.push(it);
     for (const it of selfCheckRuleDomainCodes()) result.slots.domainCode.issues.push('（自证）' + it);

@@ -15,6 +15,8 @@
 //   判据⑤实测 26 具宿主残留（全部走宿主阵亡分支，终局均为死亡态）：modules/322 `_executeReturn`
 //   的 host-alive 分支有 `removeModsByGroup(host,'butterfly')`，宿主死亡分支没有 ⇒ 已登记
 //   tests/known-transfers.md 转交主代码（按进程本规则本轮显示 ⚠️，不染红）。
+export const VER = 'tests/health-rules/9113-butterfly-window-pairing.js V1.0.0';
+
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 // ★ V1.1.0（第 199 轮）：判据⑤ 的报红文案**拆成「固定标签 + 变量部分」**。
