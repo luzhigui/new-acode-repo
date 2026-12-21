@@ -1,4 +1,5 @@
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
+// V1.8.0 | 2026-12-21 #266-#273：新增第二十~二十七类注册/打包一致性静态槽位（域码定义/单文件单规则导出/8007 文件存在与重复/域登记文件存在/121 export 存在/SCAN_FILES 重复/规则漏登 121，均带正反自证）；判据/阈值/基线零改。
 // V1.7.9 | 2026-12-21 #265：SCAN_FILES 补登 9185-hp-loss-settlement-consistency.js（伤害结算 hpLossApplied 对账）；判据/阈值/基线零改。
 // V1.7.8 | 2026-12-21 #262/#263：新增第十八类「主代码同层文件编号重复」（scanDuplicateLayerNumbers）与第十九类「121 RULE_MODULES.from 文件不存在」（scanRuleModuleMissingFiles，均带正反自证）；判据/阈值/基线零改。
 // V1.7.6 | 2026-12-21 #264：新增第十七类「主代码七层反向 import tests/」（scanMainImportsTests，带正反自证；单向依赖红线）；判据/阈值/基线零改。
@@ -49,7 +50,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.9';
+export const VER = 'tests/9004static-scan.js V1.8.0';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -200,8 +201,6 @@ export const SCAN_FILES = [
     './health-rules/9055-enemy-mix-integrity.js',
     './health-rules/9056-stage3-variant.js',
     './health-rules/9058-damage-precision.js',
-    './health-rules/9078-buff-lifecycle.js',
-    './health-rules/9079-buff-effect-decl.js',
     // 第 191 轮补登：229 由并行会话建文件但未登记（逻辑未动）
     './health-rules/9080-buff-permanent.js',
     // 第 193 轮·存活/胜负/回合结算链域（号段 231-236）
@@ -747,6 +746,208 @@ export function selfCheckRuleModuleMissingFiles() {
     return probs;
 }
 
+// --- 第二十~二十七类（V1.8.0 #266-#273）：注册/打包静态一致性 ---
+function normRegPath(p) { return String(p || '').replace(/\\/g, '/').replace(/^\.\//, ''); }
+
+export function parseRuleModuleRows(source) {
+    const src = stripComments(String(source || ''));
+    const a = src.indexOf('const RULE_MODULES = [');
+    if (a < 0) return null;
+    const b = src.indexOf('];', a);
+    const seg = src.slice(a, b < 0 ? src.length : b);
+    const re = /\{\s*local:\s*['"]([^'"]+)['"]\s*,\s*from:\s*['"]([^'"]+)['"]\s*,\s*export:\s*['"]([^'"]+)['"]\s*\}/g;
+    const rows = [];
+    let m;
+    while ((m = re.exec(seg))) rows.push({ local: m[1], from: m[2], ex: m[3] });
+    return rows;
+}
+
+// 第二十类：rule-domains.json 域码必须在 domains.json 已定义（#266）
+export function scanRuleDomainCodes(domainsSrc, ruleDomainsSrc) {
+    let d, rd;
+    try { d = JSON.parse(domainsSrc); rd = JSON.parse(ruleDomainsSrc); }
+    catch (e) { return ['域注册 JSON 解析失败：' + (e.message || e)]; }
+    const valid = new Set(((d && d.domains) || []).map(x => x && x.id).filter(Boolean));
+    const files = (rd && rd.files) || {};
+    const issues = [];
+    if (!valid.size) issues.push('domains.json 未解析到任何域 id（抽取器失明）');
+    if (!Object.keys(files).length) issues.push('rule-domains.json 未解析到任何登记文件（抽取器失明）');
+    for (const [file, code] of Object.entries(files)) {
+        if (!valid.has(code)) issues.push('rule-domains.json 域码未定义：' + file + ' → ' + String(code));
+    }
+    return issues;
+}
+
+export function selfCheckRuleDomainCodes() {
+    const probs = [];
+    const dom = JSON.stringify({ domains: [{ id: 'D1' }] });
+    if (scanRuleDomainCodes(dom, JSON.stringify({ files: { 'a.js': 'D1' } })).length) probs.push('正样本（域码已定义）被误报');
+    if (!scanRuleDomainCodes(dom, JSON.stringify({ files: { 'a.js': 'D99' } })).some(x => x.includes('D99'))) probs.push('反例未红（未定义域码被放过）');
+    if (!scanRuleDomainCodes('{bad', '{}').some(x => x.includes('解析失败'))) probs.push('反例未红（坏 JSON 被放过）');
+    return probs;
+}
+
+// 第二十一类：health-rules 每文件最多一个顶层 export const ruleNNN（#267）
+export function scanRuleMultiExports(ruleEntries) {
+    const issues = [];
+    for (const { rel, code } of ruleEntries || []) {
+        const src = stripComments(String(code || ''));
+        const names = [...src.matchAll(/\bexport\s+(?:const|let|var)\s+(rule\d+)\b/g)].map(m => m[1]);
+        if (new Set(names).size > 1) issues.push(rel + ' 导出多个规则：' + [...new Set(names)].join('、') + '（121 按 export 名显式登记，请核对是否漏登）');
+    }
+    return issues;
+}
+
+export function selfCheckRuleMultiExports() {
+    const probs = [];
+    if (scanRuleMultiExports([{ rel: 'health-rules/mock-a.js', code: 'export const rule1 = {};' }]).length) probs.push('正样本（单导出）被误报');
+    if (!scanRuleMultiExports([{ rel: 'health-rules/mock-b.js', code: 'export const rule1 = {};\nexport const rule2 = {};' }]).length) probs.push('反例未红（多 ruleNNN 导出被放过）');
+    return probs;
+}
+
+// 第二十二类：8007 打包清单 tests 条目存在性（#268）
+export function extractPackTestPaths(source) {
+    const src = String(source || '');
+    const out = [];
+    const re = /['"](\.\.\/tests\/[^'"\r\n]+)['"]/g;
+    let m;
+    while ((m = re.exec(src))) out.push(m[1]);
+    return out;
+}
+
+export function scanPackMissingFiles(paths, existsSet) {
+    const list = [...new Set(paths || [])];
+    if (!list.length) return ['8007 打包清单未解析到 tests 条目（抽取器失明）'];
+    const issues = [];
+    for (const p of list) if (!existsSet || !existsSet.has(p)) issues.push('8007 打包清单指向不存在文件：' + p);
+    return issues;
+}
+
+export function selfCheckPackMissingFiles() {
+    const probs = [];
+    const src = "const a = ['../tests/mock-a.js', '../tests/mock-b.mjs'];";
+    const paths = extractPackTestPaths(src);
+    if (paths.length !== 2) probs.push('正样本抽取数量不符：' + paths.length);
+    if (scanPackMissingFiles(paths, new Set(paths)).length) probs.push('正样本（条目存在）被误报');
+    if (!scanPackMissingFiles(paths, new Set(['../tests/mock-a.js'])).some(x => x.includes('mock-b.mjs'))) probs.push('反例未红（缺失条目被放过）');
+    if (!scanPackMissingFiles([], new Set()).some(x => x.includes('失明'))) probs.push('反例未红（解析 0 条未报失明）');
+    return probs;
+}
+
+// 第二十三类：rule-domains.json 登记规则文件必须存在（#269）
+export function scanRuleDomainFilesMissing(ruleDomainsSrc, existingBasenames) {
+    let rd;
+    try { rd = JSON.parse(ruleDomainsSrc); } catch (e) { return ['rule-domains.json 解析失败：' + (e.message || e)]; }
+    const files = (rd && rd.files) || {};
+    if (!Object.keys(files).length) return ['rule-domains.json 未解析到登记文件（抽取器失明）'];
+    const have = new Set([...(existingBasenames || [])].map(String));
+    const issues = [];
+    for (const f of Object.keys(files)) if (!have.has(f)) issues.push('rule-domains.json 登记了不存在的规则文件：' + f);
+    return issues;
+}
+
+export function selfCheckRuleDomainFilesMissing() {
+    const probs = [];
+    const rd = JSON.stringify({ files: { 'a.js': 'D1' } });
+    if (scanRuleDomainFilesMissing(rd, new Set(['a.js'])).length) probs.push('正样本（登记文件存在）被误报');
+    if (!scanRuleDomainFilesMissing(rd, new Set(['b.js'])).some(x => x.includes('a.js'))) probs.push('反例未红（死登记文件被放过）');
+    return probs;
+}
+
+// 第二十四类：121 RULE_MODULES 的 export 名必须在目标规则文件真实导出（#270）
+export function scanRuleModuleExports(source, ruleEntries) {
+    const rows = parseRuleModuleRows(source);
+    if (!rows) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    if (!rows.length) return ['RULE_MODULES 解析到 0 行（抽取器失明）'];
+    const map = new Map();
+    for (const { rel, code } of ruleEntries || []) map.set(normRegPath(rel), stripComments(String(code || '')));
+    const issues = [];
+    for (const r of rows) {
+        const code = map.get(normRegPath(r.from));
+        if (code === undefined) continue; // 缺文件由 ruleModuleFileMissing 负责
+        const re = new RegExp('export\\s+(?:const|let|var)\\s+' + r.ex + '\\b|export\\s+(?:async\\s+)?function\\s+' + r.ex + '\\b|export\\s*\\{[^}]*\\b' + r.ex + '\\b');
+        if (!re.test(code)) issues.push('121 RULE_MODULES export 不存在：' + r.from + ' 未导出 ' + r.ex + '（登记失效会静默漏跑）');
+    }
+    return issues;
+}
+
+export function selfCheckRuleModuleExports() {
+    const probs = [];
+    const good = "const RULE_MODULES = [{ local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule1' }];";
+    const entries = [{ rel: './health-rules/mock-a.js', code: 'export const rule1 = {};' }];
+    if (scanRuleModuleExports(good, entries).length) probs.push('正样本（export 真实存在）被误报');
+    if (!scanRuleModuleExports(good, [{ rel: './health-rules/mock-a.js', code: 'export const other = {};' }]).some(x => x.includes('rule1'))) probs.push('反例未红（export 名不存在被放过）');
+    return probs;
+}
+
+// 第二十五类：8007 打包清单条目重复（#271）
+export function scanPackDuplicatePaths(paths) {
+    const seen = new Set(), dup = new Set();
+    for (const p of paths || []) { if (seen.has(p)) dup.add(p); else seen.add(p); }
+    const issues = [];
+    for (const p of dup) issues.push('8007 打包清单重复条目：' + p);
+    if (!seen.size) issues.push('8007 打包清单未解析到 tests 条目（抽取器失明）');
+    return issues;
+}
+
+export function selfCheckPackDuplicatePaths() {
+    const probs = [];
+    if (scanPackDuplicatePaths(['../tests/a.js', '../tests/b.js']).length) probs.push('正样本（无重复）被误报');
+    if (!scanPackDuplicatePaths(['../tests/a.js', '../tests/a.js']).some(x => x.includes('../tests/a.js'))) probs.push('反例未红（重复条目被放过）');
+    return probs;
+}
+
+// 第二十六类：9004 SCAN_FILES 重复条目（#272）
+export function scanDuplicateScanFiles(source) {
+    const src = stripComments(String(source || ''));
+    const a = src.indexOf('export const SCAN_FILES = [');
+    if (a < 0) return ['未找到 SCAN_FILES（抽取锚点失配）'];
+    const b = src.indexOf('];', a);
+    const seg = src.slice(a, b < 0 ? src.length : b);
+    const seen = new Set(), dup = new Set();
+    const re = /['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(seg))) { if (seen.has(m[1])) dup.add(m[1]); else seen.add(m[1]); }
+    if (!seen.size) return ['SCAN_FILES 解析到 0 条（抽取器失明）'];
+    const issues = [];
+    for (const p of dup) issues.push('9004 SCAN_FILES 重复条目：' + p);
+    return issues;
+}
+
+export function selfCheckDuplicateScanFiles() {
+    const probs = [];
+    const good = "export const SCAN_FILES = [ './a.js', './b.js' ];";
+    if (scanDuplicateScanFiles(good).length) probs.push('正样本（SCAN_FILES 无重复）被误报');
+    const bad = "export const SCAN_FILES = [ './a.js', './a.js' ];";
+    if (!scanDuplicateScanFiles(bad).some(x => x.includes('a.js'))) probs.push('反例未红（SCAN_FILES 重复条目被放过）');
+    if (!scanDuplicateScanFiles('const x = 1;').some(x => x.includes('未找到'))) probs.push('反例未红（缺 SCAN_FILES 被放过）');
+    return probs;
+}
+
+// 第二十七类：导出了 ruleNNN 的规则文件必须在 121 RULE_MODULES 登记（#273）
+export function scanRuleUnregistered(ruleEntries, registrySource) {
+    const rows = parseRuleModuleRows(registrySource);
+    if (!rows) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    if (!rows.length) return ['RULE_MODULES 解析到 0 行（抽取器失明）'];
+    const registered = new Set(rows.map(r => normRegPath(r.from)));
+    const issues = [];
+    for (const { rel, code } of ruleEntries || []) {
+        const src = stripComments(String(code || ''));
+        if (!/\bexport\s+(?:const|let|var)\s+rule\d+\b/.test(src)) continue;
+        if (!registered.has(normRegPath(rel))) issues.push('规则文件未在 121 RULE_MODULES 登记：' + rel + '（永远不参与回放）');
+    }
+    return issues;
+}
+
+export function selfCheckRuleUnregistered() {
+    const probs = [];
+    const reg = "const RULE_MODULES = [{ local: 'rule1', from: 'health-rules/mock-a.js', export: 'rule1' }];";
+    const entries = [{ rel: './health-rules/mock-a.js', code: 'export const rule1 = {};' }];
+    if (scanRuleUnregistered(entries, reg).length) probs.push('正样本（已登记）被误报');
+    if (!scanRuleUnregistered([{ rel: './health-rules/mock-c.js', code: 'export const rule9 = {};' }], reg).some(x => x.includes('mock-c.js'))) probs.push('反例未红（漏登记规则文件被放过）');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -1258,7 +1459,15 @@ export async function runStaticScan() {
             importCaseMismatch: { name: 'import 相对路径大小写不符', issues: [] },
             mainImportTests: { name: '主代码反向 import tests/', issues: [] },
             layerNumDup: { name: '主代码同层文件编号重复', issues: [] },
-            ruleModuleFileMissing: { name: '121 RULE_MODULES.from 文件不存在', issues: [] }
+            ruleModuleFileMissing: { name: '121 RULE_MODULES.from 文件不存在', issues: [] },
+            domainCode: { name: 'rule-domains 域码未在 domains.json 定义', issues: [] },
+            ruleMultiExport: { name: 'health-rules 单文件多规则导出', issues: [] },
+            packFileMissing: { name: '8007 打包清单 tests 文件不存在', issues: [] },
+            domainFileMissing: { name: 'rule-domains 登记规则文件不存在', issues: [] },
+            ruleExportMissing: { name: '121 RULE_MODULES export 名称不存在', issues: [] },
+            packDup: { name: '8007 打包清单重复条目', issues: [] },
+            scanFilesDup: { name: '9004 SCAN_FILES 重复条目', issues: [] },
+            ruleUnregistered: { name: '规则文件未在 121 RULE_MODULES 登记', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1300,6 +1509,33 @@ export async function runStaticScan() {
     for (const it of scanRuleModuleMissingFiles(ruleRegistrySrc, existingScanRels)) {
         result.slots.ruleModuleFileMissing.issues.push(it);
     }
+    // 第二十~二十七类前置：域注册 JSON / 8007 打包清单 / 9004 自身源码（V1.8.0 #266-#273）
+    let domainsSrc = '', ruleDomainsSrc = '', packSrc = '', selfSrc = '';
+    try {
+        const [dr, rr2, pr, sr] = await Promise.all([
+            fetch(new URL('./_registry/domains.json', baseUrl).href + '?t=' + t0),
+            fetch(new URL('./_registry/rule-domains.json', baseUrl).href + '?t=' + t0),
+            fetch(new URL('../tools/8007-ai-pack-config.js', baseUrl).href + '?t=' + t0),
+            fetch(new URL('./9004static-scan.js', baseUrl).href + '?t=' + t0)
+        ]);
+        if (dr.ok) domainsSrc = await dr.text();
+        if (rr2.ok) ruleDomainsSrc = await rr2.text();
+        if (pr.ok) packSrc = await pr.text();
+        if (sr.ok) selfSrc = await sr.text();
+    } catch (e) { /* 落空由各槽解析失明/缺失报红接管 */ }
+    for (const it of scanRuleDomainCodes(domainsSrc, ruleDomainsSrc)) result.slots.domainCode.issues.push(it);
+    for (const it of scanRuleDomainFilesMissing(ruleDomainsSrc, new Set(scan.files.filter(r => /\/health-rules\//.test(r)).map(r => r.split('/').pop())))) result.slots.domainFileMissing.issues.push(it);
+    for (const it of scanDuplicateScanFiles(selfSrc)) result.slots.scanFilesDup.issues.push(it);
+    const packPaths = extractPackTestPaths(packSrc);
+    const packExists = new Set();
+    await Promise.all([...new Set(packPaths)].map(async (p) => {
+        try {
+            const resp = await fetch(new URL(p, baseUrl).href, { method: 'GET' });
+            if (resp.ok) packExists.add(p);
+        } catch (e) { /* 缺失在 scanPackMissingFiles 报 */ }
+    }));
+    for (const it of scanPackMissingFiles(packPaths, packExists)) result.slots.packFileMissing.issues.push(it);
+    for (const it of scanPackDuplicatePaths(packPaths)) result.slots.packDup.issues.push(it);
     // 自证：抽取器腐烂时先把自己报红，否则本类恒绿＝假绿
     for (const it of selfCheckStaleRuntimeRefs()) {
         result.slots.staleRuntimeRef.issues.push('（自证）' + it);
@@ -1466,6 +1702,17 @@ export async function runStaticScan() {
     for (const it of selfCheckMainImportsTests()) result.slots.mainImportTests.issues.push('（自证）' + it);
     for (const it of selfCheckDuplicateLayerNumbers()) result.slots.layerNumDup.issues.push('（自证）' + it);
     for (const it of selfCheckRuleModuleMissingFiles()) result.slots.ruleModuleFileMissing.issues.push('（自证）' + it);
+    for (const it of scanRuleMultiExports(ruleNameEntries)) result.slots.ruleMultiExport.issues.push(it);
+    for (const it of scanRuleModuleExports(ruleRegistrySrc, ruleNameEntries)) result.slots.ruleExportMissing.issues.push(it);
+    for (const it of scanRuleUnregistered(ruleNameEntries, ruleRegistrySrc)) result.slots.ruleUnregistered.issues.push(it);
+    for (const it of selfCheckRuleDomainCodes()) result.slots.domainCode.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleMultiExports()) result.slots.ruleMultiExport.issues.push('（自证）' + it);
+    for (const it of selfCheckPackMissingFiles()) result.slots.packFileMissing.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleDomainFilesMissing()) result.slots.domainFileMissing.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleModuleExports()) result.slots.ruleExportMissing.issues.push('（自证）' + it);
+    for (const it of selfCheckPackDuplicatePaths()) result.slots.packDup.issues.push('（自证）' + it);
+    for (const it of selfCheckDuplicateScanFiles()) result.slots.scanFilesDup.issues.push('（自证）' + it);
+    for (const it of selfCheckRuleUnregistered()) result.slots.ruleUnregistered.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
