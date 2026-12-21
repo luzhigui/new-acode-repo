@@ -1,4 +1,5 @@
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
+// V1.9.0 | 2026-12-21 #278-#327：新增第二十八~七十七类共 50 项声明式静态契约检查（domains/rule-domains/health-rules/121/RULE_META/8007 路径契约；每项带正样本+反例自证）；判据/阈值/基线零改。
 // V1.8.0 | 2026-12-21 #266-#273：新增第二十~二十七类注册/打包一致性静态槽位（域码定义/单文件单规则导出/8007 文件存在与重复/域登记文件存在/121 export 存在/SCAN_FILES 重复/规则漏登 121，均带正反自证）；判据/阈值/基线零改。
 // V1.7.9 | 2026-12-21 #265：SCAN_FILES 补登 9185-hp-loss-settlement-consistency.js（伤害结算 hpLossApplied 对账）；判据/阈值/基线零改。
 // V1.7.8 | 2026-12-21 #262/#263：新增第十八类「主代码同层文件编号重复」（scanDuplicateLayerNumbers）与第十九类「121 RULE_MODULES.from 文件不存在」（scanRuleModuleMissingFiles，均带正反自证）；判据/阈值/基线零改。
@@ -50,7 +51,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.8.0';
+export const VER = 'tests/9004static-scan.js V1.9.0';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -948,6 +949,128 @@ export function selfCheckRuleUnregistered() {
     return probs;
 }
 
+// --- 第二十八~七十七类（V1.9.0 #278-#327）：50 项注册/规则/打包契约静态槽位 ---
+// 设计：统一 extraCtx + 声明式 EXTRA_STATIC_CHECKS；每项自带正样本(extraBaseCtx)与反例(bad 变异)自证。
+function extraParseJson(src) {
+    try { return { ok: true, val: JSON.parse(String(src || '')) }; }
+    catch (e) { return { ok: false, err: (e && e.message) || String(e) }; }
+}
+function extraDomains(c) { const r = extraParseJson(c.domainsSrc); return r.ok && r.val ? r.val.domains : null; }
+function extraRuleDomains(c) { const r = extraParseJson(c.ruleDomainsSrc); return r.ok && r.val ? r.val.files : null; }
+function extraMetaKeys(src) {
+    const s = String(src || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const m = s.match(/export const RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
+    if (!m) return null;
+    return [...m[1].matchAll(/^\s*(['"])(.*?)\1\s*:/gm)].map(x => x[2]);
+}
+function extraHasRuleExport(code) { return /\bexport\s+(?:const|let|var)\s+rule\d+\b/.test(String(code || '')); }
+function extraRuleNames(code) {
+    const src = stripComments(String(code || ''));
+    const out = [];
+    const re = /export\s+const\s+rule\d+\s*=\s*\{[\s\S]*?^\};/gm;
+    let bm;
+    while ((bm = re.exec(src))) {
+        const nm = bm[0].match(/^\s*name:\s*(['"])([^'"]+)\1/m);
+        if (nm) out.push(nm[2]);
+    }
+    return out;
+}
+const EXTRA_P1 = '.' + '/health-rules/1000-a.js';
+const EXTRA_P2 = '.' + '/health-rules/1001-b.js';
+const EXTRA_SYN = {
+    domainsSrc: JSON.stringify({ version: '1.0.0', updated: '2026-01-01', note: 'x', domains: [
+        { id: 'D1', title: '域一', scope: '范围一', slots: [1, 2], extraSlots: [[3, 4]] },
+        { id: 'D2', title: '域二', scope: '范围二', slots: [5, 6] }
+    ] }),
+    ruleDomainsSrc: JSON.stringify({ version: '1.0.0', updated: '2026-01-01', note: 'x', files: { '1000-a.js': 'D1', '1001-b.js': 'D2' } }),
+    recipesSrc: "export const VER = 'tests/9005rule-recipes.js V1.0.0';\nexport const RULE_META = {\n    '规则一': { tag: 't' },\n    '规则二': { tag: 't' },\n};\n",
+    packSrc: "export const VER = 'tools/8007-ai-pack-config.js V1.0.0';\nconst a = ['../tests/a.js', '../tests/b.mjs'];\n",
+    selfSrc: "export const VER = 'tests/9004static-scan.js V1.0.0';\nexport const SCAN_FILES = [EXTRA_P1, EXTRA_P2, './9003health-utils.js'];\n",
+    ruleEntries: [
+        { rel: EXTRA_P1, code: "export const VER = 'tests/health-rules/1000-a.js V1.0.0';\nexport const rule1 = {\n    group: 'g',\n    name: '规则一',\n    test() { return { fail: false, msg: '' }; }\n};\n" },
+        { rel: EXTRA_P2, code: "export const VER = 'tests/health-rules/1001-b.js V1.0.0';\nexport const rule2 = {\n    group: 'g',\n    name: '规则二',\n    test() { return { fail: false, msg: '' }; }\n};\n" }
+    ],
+    ruleRows: [
+        { local: 'rule1', from: EXTRA_P1, ex: 'rule1' },
+        { local: 'rule2', from: EXTRA_P2, ex: 'rule2' }
+    ],
+    packPaths: ['../tests/a.js', '../tests/b.mjs'],
+    scanFiles: [EXTRA_P1, EXTRA_P2, './9003health-utils.js'],
+    healthFiles: ['1000-a.js', '1001-b.js'],
+    ruleRegistrySrc: "const RULE_MODULES = [{ local: 'rule1', from: '" + EXTRA_P1 + "', export: 'rule1' },{ local: 'rule2', from: '" + EXTRA_P2 + "', export: 'rule2' }];\n"
+};
+function extraBaseCtx() {
+    return {
+        ...EXTRA_SYN,
+        ruleEntries: EXTRA_SYN.ruleEntries.map(x => ({ ...x })),
+        ruleRows: EXTRA_SYN.ruleRows.map(x => ({ ...x })),
+        packPaths: [...EXTRA_SYN.packPaths],
+        scanFiles: [...EXTRA_SYN.scanFiles],
+        healthFiles: [...EXTRA_SYN.healthFiles]
+    };
+}
+export const EXTRA_STATIC_CHECKS = [
+    { k: 'sc01', name: 'domains.json 可解析且 domains 非空', run(c) { const r = extraParseJson(c.domainsSrc); if (!r.ok) return ['domains.json 解析失败：' + r.err]; return Array.isArray(r.val && r.val.domains) && r.val.domains.length ? [] : ['domains.json 未解析到 domains 数组']; }, bad(c) { c.domainsSrc = '{}'; } },
+    { k: 'sc02', name: 'domains.json 域 id 格式为 D+正整数', run(c) { return (extraDomains(c) || []).filter(d => !d || !/^D[1-9]\d*$/.test(String(d.id || ''))).map(d => '非法域 id：' + (d && d.id)); }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'X1' }] }); } },
+    { k: 'sc03', name: 'domains.json 域 id 不重复', run(c) { const seen = new Set(), dup = new Set(); for (const d of extraDomains(c) || []) { const id = d && d.id; if (seen.has(id)) dup.add(id); else seen.add(id); } return [...dup].map(x => '域 id 重复：' + x); }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1' }, { id: 'D1' }] }); } },
+    { k: 'sc04', name: 'domains.json 域编号从 D1 连续递增', run(c) { const nums = (extraDomains(c) || []).map(d => Number(String((d && d.id) || '').replace(/^D/, ''))).filter(n => Number.isInteger(n) && n > 0).sort((a, b) => a - b); const miss = []; for (let i = 0; i < nums.length; i++) if (nums[i] !== i + 1) { miss.push('D' + (i + 1)); break; } return miss.length ? ['域编号不连续：缺少 ' + miss[0]] : []; }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1' }, { id: 'D3' }] }); } },
+    { k: 'sc05', name: 'domains.json 每个域 title 非空', run(c) { return (extraDomains(c) || []).filter(d => !d || typeof d.title !== 'string' || !d.title.trim()).map(d => '域 title 为空：' + (d && d.id)); }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', title: ' ' }] }); } },
+    { k: 'sc06', name: 'domains.json 每个域 scope 非空', run(c) { return (extraDomains(c) || []).filter(d => !d || typeof d.scope !== 'string' || !d.scope.trim()).map(d => '域 scope 为空：' + (d && d.id)); }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', scope: '' }] }); } },
+    { k: 'sc07', name: 'domains.json 主号段 slots 为两段正整数且起止有序', run(c) { const out = []; for (const d of extraDomains(c) || []) { const s = d && d.slots; if (!Array.isArray(s) || s.length !== 2 || !s.every(n => Number.isInteger(n) && n > 0) || s[0] > s[1]) out.push('域主号段非法：' + (d && d.id) + ' → ' + JSON.stringify(s)); } return out; }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', slots: [3, 1] }] }); } },
+    { k: 'sc08', name: 'domains.json 各域主号段互不重叠', run(c) { const arr = (extraDomains(c) || []).map(d => ({ id: d && d.id, s: d && d.slots })).filter(x => Array.isArray(x.s)); const out = []; for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) if (arr[i].s[0] <= arr[j].s[1] && arr[j].s[0] <= arr[i].s[1]) out.push('域主号段重叠：' + arr[i].id + ' ' + JSON.stringify(arr[i].s) + ' / ' + arr[j].id + ' ' + JSON.stringify(arr[j].s)); return out; }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', slots: [1, 5] }, { id: 'D2', slots: [5, 9] }] }); } },
+    { k: 'sc09', name: 'domains.json extraSlots 形态合法', run(c) { const out = []; for (const d of extraDomains(c) || []) { if (d && d.extraSlots === undefined) continue; if (!Array.isArray(d.extraSlots)) { out.push('域 extraSlots 非数组：' + d.id); continue; } for (const s of d.extraSlots) if (!Array.isArray(s) || s.length !== 2 || !s.every(n => Number.isInteger(n) && n > 0) || s[0] > s[1]) out.push('域 extraSlots 非法：' + d.id + ' → ' + JSON.stringify(s)); } return out; }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', slots: [1, 2], extraSlots: [[5, 3]] }] }); } },
+    { k: 'sc10', name: 'domains.json extraSlots 与自身主号段/其他 extraSlots 不重叠', run(c) { const out = []; for (const d of extraDomains(c) || []) { const all = []; if (d && Array.isArray(d.slots)) all.push(['slots', d.slots]); if (d && Array.isArray(d.extraSlots)) d.extraSlots.forEach((s, i) => all.push(['extra' + i, s])); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i][1], b = all[j][1]; if (Array.isArray(a) && Array.isArray(b) && a[0] <= b[1] && b[0] <= a[1]) out.push('域号段自重叠：' + d.id + ' ' + all[i][0] + ' ' + JSON.stringify(a) + ' / ' + all[j][0] + ' ' + JSON.stringify(b)); } } return out; }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [{ id: 'D1', slots: [1, 4], extraSlots: [[4, 6]] }] }); } },
+    { k: 'sc11', name: 'domains.json version/updated 字段非空', run(c) { const r = extraParseJson(c.domainsSrc); if (!r.ok) return ['domains.json 解析失败']; const v = r.val || {}; return ['version', 'updated'].filter(k => typeof v[k] !== 'string' || !v[k].trim()).map(k => 'domains.json 缺少 ' + k); }, bad(c) { c.domainsSrc = JSON.stringify({ domains: [], version: '', updated: '' }); } },
+    { k: 'sc12', name: 'rule-domains.json 可解析且 files 非空', run(c) { const r = extraParseJson(c.ruleDomainsSrc); if (!r.ok) return ['rule-domains.json 解析失败：' + r.err]; return r.val && r.val.files && Object.keys(r.val.files).length ? [] : ['rule-domains.json 未解析到 files 对象']; }, bad(c) { c.ruleDomainsSrc = '{}'; } },
+    { k: 'sc13', name: 'rule-domains.json 键均以 .js 结尾', run(c) { return Object.keys(extraRuleDomains(c) || {}).filter(k => !k.endsWith('.js')).map(k => 'rule-domains 键非 .js：' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { '1000-a.mjs': 'D1' } }); } },
+    { k: 'sc14', name: 'rule-domains.json 键均带四位数字前缀', run(c) { return Object.keys(extraRuleDomains(c) || {}).filter(k => !/^\d{4}-/.test(k)).map(k => 'rule-domains 键缺四位数字前缀：' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { 'abc.js': 'D1' } }); } },
+    { k: 'sc15', name: 'rule-domains.json 键不含路径分隔符/前导点', run(c) { return Object.keys(extraRuleDomains(c) || {}).filter(k => k.startsWith('.') || k.includes('/') || k.includes('\\')).map(k => 'rule-domains 键含路径成分：' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { './1000-a.js': 'D1' } }); } },
+    { k: 'sc16', name: 'rule-domains.json 键大小写不敏感不重复', run(c) { const seen = new Set(), dup = new Set(); for (const k of Object.keys(extraRuleDomains(c) || {})) { const low = k.toLowerCase(); if (seen.has(low)) dup.add(k); else seen.add(low); } return [...dup].map(k => 'rule-domains 键大小写重复：' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { '1000-a.js': 'D1', '1000-A.js': 'D1' } }); } },
+    { k: 'sc17', name: 'rule-domains.json 域值非空字符串', run(c) { return Object.entries(extraRuleDomains(c) || {}).filter(([, v]) => typeof v !== 'string' || !v.trim()).map(([k]) => 'rule-domains 域值为空：' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { '1000-a.js': '' } }); } },
+    { k: 'sc18', name: 'rule-domains.json 域值格式为 D+正整数', run(c) { return Object.entries(extraRuleDomains(c) || {}).filter(([, v]) => !/^D[1-9]\d*$/.test(String(v || ''))).map(([k, v]) => 'rule-domains 域值格式非法：' + k + ' → ' + String(v)); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: { '1000-a.js': 'X1' } }); } },
+    { k: 'sc19', name: 'rule-domains.json version/updated 字段非空', run(c) { const r = extraParseJson(c.ruleDomainsSrc); if (!r.ok) return ['rule-domains.json 解析失败']; const v = r.val || {}; return ['version', 'updated'].filter(k => typeof v[k] !== 'string' || !v[k].trim()).map(k => 'rule-domains.json 缺少 ' + k); }, bad(c) { c.ruleDomainsSrc = JSON.stringify({ files: {}, version: '', updated: '' }); } },
+    { k: 'sc20', name: 'rule-domains.json 覆盖全部导出 ruleNNN 的规则文件', run(c) { const files = extraRuleDomains(c) || {}; const out = []; for (const { rel, code } of c.ruleEntries || []) { if (!extraHasRuleExport(code)) continue; const base = String(rel).split('/').pop(); if (!Object.prototype.hasOwnProperty.call(files, base)) out.push('规则文件未登记 rule-domains：' + base); } return out; }, bad(c) { c.ruleEntries = [{ rel: './health-rules/1999-z.js', code: 'export const rule9 = {};' }]; } },
+    { k: 'sc21', name: 'health-rules 规则文件均含 export const VER', run(c) { return (c.ruleEntries || []).filter(x => !/export const VER\s*=/.test(String(x.code || ''))).map(x => '规则文件缺少 VER：' + x.rel); }, bad(c) { c.ruleEntries = [{ rel: './health-rules/1000-a.js', code: 'export const rule1 = {};' }]; } },
+    { k: 'sc22', name: 'health-rules VER 字符串含语义版本 Vx.y.z', run(c) { const out = []; for (const x of c.ruleEntries || []) { const m = String(x.code || '').match(/export const VER\s*=\s*['"]([^'"]+)['"]/); if (m && !/V\d+\.\d+\.\d+/.test(m[1])) out.push('规则 VER 缺语义版本：' + x.rel + ' → ' + m[1]); } return out; }, bad(c) { c.ruleEntries[0].code = "export const VER = 'tests/health-rules/1000-a.js';\n"; } },
+    { k: 'sc23', name: 'health-rules VER 字符串包含实际文件名', run(c) { const out = []; for (const x of c.ruleEntries || []) { const m = String(x.code || '').match(/export const VER\s*=\s*['"]([^'"]+)['"]/); const base = String(x.rel || '').split('/').pop(); if (m && !m[1].includes(base)) out.push('规则 VER 文件名不符：' + x.rel + ' → ' + m[1]); } return out; }, bad(c) { c.ruleEntries[0].code = "export const VER = 'tests/health-rules/wrong-name.js V1.0.0';\n"; } },
+    { k: 'sc24', name: 'health-rules 文件名大小写不敏感不重复', run(c) { const seen = new Set(), dup = new Set(); for (const f of c.healthFiles || []) { const low = String(f).toLowerCase(); if (seen.has(low)) dup.add(f); else seen.add(low); } return [...dup].map(f => '规则文件名大小写重复：' + f); }, bad(c) { c.healthFiles = ['1000-a.js', '1000-A.js']; } },
+    { k: 'sc25', name: 'health-rules 顶层 .js 均带四位数字前缀', run(c) { return (c.healthFiles || []).filter(f => String(f).endsWith('.js') && !/^\d{4}-/.test(String(f))).map(f => '规则文件名缺四位数字前缀：' + f); }, bad(c) { c.healthFiles = ['helper.js']; } },
+    { k: 'sc26', name: 'health-rules 规则源码不得 export default', run(c) { return (c.ruleEntries || []).filter(x => /\bexport\s+default\b/.test(String(x.code || ''))).map(x => '规则文件出现 export default：' + x.rel); }, bad(c) { c.ruleEntries[0].code += 'export default 1;\n'; } },
+    { k: 'sc27', name: 'health-rules 规则对象含 name 字段', run(c) { return (c.ruleEntries || []).filter(x => extraHasRuleExport(x.code) && !/\bname\s*:/.test(String(x.code || ''))).map(x => '规则对象缺 name：' + x.rel); }, bad(c) { c.ruleEntries[0].code = 'export const rule1 = { group: "g" };\n'; } },
+    { k: 'sc28', name: 'health-rules 规则对象含 group 字段', run(c) { return (c.ruleEntries || []).filter(x => extraHasRuleExport(x.code) && !/\bgroup\s*:/.test(String(x.code || ''))).map(x => '规则对象缺 group：' + x.rel); }, bad(c) { c.ruleEntries[0].code = 'export const rule1 = { name: "规则一" };\n'; } },
+    { k: 'sc29', name: 'health-rules 规则登记相对路径形如 ./health-rules/*.js', run(c) { return (c.ruleEntries || []).filter(x => !/^\.\/health-rules\/[^/]+\.js$/.test(String(x.rel || ''))).map(x => '规则路径形态非法：' + x.rel); }, bad(c) { c.ruleEntries[0].rel = '../tests/health-rules/1000-a.js'; } },
+    { k: 'sc30', name: 'health-rules 规则登记路径不含 .. 段与反斜杠', run(c) { return (c.ruleEntries || []).filter(x => String(x.rel || '').includes('\\') || String(x.rel || '').split('/').includes('..')).map(x => '规则路径含越界成分：' + x.rel); }, bad(c) { c.ruleEntries[0].rel = './health-rules/../x.js'; } },
+    { k: 'sc31', name: '121 RULE_MODULES 解析非空', run(c) { return c.ruleRows && c.ruleRows.length ? [] : ['121 RULE_MODULES 解析为空']; }, bad(c) { c.ruleRows = []; } },
+    { k: 'sc32', name: '121 RULE_MODULES local 均为合法 JS 标识符', run(c) { return (c.ruleRows || []).filter(r => !/^[A-Za-z_$][\w$]*$/.test(String(r.local || ''))).map(r => 'local 名称非法：' + r.local); }, bad(c) { c.ruleRows[0].local = 'bad name'; } },
+    { k: 'sc33', name: '121 RULE_MODULES export 均为 rule数字', run(c) { return (c.ruleRows || []).filter(r => !/^rule\d+$/.test(String(r.ex || ''))).map(r => 'export 名称非法：' + r.ex); }, bad(c) { c.ruleRows[0].ex = 'bad'; } },
+    { k: 'sc34', name: '121 RULE_MODULES from 均以 ./health-rules/ 开头', run(c) { return (c.ruleRows || []).filter(r => !String(r.from || '').startsWith('./health-rules/')).map(r => 'from 路径前缀非法：' + r.from); }, bad(c) { c.ruleRows[0].from = 'health-rules/1000-a.js'; } },
+    { k: 'sc35', name: '121 RULE_MODULES from 均以 .js 结尾', run(c) { return (c.ruleRows || []).filter(r => !String(r.from || '').endsWith('.js')).map(r => 'from 路径非 .js：' + r.from); }, bad(c) { c.ruleRows[0].from = '.' + '/health-rules/1000-a.mjs'; } },
+    { k: 'sc36', name: '121 RULE_MODULES from 不含反斜杠', run(c) { return (c.ruleRows || []).filter(r => String(r.from || '').includes('\\')).map(r => 'from 路径含反斜杠：' + r.from); }, bad(c) { c.ruleRows[0].from = './health-rules\\1000-a.js'; } },
+    { k: 'sc37', name: '121 RULE_MODULES from 不含 .. 段', run(c) { return (c.ruleRows || []).filter(r => String(r.from || '').split('/').includes('..')).map(r => 'from 路径含 .. 段：' + r.from); }, bad(c) { c.ruleRows[0].from = '.' + '/health-rules/../x.js'; } },
+    { k: 'sc38', name: '121 RULE_MODULES local 不重复', run(c) { const seen = new Set(), dup = new Set(); for (const r of c.ruleRows || []) { if (seen.has(r.local)) dup.add(r.local); else seen.add(r.local); } return [...dup].map(x => 'local 重复：' + x); }, bad(c) { c.ruleRows.push({ ...c.ruleRows[0] }); } },
+    { k: 'sc39', name: '121 RULE_MODULES (from,export) 对不重复', run(c) { const seen = new Set(), dup = new Set(); for (const r of c.ruleRows || []) { const key = r.from + '|' + r.ex; if (seen.has(key)) dup.add(key); else seen.add(key); } return [...dup].map(x => 'from+export 重复：' + x); }, bad(c) { c.ruleRows.push({ local: 'rule9', from: c.ruleRows[0].from, ex: c.ruleRows[0].ex }); } },
+    { k: 'sc40', name: '121 RULE_MODULES from 均在 9004 SCAN_FILES 登记', run(c) { const set = new Set(c.scanFiles || []); return (c.ruleRows || []).filter(r => !set.has(r.from)).map(r => 'from 未在 SCAN_FILES：' + r.from); }, bad(c) { c.ruleRows[0].from = '.' + '/health-rules/1999-x.js'; } },
+    { k: 'sc41', name: '121 RULE_MODULES from 均能在 rule-domains.json 找到登记', run(c) { const files = extraRuleDomains(c) || {}; return (c.ruleRows || []).filter(r => !Object.prototype.hasOwnProperty.call(files, String(r.from || '').split('/').pop())).map(r => 'from 未登记 rule-domains：' + r.from); }, bad(c) { c.ruleRows[0].from = '.' + '/health-rules/1999-x.js'; } },
+    { k: 'sc42', name: '121 RULE_MODULES from 不含连续双斜杠', run(c) { return (c.ruleRows || []).filter(r => String(r.from || '').includes('//')).map(r => 'from 路径含双斜杠：' + r.from); }, bad(c) { c.ruleRows[0].from = '.' + '/health-rules//1000-a.js'; } },
+    { k: 'sc43', name: '9005 RULE_META 可解析且非空', run(c) { const keys = extraMetaKeys(c.recipesSrc); if (!keys) return ['9005 RULE_META 解析锚点失配']; return keys.length ? [] : ['9005 RULE_META 未解析到任何键']; }, bad(c) { c.recipesSrc = 'export const VER = "x";'; } },
+    { k: 'sc44', name: '9005 RULE_META 键首尾无空白', run(c) { return (extraMetaKeys(c.recipesSrc) || []).filter(k => k !== k.trim()).map(k => 'RULE_META 键含首尾空白：' + JSON.stringify(k)); }, bad(c) { c.recipesSrc = "export const RULE_META = {\n ' 规则一 ': { tag: 't' },\n};\n"; } },
+    { k: 'sc45', name: '9005 RULE_META 键不重复', run(c) { const seen = new Set(), dup = new Set(); for (const k of extraMetaKeys(c.recipesSrc) || []) { if (seen.has(k)) dup.add(k); else seen.add(k); } return [...dup].map(k => 'RULE_META 键重复：' + k); }, bad(c) { c.recipesSrc = "export const RULE_META = {\n '规则一': {},\n '规则一': {},\n};\n"; } },
+    { k: 'sc46', name: '9005 RULE_META 覆盖全部规则 name', run(c) { const keys = new Set(extraMetaKeys(c.recipesSrc) || []); const out = []; for (const x of c.ruleEntries || []) for (const nm of extraRuleNames(x.code)) if (!keys.has(nm)) out.push('规则 name 未登记 RULE_META：' + nm + '（' + x.rel + '）'); return out; }, bad(c) { c.recipesSrc = "export const RULE_META = {\n '规则一': {},\n};\n"; } },
+    { k: 'sc47', name: '8007 打包清单 tests 路径扩展名在白名单内', run(c) { const ok = ['.js', '.mjs', '.json', '.html', '.md']; return (c.packPaths || []).filter(p => !ok.some(e => String(p).toLowerCase().endsWith(e))).map(p => '打包路径扩展名不在白名单：' + p); }, bad(c) { c.packPaths = ['../tests/a.exe']; } },
+    { k: 'sc48', name: '8007 打包清单 tests 路径均以 ../tests/ 开头', run(c) { return (c.packPaths || []).filter(p => !String(p).startsWith('../tests/')).map(p => '打包路径前缀非法：' + p); }, bad(c) { c.packPaths = ['tests/a.js']; } },
+    { k: 'sc49', name: '8007 打包清单 tests 路径不含反斜杠', run(c) { return (c.packPaths || []).filter(p => String(p).includes('\\')).map(p => '打包路径含反斜杠：' + p); }, bad(c) { c.packPaths = ['../tests\\a.js']; } },
+    { k: 'sc50', name: '8007 打包清单 tests 路径不含空段/末尾斜杠/连续斜杠', run(c) { const out = []; for (const p of c.packPaths || []) { const s = String(p); const segs = s.split('/'); if (s.endsWith('/') || s.includes('//') || segs.slice(2).some(x => !x || x === '.' || x === '..')) out.push('打包路径畸形：' + s); } return out; }, bad(c) { c.packPaths = ['../tests/a//b.js']; } }
+];
+function extraSelfCheck(item) {
+    const probs = [];
+    const good = item.run(extraBaseCtx());
+    if (good.length) probs.push('正样本被误报：' + good[0]);
+    const bad = extraBaseCtx();
+    item.bad(bad);
+    if (!item.run(bad).length) probs.push('反例未红');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -1472,6 +1595,7 @@ export async function runStaticScan() {
         enumRefCount: 0,
         elapsedMs: 0
     };
+    for (const chk of EXTRA_STATIC_CHECKS) result.slots[chk.k] = { name: chk.name, issues: [] };
     const baseUrl = new URL('./', window.location.href).href; // tests/ 目录
     const mounts = await detectWindowMounts();
     // 扫描面先解析出来：自动发现失败必须报红（扫不到 ≠ 没问题）
@@ -1713,6 +1837,19 @@ export async function runStaticScan() {
     for (const it of selfCheckPackDuplicatePaths()) result.slots.packDup.issues.push('（自证）' + it);
     for (const it of selfCheckDuplicateScanFiles()) result.slots.scanFilesDup.issues.push('（自证）' + it);
     for (const it of selfCheckRuleUnregistered()) result.slots.ruleUnregistered.issues.push('（自证）' + it);
+    // 第二十八~七十七类：50 项声明式静态契约检查（V1.9.0 #278-#327）
+    const extraCtx = {
+        domainsSrc, ruleDomainsSrc, recipesSrc: recipeSrc, packSrc, selfSrc,
+        scanFiles: scan.files,
+        ruleEntries: ruleNameEntries,
+        ruleRows: parseRuleModuleRows(ruleRegistrySrc) || [],
+        packPaths,
+        healthFiles: scan.files.filter(r => /\/health-rules\//.test(r)).map(r => r.split('/').pop())
+    };
+    for (const chk of EXTRA_STATIC_CHECKS) {
+        for (const it of chk.run(extraCtx)) result.slots[chk.k].issues.push(it);
+        for (const it of extraSelfCheck(chk)) result.slots[chk.k].issues.push('（自证）' + it);
+    }
     result.elapsedMs = Date.now() - t0;
     return result;
 }
