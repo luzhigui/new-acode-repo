@@ -1,6 +1,6 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
-// 预估字节数：约 10.5 KB（10721 字节）
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.3';
+// 预估字节数：约 10.9 KB（11121 字节）
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.4';
 
 import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -130,7 +130,12 @@ function onDamageLeech(data) {
     const unit = data.unit;
     if (!unit || !unit.isXiaoZhaoBrother) return;
     const leechRatio = unit.state._brotherLastStandLeech;
-    if (!leechRatio || !data.dmg || data.dmg <= 0) return;
+    // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209 挂载），不再读旧 data.dmg；
+    //   缺 settlement 直接抛错，禁止回退旧字段形成双轨。
+    const settlement = data.settlement;
+    if (!settlement) throw new Error('324 onDamageLeech: AFTER_DAMAGE_APPLIED 缺 settlement（core/209 统一结算事实）');
+    const dmg = settlement.dmg;
+    if (!leechRatio || !dmg || dmg <= 0) return;
     // 连击那一刀不再掷（引擎连招守卫：LINK 类额外出手执行期置位、结束即清）
     if (unit.state._isLinkAttack) return;
     if (getBattleRng().nextInt(1, 100) <= 50) {
@@ -147,7 +152,7 @@ function onDamageLeech(data) {
         pushInfo(data, `<span class="gold">⚡ 妹背水连击！${unit.name} 追加一刀</span>`);
         return;
     }
-    const rawLeech = Math.floor(data.dmg * leechRatio);
+    const rawLeech = Math.floor(dmg * leechRatio);
     if (rawLeech <= 0) return;
     if (!data.declarations) data.declarations = [];
     // 声明必须带 factType/factData（对照 204 嗜血同款）：否则 209 落账成无文本 info 行=战报里看不见回血
