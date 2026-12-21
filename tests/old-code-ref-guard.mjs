@@ -12,6 +12,7 @@
 //   - 扫描范围只限主代码七层；tests/、tools/、文档不在射程（其断言消息/文档里的旧号另案）。
 // 用法：node tests/old-code-ref-guard.mjs            （exit 0 = 干净；exit 1 = 命中旧号）
 //       node tests/old-code-ref-guard.mjs --selftest （自证：注释命中红 / 字符串与代码内不误报 / 迁移说明豁免）
+// V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；补可解析版本日志行（#244）。
 // 版本：V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；
 //       V1.0.0 | 2026-12-19 新建（core/modules 旧编号注释全量清账同日）。
 export const VER = 'tests/old-code-ref-guard.mjs V1.1.0';
