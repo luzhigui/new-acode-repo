@@ -5,10 +5,10 @@
 // 判据（原始 fact 视角）：
 //   ① SUMMON_UNIT 必须带非空 summonUid/summonName，summonUid 全场唯一，pos 为 1~9 整数；
 //   ② 召唤物的行动 fact（ATTACK/MISS/DODGE/IMMUNE 的 attacker，PASS 的 unit）不得早于其召唤 fact；
-//   ③ 同回合同一召唤物：PASS 不得重复、PASS 与出手不得并存、非额外（无 _isLinkAttack）主行动不得 >1；
+//   ③ 同回合同一召唤物：PASS 不得重复、PASS 与出手不得并存（双击/连击/反击等额外攻击段数由 9066 观察，不在此按段数判）；
 //   ④ 召唤物 UNIT_DEATH 之后（无圣火不熄复活公告）不得再作为行动者出现在任何行动 fact；
 //   ⑤ 全场无 SUMMON_UNIT 时返回 skip。
-// 预估字节数：约 6.2 KB（6304 字节）
+// 预估字节数：约 5.9 KB（6087 字节）
 // V1.0.0 | 2026-12-21 新增：召唤物/复制体行动权与名册一致性（#247），121/123/124 + rule-domains 登记
 export const VER = 'tests/health-rules/9181-summon-action-rights.js V1.0.0';
 
@@ -113,8 +113,7 @@ export const rule336 = {
             if (isPass) {
                 slot.pass++;
             } else {
-                const st = d.attacker && d.attacker.state;
-                if (!(st && st._isLinkAttack)) slot.action++;
+                slot.action++;
             }
         }
 
@@ -126,9 +125,6 @@ export const rule336 = {
             }
             if (slot.pass > 0 && slot.action > 0) {
                 errs.push('第' + parts[0] + '回合 ' + label + ' 同回合既出手又休息（出手 ' + slot.action + ' 次）');
-            }
-            if (slot.action > 1) {
-                errs.push('第' + parts[0] + '回合 ' + label + ' 同回合主行动重复×' + slot.action);
             }
         }
 
