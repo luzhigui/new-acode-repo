@@ -3,8 +3,11 @@
 // 跑法：node tests/same-round-dup-pass-selftest.mjs  → 全部 PASS EXIT=0；任一不符 EXIT=1。
 // 预估字节数：约 2.7 KB
 // V1.0.0 | 2026-12-21 #256 新增
+// V1.0.1 | 2026-12-21 补 export const VER 常量（ver-drift 断言⑩：测试文件需可追溯版本）
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
-import { rule338, VER } from './health-rules/9183-same-round-duplicate-pass.js';
+import { rule338, VER as RULE_VER } from './health-rules/9183-same-round-duplicate-pass.js';
+
+export const VER = 'tests/same-round-dup-pass-selftest.mjs V1.0.1';
 
 const F = (factType, data) => ({ factType, data });
 const pass = (uid, name) => F(FACT_TYPES.PASS, { unit: { uid, name: name || uid }, reason: '被遮挡' });
@@ -17,7 +20,7 @@ function check(name, cond) {
 }
 function run(facts) { return rule338.test({}, [], null, null, null, null, facts); }
 
-console.log('same-round-dup-pass-selftest ' + VER);
+console.log('same-round-dup-pass-selftest ' + RULE_VER + ' / ' + VER);
 {
     const r = run([rs(1), pass('u1', '甲'), pass('u2', '乙')]);
     check('正例：同回合不同普通单位各 PASS 一次 → 放行', r && r.fail === false);
