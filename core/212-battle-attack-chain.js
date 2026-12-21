@@ -1,6 +1,6 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.5 KB（43504 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.33';
+// 预估字节数：约 42.0 KB（42979 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.34';
 
 import { CONFIG, getSkillParams, getGameData, requireBuffField } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -19,6 +19,7 @@ import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { hasBrotherPermanent } from './204-buff-system.js';
 // 状态语义（受控/免控）：core/218 标签表是单一真源
 import { isControlled, isCCImmune } from './218-state-keys.js';
+import { resolveDamageSettlement } from './225-damage-settlement.js';
 
 const C = CONFIG;
 
@@ -411,20 +412,18 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     target.state._shieldAbsorbed = shieldAbsorbed;
     // shieldAbsorbed 同时随 applyAttackResult 返回（→ fact.data.dmgResult）：render/407 在伤害行动态补
     //   「护盾抵挡 N 点」。此前只落 target.state，战报只显示掉血、看不到护盾吃掉了多少（老板实锤）。
-    // 单次受伤上限（庄铮·断锤三式）：必须截在 dead 判定之前——core/214 的 hp 截断只改落账值，
-    //   这里不改 hpLoss 的话，致死伤害照样把 hpAfter 算成 ≤0、死亡标记照样落下（上限形同虚设）。
-    //   上限只有 _dmgCap 一个来源；core/214 直扣血出口读同一字段。
-    const hpLossBeforeCap = hpLoss;
-    if (target.state._dmgCap > 0) hpLoss = Math.min(hpLoss, target.state._dmgCap);
-    // 被单次受伤上限吃掉的那部分：战报的伤害行/飘字必须扣掉它（旧版仍印截断前的 53，
-    //   而血量只掉 1）。只记账不影响结算——dmg 本身仍按原值供吸血/反伤/破防计。
-    const cappedLoss = Math.max(0, hpLossBeforeCap - hpLoss);
-    const hpLossApplied = hpLoss;   // 护盾与上限都扣完之后、真正落到血条上的那笔（体检 T-D303-1：供 303 对账用）
-    // 本击落血当刻血量：必须在 applyStatChange 之前取——背水一战等受击钩子在 applyStatChange 内部同步抬
-    //   maxHp/回血（战士加成 maxHp+30），调用后 target.hp 已不是「刚扣完血」的值。
-    let hpAfter = target.hp - hpLoss;
-    let dead = hpAfter <= 0;
-    applyStatChange(target, 'hp', -hpLoss, unit, '攻击伤害');
+    // 结算结果唯一真源：上限截断、实扣、扣血后血量和展示伤害由 core/225 纯函数统一计算。
+    //   上限必须截在 dead 判定之前；hpAfterHit 取 applyStatChange 之前的本击落血当刻，
+    //   背水等同帧受击回血由后续独立事实承担，不回写污染本次伤害结果。
+    const { cappedLoss, hpLossApplied, hpAfterHit: hpAfter, dead, displayDamage } = resolveDamageSettlement({
+        dmg,
+        hpBonus,
+        hpLossAfterShield: hpLoss,
+        shieldAbsorbed,
+        dmgCap: target.state._dmgCap,
+        hpBefore: target.hp
+    });
+    applyStatChange(target, 'hp', -hpLossApplied, unit, '攻击伤害');
     if (dmgCalc.blockValue > dmg) {
         recordCombatStat(unit, target, 'damage', {
             rawAmount: dmgCalc.blockValue - dmg,
@@ -541,7 +540,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         }
     }
 
-    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0 };
+    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, displayDamage, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0 };
 }
 
 // 步骤5：构建攻击事实

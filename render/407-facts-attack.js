@@ -1,16 +1,17 @@
 // render/407-facts-attack.js — fact 渲染域：攻击流程
-// 预估字节数：约 25.7 KB（26332 字节）
+// 预估字节数：约 25.9 KB（26475 字节）
 
 import { makeFXSnapshot, fmtHp, fmtHpText, fmt1, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getStat } from '../core/214-battle-shared.js';
 import { FACT_TYPES, CAMP_TYPES, DROP_TYPES } from '../infra/106-battle-enums.js';
 import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } from './406-fact-registry.js';
+// V1.5.23 | 2026-12-21 展示伤害改读 core/225 displayDamage，渲染层不再反推结算
 // V1.5.21 | 2026-12-06 pushGroupTailAnnounce 结果类播报带 tailEntry → 不提到组首，留在组尾
 // V1.5.20 | 2026-12-05 乘数明细格式化：×1.6900000000000002 → ×1.69（七伤拳满层叠乘浮点尾巴）
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
 // V1.5.22 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'render/407-facts-attack.js V1.5.22';
+export const VER = 'render/407-facts-attack.js V1.5.23';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -100,12 +101,10 @@ export function renderAttackFact(fact) {
     const dmgCalc = fact.dmgCalc;
     const dmgResult = fact.dmgResult;
     const snap = fact.snap || {};
-    // 波动减伤 hpBonus 在扣血时抵掉（core/212 hpLoss=max(0,dmg-hpBonus)），但 dmg 本身留给吸血/反伤/破防用。
-    //   显示口径必须跟着掉血走，否则出现「造成 18」而血条只掉 13；扣到 0 为止，不出现负伤害。
-    // 伤害行/飘字一律印「实际落地扣血」：dmg 是结算原值（吸血/反伤/破防按它算，不能改），
-    //   波动减伤 hpBonus 从扣血里抵扣，单次受伤上限 _dmgCap 吃掉的部分（cappedLoss）也必须扣掉。
-    //   旧版只减 hpBonus -> 庄铮断锤三式报「造成 53」而血只掉 1（known-transfers 第 9 条）。
-    const shownDmg = Math.max(0, (dmgResult.dmg || 0) - (dmgCalc.hpBonus || 0) - (dmgResult.cappedLoss || 0));
+    // 展示伤害由 core/225 在结算期生成：实扣与护盾同源，渲染层不再读 dmg/hpBonus/cappedLoss 反推。
+    //   缺字段直接报错，禁止悄悄回落旧公式形成双轨。
+    const shownDmg = dmgResult.displayDamage;
+    if (typeof shownDmg !== 'number') throw new Error('[render/407] dmgResult.displayDamage 缺失：攻击事实未经过 core/225 统一结算');
     const ac = unit.camp === CAMP_TYPES.ALLY ? 'blue' : 'orange';
     const dc = target.camp === CAMP_TYPES.ALLY ? 'blue' : 'orange';
     const campA = unit.camp === CAMP_TYPES.ALLY ? '明教' : '六大派';
