@@ -1,3 +1,4 @@
+// V1.7.2 | 2026-12-21 #258：新增第十三类「主代码文件 VER 常量里的文件名与实际路径不一致」（scanVerPath，带正反自证）；判据/阈值/基线零改。
 // V1.7.1 | 2026-12-21 #251：SCAN_FILES 补登 9182-hex-active-damage-heal.js（圣火令主动数值与斩杀落账）；判据/阈值/基线零改。
 // V1.7.1 | 2026-12-21 #255：新增第十二类「主代码七层文件缺少 export const VER」（scanHasVer 剥注释后核对，带正反自证；303 注释隔断写法验证放行）；判据/阈值/基线零改。
 // V1.7.0 | 2026-12-21 #252：新增第十一类「规则文件契约字段缺失」（scanRuleContract：导出 ruleNNN + group + 中文 name，静态守卫豁免；带正负自证），手动「⚡ 快速静态体检」直接可见；判据/阈值/基线零改。
@@ -41,7 +42,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.7.1';
+export const VER = 'tests/9004static-scan.js V1.7.2';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -530,6 +531,29 @@ export function selfCheckHasVer() {
     return probs;
 }
 
+// --- 第十三类：主代码文件 VER 常量里的文件名与真实路径不一致（V1.7.2 #258）---
+// 复制改名文件后常漏改 VER 前缀；取 VER 字符串首个空白前 token 的 basename 与真实文件名比对。
+export function scanVerPath(code, rel) {
+    const src = stripComments(code);
+    const m = src.match(/export\s+const\s+VER\s*=\s*(['"`])([^'"`]+)\1/);
+    if (!m) return null;
+    const val = m[2].trim();
+    const token = (val.split(/\s+/)[0] || '').replace(/\\/g, '/');
+    const declared = token.split('/').pop().replace(/\.(?:js|mjs)$/i, '');
+    const actual = String(rel).replace(/\\/g, '/').split('/').pop().replace(/\.(?:js|mjs)$/i, '');
+    if (!declared) return val;
+    return declared === actual ? null : val;
+}
+
+export function selfCheckVerPath() {
+    const probs = [];
+    if (scanVerPath("export const VER = 'modules/123-foo.js V1.0.0';", '../modules/123-foo.js') !== null) probs.push('正样本（路径文件名一致）被误报');
+    if (scanVerPath("export const VER = 'foo V1.0.0';", '../modules/foo.js') !== null) probs.push('正样本（无目录仅 basename 一致）被误报');
+    if (scanVerPath("export // 注释\nconst VER = 'modules/123-foo.js V1.0.0';", '../modules/123-foo.js') !== null) probs.push('正样本（注释隔断写法）被误报');
+    if (scanVerPath("export const VER = 'modules/999-bar.js V1.0.0';", '../modules/123-foo.js') === null) probs.push('反例未红（VER 文件名与真实路径不一致被放过）');
+    return probs;
+}
+
 export function scanRuleTestShape(code) {
     const src = stripComments(code);
     // 两种写法：`test: (...) => {}` / `test(...) {}`（对象方法简写，173 属后者）
@@ -1011,7 +1035,8 @@ export async function runStaticScan() {
             eventBusLiteral: { name: '事件总线信号名裸字符串', issues: [] },
             enumSubmoduleImport: { name: '绕过枚举聚合出口直连 114/115/116', issues: [] },
             ruleContract: { name: '规则文件契约字段缺失', issues: [] },
-            fileVer: { name: '主代码文件缺少 export const VER', issues: [] }
+            fileVer: { name: '主代码文件缺少 export const VER', issues: [] },
+            verPath: { name: '主代码文件 VER 常量文件名与实际路径不一致', issues: [] }
         },
         enumRefCount: 0,
         elapsedMs: 0
@@ -1113,6 +1138,13 @@ export async function runStaticScan() {
         if (/^\.\.\/(?:core|infra|modules|player|render|ui|fx)\//.test(rel) && !scanHasVer(code)) {
             result.slots.fileVer.issues.push(rel + '：缺少 export const VER（文件头规范要求版本常量；剥注释后仍未找到）');
         }
+        // 检查 13：主代码七层文件 VER 常量文件名与真实路径不一致（V1.7.2 #258）
+        if (/^\.\.\/(?:core|infra|modules|player|render|ui|fx)\//.test(rel)) {
+            const badVer = scanVerPath(code, rel);
+            if (badVer !== null) {
+                result.slots.verPath.issues.push(rel + '：VER 声明的文件名与真实路径不一致（' + badVer + '，复制改名后漏改版本常量）');
+            }
+        }
         // 检查 5：运行时消息里的悬空文件编号（V1.6.0）
         //   为什么用原始 code 而非 scanCode：错误串就在字符串里，stripComments 会把它剥掉。
         for (const it of scanStaleRuntimeRefs(code, layerNums)) {
@@ -1176,6 +1208,7 @@ export async function runStaticScan() {
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
     for (const it of selfCheckHasVer()) result.slots.fileVer.issues.push('（自证）' + it);
+    for (const it of selfCheckVerPath()) result.slots.verPath.issues.push('（自证）' + it);
     result.elapsedMs = Date.now() - t0;
     return result;
 }
