@@ -2,18 +2,19 @@
 //   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
 // 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
 //   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 13.9 KB
+// 预估字节数：约 15.9 KB
+// V2.2.0 | 2026-12-22 看板 #338：元数据解析统一复用 `_lib/static-truth-slice.mjs` 的公共 stripComments（剥块/行注释不伤字符串），ruleExports/hasExport 也先剥注释；补块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例 + 正样本自证；不改判据/阈值/基线。
 // V2.1.0 | 2026-12-22 看板 #336：checkFourWay 增补 RULE_META 孤儿键审计清单（只报不判红；不对应任何规则 name/静态守卫名，
 //   不改 issues/counts/退出码），补“规则名/静态守卫名不误报 + 孤儿键上报但不判红”正反自证；判据/阈值/基线零改。
 // V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
 //   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
 // 运行：node tests/health-meta-reconcile.mjs
-export const VER = 'tests/health-meta-reconcile.mjs V2.1.0';
+export const VER = 'tests/health-meta-reconcile.mjs V2.2.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { stripComments } from './_lib/static-truth-slice.mjs';
 
-const stripComments = (s) => String(s || '').replace(/^\s*\/\/.*$/gm, '');
 const readBlock = (src, re) => {
     const m = stripComments(src).match(re);
     return m ? m[1] : '';
@@ -21,7 +22,7 @@ const readBlock = (src, re) => {
 
 // 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
 export function ruleExports(code) {
-    const src = String(code || '');
+    const src = stripComments(String(code || ''));
     const out = [];
     const re = /export\s+(?:const|let|var)\s+(rule\d+)\s*=\s*\{([\s\S]*?)\n\};/g;
     let m;
@@ -76,9 +77,10 @@ function parseMetaKeys(src) {
 
 function hasExport(code, name) {
     if (!name) return false;
+    const src = stripComments(String(code || ''));
     const n = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp('export\\s+(?:async\\s+)?(?:function|const|let|class)\\s+' + n + '\\b').test(code)
-        || new RegExp('export\\s*\\{[^}]*\\b' + n + '\\b').test(code);
+    return new RegExp('export\\s+(?:async\\s+)?(?:function|const|let|class)\\s+' + n + '\\b').test(src)
+        || new RegExp('export\\s*\\{[^}]*\\b' + n + '\\b').test(src);
 }
 
 // 静态守卫名：守卫文件名（含/不含 .js）、导出的函数/常量名、以及守卫对象里的 name 字面量。
@@ -198,6 +200,25 @@ export function selftest() {
     if (orphanCase.issues.length !== 0 || orphanCase.counts.r121 !== ok.counts.r121 || orphanCase.counts.r124 !== ok.counts.r124) {
         throw new Error('孤儿键反向判红/改计数: ' + JSON.stringify({ issues: orphanCase.issues, counts: orphanCase.counts }));
     }
+    // #338 块注释假冒四类元数据反例：RULE_MODULES/SCAN_FILES/RULE_META/rule 导出均不得被当真。
+    const blockCommented = {
+        ...base,
+        ruleCodes: {
+            ...base.ruleCodes,
+            '9198-demo.js': "/*\nexport const rule999 = {\n    group: 'x', name: '假规则(回归)'\n};\n*/\n" + demoCode,
+        },
+        monitorSrc: "/*\nconst RULE_MODULES = [\n    { local: 'rule999', from: './health-rules/9198-demo.js', export: 'rule999' },\n];\nconst allRules = [B('rule999')];\n*/\n" + base.monitorSrc,
+        staticSrc: "/*\nexport const SCAN_FILES = ['./health-rules/9198-fake.js'];\n*/\n" + base.staticSrc,
+        recipesSrc: "/*\nexport const RULE_META = {\n    '假规则(回归)': { tag: 'x' },\n};\n*/\n" + base.recipesSrc,
+    };
+    const bc = checkFourWay(blockCommented);
+    if (bc.issues.length !== 0 || bc.exportsTotal !== 2 || bc.counts.r121 !== 2 || bc.counts.r123 !== 2 || bc.counts.r124 !== 2 || bc.orphanMetaKeys.length !== 0) {
+        throw new Error('块注释假冒元数据未被剥离（RULE_MODULES/SCAN_FILES/RULE_META/rule 导出）: ' + JSON.stringify({ issues: bc.issues, counts: bc.counts, exportsTotal: bc.exportsTotal, orphans: bc.orphanMetaKeys }));
+    }
+    const fakeRuleExps = ruleExports(blockCommented.ruleCodes['9198-demo.js']);
+    if (fakeRuleExps.length !== 2 || fakeRuleExps.some(e => e.export === 'rule999' || e.name === '假规则(回归)')) {
+        throw new Error('块注释里的假 rule 导出被 ruleExports 当成真: ' + JSON.stringify(fakeRuleExps));
+    }
     const bad = [
         ['漏 121 首个导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule900'.*\n/, '') }, '121 RULE_MODULES(rule900)'],
         ['漏 121 次级导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule901'.*\n/, '') }, '121 RULE_MODULES(rule901)'],
@@ -212,7 +233,7 @@ export function selftest() {
         const hit = r.issues.some(x => x.file === '9198-demo.js' && x.missing.some(m => m.includes(expectToken)));
         if (!hit) throw new Error(`反例未红（${label}）: ` + JSON.stringify(r.issues));
     }
-    console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS`);
+    console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS；块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例全拒 PASS`);
     return true;
 }
 
