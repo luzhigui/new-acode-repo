@@ -2,11 +2,13 @@
 //   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
 // 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
 //   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 8.8 KB
+// 预估字节数：约 13.9 KB
+// V2.1.0 | 2026-12-22 看板 #336：checkFourWay 增补 RULE_META 孤儿键审计清单（只报不判红；不对应任何规则 name/静态守卫名，
+//   不改 issues/counts/退出码），补“规则名/静态守卫名不误报 + 孤儿键上报但不判红”正反自证；判据/阈值/基线零改。
 // V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
 //   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
 // 运行：node tests/health-meta-reconcile.mjs
-export const VER = 'tests/health-meta-reconcile.mjs V2.0.0';
+export const VER = 'tests/health-meta-reconcile.mjs V2.1.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -79,13 +81,39 @@ function hasExport(code, name) {
         || new RegExp('export\\s*\\{[^}]*\\b' + n + '\\b').test(code);
 }
 
+// 静态守卫名：守卫文件名（含/不含 .js）、导出的函数/常量名、以及守卫对象里的 name 字面量。
+function collectGuardNames(ruleFiles, ruleCodes) {
+    const names = new Set();
+    for (const f of ruleFiles) {
+        if (!/-guard\.js$/.test(f)) continue;
+        names.add(f);
+        names.add(f.replace(/\.js$/, ''));
+        const code = ruleCodes[f] || '';
+        for (const m of code.matchAll(/export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/g)) {
+            if (m[1] !== 'VER') names.add(m[1]);
+        }
+        for (const m of code.matchAll(/(?:^|[\s,])name:\s*['"]([^'"]+)['"]/gm)) names.add(m[1]);
+    }
+    return names;
+}
+
 // 纯函数：入参全部是源码/数据，供主流程与正反自证共用。
-// 返回 { issues: [{ file, missing: [...] }], counts: { r121, r123, r124, domain }, guards, exportsTotal }
+// 返回 { issues: [{ file, missing: [...] }], counts: { r121, r123, r124, domain }, guards, exportsTotal, orphanMetaKeys }
+// orphanMetaKeys 只做审计清单（只报不判红）：不对应任何规则 name/静态守卫名的 RULE_META 键，不影响 issues/counts/退出码。
 export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, recipesSrc, domains }) {
     const monitor = parseMonitor(monitorSrc);
     const scanPaths = parseScanPaths(staticSrc);
     const metaKeys = parseMetaKeys(recipesSrc);
     const domFiles = (domains && domains.files) || {};
+    const ruleNames = new Set();
+    for (const f of ruleFiles) {
+        if (/-guard\.js$/.test(f)) continue;
+        for (const ex of ruleExports(ruleCodes[f] || '')) if (ex.name) ruleNames.add(ex.name);
+    }
+    const guardNames = collectGuardNames(ruleFiles, ruleCodes);
+    const orphanMetaKeys = [...metaKeys]
+        .filter(k => !ruleNames.has(k) && !guardNames.has(k))
+        .sort();
     const issues = [];
     const counts = { r121: 0, r123: 0, r124: 0, domain: 0 };
     let guards = 0;
@@ -130,7 +158,7 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
 
         if (missing.length) issues.push({ file: f, missing });
     }
-    return { issues, counts, guards, exportsTotal };
+    return { issues, counts, guards, exportsTotal, orphanMetaKeys };
 }
 
 export function selftest() {
@@ -146,13 +174,29 @@ export function selftest() {
             + "];\n"
             + "const allRules = [B('rule900'), B('rule901')];",
         staticSrc: "export const SCAN_FILES = ['./health-rules/9198-demo.js', './health-rules/9199-demo-guard.js'];",
-        recipesSrc: "export const RULE_META = {\n    '示例规则(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n};",
+        recipesSrc: "export const RULE_META = {\n    '示例规则(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n    'scanDemo': { tag: 'x' },\n};",
         domains: { files: { '9198-demo.js': 'D1', '9199-demo-guard.js': 'D15' } },
     };
     const ok = checkFourWay(base);
     if (ok.issues.length !== 0) throw new Error('正样本误报: ' + JSON.stringify(ok.issues));
     if (ok.counts.r121 !== 2 || ok.counts.r123 !== 2 || ok.counts.r124 !== 2 || ok.counts.domain !== 2 || ok.exportsTotal !== 2) {
         throw new Error('正样本计数异常: ' + JSON.stringify({ counts: ok.counts, exportsTotal: ok.exportsTotal }));
+    }
+    if (!Array.isArray(ok.orphanMetaKeys) || ok.orphanMetaKeys.length !== 0) {
+        throw new Error('正样本孤儿键误报（规则名/静态守卫名）: ' + JSON.stringify(ok.orphanMetaKeys));
+    }
+    const orphanCase = checkFourWay({
+        ...base,
+        recipesSrc: base.recipesSrc.replace(
+            "    'scanDemo': { tag: 'x' },\n};",
+            "    'scanDemo': { tag: 'x' },\n    '占位孤儿(回归)': { tag: 'x' },\n};"
+        ),
+    });
+    if (JSON.stringify(orphanCase.orphanMetaKeys) !== JSON.stringify(['占位孤儿(回归)'])) {
+        throw new Error('孤儿键未上报或误报: ' + JSON.stringify(orphanCase.orphanMetaKeys));
+    }
+    if (orphanCase.issues.length !== 0 || orphanCase.counts.r121 !== ok.counts.r121 || orphanCase.counts.r124 !== ok.counts.r124) {
+        throw new Error('孤儿键反向判红/改计数: ' + JSON.stringify({ issues: orphanCase.issues, counts: orphanCase.counts }));
     }
     const bad = [
         ['漏 121 首个导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule900'.*\n/, '') }, '121 RULE_MODULES(rule900)'],
@@ -168,7 +212,7 @@ export function selftest() {
         const hit = r.issues.some(x => x.file === '9198-demo.js' && x.missing.some(m => m.includes(expectToken)));
         if (!hit) throw new Error(`反例未红（${label}）: ` + JSON.stringify(r.issues));
     }
-    console.log(`正反自证: 1 正样本 PASS（含多导出两规则），${bad.length} 反例全红`);
+    console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS`);
     return true;
 }
 
@@ -185,6 +229,12 @@ async function main() {
     ]);
     const res = checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, recipesSrc, domains: JSON.parse(domainsRaw) });
     console.log(`登记一致性（四方逐文件逐导出）：health-rules ${ruleFiles.length} 个文件 / 规则导出 ${res.exportsTotal} 条 · 静态守卫 ${res.guards} 个（按既定口径仅核 123+域）`);
+    if (res.orphanMetaKeys.length) {
+        console.log(`ℹ RULE_META 孤儿键审计（只报不判红）：${res.orphanMetaKeys.length} 个不对应任何规则 name/静态守卫名：`);
+        for (const k of res.orphanMetaKeys) console.log(`  · ${k}`);
+    } else {
+        console.log('ℹ RULE_META 孤儿键审计（只报不判红）：0 个');
+    }
     if (res.issues.length) {
         console.log(`❌ 发现 ${res.issues.length} 个文件存在元数据缺口：`);
         for (const it of res.issues) console.log(`  ✗ ${it.file}：缺 ${it.missing.join(' / ')}`);
