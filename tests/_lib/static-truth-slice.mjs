@@ -1,4 +1,5 @@
 // tests/_lib/static-truth-slice.mjs | V1.1.0 | 2026-10-28 夜间第 146 轮：新增第五样东西
+// 预估字节数：约 103 KB
 //   ⑤ auditAnchorSites —— 给「在源文件里正则抠锚点」这一类取样做同一个体检：
 //      这个锚点到底落在真代码里，还是只活在注释里？
 //      背景（本轮第三/第四个受体的发现点）：param-read-guard 报「命中 getSkillParams 的文件 N 个」，
@@ -129,10 +130,11 @@
 // V2.5.0 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批首批——TTLS 三档（237 ⇄ 270，取值全等零分叉）
 //   收成公共件 MOD_TTLS，两处改 import；族数 5 → 4、清单常量 67 → 65。收口棘轮同步补两格（MOD_TTLS 在册 +
 //   取值钉死 permanent/round/attached + 纯字面量导出形态），防止回抄或静默改档。阈值一字未动。
+// V2.6.0 | 2026-12-22 看板 #353：stripCommentsPreserving 改等长扫描器，补字符串/模板/正则保护与普通除法判定，注释逐字符换空格/换行原样保留；补 http://、/a\/\/b/、真注释放空、等长/换行自证；判据/阈值/基线零改。
 // V2.5.2 | 2026-12-22 看板 #344：codeMask 同步正则字面量保护（/['"]/ 不再让引号把后续行误标 comment）。
 // V2.5.1 | 2026-12-22 看板 #341：stripComments 补正则字面量保护（9057 的 `/['"]/` 不再让引号吞后续注释/代码）。
 //   只增正则识别与上下文判定；字符串/模板/注释剥离与块注释留空格契约不变，不动任何判据/阈值/基线。
-export const VER = 'tests/_lib/static-truth-slice.mjs V2.5.2';
+export const VER = 'tests/_lib/static-truth-slice.mjs V2.6.0';
 
 // ---------------------------------------------------------------------------
 // ⓪ 主代码目录清单（唯一来源，2026-11-10 第 202 轮收口）
@@ -347,17 +349,93 @@ export function codeMask(code) {
  *     正解是把这个口径也做成公共能力，让调用方真删本地实现、改 import。
  *
  * ★ 实现逐字照搬 tests/hook-order-check.mjs 收口前的手写版，纯搬迁零行为变化。
- *   已知边界（原实现就有）：正则式会误判字符串/正则字面量里的 `//`，属少收方向；
- *   调用方扫的是 registerSettlementHook( 注册点，实测全仓输出一致。想修这个边界
- *   要换 stripCommentsMapped，但那会改变长度语义，须另行拍板，不在本轮范围内。
+ *   V2.6.0（#353）：原「正则式会误判字符串/正则字面量里的 //」边界已修 —— 改为等长扫描器，
+ *   字符串/模板/正则原样保留、注释逐字符换空格，并保留普通除法；调用方按字符下标定位仍安全。
  *
  * ★ auditStripCopies 的「已收口」判据只看有没有 import 本公共件 —— 因此调用方必须
  *   **真的删掉本地实现**，光补一行 import 洗红是自欺欺人（第 149 轮同款病）。
  */
 export function stripCommentsPreserving(src) {
-    return String(src)
-        .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
-        .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length));
+    // V2.6.0 #353：保持等长/换行/注释逐字符换空格契约；字符串、模板与正则字面量原样保留，
+    // 避免把 `http://` 或 /a\/\/b/ 里的 //、/* 当注释起点（普通除法 a / b 仍按除号处理）。
+    const s = String(src);
+    let out = '', i = 0;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
+    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
+    while (i < s.length) {
+        const c = s[i], d = s[i + 1];
+        if (c === '/' && d === '/') {
+            out += '  '; i += 2;
+            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
+            continue;
+        }
+        if (c === '/' && d === '*') {
+            out += '  '; i += 2;
+            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
+                out += s[i] === '\n' ? '\n' : ' '; i++;
+            }
+            if (i < s.length) { out += '  '; i += 2; }
+            reset();
+            continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, closed = -1;
+            while (j < s.length) {
+                const ch = s[j];
+                if (ch === '\\') { j += 2; continue; }
+                if (ch === '\n' || ch === '\r') break;
+                if (ch === '[') inClass = true;
+                else if (ch === ']') inClass = false;
+                else if (ch === '/' && !inClass) { closed = j; break; }
+                j++;
+            }
+            if (closed !== -1) {
+                let k = closed + 1;
+                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
+                out += s.slice(i, k);
+                i = k;
+                reset();
+                continue;
+            }
+        }
+        if (c === '"' || c === "'" || c === '`') {
+            const q = c;
+            out += c; i++;
+            while (i < s.length) {
+                const ch = s[i];
+                out += ch;
+                if (ch === '\\') {
+                    if (i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
+                    i++; break;
+                }
+                i++;
+                if (ch === q) break;
+            }
+            reset();
+            continue;
+        }
+        out += c;
+        if (/\s/.test(c)) {
+            inWord = false;
+        } else if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
+        }
+        i++;
+    }
+    return out;
 }
 
 export function stripCommentsMapped(src) {
@@ -937,6 +1015,21 @@ export function selfCheck() {
         if (kept.includes('行注释') || kept.includes('块') || kept.includes('注释 */')) fails.push('㉒ 注释没被空格覆盖 ⇒ 注释里的字样会被当成真代码');
         if (!kept.includes('const a = 1;') || !kept.includes('const b = 2;')) fails.push('㉒ 真代码被误删 ⇒ 剥注释取样面塌陷');
         if (stripComments(probe).length === probe.length) fails.push('㉒ 负路径：删除式剥注释竟与输入等长 ⇒ 两种口径没差别，保长度版没有存在理由');
+        // #353：字符串/正则里的 //、/* 与普通除法不得被误当注释起点；真注释仍逐字符换空格且等长。
+        const tricky = "const u = 'http://x/*y*/';\n"
+            + 'const r = /a\\/\\/b/;\n'
+            + 'const q = a / b; // tail\n'
+            + '/* real */ const z = 3;\n';
+        const keptTricky = stripCommentsPreserving(tricky);
+        if (keptTricky.length !== tricky.length || keptTricky.split('\n').length !== tricky.split('\n').length) {
+            fails.push('㉒ #353 字符串/正则保护破坏等长/换行契约');
+        }
+        if (!keptTricky.includes("http://x/*y*/") || !keptTricky.includes('/a\\/\\/b/') || !keptTricky.includes('const q = a / b;')) {
+            fails.push('㉒ #353 字符串 http:// 或正则 /a\\/\\/b/ 或普通除法被误当注释');
+        }
+        if (keptTricky.includes('tail') || keptTricky.includes('real') || !keptTricky.includes('const z = 3;')) {
+            fails.push('㉒ #353 真注释未抹空或真代码被误伤');
+        }
     } catch (e) {
         fails.push('㉒ 保长度剥注释自证抛异常（' + (e && e.message ? e.message : String(e)) + '）');
     }
