@@ -2,7 +2,10 @@
 //   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
 // 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
 //   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 20.7 KB
+// 预估字节数：约 26.5 KB
+// V2.4.0 | 2026-12-22 看板 #345/#346/#347/#348：新增 lexForDecl（公共 stripComments + 正则/字符串同偏移掩码），
+//   parseMonitor/parseScanPaths 在掩码副本上定位真声明并用括号配平截取数组（防字符串内伪声明与 `];` 截断）；
+//   maskStringsForDecl 补正则字面量保护，extractTopLevelObjectKeys 的括号深度/顶层逗号切分改走 masked；补正反自证；不改判据/阈值/基线。
 // V2.3.0 | 2026-12-22 看板 #340：parseMetaKeys 改为顶层对象属性扫描（任意缩进/单双引号/合法标识符裸键；字符串内 fake: 1 与注释/坏键不误收），parseMonitor 支持单/双引号字段与 allRules B("...")；补 2 正样本 + 3 反例自证；不改判据/阈值/基线。
 // V2.2.0 | 2026-12-22 看板 #338：元数据解析统一复用 `_lib/static-truth-slice.mjs` 的公共 stripComments（剥块/行注释不伤字符串），ruleExports/hasExport 也先剥注释；补块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例 + 正样本自证；不改判据/阈值/基线。
 // V2.1.0 | 2026-12-22 看板 #336：checkFourWay 增补 RULE_META 孤儿键审计清单（只报不判红；不对应任何规则 name/静态守卫名，
@@ -10,16 +13,33 @@
 // V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
 //   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
 // 运行：node tests/health-meta-reconcile.mjs
-export const VER = 'tests/health-meta-reconcile.mjs V2.3.0';
+export const VER = 'tests/health-meta-reconcile.mjs V2.4.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 
-const readBlock = (src, re) => {
-    const m = stripComments(src).match(re);
-    return m ? m[1] : '';
-};
+function lexForDecl(src) {
+    const clean = stripComments(String(src || ''));
+    return { clean, masked: maskStringsForDecl(clean) };
+}
+
+// 在 masked（字符串/正则/注释已同偏移抹空）上定位声明与数组括号，再从 clean 同偏移取回内容。
+function readDeclArray(clean, masked, declRe) {
+    const m = declRe.exec(masked);
+    if (!m) return '';
+    const open = masked.indexOf('[', m.index + m[0].length - 1);
+    if (open < 0) return '';
+    let depth = 0;
+    for (let i = open; i < masked.length; i++) {
+        if (masked[i] === '[') depth++;
+        else if (masked[i] === ']') {
+            depth--;
+            if (depth === 0) return clean.slice(open + 1, i);
+        }
+    }
+    return '';
+}
 
 // 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
 export function ruleExports(code) {
@@ -41,8 +61,8 @@ export function ruleName(code) {
 }
 
 function parseMonitor(src) {
-    const t = stripComments(src);
-    const tableBlock = readBlock(t, /const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
+    const { clean, masked } = lexForDecl(src);
+    const tableBlock = readDeclArray(clean, masked, /const\s+RULE_MODULES\s*=/);
     const rowsByFile = new Map();
     const strProp = (e, name) => {
         const mm = e.match(new RegExp('\\b' + name + '\\s*:\\s*(?:\'([^\']*)\'|"([^"]*)")'));
@@ -59,8 +79,7 @@ function parseMonitor(src) {
         if (!rowsByFile.has(from)) rowsByFile.set(from, []);
         rowsByFile.get(from).push({ local, export: exp });
     }
-    const arrBlock = readBlock(t, /const\s+allRules\s*=\s*\[([\s\S]*?)\];/)
-        || readBlock(t, /const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
+    const arrBlock = readDeclArray(clean, masked, /const\s+allRules\s*=/);
     const used = new Set();
     const bRe = /B\(\s*(?:'([^']+)'|"([^"]+)")\s*\)/g;
     for (const m of arrBlock.matchAll(bRe)) used.add(m[1] || m[2]);
@@ -70,65 +89,118 @@ function parseMonitor(src) {
 }
 
 function parseScanPaths(src) {
-    const block = readBlock(src, /export\s+const\s+SCAN_FILES\s*=\s*\[([\s\S]*?)\];/);
+    const { clean, masked } = lexForDecl(src);
+    const block = readDeclArray(clean, masked, /export\s+const\s+SCAN_FILES\s*=/);
     const paths = new Set();
     for (const m of block.matchAll(/['"]([^'"]+)['"]/g)) paths.add(m[1]);
     return paths;
 }
 
-// 把字符串内容抹成空格（保留换行/长度），用于定位不在字符串里的对象字面量声明。
+// 把字符串/模板/正则字面量与注释内容抹成空格（保留换行/长度，同偏移），用于定位不在字面量里的声明。
 function maskStringsForDecl(code) {
+    const s = String(code || '');
     let out = '', i = 0;
-    while (i < code.length) {
-        const c = code[i];
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
+    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
+    while (i < s.length) {
+        const c = s[i], d = s[i + 1];
+        if (c === '/' && d === '/') {
+            out += '  '; i += 2;
+            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
+            continue;
+        }
+        if (c === '/' && d === '*') {
+            out += '  '; i += 2;
+            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
+                out += s[i] === '\n' ? '\n' : ' '; i++;
+            }
+            if (i < s.length) { out += '  '; i += 2; }
+            continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, closed = -1;
+            while (j < s.length) {
+                const ch = s[j];
+                if (ch === '\\') { j += 2; continue; }
+                if (ch === '\n' || ch === '\r') break;
+                if (ch === '[') inClass = true;
+                else if (ch === ']') inClass = false;
+                else if (ch === '/' && !inClass) { closed = j; break; }
+                j++;
+            }
+            if (closed !== -1) {
+                let k = closed + 1;
+                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
+                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
+                i = k;
+                reset();
+                continue;
+            }
+        }
         if (c === '"' || c === "'" || c === '`') {
             const q = c;
             out += ' '; i++;
-            while (i < code.length) {
-                const d = code[i];
-                if (d === '\\') { out += '  '; i += 2; continue; }
-                if (d === q) { out += ' '; i++; break; }
-                out += d === '\n' ? '\n' : ' ';
+            while (i < s.length) {
+                const ch = s[i];
+                if (ch === '\\') {
+                    const e = s[i + 1] || '';
+                    out += ' ' + (e === '\n' ? '\n' : ' ');
+                    i += 2; continue;
+                }
+                if (ch === q) { out += ' '; i++; break; }
+                out += ch === '\n' ? '\n' : ' ';
                 i++;
             }
+            reset();
             continue;
         }
-        out += c; i++;
+        out += c;
+        if (/\s/.test(c)) {
+            inWord = false;
+        } else if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
+        }
+        i++;
     }
     return out;
 }
 
-// #340：按顶层属性切分 object 字面量（跟踪字符串与 {}[]() 深度）——键支持任意缩进、单/双引号、合法标识符裸键；
-//   字符串值里的 `fake: 1`、注释与 `123:`/`bad-key:` 这类坏键不会被误收（旧实现 `^ {4}` 硬编码缩进）。
+// #340：按顶层属性切分 object 字面量——键支持任意缩进、单/双引号、合法标识符裸键；
+//   字符串值里的 `fake: 1`、注释与 `123:`/`bad-key:` 这类坏键不会被误收。
+// #348：括号深度与顶层逗号切分全部在 masked 副本上做（正则/字符串/注释同偏移抹空），再从 clean 同偏移切片，
+//   对象值里出现 `/['"}],/` 或模板插值也不会把深度带偏或提前截断。
 function extractTopLevelObjectKeys(clean, declRe) {
     const masked = maskStringsForDecl(clean);
     const dm = declRe.exec(masked);
     if (!dm) return new Set();
-    const bodyStart = dm.index + dm[0].length;
-    let depth = 1, quote = null, end = clean.length;
-    for (let i = bodyStart; i < clean.length; i++) {
-        const c = clean[i];
-        if (quote) {
-            if (c === '\\') { i++; continue; }
-            if (c === quote) quote = null;
-            continue;
-        }
-        if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+    const openBrace = masked.indexOf('{', dm.index + dm[0].length - 1);
+    if (openBrace < 0) return new Set();
+    let depth = 0, end = clean.length;
+    for (let i = openBrace; i < masked.length; i++) {
+        const c = masked[i];
         if (c === '{') depth++;
         else if (c === '}') { depth--; if (depth === 0) { end = i; break; } }
     }
+    const bodyStart = openBrace + 1;
     const body = clean.slice(bodyStart, end);
+    const maskedBody = masked.slice(bodyStart, end);
     const props = [];
     let start = 0, dep = 0;
-    quote = null;
-    for (let j = 0; j < body.length; j++) {
-        const c = body[j];
-        if (quote) {
-            if (c === '\\') { j++; continue; }
-            if (c === quote) quote = null;
-            continue;
-        }
-        if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+    for (let j = 0; j < maskedBody.length; j++) {
+        const c = maskedBody[j];
         if (c === '{' || c === '[' || c === '(') dep++;
         else if (c === '}' || c === ']' || c === ')') dep--;
         else if (c === ',' && dep === 0) { props.push(body.slice(start, j)); start = j + 1; }
@@ -311,6 +383,40 @@ export function selftest() {
     if (metaNeg.size !== 1 || !metaNeg.has('真规则(回归)')) {
         throw new Error('parseMetaKeys 反例误收（字符串/注释/坏键）: ' + JSON.stringify([...metaNeg]));
     }
+    // #345/#346：字符串里的伪 RULE_MODULES/allRules/SCAN_FILES 声明不得抢在真声明前被解析。
+    const monitorPseudo = [
+        "const note = `const RULE_MODULES = [",
+        "    { local: 'ruleFake', from: './health-rules/9198-fake.js', export: 'ruleFake' },",
+        "];",
+        "const allRules = [B('ruleFake')];`;",
+        base.monitorSrc,
+    ].join('\n');
+    const pm = checkFourWay({ ...base, monitorSrc: monitorPseudo });
+    if (pm.issues.length !== 0 || pm.counts.r121 !== 2) {
+        throw new Error('#345 字符串伪 RULE_MODULES/allRules 抢解析: ' + JSON.stringify({ issues: pm.issues, counts: pm.counts }));
+    }
+    const staticPseudo = "const note = `export const SCAN_FILES = ['./health-rules/9198-fake.js'];`;\n" + base.staticSrc;
+    const ps = checkFourWay({ ...base, staticSrc: staticPseudo });
+    if (ps.issues.length !== 0 || ps.counts.r123 !== 2) {
+        throw new Error('#346 字符串伪 SCAN_FILES 抢解析: ' + JSON.stringify({ issues: ps.issues, counts: ps.counts }));
+    }
+    // #347：maskStringsForDecl 认正则字面量，正则里的引号不吞后续代码、普通除法不被误当正则。
+    const mSrc = "const RE = /['\"]/;\nconst q = a / b; // tail\nconst T = `x`;";
+    const mOut = maskStringsForDecl(mSrc);
+    if (mOut.length !== mSrc.length || !mOut.includes('a / b') || !mOut.includes('const RE = ') || mOut.includes('tail')) {
+        throw new Error('#347 maskStringsForDecl 正则/除法保护失败: ' + JSON.stringify(mOut));
+    }
+    // #348：RULE_META 值里含正则/模板（可能带引号、}、逗号）时，顶层键仍能完整切出；字符串伪声明不抢真声明。
+    const metaRegex = parseMetaKeys(
+        "const note = 'export const RULE_META = { fake: 1 }';\n"
+        + "export const RULE_META = {\n"
+        + "    '规则甲(回归)': { note: /['\"}],/, nested: [1, 2] },\n"
+        + "    '规则乙(回归)': { tag: `x${1}` },\n"
+        + "};"
+    );
+    if (metaRegex.size !== 2 || !metaRegex.has('规则甲(回归)') || !metaRegex.has('规则乙(回归)')) {
+        throw new Error('#348 RULE_META 含正则/模板时顶层键切分错: ' + JSON.stringify([...metaRegex]));
+    }
     const bad = [
         ['漏 121 首个导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule900'.*\n/, '') }, '121 RULE_MODULES(rule900)'],
         ['漏 121 次级导出', { monitorSrc: base.monitorSrc.replace(/.*export: 'rule901'.*\n/, '') }, '121 RULE_MODULES(rule901)'],
@@ -325,7 +431,7 @@ export function selftest() {
         const hit = r.issues.some(x => x.file === '9198-demo.js' && x.missing.some(m => m.includes(expectToken)));
         if (!hit) throw new Error(`反例未红（${label}）: ` + JSON.stringify(r.issues));
     }
-    console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS；块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例全拒 PASS；格式解析: parseMonitor 双引号 PASS，parseMetaKeys 2 正样本(4空格/2空格/Tab+双引号/bare key) + 3 反例(字符串/注释/坏键) PASS`);
+    console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS；块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例全拒 PASS；格式解析: parseMonitor 双引号 PASS，parseMetaKeys 2 正样本(4空格/2空格/Tab+双引号/bare key) + 3 反例(字符串/注释/坏键) PASS；V2.4.0: 字符串伪 RULE_MODULES/SCAN_FILES 定位 PASS，maskStringsForDecl 正则/除法保护 PASS，RULE_META 含正则/模板顶层键切分 PASS`);
     return true;
 }
 
