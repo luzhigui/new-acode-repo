@@ -1,9 +1,10 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 62.9 KB（64457 字节）
-export const VER = 'core/209-battle-attack.js V6.5.0';
+// 预估字节数：约 63.0 KB（64464 字节）
+// V6.5.1 | 2026-12-22 可行动判据单点化：攻击入口 / 命中后复判改调 core/203 getActionBlock（潜伏·受控·蛛飞·死亡）
+export const VER = 'core/209-battle-attack.js V6.5.1';
 
 import { CONFIG } from './201-config-5v5-test.js';
-import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive } from './203-battle-utils.js';
+import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
 import {
@@ -21,8 +22,6 @@ import { flushBattleEvents, fmtHp, fmtNum, fmtHpText, pushFact } from '../infra/
 import { resolveRoundStatGrants } from './217-effect-handlers.js';
 
 import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng } from './214-battle-shared.js';
-// 状态语义（受控/免控/待死）：单一真源在 core/218 的标签表，不再逐文件点字段名
-import { isControlled } from './218-state-keys.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 const C = CONFIG;
@@ -242,32 +241,35 @@ function pickFriendlyVictim(unit, allySide) {
 
 // 同步流程：UI 层异步包装保持逐步渲染，这里纯同步
 export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUid, lockedTargetUid, lockCtx) {
-    // 已死 / 待死不入攻击流程：core/210 的候选池与循环条件已排除，这里是第二道防线 ——
-    //   extraRequests（反击/随动/双击）可能带着「本击刚被打死」的 uid 进来，
-    //   那种情况下出手会产出「0 血单位攻击、反击 0 伤害、被反击击杀」的假战报。
-    //   静默返回（战报里该单位的死亡行已由 resolveDeaths 产出，不需要额外 SKIP 行）。
-    if (!unit || !isEffectivelyAlive(unit)) {   // 已死/待死统一判据 core/203 isEffectivelyAlive
-        if (unit && unit.state) unit.state._acted = true;
-        return false;
+    // 行动门禁唯一入口 core/203 getActionBlock（phase='attack'）：
+    //   已死/待死静默返回（extraRequests 可能带着本击刚被打死的 uid 进来，那种情况下出手会产出
+    //   「0 血单位攻击、反击 0 伤害、被反击击杀」的假战报；死亡行已由 resolveDeaths 产出，不补 SKIP 行）；
+    //   潜伏 / 受控 / 蛛飞各落对应 SKIP fact，并就地消费行动权。
+    const gate = getActionBlock(unit, { phase: 'attack' });
+    if (gate) {
+        if (gate.code === ACTION_GATE_CODES.DEAD) {
+            if (unit && unit.state) unit.state._acted = true;
+            return false;
+        }
+        if (gate.code === ACTION_GATE_CODES.LURKING) {
+            // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
+            log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });
+            unit.state._acted = true;
+            return false;
+        }
+        if (gate.code === ACTION_GATE_CODES.CONTROLLED) {
+            log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name } });
+            unit.state._acted = true;
+            return false;
+        }
+        if (gate.code === ACTION_GATE_CODES.SPIDER_AIRBORNE) {
+            log.push({ factType: FACT_TYPES.FLY_SKIP, data: { unitName: unit.name } });
+            unit.state._acted = true;
+            return false;
+        }
     }
     // 魅惑一次性改目标：进入新一次攻击先清上次残留（本次攻击内由 BEFORE/AFTER_SELECT_TARGET 重新写）
     if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;
-    // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
-    if (unit.state._lurking) {
-        log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });
-        unit.state._acted = true;
-        return false;
-    }
-    if (isControlled(unit)) {
-        log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name } });
-        unit.state._acted = true;
-        return false;
-    }
-    if (unit.state._spiderFlying || unit.state._flyMode === 'spider' || (unit._fsm && unit._fsm.is('flying'))) {
-        log.push({ factType: FACT_TYPES.FLY_SKIP, data: { unitName: unit.name } });
-        unit.state._acted = true;
-        return false;
-    }
 
     // —— 静默回血审计起点 ——
     // 本帧起点血量快照（A/B 全阵）：组内 HP_CHANGE 事件按 uid 逐条比对，血涨了就是一笔静默回血。
@@ -444,11 +446,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         return true;
     }
 
-    if (unit.state._lurking) {
-        unit.state._acted = true;
-        return true;
-    }
-    if (isControlled(unit)) {
+    // 命中/闪避判定后、结算伤害前复判（潜伏 / 受控）：与入口同一判据 core/203 getActionBlock
+    if (getActionBlock(unit, { phase: 'postHit' })) {
         unit.state._acted = true;
         return true;
     }

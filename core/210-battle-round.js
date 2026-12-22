@@ -1,10 +1,11 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 56.9 KB（58242 字节）
-export const VER = 'core/210-battle-round.js V6.6.7';
+// 预估字节数：约 56.2 KB（57568 字节）
+// V6.6.8 | 2026-12-22 可行动判据单点化：resolveActionOrder 改调 core/203 getActionBlock（眩晕/零攻/生生不息/飞天/遮挡）
+export const VER = 'core/210-battle-round.js V6.6.8';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
-import { resetStateFields, isControlled } from './218-state-keys.js';
-import { isMelee, isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isAirborne, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf } from './203-battle-utils.js';
+import { resetStateFields } from './218-state-keys.js';
+import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
 import { getTeamRoundBuffAppliers } from './219-mechanic-registry.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
@@ -511,16 +512,6 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         const priorityDeclarations = [];
 
         for (const u of sortedByPos) {
-            if (isControlled(u)) { passUnits.push({ unit: u, reason: '眩晕' }); continue; }
-            // 攻=0 一律不发起攻击，走休息通道（含众志成城 0 攻补员）；被加攻词条抬到 >0 即恢复出战。
-            //   文案保留身份：拒马「拒马休息」、幼狮「幼狮休息」，其余「无力攻击」。
-            if (getStat(u, 'atk') <= 0) {
-                passUnits.push({ unit: u, reason: u.isHorse ? '拒马休息' : (u.isLionCub ? '幼狮休息' : '无力攻击') });
-                continue;
-            }
-            // 「不争」者不攻击：走"生生不息"休息通道；endlessBreath 由 content 技能声明驱动（applyHeroFlags 自动设）
-            if (u.endlessBreath) { passUnits.push({ unit: u, reason: '生生不息' }); continue; }
-            if (isAirborne(u)) { passUnits.push({ unit: u, reason: '飞天/附身' }); continue; }
             const fullAllySide = teamOf(u, A, B);
             const fullEnemySide = enemyTeamOf(u, A, B);
             // 连击宿主无视遮挡，强行参战。
@@ -538,7 +529,13 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             // 带「癫」的角色无视遮挡，强行参战
             const isCrazyHost = !!(u.state && u.state._isCrazy);
 
-            if (isBlocked(u, fullAllySide) && isMelee(u.role) && !isDoubleStrikeHost && !isBloodthirstHost && !isCrazyHost) { passUnits.push({ unit: u, reason: '被遮挡' }); continue; }
+            // 可行动判据唯一入口 core/203 getActionBlock：受控 / 零攻 / 生生不息 / 飞天附身 / 遮挡全在那一处判
+            const block = getActionBlock(u, {
+                phase: 'round',
+                team: fullAllySide,
+                meleeBlockExempt: isDoubleStrikeHost || isBloodthirstHost || isCrazyHost
+            });
+            if (block) { passUnits.push({ unit: u, reason: block.label }); continue; }
             const decl = { priority: 0, skip: false, pass: false, jumpConsume: false };
             // log 随载荷下发：先机插队公告由组件（modules/327）推 SKILL_ANNOUNCE，core 不认识杨逍
             eventBus.emit(SIGNAL_TYPES.BEFORE_ACTION_SELECT, { unit: u, declaration: decl, allySide: fullAllySide, enemySide: fullEnemySide, log });

@@ -1,14 +1,14 @@
-// core/203-battle-utils.js — 战斗通用工具（选敌基础、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 38.7 KB（39622 字节）
-// V6.11.11 | 2026-12-21 消费口统一走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'core/203-battle-utils.js V6.11.11';
+// core/203-battle-utils.js — 战斗通用工具（选敌基础、可行动判据、空列/残血光环、未命中、破防/成长/斩杀的声明）
+// 预估字节数：约 42.3 KB（43300 字节）
+// V6.12.0 | 2026-12-22 可行动判据单点化：新增 getActionBlock（行动前/攻击入口/命中后共用），210/209 不再各写一套
+export const VER = 'core/203-battle-utils.js V6.12.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { getRoleBonus, baseHeroName } from './202-unit.js';
 import { emitEvent, applyStatChange, query, getBattleRng, getPresentationRng, addMod, getStat, getTimedShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
-import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
+import { STATE_TAGS, hasStateTag, isControlled } from './218-state-keys.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES, STACK_RULES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import {
     calcDamage,
@@ -97,6 +97,62 @@ export function isBlocked(unit, allies) {
 //   复活/替死类机制例外：它们本来就要处理待死单位，不要用本判据。
 export function isEffectivelyAlive(unit) {
     return !!(unit && unit.alive && unit.hp > 0 && !(unit.state && unit.state._pendingDeath));
+}
+
+// ── 可行动判据唯一入口（2026-12-22 收口）────────────────────────────────────────
+//   以前「这个单位本回合能不能行动」散在 core/210 的 resolveActionOrder（眩晕→零攻→生生不息→飞天→遮挡）
+//   与 core/209 的 processUnitAttack（潜伏/受控/蛛飞）两处各写一轮，isControlled 判两遍；
+//   加一种「不能动」的状态就要多处补刀，漏一处就复发（0 血出手 / 蜘蛛卵卡死都是这个病根）。
+//   现在所有核心行动门禁只问本函数，调用方按 phase 取原因、自己决定落什么 fact / 是否消费行动权：
+//     phase='round'   ：行动序挑人（受控→零攻→生生不息→飞天/附身→遮挡）
+//     phase='attack'  ：攻击入口（已死/潜伏/受控/蛛飞）—— 额外出手绕开 210 时的第二道门
+//     phase='postHit' ：命中/闪避判定后、结算伤害前复判（潜伏/受控）
+//   opts.team 传行动方全队（round 相必需，用于遮挡判定）；opts.meleeBlockExempt 传已确认无视遮挡的宿主。
+export const ACTION_GATE_CODES = Object.freeze({
+    DEAD: 'dead',
+    LURKING: 'lurking',
+    CONTROLLED: 'controlled',
+    SPIDER_AIRBORNE: 'spiderAirborne',
+    ZERO_ATK: 'zeroAtk',
+    ENDLESS_BREATH: 'endlessBreath',
+    AIRBORNE: 'airborne',
+    BLOCKED: 'blocked'
+});
+
+export function getActionBlock(unit, opts = {}) {
+    const phase = opts.phase || 'round';
+    if (phase === 'attack' || phase === 'postHit') {
+        if (phase === 'attack' && (!unit || !isEffectivelyAlive(unit))) {
+            return { code: ACTION_GATE_CODES.DEAD, label: '已死/待死' };
+        }
+        const st = (unit && unit.state) || {};
+        // 潜伏：范遥·毁容潜伏期不出手（209 原 STUN_SKIP lurking:true 口径）
+        if (st._lurking) return { code: ACTION_GATE_CODES.LURKING, label: '潜伏' };
+        if (isControlled(unit)) return { code: ACTION_GATE_CODES.CONTROLLED, label: '眩晕' };
+        if (phase === 'attack') {
+            // 蛛飞/附身（209 原 FLY_SKIP 口径：只判蛛飞天 + 蛛 flyMode + FSM flying；蝶附身由 210 拦）
+            if (st._spiderFlying || st._flyMode === 'spider' || (unit._fsm && unit._fsm.is('flying'))) {
+                return { code: ACTION_GATE_CODES.SPIDER_AIRBORNE, label: '飞天/附身' };
+            }
+        }
+        return null;
+    }
+    if (isControlled(unit)) return { code: ACTION_GATE_CODES.CONTROLLED, label: '眩晕' };
+    // 攻=0 一律不发起攻击，走休息通道（含众志成城 0 攻补员）；被加攻词条抬到 >0 即恢复出战。
+    //   文案保留身份：拒马「拒马休息」、幼狮「幼狮休息」，其余「无力攻击」。
+    if (getStat(unit, 'atk') <= 0) {
+        return {
+            code: ACTION_GATE_CODES.ZERO_ATK,
+            label: unit.isHorse ? '拒马休息' : (unit.isLionCub ? '幼狮休息' : '无力攻击')
+        };
+    }
+    // 「不争」者不攻击：走"生生不息"休息通道；endlessBreath 由 content 技能声明驱动（applyHeroFlags 自动设）
+    if (unit.endlessBreath) return { code: ACTION_GATE_CODES.ENDLESS_BREATH, label: '生生不息' };
+    if (isAirborne(unit)) return { code: ACTION_GATE_CODES.AIRBORNE, label: '飞天/附身' };
+    if (opts.team && isBlocked(unit, opts.team) && isMelee(unit.role) && !opts.meleeBlockExempt) {
+        return { code: ACTION_GATE_CODES.BLOCKED, label: '被遮挡' };
+    }
+    return null;
 }
 
 // ── 单位状态标签（2026-12-16 战斗能力框架 L2「标签约束层」）──
