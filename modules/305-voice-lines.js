@@ -1,7 +1,7 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（demo：张无忌 / 小昭·姊 / 小昭·妹 / 韦一笑）
-// 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里与台词气泡同帧触发（fx/609 调 voiceOnTaunt）
-// 预估字节数：约 5.1 KB（5268 字节）
-export const VER = 'modules/305-voice-lines.js V1.0.0';
+// 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里出手命中/击杀/蝶变·飞天时触发（fx/609、fx/610 调 voiceOnTaunt）
+// 预估字节数：约 5.2 KB（5291 字节）
+export const VER = 'modules/305-voice-lines.js V1.1.0';
 
 import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 
@@ -75,8 +75,8 @@ for (const name of Object.keys(RAW)) {
 // ── 触发规则（demo 听感试验值，集中可调）──
 const RULES = {
     voiceVolume: 0.85,      // 语音通道音量（独立于 BGM / 音效）
-    attackGapMs: 1200,      // 两句语音的最小间隔：前一句还在响/刚响过时，攻击句直接丢弃，不抢节奏
-    unitCooldownMs: 4000,   // 同一角色攻击句冷却（5v5 同一回合多次出手不必每刀都喊）
+    attackGapMs: 500,       // 两句语音的最小间隔：前一句还在响/刚响过时，攻击句直接丢弃，不抢节奏
+    unitCooldownMs: 2500,   // 同一角色攻击句冷却（5v5 同一回合多次出手不必每刀都喊）
 };
 let _lastAnyAt = 0;
 const _lastUnitAt = new Map();

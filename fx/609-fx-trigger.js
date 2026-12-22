@@ -1,6 +1,6 @@
-// fx/609-fx-trigger.js — 统一视觉特效入口（弹幕/箭矢/飞撞/死亡）＋ 台词气泡同帧触发角色语音
-// 预估字节数：约 5.3 KB（5417 字节）
-export const VER = 'fx/609-fx-trigger.js V6.3.0';
+// fx/609-fx-trigger.js — 统一视觉特效入口（弹幕/箭矢/飞撞/死亡）＋ 出手命中/击杀触发角色语音
+// 预估字节数：约 5.9 KB（6059 字节）
+export const VER = 'fx/609-fx-trigger.js V6.4.0';
 
 import { getKillTaunt } from '../core/203-battle-utils.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -29,16 +29,23 @@ export function shakeTarget(uid, durationMs = 350) {
 //   与动画时长强绑，文字一加速就错位）。
 export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, isBlock, dmg, waveTaunt, waveUnit, attackerRole, markBurst) {
     if (isFxSkipped()) return;
-    if (isDead && unitA && !isBlock && !isMiss && !isDodge) {
+    const landed = !isBlock && !isMiss && !isDodge;
+    if (isDead && unitA && landed) {
         let killTaunt = getKillTaunt(unitA);
         clock.wait(0).then(() => { showDanmaku(unitA, killTaunt); voiceOnTaunt(unitA, 'kill', killTaunt); });
-    } else if (waveTaunt && waveUnit && !isBlock && !isMiss && !isDodge) {
+    } else if (unitA && landed) {
+        // 角色语音不再等 1/6 概率的攻击台词气泡：每次出手命中即对攻击者触发（间隔/冷却/轮换由 305 管）；
+        //   若本击恰好抽中攻击者台词，把气泡原文传下去让语音与气泡逐字对齐
+        voiceOnTaunt(unitA, 'attack', waveTaunt && waveUnit === unitA ? waveTaunt : null);
+    }
+    if (!isDead && landed && waveTaunt && waveUnit) {
         let delay = 0;
         if (dmg !== undefined && dmg >= 30) delay = 0;
         else if (dmg !== undefined && dmg >= 20) delay = 200;
         else delay = 400;
-        // 语音与台词气泡同帧触发（攻击句是否真的出声由 305 的间隔/冷却规则决定）
-        clock.wait(delay).then(() => { showDanmaku(waveUnit, waveTaunt); voiceOnTaunt(waveUnit, 'attack', waveTaunt); });
+        // 防守方波动嘲讽：气泡显示时触发（仅当说话者不是攻击者本人，避免和上面同帧重复触发）
+        const defenderSpeaks = waveUnit !== unitA;
+        clock.wait(delay).then(() => { showDanmaku(waveUnit, waveTaunt); if (defenderSpeaks) voiceOnTaunt(waveUnit, 'attack', waveTaunt); });
     }
     if (unitA && unitD) {
         // 攻击音效与飞撞/箭矢同步触发

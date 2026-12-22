@@ -1,4 +1,4 @@
-export const VER = 'fx/610-fx-subscriber.js V6.1.8';
+export const VER = 'fx/610-fx-subscriber.js V6.1.9';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -23,6 +23,7 @@ import { showSwordRain } from './620-sword-rain.js';
 import { showBaguaUnity } from './621-bagua-unity.js';
 import { updateHanLiSaChargeFx } from './612-hanlisa-charge.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
+import { voiceOnTaunt } from '../modules/305-voice-lines.js';
 import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
 // 重置对象池：ui/715 发 RESET_FX_POOLS 信号，本文件订阅后调这两个函数。
 //   以前 ui/715 直接 import 这两个函数——ui 层引 fx 层功能函数，反向依赖。
@@ -70,9 +71,15 @@ eventBus.on(FX_SIGNALS.BONE_CLAW, P, (d) => showBoneClaw(d.attacker, d.target, n
 eventBus.on(FX_SIGNALS.SPLASH_ARROWS, P, (d) => showSplashArrows(d.attacker, d.primary, d.targets, (st) => shakeTarget(st.uid, 300)));
 eventBus.on(FX_SIGNALS.PUSH_SWAP, P, (d) => animatePushSwap(d.target, d.behind, d.c, d.opts));
 eventBus.on(FX_SIGNALS.PUSH_BACK, P, (d) => animatePushBack(d.target, d.c, d.newPos, d.opts));
-eventBus.on(FX_SIGNALS.BUTTERFLY_FLY_OUT, P, (d) => showButterflyFlyOut(d.sister, d.host));
+eventBus.on(FX_SIGNALS.BUTTERFLY_FLY_OUT, P, (d) => {
+    showButterflyFlyOut(d.sister, d.host);
+    if (!inFastForward()) voiceOnTaunt(d.sister, 'attack', null);   // 小昭·姊 蝶变附身时开口（附身后不再出手）
+});
 eventBus.on(FX_SIGNALS.BUTTERFLY_FLY_BACK, P, (d) => showButterflyFlyBack(d.host, d.sister));
-eventBus.on(FX_SIGNALS.SPIDER_ASCEND, P, (d) => showSpiderAscend(d.unit));
+eventBus.on(FX_SIGNALS.SPIDER_ASCEND, P, (d) => {
+    showSpiderAscend(d.unit);
+    if (!inFastForward()) voiceOnTaunt(d.unit, 'attack', null);     // 小昭·妹 蜘蛛飞天时开口
+});
 eventBus.on(FX_SIGNALS.SPIDER_DESCEND, P, (d) => showSpiderDescend(d.unit));
 // 雄狮振奋：音效 + 冲击波视觉（快进跳过）
 eventBus.on(FX_SIGNALS.LION_ROAR, P, (d) => {
