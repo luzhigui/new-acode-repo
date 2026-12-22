@@ -172,12 +172,13 @@ export function checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc, rec
 export function selfCheckRuleExportReconcile() {
     const demoCode = "export const rule900 = {\n    group: 'x', name: '示例规则一(回归)', test() { return 'skip'; }\n};\n"
         + "export const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};";
+    const demoFrom = './' + 'health-rules/9198-demo.js';
     const base = {
         ruleFiles: ['9198-demo.js'],
         ruleCodes: { '9198-demo.js': demoCode },
         monitorSrc: "const RULE_MODULES = [\n"
-            + "    { local: 'rule900', from: './health-rules/9198-demo.js', export: 'rule900' },\n"
-            + "    { local: 'rule901', from: './health-rules/9198-demo.js', export: 'rule901' },\n"
+            + "    { local: 'rule900', from: '" + demoFrom + "', export: 'rule900' },\n"
+            + "    { local: 'rule901', from: '" + demoFrom + "', export: 'rule901' },\n"
             + "];\nconst allRules = [B('rule900'), B('rule901')];",
         recipesSrc: "export const RULE_META = {\n    '示例规则一(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n};",
     };
