@@ -1,3 +1,4 @@
+// V1.9.2 | 2026-12-22 看板 #337：collectImports 精确解析 import 声明（先去注释，再在字符串/正则掩码副本上认语法，路径从 clean 同偏移读回；支持命名/默认/默认+命名/命名空间/副作用/表 from，别名记本地绑定；补块注释/行注释/字符串内 3 反例 + 正样本自证）；判据/阈值/基线零改。
 // V1.9.1 | 2026-12-21 #277：ruleMultiExport 由「多导出即报」精确化为「多导出且存在未逐导出登记 121 的项才报」（9052/9054/9055/9058/9135 的 13 个次级导出已补登 121/RULE_META，全部覆盖后归零；新增漏登仍会报红）；判据/阈值/基线零改。
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
 // V1.9.0 | 2026-12-21 #278-#327：新增第二十八~七十七类共 50 项声明式静态契约检查（domains/rule-domains/health-rules/121/RULE_META/8007 路径契约；每项带正样本+反例自证）；判据/阈值/基线零改。
@@ -52,7 +53,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.1';
+export const VER = 'tests/9004static-scan.js V1.9.2';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -1200,45 +1201,218 @@ function collectBraceGroups(raw, imported) {
     while ((m = re.exec(raw)) !== null) addDestructuredNames(m[1], imported);
 }
 
-function collectImports(code) {
+// #337：为 import 解析生成两份同偏移副本——clean 去注释保字符串；masked 再把字符串/正则/注释全抹成空格。
+//   为什么不用现成 stripComments/maskStrings：两者不认识正则字面量，遇到 9057 的 /['"]/ 会把后续 import 当字符串吞掉。
+//   正则起点按前一个有效 token 粗略判断（= ( , : return 等之后为正则；标识符/)/] 之后为除号）。
+function lexImportSource(code) {
+    const raw = String(code || '');
+    let clean = '', masked = '', i = 0, prevSig = '', lastWord = '';
+    const regexAllowed = () => !prevSig || '([{~,;:=!?&|+-*%^<>'.includes(prevSig)
+        || /^(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|yield|await)$/.test(lastWord);
+    const putChar = (c) => {
+        if (/\s/.test(c)) return;
+        prevSig = c;
+        if (/[A-Za-z0-9_$]/.test(c)) lastWord += c; else lastWord = '';
+    };
+    while (i < raw.length) {
+        const c = raw[i], next = raw[i + 1];
+        if (c === '"' || c === "'" || c === '`') {
+            const q = c;
+            clean += c; masked += ' '; i++;
+            while (i < raw.length) {
+                const d = raw[i];
+                if (d === '\\') {
+                    const e = raw[i + 1] || '';
+                    clean += d + e;
+                    masked += ' ' + (e === '\n' ? '\n' : ' ');
+                    i += 2; continue;
+                }
+                if (d === q) { clean += d; masked += ' '; i++; break; }
+                clean += d;
+                masked += d === '\n' ? '\n' : ' ';
+                i++;
+            }
+            prevSig = 'x'; lastWord = '';
+            continue;
+        }
+        if (c === '/' && next === '/') {
+            clean += '  '; masked += '  '; i += 2;
+            while (i < raw.length && raw[i] !== '\n') { clean += ' '; masked += ' '; i++; }
+            continue;
+        }
+        if (c === '/' && next === '*') {
+            clean += '  '; masked += '  '; i += 2;
+            while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/')) {
+                const ch = raw[i] === '\n' ? '\n' : ' ';
+                clean += ch; masked += ch; i++;
+            }
+            if (i < raw.length) { clean += '  '; masked += '  '; i += 2; }
+            continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, ok = false;
+            let cOut = '/', mOut = ' ';
+            while (j < raw.length) {
+                const d = raw[j];
+                if (d === '\\') {
+                    const e = raw[j + 1] || '';
+                    cOut += d + e;
+                    mOut += ' ' + (e === '\n' ? '\n' : ' ');
+                    j += 2; continue;
+                }
+                if (d === '\n') break;
+                cOut += d; mOut += ' ';
+                j++;
+                if (d === '[') inClass = true;
+                else if (d === ']') inClass = false;
+                else if (d === '/' && !inClass) { ok = true; break; }
+            }
+            if (ok) {
+                clean += cOut; masked += mOut;
+                while (j < raw.length && /[A-Za-z]/.test(raw[j])) { clean += raw[j]; masked += ' '; j++; }
+                i = j; prevSig = 'x'; lastWord = '';
+                continue;
+            }
+        }
+        clean += c; masked += c;
+        putChar(c);
+        i++;
+    }
+    return { clean, masked };
+}
+
+function skipWs(src, i) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    return i;
+}
+
+// 从 clean 源码的 i 位置读一个单/双引号字符串字面量；不是字面量返回 null。
+function readQuotedStringAt(src, i) {
+    const q = src[i];
+    if (q !== "'" && q !== '"') return null;
+    let out = '', j = i + 1;
+    while (j < src.length) {
+        const c = src[j];
+        if (c === '\\') { out += src[j + 1] || ''; j += 2; continue; }
+        if (c === q) return { value: out, end: j + 1 };
+        if (c === '\n') return null;
+        out += c; j++;
+    }
+    return null;
+}
+
+function addNamedImportNames(raw, imported) {
+    String(raw).split(',').forEach(s => {
+        const parts = s.trim().split(/\s+as\s+/);
+        const name = (parts[1] || parts[0] || '').trim();   // `B as C` 记本地绑定 C
+        if (/^[A-Za-z_$][\w$]*$/.test(name)) imported.add(name);
+    });
+}
+
+// #337：collectImports 只在「去注释 + 字符串掩码」副本上识别 import 语法，路径再从 clean 的对应偏移读回。
+//   旧实现直接在原码跑正则：行/块注释里的示例 import、字符串字面量里的 "import { X } from './x.js'"
+//   都会被当真实声明（#329 夹具假报 2 条的根因）；掩码后字符串/注释均为空白，不再命中。
+//   fromPaths 仍保留副作用 import、静态 import、表驱动 `from: './x'` 与解构取值。
+export function collectImports(code) {
+    const { clean, masked } = lexImportSource(code);
     const imported = new Set();
     const fromPaths = [];
-    // import { a, b as c } from 'x'
-    let re = /import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
+
+    // 1) import 声明：在 mask 副本上找语法，clean 同偏移读引号里的路径。
+    const importKwRe = /import\b/g;
     let m;
-    while ((m = re.exec(code)) !== null) {
-        m[1].split(',').forEach(s => {
-            const name = s.trim().split(/\s+as\s+/)[0].trim();
-            if (name) imported.add(name);
-        });
-        fromPaths.push(m[2]);
+    while ((m = importKwRe.exec(masked)) !== null) {
+        const before = masked[m.index - 1] || '';
+        if (/[\w$.]/.test(before)) continue;               // obj.import / 标识符尾部的 import 不算
+        let i = skipWs(clean, m.index + 6);
+        if (i >= clean.length) continue;
+        // import 'x'（副作用导入）
+        if (clean[i] === "'" || clean[i] === '"') {
+            const lit = readQuotedStringAt(clean, i);
+            if (lit) fromPaths.push(lit.value);
+            continue;
+        }
+        const rest = masked.slice(i);
+        let consumed = 0, mm;
+        if ((mm = /^\{([^}]*)\}\s*from\b/.exec(rest))) {                       // import { a, b as c } from
+            addNamedImportNames(mm[1], imported);
+            consumed = mm[0].length;
+        } else if ((mm = /^([A-Za-z_$][\w$]*)\s*,\s*\{([^}]*)\}\s*from\b/.exec(rest))) { // import d, { a } from
+            imported.add(mm[1]);
+            addNamedImportNames(mm[2], imported);
+            consumed = mm[0].length;
+        } else if ((mm = /^([A-Za-z_$][\w$]*)\s*,\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\b/.exec(rest))) { // import d, * as ns from
+            imported.add(mm[1]); imported.add(mm[2]);
+            consumed = mm[0].length;
+        } else if ((mm = /^\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\b/.exec(rest))) { // import * as ns from
+            imported.add(mm[1]);
+            consumed = mm[0].length;
+        } else if ((mm = /^([A-Za-z_$][\w$]*)\s+from\b/.exec(rest))) {        // import d from
+            imported.add(mm[1]);
+            consumed = mm[0].length;
+        }
+        if (!consumed) continue;
+        const pathPos = skipWs(clean, i + consumed);
+        const lit = readQuotedStringAt(clean, pathPos);
+        if (lit) fromPaths.push(lit.value);
     }
-    // import a from 'x'
-    re = /import\s+(\w[\w$]*)\s+from\s*['"]([^'"]+)['"]/g;
-    while ((m = re.exec(code)) !== null) {
-        imported.add(m[1]);
-        fromPaths.push(m[2]);
+
+    // 2) 动态装载表 `from: './x'`：mask 上认键，clean 同偏移读路径（字符串里的 "from: './x'" 不命中）。
+    const fromKeyRe = /\bfrom\s*:/g;
+    while ((m = fromKeyRe.exec(masked)) !== null) {
+        const p = skipWs(clean, m.index + m[0].length);
+        const lit = readQuotedStringAt(clean, p);
+        if (lit && lit.value.startsWith('.')) fromPaths.push(lit.value);
     }
-    // import 'x'（副作用导入）
-    re = /import\s*['"]([^'"]+)['"]/g;
-    while ((m = re.exec(code)) !== null) fromPaths.push(m[1]);
-    // 动态 import 装载表（第 196 轮补）：9002health-monitor.js 把 123 条规则静态 import 改成
-    //   表里的 from 字面量（示例写成 health-rules/123-...js，不带点前缀避免被 collectImports 当代码扫）。
-    //   + `Promise.allSettled(RULE_MODULES.map(m => import(m.from)))`。上面几条正则只认静态 import 与
-    //   字面量动态 import，看不到这种「表驱动」的路径 —— 若不补，改写法本身就把 4 条 import 断裂
-    //   顺手抹掉了，等于用换写法换一次绿色。故显式认表里的 from 字面量。
-    //   只认 `from: '相对路径'` 这一种键名（与 RULE_MODULES 表约定一致），不猜其他自定义键。
-    re = /\bfrom\s*:\s*['"](\.[^'"]+)['"]/g;
-    while ((m = re.exec(code)) !== null) fromPaths.push(m[1]);
-    // 解构取值同样算"已取得"（第 24 轮补）：`.mjs` runner 普遍先动态 import 一批模块、再整体解构，
-    //   如 `const [{ renderLog }, { GlobalStore }, { BUFF_TYPES, CAMP_TYPES }] = await Promise.all([...])`
-    //   和 `const { CAMP_TYPES, ROLE_TYPES } = mods.enums;` —— 都不是 `import {} from` 形态，
-    //   旧实现却只认后者 → smoke-headless 3 条、rules-replay 4 条全是这类误报。
+
+    // 3) 解构取值同样算「已取得」：在 mask 上认声明/解构形态，避免字符串里 "const { X } =" 误收。
     const objDeclRe = /(?:const|let|var)\s*\{([^{}]*)\}\s*=/g;
-    while ((m = objDeclRe.exec(code)) !== null) addDestructuredNames(m[1], imported);
+    while ((m = objDeclRe.exec(masked)) !== null) addDestructuredNames(m[1], imported);
     const arrDeclRe = /(?:const|let|var)\s*\[([\s\S]*?)\]\s*=/g;
-    while ((m = arrDeclRe.exec(code)) !== null) collectBraceGroups(m[1], imported);
+    while ((m = arrDeclRe.exec(masked)) !== null) collectBraceGroups(m[1], imported);
     return { imported, fromPaths };
+}
+
+// #337 自证：正样本（5 种静态 import + 表 from + 解构）全收；块注释/行注释/字符串内 3 反例全拒。
+function selfCheckCollectImports() {
+    const out = [];
+    const pos = [
+        "const QUOTE_RE = /['\"]/;",
+        "import { A, B as C } from './real-a.js';",
+        "import d from './real-b.js';",
+        "import e, { F } from './real-c.js';",
+        "import * as ns from './real-d.js';",
+        "import './real-e.js';",
+        "const TABLE = [\n    { from: './real-f.js' },\n];",
+        "const { G } = mods;",
+        "const [{ H }] = list;",
+    ].join('\n');
+    const r = collectImports(pos);
+    for (const x of ['A', 'C', 'd', 'e', 'F', 'ns', 'G', 'H']) {
+        if (!r.imported.has(x)) out.push('正样本漏取符号 ' + x);
+    }
+    const wantPaths = ['./real-a.js', './real-b.js', './real-c.js', './real-d.js', './real-e.js', './real-f.js'];
+    for (const x of wantPaths) {
+        if (!r.fromPaths.includes(x)) out.push('正样本漏取路径 ' + x);
+    }
+    const extra = r.fromPaths.filter(p => !wantPaths.includes(p));
+    if (extra.length) out.push('正样本多取路径 ' + extra.join(','));
+    const bads = [
+        ['块注释', "/*\nimport { X } from './block.js';\nfrom: './block-from.js'\n*/\nexport const ok = 1;"],
+        ['行注释', "// import { Y } from './line.js'\n// from: './line-from.js'\nexport const ok = 1;"],
+        ['字符串内', "const s = \"import { Z } from './str.js'; from: './str-from.js'\";\nconst t = 'import { W } from './str2.js';';"],
+    ];
+    for (const [label, src] of bads) {
+        const b = collectImports(src);
+        if (b.imported.size || b.fromPaths.length) {
+            out.push(`反例未拒（${label}）: imported=${[...b.imported].join(',')} paths=${b.fromPaths.join(',')}`);
+        }
+    }
+    const mixed = "/* import { Fake } from './fake.js'; */\nimport { Real } from './real.js';\n// from: './fake-table.js'";
+    const mx = collectImports(mixed);
+    if (!mx.imported.has('Real') || mx.imported.has('Fake')) out.push('混合样例误判符号: ' + [...mx.imported].join(','));
+    if (JSON.stringify(mx.fromPaths) !== JSON.stringify(['./real.js'])) out.push('混合样例误判路径: ' + mx.fromPaths.join(','));
+    return out;
 }
 
 // 检查 1：枚举 used-but-not-imported
@@ -1842,6 +2016,7 @@ export async function runStaticScan() {
             result.slots.deadFxAnchors.issues.push(rel + ' (文件读取失败 ' + (e.message || e) + ')');
         }
     }
+    for (const it of selfCheckCollectImports()) result.slots.enumImport.issues.push('（自证）' + it);
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
