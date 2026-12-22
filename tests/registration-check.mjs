@@ -10,11 +10,12 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
-// 预估字节数：约 27.5 KB
+// 预估字节数：约 36 KB
+// V1.8.0 | 2026-12-22 看板 #350：121/123/124 及 parseRuleExports 改用 masked 真声明定位（正则/字符串/注释同偏移抹空）+ 括号配平切片，防字符串内伪 RULE_MODULES/allRules/RULE_META/SCAN_FILES/rule 导出；补字符串伪声明反例自证；不改判据/阈值/基线。
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.7.0';
+export const VER = 'tests/registration-check.mjs V1.8.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -101,52 +102,194 @@ export function checkSixsectsStructure(entryCode, compSources) {
     return problems;
 }
 
+// ============ V1.8.0：文件内真声明定位（masked：注释/字符串/正则同偏移抹空）============
+function maskQuotedForParse(code) {
+    const s = String(code || '');
+    let out = '', i = 0;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
+    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
+    while (i < s.length) {
+        const c = s[i], d = s[i + 1];
+        if (c === '/' && d === '/') {
+            out += '  '; i += 2;
+            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
+            continue;
+        }
+        if (c === '/' && d === '*') {
+            out += '  '; i += 2;
+            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
+                out += s[i] === '\n' ? '\n' : ' '; i++;
+            }
+            if (i < s.length) { out += '  '; i += 2; }
+            continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, closed = -1;
+            while (j < s.length) {
+                const ch = s[j];
+                if (ch === '\\') { j += 2; continue; }
+                if (ch === '\n' || ch === '\r') break;
+                if (ch === '[') inClass = true;
+                else if (ch === ']') inClass = false;
+                else if (ch === '/' && !inClass) { closed = j; break; }
+                j++;
+            }
+            if (closed !== -1) {
+                let k = closed + 1;
+                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
+                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
+                i = k;
+                reset();
+                continue;
+            }
+        }
+        if (c === '"' || c === "'" || c === '`') {
+            const q = c;
+            out += ' '; i++;
+            while (i < s.length) {
+                const ch = s[i];
+                if (ch === '\\') {
+                    const e = s[i + 1] || '';
+                    out += ' ' + (e === '\n' ? '\n' : ' ');
+                    i += 2; continue;
+                }
+                if (ch === q) { out += ' '; i++; break; }
+                out += ch === '\n' ? '\n' : ' ';
+                i++;
+            }
+            reset();
+            continue;
+        }
+        out += c;
+        if (/\s/.test(c)) {
+            inWord = false;
+        } else if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
+        }
+        i++;
+    }
+    return out;
+}
+
+function lexForRegDecl(src) {
+    const clean = stripComments(String(src || ''));
+    return { clean, masked: maskQuotedForParse(clean) };
+}
+
+// 在 masked 上定位 `... = [` / `... = {` 真声明并按括号配平切片，回 clean 同偏移取回原内容。
+function readDeclBlock(clean, masked, declRe, openCh, closeCh) {
+    const m = declRe.exec(masked);
+    if (!m) return null;
+    const open = masked.indexOf(openCh, m.index + m[0].length - 1);
+    if (open < 0) return null;
+    let depth = 0;
+    for (let i = open; i < masked.length; i++) {
+        if (masked[i] === openCh) depth++;
+        else if (masked[i] === closeCh && --depth === 0) return clean.slice(open + 1, i);
+    }
+    return null;
+}
+
+function skipWsAt(src, i) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    return i;
+}
+
+function readQuotedAt(src, i) {
+    const q = src[i];
+    if (q !== "'" && q !== '"') return null;
+    let out = '', j = i + 1;
+    while (j < src.length) {
+        const c = src[j];
+        if (c === '\\') { out += src[j + 1] || ''; j += 2; continue; }
+        if (c === q) return { value: out, end: j + 1 };
+        if (c === '\n') return null;
+        out += c; j++;
+    }
+    return null;
+}
+
+function findChineseNameProp(clean, masked, start, end) {
+    const re = /(?:^|[\s,])name\s*:/g;
+    re.lastIndex = start;
+    let m;
+    while ((m = re.exec(masked)) !== null && m.index < end) {
+        const pos = skipWsAt(clean, m.index + m[0].length);
+        if (pos >= end) continue;
+        const lit = readQuotedAt(clean, pos);
+        if (lit && lit.end <= end && /[\u4e00-\u9fff]/.test(lit.value)) return lit.value;
+    }
+    return null;
+}
+
 // ============ V1.5.0：逐 ruleNNN 导出核对 121/124（纯函数，主流程与正反自证共用）============
 // 旧版 ruleName(code) 只抓文件里第一个 name:，多导出文件第 2 条规则漏登 121/RULE_META 仍判绿（#329 根因）。
 // 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
 export function parseRuleExports(code) {
-    const src = String(code || '');
+    const { clean, masked } = lexForRegDecl(code);
     const out = [];
-    const re = /export\s+(?:const|let|var)\s+(rule\d+)\s*=\s*\{([\s\S]*?)\n\};/g;
+    const re = /\bexport\s+(?:const|let|var)\s+(rule\d+)\s*=\s*\{/g;
     let m;
-    while ((m = re.exec(src))) {
-        const nm = m[2].match(/(?:^|[\s,])name:\s*['"]([^'"]*[\u4e00-\u9fff][^'"]*)['"]/m);
-        out.push({ export: m[1], name: nm ? nm[1] : null });
+    while ((m = re.exec(masked))) {
+        const open = m.index + m[0].length - 1;
+        let depth = 0, close = -1;
+        for (let i = open; i < masked.length; i++) {
+            if (masked[i] === '{') depth++;
+            else if (masked[i] === '}' && --depth === 0) { close = i; break; }
+        }
+        if (close < 0) continue;
+        out.push({ export: m[1], name: findChineseNameProp(clean, masked, open + 1, close) });
+        re.lastIndex = close + 1;
     }
     return out;
 }
 
 export function parseRuleModuleRows(src) {
-    const clean = stripComments(String(src || ''));
-    const m = clean.match(/const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
-    const block = m ? m[1] : '';
+    const { clean, masked } = lexForRegDecl(src);
+    const block = readDeclBlock(clean, masked, /const\s+RULE_MODULES\s*=/, '[', ']');
+    const found = block !== null;
     const rows = [];
-    for (const mm of block.matchAll(/\{[^{}]*\}/g)) {
-        const e = mm[0];
-        const local = (e.match(/local:\s*'([^']+)'/) || [])[1];
-        const from = (e.match(/from:\s*'\.\/health-rules\/([^']+)'/) || [])[1];
-        const exp = (e.match(/export:\s*'([^']+)'/) || [])[1];
-        if (local && from && exp) rows.push({ local, from, export: exp });
+    if (block !== null) {
+        for (const mm of block.matchAll(/\{[^{}]*\}/g)) {
+            const e = mm[0];
+            const local = (e.match(/local:\s*'([^']+)'/) || [])[1];
+            const from = (e.match(/from:\s*'\.\/health-rules\/([^']+)'/) || [])[1];
+            const exp = (e.match(/export:\s*'([^']+)'/) || [])[1];
+            if (local && from && exp) rows.push({ local, from, export: exp });
+        }
     }
-    return { found: !!m, rows };
+    return { found, rows };
 }
 
 export function parseAllRulesRefs(src) {
-    const clean = stripComments(String(src || ''));
-    const m = clean.match(/const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
-    if (!m) return [];
-    const withoutB = m[1].replace(/B\(\s*'[\w$]+'\s*\)/g, ' ');
+    const { clean, masked } = lexForRegDecl(src);
+    const block = readDeclBlock(clean, masked, /const\s+allRules\s*=/, '[', ']');
+    if (block === null) return [];
+    const withoutB = block.replace(/B\(\s*'[\w$]+'\s*\)/g, ' ');
     const idents = [...withoutB.matchAll(/\b(rule\d+|deathRights184|multiAttack188)\b/g)].map(x => x[0]);
-    const viaB = [...m[1].matchAll(/B\(\s*'([\w$]+)'\s*\)/g)].map(x => x[1]);
+    const viaB = [...block.matchAll(/B\(\s*'([\w$]+)'\s*\)/g)].map(x => x[1]);
     return idents.concat(viaB);
 }
 
 export function parseScanFilesPaths(src) {
-    const clean = stripComments(String(src || ''));
-    const m = clean.match(/export\s+const\s+SCAN_FILES\s*=\s*\[([\s\S]*?)\];/);
+    const { clean, masked } = lexForRegDecl(src);
+    const block = readDeclBlock(clean, masked, /export\s+const\s+SCAN_FILES\s*=/, '[', ']');
     const paths = new Set();
-    if (!m) return paths;
-    for (const mm of m[1].matchAll(/['"]([^'"]+)['"]/g)) paths.add(mm[1]);
+    if (block === null) return paths;
+    for (const mm of block.matchAll(/['"]([^'"]+)['"]/g)) paths.add(mm[1]);
     return paths;
 }
 
@@ -168,16 +311,23 @@ export function selfCheckScanFilesParse() {
     if (r2.has('./health-rules/9001-a.js') || r2.has('./health-rules/9004-line-comment.js') || !r2.has('./health-rules/9001-a.js.bak')) {
         throw new Error('SCAN_FILES 子串/行注释反例未拒: ' + JSON.stringify([...r2]));
     }
-    console.log('SCAN_FILES 精确解析自证: 1 正样本 PASS，块注释/行注释/子串 3 反例全拒');
+    const pseudoSample = "const note = \"export const SCAN_FILES = ['./health-rules/9197-fake.js'];\";\n"
+        + "const tpl = `export const SCAN_FILES = ['./health-rules/9198-fake.js'];`;\n"
+        + "export const SCAN_FILES = ['./health-rules/9001-a.js'];\n";
+    const r3 = parseScanFilesPaths(pseudoSample);
+    if (r3.size !== 1 || !r3.has('./health-rules/9001-a.js') || r3.has('./health-rules/9197-fake.js') || r3.has('./health-rules/9198-fake.js')) {
+        throw new Error('SCAN_FILES 字符串伪声明反例未拒: ' + JSON.stringify([...r3]));
+    }
+    console.log('SCAN_FILES 精确解析自证: 1 正样本 PASS，块注释/行注释/子串/字符串伪声明 4 类反例全拒');
     return true;
 }
 
 export function parseRuleMetaKeys(src) {
-    const clean = stripComments(String(src || ''));
-    const block = clean.match(/export\s+const\s+RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
+    const { clean, masked } = lexForRegDecl(src);
+    const block = readDeclBlock(clean, masked, /export\s+const\s+RULE_META\s*=/, '{', '}');
     const keys = new Set();
-    if (!block) return keys;
-    for (const m of block[1].matchAll(/^ {4}(?:'([^']+)'|"([^"]+)")\s*:/gm)) keys.add(m[1] || m[2]);
+    if (block === null) return keys;
+    for (const m of block.matchAll(/^ {4}(?:'([^']+)'|"([^"]+)")\s*:/gm)) keys.add(m[1] || m[2]);
     return keys;
 }
 
@@ -241,7 +391,36 @@ export function selfCheckRuleCommentParse() {
     if (trapKeys.size !== 1 || !trapKeys.has('示例规则(回归)') || trapKeys.has('假规则(回归)')) {
         throw new Error('块注释假冒 RULE_META 反例未拒: ' + JSON.stringify([...trapKeys]));
     }
-    console.log('规则登记解析自证: 1 正样本 PASS（字符串内注释符保留），块/行注释假冒 RULE_MODULES/allRules/RULE_META 3 反例全拒');
+    const pseudoTrap = [
+        "const note = `const RULE_MODULES = [",
+        "    { local: 'ruleFake', from: '" + fakeFrom + "', export: 'ruleFake' },",
+        "];",
+        "const allRules = [B('ruleFake')];",
+        "export const RULE_META = {",
+        "    '假规则(回归)': { tag: 'x' },",
+        "};`;",
+        "const RULE_MODULES = [",
+        "    { local: 'rule900', from: '" + fakeFrom + "', export: 'rule900' },",
+        "];",
+        "const allRules = [B('rule900')];",
+        "export const RULE_META = {",
+        "    '示例规则(回归)': { tag: 'x' },",
+        "};",
+    ].join('\n');
+    const pseudoRows = parseRuleModuleRows(pseudoTrap);
+    const pseudoRefs = parseAllRulesRefs(pseudoTrap);
+    const pseudoKeys = parseRuleMetaKeys(pseudoTrap);
+    if (!pseudoRows.found || pseudoRows.rows.length !== 1 || pseudoRows.rows[0].local !== 'rule900'
+        || pseudoRows.rows.some(r => r.local === 'ruleFake')) {
+        throw new Error('字符串伪 RULE_MODULES 反例未拒: ' + JSON.stringify(pseudoRows));
+    }
+    if (pseudoRefs.length !== 1 || pseudoRefs[0] !== 'rule900' || pseudoRefs.includes('ruleFake')) {
+        throw new Error('字符串伪 allRules 反例未拒: ' + JSON.stringify(pseudoRefs));
+    }
+    if (pseudoKeys.size !== 1 || !pseudoKeys.has('示例规则(回归)') || pseudoKeys.has('假规则(回归)')) {
+        throw new Error('字符串伪 RULE_META 反例未拒: ' + JSON.stringify([...pseudoKeys]));
+    }
+    console.log('规则登记解析自证: 1 正样本 PASS（字符串内注释符保留），块/行注释/字符串伪声明 6 类反例全拒');
     return true;
 }
 
@@ -287,6 +466,12 @@ export function selfCheckRuleExportReconcile() {
     const ok = checkRuleExportReconcile(base);
     const okBad = ok.miss121.length || ok.missArray.length || ok.miss124.length || ok.noName.length || ok.noExports.length;
     if (okBad || ok.exportCount !== 2) throw new Error('逐导出正样本异常: ' + JSON.stringify(ok));
+    const pseudoCode = "const note = `export const rule999 = {\n    name: '伪规则(回归)',\n};`;\n" + demoCode;
+    const pseudoExps = parseRuleExports(pseudoCode);
+    if (pseudoExps.length !== 2 || pseudoExps.some(x => x.export === 'rule999' || x.name === '伪规则(回归)')
+        || pseudoExps[0].name !== '示例规则一(回归)' || pseudoExps[1].name !== '示例规则二(回归)') {
+        throw new Error('字符串伪 rule 导出未拒或真导出解析异常: ' + JSON.stringify(pseudoExps));
+    }
     const bad = [
         ['漏 121 次级导出', { monitorSrc: base.monitorSrc.replace(/[^\n]*export: 'rule901'[^\n]*\n/, '') }, 'miss121', 'rule901'],
         ['121 次级导出未进 allRules', { monitorSrc: base.monitorSrc.replace(", B('rule901')", '') }, 'missArray', 'rule901'],
