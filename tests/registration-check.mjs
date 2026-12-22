@@ -10,9 +10,11 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
+// 预估字节数：约 27.5 KB
+// V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.6.0';
+export const VER = 'tests/registration-check.mjs V1.7.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -115,7 +117,8 @@ export function parseRuleExports(code) {
 }
 
 export function parseRuleModuleRows(src) {
-    const m = String(src || '').match(/const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
+    const clean = stripComments(String(src || ''));
+    const m = clean.match(/const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
     const block = m ? m[1] : '';
     const rows = [];
     for (const mm of block.matchAll(/\{[^{}]*\}/g)) {
@@ -129,7 +132,8 @@ export function parseRuleModuleRows(src) {
 }
 
 export function parseAllRulesRefs(src) {
-    const m = String(src || '').match(/const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
+    const clean = stripComments(String(src || ''));
+    const m = clean.match(/const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
     if (!m) return [];
     const withoutB = m[1].replace(/B\(\s*'[\w$]+'\s*\)/g, ' ');
     const idents = [...withoutB.matchAll(/\b(rule\d+|deathRights184|multiAttack188)\b/g)].map(x => x[0]);
@@ -169,11 +173,76 @@ export function selfCheckScanFilesParse() {
 }
 
 export function parseRuleMetaKeys(src) {
-    const block = String(src || '').match(/export\s+const\s+RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
+    const clean = stripComments(String(src || ''));
+    const block = clean.match(/export\s+const\s+RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
     const keys = new Set();
     if (!block) return keys;
     for (const m of block[1].matchAll(/^ {4}(?:'([^']+)'|"([^"]+)")\s*:/gm)) keys.add(m[1] || m[2]);
     return keys;
+}
+
+// V1.7.0 #335 正反自证：块注释/行注释里的假登记样例不得被 121/124 解析器当成真登记；字符串里的注释符必须原样保留。
+export function selfCheckRuleCommentParse() {
+    const fakeFrom = './' + 'health-rules/9197-fake.js';
+    const good = [
+        "const RULE_MODULES = [",
+        "    { local: 'rule900', from: '" + fakeFrom + "', export: 'rule900' },",
+        "];",
+        "const allRules = [B('rule900')];",
+        "export const RULE_META = {",
+        "    '示例规则(回归)': { tag: 'x' },",
+        "    '含/*非注释*/(回归)': { tag: 'x' },",
+        "};",
+    ].join('\n');
+    const goodRows = parseRuleModuleRows(good);
+    const goodRefs = parseAllRulesRefs(good);
+    const goodKeys = parseRuleMetaKeys(good);
+    if (!goodRows.found || goodRows.rows.length !== 1 || goodRows.rows[0].local !== 'rule900'
+        || goodRows.rows[0].from !== '9197-fake.js' || goodRows.rows[0].export !== 'rule900') {
+        throw new Error('规则登记解析正样本 RULE_MODULES 异常: ' + JSON.stringify(goodRows));
+    }
+    if (goodRefs.length !== 1 || goodRefs[0] !== 'rule900') {
+        throw new Error('规则登记解析正样本 allRules 异常: ' + JSON.stringify(goodRefs));
+    }
+    if (goodKeys.size !== 2 || !goodKeys.has('示例规则(回归)') || !goodKeys.has('含/*非注释*/(回归)')) {
+        throw new Error('规则登记解析正样本 RULE_META/字符串保留异常: ' + JSON.stringify([...goodKeys]));
+    }
+    const trap = [
+        "/*",
+        "const RULE_MODULES = [",
+        "    { local: 'ruleFake', from: '" + fakeFrom + "', export: 'ruleFake' },",
+        "];",
+        "const allRules = [B('ruleFake')];",
+        "export const RULE_META = {",
+        "    '假规则(回归)': { tag: 'x' },",
+        "};",
+        "*/",
+        "// const RULE_MODULES = [{ local: 'ruleLine', from: '" + fakeFrom + "', export: 'ruleLine' }];",
+        "// const allRules = [B('ruleLine')];",
+        "const RULE_MODULES = [",
+        "    { local: 'rule900', from: '" + fakeFrom + "', export: 'rule900' },",
+        "];",
+        "const allRules = [B('rule900')];",
+        "export const RULE_META = {",
+        "    '示例规则(回归)': { tag: 'x' },",
+        "};",
+    ].join('\n');
+    const trapRows = parseRuleModuleRows(trap);
+    const trapRefs = parseAllRulesRefs(trap);
+    const trapKeys = parseRuleMetaKeys(trap);
+    if (trapRows.rows.length !== 1 || trapRows.rows[0].local !== 'rule900'
+        || trapRows.rows.some(r => r.local === 'ruleFake' || r.local === 'ruleLine')) {
+        throw new Error('块/行注释假冒 RULE_MODULES 反例未拒: ' + JSON.stringify(trapRows));
+    }
+    if (trapRefs.length !== 1 || trapRefs[0] !== 'rule900'
+        || trapRefs.includes('ruleFake') || trapRefs.includes('ruleLine')) {
+        throw new Error('块/行注释假冒 allRules 反例未拒: ' + JSON.stringify(trapRefs));
+    }
+    if (trapKeys.size !== 1 || !trapKeys.has('示例规则(回归)') || trapKeys.has('假规则(回归)')) {
+        throw new Error('块注释假冒 RULE_META 反例未拒: ' + JSON.stringify([...trapKeys]));
+    }
+    console.log('规则登记解析自证: 1 正样本 PASS（字符串内注释符保留），块/行注释假冒 RULE_MODULES/allRules/RULE_META 3 反例全拒');
+    return true;
 }
 
 export function checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc, recipesSrc }) {
@@ -233,6 +302,7 @@ export function selfCheckRuleExportReconcile() {
 
 async function main() {
     selfCheckRuleExportReconcile();
+    selfCheckRuleCommentParse();
     selfCheckScanFilesParse();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
     const ruleFiles = all.filter(f => f.endsWith('.js')).sort();
