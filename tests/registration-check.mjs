@@ -10,11 +10,13 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
+// V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.5.0';
+export const VER = 'tests/registration-check.mjs V1.6.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { stripComments } from './_lib/static-truth-slice.mjs';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
@@ -135,6 +137,37 @@ export function parseAllRulesRefs(src) {
     return idents.concat(viaB);
 }
 
+export function parseScanFilesPaths(src) {
+    const clean = stripComments(String(src || ''));
+    const m = clean.match(/export\s+const\s+SCAN_FILES\s*=\s*\[([\s\S]*?)\];/);
+    const paths = new Set();
+    if (!m) return paths;
+    for (const mm of m[1].matchAll(/['"]([^'"]+)['"]/g)) paths.add(mm[1]);
+    return paths;
+}
+
+export function selfCheckScanFilesParse() {
+    const good = "export const SCAN_FILES = [\n    './health-rules/9001-a.js',\n    \"./health-rules/9002-b.js\"\n];";
+    const ok = parseScanFilesPaths(good);
+    if (!ok.has('./health-rules/9001-a.js') || !ok.has('./health-rules/9002-b.js') || ok.size !== 2) {
+        throw new Error('SCAN_FILES 正样本解析异常: ' + JSON.stringify([...ok]));
+    }
+    const blockSample = "/* export const SCAN_FILES = ['./health-rules/9003-fake.js']; */\n"
+        + "export const SCAN_FILES = ['./health-rules/9001-a.js'];";
+    const r1 = parseScanFilesPaths(blockSample);
+    if (r1.has('./health-rules/9003-fake.js') || r1.size !== 1 || !r1.has('./health-rules/9001-a.js')) {
+        throw new Error('SCAN_FILES 块注释反例未拒: ' + JSON.stringify([...r1]));
+    }
+    const subSample = "// './health-rules/9004-line-comment.js'\n"
+        + "export const SCAN_FILES = ['./health-rules/9001-a.js.bak'];\n";
+    const r2 = parseScanFilesPaths(subSample);
+    if (r2.has('./health-rules/9001-a.js') || r2.has('./health-rules/9004-line-comment.js') || !r2.has('./health-rules/9001-a.js.bak')) {
+        throw new Error('SCAN_FILES 子串/行注释反例未拒: ' + JSON.stringify([...r2]));
+    }
+    console.log('SCAN_FILES 精确解析自证: 1 正样本 PASS，块注释/行注释/子串 3 反例全拒');
+    return true;
+}
+
 export function parseRuleMetaKeys(src) {
     const block = String(src || '').match(/export\s+const\s+RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
     const keys = new Set();
@@ -200,6 +233,7 @@ export function selfCheckRuleExportReconcile() {
 
 async function main() {
     selfCheckRuleExportReconcile();
+    selfCheckScanFilesParse();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
     const ruleFiles = all.filter(f => f.endsWith('.js')).sort();
     const ruleCodes = {};
@@ -215,6 +249,7 @@ async function main() {
     // 只读：tools/ 按官方协议不改，这里仅核对
     const t106 = await read('../tools/8007-ai-pack-config.js');
 
+    const scanPaths = parseScanFilesPaths(t123);
     const exportRecon = checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc: t121, recipesSrc: t124 });
     const miss121 = exportRecon.miss121, missArray = exportRecon.missArray, miss124 = exportRecon.miss124;
     const noName = exportRecon.noName, noExports = exportRecon.noExports;
@@ -223,7 +258,7 @@ async function main() {
     //   只要求 123 SCAN_FILES 登记（语法/import 覆盖），不要求 121/124 回放登记。
     const isStaticGuard = (f) => /-guard\.js$/.test(f);
     for (const f of ruleFiles) {
-        if (!t123.includes("'./health-rules/" + f + "'")) miss123.push(f);
+        if (!scanPaths.has('./health-rules/' + f)) miss123.push(f);
         if (isStaticGuard(f)) continue;
         if (!t106.includes('health-rules/' + f)) miss106.push(f);
     }
