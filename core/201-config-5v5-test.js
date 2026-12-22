@@ -1,9 +1,6 @@
-// V%s | 2026-11-08 known-transfers 商店三条(1)：宝箱掉率收口为单表 content/001 dropRates，
-// 预估字节数：约 37.4 KB（38283 字节）
-// V6.9.14 | 2026-11-20 | PCT_PARAM_KEYS 补登 protectMaxHpPct（说不得布袋保护回血 0.2 → 20%，缺登会显示 0.2%）
-// V6.9.29 | 2026-12-17 远程成长攻击 RANGED_GROWTH_ATK 3 → 2（回退）
-// V6.9.34 | 2026-12-19 必填字段假默认收口：加载期 validateGameData + requireBuffField 改 throw，去 tags/encounters/roster/hexes 兜底 + GameData JSDoc
-export const VER = 'core/201-config-5v5-test.js V6.9.34';
+// 预估字节数：约 39.7 KB（40640 字节）
+// V6.9.35 | 2026-12-22 六大派固定精英关迁入 characters.enemyEliteStages（ELITE_POOL 由 characters 派生，旧 encounters.elitePool 退役）
+export const VER = 'core/201-config-5v5-test.js V6.9.35';
 
 import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -73,7 +70,20 @@ function validateGameData(gd) {
     }
     if (!Array.isArray(enc.mingSpecialM100)) fail('encounters.mingSpecialM100', '应为数组');
     if (!Array.isArray(enc.discipleNames)) fail('encounters.discipleNames', '应为数组');
-    if (!isObj(enc.elitePool)) fail('encounters.elitePool', '应为对象');
+    // 六大派固定精英关已数据化到 characters.*.enemyEliteStages（唯一真源，ELITE_POOL 由它派生）；
+    //   旧 encounters.elitePool 严禁双源并存，出现即报错。
+    if (enc.elitePool !== undefined) fail('encounters.elitePool', '已退役：固定精英关改由 characters.*.enemyEliteStages 派生（禁止双源）');
+    let enemyEliteDeclared = 0;
+    for (const [name, ch] of Object.entries(gd.characters)) {
+        if (ch.enemyEliteStages === undefined) continue;
+        if (!Array.isArray(ch.tags) || !ch.tags.includes('六大派')) fail(`characters.${name}.enemyEliteStages`, '仅六大派角色可声明');
+        const stages = ch.enemyEliteStages;
+        if (!Array.isArray(stages) || stages.length === 0 || stages.some(s => !Number.isInteger(s) || s < 1)) {
+            fail(`characters.${name}.enemyEliteStages`, '应为非空正整数数组（固定精英出场关卡）');
+        }
+        enemyEliteDeclared++;
+    }
+    if (enemyEliteDeclared === 0) fail('characters.*.enemyEliteStages', '至少需一个六大派固定精英声明出场关');
 }
 
 /**
@@ -402,12 +412,24 @@ function getHeroPools() {
         }
         return out;
     };
+    // 六大派固定精英池：按 characters.*.enemyEliteStages 派生（与明教 eliteOrder 同思路；
+    //   加一个固定精英只需改 characters 自己的字段，不再改 encounters 第二份名单）。
+    const enemyElitePool = {};
+    for (const n of names) {
+        const ch = H[n];
+        if (!Array.isArray(ch.tags) || !ch.tags.includes('六大派') || !Array.isArray(ch.enemyEliteStages)) continue;
+        for (const st of ch.enemyEliteStages) {
+            const k = String(st);
+            (enemyElitePool[k] || (enemyElitePool[k] = [])).push({ name: n, role: ch.role || roleOf(n), m: ch.m });
+        }
+    }
     heroPoolsCache = {
         mingAll: pick(n => H[n].mingAll).sort(order('mingOrder')),
         mingM: mapOf(mingEveryday),
         enemyM: mapOf(enemyEveryday),
         mingPoolTier: poolTierMap(mingEveryday),
         enemyPoolTier: poolTierMap(enemyEveryday),
+        enemyElitePool,
         eliteConfigs: pick(n => H[n].tags.includes('明教') && (H[n].tier === 'boss' || H[n].tier === 'strong'))
             .sort(order('eliteOrder'))
             .map(n => ({ name: n, m: H[n].m, role: roleOf(n), flag: H[n].flag ?? H[n].forms?.brother?.flag ?? null, tier: H[n].tier })),
@@ -617,7 +639,7 @@ const CONFIG = {
     MASTERY_FULL_BONUS_LAYERS: 2,          // 小昭全精通后额外加的层数（20）
 
     get ELITE_POOL() {
-        return getGameData().encounters.elitePool;
+        return getHeroPools().enemyElitePool;
     },
     // V6.9.30：六大派额外混入三档名单迁入 content encounters.weakElitePools（唯一数据源）
     get SIX_SECTS_WEAK_ELITE_POOLS() {

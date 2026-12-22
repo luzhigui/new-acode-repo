@@ -204,7 +204,7 @@ GlobalStore.set('forceSectUnit', '角色名');   // 六大派指定
 | 普通兵 | `everyday:true` + `poolTier` + **`mingOrder` 靠前**（实测 25/17 都 0 出场，3 时 3 场出 1 场）+ `mingAll:true`。⚠️ 靠前是**提高出场概率**，不是保证出场；想要 100% 必出请走出场通道或 dev 强制。另：改 content 后 `tools/8029-verify-pools.mjs` 冻结表会红，第 9 步有对应验收 |
 | 弱精英（明教） | 上面即可；`HERO_FLAGS` 自动从 `flag` 派生，无需改代码 |
 | 弱精英（六大派） | 想让它被「额外混入」抽到，进 `modules/330-battle-init.js` 的 `SIX_SECTS_WEAK_ELITE_POOLS` |
-| 关卡固定 | 改 `content/001 encounters.enemySquads` 对应关卡数组 |
+| 关卡固定 | 改 `content/001 encounters.enemySquads` 对应关卡数组；固定精英关另在 `characters.<名>.enemyEliteStages` 声明（201 `CONFIG.ELITE_POOL` 派生，旧 `encounters.elitePool` 已退役） |
 | 关卡变体 | 改 `content/001 encounters.squadVariants`；**必须**同时 bump `modules/330` 的 `RNG_CONTRACT_VERSION` 并重录抽签基线（改错了 PVP 双端不同步） |
 
 RNG 契约 bump 的判据（任一命中就要 bump）：

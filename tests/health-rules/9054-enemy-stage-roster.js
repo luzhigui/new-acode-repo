@@ -71,8 +71,9 @@ export const rule178 = {
         if (!E.length) return 'skip';
         var data;
         try { data = getGameData(); } catch (e) { return 'skip'; }
-        var pools = (data.encounters && data.encounters.elitePool) || {};
         // 首次出现关卡 = 该名字在所有关固定池里的最小关卡号（与 330 L435-444 同口径）
+        // 固定精英池唯一真源：characters.*.enemyEliteStages → CONFIG.ELITE_POOL（旧 encounters.elitePool 已退役）
+        var pools = C.ELITE_POOL || {};
         var first = {};
         for (var key in pools) {
             var st = Number(key);

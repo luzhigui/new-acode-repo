@@ -86,6 +86,7 @@ const removedKeys = [
     ['roster.eliteConfigs', game.roster.eliteConfigs],
     ['roster._deprecated', game.roster._deprecated],
     ['buffs.unity.recruitPool', game.buffs?.unity?.recruitPool],
+    ['encounters.elitePool', enc.elitePool],
 ];
 const oldGone = removedKeys.every(([, v]) => v === undefined);
 
@@ -118,7 +119,7 @@ check(3, '明教弱精英（HERO_FLAGS ∩ MING_M − ELITE_CONFIGS）', prod.we
     () => derive.weak().every(n => H[n].flag === derive.flags()[n]));
 check(4, '六大派具名敌方（encounters 各段）', (() => {
     const s = new Set();
-    for (const st of Object.values(enc.elitePool || {})) for (const e of st) if (e?.name) s.add(e.name);
+    for (const st of Object.values(CONFIG.ELITE_POOL || {})) for (const e of st) if (e?.name) s.add(e.name);
     for (const st of Object.values(enc.enemySquads || {})) for (const e of st) if (e?.name) s.add(e.name);
     for (const v of Object.values(enc.squadVariants || {})) for (const g of v) for (const e of g.squad || []) if (e?.name) s.add(e.name);
     return [...s];

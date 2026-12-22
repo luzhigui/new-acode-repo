@@ -30,7 +30,7 @@
     "周芷若": {
       "named": true,
       "tags": ["六大派", "战士", "精英"],
-      "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isZhouZhiruo", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 48,
+      "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isZhouZhiruo", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 48, "enemyEliteStages": [4],
       "mechanics": [
         {
           "type": "chainClaw",
@@ -94,7 +94,7 @@
     "宋青书": {
       "named": true,
       "tags": ["六大派", "飞行", "精英"],
-      "m": 107, "poolTier": 107, "flag": "isSongQingshu", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 47, "tool": {"variant":2},
+      "m": 107, "poolTier": 107, "flag": "isSongQingshu", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 47, "enemyEliteStages": [3, 4], "tool": {"variant":2},
       "mechanics": [
         {
           "targetRule": "highestHpPct",
@@ -144,7 +144,7 @@
     "胖远桥": {
       "named": true,
       "tags": ["六大派", "武当", "战士", "精英"],
-      "m": 107, "poolTier": 107, "flag": "isPangYuanQiao", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 52, "tool": {"variant":1},
+      "m": 107, "poolTier": 107, "flag": "isPangYuanQiao", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 52, "enemyEliteStages": [3], "tool": {"variant":1},
       "skills": {
         "rageOnHit": {
           "name": "莽撞",
@@ -171,7 +171,7 @@
     "灭绝师太": {
       "named": true,
       "tags": ["六大派", "峨眉", "战士", "精英"],
-      "recruitOrder": 2, "m": 115, "poolTier": 115, "flag": "isMieJueShiTai", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 53,
+      "recruitOrder": 2, "m": 115, "poolTier": 115, "flag": "isMieJueShiTai", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 53, "enemyEliteStages": [7],
       "skills": {
         "normalAttack": {
           "name": "峨眉掌法",
@@ -210,7 +210,7 @@
 
     "渡厄": {
       "named": false, "tags": ["六大派", "少林", "精英"],
-      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
+      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false, "enemyEliteStages": [6, 8],
       "mechanics": [
         {"type": "monkFixedBuff", "buffType": "defense" }
       ],
@@ -228,7 +228,7 @@
 
     "渡劫": {
       "named": false, "tags": ["六大派", "少林", "精英"],
-      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
+      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false, "enemyEliteStages": [6, 8],
       "mechanics": [
         {"type": "monkFixedBuff", "buffType": "doubleAttack" }
       ],
@@ -247,7 +247,7 @@
 
     "渡难": {
       "named": false, "tags": ["六大派", "少林", "精英"],
-      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
+      "m": 115, "poolTier": 115, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false, "enemyEliteStages": [6, 8],
       "mechanics": [
         {"type": "monkFixedBuff", "buffType": "dodge" }
       ],
@@ -266,7 +266,7 @@
 
     "炎魔狮王": {
       "named": false, "tags": ["六大派", "少林", "首领"],
-      "m": 171, "poolTier": 171, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
+      "m": 171, "poolTier": 171, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false, "enemyEliteStages": [6, 8],
       "role": "炎魔",
       "fixedStats": { "atk": 28, "def": 28, "maxHp": 288 },
       "skills": {
@@ -282,7 +282,7 @@
 
     "魔化谢逊": {
       "named": false, "tags": ["六大派", "少林", "首领"],
-      "m": 111, "poolTier": 111, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false,
+      "m": 111, "poolTier": 111, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": false, "enemyEliteStages": [6, 8],
       "role": "防战",
       "fixedStats": { "atk": 18, "def": 18, "maxHp": 188 },
       "skills": {
@@ -368,7 +368,7 @@
     "成昆": {
       "named": true,
       "tags": ["六大派", "防战", "精英"],
-      "recruitOrder": 3, "m": 112, "poolTier": 112, "flag": "isChengKun", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 49,
+      "recruitOrder": 3, "m": 112, "poolTier": 112, "flag": "isChengKun", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 49, "enemyEliteStages": [6],
       "mechanics": [
         {
           "beforeDamageEffects": [
@@ -404,7 +404,7 @@
     "鹿杖客": {
       "named": true,
       "tags": ["六大派", "远程", "精英"],
-      "recruitOrder": 4, "m": 112, "poolTier": 112, "flag": "isLuZhangKe", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 50,
+      "recruitOrder": 4, "m": 112, "poolTier": 112, "flag": "isLuZhangKe", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 50, "enemyEliteStages": [5],
       "mechanics": [
         {
           "onHitEffects": [
@@ -438,7 +438,7 @@
     "鹤笔翁": {
       "named": true,
       "tags": ["六大派", "飞行", "精英"],
-      "recruitOrder": 5, "m": 112, "poolTier": 112, "flag": "isHeBiWeng", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 51,
+      "recruitOrder": 5, "m": 112, "poolTier": 112, "flag": "isHeBiWeng", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 51, "enemyEliteStages": [5],
       "mechanics": [
         {
           "beforeDamageEffects": [
@@ -608,7 +608,7 @@
     "张三丰": {
       "named": true,
       "tags": ["六大派", "防战", "精英"],
-      "recruitOrder": 0, "m": 107, "flag": "isZhangSanfeng", "tier": "strong", "sect": "武当", "summon": true, "everyday": false, "encounter": true,
+      "recruitOrder": 0, "m": 107, "flag": "isZhangSanfeng", "tier": "strong", "sect": "武当", "summon": true, "everyday": false, "encounter": true, "enemyEliteStages": [2],
       "cannotAttack": true,
       "skills": {
         "endlessBreath": {
@@ -2029,39 +2029,6 @@
       "6": { "防战": [1], "战士": [2], "远程": [7], "飞行": [8], "random": 1 },
       "7": { "防战": [1], "战士": [2], "远程": [7], "random": 2 },
       "8": {}
-    },
-    "elitePool": {
-      "2": [{ "name": "张三丰", "role": "防战", "m": 107 }],
-      "3": [
-        { "name": "宋青书", "role": "飞行", "m": 107, "skill": "rebelStrike" },
-        { "name": "胖远桥", "role": "战士", "m": 107, "skill": "rageOnHit" }
-      ],
-      "4": [
-        { "name": "宋青书", "role": "飞行", "m": 107, "skill": "rebelStrike" },
-        { "name": "周芷若", "role": "战士", "m": 107, "skill": "nineYinClaw" }
-      ],
-      "5": [
-        { "name": "鹿杖客", "role": "远程", "m": 112, "skill": "xuanmingPalm" },
-        { "name": "鹤笔翁", "role": "飞行", "m": 112, "skill": "hornStrike" }
-      ],
-      "6": [
-        { "name": "成昆", "role": "防战", "m": 112, "skill": "phantomThunder" },
-        { "name": "渡厄", "role": "防战", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "渡劫", "role": "战士", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "渡难", "role": "飞行", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "炎魔狮王", "role": "炎魔", "m": 171, "skill": "blazeBurst" },
-        { "name": "魔化谢逊", "role": "防战", "m": 115, "skill": "demonXiexun" }
-      ],
-      "7": [
-        { "name": "灭绝师太", "role": "战士", "m": 115, "skill": "counterAttack" }
-      ],
-      "8": [
-        { "name": "魔化谢逊", "role": "防战", "m": 115, "skill": "demonXiexun" },
-        { "name": "渡厄", "role": "防战", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "渡劫", "role": "战士", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "渡难", "role": "飞行", "m": 115, "skill": "monkFixedBuff" },
-        { "name": "炎魔狮王", "role": "炎魔", "m": 171, "skill": "blazeBurst" }
-      ]
     },
     "weakElitePools": {
       "M107": ["张三丰", "宋青书", "周芷若", "胖远桥", "灭绝师太"],

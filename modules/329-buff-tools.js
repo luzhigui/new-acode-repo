@@ -1,6 +1,7 @@
 // modules/329-buff-tools.js — 海克斯池过滤、生成、计时与通用海克斯工具函数
-// 预估字节数：约 14.2 KB（14537 字节）
-export const VER = 'modules/329-buff-tools.js V6.4.1';
+// 预估字节数：约 16.2 KB（16572 字节）
+// V6.5.0 | 2026-12-22 新增 explainBuffPool（海克斯池可解释诊断），过滤判定抽成 buffPoolBlockReason 单点，与 filterAvailableBuffs 共用
+export const VER = 'modules/329-buff-tools.js V6.5.0';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
 import { getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
@@ -140,57 +141,87 @@ export function pickBuffChoices(available, rng = null, choicesCount = null) {
 //   往那里 push 新单位下一回合就丢。故召唤归属 core/204 的 spawnZhangRescueIfNeeded，
 //   由 core/210 的 applyRoundStartSpawns 在回合开头调用（与众志成城同款时机）。
 
-export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
-    const { withFortifyRule = false, enemyTeam = [] } = opts;
+// 海克斯池过滤唯一判定（filterAvailableBuffs 与 explainBuffPool 共用，禁止再抄第二份过滤逻辑）：
+//   返回 null = 可进池；返回字符串 = 被哪一条门槛拦下（中文，dev 排查直接看）。
+function buildBuffPoolContext(activeBuffs, team, opts) {
     const ab = activeBuffs || [];
-    const activeBuffKeys = ab.map(b => b.key);
-    const usedKeys = opts.usedKeys || GlobalStore.get('usedBuffKeys') || [];
-    const alive = (team || []).filter(u => u && u.alive);
-    return Object.keys(CONFIG.BUFFS).filter(k => {
-        if (activeBuffKeys.includes(k)) return false;
-        // 仅转换获得、不进选池（2026-12-08 宋青书·舔狗）：poolHidden 的 buff 不可被直接抽到
-        if (CONFIG.BUFFS[k].poolHidden) return false;
-        // 全场只能选一次：carry + permanent 海克斯（背水一战 / 圣火不熄）
-        //   permanent 靠 remaining=MAX_ROUND 天然不会再进池，但那是数值挡；这里补机制挡，防未来 duration 改动。
-        if ((k === BUFF_TYPES.CARRY || k === BUFF_TYPES.HOLY_FIRE || k === BUFF_TYPES.LAST_STAND) && usedKeys.includes(k)) return false;
-        if (withFortifyRule && k === BUFF_TYPES.FORTIFY && !ab.some(b => b.remaining > 0)) return false;
-        // 众志成城门槛：本阵营「场上存活人数 ≤ 5」时都可能出现——
-        //   人数口径含拒马/幼狮/雄鹰等召唤物（与 core/204 applyUnityBonus 同口径）；超过 5 人（即满 6 人）不进候选
-        if (k === BUFF_TYPES.UNITY && alive.length > 5) return false;
-        // 圣火令：场上存活角色 < 3 时不再出现（包含召唤物）
-        if (k === BUFF_TYPES.HOLY_FLAME && alive.length < 3) return false;
-        // 背水一战：场上存活角色 < 3 时不再出现，避免残局选了纯占位
-        if (k === BUFF_TYPES.LAST_STAND && alive.length < 3) return false;
-        // 惑人心智：双方存活人数都必须大于 2（至少3人才能换位）
-        if (k === BUFF_TYPES.MIND_CONTROL && (alive.length <= 2 || enemyTeam.length <= 2)) return false;
-        const requiredRole = CONFIG.BUFF_ROLE_REQUIREMENTS[k];
-        if (requiredRole && !alive.some(u => u.role === requiredRole)) return false;
-        // 专属海克斯（2026-11-13）：heroRequirement 指定哪个身份标记必须在场
-        //   content 里 buff.heroRequirement = 'isWei' → 只有韦一笑在场才进候选池（六大派抽不到）
-        //   requires='noCharge' → 该角色正在蓄力时也不进池（寒离飒强化「必须他未蓄力」）
-        //   全场唯一：已选过的专属海克斯不再进池（与 carry / permanent 同口径的机制挡）
-        const heroReq = CONFIG.BUFFS[k].heroRequirement;
-        if (heroReq) {
-            // 家族整族锁（2026-11-17）：同族任一成员被选中 ⇒ 其余成员也终身不再进池。
-            //   原来只判 `usedKeys.includes(k)`（单个 key），选完「快来护驾」另外两个照样能再进池。
-            const fam = familyOf(k);
-            if (fam) {
-                const famUsed = Object.keys(CONFIG.BUFFS).some(x => familyOf(x) === fam && usedKeys.includes(x));
-                if (famUsed) return false;
-            } else if (usedKeys.includes(k)) return false;
-            const hero = alive.find(u => u[heroReq]);
-            if (!hero) return false;
-            // 双身份门槛（2026-12-07 班淑娴·大度）：heroRequirementAll 列出的标记必须全部在场
-            //   （heroRequirement 仍作单项唯一性登记用，家族锁/usedKeys 判定不变）
-            const reqAll = CONFIG.BUFFS[k].heroRequirementAll;
-            if (Array.isArray(reqAll) && !reqAll.every(f => alive.some(u => u[f]))) return false;
-            if (CONFIG.BUFFS[k].requires === 'noCharge' && (hero.state?._hlsCharging || 0) !== 0) return false;
+    return {
+        withFortifyRule: !!opts.withFortifyRule,
+        enemyTeam: opts.enemyTeam || [],
+        ab,
+        activeBuffKeys: ab.map(b => b.key),
+        usedKeys: opts.usedKeys || GlobalStore.get('usedBuffKeys') || [],
+        alive: (team || []).filter(u => u && u.alive)
+    };
+}
+
+function buffPoolBlockReason(k, ctx) {
+    const def = CONFIG.BUFFS[k];
+    const { withFortifyRule, enemyTeam, ab, activeBuffKeys, usedKeys, alive } = ctx;
+    if (activeBuffKeys.includes(k)) return '已持有';
+    // 仅转换获得、不进选池（2026-12-08 宋青书·舔狗）：poolHidden 的 buff 不可被直接抽到
+    if (def.poolHidden) return 'poolHidden（仅转换获得，不进选池）';
+    // 全场只能选一次：carry + permanent 海克斯（背水一战 / 圣火不熄）
+    //   permanent 靠 remaining=MAX_ROUND 天然不会再进池，但那是数值挡；这里补机制挡，防未来 duration 改动。
+    if ((k === BUFF_TYPES.CARRY || k === BUFF_TYPES.HOLY_FIRE || k === BUFF_TYPES.LAST_STAND) && usedKeys.includes(k)) return '全场唯一：已选过';
+    if (withFortifyRule && k === BUFF_TYPES.FORTIFY && !ab.some(b => b.remaining > 0)) return '职业平衡规则：当前无剩余严阵以待可续';
+    // 众志成城门槛：本阵营「场上存活人数 ≤ 5」时都可能出现——
+    //   人数口径含拒马/幼狮/雄鹰等召唤物（与 core/204 applyUnityBonus 同口径）；超过 5 人（即满 6 人）不进候选
+    if (k === BUFF_TYPES.UNITY && alive.length > 5) return `众志成城：存活 ${alive.length} > 5`;
+    // 圣火令：场上存活角色 < 3 时不再出现（包含召唤物）
+    if (k === BUFF_TYPES.HOLY_FLAME && alive.length < 3) return `圣火令：存活 ${alive.length} < 3`;
+    // 背水一战：场上存活角色 < 3 时不再出现，避免残局选了纯占位
+    if (k === BUFF_TYPES.LAST_STAND && alive.length < 3) return `背水一战：存活 ${alive.length} < 3`;
+    // 惑人心智：双方存活人数都必须大于 2（至少3人才能换位）
+    if (k === BUFF_TYPES.MIND_CONTROL && (alive.length <= 2 || enemyTeam.length <= 2)) return `惑人心智：双方存活需 >2（我方 ${alive.length} / 敌方 ${enemyTeam.length}）`;
+    const requiredRole = CONFIG.BUFF_ROLE_REQUIREMENTS[k];
+    if (requiredRole && !alive.some(u => u.role === requiredRole)) return `职业要求：需场上有「${requiredRole}」`;
+    // 专属海克斯（2026-11-13）：heroRequirement 指定哪个身份标记必须在场
+    //   content 里 buff.heroRequirement = 'isWei' → 只有韦一笑在场才进候选池（六大派抽不到）
+    //   requires='noCharge' → 该角色正在蓄力时也不进池（寒离飒强化「必须他未蓄力」）
+    //   全场唯一：已选过的专属海克斯不再进池（与 carry / permanent 同口径的机制挡）
+    const heroReq = def.heroRequirement;
+    if (heroReq) {
+        // 家族整族锁（2026-11-17）：同族任一成员被选中 ⇒ 其余成员也终身不再进池。
+        //   原来只判 `usedKeys.includes(k)`（单个 key），选完「快来护驾」另外两个照样能再进池。
+        const fam = familyOf(k);
+        if (fam) {
+            const famUsed = Object.keys(CONFIG.BUFFS).some(x => familyOf(x) === fam && usedKeys.includes(x));
+            if (famUsed) return `专属家族「${fam}」已选过`;
+        } else if (usedKeys.includes(k)) return '专属海克斯：已选过';
+        const hero = alive.find(u => u[heroReq]);
+        if (!hero) return `需身份「${heroReq}」在场`;
+        // 双身份门槛（2026-12-07 班淑娴·大度）：heroRequirementAll 列出的标记必须全部在场
+        //   （heroRequirement 仍作单项唯一性登记用，家族锁/usedKeys 判定不变）
+        const reqAll = def.heroRequirementAll;
+        if (Array.isArray(reqAll) && !reqAll.every(f => alive.some(u => u[f]))) {
+            const missing = reqAll.filter(f => !alive.some(u => u[f]));
+            return `需身份全部在场（缺 ${missing.join('、')}）`;
         }
-        // 排除门槛（2026-12-08 宋青书·舔狗）：excludeRequirement 列出的身份标记任一在场 ⇒ 不进候选池。
-        //   与 heroRequirement「必须在场」相反语义：苦练成痴配 isZhouZhiruo，周芷若在场时改走舔狗形态。
-        const excl = CONFIG.BUFFS[k].excludeRequirement;
-        if (Array.isArray(excl) && excl.some(f => alive.some(u => u[f]))) return false;
-        return true;
+        if (def.requires === 'noCharge' && (hero.state?._hlsCharging || 0) !== 0) return `${hero.name || heroReq} 正在蓄力（noCharge）`;
+    }
+    // 排除门槛（2026-12-08 宋青书·舔狗）：excludeRequirement 列出的身份标记任一在场 ⇒ 不进候选池。
+    //   与 heroRequirement「必须在场」相反语义：苦练成痴配 isZhouZhiruo，周芷若在场时改走舔狗形态。
+    const excl = def.excludeRequirement;
+    if (Array.isArray(excl) && excl.some(f => alive.some(u => u[f]))) {
+        return `排除身份在场（${excl.filter(f => alive.some(u => u[f])).join('、')}）`;
+    }
+    return null;
+}
+
+export function filterAvailableBuffs(activeBuffs, team = [], opts = {}) {
+    const ctx = buildBuffPoolContext(activeBuffs, team, opts);
+    return Object.keys(CONFIG.BUFFS).filter(k => !buffPoolBlockReason(k, ctx));
+}
+
+// 海克斯池可解释诊断（16 海克斯门槛规则 §四）：逐张返回进池/被哪条门槛拦下，只读不改状态。
+//   team = 本阵营单位数组；opts.activeBuffs / enemyTeam / usedKeys / withFortifyRule 与 filterAvailableBuffs 同口径。
+//   用法：console.table(explainBuffPool(team, { activeBuffs, enemyTeam }))
+export function explainBuffPool(team = [], opts = {}) {
+    const ctx = buildBuffPoolContext(opts.activeBuffs || [], team, opts);
+    return Object.keys(CONFIG.BUFFS).map(k => {
+        const reason = buffPoolBlockReason(k, ctx);
+        return { key: k, name: CONFIG.BUFFS[k].name || k, inPool: !reason, reason: reason || null };
     });
 }
 
