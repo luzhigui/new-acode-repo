@@ -33,21 +33,40 @@ const base = (n) => (typeof n === 'string' && n.includes('·') ? n.slice(0, n.in
 const roleOf = (n) => {
     const c = H[base(n)];
     if (!c) return null;
-    return (c.tags || []).find(t => ['战士', '防战', '远程', '飞行', '标枪', '蝴蝶'].includes(t)) || null;
+    if (n.includes('·') && c.forms && typeof c.forms === 'object') {
+        const f = Object.values(c.forms).find(x => x && x.name === n);
+        if (f) return f.role || null;
+    }
+    return (c.tags || []).find(t => ['战士', '防战', '远程', '飞行', '标枪', '蝴蝶', '蜘蛛'].includes(t)) || null;
 };
+const expandForms = (arr) => arr.flatMap(n => {
+    const c = H[n];
+    const forms = c && c.forms && typeof c.forms === 'object' ? Object.values(c.forms) : null;
+    return forms && forms.length ? forms.filter(f => f && f.name).map(f => f.name) : [n];
+});
 const byOrder = (arr, key) => arr.slice().sort((a, b) => (H[a][key] ?? 1e9) - (H[b][key] ?? 1e9));
 const pick = (fn) => names.filter(fn);
+const hasSkill = (n) => {
+    const h = H[n], skills = h.skills || {};
+    const realSkill = Object.keys(skills).some(k => {
+        const s = skills[k];
+        return !!(s && s.name && s.name !== '基础挥砍' && s.name !== '基础攻击');
+    });
+    return realSkill || (Array.isArray(h.mechanics) && h.mechanics.length > 0);
+};
 const eqSet = (a, b) => a.length === b.length && [...new Set(a)].every(x => b.includes(x));
 const minus = (a, b) => [...new Set(a)].filter(x => !b.includes(x));
 
 // ── ② 独立重算（只用 characters 字段） ──
 const derive = {
-    mingElite: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && ['boss', 'strong', 'weak'].includes(H[n].tier)), 'mingOrder'),
+    mingElite: () => [...derive.strong(), ...derive.weak()],
     strong: () => pick(n => (H[n].tags || []).includes('明教') && ['boss', 'strong'].includes(H[n].tier)),
-    weak: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].tier === 'weak'), 'mingOrder'),
-    encounter: () => pick(n => (H[n].tags || []).includes('六大派') && H[n].encounter),
-    summonAlly: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].summon), 'recruitOrder'),
-    summonEnemy: () => pick(n => (H[n].tags || []).includes('六大派') && H[n].summon),
+    // 生产口径：HERO_FLAGS（characters.flag）∩ 明教全员 − ELITE_CONFIGS，不按 tier==='weak' 猜
+    weak: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].everyday && H[n].flag && !['boss', 'strong'].includes(H[n].tier)), 'mingOrder'),
+    encounter: () => pick(n => (H[n].tags || []).includes('六大派')
+        && (H[n].encounter || (Array.isArray(H[n].enemyEliteStages) && H[n].enemyEliteStages.length > 0))),
+    summonAlly: () => expandForms(byOrder(pick(n => (H[n].tags || []).includes('明教') && (H[n].summon || hasSkill(n))), 'recruitOrder')),
+    summonEnemy: () => expandForms(pick(n => (H[n].tags || []).includes('六大派') && (H[n].summon || hasSkill(n)))),
     mingM: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].everyday), 'mingOrder'),
     enemyM: () => byOrder(pick(n => (H[n].tags || []).includes('六大派') && H[n].everyday), 'enemyOrder'),
     mingAll: () => pick(n => H[n].mingAll),
@@ -125,9 +144,9 @@ check(4, '六大派具名敌方（encounters 各段）', (() => {
     return [...s];
 })(), derive.encounter());
 check(5, '召唤池 ally（CONFIG.BUFFS.unity.recruitPool.ally）', prod.recruit().ally.map(e => e.name), derive.summonAlly(),
-    () => prod.recruit().ally.every(e => roleOf(e.name) === e.role));
+    () => prod.recruit().ally.every(e => (roleOf(e.name) || '战士') === e.role));
 check(6, '召唤池 enemy（CONFIG.BUFFS.unity.recruitPool.enemy）', prod.recruit().enemy.map(e => e.name), derive.summonEnemy(),
-    () => prod.recruit().enemy.every(e => roleOf(e.name) === e.role));
+    () => prod.recruit().enemy.every(e => (roleOf(e.name) || '战士') === e.role));
 
 // 明教/六大派全员：集合 + 顺序 + m 值逐位
 const mingMProd = prod.mingM(), mingMDerive = derive.mingM();
@@ -143,7 +162,7 @@ check(8, '六大派全员 ENEMY_M（含顺序/m）', enemyMProd, enemyMDerive,
 const MING_ALL_FROZEN = ['张无忌', '韦一笑', '殷天正', '杨逍', '范遥', '庄铮', '颜垣', '吴劲草',
     '周颠', '张中', '说不得', '冷谦', '彭莹玉', '明教洪午', '明教岳山', '明教石虎',
     '反伤弟子', '明教弟子1', '明教弟子2', '明教弟子3',
-    '木桩弟子', '拼命弟子', '防化弟子'];   // 2026-11-21 M97 机制弟子三人（mingOrder 22/23/24）
+    '胡青牛', '木桩弟子', '拼命弟子', '防化弟子'];   // 2026-12-22 重录：胡青牛 mingOrder 21 插入；2026-11-21 M97 机制弟子三人（22/23/24）
 const mingAllProd = prod.mingAll();
 const mingAllDrift = [];
 if (mingAllProd.length !== MING_ALL_FROZEN.length) {
@@ -226,7 +245,7 @@ for (const [n, r] of [...prod.eliteConfigs().map(e => [e.name, e.role]),
 ...prod.recruit().ally.map(e => [e.name, e.role]),
 ...prod.recruit().enemy.map(e => [e.name, e.role])]) {
     if (seen.has(n)) continue; seen.add(n);
-    if (roleOf(n) !== r) { roleBad++; console.log(`  ⚠ ${n}: 池 role=${r} characters tag=${roleOf(n)}`); }
+    if ((roleOf(n) || '战士') !== r) { roleBad++; console.log(`  ⚠ ${n}: 池 role=${r} characters tag=${roleOf(n)}`); }
 }
 if (!roleBad) console.log('  （无差异）');
 

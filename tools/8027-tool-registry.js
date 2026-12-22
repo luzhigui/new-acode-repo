@@ -90,7 +90,7 @@ export const ELITE_UNIT_META = {
     '张无忌': { flag: 'isZhang', stdPos: 5, tag: '张', role: '远程' },
     '韦一笑': { flag: 'isWei', stdPos: 6, tag: '韦', role: '飞行' },
     '小昭·姊': { flag: 'isXiaoZhaoSister', stdPos: 4, tag: '昭姊', role: '蝴蝶' },
-    '小昭·妹': { flag: 'isXiaoZhaoBrother', stdPos: 4, tag: '昭妹', role: '远程' },
+    '小昭·妹': { flag: 'isXiaoZhaoBrother', stdPos: 4, tag: '昭妹', role: '蜘蛛' },
     '金毛狮王谢逊': { flag: 'isXieXun', stdPos: 7, tag: '谢', role: '战士' },
     '寒离飒': { flag: 'isHanLiSa', stdPos: 2, tag: '寒', role: '战士' }
 };

@@ -1311,7 +1311,7 @@
 
       "tags": ["六大派", "崆峒"],
 
-      "m": 100, "poolTier": 100, "flag": "isZongWeiXia", "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 55, "titleOrder": 7,
+      "m": 100, "poolTier": 100, "flag": "isZongWeiXia", "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 55, "titleOrder": 7,
 
       "skills": {
 

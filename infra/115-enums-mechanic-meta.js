@@ -1,7 +1,7 @@
 // infra/115-enums-mechanic-meta.js — 机制元表层：能力标签 + MECHANIC_META + 机制效果/目标规则/叠加规则/修饰来源
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 70.9 KB（72571 字节）
-export const VER = 'infra/115-enums-mechanic-meta.js V1.0.1';
+// 预估字节数：约 74.6 KB（74600 字节）
+export const VER = 'infra/115-enums-mechanic-meta.js V1.0.2';
 
 import { MECHANIC_TYPES, ANGLE_TYPES } from './114-enums-core-types.js';
 
@@ -89,9 +89,9 @@ export const CAPABILITY_TAGS = Object.freeze({
  *       allAllies/eventTarget/specific/randomAny...）。与 targetRelation 互通：规则方向必须与关系一致；
  *       content 声明了 targetRule 的角色，其能力档案必须含同名规则。消费方 = tests/mechanic-meta-coverage.mjs。
  *     stacking：stack 叠层 / refresh 刷新时长 / once 只触发一次 / na 不适用（重复触发≠叠层）
- *       ⚠ live 状态（2026-12-12 如实标注）：stacking 目前**仅档案、无消费方**——运行期没有任何代码读这一栏，
- *       也没有守门判据校验它，纯供人查阅机制语义用。别把它当门禁，也别据此推断战斗行为；
- *       要让它成为真契约，得先有消费方，再在 tests/mechanic-meta-coverage.mjs 加判据。
+ *       2026-12-22 决策：保留为机制语义的**档案字段**（体检校验合法词表，不是运行双轨）；
+ *       运行期叠加规则统一走 STACK_RULES + core/203 canStackWith(rule, existing)。
+ *       不强行接进裁定（同一机制下各效果实例的叠层语义可能不同），也不删（会牵动体检口径与 146 条档案）。
  *     consumeAction：yes 耗行动权 / no 不耗 / conditional 视情况
  *       消费方 = core/209 PASSIVE_ATTACK_POLICY（反馈：consumeAction='no' 不允许配 policy=「允许链式」），
  *       守门见 tests/mechanic-meta-coverage.mjs 第 3 组判据（机制→209 reason 的映射见该文件 MECHANIC_209_REASON）。

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// tests/hex-config-closure-check.mjs | V1.1.1 | 2026-12-22 增 ④ explainBuffPool/filterAvailableBuffs 进池同口径 + ELITE_POOL 派生守卫
 // tests/hex-config-closure-check.mjs | V1.1.0 | 2026-11-11（改走唯一装配入口 helper.loadMechanic，不再手抄 import 302）
 //
 // 干什么：把海克斯强化做成「配置键 → 消费方 → 实际生效值」的三边闭环检测。
@@ -21,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanHexKeyRefs } from './_lib/hex-key-refs.mjs';
 
-export const VER = 'tests/hex-config-closure-check.mjs V1.1.0';
+export const VER = 'tests/hex-config-closure-check.mjs V1.1.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -145,6 +146,40 @@ const sisterLive = cfg.getSkillParams('小昭', 'hexEnhance');
     else notes.push(`③ 圣火令(姊)加防：改 ${sentinel} → 实际 ${def} ✓`);
 }
 notes.push('③ 覆盖说明：有数值出口的键已实测（流云身法姊/妹、圣火令姊）；其余键经 ② 派发闭环 + 回放规则取证，本件不重复整局。');
+
+// ── ④ 海克斯池诊断同口径 + 精英数据化守卫 ─────────────────────────
+const { filterAvailableBuffs, explainBuffPool } = await import('../modules/329-buff-tools.js');
+const sampleTeam = [{ name: '甲', alive: true, role: '战士' }, { name: '乙', alive: true, role: '防战' }, { name: '丙', alive: true, role: '远程' }];
+const sampleEnemy = [{ alive: true, role: '战士' }, { alive: true, role: '战士' }, { alive: true, role: '战士' }];
+const poolCases = [
+    { active: [], team: sampleTeam, opts: { enemyTeam: sampleEnemy, usedKeys: [] } },
+    { active: [{ key: 'carry', remaining: 3 }], team: sampleTeam, opts: { enemyTeam: [], usedKeys: ['carry'] } }
+];
+let poolOk = 0;
+for (const c of poolCases) {
+    const viaFilter = filterAvailableBuffs(c.active, c.team, c.opts).slice().sort();
+    const viaExplain = explainBuffPool(c.team, { ...c.opts, activeBuffs: c.active }).filter(x => x.inPool).map(x => x.key).sort();
+    if (JSON.stringify(viaFilter) !== JSON.stringify(viaExplain)) {
+        problems.push(`④ explainBuffPool 与 filterAvailableBuffs 进池集合不一致：filter=${viaFilter.length} explain=${viaExplain.length}`);
+    } else poolOk++;
+}
+notes.push(`④ 海克斯池诊断：explainBuffPool 与 filterAvailableBuffs ${poolOk}/${poolCases.length} 组一致`);
+if (game.encounters && game.encounters.elitePool !== undefined) {
+    problems.push('④ encounters.elitePool 旧键回潮（应只保留 characters.enemyEliteStages）');
+}
+let eliteEntries = 0, eliteBad = 0;
+for (const [st, list] of Object.entries(cfg.CONFIG.ELITE_POOL || {})) {
+    for (const e of list || []) {
+        eliteEntries++;
+        const ch = game.characters[e && e.name];
+        if (!ch || !Array.isArray(ch.enemyEliteStages) || !ch.enemyEliteStages.includes(Number(st))) {
+            eliteBad++;
+            if (eliteBad <= 3) problems.push(`④ ELITE_POOL stage ${st} 的 ${e && e.name} 不在 characters.enemyEliteStages`);
+        }
+    }
+}
+if (!eliteEntries) problems.push('④ ELITE_POOL 为空（enemyEliteStages 派生链断）');
+notes.push(`④ 精英数据化：ELITE_POOL ${eliteEntries} 条 / 异常 ${eliteBad} 条，与 enemyEliteStages 同源`);
 
 // ── 汇总 ─────────────────────────────────────────────────────────
 for (const n of notes) console.log(n);

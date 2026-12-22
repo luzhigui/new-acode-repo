@@ -28,7 +28,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/round-order-check.mjs V1.0.0';
+export const VER = 'tests/round-order-check.mjs V1.0.1';
 
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG, setBattleState }, { createRoundStepper },
     { initBattleTeams }, { GlobalStore }, { createStore, battleReducer }, { createInitialState },
@@ -163,6 +163,20 @@ for (const seed of SEEDS) {
     }
 }
 for (const s of ROUNDS_SHOWN) console.log('   ✓ ' + s);
+// 静态守卫：可行动判据单点（core/203 getActionBlock）——209/210 不得再各自直接调用 isControlled
+const __fs = await import('node:fs');
+const __path = await import('node:path');
+const __fileURLToPath = (await import('node:url')).fileURLToPath;
+const __srcOf = (rel) => __fs.readFileSync(__path.resolve(__path.dirname(__fileURLToPath(import.meta.url)), '..', rel), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const gateErrs = [];
+for (const rel of ['core/209-battle-attack.js', 'core/210-battle-round.js']) {
+    const src = __srcOf(rel);
+    if (!/\bgetActionBlock\s*\(/.test(src)) gateErrs.push(rel + ' 未调用 getActionBlock');
+    if (/\bisControlled\s*\(/.test(src)) gateErrs.push(rel + ' 仍在直接调用 isControlled');
+}
+if (gateErrs.length) { console.log('❌ 可行动判据单点守卫：' + gateErrs.join('；')); red++; }
+else console.log('✓ 可行动判据单点守卫：209/210 均经 getActionBlock，无直接 isControlled 调用');
 console.log(`巡检：${games} 场，红 ${red} 场；234：pass=${ruleStat[234].pass} fail=${ruleStat[234].fail} skip=${ruleStat[234].skip}；236：pass=${ruleStat[236].pass} fail=${ruleStat[236].fail} skip=${ruleStat[236].skip}`);
 console.log(red || ruleStat[234].fail || ruleStat[236].fail ? '\nRESULT: FAIL' : '\nRESULT: PASS');
 process.exit(red || ruleStat[234].fail || ruleStat[236].fail ? 1 : 0);
