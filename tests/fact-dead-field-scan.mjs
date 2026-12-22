@@ -1,3 +1,4 @@
+// V1.5.0 | 2026-12-22 看板 #339：--triage 的 A 桶增补 A1（无条件字面量）/A2（条件分支携带，列文件行与分支守卫）两张只读子清单与计数，带 9 条合成自证；triageOne 原 A/B/C 判定、退出码与阈值一字不动。
 // tests/fact-dead-field-scan.mjs | V1.4.0 | 2026-10-31 夜间第 164 轮：fact 采集补 data.phantomFact 层（幻影 fact 与 data.entries 并列、不在 entries 里，原两层口径对它恒不可见；只补视野、不缩面）
 // tests/fact-dead-field-scan.mjs | V1.3.0 | 2026-10-27 夜间第 145 轮：接入静态真值口径公共件（tests/_lib/static-truth-slice.mjs V1.0.0），
 //   新增「取样面口径审计」段：①「值→常量名」平铺映射的所有权审计（实测收 213 条，真属 FACT_TYPES 仅 91 条、
@@ -166,6 +167,95 @@ function triageOne(key, value, src, constMap, clean = false) {
     return { cls: 'B', formsAll: formsAll.size, commentForms, why: emitFiles.slice(0, 2).map(f => f.p).join(' / ') + ' 内 ' + field + ' 非字面量（变量/表达式）' };
 }
 
+// ==== 第 339 轮新增 · A 桶 A1/A2 只读子清单（不改 triageOne 的 A/B/C 判定）====
+// 由头（#332 审计）：A 桶 14 条里混着「无条件字面量」与「某条件分支才携带的字面量」
+//   （如 stunSkip.lurking/needsSeparator 只在 _lurking 分支、endlessBreath.failReason/via 只在失败/八卦阵分支），
+//   无差别整批降级会放过携带条件。此函数只给已判 A 的候选分 A1/A2 并列证据，绝不改变 A/B/C/退出码。
+// 只认语句级分支守卫（if / else if / else / switch / case / default），不认赋值里的三元；
+// 排除纯日志守卫（if (data.log) 等）与函数级早退（if (...) return;）——两者都不「只在某分支携带该字段」，
+// 它们是整个发射函数的前置门槛，字段在真正发射时无条件带出，按 #332 口径属 A1。
+const A2_GUARD_RE = /^\s*(?:\}\s*else\s+)?(?:if\s*\(|switch\s*\(|case\s+|default\s*:)/;
+const A2_LOG_ONLY_RE = /^\s*(?:\}\s*else\s+)?if\s*\(\s*!?\s*(?:data\.|ctx\.|opts\.)?log\s*\)\s*(?:\{?\s*|return;)/;
+const A2_EARLY_RETURN_RE = /^\s*(?:\}\s*else\s+)?if\s*\(.*\)\s*return\b/;
+function aSubBucket(key, value, src, constMap) {
+    const dot = key.indexOf('.');
+    if (dot < 0) return null;
+    const ft = key.slice(0, dot), field = key.slice(dot + 1);
+    const constName = constMap.get(ft) || upperSnake(ft);
+    const emitFiles = src.filter(f => f.txt.indexOf(constName) !== -1);
+    if (!emitFiles.length) return null;
+    const reNear = new RegExp('\\b' + field + '\\s*:\\s*([^,}\\n]+)');
+    for (const f of emitFiles) {
+        const lines = linesOf(f), mask = maskOf(f);
+        const marks = [];
+        for (let i = 0; i < lines.length; i++) if (lines[i].indexOf(constName) !== -1) marks.push(i);
+        if (!marks.length) continue;
+        const near = [];
+        for (let i = 0; i < lines.length; i++) {
+            if (!marks.some(m => Math.abs(m - i) <= 12)) continue;
+            const mm = lines[i].match(reNear);
+            if (mm) near.push({ line: i, snippet: mm[1].trim() });
+        }
+        const distinct = new Set(near.map(x => x.snippet));
+        const hit = near.find(x => x.snippet.indexOf(JSON.stringify(value)) !== -1
+            || x.snippet.replace(/^['"`]|['"`]$/g, '') === String(value));
+        if (!hit || distinct.size !== 1) continue;
+        // 向上找最近的**代码行**条件守卫（限发射点窗口 ±12 行；注释里的 if 不算）
+        const hitIndent = (lines[hit.line].match(/^\s*/) || [''])[0].length;
+        let guard = null;
+        for (let i = hit.line - 1; i >= Math.max(0, hit.line - 12); i--) {
+            if (mask[i] !== 'code') continue;
+            const txt = lines[i].trim();
+            const indent = (lines[i].match(/^\s*/) || [''])[0].length;
+            if (A2_GUARD_RE.test(txt) && !A2_LOG_ONLY_RE.test(txt) && !A2_EARLY_RETURN_RE.test(txt) && indent <= hitIndent) {
+                guard = { line: i, txt }; break;
+            }
+        }
+        const evidence = guard
+            ? `${f.p}:${guard.line + 1} [${guard.txt.slice(0, 70)}] → ${f.p}:${hit.line + 1} ${field}: ${hit.snippet}`
+            : `${f.p}:${hit.line + 1} ${field}: ${hit.snippet}（无条件字面量）`;
+        return { sub: guard ? 'A2' : 'A1', evidence, guard: guard ? guard.txt : null };
+    }
+    return null;
+}
+
+export function selfCheckA1A2() {
+    const constMap = new Map([['stunSkip', 'STUN_SKIP'], ['endlessBreath', 'ENDLESS_BREATH'], ['soulDrainApply', 'SOUL_DRAIN_APPLY']]);
+    let seq = 0;
+    const srcOf = (txt) => [{ p: 'core/999-a1a2-' + (++seq) + '.js', txt }];
+    const cases = [
+        { name: 'A1 无条件字面量', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n    out.push({ op: 'mul', ratio: 0.3 });\n"), want: 'A1' },
+        { name: 'A2 if 分支守卫', key: 'stunSkip.lurking', value: true,
+          src: srcOf("const X = FACT_TYPES.STUN_SKIP;\n  if (u._lurking) {\n    out.push({ lurking: true });\n  }\n"), want: 'A2' },
+        { name: 'A2 else if 分支守卫', key: 'stunSkip.lurking', value: true,
+          src: srcOf("const X = FACT_TYPES.STUN_SKIP;\n  if (a) {}\n  else if (u._lurking) {\n    out.push({ lurking: true });\n  }\n"), want: 'A2' },
+        { name: 'A2 case 分支守卫', key: 'endlessBreath.failReason', value: 'atk',
+          src: srcOf("const X = FACT_TYPES.ENDLESS_BREATH;\n  switch (r) {\n    case 'fail':\n      out.push({ failReason: 'atk' });\n  }\n"), want: 'A2' },
+        { name: 'A1 注释里的 if 不算守卫', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n  // if (cond) {\n    out.push({ op: 'mul' });\n"), want: 'A1' },
+        { name: 'A1 纯日志守卫不算条件分支', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n  if (data.log) {\n    out.push({ op: 'mul' });\n  }\n"), want: 'A1' },
+        { name: 'A1 12 行窗口外的 if 不算守卫', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("  if (far) {\n" + '\n'.repeat(13) + "  const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n    out.push({ op: 'mul' });\n"), want: 'A1' },
+        { name: 'A1 函数级早退不算条件分支', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n  if (!hasTeam) return;\n    out.push({ op: 'mul' });\n"), want: 'A1' },
+        { name: '非 A：变量写法不进子清单', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n    out.push({ op: someVar });\n"), want: null },
+        { name: '非 A：多写法不进子清单', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf("const X = FACT_TYPES.SOUL_DRAIN_APPLY;\n    if (a) out.push({ op: 'mul' });\n    if (b) out.push({ op: 'add' });\n"), want: null },
+        { name: '非 A：发射点未定位', key: 'soulDrainApply.op', value: 'mul',
+          src: srcOf('const Y = 1;\n'), want: null },
+    ];
+    const fails = [];
+    for (const c of cases) {
+        const r = aSubBucket(c.key, c.value, c.src, constMap);
+        if ((r ? r.sub : null) !== c.want) fails.push(`${c.name}：期望 ${c.want}，实得 ${r ? r.sub : null}`);
+        if (r && !r.evidence) fails.push(`${c.name}：证据链缺失`);
+    }
+    return fails;
+}
+
 // 环境 mock（不改引擎源码，Node 补浏览器能力）—— 必须在任何引擎 import 之前
 globalThis.fetch = async (url) => {
     const p = fileURLToPath(new URL(url));
@@ -176,7 +266,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/fact-dead-field-scan.mjs V1.4.0';
+export const VER = 'tests/fact-dead-field-scan.mjs V1.5.0';
 
 const argv = process.argv.slice(2);
 const argOf = (k, d) => { const i = argv.indexOf(k); return (i !== -1 && argv[i + 1]) ? Number(argv[i + 1]) : d; };
@@ -334,6 +424,21 @@ async function main() {
                 console.log('  · ' + x.key + '  ' + x.n + ' 次 · ' + x.kind + ' · ' + x.why.slice(0, 110));
             }
         }
+        // #339：A 桶只读细分子清单（A1 无条件字面量 / A2 条件分支携带），不改 A/B/C 判定与退出码
+        const subFails = selfCheckA1A2();
+        console.log(`\n--- A 桶只读细分（#339 · 自证 ${subFails.length ? '❌ ' + subFails.join('；') : '11/11 PASS'}）---`);
+        const subs = { A1: [], A2: [] };
+        for (const x of buckets.A) {
+            const r = aSubBucket(x.key, x.value, src, constMap);
+            if (r) subs[r.sub].push({ key: x.key, n: x.n, evidence: r.evidence });
+        }
+        for (const k of ['A1', 'A2']) {
+            const label = k === 'A1' ? 'A1 无条件字面量（恒值即设计）' : 'A2 条件分支携带字面量（降级前须核分支）';
+            console.log(`【${label}】${subs[k].length} 条`);
+            for (const x of subs[k]) console.log(`    ↳ [${k}] ${x.key}  ${x.n} 次 · ${x.evidence}`);
+        }
+        console.log('· 口径说明：A2 是「机械守卫命中」的保守超集（含函数内有效性分支），是人工复核清单而非降级结论；'
+            + 'A1 只在 ±12 行窗口内无任何代码分支守卫时给出，宁可多看、不可误降级。本细分不改 A/B/C、不进 --enforce。');
         printTruthCaliber(src, constMap, candidates, buckets);
     }
     return 0;
