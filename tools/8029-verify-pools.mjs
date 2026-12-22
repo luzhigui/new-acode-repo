@@ -225,6 +225,9 @@ const g11 = [
         const d = meta827()[k];
         return d && d.flag === v.flag && d.stdPos === v.stdPos && d.tag === v.tag && d.role === v.role;
     }),
+    // 弱精英 unit 标记：8027 WEAK_UNIT_FLAG ↔ characters.flag（同名单、同字段名）
+    eqSet(Object.keys(reg.WEAK_UNIT_FLAG), reg.WEAK_ELITES.map(w => w.name))
+        && Object.entries(reg.WEAK_UNIT_FLAG).every(([k, f]) => H[k] && H[k].flag === f),
 ];
 const ok11 = g11.every(Boolean);
 if (ok11) pass++;
