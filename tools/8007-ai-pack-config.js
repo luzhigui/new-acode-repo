@@ -548,6 +548,16 @@ export const ALL_PROJECT_FILES = [
     '../assets/sfx_melee.mp3', '../assets/sfx_xinai.mp3',
     '../assets/bgm-wuxia.mp3', '../assets/bgm-chinese.mp3',
     '../assets/icon-source.webp',
+    // 2026-12-22 角色语音 demo（张无忌/小昭·姊/小昭·妹/韦一笑）
+    '../modules/305-voice-lines.js',
+    '../assets/voice/zwj_attack_1.wav', '../assets/voice/zwj_attack_2.wav', '../assets/voice/zwj_attack_3.wav',
+    '../assets/voice/zwj_kill_1.wav', '../assets/voice/zwj_kill_2.wav', '../assets/voice/zwj_kill_3.wav',
+    '../assets/voice/xzz_attack_1.wav', '../assets/voice/xzz_attack_2.wav', '../assets/voice/xzz_attack_3.wav',
+    '../assets/voice/xzz_kill_1.wav', '../assets/voice/xzz_kill_2.wav',
+    '../assets/voice/xzm_attack_1.wav', '../assets/voice/xzm_attack_2.wav', '../assets/voice/xzm_attack_3.wav',
+    '../assets/voice/xzm_kill_1.wav', '../assets/voice/xzm_kill_2.wav',
+    '../assets/voice/wyx_attack_1.wav', '../assets/voice/wyx_attack_2.wav', '../assets/voice/wyx_attack_3.wav',
+    '../assets/voice/wyx_kill_1.wav', '../assets/voice/wyx_kill_2.wav', '../assets/voice/wyx_kill_3.wav',
     // 根目录（入口与设计文档）
     // 注意：中文文件名（记录-更改履历.md、待办-bug待修.md）在手机上 fetch 会卡住，已从清单剔除
     // 有意不收录：debug-dash.html / hanlisa-grapple-demo.html（本地调试页）、tools/output/*（脚本产物）

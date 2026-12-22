@@ -1,9 +1,11 @@
-// fx/609-fx-trigger.js
-export const VER = 'fx/609-fx-trigger.js V6.2.1';
+// fx/609-fx-trigger.js — 统一视觉特效入口（弹幕/箭矢/飞撞/死亡）＋ 台词气泡同帧触发角色语音
+// 预估字节数：约 5.3 KB（5417 字节）
+export const VER = 'fx/609-fx-trigger.js V6.3.0';
 
 import { getKillTaunt } from '../core/203-battle-utils.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
+import { voiceOnTaunt } from '../modules/305-voice-lines.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { showDanmaku, showDodgeBubble, showMarkBurst } from './601-fx-common-5v5-test.js';
 import { showRangedArrow } from './602-fx-arrows-5v5-test.js';
@@ -29,13 +31,14 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
     if (isFxSkipped()) return;
     if (isDead && unitA && !isBlock && !isMiss && !isDodge) {
         let killTaunt = getKillTaunt(unitA);
-        clock.wait(0).then(() => showDanmaku(unitA, killTaunt));
+        clock.wait(0).then(() => { showDanmaku(unitA, killTaunt); voiceOnTaunt(unitA, 'kill', killTaunt); });
     } else if (waveTaunt && waveUnit && !isBlock && !isMiss && !isDodge) {
         let delay = 0;
         if (dmg !== undefined && dmg >= 30) delay = 0;
         else if (dmg !== undefined && dmg >= 20) delay = 200;
         else delay = 400;
-        clock.wait(delay).then(() => showDanmaku(waveUnit, waveTaunt));
+        // 语音与台词气泡同帧触发（攻击句是否真的出声由 305 的间隔/冷却规则决定）
+        clock.wait(delay).then(() => { showDanmaku(waveUnit, waveTaunt); voiceOnTaunt(waveUnit, 'attack', waveTaunt); });
     }
     if (unitA && unitD) {
         // 攻击音效与飞撞/箭矢同步触发

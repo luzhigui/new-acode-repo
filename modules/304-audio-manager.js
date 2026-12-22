@@ -1,6 +1,6 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// 预估字节数：约 17.9 KB（18325 字节）
-export const VER = 'modules/304-audio-manager.js V7.0.2';
+// 预估字节数：约 20.4 KB（20901 字节）
+export const VER = 'modules/304-audio-manager.js V7.1.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -94,6 +94,54 @@ let _bgmGain = null;                // BGM 独立 gain（fadeTo 用），首播�
 let _bgmOffset = 0;                 // 暂停时记下已播进度（秒），resume 从这继续
 let _bgmStartAt = 0;                // 当前 source 起播时刻（ctx.currentTime - offset）
 let _bgmFetchGen = 0;               // fetch 代际号：切歌时 ++，旧 fetch 回调发现自己过期就丢弃
+
+// ─── 角色语音通道（预生成短句 → 战斗事件触发；独立 gain，与 BGM / 音效音量互不干扰）───
+const _voiceBuffers = new Map();    // key -> AudioBuffer
+let _voiceNode = null;              // 当前正在播的语音源（新句可打断旧句）
+let _voiceGain = null;              // 语音独立 gain，首播时建、ctx 终身复用
+
+// 预加载一条语音（fetch + decode 进缓存；失败只告警，不影响游戏）
+export async function preloadVoice(key, url) {
+    try {
+        const ctx = getAudioCtx();
+        const resp = await fetch(url);
+        if (!resp.ok) { console.warn('[voice] 预加载失败 HTTP', resp.status, key); return false; }
+        const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
+        _voiceBuffers.set(key, buf);
+        return true;
+    } catch (e) {
+        console.warn('[voice] 预加载失败:', key, e);
+        return false;
+    }
+}
+
+// 播一条已缓存的语音（会打断上一句）。返回是否真的起播；静音或尚未加载完时返回 false。
+export function playVoiceBuffer(key, volume) {
+    if (!AudioManager.enabled || AudioManager.currentSource === 'mute') return false;
+    const buf = _voiceBuffers.get(key);
+    if (!buf) return false;
+    try {
+        const ctx = getAudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
+        if (!_voiceGain) { _voiceGain = ctx.createGain(); _voiceGain.connect(ctx.destination); }
+        const v = Math.max(0, Math.min(1, volume === undefined ? 0.85 : volume));
+        _voiceGain.gain.setValueAtTime(v, ctx.currentTime);
+        stopVoice();
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(_voiceGain);
+        src.onended = () => { if (_voiceNode === src) _voiceNode = null; };
+        src.start();
+        _voiceNode = src;
+        return true;
+    } catch (e) { return false; }
+}
+
+export function stopVoice() {
+    if (_voiceNode) { try { _voiceNode.onended = null; _voiceNode.stop(); } catch (e) {} _voiceNode = null; }
+}
+
+export function isVoicePlaying() { return !!_voiceNode; }
 
 // ─── <audio> 缓存与状态（file:// 下用） ───
 const sfxEls = {};
@@ -323,6 +371,7 @@ export const AudioManager = {
         if (source === 'mute') {
             this.enabled = false;
             this.pause();
+            stopVoice();
             return;
         }
         this.enabled = true;
