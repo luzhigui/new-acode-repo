@@ -129,7 +129,9 @@
 // V2.5.0 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批首批——TTLS 三档（237 ⇄ 270，取值全等零分叉）
 //   收成公共件 MOD_TTLS，两处改 import；族数 5 → 4、清单常量 67 → 65。收口棘轮同步补两格（MOD_TTLS 在册 +
 //   取值钉死 permanent/round/attached + 纯字面量导出形态），防止回抄或静默改档。阈值一字未动。
-export const VER = 'tests/_lib/static-truth-slice.mjs V2.5.0';
+// V2.5.1 | 2026-12-22 看板 #341：stripComments 补正则字面量保护（9057 的 `/['"]/` 不再让引号吞后续注释/代码）。
+//   只增正则识别与上下文判定；字符串/模板/注释剥离与块注释留空格契约不变，不动任何判据/阈值/基线。
+export const VER = 'tests/_lib/static-truth-slice.mjs V2.5.1';
 
 // ---------------------------------------------------------------------------
 // ⓪ 主代码目录清单（唯一来源，2026-11-10 第 202 轮收口）
@@ -173,15 +175,64 @@ import { fileURLToPath } from 'node:url';
 export function stripComments(code) {
     const out = [];
     let mode = 'code'; // code | line | block | sq | dq | tpl
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (prevSig === '') return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
     for (let i = 0; i < code.length; i++) {
         const c = code[i], d = code[i + 1];
         if (mode === 'code') {
             if (c === '/' && d === '/') { mode = 'line'; i++; continue; }
             if (c === '/' && d === '*') { mode = 'block'; i++; out.push(' '); continue; }
-            if (c === "'") { mode = 'sq'; out.push(c); continue; }
-            if (c === '"') { mode = 'dq'; out.push(c); continue; }
-            if (c === '`') { mode = 'tpl'; out.push(c); continue; }
-            out.push(c); continue;
+            // 正则字面量：先完整扫到闭合 '/'（尊重字符类与转义）再原样写出，里面的引号/斜杠不是字符串或注释
+            if (c === '/' && regexAllowed()) {
+                let j = i + 1, inClass = false, closed = -1;
+                while (j < code.length) {
+                    const ch = code[j];
+                    if (ch === '\\') { j += 2; continue; }
+                    if (ch === '\n' || ch === '\r') break;
+                    if (ch === '[') inClass = true;
+                    else if (ch === ']') inClass = false;
+                    else if (ch === '/' && !inClass) { closed = j; break; }
+                    j++;
+                }
+                if (closed !== -1) {
+                    let k = closed + 1;
+                    while (k < code.length && /[A-Za-z]/.test(code[k])) k++;
+                    out.push(code.slice(i, k));
+                    i = k - 1;
+                    prevSig = ')'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
+                    continue;
+                }
+                // 无闭合 '/'（非法源码片段）时按普通除号继续，不吞后续代码
+            }
+            if (c === "'") { mode = 'sq'; out.push(c); prevSig = ')'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; continue; }
+            if (c === '"') { mode = 'dq'; out.push(c); prevSig = ')'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; continue; }
+            if (c === '`') { mode = 'tpl'; out.push(c); prevSig = ')'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; continue; }
+            out.push(c);
+            if (c.trim() === '') {
+                inWord = false;
+            } else if (/[A-Za-z0-9_$]/.test(c)) {
+                if (!inWord) {
+                    wordDot = prevSig === '.';
+                    lastWord = c;
+                    inWord = true;
+                } else {
+                    lastWord += c;
+                }
+                prevPrevSig = prevSig;
+                prevSig = c;
+            } else {
+                lastWord = ''; inWord = false; wordDot = false;
+                prevPrevSig = prevSig;
+                prevSig = c;
+            }
+            continue;
         }
         if (mode === 'line') {
             if (c === '\n') { mode = 'code'; out.push(c); }
@@ -907,6 +958,19 @@ function runSelfChecks(fails) {
     if (s2.includes('块注释里')) fails.push('stripComments 没删掉块注释（注释会被当成第二种"写法"）');
     if (!s2.includes('const d = 2;')) fails.push('stripComments 连注释后面的真代码也删了（过度清除 ⇒ 真写法被整行吞掉）');
     if (!s2.includes('const c = 1;')) fails.push('stripComments 把注释前面的真代码删了（过度清除 ⇒ 真写法被整行吞掉）');
+    // ①-b 正则字面量保护（#341）：`/['"]/` 里的引号不得把后续注释/真代码当字符串吞掉
+    const fxRe = "const RE = /['\"]/;\n/* 块注释需剥 */\nconst afterRe = 1; // 行注释需剥";
+    const sRe = stripComments(fxRe);
+    if (!sRe.includes("const RE = /['\"]/;")) fails.push('stripComments 把正则字面量 /[\'"]/ 改坏了');
+    if (sRe.includes('块注释需剥') || sRe.includes('行注释需剥')) fails.push('stripComments 遇到正则里的引号后漏剥后续注释');
+    if (!sRe.includes('const afterRe = 1;')) fails.push('stripComments 遇到正则里的引号后吞掉后续真代码');
+    const fxReClass = "const R = /[/*]'x\\/[\\\"y]/gi; // 尾注\nreturn /a\\/b/.test('x');";
+    const sReClass = stripComments(fxReClass).replace(/\s+/g, ' ');
+    if (!sReClass.includes("/[/*]'x\\/[\\\"y]/gi")) fails.push('stripComments 在正则字符类/转义里误判闭合斜杠');
+    if (sReClass.includes('尾注') || !sReClass.includes("return /a\\/b/.test('x');")) fails.push('stripComments 字符类/转义正则后漏剥注释或破坏后续代码');
+    const fxDiv = "const q = a / b; // 除号不是正则\nconst afterDiv = 2;";
+    const sDiv = stripComments(fxDiv);
+    if (!sDiv.includes('a / b') || !sDiv.includes('const afterDiv = 2;') || sDiv.includes('除号')) fails.push('stripComments 把普通除号 a / b 误当正则并吞后续');
     // ② codeMask：整行注释必须被标成 comment，含代码的行必须标成 code
     const mask = codeMask("// 纯注释行\nconst x = 1; // 尾巴注释\n/* 块 */");
     if (mask[0] !== 'comment') fails.push('codeMask 把纯注释行标成了代码行（去注释口径会失效）');
