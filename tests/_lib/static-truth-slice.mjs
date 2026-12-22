@@ -129,9 +129,10 @@
 // V2.5.0 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批首批——TTLS 三档（237 ⇄ 270，取值全等零分叉）
 //   收成公共件 MOD_TTLS，两处改 import；族数 5 → 4、清单常量 67 → 65。收口棘轮同步补两格（MOD_TTLS 在册 +
 //   取值钉死 permanent/round/attached + 纯字面量导出形态），防止回抄或静默改档。阈值一字未动。
+// V2.5.2 | 2026-12-22 看板 #344：codeMask 同步正则字面量保护（/['"]/ 不再让引号把后续行误标 comment）。
 // V2.5.1 | 2026-12-22 看板 #341：stripComments 补正则字面量保护（9057 的 `/['"]/` 不再让引号吞后续注释/代码）。
 //   只增正则识别与上下文判定；字符串/模板/注释剥离与块注释留空格契约不变，不动任何判据/阈值/基线。
-export const VER = 'tests/_lib/static-truth-slice.mjs V2.5.1';
+export const VER = 'tests/_lib/static-truth-slice.mjs V2.5.2';
 
 // ---------------------------------------------------------------------------
 // ⓪ 主代码目录清单（唯一来源，2026-11-10 第 202 轮收口）
@@ -260,17 +261,59 @@ export function codeMask(code) {
     const marks = new Array(lines.length).fill('comment');
     let mode = 'code';
     let li = 0;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (prevSig === '') return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
     const note = (t) => { if (marks[li] === 'comment' || t === 'code') marks[li] = t; };
+    const resetContext = () => { prevSig = ')'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
     for (let i = 0; i < code.length; i++) {
         const c = code[i], d = code[i + 1];
         if (c === '\n') { li++; if (mode === 'line') mode = 'code'; continue; }
         if (mode === 'code') {
             if (c === '/' && d === '/') { mode = 'line'; i++; continue; }
             if (c === '/' && d === '*') { mode = 'block'; i++; continue; }
-            if (c === "'") { mode = 'sq'; note('code'); continue; }
-            if (c === '"') { mode = 'dq'; note('code'); continue; }
-            if (c === '`') { mode = 'tpl'; note('code'); continue; }
-            if (c.trim() !== '') note('code');
+            if (c === '/' && regexAllowed()) {
+                let j = i + 1, inClass = false, closed = -1;
+                while (j < code.length) {
+                    const ch = code[j];
+                    if (ch === '\\') { j += 2; continue; }
+                    if (ch === '\n' || ch === '\r') break;
+                    if (ch === '[') inClass = true;
+                    else if (ch === ']') inClass = false;
+                    else if (ch === '/' && !inClass) { closed = j; break; }
+                    j++;
+                }
+                if (closed !== -1) {
+                    let k = closed + 1;
+                    while (k < code.length && /[A-Za-z]/.test(code[k])) k++;
+                    note('code');
+                    i = k - 1;
+                    resetContext();
+                    continue;
+                }
+            }
+            if (c === "'") { mode = 'sq'; note('code'); resetContext(); continue; }
+            if (c === '"') { mode = 'dq'; note('code'); resetContext(); continue; }
+            if (c === '`') { mode = 'tpl'; note('code'); resetContext(); continue; }
+            if (c.trim() !== '') {
+                note('code');
+                if (/[A-Za-z0-9_$]/.test(c)) {
+                    if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+                    else lastWord += c;
+                    prevPrevSig = prevSig; prevSig = c;
+                } else {
+                    lastWord = ''; inWord = false; wordDot = false;
+                    prevPrevSig = prevSig; prevSig = c;
+                }
+            } else {
+                inWord = false;
+            }
             continue;
         }
         if (mode === 'line') { continue; }
@@ -976,6 +1019,15 @@ function runSelfChecks(fails) {
     if (mask[0] !== 'comment') fails.push('codeMask 把纯注释行标成了代码行（去注释口径会失效）');
     if (mask[1] !== 'code') fails.push('codeMask 把含代码的行标成了注释（会漏掉真写法）');
     if (mask[2] !== 'comment') fails.push('codeMask 没识别出整块注释');
+    // ②-b codeMask 正则字面量保护（#344）：/['"]/ 后不得把后续代码行误标 comment
+    const maskRe = codeMask("const RE = /['\"]/;\n// 纯注释行\nconst after = 1;\n/* 块\n注释 */\nconst tail = 2;");
+    if (maskRe[0] !== 'code') fails.push('codeMask 正则行未标 code');
+    if (maskRe[1] !== 'comment' || maskRe[2] !== 'code') fails.push('codeMask 遇 /[\'"]/ 后把真代码行误标 comment');
+    if (maskRe[5] !== 'code') fails.push('codeMask 正则后块注释外的代码行未标 code');
+    const maskReClass = codeMask("const R = /[/*]'x\\/[\\\"y]/gi; // tail\nconst ok = 1;");
+    if (maskReClass[0] !== 'code' || maskReClass[1] !== 'code') fails.push('codeMask 字符类/转义正则后行标注错位');
+    const maskDiv = codeMask("const q = a / b; // c\n// comment\nconst z = 1;");
+    if (maskDiv[0] !== 'code' || maskDiv[1] !== 'comment' || maskDiv[2] !== 'code') fails.push('codeMask 把普通除法 a / b 误当正则');
     // ③ 所有权解析：两个相邻枚举必须各归各的，且同一条不串门
     const fx3 = [
         "export const A_TYPES = Object.freeze({",
