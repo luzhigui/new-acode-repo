@@ -10,9 +10,8 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
-// V1.4.1 | 2026-11-30 静态守卫（*-guard.js，如 330/331/332）不是回放规则、无 test() 也无中文 name，
-//        不要求 121 RULE_MODULES / 124 RULE_META 登记（否则永远红）；仍要求 123 SCAN_FILES 登记以做语法/import 覆盖。
-export const VER = 'tests/registration-check.mjs V1.4.1';
+// V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
+export const VER = 'tests/registration-check.mjs V1.5.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -98,17 +97,112 @@ export function checkSixsectsStructure(entryCode, compSources) {
     return problems;
 }
 
-// 规则文件导出的中文名（124 的 RULE_META 以它为 key）
-function ruleName(code) {
-    // 第55轮：只认「含非ASCII字符」的字面 name——规则名都是中文。
-    //   旧正则会把函数体内的字符串拼接 `'name:' + (u.name || '')` 误当规则名（235 假红）。
-    const m = code.match(/name:\s*['"]([^'"]*[\u4e00-\u9fff][^'"]*)['"]/);
-    return m ? m[1] : null;
+// ============ V1.5.0：逐 ruleNNN 导出核对 121/124（纯函数，主流程与正反自证共用）============
+// 旧版 ruleName(code) 只抓文件里第一个 name:，多导出文件第 2 条规则漏登 121/RULE_META 仍判绿（#329 根因）。
+// 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
+export function parseRuleExports(code) {
+    const src = String(code || '');
+    const out = [];
+    const re = /export\s+(?:const|let|var)\s+(rule\d+)\s*=\s*\{([\s\S]*?)\n\};/g;
+    let m;
+    while ((m = re.exec(src))) {
+        const nm = m[2].match(/(?:^|[\s,])name:\s*['"]([^'"]*[\u4e00-\u9fff][^'"]*)['"]/m);
+        out.push({ export: m[1], name: nm ? nm[1] : null });
+    }
+    return out;
+}
+
+export function parseRuleModuleRows(src) {
+    const m = String(src || '').match(/const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
+    const block = m ? m[1] : '';
+    const rows = [];
+    for (const mm of block.matchAll(/\{[^{}]*\}/g)) {
+        const e = mm[0];
+        const local = (e.match(/local:\s*'([^']+)'/) || [])[1];
+        const from = (e.match(/from:\s*'\.\/health-rules\/([^']+)'/) || [])[1];
+        const exp = (e.match(/export:\s*'([^']+)'/) || [])[1];
+        if (local && from && exp) rows.push({ local, from, export: exp });
+    }
+    return { found: !!m, rows };
+}
+
+export function parseAllRulesRefs(src) {
+    const m = String(src || '').match(/const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
+    if (!m) return [];
+    const withoutB = m[1].replace(/B\(\s*'[\w$]+'\s*\)/g, ' ');
+    const idents = [...withoutB.matchAll(/\b(rule\d+|deathRights184|multiAttack188)\b/g)].map(x => x[0]);
+    const viaB = [...m[1].matchAll(/B\(\s*'([\w$]+)'\s*\)/g)].map(x => x[1]);
+    return idents.concat(viaB);
+}
+
+export function parseRuleMetaKeys(src) {
+    const block = String(src || '').match(/export\s+const\s+RULE_META\s*=\s*\{([\s\S]*?)\n\};/);
+    const keys = new Set();
+    if (!block) return keys;
+    for (const m of block[1].matchAll(/^ {4}(?:'([^']+)'|"([^"]+)")\s*:/gm)) keys.add(m[1] || m[2]);
+    return keys;
+}
+
+export function checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc, recipesSrc }) {
+    const { rows } = parseRuleModuleRows(monitorSrc);
+    const used = new Set(parseAllRulesRefs(monitorSrc));
+    const metaKeys = parseRuleMetaKeys(recipesSrc);
+    const miss121 = [], missArray = [], miss124 = [], noName = [], noExports = [];
+    let exportCount = 0;
+    for (const f of ruleFiles) {
+        if (/-guard\.js$/.test(f)) continue;
+        const exps = parseRuleExports(ruleCodes[f] || '');
+        if (!exps.length) { noExports.push(f); continue; }
+        for (const ex of exps) {
+            exportCount++;
+            const matches = rows.filter(r => r.from === f && r.export === ex.export);
+            if (!matches.length) {
+                miss121.push(`${f}#${ex.export}（121 RULE_MODULES 未登记该导出）`);
+            } else if (!matches.some(r => used.has(r.local))) {
+                missArray.push(`${f}#${ex.export}（121 allRules 未引用 local ${matches.map(r => r.local).join('/')}）`);
+            }
+            if (!ex.name) noName.push(`${f}#${ex.export}（对象内取不到中文 name）`);
+            else if (!metaKeys.has(ex.name)) miss124.push(`${f}#${ex.export}（规则名「${ex.name}」未在 124 登记）`);
+        }
+    }
+    return { miss121, missArray, miss124, noName, noExports, exportCount };
+}
+
+// 正反自证：多导出文件的第 2 条规则在 121 表 / allRules / 124 任一处缺失都必须报红。
+export function selfCheckRuleExportReconcile() {
+    const demoCode = "export const rule900 = {\n    group: 'x', name: '示例规则一(回归)', test() { return 'skip'; }\n};\n"
+        + "export const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};";
+    const base = {
+        ruleFiles: ['9198-demo.js'],
+        ruleCodes: { '9198-demo.js': demoCode },
+        monitorSrc: "const RULE_MODULES = [\n"
+            + "    { local: 'rule900', from: './health-rules/9198-demo.js', export: 'rule900' },\n"
+            + "    { local: 'rule901', from: './health-rules/9198-demo.js', export: 'rule901' },\n"
+            + "];\nconst allRules = [B('rule900'), B('rule901')];",
+        recipesSrc: "export const RULE_META = {\n    '示例规则一(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'x' },\n};",
+    };
+    const ok = checkRuleExportReconcile(base);
+    const okBad = ok.miss121.length || ok.missArray.length || ok.miss124.length || ok.noName.length || ok.noExports.length;
+    if (okBad || ok.exportCount !== 2) throw new Error('逐导出正样本异常: ' + JSON.stringify(ok));
+    const bad = [
+        ['漏 121 次级导出', { monitorSrc: base.monitorSrc.replace(/[^\n]*export: 'rule901'[^\n]*\n/, '') }, 'miss121', 'rule901'],
+        ['121 次级导出未进 allRules', { monitorSrc: base.monitorSrc.replace(", B('rule901')", '') }, 'missArray', 'rule901'],
+        ['漏 124 次级导出规则名', { recipesSrc: "export const RULE_META = {\n    '示例规则一(回归)': { tag: 'x' },\n    '占位(回归)': { tag: 'x' },\n};" }, 'miss124', '示例规则二(回归)'],
+    ];
+    for (const [label, patch, kind, token] of bad) {
+        const r = checkRuleExportReconcile({ ...base, ...patch });
+        if (!r[kind].some(x => x.includes(token))) throw new Error(`逐导出反例未红（${label}）: ` + JSON.stringify(r));
+    }
+    console.log(`逐导出规则自证: 1 正样本 PASS（多导出 2 规则），${bad.length} 反例全红`);
+    return true;
 }
 
 async function main() {
+    selfCheckRuleExportReconcile();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
     const ruleFiles = all.filter(f => f.endsWith('.js')).sort();
+    const ruleCodes = {};
+    for (const f of ruleFiles) ruleCodes[f] = await read('./health-rules/' + f);
 
     // ⚠ 必须先剥行注释再匹配：负向测试实测 —— 把 import 整行注释掉后，旧版依旧认为"已登记"
     //   （注释里的 './health-rules/xxx.js' 与 import 正则都能被匹配到），等于检查器对注释视而不见。
@@ -120,17 +214,16 @@ async function main() {
     // 只读：tools/ 按官方协议不改，这里仅核对
     const t106 = await read('../tools/8007-ai-pack-config.js');
 
-    const miss121 = [], miss123 = [], miss124 = [], miss106 = [], noName = [];
+    const exportRecon = checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc: t121, recipesSrc: t124 });
+    const miss121 = exportRecon.miss121, missArray = exportRecon.missArray, miss124 = exportRecon.miss124;
+    const noName = exportRecon.noName, noExports = exportRecon.noExports;
+    const miss123 = [], miss106 = [];
     // 静态守卫（*-guard.js）：独立 Node 脚本，导出 scanXxx() 由 CI/手动跑，不是回放规则（无 test()、无中文 name）。
     //   只要求 123 SCAN_FILES 登记（语法/import 覆盖），不要求 121/124 回放登记。
     const isStaticGuard = (f) => /-guard\.js$/.test(f);
     for (const f of ruleFiles) {
         if (!t123.includes("'./health-rules/" + f + "'")) miss123.push(f);
         if (isStaticGuard(f)) continue;
-        if (!t121.includes('./health-rules/' + f)) miss121.push(f);
-        const nm = ruleName(await read('./health-rules/' + f));
-        if (!nm) noName.push(f);
-        else if (!t124.includes(nm)) miss124.push(f + '（规则名「' + nm + '」未在 124 登记）');
         if (!t106.includes('health-rules/' + f)) miss106.push(f);
     }
 
@@ -167,25 +260,12 @@ async function main() {
     //   属于**守门人跟不上被守对象的合法重构**（守卫变噪音），也会掩盖真正的漏登记。
     //   新口径三处对齐：① 表条目 = import（local 名）；② 数组 = B('local')；③ 两边互为补集。
     //   注意：表里登记了但数组没写 = 浏览器侧从不执行；数组写了但表里没有 = B() 会抛「缺登记」。
-    const tableLocals = [];
-    const tableBlock = t121.match(/const\s+RULE_MODULES\s*=\s*\[([\s\S]*?)\n\];/);
-    if (tableBlock) {
-        for (const mm of tableBlock[1].matchAll(/local:\s*'([\w$]+)'/g)) tableLocals.push(mm[1]);
-    }
+    const tableLocals = parseRuleModuleRows(t121).rows.map(r => r.local);
     const importedUnion = [...new Set(imported.concat(tableLocals))];
-    const arrBlock = t121.match(/const\s+allRules\s*=\s*\[([\s\S]*?)\]/);
-    let inArray = [];
-    if (arrBlock) {
-        // 兼容两种写法：直接标识符（旧）与 B('rule70')（第 196 轮起）。
-        // ⚠ 取裸标识符前必须先剥掉 B('...') —— 否则 'B(\'rule70\')' 里的 rule70 会同时被两路各计一次，
-        //   正向判定直接误报「123 条重复登记」。
-        const withoutB = arrBlock[1].replace(/B\(\s*'[\w$]+'\s*\)/g, ' ');
-        const idents = [...withoutB.matchAll(/\b(rule\d+|deathRights184|multiAttack188)\b/g)].map(m => m[0]);
-        const viaB = [...arrBlock[1].matchAll(/B\(\s*'([\w$]+)'\s*\)/g)].map(m => m[1]);
-        // ⚠ 不去重：重复登记必须能被 dupArray 抓到（第一版这里用了 Set，把「同一规则写两遍」这条守卫
-        //   改瞎了，反向自证当场发现）。去重只用于集合比较，见下方 inArrayUniq。
-        inArray = idents.concat(viaB);
-    }
+    // 兼容两种写法：直接标识符（旧）与 B('rule70')（第 196 轮起）。
+    // ⚠ parseAllRulesRefs 不去重：重复登记必须能被 dupArray 抓到（第一版这里用了 Set，把「同一规则写两遍」这条守卫
+    //   改瞎了，反向自证当场发现）。去重只用于集合比较，见下方 inArrayUniq。
+    const inArray = parseAllRulesRefs(t121);
     const inArrayUniq = [...new Set(inArray)];
     // 表驱动时 B('x') 每处都会出现一次，去重后再判重复登记；重复的本质是同一规则在数组里写两遍
     const dangling = importedUnion.filter(r => !inArrayUniq.includes(r));   // import 了但不执行
@@ -203,16 +283,18 @@ async function main() {
     const sixProblems = checkSixsectsStructure(entry26, compSources);
 
     const hard = [];
-    if (miss121.length) hard.push(['9002health-monitor.js 未 import', miss121]);
+    if (miss121.length) hard.push(['9002health-monitor.js RULE_MODULES 未登记规则导出', miss121]);
+    if (missArray.length) hard.push(['121 RULE_MODULES 已登记但 allRules 未引用', missArray]);
     if (dangling.length) hard.push(['121 内 import 了但未进 allRules 数组（浏览器侧从不执行）', dangling]);
     if (orphan.length) hard.push(['allRules 数组引用了未 import 的规则（运行时必报未定义）', orphan]);
     if (dupArray.length) hard.push(['allRules 数组内同一规则被登记多次', [...new Set(dupArray)]]);
     if (miss123.length) hard.push(['9004static-scan.js SCAN_FILES 未登记', miss123]);
     if (miss124.length) hard.push(['9005rule-recipes.js RULE_META 未登记', miss124]);
-    if (noName.length) hard.push(['规则文件取不到 name（无法核 124）', noName]);
+    if (noName.length) hard.push(['规则文件取不到中文 name（无法核 124）', noName]);
+    if (noExports.length) hard.push(['规则文件未解析出 ruleNNN 导出（解析失配？）', noExports]);
     if (sixProblems.length) hard.push(['modules/301 拆分结构对账失败（死文件/断裂/死导出/漏 import/漏导出）', sixProblems]);
 
-    console.log(`登记一致性：health-rules ${ruleFiles.length} 个文件 · 打包清单含 tests 条目 ${entries.length} 条 · modules/301 入口 + ${modFiles.length} 个组件文件`);
+    console.log(`登记一致性：health-rules ${ruleFiles.length} 个文件 / 规则导出 ${exportRecon.exportCount} 条 · 打包清单含 tests 条目 ${entries.length} 条 · modules/301 入口 + ${modFiles.length} 个组件文件`);
     if (hard.length) {
         console.log(`\n[硬失败] tests/ 侧登记缺失（体检侧自修，共 ${hard.length} 类）：`);
         for (const [why, list] of hard) {
@@ -220,7 +302,7 @@ async function main() {
             for (const x of list) console.log('      - ' + x);
         }
     } else {
-        console.log(`✅ 121 / 123 / 124 三处登记齐全（含 121 内 import↔allRules 数组一致：${inArray.length} 条规则进执行数组）· modules/301 拆分结构一致（入口 + ${modFiles.length} 组件，死文件/断裂/死导出/漏 import/漏导出 均无）`);
+        console.log(`✅ 121 / 123 / 124 三处登记齐全（逐 ruleNNN 导出核对 ${exportRecon.exportCount} 条 + 121 内 import↔allRules 数组一致：${inArray.length} 条规则进执行数组）· modules/301 拆分结构一致（入口 + ${modFiles.length} 组件，死文件/断裂/死导出/漏 import/漏导出 均无）`);
     }
 
     // 106 是给网页端 DeepSeek 的复制包清单，有意不全（见头部 V1.1.1 说明）：
