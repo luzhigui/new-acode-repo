@@ -1,3 +1,4 @@
+// V1.80.5 | 2026-12-22：挂「抽卡池对账工具自检」tests/pool-reconcile-check.mjs（每轮跑 tools/8029 并断言 11/11）→ OBSERVES + hard:true；不改 CHECKS 分母/退码口径。
 // V1.80.4 | 2026-12-22 #334：挂「死字段静态常量传播判据自检」tests/dead-field-constprop-selftest.mjs（V1.0.0，新算法：枚举/局部 const 静态传播 + 注释清洗 + A1/A2/A3/B1/B2/C 分级，合成 20 条正反自证）→ CHECKS（纯静态/确定性，无 tier）；既有 triageOne 判据/阈值/基线零改。
 // V1.80.3 | 2026-12-22 看板 #330：挂「元数据四方逐导出对账」tests/health-meta-reconcile.mjs（V2.0.0，自证+实树）→ OBSERVES + hard:true（确定型守门，开红与否待拍板），不改 CHECKS 分母/退码口径；判据/阈值/基线零改。
 // V1.80.2 | 2026-12-21 #254：挂「治疗吸血结算 HP 对账判据自检」tests/heal-settlement-hp-selftest.mjs（离线 18 条）→ CHECKS（纯静态/确定性，无 tier）；判据/阈值/基线零改。
@@ -341,7 +342,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.80.4';
+export const VER = 'tests/run-all.mjs V1.80.5';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -515,6 +516,9 @@ const CHECKS = [
 //   观察项 = 取证类探针：结论供人工研判，暂不开红（死字段缺陷本身待主代码转交，开了就永远红）。
 //   实测合计约 5 秒（定向用例 1.9s + 死字段普查 3.1s）。
 const OBSERVES = [
+    // V1.80.5 | 2026-12-22：8029 抽卡池对账工具自检（跑 tools/8029-verify-pools.mjs 并断言 11/11）。
+    //   由头：8029 曾因自身「独立重算口径」落后生产而长期 4/11，没人记得跑 ⇒ 把对账脚本本身纳入每轮必跑。
+    { name: '抽卡池对账工具自检', script: 'tests/pool-reconcile-check.mjs', args: [], hard: true },
     // V1.69.0 | 2026-12-14 第153轮（看板 #184）：读参漂移守卫的抽取器自证。挂 OBSERVES 不改分母。
     { name: '读参漂移守卫·抽取器自证', script: 'tests/param-read-guard.mjs', args: ['--selftest'], hard: true },
     // V1.71.0 #190：顶层台词池键反向普查——45 键逐键分类，只报不判红

@@ -63,8 +63,13 @@ const derive = {
     strong: () => pick(n => (H[n].tags || []).includes('明教') && ['boss', 'strong'].includes(H[n].tier)),
     // 生产口径：HERO_FLAGS（characters.flag）∩ 明教全员 − ELITE_CONFIGS，不按 tier==='weak' 猜
     weak: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].everyday && H[n].flag && !['boss', 'strong'].includes(H[n].tier)), 'mingOrder'),
-    encounter: () => pick(n => (H[n].tags || []).includes('六大派')
-        && (H[n].encounter || (Array.isArray(H[n].enemyEliteStages) && H[n].enemyEliteStages.length > 0))),
+    encounter: () => {
+        const s = new Set(pick(n => (H[n].tags || []).includes('六大派')
+            && Array.isArray(H[n].enemyEliteStages) && H[n].enemyEliteStages.length > 0));
+        for (const st of Object.values(enc.enemySquads || {})) for (const e of st) if (e?.name) s.add(e.name);
+        for (const v of Object.values(enc.squadVariants || {})) for (const g of v) for (const e of g.squad || []) if (e?.name) s.add(e.name);
+        return [...s];
+    },
     summonAlly: () => expandForms(byOrder(pick(n => (H[n].tags || []).includes('明教') && (H[n].summon || hasSkill(n))), 'recruitOrder')),
     summonEnemy: () => expandForms(pick(n => (H[n].tags || []).includes('六大派') && (H[n].summon || hasSkill(n)))),
     mingM: () => byOrder(pick(n => (H[n].tags || []).includes('明教') && H[n].everyday), 'mingOrder'),

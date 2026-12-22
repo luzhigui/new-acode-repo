@@ -30,7 +30,7 @@
     "周芷若": {
       "named": true,
       "tags": ["六大派", "战士", "精英"],
-      "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isZhouZhiruo", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 48, "enemyEliteStages": [4],
+      "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isZhouZhiruo", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "enemyOrder": 48, "enemyEliteStages": [4],
       "mechanics": [
         {
           "type": "chainClaw",
@@ -94,7 +94,7 @@
     "宋青书": {
       "named": true,
       "tags": ["六大派", "飞行", "精英"],
-      "m": 107, "poolTier": 107, "flag": "isSongQingshu", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 47, "enemyEliteStages": [3, 4], "tool": {"variant":2},
+      "m": 107, "poolTier": 107, "flag": "isSongQingshu", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 47, "enemyEliteStages": [3, 4], "tool": {"variant":2},
       "mechanics": [
         {
           "targetRule": "highestHpPct",
@@ -144,7 +144,7 @@
     "胖远桥": {
       "named": true,
       "tags": ["六大派", "武当", "战士", "精英"],
-      "m": 107, "poolTier": 107, "flag": "isPangYuanQiao", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 52, "enemyEliteStages": [3], "tool": {"variant":1},
+      "m": 107, "poolTier": 107, "flag": "isPangYuanQiao", "tier": "strong", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 52, "enemyEliteStages": [3], "tool": {"variant":1},
       "skills": {
         "rageOnHit": {
           "name": "莽撞",
@@ -171,7 +171,7 @@
     "灭绝师太": {
       "named": true,
       "tags": ["六大派", "峨眉", "战士", "精英"],
-      "recruitOrder": 2, "m": 115, "poolTier": 115, "flag": "isMieJueShiTai", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 53, "enemyEliteStages": [7],
+      "recruitOrder": 2, "m": 115, "poolTier": 115, "flag": "isMieJueShiTai", "tier": "strong", "sect": "峨眉", "summon": true, "everyday": true, "enemyOrder": 53, "enemyEliteStages": [7],
       "skills": {
         "normalAttack": {
           "name": "峨眉掌法",
@@ -299,7 +299,7 @@
     "唐文亮": {
       "named": true,
       "tags": ["六大派", "崆峒", "标枪", "精英"],
-      "m": 104, "poolTier": 104, "flag": "isTangWenLiang", "tier": "weak", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 12, "tool": {"weakSide":"enemy","weakOrder":4},
+      "m": 104, "poolTier": 104, "flag": "isTangWenLiang", "tier": "weak", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 12, "tool": {"weakSide":"enemy","weakOrder":4},
       "role": "标枪",
       "skills": {
         "qiShangQuan": {
@@ -332,7 +332,7 @@
     "金毛狮王谢逊": {
       "named": true,
       "tags": ["明教", "战士", "精英"],
-      "eliteOrder": 3, "recruitOrder": 4, "m": 107, "poolTier": 107, "flag": "isXieXun", "tier": "strong", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 21, "tool": {"natural":5,"solo":4,"tag":"谢","stdPos":7,"role":"战士"},
+      "eliteOrder": 3, "recruitOrder": 4, "m": 107, "poolTier": 107, "flag": "isXieXun", "tier": "strong", "sect": "明教", "summon": true, "everyday": true, "mingOrder": 21, "tool": {"natural":5,"solo":4,"tag":"谢","stdPos":7,"role":"战士"},
       "skills": {
         "summonLion": {
           "name": "召唤狮子",
@@ -368,7 +368,7 @@
     "成昆": {
       "named": true,
       "tags": ["六大派", "防战", "精英"],
-      "recruitOrder": 3, "m": 112, "poolTier": 112, "flag": "isChengKun", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 49, "enemyEliteStages": [6],
+      "recruitOrder": 3, "m": 112, "poolTier": 112, "flag": "isChengKun", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "enemyOrder": 49, "enemyEliteStages": [6],
       "mechanics": [
         {
           "beforeDamageEffects": [
@@ -404,7 +404,7 @@
     "鹿杖客": {
       "named": true,
       "tags": ["六大派", "远程", "精英"],
-      "recruitOrder": 4, "m": 112, "poolTier": 112, "flag": "isLuZhangKe", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 50, "enemyEliteStages": [5],
+      "recruitOrder": 4, "m": 112, "poolTier": 112, "flag": "isLuZhangKe", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "enemyOrder": 50, "enemyEliteStages": [5],
       "mechanics": [
         {
           "onHitEffects": [
@@ -438,7 +438,7 @@
     "鹤笔翁": {
       "named": true,
       "tags": ["六大派", "飞行", "精英"],
-      "recruitOrder": 5, "m": 112, "poolTier": 112, "flag": "isHeBiWeng", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "encounter": true, "enemyOrder": 51, "enemyEliteStages": [5],
+      "recruitOrder": 5, "m": 112, "poolTier": 112, "flag": "isHeBiWeng", "tier": "strong", "sect": "朝廷", "summon": true, "everyday": true, "enemyOrder": 51, "enemyEliteStages": [5],
       "mechanics": [
         {
           "beforeDamageEffects": [
@@ -466,7 +466,7 @@
     "空见": {
       "named": true,
       "tags": ["六大派", "少林", "防战", "精英"],
-      "m": 104, "poolTier": 104, "flag": "isKongJian", "tier": "weak", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 11, "tool": {"weakSide":"enemy","weakOrder":5},
+      "m": 104, "poolTier": 104, "flag": "isKongJian", "tier": "weak", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 11, "tool": {"weakSide":"enemy","weakOrder":5},
       "skills": {
         "jinGangBuHuai": {
           "name": "金刚不坏神功",
@@ -483,7 +483,7 @@
     "少林圆真": {
       "named": true,
       "tags": ["六大派", "少林"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 15, "titleOrder": 3,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 15, "titleOrder": 3,
       "mechanics": [
         {"type": "yuanzhenReveal" }
       ],
@@ -498,7 +498,7 @@
     "庄铮": {
       "named": true,
       "tags": ["明教", "天鹰教"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 6, "mingAll": true,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 6, "mingAll": true,
       "mechanics": [
         {"type": "duanChui" }
       ],
@@ -513,7 +513,7 @@
     "彭莹玉": {
       "named": true,
       "tags": ["明教", "五散人"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 13, "mingAll": true,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 13, "mingAll": true,
       "mechanics": [
         {"type": "doubleFace" }
       ],
@@ -528,7 +528,7 @@
     "张中": {
       "named": true,
       "tags": ["明教", "五散人"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 10, "mingAll": true,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 10, "mingAll": true,
       "mechanics": [
         {"type": "summonBengBeng" }
       ],
@@ -543,7 +543,7 @@
     "俞莲舟": {
       "named": true,
       "tags": ["六大派", "武当"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 32, "titleOrder": 5,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 32, "titleOrder": 5,
       "mechanics": [
         {
           "type": "statAbsorb",
@@ -562,7 +562,7 @@
     "素问": {
       "named": true,
       "tags": ["六大派", "峨眉"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 33, "titleOrder": 8,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 33, "titleOrder": 8,
       "mechanics": [
         {
           "type": "healAllyOnHit",
@@ -581,7 +581,7 @@
     "何太冲": {
       "named": true,
       "tags": ["六大派", "昆仑", "远程", "精英"],
-      "m": 104, "poolTier": 104, "flag": "isHeTaichong", "tier": "weak", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 9, "titleOrder": 0, "tool": {"weakSide":"enemy","weakOrder":3},
+      "m": 104, "poolTier": 104, "flag": "isHeTaichong", "tier": "weak", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 9, "titleOrder": 0, "tool": {"weakSide":"enemy","weakOrder":3},
       "skills": {
         "liangyiLink": {
           "name": "两仪双修",
@@ -608,7 +608,7 @@
     "张三丰": {
       "named": true,
       "tags": ["六大派", "防战", "精英"],
-      "recruitOrder": 0, "m": 107, "flag": "isZhangSanfeng", "tier": "strong", "sect": "武当", "summon": true, "everyday": false, "encounter": true, "enemyEliteStages": [2],
+      "recruitOrder": 0, "m": 107, "flag": "isZhangSanfeng", "tier": "strong", "sect": "武当", "summon": true, "everyday": false, "enemyEliteStages": [2],
       "cannotAttack": true,
       "skills": {
         "endlessBreath": {
@@ -637,7 +637,7 @@
     "张无忌": {
       "named": true,
       "tags": ["明教", "远程", "精英"],
-      "eliteOrder": 0, "recruitOrder": 0, "m": 115, "poolTier": 115, "flag": "isZhang", "tier": "boss", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 0, "mingAll": true, "tool": {"natural":1,"boss":true,"tag":"张","stdPos":5,"role":"远程","nearTaunt":true},
+      "eliteOrder": 0, "recruitOrder": 0, "m": 115, "poolTier": 115, "flag": "isZhang", "tier": "boss", "sect": "明教", "summon": true, "everyday": true, "mingOrder": 0, "mingAll": true, "tool": {"natural":1,"boss":true,"tag":"张","stdPos":5,"role":"远程","nearTaunt":true},
       "mechanics": [
         {
           "onHitEffects": [
@@ -684,7 +684,7 @@
     "韦一笑": {
       "named": true,
       "tags": ["明教", "飞行", "精英"],
-      "eliteOrder": 1, "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isWei", "tier": "strong", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 1, "mingAll": true, "tool": {"natural":2,"solo":1,"tag":"韦","stdPos":6,"role":"飞行"},
+      "eliteOrder": 1, "recruitOrder": 1, "m": 107, "poolTier": 107, "flag": "isWei", "tier": "strong", "sect": "明教", "summon": true, "everyday": true, "mingOrder": 1, "mingAll": true, "tool": {"natural":2,"solo":1,"tag":"韦","stdPos":6,"role":"飞行"},
       "mechanics": [
         {
           "targetRule": "lowestHp",
@@ -715,7 +715,7 @@
     "杨逍": {
       "named": true,
       "tags": ["明教", "飞行", "精英"],
-      "recruitOrder": 2, "m": 104, "poolTier": 104, "flag": "isYangXiao", "tier": "weak", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 4, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":1,"hasEagleEye":0.12},
+      "recruitOrder": 2, "m": 104, "poolTier": 104, "flag": "isYangXiao", "tier": "weak", "sect": "明教", "summon": true, "everyday": true, "mingOrder": 4, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":1,"hasEagleEye":0.12},
       "skills": {
         "dianXueShenTong": {
           "name": "弹指神通",
@@ -747,7 +747,7 @@
     "殷天正": {
       "named": true,
       "tags": ["明教", "防战", "精英"],
-      "recruitOrder": 3, "m": 104, "poolTier": 104, "flag": "isYinTianZheng", "tier": "weak", "sect": "明教", "summon": true, "everyday": true, "encounter": false, "mingOrder": 3, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":2},
+      "recruitOrder": 3, "m": 104, "poolTier": 104, "flag": "isYinTianZheng", "tier": "weak", "sect": "明教", "summon": true, "everyday": true, "mingOrder": 3, "mingAll": true, "tool": {"weakSide":"ally","weakOrder":2},
       "skills": {
         "yingZhuaGong": {
           "name": "鹰爪功",
@@ -774,7 +774,7 @@
     "寒离飒": {
       "named": true,
       "tags": ["明教", "战士", "精英"],
-      "eliteOrder": 4, "m": 107, "poolTier": 107, "flag": "isHanLiSa", "tier": "strong", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 2, "tool": {"natural":6,"solo":5,"tag":"寒","stdPos":2,"role":"战士"},
+      "eliteOrder": 4, "m": 107, "poolTier": 107, "flag": "isHanLiSa", "tier": "strong", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 2, "tool": {"natural":6,"solo":5,"tag":"寒","stdPos":2,"role":"战士"},
       "skills": {
         "jiuYangQuan": {
           "name": "左拳·九阳",
@@ -801,7 +801,7 @@
     "小昭": {
       "named": true,
       "tags": ["明教", "远程", "精英"],
-      "eliteOrder": 2, "m": 107, "flag": null, "tier": "strong", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isXiaoZhao"], "forms": {"sister": {"name": "小昭·姊", "role": "蝴蝶", "flag": "isXiaoZhaoSister", "tag": "昭姊", "stdPos": 4, "natural": 3, "solo": 2}, "brother": {"name": "小昭·妹", "role": "蜘蛛", "flag": "isXiaoZhaoBrother", "tag": "昭妹", "stdPos": 4, "natural": 4, "solo": 3}},
+      "eliteOrder": 2, "m": 107, "flag": null, "tier": "strong", "sect": "明教", "summon": false, "everyday": false, "unitFlags": ["isXiaoZhao"], "forms": {"sister": {"name": "小昭·姊", "role": "蝴蝶", "flag": "isXiaoZhaoSister", "tag": "昭姊", "stdPos": 4, "natural": 3, "solo": 2}, "brother": {"name": "小昭·妹", "role": "蜘蛛", "flag": "isXiaoZhaoBrother", "tag": "昭妹", "stdPos": 4, "natural": 4, "solo": 3}},
       "skills": {
         "butterflyAttach": {
           "name": "蝶变附身",
@@ -862,7 +862,7 @@
     "反伤弟子": {
       "named": true,
       "tags": ["明教", "战士", "普通"],
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 17, "mingAll": true, "unitFlags": ["isReflectDisciple"], "tool": {"m100Skill":3},
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 17, "mingAll": true, "unitFlags": ["isReflectDisciple"], "tool": {"m100Skill":3},
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
@@ -887,7 +887,7 @@
     "木桩弟子": {
       "named": true,
       "tags": ["明教", "防战", "普通"],
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 22, "mingAll": true, "unitFlags": ["isWoodenDummy"], "tool": {"m100Skill":3},
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 22, "mingAll": true, "unitFlags": ["isWoodenDummy"], "tool": {"m100Skill":3},
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
@@ -909,7 +909,7 @@
     "拼命弟子": {
       "named": true,
       "tags": ["明教", "远程", "普通"],
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 23, "mingAll": true, "unitFlags": ["isDesperateDisciple"], "tool": {"m100Skill":3},
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 23, "mingAll": true, "unitFlags": ["isDesperateDisciple"], "tool": {"m100Skill":3},
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
@@ -931,7 +931,7 @@
     "防化弟子": {
       "named": true,
       "tags": ["明教", "飞行", "普通"],
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 24, "mingAll": true, "unitFlags": ["isAntiPoisonDisciple"], "tool": {"m100Skill":3},
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 24, "mingAll": true, "unitFlags": ["isAntiPoisonDisciple"], "tool": {"m100Skill":3},
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
@@ -953,7 +953,7 @@
     "周颠": {
       "named": true,
       "tags": ["明教", "普通"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 9, "mingAll": true, "tool": {"m100Skill":2},
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 9, "mingAll": true, "tool": {"m100Skill":2},
       "mechanics": [
         {
           "type": "crazy"
@@ -969,7 +969,7 @@
     "说不得": {
       "named": true,
       "tags": ["明教", "普通"],
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 11, "mingAll": true, "tool": {"m100Skill":1},
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 11, "mingAll": true, "tool": {"m100Skill":1},
       "skills": {
         "bagTrap": {
           "name": "布袋",
@@ -995,7 +995,7 @@
 
       "tags": ["明教", "飞行", "精英"],
 
-      "m": 104, "poolTier": 104, "flag": "isFanYao", "tier": "weak", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 5, "mingAll": true,
+      "m": 104, "poolTier": 104, "flag": "isFanYao", "tier": "weak", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 5, "mingAll": true,
 
       "skills": {
         "huiRongQianFu": {
@@ -1020,7 +1020,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 7, "mingAll": true
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 7, "mingAll": true
 
     },
 
@@ -1030,7 +1030,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 8, "mingAll": true
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 8, "mingAll": true
 
     },
 
@@ -1040,7 +1040,7 @@
 
       "tags": ["明教", "防战", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": "isLengQian", "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 12, "mingAll": true,
+      "m": 100, "poolTier": 100, "flag": "isLengQian", "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 12, "mingAll": true,
 
       "skills": {
         "lengMianHanTie": {
@@ -1065,7 +1065,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": "isHuQingNiu", "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 21, "mingAll": true,
+      "m": 100, "poolTier": 100, "flag": "isHuQingNiu", "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 21, "mingAll": true,
 
       "skills": {
         "jianSiBuJiu": {
@@ -1090,7 +1090,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 14, "mingAll": true
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 14, "mingAll": true
 
     },
 
@@ -1100,7 +1100,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 15, "mingAll": true
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 15, "mingAll": true
 
     },
 
@@ -1110,7 +1110,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 16, "mingAll": true
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 16, "mingAll": true
 
     },
 
@@ -1120,7 +1120,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 18, "mingAll": true
+      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 18, "mingAll": true
 
     },
 
@@ -1130,7 +1130,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 19, "mingAll": true
+      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 19, "mingAll": true
 
     },
 
@@ -1140,7 +1140,7 @@
 
       "tags": ["明教", "普通"],
 
-      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "encounter": false, "mingOrder": 20, "mingAll": true
+      "m": 95, "poolTier": 95, "flag": null, "tier": "normal", "sect": "明教", "summon": false, "everyday": true, "mingOrder": 20, "mingAll": true
 
     },
 
@@ -1150,7 +1150,7 @@
 
       "tags": ["六大派", "少林", "精英"],
 
-      "m": 100, "poolTier": 100, "flag": "isKongWen", "tier": "weak", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 0, "titleOrder": 0,
+      "m": 100, "poolTier": 100, "flag": "isKongWen", "tier": "weak", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 0, "titleOrder": 0,
 
       "skills": {
         "yeHuo": {
@@ -1175,7 +1175,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": "isKongZhi", "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 1, "titleOrder": 1,
+      "m": 100, "poolTier": 100, "flag": "isKongZhi", "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 1, "titleOrder": 1,
 
       "skills": {
         "wuChi": {
@@ -1201,7 +1201,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": "isKongXing", "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 2, "titleOrder": 2,
+      "m": 100, "poolTier": 100, "flag": "isKongXing", "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 2, "titleOrder": 2,
 
       "skills": {
         "kongXingClaw": {
@@ -1226,7 +1226,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 3, "titleOrder": 0
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 3, "titleOrder": 0
 
     },
 
@@ -1236,7 +1236,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 4, "titleOrder": 1
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 4, "titleOrder": 1
 
     },
 
@@ -1246,7 +1246,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 5, "titleOrder": 2
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 5, "titleOrder": 2
 
     },
 
@@ -1256,7 +1256,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 6, "titleOrder": 0
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 6, "titleOrder": 0
 
     },
 
@@ -1266,7 +1266,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 7, "titleOrder": 1
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 7, "titleOrder": 1
 
     },
 
@@ -1276,7 +1276,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 8, "titleOrder": 2
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 8, "titleOrder": 2
 
     },
 
@@ -1286,7 +1286,7 @@
 
       "tags": ["六大派", "昆仑", "精英"],
 
-      "m": 104, "poolTier": 104, "flag": "isBanShuXian", "tier": "weak", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 10, "titleOrder": 1,
+      "m": 104, "poolTier": 104, "flag": "isBanShuXian", "tier": "weak", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 10, "titleOrder": 1,
 
       "skills": {
         "duJi": {
@@ -1311,7 +1311,7 @@
 
       "tags": ["六大派", "崆峒"],
 
-      "m": 100, "poolTier": 100, "flag": "isZongWeiXia", "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 55, "titleOrder": 7,
+      "m": 100, "poolTier": 100, "flag": "isZongWeiXia", "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 55, "titleOrder": 7,
 
       "skills": {
 
@@ -1337,7 +1337,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 14, "titleOrder": 1
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 14, "titleOrder": 1
 
     },
 
@@ -1347,7 +1347,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 16, "titleOrder": 4
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 16, "titleOrder": 4
 
     },
 
@@ -1357,7 +1357,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 17, "titleOrder": 5
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 17, "titleOrder": 5
 
     },
 
@@ -1367,7 +1367,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 18, "titleOrder": 6
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 18, "titleOrder": 6
 
     },
 
@@ -1377,7 +1377,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 19, "titleOrder": 7
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 19, "titleOrder": 7
 
     },
 
@@ -1387,7 +1387,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 20, "titleOrder": 8
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 20, "titleOrder": 8
 
     },
 
@@ -1397,7 +1397,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 21, "titleOrder": 9
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 21, "titleOrder": 9
 
     },
 
@@ -1407,7 +1407,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 22, "titleOrder": 3
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 22, "titleOrder": 3
 
     },
 
@@ -1417,7 +1417,7 @@
 
       "tags": ["六大派", "武当"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 23, "titleOrder": 4,
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 23, "titleOrder": 4,
 
       "skills": {
         "steal": {
@@ -1434,7 +1434,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": true, "enemyOrder": 24, "titleOrder": 6
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 24, "titleOrder": 6
 
     },
 
@@ -1444,7 +1444,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 25, "titleOrder": 7
+      "m": 100, "poolTier": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 25, "titleOrder": 7
 
     },
 
@@ -1454,7 +1454,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 26, "titleOrder": 3
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 26, "titleOrder": 3
 
     },
 
@@ -1464,7 +1464,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 27, "titleOrder": 4
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 27, "titleOrder": 4
 
     },
 
@@ -1474,7 +1474,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 28, "titleOrder": 5
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 28, "titleOrder": 5
 
     },
 
@@ -1484,7 +1484,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 29, "titleOrder": 6
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 29, "titleOrder": 6
 
     },
 
@@ -1494,7 +1494,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 30, "titleOrder": 7
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 30, "titleOrder": 7
 
     },
 
@@ -1504,7 +1504,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 31, "titleOrder": 9
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 31, "titleOrder": 9
 
     },
 
@@ -1514,7 +1514,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 34, "titleOrder": 2
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 34, "titleOrder": 2
 
     },
 
@@ -1524,7 +1524,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 35, "titleOrder": 3
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 35, "titleOrder": 3
 
     },
 
@@ -1534,7 +1534,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 36, "titleOrder": 4
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 36, "titleOrder": 4
 
     },
 
@@ -1544,7 +1544,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 37, "titleOrder": 5
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 37, "titleOrder": 5
 
     },
 
@@ -1554,7 +1554,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 38, "titleOrder": 2
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 38, "titleOrder": 2
 
     },
 
@@ -1564,7 +1564,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 39, "titleOrder": 3
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 39, "titleOrder": 3
 
     },
 
@@ -1574,7 +1574,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 40, "titleOrder": 4
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 40, "titleOrder": 4
 
     },
 
@@ -1584,7 +1584,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 41, "titleOrder": 5
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 41, "titleOrder": 5
 
     },
 
@@ -1594,7 +1594,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 43, "titleOrder": 8, "unitFlags": ["isWudangDisciple"],
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": true, "enemyOrder": 43, "titleOrder": 8, "unitFlags": ["isWudangDisciple"],
 
       "skills": {
         "taijiPush": {
@@ -1622,7 +1622,7 @@
 
       "tags": ["六大派", "峨眉", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 44, "titleOrder": 10, "unitFlags": ["isEmeiDisciple"],
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "峨眉", "summon": false, "everyday": true, "enemyOrder": 44, "titleOrder": 10, "unitFlags": ["isEmeiDisciple"],
 
       "skills": {
         "swordIntent": {
@@ -1650,7 +1650,7 @@
 
       "tags": ["六大派", "昆仑", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 45, "titleOrder": 6
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "昆仑", "summon": false, "everyday": true, "enemyOrder": 45, "titleOrder": 6
 
     },
 
@@ -1660,7 +1660,7 @@
 
       "tags": ["六大派", "崆峒", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 46, "titleOrder": 6, "unitFlags": ["isKongtongDisciple"],
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "崆峒", "summon": false, "everyday": true, "enemyOrder": 46, "titleOrder": 6, "unitFlags": ["isKongtongDisciple"],
 
       "skills": {
         "qiShang": {
@@ -1688,7 +1688,7 @@
 
       "tags": ["六大派", "少林", "普通"],
 
-      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "encounter": false, "enemyOrder": 54, "titleOrder": 11, "unitFlags": ["isShaolinDisciple"],
+      "m": 97, "poolTier": 97, "flag": null, "tier": "normal", "sect": "少林", "summon": false, "everyday": true, "enemyOrder": 54, "titleOrder": 11, "unitFlags": ["isShaolinDisciple"],
 
       "skills": {
         "yiJinJing": {
@@ -1716,7 +1716,7 @@
 
       "tags": ["六大派", "武当", "普通"],
 
-      "m": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": false, "encounter": true
+      "m": 100, "flag": null, "tier": "normal", "sect": "武当", "summon": false, "everyday": false
 
     },
 
@@ -1726,7 +1726,7 @@
 
       "tags": ["明教", "召唤"],
 
-      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isLionMale"], "summonOf": "金毛狮王谢逊"
+      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "unitFlags": ["isLionMale"], "summonOf": "金毛狮王谢逊"
 
     },
 
@@ -1736,7 +1736,7 @@
 
       "tags": ["明教", "召唤"],
 
-      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isLionCub"], "summonOf": "金毛狮王谢逊"
+      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "unitFlags": ["isLionCub"], "summonOf": "金毛狮王谢逊"
 
     },
 
@@ -1746,7 +1746,7 @@
 
       "tags": ["明教", "召唤"],
 
-      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "encounter": false, "unitFlags": ["isLioness"], "summonOf": "金毛狮王谢逊"
+      "m": null, "flag": "isXieXunLion", "tier": "summon", "sect": "明教", "summon": false, "everyday": false, "unitFlags": ["isLioness"], "summonOf": "金毛狮王谢逊"
 
     }
   },
