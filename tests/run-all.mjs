@@ -1,3 +1,4 @@
+// V1.80.3 | 2026-12-22 看板 #330：挂「元数据四方逐导出对账」tests/health-meta-reconcile.mjs（V2.0.0，自证+实树）→ OBSERVES + hard:true（确定型守门，开红与否待拍板），不改 CHECKS 分母/退码口径；判据/阈值/基线零改。
 // V1.80.2 | 2026-12-21 #254：挂「治疗吸血结算 HP 对账判据自检」tests/heal-settlement-hp-selftest.mjs（离线 18 条）→ CHECKS（纯静态/确定性，无 tier）；判据/阈值/基线零改。
 // V1.80.1 | 2026-12-21 #251：挂「圣火令主动数值与斩杀落账判据自检」tests/hex-active-heal-dmg-selftest.mjs（离线定向注入 22 条）→ CHECKS（纯静态/确定性，无 tier）；判据/阈值/基线零改。
 // V1.80.0 | 2026-12-19 新主线：挂「TypeScript 静态类型检查」tsc --noEmit（tsconfig include 白名单：枚举/FACT/CONFIG/Unit/MechanicDecl 五面 JSDoc）→ CHECKS（CHECKS 34→35，--quick 跑批分母 30→31）；
@@ -339,7 +340,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
-export const VER = 'tests/run-all.mjs V1.80.2';
+export const VER = 'tests/run-all.mjs V1.80.3';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -801,7 +802,11 @@ const OBSERVES = [
     // V1.78.0 | 2026-12-16 第195轮（看板 #201）：妹继承资格 × 整局时长轴两轴分档取证。
     //   观察项（只报不判红、不改分母）：两轴交叉表 4/7/16/12 逐档列出、档B 7 键分类（可选专属海克斯 / 转换获得型），
     //   并复核「现行判据① 已收窄」三条（源级旧判据消失 / 三条真牙在位 / 现行判据实跑绿）。
-    { name: '妹继承资格×整局时长轴两轴自证', script: 'tests/buff-inherit-eligibility-case.mjs', args: [], hard: true }
+    { name: '妹继承资格×整局时长轴两轴自证', script: 'tests/buff-inherit-eligibility-case.mjs', args: [], hard: true },
+    // V1.80.3 | 2026-12-22 看板 #330：元数据四方逐导出对账（121 RULE_MODULES+allRules / 123 SCAN_FILES /
+    //   124 RULE_META / rule-domains）常驻观察桶。旧版只能手动跑、漏挂会让四方逐导出漂移无人盯；
+    //   纯静态只读、确定性 ⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径（是否升 CHECKS 待拍板）。
+    { name: '元数据四方逐导出对账', script: 'tests/health-meta-reconcile.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
