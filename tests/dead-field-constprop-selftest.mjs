@@ -1,6 +1,12 @@
 #!/usr/bin/env node
-// tests/dead-field-constprop-selftest.mjs | V1.1.0 | 2026-12-22 #342
+// tests/dead-field-constprop-selftest.mjs | V1.2.0 | 2026-12-22 #351
+// 预估字节数：约 36 KB
 // 新算法：死字段 triage 的「静态常量传播分桶」—— 把旧 triageOne 误推 B 桶的静态可证唯一值捞回来。
+//
+// V1.2.0（#351）：
+//   matchBrace 识别正则字面量（字符类/转义/flags），保留普通除法；collectEnumBlock 改为结构扫描：
+//   字符串/正则同偏移掩空后找键，值回 clean 同偏移读，避免正则/字符串里的伪键与花括号错配；
+//   补正则花括号/引号/除法/伪键正反自证；A/B/C 原判定与阈值零改。
 //
 // V1.1.0（#342）：
 //   ① 剥注释统一复用公共 `_lib/static-truth-slice.mjs` 的 stripComments（删掉本地 maskComments，
@@ -22,7 +28,7 @@
 //   node tests/dead-field-constprop-selftest.mjs                       # 合成正反样本自证（默认，24 条）
 //   node tests/dead-field-constprop-selftest.mjs --report <triage.txt> # 对真树 triage 输出做升级取证
 //   --report 不硬编码任何绝对读数（抗并行漂移），只校验分桶守恒与证据闭合。
-export const VER = 'tests/dead-field-constprop-selftest.mjs V1.1.0';
+export const VER = 'tests/dead-field-constprop-selftest.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,21 +37,147 @@ import { stripComments } from './_lib/static-truth-slice.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+function skipWsAt(src, i) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    return i;
+}
+
+// #351：注释已由 stripComments 剥掉；这里再把字符串/正则同偏移抹空（保留换行），用于枚举结构扫描。
+function maskLiteralsForEnum(code) {
+    const s = String(code || '');
+    let out = '', i = 0;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
+    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
+    while (i < s.length) {
+        const c = s[i], d = s[i + 1];
+        if (c === '/' && d === '/') {
+            out += '  '; i += 2;
+            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
+            continue;
+        }
+        if (c === '/' && d === '*') {
+            out += '  '; i += 2;
+            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
+                out += s[i] === '\n' ? '\n' : ' '; i++;
+            }
+            if (i < s.length) { out += '  '; i += 2; }
+            continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, closed = -1;
+            while (j < s.length) {
+                const ch = s[j];
+                if (ch === '\\') { j += 2; continue; }
+                if (ch === '\n' || ch === '\r') break;
+                if (ch === '[') inClass = true;
+                else if (ch === ']') inClass = false;
+                else if (ch === '/' && !inClass) { closed = j; break; }
+                j++;
+            }
+            if (closed !== -1) {
+                let k = closed + 1;
+                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
+                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
+                i = k;
+                reset();
+                continue;
+            }
+        }
+        if (c === '"' || c === "'" || c === '`') {
+            const q = c;
+            out += ' '; i++;
+            while (i < s.length) {
+                const ch = s[i];
+                if (ch === '\\') {
+                    const e = s[i + 1] || '';
+                    out += ' ' + (e === '\n' ? '\n' : ' ');
+                    i += 2; continue;
+                }
+                if (ch === q) { out += ' '; i++; break; }
+                out += ch === '\n' ? '\n' : ' ';
+                i++;
+            }
+            reset();
+            continue;
+        }
+        out += c;
+        if (/\s/.test(c)) {
+            inWord = false;
+        } else if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
+        }
+        i++;
+    }
+    return out;
+}
+
+// #351：matchBrace 识别正则字面量（字符类/转义/flags），保留普通除法（a / b）与字符串跳过。
 function matchBrace(src, openIdx) {
     let depth = 0;
     let quote = null;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
+    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
     for (let i = openIdx; i < src.length; i++) {
-        const c = src[i];
+        const c = src[i], d = src[i + 1];
         if (quote) {
             if (c === '\\') { i++; continue; }
-            if (c === quote) quote = null;
+            if (c === quote) { quote = null; reset(); }
             continue;
+        }
+        if (c === '/' && regexAllowed()) {
+            let j = i + 1, inClass = false, closed = -1;
+            while (j < src.length) {
+                const ch = src[j];
+                if (ch === '\\') { j += 2; continue; }
+                if (ch === '\n' || ch === '\r') break;
+                if (ch === '[') inClass = true;
+                else if (ch === ']') inClass = false;
+                else if (ch === '/' && !inClass) { closed = j; break; }
+                j++;
+            }
+            if (closed !== -1) {
+                i = closed;
+                while (i + 1 < src.length && /[A-Za-z]/.test(src[i + 1])) i++;
+                reset();
+                continue;
+            }
         }
         if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
         if (c === '{') depth++;
         else if (c === '}') {
             depth--;
             if (depth === 0) return i;
+        }
+        if (/\s/.test(c)) {
+            inWord = false;
+        } else if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
         }
     }
     return -1;
@@ -60,29 +192,73 @@ function decodeLiteral(raw) {
     return null;
 }
 
-/** 递归解析一个花括号块：字面量成员 + 嵌套对象成员，产出「路径 → 字面量」。 */
-function collectEnumBlock(body, prefix, map) {
-    const masked = stripComments(body);
-    const litRe = /([A-Za-z_$][\w$]*)\s*:\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|true|false|-?\d+(?:\.\d+)?)/g;
-    let m;
-    while ((m = litRe.exec(masked))) {
-        const val = decodeLiteral(m[2]);
-        if (val !== null) map.set(prefix + '.' + m[1], val);
+function readEnumLiteralAt(src, pos) {
+    const q = src[pos];
+    if (q === "'" || q === '"' || q === '`') {
+        let raw = q, j = pos + 1;
+        while (j < src.length) {
+            const c = src[j];
+            if (c === '\\') { raw += c + (src[j + 1] || ''); j += 2; continue; }
+            raw += c; j++;
+            if (c === q) return { raw, end: j, value: decodeLiteral(raw) };
+            if (c === '\n') return null;
+        }
+        return null;
     }
-    const nestRe = /([A-Za-z_$][\w$]*)\s*:\s*\{/g;
-    while ((m = nestRe.exec(masked))) {
-        const open = m.index + m[0].length - 1;
-        const close = matchBrace(masked, open);
-        if (close < 0) continue;
-        collectEnumBlock(masked.slice(open + 1, close), prefix + '.' + m[1], map);
-        nestRe.lastIndex = close + 1;
+    const m = /^(true|false|-?\d+(?:\.\d+)?)(?![\w$.])/.exec(src.slice(pos));
+    if (m) return { raw: m[1], end: pos + m[1].length, value: decodeLiteral(m[1]) };
+    return null;
+}
+
+/** 递归解析一个花括号块：字面量成员 + 嵌套对象成员，产出「路径 → 字面量」。
+ *  #351：键名/结构在 maskLiteralsForEnum 上扫描（字符串/正则里的伪键、花括号不参与），值回 clean 同偏移读。 */
+function collectEnumBlock(body, prefix, map) {
+    const clean = stripComments(body);
+    const masked = maskLiteralsForEnum(clean);
+    let i = 0, paren = 0, bracket = 0;
+    while (i < masked.length) {
+        const ch = masked[i];
+        if (ch === '{') {
+            const close = matchBrace(masked, i);
+            if (close < 0) break;
+            i = close + 1; continue;
+        }
+        if (ch === '(') { paren++; i++; continue; }
+        if (ch === ')') { if (paren > 0) paren--; i++; continue; }
+        if (ch === '[') { bracket++; i++; continue; }
+        if (ch === ']') { if (bracket > 0) bracket--; i++; continue; }
+        if (paren === 0 && bracket === 0 && /[A-Za-z_$]/.test(ch) && !/[\w$]/.test(masked[i - 1] || '')) {
+            let j = i + 1;
+            while (j < masked.length && /[\w$]/.test(masked[j])) j++;
+            const key = masked.slice(i, j);
+            const colon = skipWsAt(masked, j);
+            if (masked[colon] === ':' && masked[colon + 1] !== ':') {
+                const valPos = skipWsAt(clean, colon + 1);
+                if (masked[valPos] === '{') {
+                    const close = matchBrace(masked, valPos);
+                    if (close > 0) {
+                        collectEnumBlock(clean.slice(valPos + 1, close), prefix + '.' + key, map);
+                        i = close + 1; continue;
+                    }
+                }
+                const lit = readEnumLiteralAt(clean, valPos);
+                if (lit && lit.value !== null) {
+                    map.set(prefix + '.' + key, lit.value);
+                    i = valPos + 1; continue;
+                }
+                i = j; continue;
+            }
+            i = j; continue;
+        }
+        i++;
     }
     return map;
 }
 
 /** 解析若干源码中的 export const 枚举对象（含 Object.freeze 与嵌套对象）。 */
 export function parseEnumLiterals(src) {
-    const masked = stripComments(src);
+    const clean = stripComments(src);
+    const masked = maskLiteralsForEnum(clean);
     const map = new Map();
     const re = /(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*(?:Object\.freeze\(\s*)?\{/g;
     let m;
@@ -90,7 +266,7 @@ export function parseEnumLiterals(src) {
         const open = m.index + m[0].length - 1;
         const close = matchBrace(masked, open);
         if (close < 0) continue;
-        collectEnumBlock(masked.slice(open + 1, close), m[1], map);
+        collectEnumBlock(clean.slice(open + 1, close), m[1], map);
         re.lastIndex = close + 1;
     }
     return map;
@@ -441,10 +617,43 @@ function selfCheck() {
         }
     }
     // 抽取器自身也要有牙：枚举表/局部 const 抽取不得被注释骗过
-    if (enums.size < 6) { console.log('  ✗ 枚举抽取失明（嵌套枚举未解析）'); fail++; }
+    // 嵌套枚举只认完整路径（ON_HIT.POISON）；旧 litRe 把嵌套子键同时拍平到父前缀的副产物不再保留。
+    if (enums.size < 5 || enums.get('DAMAGE_TYPES.FORMULA') !== 'formula'
+        || enums.get('MECHANIC_EFFECT_TYPES.ON_HIT.POISON') !== 'poison'
+        || enums.has('MECHANIC_EFFECT_TYPES.POISON')) {
+        console.log('  ✗ 枚举抽取失明（嵌套枚举未解析或旧拍平别名残留）'); fail++;
+    }
     if (localConsts.get('OP') !== 'mul' || localConsts.has('add')) { console.log('  ✗ 局部 const 抽取被注释污染'); fail++; }
     if (stripComments("const x = '/* not comment */'; // real").includes('not comment') === false) {
         console.log('  ✗ 剥注释误伤字符串字面量'); fail++;
+    }
+    // #351 枚举解析正则/除法/伪键自证（去掉 matchBrace 正则跳过或回退 litRe 伪键匹配即红）
+    const reEnums = parseEnumLiterals(`
+        export const REGEX_ENUM = Object.freeze({
+            A: 'alpha',
+            DIV: a / b, RE: /}/g, B: 'beta',
+            RE_CLASS: /[}'"]/, C: 'gamma',
+            NESTED: { X: 'x', R: /}/, Y: 'y' },
+            DIV2: a / b / c, D: 'delta',
+        });
+        export const PSEUDO_ENUM = {
+            A: /FAKE_KEY: 'fake'/,
+            S: "HIDDEN: 'hidden'",
+            B: 'real',
+        };
+    `);
+    const reExpect = {
+        'REGEX_ENUM.A': 'alpha', 'REGEX_ENUM.B': 'beta', 'REGEX_ENUM.C': 'gamma', 'REGEX_ENUM.D': 'delta',
+        'REGEX_ENUM.NESTED.X': 'x', 'REGEX_ENUM.NESTED.Y': 'y', 'PSEUDO_ENUM.B': 'real',
+    };
+    for (const [k, v] of Object.entries(reExpect)) {
+        if (reEnums.get(k) !== v) { console.log(`  ✗ #351 枚举正则解析丢值 ${k}（实得 ${JSON.stringify(reEnums.get(k))}）`); fail++; }
+    }
+    if (reEnums.has('REGEX_ENUM.FAKE_KEY') || reEnums.has('PSEUDO_ENUM.FAKE_KEY') || reEnums.has('PSEUDO_ENUM.HIDDEN')) {
+        console.log('  ✗ #351 正则/字符串里的伪枚举键被误收: ' + JSON.stringify([...reEnums.keys()].filter(k => /FAKE|HIDDEN/.test(k)))); fail++;
+    }
+    if (reEnums.get('PSEUDO_ENUM.S') !== "HIDDEN: 'hidden'") {
+        console.log('  ✗ #351 字符串枚举值被正则掩码误伤: ' + JSON.stringify(reEnums.get('PSEUDO_ENUM.S'))); fail++;
     }
     // #342 scanMentions 正反自证 + 公共 stripComments 正则保护联动（变异咬牙：改坏任一侧即红）
     const mres = scanMentions([

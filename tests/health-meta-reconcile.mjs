@@ -2,7 +2,7 @@
 //   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
 // 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
 //   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 29 KB
+// 预估字节数：约 31 KB
 // V2.5.0 | 2026-12-22 看板 #349：ruleExports/hasExport/collectGuardNames 改为 masked 真导出定位，object 括号配平/name: 关键字在 masked 找位并回 clean 读字面量（防模板字符串伪导出/伪守卫）；补字符串伪导出与伪守卫正反自证；不改判据/阈值/基线。
 // V2.4.0 | 2026-12-22 看板 #345/#346/#347/#348：新增 lexForDecl（公共 stripComments + 正则/字符串同偏移掩码），
 //   parseMonitor/parseScanPaths 在掩码副本上定位真声明并用括号配平截取数组（防字符串内伪声明与 `];` 截断）；
