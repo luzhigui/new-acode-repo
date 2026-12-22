@@ -1,3 +1,4 @@
+// V1.9.3 | 2026-12-22 看板 #343：maskStrings 复用 lexImportSource.masked（补正则字面量/字符类/转义/flags 与箭头后正则识别，注释与字符串同掩、普通除法不误判，等长保换行）；补 6 正反自证；判据/阈值/基线零改。
 // V1.9.2 | 2026-12-22 看板 #337：collectImports 精确解析 import 声明（先去注释，再在字符串/正则掩码副本上认语法，路径从 clean 同偏移读回；支持命名/默认/默认+命名/命名空间/副作用/表 from，别名记本地绑定；补块注释/行注释/字符串内 3 反例 + 正样本自证）；判据/阈值/基线零改。
 // V1.9.1 | 2026-12-21 #277：ruleMultiExport 由「多导出即报」精确化为「多导出且存在未逐导出登记 121 的项才报」（9052/9054/9055/9058/9135 的 13 个次级导出已补登 121/RULE_META，全部覆盖后归零；新增漏登仍会报红）；判据/阈值/基线零改。
 // V1.7.7 | 2026-12-21 #254：SCAN_FILES 补登 9184-heal-settlement-hp-consistency.js（治疗吸血结算 HP 与实落数值对账）；判据/阈值/基线零改。
@@ -53,7 +54,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.2';
+export const VER = 'tests/9004static-scan.js V1.9.3';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -1206,13 +1207,26 @@ function collectBraceGroups(raw, imported) {
 //   正则起点按前一个有效 token 粗略判断（= ( , : return 等之后为正则；标识符/)/] 之后为除号）。
 function lexImportSource(code) {
     const raw = String(code || '');
-    let clean = '', masked = '', i = 0, prevSig = '', lastWord = '';
-    const regexAllowed = () => !prevSig || '([{~,;:=!?&|+-*%^<>'.includes(prevSig)
-        || /^(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|yield|await)$/.test(lastWord);
+    let clean = '', masked = '', i = 0;
+    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
+    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
+    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
+    const regexAllowed = () => {
+        if (!prevSig) return true;
+        if (prevSig === '>' && prevPrevSig === '=') return true;
+        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
+        return regexPunct.includes(prevSig);
+    };
     const putChar = (c) => {
-        if (/\s/.test(c)) return;
-        prevSig = c;
-        if (/[A-Za-z0-9_$]/.test(c)) lastWord += c; else lastWord = '';
+        if (/\s/.test(c)) { inWord = false; return; }
+        if (/[A-Za-z0-9_$]/.test(c)) {
+            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
+            else lastWord += c;
+            prevPrevSig = prevSig; prevSig = c;
+        } else {
+            lastWord = ''; inWord = false; wordDot = false;
+            prevPrevSig = prevSig; prevSig = c;
+        }
     };
     while (i < raw.length) {
         const c = raw[i], next = raw[i + 1];
@@ -1232,7 +1246,7 @@ function lexImportSource(code) {
                 masked += d === '\n' ? '\n' : ' ';
                 i++;
             }
-            prevSig = 'x'; lastWord = '';
+            prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
             continue;
         }
         if (c === '/' && next === '/') {
@@ -1270,7 +1284,7 @@ function lexImportSource(code) {
             if (ok) {
                 clean += cOut; masked += mOut;
                 while (j < raw.length && /[A-Za-z]/.test(raw[j])) { clean += raw[j]; masked += ' '; j++; }
-                i = j; prevSig = 'x'; lastWord = '';
+                i = j; prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
                 continue;
             }
         }
@@ -1415,6 +1429,38 @@ function selfCheckCollectImports() {
     return out;
 }
 
+// #343 自证：maskStrings 走 lexImportSource 后必须等长保换行，掩掉字符串/注释/正则内容，
+//   但保留正则之后的真代码与普通除法 a / b（防 /['"]/ 把后续全吞掉）。
+function selfCheckMaskStrings() {
+    const out = [];
+    const check = (label, src, mustKeep, mustMask) => {
+        const got = maskStrings(src);
+        if (got.length !== src.length) out.push(`${label}: 掩码后长度变化 ${src.length}→${got.length}`);
+        if ((got.match(/\n/g) || []).length !== (src.match(/\n/g) || []).length) out.push(`${label}: 掩码后换行数变化`);
+        for (const s of mustKeep) if (!got.includes(s)) out.push(`${label}: 真代码被误掩 ${s}`);
+        for (const s of mustMask) if (got.includes(s)) out.push(`${label}: 应掩内容未掩 ${s}`);
+    };
+    check('正则引号后真代码',
+        "const RE = /['\"]/;\nconst ok = FACT_TYPES.X; // comment\n",
+        ['FACT_TYPES.X'], ["['\"]", 'comment']);
+    check('字符类/转义/flags 后继续',
+        "const R = /[/*]'x\\/[\\\"y]/gi;\nconst ok = ROLE_TYPES.JAVELIN;\n",
+        ['ROLE_TYPES.JAVELIN'], ["/[/*]'x", 'y]/gi']);
+    check('箭头函数后正则',
+        "const f = () => /['\"]/.test(s);\nconst ok = BUFF_TYPES.STUN;\n",
+        ['BUFF_TYPES.STUN'], ["['\"]"]);
+    check('普通除法不误当正则',
+        "const q = a / b; // tail\nconst ok = EVENT_TYPES.HIT;\n",
+        ['a / b', 'EVENT_TYPES.HIT'], ['tail']);
+    check('字符串模板掩码',
+        "const s = 'FACT_TYPES.X'; const t = `ROLE_TYPES.Y`; const ok = SIGNAL_TYPES.Z;\n",
+        ['SIGNAL_TYPES.Z'], ['FACT_TYPES.X', 'ROLE_TYPES.Y']);
+    check('正则内容不当作枚举使用',
+        "const R = /FACT_TYPES.X/;\nconst ok = 1;\n",
+        ['const ok = 1;'], ['FACT_TYPES.X']);
+    return out;
+}
+
 // 检查 1：枚举 used-but-not-imported
 export function scanEnumImport(code) {
     const { imported, fromPaths } = collectImports(code);
@@ -1534,29 +1580,12 @@ export async function detectWindowMounts() {
 
 // ---- V1.4.0 形参作用域遮蔽三件套（修共享符号 4 条假红）----
 
-// ① 掩码字符串/模板字面量：内容换空格、保留换行。
-//    两个用途：防串内括号把配平带偏；防串内 `eventBus.emit` 被当真使用。
-//    模板字面量整体掩码（`${...}` 内表达式不保留）——串内插值引用共享符号极罕见，宁漏勿错。
+// ① 掩码字符串/模板字面量、正则字面量与注释：内容换空格、保留换行（同偏移）。
+//    两个用途：防串内括号把配平带偏；防串内 `eventBus.emit`/注释示例被当真使用。
+//    #343：不再手写逐字符规则，直接复用 lexImportSource 的 masked 副本（识别正则 `/['"]/`、
+//    字符类/转义/flags 与 `=>` 后正则，普通除法 `a / b` 不误判；输出长度与原码严格一致）。
 export function maskStrings(code) {
-    let out = '', i = 0;
-    while (i < code.length) {
-        const c = code[i];
-        if (c === "'" || c === '"' || c === '`') {
-            const quote = c;
-            out += ' ';
-            i++;
-            while (i < code.length) {
-                if (code[i] === '\\') { out += '  '; i += 2; continue; }
-                if (code[i] === quote) { out += ' '; i++; break; }
-                out += code[i] === '\n' ? '\n' : ' ';
-                i++;
-            }
-            continue;
-        }
-        out += c;
-        i++;
-    }
-    return out;
+    return lexImportSource(code).masked;
 }
 
 // ②a 解析形参绑定名：只取顶层逗号项里 `=` 之前的部分（不吞默认值表达式里的标识符），
@@ -2017,6 +2046,7 @@ export async function runStaticScan() {
         }
     }
     for (const it of selfCheckCollectImports()) result.slots.enumImport.issues.push('（自证）' + it);
+    for (const it of selfCheckMaskStrings()) result.slots.sharedImport.issues.push('（自证）' + it);
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
