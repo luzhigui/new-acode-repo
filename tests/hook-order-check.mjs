@@ -1,3 +1,7 @@
+// tests/hook-order-check.mjs | V1.1.0 | 2026-12-23 #355
+// 预估字节数：约 20 KB
+// V1.1.0（#355）：matchParen/pickField 识别正则字面量（字符类/转义/flags、保留普通除法）；
+//   pickField 改为对象顶层字段扫描（跳过字符串/正则/嵌套对象里的伪字段与逗号），补正反自证。
 // V1.0.2 | 2026-12-12：认「档案驱动写法」——when 可写
 //   `SIGNAL_TYPES[MECHANIC_META[MECHANIC_TYPES.X].signalKeys[i]]`，priority 可写
 //   `MECHANIC_META[MECHANIC_TYPES.X].priority[.i]`；两者都查 infra/106 MECHANIC_META 还原成信号值/层号再审，
@@ -24,7 +28,7 @@
 //
 // 用法：node tests/hook-order-check.mjs        # 退 0 = 硬判据全过
 //       VERBOSE=1 node tests/hook-order-check.mjs   # 把报告项的上下文行号也打出来
-export const VER = 'tests/hook-order-check.mjs V1.0.2';
+export const VER = 'tests/hook-order-check.mjs V1.1.0';
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -110,12 +114,59 @@ function walk(dir, out) {
 
 // 保长度剥注释已收口到 tests/_lib/static-truth-slice.mjs（见文件头 import），此处不再留第二份实现。
 
-/** 从 openIdx（指向 '('）开始找配对的 ')'，返回 [start,end) 的区间；字符串里的括号跳过 */
+const REGEX_PREV_KEYWORDS = new Set([
+    'return', 'typeof', 'case', 'throw', 'else', 'do', 'in', 'of', 'yield', 'await',
+    'new', 'delete', 'void', 'instanceof',
+]);
+
+/** #355：判断 src[idx] 的 `/` 是否正则起点（区分普通除法；注释已被保长度剥空）。 */
+function canStartRegex(src, idx) {
+    let j = idx - 1;
+    while (j >= 0 && /\s/.test(src[j])) j--;
+    if (j < 0) return true;
+    const c = src[j];
+    if (c === '+' || c === '-') {
+        if (j > 0 && src[j - 1] === c) return false; // x++ / y、x-- / y 是除法
+        return true;
+    }
+    if ('([{,:;=!?&|*%^~<>'.includes(c)) return true;
+    if (/[\w$]/.test(c)) {
+        let k = j;
+        while (k >= 0 && /[\w$]/.test(src[k])) k--;
+        return REGEX_PREV_KEYWORDS.has(src.slice(k + 1, j + 1));
+    }
+    return false;
+}
+
+/** #355：从正则起点返回结束下标（含 flags）；未闭合/跨行返回 -1。 */
+function skipRegexLiteral(src, idx) {
+    if (src[idx] !== '/') return -1;
+    let inClass = false;
+    for (let j = idx + 1; j < src.length; j++) {
+        const c = src[j];
+        if (c === '\\') { j++; continue; }
+        if (c === '\n' || c === '\r') return -1;
+        if (c === '[') { inClass = true; continue; }
+        if (c === ']') { inClass = false; continue; }
+        if (c === '/' && !inClass) {
+            let k = j + 1;
+            while (k < src.length && /[a-z]/i.test(src[k])) k++;
+            return k;
+        }
+    }
+    return -1;
+}
+
+/** 从 openIdx（指向 '('）开始找配对的 ')'，返回 [start,end) 的区间；字符串/正则里的括号跳过 */
 function matchParen(src, openIdx) {
     let depth = 0, q = null;
     for (let i = openIdx; i < src.length; i++) {
         const c = src[i];
         if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+        if (c === '/' && canStartRegex(src, i)) {
+            const end = skipRegexLiteral(src, i);
+            if (end > i) { i = end - 1; continue; }
+        }
         if (c === '"' || c === "'" || c === '`') { q = c; continue; }
         if (c === '(') depth++;
         else if (c === ')') { depth--; if (depth === 0) return [openIdx + 1, i]; }
@@ -123,22 +174,91 @@ function matchParen(src, openIdx) {
     return null;
 }
 
-/** 在对象字面量参数里取某个 key 的值（逗号按深度切，避免 `{a:1,b:{c:2}}` 切错） */
-function pickField(argText, field) {
-    const re = new RegExp('\\b' + field + '\\s*:\\s*');
-    const m = re.exec(argText);
-    if (!m) return null;
-    let i = m.index + m[0].length, depth = 0, q = null, start = i;
-    for (; i < argText.length; i++) {
-        const c = argText[i];
+/** #355：取对象顶层字段值；字符串/正则/嵌套括号里的逗号与右括号不截断。 */
+function extractFieldValue(src, start) {
+    let i = start, depth = 0, q = null;
+    for (; i < src.length; i++) {
+        const c = src[i];
         if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+        if (c === '/' && canStartRegex(src, i)) {
+            const end = skipRegexLiteral(src, i);
+            if (end > i) { i = end - 1; continue; }
+        }
         if (c === '"' || c === "'" || c === '`') { q = c; continue; }
         if ('([{'.includes(c)) depth++;
         else if (')]}'.includes(c)) { if (depth === 0) break; depth--; }
         else if (c === ',' && depth === 0) break;
     }
-    return argText.slice(start, i).trim();
+    return src.slice(start, i).trim();
 }
+
+/** 在对象字面量参数顶层取某个 key 的值（跳过字符串/正则/嵌套对象里的同名伪字段） */
+function pickField(argText, field) {
+    const stack = [];
+    let q = null;
+    for (let i = 0; i < argText.length;) {
+        const c = argText[i];
+        if (q) { if (c === '\\') { i += 2; continue; } if (c === q) q = null; i++; continue; }
+        if (c === '/' && canStartRegex(argText, i)) {
+            const end = skipRegexLiteral(argText, i);
+            if (end > i) { i = end; continue; }
+        }
+        if (c === '"' || c === "'" || c === '`') { q = c; i++; continue; }
+        if (c === '{' || c === '(' || c === '[') { stack.push(c); i++; continue; }
+        if (c === '}' || c === ')' || c === ']') { if (stack.length) stack.pop(); i++; continue; }
+        if (/[A-Za-z_$]/.test(c) && (i === 0 || !/[\w$]/.test(argText[i - 1]))) {
+            let j = i + 1;
+            while (j < argText.length && /[\w$]/.test(argText[j])) j++;
+            const name = argText.slice(i, j);
+            if (name === field) {
+                const inTopObject = stack.length === 1 && stack[0] === '{';
+                const atTopLevel = stack.length === 0;
+                let k = j;
+                while (k < argText.length && /\s/.test(argText[k])) k++;
+                if ((inTopObject || atTopLevel) && argText[k] === ':') {
+                    return extractFieldValue(argText, k + 1);
+                }
+            }
+            i = j;
+            continue;
+        }
+        i++;
+    }
+    return null;
+}
+
+let selfCheckTotal = 0;
+function runSelfChecks() {
+    let bad = 0;
+    const check = (ok, msg) => { selfCheckTotal++; if (!ok) { console.log('❌ 自证失败：' + msg); bad++; } };
+    const src1 = "registerSettlementHook({ when: SIGNAL_TYPES[/[,)]/g.test(x) ? 1 : 2], priority: L.A.B })";
+    const sp1 = matchParen(src1, src1.indexOf('('));
+    const arg1 = sp1 ? src1.slice(sp1[0], sp1[1]) : '';
+    check(!!sp1 && arg1.includes('priority: L.A.B'), 'matchParen 被正则字符类里的右括号截断');
+    const w1 = pickField(arg1, 'when');
+    check(w1 === 'SIGNAL_TYPES[/[,)]/g.test(x) ? 1 : 2]', 'pickField 被正则里的逗号/括号截断：' + w1);
+
+    const src2 = "call({ re: /['\"])/g, when: SIGNAL_TYPES.OK })";
+    const sp2 = matchParen(src2, src2.indexOf('('));
+    const arg2 = sp2 ? src2.slice(sp2[0], sp2[1]) : '';
+    check(!!sp2 && arg2.includes('when: SIGNAL_TYPES.OK'), 'matchParen 被正则里的引号/右括号截断');
+
+    const src3 = "call(a / b / (c), (d))";
+    const sp3 = matchParen(src3, src3.indexOf('('));
+    check(!!sp3 && src3.slice(sp3[0], sp3[1]) === 'a / b / (c), (d)', '普通除法被误当正则');
+
+    const w2 = pickField("{ label: 'when: BAD', when: SIGNAL_TYPES.OK }", 'when');
+    check(w2 === 'SIGNAL_TYPES.OK', 'pickField 被字符串里的伪 when 字段骗过：' + w2);
+    const w3 = pickField("{ nested: { when: BAD }, when: SIGNAL_TYPES.OK }", 'when');
+    check(w3 === 'SIGNAL_TYPES.OK', 'pickField 被嵌套对象里的伪 when 字段骗过：' + w3);
+    const w4 = pickField("{ when: hit(x) / 2, priority: L.A.B }", 'when');
+    check(w4 === 'hit(x) / 2', 'pickField 普通除法值被截断：' + w4);
+    const w5 = pickField("{ when: /[,)]/.test(x) ? 1 : 2, priority: L.A.B }", 'when');
+    check(w5 === '/[,)]/.test(x) ? 1 : 2', 'pickField 正则值不含括号/逗号时丢失：' + w5);
+    return bad;
+}
+
+const selfFails = runSelfChecks();
 
 const files = [];
 for (const d of SCAN_DIRS) walk(join(REPO, d), files);
@@ -162,11 +282,12 @@ for (const abs of files) {
 const KEY_RE = /^(?:L|EXECUTION_LAYER)\.([A-Z_][A-Z_0-9]*)\.[A-Z_][A-Z_0-9]*(\s*[+-]\s*\d+)?$/;
 const PHASE_KEY_RE = /^(?:L|EXECUTION_LAYER)\.([A-Z_][A-Z_0-9]*)\.([A-Z_][A-Z_0-9]*)(\s*[+-]\s*\d+)?$/;
 
-let fails = 0, lastFail = 0;
+let fails = selfFails, lastFail = 0;
 const fail = (msg) => { fails++; lastFail++; console.log('❌ ' + msg); };
 
 console.log('=== 同一帧多钩子执行顺序（相位表纪律） ===');
 console.log('VER ' + VER + ' ｜ 注册点 ' + sites.length + ' 个');
+console.log(`自证（matchParen/pickField 正则·字符串·除法 ${selfCheckTotal} 路）：${selfFails ? '❌ ' + selfFails + ' 项失败' : '✅ 通过'}`);
 
 // ① 引用的相位键必须存在
 const missingKey = [];
