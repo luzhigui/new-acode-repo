@@ -1,7 +1,7 @@
 {
- "ver": "bcd32f5834d09e2e65f066f71a4bc08b59ec64fe7d3834df9d68e82cb690a30d",
+ "ver": "91e2e04e76a59b0e232cc9fb72f6eab9445629630989160946256c8b1071f6d6",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 183,
+ "count": 188,
  "files": [
   [
    "content/001-game-data.json",
@@ -17,7 +17,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "fe255c557834b0897b53ffecac70f92c35eb78d164133e3132f9632c2fa2f68c"
+   "cb1f92ec3f91e69478e46b0424525de0e74c7face5b3cb0c37785d7ae0874b21"
   ],
   [
    "core/202-unit.js",
@@ -61,7 +61,7 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "c6bd3bb32ef4eafe8a7e736b7c2d1d3a193236930d1da307200d0a88ef6677e4"
+   "1391777fdcbfa7925089c7f8ab3659b74c31abab0dd01b1e1d33e2392ff75cd4"
   ],
   [
    "core/213-battle-attack-edge.js",
@@ -70,10 +70,6 @@
   [
    "core/214-battle-shared.js",
    "103ceaee64f7249a4a509ca0bd6ca8b365e86d9696c464c9df82e530435fc8d5"
-  ],
-  [
-   "core/215-buff-effects.js",
-   "3ce3a2e5d10c1880a8d3266bd1f7c7723d5a45a8a104ae5078add07269b1204c"
   ],
   [
    "core/216-skill-mechanisms.js",
@@ -285,7 +281,7 @@
   ],
   [
    "modules/303-error-capture.js",
-   "ced4c6a7b39402c246a932b27619357c3c497c4ee9aff6d186d28d41c2739f93"
+   "10ab921d571e5ab55330a338389ec2494a05afdfa05e461663bae98ab245b76b"
   ],
   [
    "modules/304-audio-manager.js",
@@ -397,7 +393,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "b2ef9bd40cd666869bae001fbe5fb8621d6d1babdb13cec35e41b7ea3bac4b35"
+   "eaa7eaec6f9cd881315a5e8ac7b9001de23091deac8bdae1ed2ba4638258b7ea"
   ],
   [
    "modules/331-custom-effects.js",
@@ -477,7 +473,7 @@
   ],
   [
    "modules/350-single-buff-effects.js",
-   "f3cb97e702d4c6914f334bdbaf0d9b018446fca4f276ef71e10d9027155efc88"
+   "a9538f95c96f9cf8b2f7624c56f9c55176e20b0844686b4373de9538100ba40a"
   ],
   [
    "modules/351-team-hex-effects.js",
@@ -485,7 +481,7 @@
   ],
   [
    "modules/352-hex-hooks-registry.js",
-   "2bf11bf5c2d3be865f7161d6990964de169e03bfaa664b17e4612a261374fb92"
+   "d24397fad9f02686951f132f446dfb8670e18a71f9d4e974fe325f787d588823"
   ],
   [
    "modules/353-team-hex-summons.js",
@@ -497,15 +493,39 @@
   ],
   [
    "modules/355-team-hex-bonuses.js",
-   "49e119f303a2a2a6f3ea038da37448142b2e11163ee698c6c9b4f3d0d3a05b90"
+   "f307f3fcdf57294fda10e823d84332808dea9a1bfca669354bf52e0c0ade3308"
   ],
   [
    "modules/356-last-stand.js",
-   "b12d0620e0474d1197c7abd8c9524d3e851e8590e97347bbb7f3578384d9c000"
+   "01c6c23c1f7e81981d74c25b761e3418de7c0024a40f382753b27cea1acea1e8"
   ],
   [
    "modules/357-holy-fire-revive.js",
-   "fdd604f1d404c104aff4e0ae6b225320c3736d9eb2ab2ae02fdd4b6b2bcbbc58"
+   "6bacd6ace8e9d95c2ae973c1c6b2b2c7de36bacc6b40465e100d7e517abac3bc"
+  ],
+  [
+   "modules/358-hex-effect-impls.js",
+   "5f3bdf30b89b2971b97bf4e795b81564a66500026753c03114043bcda317a881"
+  ],
+  [
+   "modules/359-battle-init-finalize.js",
+   "e70f60d355d660895767cfc540b2e12debf40a2d47f85d0fca1ec221b41d56cb"
+  ],
+  [
+   "modules/360-battle-init-helpers.js",
+   "4ebff25dea033dd0776141395134facd765c3e60a34352a36a40ae18aabc5fa6"
+  ],
+  [
+   "modules/361-error-capture-data.js",
+   "fe4a0e68d55b15dfb551f41a01bf18fc87eb395d5fb262986ea282e875b0bc22"
+  ],
+  [
+   "modules/362-ming-team-builder.js",
+   "ab5b1d4266e3d2bd282b4267cabb21bf2219bbea2238dec5262441dcb0454f19"
+  ],
+  [
+   "modules/363-six-sects-team-builder.js",
+   "7c9888d72d63344ce473e57725ede9e307ffacd46813f289593567c9224b4cdb"
   ],
   [
    "player/501-player-text.js",

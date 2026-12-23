@@ -10,7 +10,7 @@ import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, ROLE_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
 import { hasBuff, getUnitRow, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, isTeamHexExcluded } from '../core/203-battle-utils.js';
-import { applyMindControl_Normal, applyMindControl_Sister } from '../core/215-buff-effects.js';
+import { applyMindControl_Normal, applyMindControl_Sister } from './358-hex-effect-impls.js';
 import { applyStatChange, query, getBattleRng, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced, resolvePushOrStun } from '../core/214-battle-shared.js';
 
 const C = CONFIG;

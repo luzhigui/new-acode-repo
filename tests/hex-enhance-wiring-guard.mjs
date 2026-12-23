@@ -168,7 +168,7 @@ try {
 
 // 2g 效果层实证：强化参数是否真的落到「加成的数值」上（不只看数据取得到）
 try {
-    const eff = await import('../core/215-buff-effects.js');
+    const eff = await import('../modules/358-hex-effect-impls.js');
     const s = hex.sister, b = hex.brother;
     // 流云身法：姊闪避加成必须等于 002 声明值（普通版是 0.25）
     if (!same(eff.applyCloudBodyDodge_Sister(), s.cloudBody.dodgeBonus)) {
@@ -198,7 +198,7 @@ try {
 //   「配置漏一个键 → 战局按普通版 0.3 算」，既不崩也不告警，只能靠体检点名。
 try {
     const cfg0 = await import('../core/201-config-5v5-test.js');
-    const eff2 = await import('../core/215-buff-effects.js');
+    const eff2 = await import('../modules/358-hex-effect-impls.js');
     const live = cfg0.getSkillParams('小昭', 'hexEnhance');
     if (!live || !live.holyFlame || live.holyFlame.atkBonus == null) {
         notes.push('⚠ 缺子键实测跳过：当前 002 里 sister.holyFlame.atkBonus 本来就不存在');

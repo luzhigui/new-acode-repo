@@ -1,14 +1,15 @@
-// core/215-buff-effects.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位）
+// modules/358-hex-effect-impls.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位），从 core/215 迁出
 // 预估字节数：约 17.8 KB（18264 字节）
-export const VER = 'core/215-buff-effects.js V6.3.0';
+// V1.0.0 | 2026-12-23 具体海克斯实现从 core 层迁回 modules 层；姊参数改走 getSisterHexEnhance
+export const VER = 'modules/358-hex-effect-impls.js V1.0.0';
 
-import { CONFIG, getSkillParams, getBrotherHexEnhance } from './201-config-5v5-test.js';
-import { getUnitRow, getUnitCol, isInBag } from './203-battle-utils.js';
+import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
+import { getUnitRow, getUnitCol, isInBag } from '../core/203-battle-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { getBattleRng, addMod, getStat, applyStatChange, emitEvent, refreshMaxHp } from './214-battle-shared.js';
+import { getBattleRng, addMod, getStat, applyStatChange, emitEvent, refreshMaxHp } from '../core/214-battle-shared.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
-import { isPendingDeath, isCCImmune } from './218-state-keys.js';   // 待死/免控语义（标签表单一真源）
+import { isPendingDeath, isCCImmune } from '../core/218-state-keys.js';   // 待死/免控语义（标签表单一真源）
 const C = CONFIG;
 
 // 严阵以待：防御 +20%（mul 词条，实际值读 CONFIG.BUFFS.fortify.defBonus，content 001 = 0.2）
@@ -28,7 +29,7 @@ export function applyFortifyDef(unit) {
 export function applyCloudBodyDodge_Normal() { return CONFIG.BUFFS.cloudBody.dodgeBonus; }
 // 姊版闪避：读 002 sister.cloudBody.dodgeBonus；缺哪键报哪键，不靠 TypeError
 export function applyCloudBodyDodge_Sister() {
-    const enh = getSkillParams('小昭', 'hexEnhance').cloudBody;
+    const enh = getSisterHexEnhance('cloudBody');
     if (!enh || enh.dodgeBonus == null) {
         throw new Error('002-hex-enhance.json 缺 sister.cloudBody.dodgeBonus');
     }
@@ -76,7 +77,7 @@ export function applyHolyFlame_Normal(unit, allyTeam, activeBuffs, log, bonuses 
 //   前置显式校验：Normal 对 bonuses 缺键是「回落普通版」，姊键被摘掉会静默按 0.3 算（不 throw 不告警），
 //   故在这里逐键校验，缺哪键报哪键。
 export function applyHolyFlame_Sister(unit, allyTeam, activeBuffs, log) {
-    const enh = getSkillParams('小昭', 'hexEnhance').holyFlame;
+    const enh = getSisterHexEnhance('holyFlame');
     if (!enh) throw new Error('002-hex-enhance.json 缺 sister.holyFlame');
     if (enh.atkBonus == null) throw new Error('002-hex-enhance.json 缺 sister.holyFlame.atkBonus');
     if (enh.defBonus == null) throw new Error('002-hex-enhance.json 缺 sister.holyFlame.defBonus');
@@ -278,7 +279,7 @@ export function applyMindControl_Normal(unit, allySide, enemySide, log) {
 }
 
 export function applyMindControl_Sister(unit, allySide, enemySide, log) {
-    const s = getSkillParams('小昭', 'hexEnhance').mindControl;
+    const s = getSisterHexEnhance('mindControl');
     if (!s) throw new Error('缺技能参数: 小昭.hexEnhance.mindControl');
     applyMindControlCore(unit, allySide, enemySide, log, s.enemySwapProb * 100, s.allySwapProb * 100, s);
 }

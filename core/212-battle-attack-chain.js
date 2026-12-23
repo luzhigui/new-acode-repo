@@ -2,7 +2,7 @@
 // 预估字节数：约 42.3 KB（43349 字节）
 export const VER = 'core/212-battle-attack-chain.js V1.0.35';
 
-import { CONFIG, getSkillParams, getGameData, requireBuffField } from './201-config-5v5-test.js';
+import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -513,7 +513,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
             // 姊判定按「防御者阵营」取，与上面 allyBuffs_fortify / 下面 hasBrotherPermanent 同口径。
             const hasSister = !!targetTeamForFortify && isSisterHexEnhanced(targetTeamForFortify);
             // 姊强化回血开关读 002 sister.fortify.healOnRebound（此前写死「有姊就回血」，配置成为死数据）
-            const fortifySisterCfg = hasSister ? getSkillParams('小昭', 'hexEnhance').fortify : null;
+            const fortifySisterCfg = hasSister ? getSisterHexEnhance('fortify') : null;
             if (hasSister && !fortifySisterCfg) throw new Error('002-hex-enhance.json 缺 sister.fortify');
             fortifyDeclarations = [{
                 type: EFFECT_TYPES.REBOUND,

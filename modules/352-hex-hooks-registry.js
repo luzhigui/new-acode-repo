@@ -7,7 +7,7 @@ export const VER = 'modules/352-hex-hooks-registry.js V1.0.1';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff, hasBrotherPermanent, isBrotherHerselfWithPermanent, enemyTeamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
-import { applyMindControl_Normal, applyMindControl_Sister, applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother } from '../core/215-buff-effects.js';
+import { applyMindControl_Normal, applyMindControl_Sister, applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother } from './358-hex-effect-impls.js';
 import { query, getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { isHolyFlameEnhanced } from '../core/208-registry-elite.js';
 import { registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerBuffStatHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';

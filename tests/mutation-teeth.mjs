@@ -432,7 +432,7 @@ const MUTATIONS = [
       to:   "value: auraBonuses.emptyCol * 2, ttl: 'round', group: 'aura', op: 'add' });",
       multi: true },
     { id: 'A25', kind: 'ATTR', desc: '圣火令攻方乘率翻倍（HOLY_FLAME mul 判据）',
-      file: 'core/215-buff-effects.js',
+      file: 'modules/358-hex-effect-impls.js',
       // 2026-10-15 第 91 轮重校：主代码 6f4c103/8073bbe「妹永久圣火令改画行列命中制」把圣火令拆成
       //   两条路径（基础 buff 的 cols/rows 检查 + 妹永久的 draw.cols/draw.rows 检查），atk addMod 行
       //   两处完全相同 ⇒ 单点锚点不再唯一（--verify 报「出现 2 次」）。sed 单行替换不支持多行锚点，
@@ -552,7 +552,7 @@ const MUTATIONS = [
     //     文本流变成「己方,己方」相邻 ⇒ 判据1「首条惑心（己方）之前不是敌方条目」应咬。
     //     敌方侧 roll 失败时该条不产生（FAIL 分支不动）⇒ 样本里需至少一次敌方 SWAP（概率 80%/95%，覆盖充足）。
     { id: 'T17', kind: 'TEXT', desc: '敌方惑心换位 fact 的 side 漂移成己方（⇒ 配对断链 → rule113 判据1应咬）',
-      file: 'core/215-buff-effects.js',
+      file: 'modules/358-hex-effect-impls.js',
       // 2026-10-31 第 145 轮续：main 把惑心换位 fact 由「unitA/unitB/posA/posB」单 swap 重写为
       //   「swaps:[{uid,name,fromPos,toPos}]」变长数组（core/14 applyMindControlCore L196/L217，渲染 render/35-facts-control L92）。
       //   旧 from/to 锚定单行已不存在 ⇒ 重锚到 SWAP fact 发射行，只翻转其 side（BANNER/FAIL 行不含 MIND_CONTROL_SWAP 锚点，不会被误伤）。
@@ -567,7 +567,7 @@ const MUTATIONS = [
     //     但宣告的 oldPosA/oldPosB 与真相对调 ⇒ 判据5「A 应落到 oldPosB」永远不命中 ⇒ 应咬。
     //     判据2（自洽）抓不到（uid/位置仍合法且相异）—— 正是要单独验证判据5 有牙。
     { id: 'T18', kind: 'TEXT', desc: '惑心换位 fact 报反新旧位置（⇒ 宣告位置未生效 → rule113 判据5应咬）',
-      file: 'core/215-buff-effects.js',
+      file: 'modules/358-hex-effect-impls.js',
       // 2026-10-31 第 145 轮续：main fact 结构重写后，报位置的字段由 posA/posB 变为 fromPos/toPos
       //   （fact.swaps[i].fromPos/toPos，渲染 render/35-facts-control L92 照此出「X号位→Y号位」）。
       //   T17 同款锚点失效：旧 `unitB:..., posA, posB` 单行已不存在。真变异必须换**值**——

@@ -141,9 +141,9 @@ function getBrotherHexEnhance(key) { return (hexEnhanceData && hexEnhanceData.br
 
 // 从 gameData 读取角色技能参数，取不到返回 null（调用方按需 throw）
 function getSkillParams(characterName, skillKey) {
-    // 小昭.hexEnhance（姊强化）已整段迁出 200 → content/002-hex-enhance.json 的 sister 段。
+    // hexEnhance（姊强化）已整段迁出 200 → content/002-hex-enhance.json 的 sister 段；按技能键统一分派，不在 core 点名角色。
     //   不设回落：201 缺失 = 启动加载失败，整个游戏本就起不来；运行期这里缺失说明有人绕过启动流程，必须炸。
-    if (characterName === '小昭' && skillKey === 'hexEnhance') {
+    if (skillKey === 'hexEnhance') {
         if (!hexEnhanceData || !hexEnhanceData.sister) {
             throw new Error('[getSkillParams] 002-hex-enhance.json 缺 sister 段（小昭.hexEnhance 已迁出 200，不允许回落）');
         }

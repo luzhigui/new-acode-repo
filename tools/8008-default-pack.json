@@ -30,7 +30,6 @@
     "core/212-battle-attack-chain.js",
     "core/213-battle-attack-edge.js",
     "core/214-battle-shared.js",
-    "core/215-buff-effects.js",
     "core/216-skill-mechanisms.js",
     "core/217-effect-handlers.js",
     "core/218-state-keys.js",

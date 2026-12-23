@@ -74,7 +74,7 @@ globalThis.self = globalThis;
 const cfg = await import('../core/201-config-5v5-test.js');
 await cfg.loadGameData();
 await cfg.loadHexEnhanceData();
-const eff = await import('../core/215-buff-effects.js');
+const eff = await import('../modules/358-hex-effect-impls.js');
 // V1.1.0 | 2026-11-11 迭代：不再手抄 import 302，改由唯一装配入口按 id 取模块（helper.loadMechanic），
 //   否则收口守门把它判成「手抄装配」——301 增机制时这类宿主必然漏装。行为不变：301 已 import 302，
 //   动态 import 返回同一实例，取到的就是生产那份。

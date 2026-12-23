@@ -184,7 +184,7 @@ export const ALL_PROJECT_FILES = [
     '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
-    '../core/214-battle-shared.js', '../core/215-buff-effects.js', '../core/216-skill-mechanisms.js',
+    '../core/214-battle-shared.js', '../core/216-skill-mechanisms.js',
     '../core/217-effect-handlers.js', '../core/218-state-keys.js', '../core/219-mechanic-registry.js', '../core/220-unit-watch.js',
     // 2026-10-16 注册面归位批：闪避规则表 / 计算修饰器表分别迁入 core/221-registry-dodge、core/222-registry-calc
     '../core/221-registry-dodge.js', '../core/222-registry-calc.js',
@@ -264,6 +264,8 @@ export const ALL_PROJECT_FILES = [
     '../modules/329-buff-tools.js', '../modules/331-custom-effects.js',
     '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
     '../modules/354-ally-lineup-store.js', '../modules/355-team-hex-bonuses.js', '../modules/356-last-stand.js', '../modules/357-holy-fire-revive.js',
+    '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js',
+    '../modules/362-ming-team-builder.js', '../modules/363-six-sects-team-builder.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
     '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/335-common-heal-ally.js',
@@ -651,7 +653,8 @@ export const ENGINE_LOW_FREQ = new Set([
     '../dev-index.html',                              // 开发入口（正式入口是 index.html）
     '../modules/315-elite-sixsects-tangwenliang.js',  // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
     '../modules/319-elite-mingjiao-hanlisa.js',       // 26.9 KB 寒离飒蓄力轰拳（配套 ui/720、fx/615 已在 UI 低频）
-    '../modules/303-error-capture.js',                // 58 KB 错误捕获面板（纯调试工具，改战斗逻辑用不到；
+    '../modules/303-error-capture.js',                // 52 KB 错误捕获面板（纯调试工具，改战斗逻辑用不到；
+    '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（303 的从属件，同属纯调试工具）
                                                       //   被 ui/702 顶层 import，从主包拆走后包内会出现「import 指向缺失文件」，
                                                       //   与 ARCHIVE_FILES 同一性质，属预期不是 bug）
     // 2026-11-16 追加：纯呈现/纯翻译层，改战斗逻辑时用不到
@@ -706,8 +709,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
     '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
-    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/215-buff-effects.js',
-    '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',

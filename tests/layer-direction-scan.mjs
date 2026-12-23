@@ -98,7 +98,8 @@ const DIR_LAYER = {
 //   混居同一目录会让「render → modules」看起来像越界，实际只是设施住在机制目录里。
 const MODULE_FACILITY = new Set([
     '304-audio-manager.js', // 音频播放：纯表现设施
-    '303-error-capture.js', // 错误面板：诊断设施，零 import（归此仅为语义清晰）
+    '303-error-capture.js', // 错误面板：诊断设施（归此仅为语义清晰）
+    '361-error-capture-data.js', // 错误捕获切片/报告数据层：303 的从属设施，归 facility 防机制↔设施环
     '332-career-log.js'    // 生涯记录运行时：本地存储读写设施，不属于英雄机制
 ]);
 
