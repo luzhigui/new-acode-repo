@@ -1,7 +1,7 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.5 KB（22044 字节）
-// V6.29.8 | 2026-12-21 三击吸血改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.9';
+// 预估字节数：约 21.8 KB（22346 字节）
+// V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.10';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
@@ -216,7 +216,7 @@ export function createMieJueShiTaiComponent() {
                 // 吸血飘字交给 render/420 的出手演出帧发（同计数飘字，避免抢在画面前）——传实际值
                 if (data.group && data.group.data) data.group.data.miejueLeech = actualHeal;
                 const mutedTag = actualHeal < capped ? '（治疗被削减）' : '';
-                pushInfo(data, `<span class="gold">🩸 灭绝三击：第 ${count} 次出手，回复 ${fmtNum(actualHeal)} 点${mutedTag}，生命 ${fmtNum(hpBefore)} → ${fmtNum(hpBefore + actualHeal)}</span>`);
+                pushInfo(data, `<span class="gold">🩸 灭绝三击：第 ${count} 次出手，回复 ${fmtNum(actualHeal)} 点${mutedTag}，生命 ${fmtNum(hpBefore)} → ${fmtNum(hpBefore + actualHeal)}</span>`, { voiceCue: { name: '灭绝师太', event: 'third' } });
             });
 
             // 技能4 召唤周芷若：任一队友或她本人阵亡 → 记下阵亡者原位置，当场落位，全场仅 1 次。

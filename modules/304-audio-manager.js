@@ -1,6 +1,6 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// 预估字节数：约 22.9 KB（23433 字节）
-export const VER = 'modules/304-audio-manager.js V7.3.0';
+// 预估字节数：约 24.3 KB（24866 字节）
+export const VER = 'modules/304-audio-manager.js V7.4.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -97,23 +97,57 @@ let _bgmFetchGen = 0;               // fetch 代际号：切歌时 ++，旧 fetc
 
 // ─── 角色语音通道（预生成短句 → 战斗事件触发；独立 gain，与 BGM / 音效音量互不干扰）───
 const _voiceBuffers = new Map();    // key -> AudioBuffer
+const _voiceUrls = new Map();       // key -> url（按需加载登记）
+const _voiceLoading = new Map();    // key -> Promise<boolean>（并发去重）
 let _voiceNode = null;              // 当前正在播的语音源（新句可打断旧句）
 let _voiceGain = null;              // 语音总音量 gain，首播时建、ctx 终身复用
 let _voiceClipGain = null;          // 当前语音的独立包络 gain：被打断时单独淡出，不拖累下一句
 
-// 预加载一条语音（fetch + decode 进缓存；失败只告警，不影响游戏）
-export async function preloadVoice(key, url) {
+// 登记语音地址但不发起请求（启动零开销；首次触发时由 ensureVoiceLoaded 按需 fetch+decode）
+export function registerVoice(key, url) {
+    if (key && url) _voiceUrls.set(key, url);
+}
+
+export function isVoiceLoaded(key) {
+    return _voiceBuffers.has(key);
+}
+
+export function isVoiceOutputEnabled() {
+    if (!AudioManager.enabled || AudioManager.currentSource === 'mute' || AudioManager.voiceEnabled === false) return false;
+    const rawVol = (typeof AudioManager.voiceVolume === 'number' && isFinite(AudioManager.voiceVolume)) ? AudioManager.voiceVolume : 0.85;
+    const v = Math.max(0, Math.min(1, rawVol));
+    return v > 0.001;
+}
+
+// 按需加载一条已登记语音（并发去重；失败只告警，不影响游戏）
+export function ensureVoiceLoaded(key) {
+    if (_voiceBuffers.has(key)) return Promise.resolve(true);
+    if (_voiceLoading.has(key)) return _voiceLoading.get(key);
+    const url = _voiceUrls.get(key);
+    if (!url) return Promise.resolve(false);
+    const p = _loadVoice(key, url).finally(() => { _voiceLoading.delete(key); });
+    _voiceLoading.set(key, p);
+    return p;
+}
+
+async function _loadVoice(key, url) {
     try {
         const ctx = getAudioCtx();
         const resp = await fetch(url);
-        if (!resp.ok) { console.warn('[voice] 预加载失败 HTTP', resp.status, key); return false; }
+        if (!resp.ok) { console.warn('[voice] 加载失败 HTTP', resp.status, key); return false; }
         const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
         _voiceBuffers.set(key, buf);
         return true;
     } catch (e) {
-        console.warn('[voice] 预加载失败:', key, e);
+        console.warn('[voice] 加载失败:', key, e);
         return false;
     }
+}
+
+// 立即预加载一条语音（保留给显式预热场景；普通台词表只登记、不调用）
+export async function preloadVoice(key, url) {
+    registerVoice(key, url);
+    return ensureVoiceLoaded(key);
 }
 
 // 打断旧句：短淡出后再 stop（避免硬切爆音）；旧句与下一句各用自己的 gain 包络

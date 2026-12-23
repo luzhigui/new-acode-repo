@@ -1,10 +1,10 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
-// 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里命中/击杀/特殊事件触发（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
+// 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 预估字节数：约 25.9 KB（26551 字节）
-export const VER = 'modules/305-voice-lines.js V1.4.2';
+// 预估字节数：约 27.0 KB（27649 字节）
+export const VER = 'modules/305-voice-lines.js V1.5.0';
 
-import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
+import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 
@@ -105,6 +105,10 @@ const RAW = {
     '峨眉弟子': { kill: [['得罪了。', 'em_kill_1.wav']] },
     '崆峒弟子': { kill: [['崆峒拳下，别硬撑。', 'kt_kill_1.wav']] },
     '少林弟子': { kill: [['罪过，罪过。', 'sl_kill_1.wav']] },
+    // 谢逊召唤的群狮（带召唤标记）也各配 1 条击杀吼声
+    '雄狮': { kill: [['吼——！', 'lion_m_kill_1.wav']] },
+    '幼狮': { kill: [['嗷呜——！', 'lion_c_kill_1.wav']] },
+    '母狮': { kill: [['吼！', 'lion_f_kill_1.wav']] },
 };
 
 // 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]
@@ -225,7 +229,7 @@ for (const name of Object.keys(RAW)) {
         (RAW[name][kind] || []).forEach(([text, file], i) => {
             const line = { text, file, key: name + '|' + kind + '|' + i };
             VOICE_LINES[name][kind].push(line);
-            preloadVoice(line.key, BASE + file);
+            registerVoice(line.key, BASE + file);
         });
     }
 }
@@ -237,7 +241,7 @@ for (const name of Object.keys(EVENT_RAW)) {
         EVENT_RAW[name][ev].forEach(([text, file], i) => {
             const line = { text, file, key: name + '|event|' + ev + '|' + i };
             VOICE_LINES[name].events[ev].push(line);
-            preloadVoice(line.key, BASE + file);
+            registerVoice(line.key, BASE + file);
         });
     }
 }
@@ -266,9 +270,21 @@ const _seenFacts = new WeakSet();
 const _cursor = new Map();
 let _pending = null;        // 最多 1 条待播句（后来的覆盖旧的；事件句优先于攻击句）
 let _flushTimer = null;
+let _playToken = 0;         // 懒加载回调判新旧：新句起播后旧的回调作废
 
 function getSpeedMs() {
     try { return Number(GlobalStore.get('speed')) || 300; } catch (e) { return 300; }
+}
+
+// 播放一条台词：已缓存同步起播；首次触发按需加载，加载完成时若没被更新的句子顶掉则自动补播
+function playLine(line) {
+    const token = ++_playToken;
+    if (isVoiceLoaded(line.key)) return playVoiceBuffer(line.key, RULES.voiceVolume);
+    if (!isVoiceOutputEnabled()) return false;
+    ensureVoiceLoaded(line.key).then(ok => {
+        if (ok && token === _playToken) playVoiceBuffer(line.key, RULES.voiceVolume);
+    });
+    return true; // 按已起播处理：避免同一句未加载完时被连续触发堆积
 }
 
 // 调试/验收用：最近 50 条语音触发记录（window.__voiceLog 可直接在控制台看）
@@ -304,7 +320,7 @@ function flushPending() {
         return;
     }
     _pending = null;
-    const played = playVoiceBuffer(p.line.key, RULES.voiceVolume);
+    const played = playLine(p.line);
     if (played) {
         _lastAnyAt = now;
         _lastUnitAt.set(p.name, now);
@@ -330,7 +346,7 @@ export function voiceOnTaunt(unit, kind, text) {
     const speed = getSpeedMs();
     if (kind === 'kill') {
         _pending = null;
-        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        const played = playLine(line);
         if (played) _lastAnyAt = now;
         log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
         return played;
@@ -347,7 +363,7 @@ export function voiceOnTaunt(unit, kind, text) {
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (!busy && gapLeft <= 0) {
         _pending = null;
-        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        const played = playLine(line);
         if (played) {
             _lastAnyAt = now;
             _lastUnitAt.set(name, now);
@@ -397,7 +413,7 @@ export function voiceOnEvent(unit, eventId, opts) {
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (!busy && gapLeft <= 0) {
         _pending = null;
-        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        const played = playLine(line);
         if (played) {
             _lastAnyAt = now;
             _lastUnitAt.set(name, now);
@@ -418,6 +434,16 @@ export function voiceOnEvent(unit, eventId, opts) {
 // ── 战报事实 → 特殊事件台词映射 ──
 function fireEvent(name, eventId) {
     return voiceOnEvent({ name }, eventId);
+}
+
+// 结构化语音提示（非枚举属性 voiceCue: { name, event }）：优先级最高，不再靠战报文本猜事件
+function fireCue(cue) {
+    if (!cue || typeof cue !== 'object') return false;
+    const name = cue.name || cue.unitName;
+    const eventId = cue.event || cue.eventId;
+    if (!name || !eventId) return false;
+    fireEvent(name, eventId);
+    return true;
 }
 
 function handleAnnounce(d) {
@@ -525,17 +551,14 @@ export function voiceOnFact(entry, resolveName) {
     if (!entry || typeof entry !== 'object') return;
     if (_seenFacts.has(entry)) return;
     _seenFacts.add(entry);
+    if (fireCue(entry.voiceCue)) return;
     if (Array.isArray(entry.entries)) {
         for (const child of entry.entries) voiceOnFact(child, resolveName);
     }
     const d = entry.data || {};
+    if (fireCue(d.voiceCue)) return;
     if (Array.isArray(d.entries)) {
         for (const child of d.entries) voiceOnFact(child, resolveName);
-    }
-    // 战报组内嵌 info 行（如「🩸 灭绝三击」）没有 factType，按文本识别
-    if (entry.type === 'info' && typeof entry.text === 'string' && entry.text.includes('灭绝三击')) {
-        fireEvent('灭绝师太', 'third');
-        return;
     }
     const ft = entry.factType;
     if (!ft) return;

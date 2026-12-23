@@ -1,5 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 13.7 KB（14023 字节）
+// 预估字节数：约 14.5 KB（14891 字节）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -19,7 +19,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.6';
+export const VER = 'modules/305-elite-helpers.js V2.1.7';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -46,9 +46,12 @@ export function emitSkillActivated(unit, skillKey, log, extra) {
 //   攻击组不存在（技能在组外触发）时静默跳过——行为与抽离前 5 份内联实现一致。
 // B 方案（2026-11-12）：每行 entry 带「时刻攻防血快照」（攻击者 + 目标），
 //   player/509 播到本行时立即同步 store，解「殷天正老当益壮加攻防，UI 直到组末才跳变」的视觉延迟。
-export function pushInfo(data, text) {
+export function pushInfo(data, text, extra) {
     if (data && data.group && data.group.data && data.group.data.entries) {
         const entry = { type: 'info', text };
+        if (extra && extra.voiceCue) {
+            try { Object.defineProperty(entry, 'voiceCue', { value: extra.voiceCue, enumerable: false }); } catch (e) {}
+        }
         // 与 pushSkillAnnounce 同口径：未显式指定时按作用域自动判定（113 规范）
         if (consumeBreakFlag()) entry.needsSeparator = true;
         const snap = [];
@@ -150,6 +153,9 @@ const SKILL_LABELS = {
 
 export function pushSkillAnnounce(log, unit, skillName, note, extra) {
     if (!log || !unit) return;
+    const extraCopy = extra ? { ...extra } : null;
+    const voiceCue = extraCopy && extraCopy.voiceCue;
+    if (extraCopy) delete extraCopy.voiceCue;
     const item = {
         factType: FACT_TYPES.SKILL_ANNOUNCE,
         data: {
@@ -159,11 +165,15 @@ export function pushSkillAnnounce(log, unit, skillName, note, extra) {
             skillName,
             label: SKILL_LABELS[skillName] || skillName,
             note,
-            ...(extra || {}),
+            ...(extraCopy || {}),
             // 未显式指定时按作用域自动判定：回合开始/收尾段的第一条独立成段，单位出手中的播报粘住（113 规范）
-            needsSeparator: (extra && 'needsSeparator' in extra) ? extra.needsSeparator : (consumeBreakFlag() || undefined)
+            needsSeparator: (extraCopy && 'needsSeparator' in extraCopy) ? extraCopy.needsSeparator : (consumeBreakFlag() || undefined)
         }
     };
+    // 结构化语音提示挂非枚举属性：不改变战报 JSON / 快照，只给 305 voiceOnFact 精准读取
+    if (voiceCue) {
+        try { Object.defineProperty(item, 'voiceCue', { value: voiceCue, enumerable: false }); } catch (e) {}
+    }
     // B 方案：公告也挂时刻快照（有些机制只走 pushSkillAnnounce 不走 pushInfo，如鹰王威压飘字）。
     //   line:false 的公告不落行，fact 走 null 分支跳过播放，_entryFrozen 也不会被消费，无害。
     if (unit.uid) {

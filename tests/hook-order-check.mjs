@@ -1,5 +1,6 @@
-// tests/hook-order-check.mjs | V1.1.0 | 2026-12-23 #355
-// 预估字节数：约 20 KB
+// tests/hook-order-check.mjs | V1.3.1 | 2026-12-23 #382
+// 预估字节数：约 23.0 KB（23509 字节）
+// V1.3.1（#382）：剥注释取样从 B 口径 stripCommentsPreserving 改为 A 口径 lexCleanCore（等长、插值内注释也抹空）。
 // V1.1.0（#355）：matchParen/pickField 识别正则字面量（字符类/转义/flags、保留普通除法）；
 //   pickField 改为对象顶层字段扫描（跳过字符串/正则/嵌套对象里的伪字段与逗号），补正反自证。
 // V1.0.2 | 2026-12-12：认「档案驱动写法」——when 可写
@@ -28,12 +29,12 @@
 //
 // 用法：node tests/hook-order-check.mjs        # 退 0 = 硬判据全过
 //       VERBOSE=1 node tests/hook-order-check.mjs   # 把报告项的上下文行号也打出来
-export const VER = 'tests/hook-order-check.mjs V1.3.0';
+export const VER = 'tests/hook-order-check.mjs V1.3.1';
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripCommentsPreserving as stripComments } from './_lib/static-truth-slice.mjs';
+import { lexCleanCore as stripComments } from './_lib/js-lex-core.js';
 import { maskLexical } from './_lib/js-lex-mask.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
