@@ -383,7 +383,7 @@
               "pangTaunt": false,
               "targetUid": "u10352",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": []
@@ -24117,7 +24117,7 @@
               "pangTaunt": false,
               "targetUid": "u10353",
               "timing": "beforeText",
-              "waveTaunt": "妹妹出手，从不留情。",
+              "waveTaunt": "妹妹可不会手软哦。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -33283,7 +33283,7 @@
               "pangTaunt": false,
               "targetUid": "u10353",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -48653,7 +48653,7 @@
               "pangTaunt": false,
               "targetUid": "u10814",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -54344,7 +54344,7 @@
               "pangTaunt": false,
               "targetUid": "u10811",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -57942,7 +57942,7 @@
               "pangTaunt": false,
               "targetUid": "u10814",
               "timing": "beforeText",
-              "waveTaunt": "妹妹出手，从不留情。",
+              "waveTaunt": "妹妹可不会手软哦。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -134755,7 +134755,7 @@
               "pangTaunt": false,
               "targetUid": "u12111",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -192555,7 +192555,7 @@
               "pangTaunt": false,
               "targetUid": "u12848",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -197559,7 +197559,7 @@
               "pangTaunt": false,
               "targetUid": "u12844",
               "timing": "beforeText",
-              "waveTaunt": "别挣扎，越动越紧。",
+              "waveTaunt": "别动，越动越紧。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
