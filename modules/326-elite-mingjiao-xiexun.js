@@ -1,6 +1,6 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// 预估字节数：约 19.1 KB（19605 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.1';
+// 预估字节数：约 19.4 KB（19868 字节）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.2';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
@@ -217,7 +217,9 @@ export function createXieXunComponent() {
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '326 群狮血誓');
                 // 狮子已在计算阶段被砍半，这里谢逊承担的就是「狮子实际吃的那一半」
-                const share = Math.floor(settlement.dmg || 0);
+                // V1.3.2：取实扣血量 hpLossApplied（已扣波动减伤 hpBonus），不再取减伤前的 settlement.dmg——
+                //   否则狮子只掉 29、谢逊却被扣 34，两边不相等（2026-12-22 战报 886 行）。
+                const share = Math.floor(settlement.hpLossApplied || 0);
                 if (share <= 0) return;
                 applyStatChange(xiexun, 'hp', -share, xiexun, '群狮血誓·分担');
                 if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 替 ${target.name} 分担 ${share} 点伤害`, { floatText: `🦁-${share}`, floatUid: xiexun.uid });
