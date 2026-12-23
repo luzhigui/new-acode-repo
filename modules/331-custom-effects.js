@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）+ 海克斯 buff 机制模块（2026-12-23 从 core/204 全量迁出）
-// 预估字节数：约 91.9 KB（94069 字节）
-export const VER = 'modules/331-custom-effects.js V2.2.0';
+// 预估字节数：约 92.5 KB（94726 字节）
+export const VER = 'modules/331-custom-effects.js V2.3.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -10,12 +10,12 @@ import { SIGNAL_TYPES, FACT_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, 
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from '../core/202-unit.js';
 import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
-import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister, applyMindControl_Normal, applyMindControl_Sister } from '../core/215-buff-effects.js';
+import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister, applyMindControl_Normal, applyMindControl_Sister, applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother } from '../core/215-buff-effects.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook, isSisterHexEnhanced, resolvePushOrStun, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { findFreePos, pickFreePos, spawnUnit } from '../core/205-battle-horse.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { isHolyFlameEnhanced } from '../core/208-registry-elite.js';
-import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerBuffStatHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';
 const C = CONFIG;
 
 // 机制注册表已下沉 core/219，本文件只负责注册具体机制
@@ -1391,4 +1391,16 @@ registerPostActionWindowHook('yangxiaoToken', (unit, allySide) => {
             }
         }
     };
+});
+
+registerBuffStatHook('cloudBodyDodge', (unit, activeBuffs, allyTeam) => {
+    if (isTeamHexExcluded(unit)) return null;
+    let dodgeBonus = 0;
+    if (hasBuff(activeBuffs, BUFF_TYPES.CLOUD_BODY) && !unit.state._cloudBodySkip) {
+        if (allyTeam && isSisterHexEnhanced(allyTeam)) dodgeBonus = applyCloudBodyDodge_Sister();
+        else dodgeBonus = applyCloudBodyDodge_Normal();
+    } else if (isBrotherHerselfWithPermanent(unit, BUFF_TYPES.CLOUD_BODY)) {
+        dodgeBonus = applyCloudBodyDodge_Brother();
+    }
+    return { dodgeBonus };
 });

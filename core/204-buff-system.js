@@ -1,33 +1,27 @@
 // core/204-buff-system.js — buff 公共流程（声明化装配查询/统计/摘要；具体海克斯实现已迁 modules/331）
-// 预估字节数：约 4.2 KB（4320 字节）
-// V7.0.0 | 2026-12-23 具体海克斯实现全量迁出 modules/331；本文件只保留 installBuffMechanics / computeBuffStats / logBuffSummary
-export const VER = 'core/204-buff-system.js V7.0.0';
-import { applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother } from './215-buff-effects.js';
+// 预估字节数：约 3.6 KB（3718 字节）
+// V7.1.0 | 2026-12-23 computeBuffStats 改走 219 buffStatHook 注册面，流云身法闪避逻辑迁 modules/331，204 不含任何具体海克斯
+export const VER = 'core/204-buff-system.js V7.1.0';
 import { getGameData } from './201-config-5v5-test.js';
-import { hasBuff, isTeamHexExcluded, isBrotherHerselfWithPermanent } from './203-battle-utils.js';
+import { hasBuff } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏
 export { hasBuff };
-import { isSisterHexEnhanced } from './214-battle-shared.js';
-import { FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { getBuffEffectInstaller } from './219-mechanic-registry.js';
+import { FACT_TYPES } from '../infra/106-battle-enums.js';
+import { getBuffEffectInstaller, getBuffStatHooks } from './219-mechanic-registry.js';
 
 export function computeBuffStats(unit, activeBuffs, allyTeam) {
-    // 词条系统下，攻防由 getStat 统一计算；此处只保留闪避率计算
-    if (isTeamHexExcluded(unit)) {
-        // 妹背水后不吃团队云身（她自己的永久云身背水时已全部丢弃，不会走到该分支）
-        return { atkBonus: 0, defBonus: 0, dodgeBonus: 0, hpBonus: 0, carryAtkAbs: 0, carryDefAbs: 0, carryHpAbs: 0 };
+    // 词条系统下攻防由 getStat 统一计算；这里只汇总「通用 buff 属性钩子」的返回值（具体海克斯闪避等由模块注册）
+    const stats = { atkBonus: 0, defBonus: 0, dodgeBonus: 0, hpBonus: 0, carryAtkAbs: 0, carryDefAbs: 0, carryHpAbs: 0 };
+    for (const fn of getBuffStatHooks()) {
+        const extra = fn(unit, activeBuffs, allyTeam);
+        if (!extra) continue;
+        for (const k of Object.keys(stats)) {
+            if (typeof extra[k] === 'number') stats[k] += extra[k];
+        }
     }
-    let dodgeBonus = 0;
-    if (hasBuff(activeBuffs, BUFF_TYPES.CLOUD_BODY) && !unit.state._cloudBodySkip) {
-        if (allyTeam && isSisterHexEnhanced(allyTeam)) dodgeBonus = applyCloudBodyDodge_Sister();
-        else dodgeBonus = applyCloudBodyDodge_Normal();
-    } else if (isBrotherHerselfWithPermanent(unit, BUFF_TYPES.CLOUD_BODY)) {
-        dodgeBonus = applyCloudBodyDodge_Brother();
-    }
-    return { atkBonus: 0, defBonus: 0, dodgeBonus, hpBonus: 0, carryAtkAbs: 0, carryDefAbs: 0, carryHpAbs: 0 };
+    return stats;
 }
-
 export function logBuffSummary(allyTeam, ctx) {
     const buffs = allyTeam._activeBuffs || [];
     const aliveUids = allyTeam.filter(u => u.alive).map(u => u.uid);
@@ -45,7 +39,7 @@ export function logBuffSummary(allyTeam, ctx) {
 //   例外：不走 219 安装器、由引擎别处显式承接的 effect 必须登记进本名单（不许悄悄漏）。
 //   承接方一律写「函数名 / 入口名」，不写行号（行号随重构漂移，注释一漂就撒谎）。
 const ENGINE_HANDLED_BUFF_EFFECTS = new Set([
-    'zhangRescue',    // 承接：core/210 回合开头 spawnZhangRescueIfNeeded（快来护驾召唤）
+    'zhangRescue',    // 承接：modules/331 spawnZhangRescueIfNeeded（经 219 roundSpawnHook 回合开头召唤）
     'zhangProdigy',   // 承接：core/212 武学奇才连击判定（按 BUFF_TYPES.ZHANG_PRODIGY 读队伍 buff）
 ]);
 export function installBuffMechanics(eventBus) {
