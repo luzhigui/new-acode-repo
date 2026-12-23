@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.1.0 | 2026-12-23 看板 #361
+// tests/_lib/js-lex-mask.mjs | V1.2.0 | 2026-12-23 看板 #366
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -12,7 +12,7 @@
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
 // 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
 // V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.1.0';
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.2.0';
 
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -238,9 +238,63 @@ export function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked
     return keys;
 }
 
+const CENSUS_NAMES = new Set([
+    'maskQuotedForParse', 'maskLiteralsForEnum', 'stripCommentsPreserving',
+    'stripComments', 'matchBrace', 'maskComments', 'lexImportSource',
+]);
+const STATE_MACHINE_RE = /\bregexPunct\s*=|\bregexAllowed\s*\(|\bprevSig\b/;
+
+// 薄封装：函数体只做一次公共件调用（无分支/循环/状态变量），不算手写扫描点（#366）。
+function isThinWrapper(body) {
+    const core = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').trim();
+    if (/\b(?:if|for|while|switch|try|regexAllowed|regexPunct|prevSig)\b/.test(core)) return false;
+    const calls = [...core.matchAll(/\b(maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments)\s*\(/g)];
+    if (calls.length !== 1) return false;
+    return new RegExp('^(?:return\\s+)?(?:const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*)?'
+        + '(?:maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments)\\s*\\([\\s\\S]*\\)\\s*;?$', 's').test(core);
+}
+
+// 纯函数版只读普查：区分「仅转发公共件的薄封装」与「真手写状态机」，字符串/注释里的伪函数不算。
+export function censusFromSources(sources) {
+    const out = [];
+    for (const [rel, src0] of Object.entries(sources)) {
+        if (rel === 'tests/_lib/js-lex-mask.mjs' || rel === 'tests/_lib/static-truth-slice.mjs') continue;
+        const src = String(src0 ?? '');
+        const masked = maskLexical(src);
+        const fnRe = /(?:^|\n)[ \t]*(?:export\s+)?(?:async\s+)?(?:function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{)/g;
+        const seen = new Set();
+        let m;
+        while ((m = fnRe.exec(masked))) {
+            const name = m[1] || m[2];
+            const open = m.index + m[0].length - 1;
+            const close = matchBracket(masked, open, '{', '}');
+            if (close < 0) continue;
+            const body = masked.slice(open + 1, close);
+            const line = masked.slice(0, m.index).split('\n').length;
+            const handState = STATE_MACHINE_RE.test(body);
+            if (CENSUS_NAMES.has(name) && !isThinWrapper(body)) {
+                out.push({ file: rel, line, symbol: name });
+                seen.add(line);
+            } else if (handState && !isThinWrapper(body)) {
+                out.push({ file: rel, line, symbol: `${name}(手写状态机)` });
+                seen.add(line);
+            }
+            fnRe.lastIndex = close + 1;
+        }
+        const maskedLines = masked.split('\n');
+        for (let i = 0; i < maskedLines.length; i++) {
+            if (seen.has(i + 1)) continue;
+            if (/^\s*regexPunct\s*=/.test(maskedLines[i])) {
+                out.push({ file: rel, line: i + 1, symbol: 'regexPunct' });
+            }
+        }
+    }
+    return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+}
+
 // 只读普查：列出 tests/ 下仍保留手写掩码/同体正则词法的扫描点，不改任何被调用方。
 export async function census(rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')) {
-    const out = [];
+    const sources = {};
     const visit = async (dir) => {
         for (const ent of await readdir(dir, { withFileTypes: true })) {
             const p = path.join(dir, ent.name);
@@ -251,22 +305,18 @@ export async function census(rootDir = path.resolve(path.dirname(fileURLToPath(i
             }
             if (!/\.(?:mjs|js)$/.test(ent.name)) continue;
             const rel = path.relative(rootDir, p).replace(/\\/g, '/');
-            if (rel === 'tests/_lib/js-lex-mask.mjs' || rel === 'tests/_lib/static-truth-slice.mjs') continue;
-            const src = await readFile(p, 'utf8');
-            const lines = src.split(/\r?\n/);
-            for (let i = 0; i < lines.length; i++) {
-                const m = /function\s+(maskQuotedForParse|maskLiteralsForEnum|stripCommentsPreserving|stripComments|matchBrace|maskComments)\s*\(|(?:const|let)\s+(maskQuotedForParse|maskLiteralsForEnum|maskComments)\s*=|regexPunct\s*=/.exec(lines[i]);
-                if (m && !lines[i].includes('maskLexical')) out.push({ file: rel, line: i + 1, symbol: m[1] || m[2] || 'regexPunct' });
-            }
+            sources[rel] = await readFile(p, 'utf8');
         }
     };
     await visit(path.join(rootDir, 'tests'));
-    return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+    return censusFromSources(sources);
 }
 
 export function selfCheck() {
     const fails = [];
+    let total = 0;
     const eq = (label, got, want) => {
+        total++;
         if (got !== want) fails.push(`${label}: 期望 ${JSON.stringify(want)}，实得 ${JSON.stringify(got)}`);
     };
     const src = "const a = 1 / 2; // 行注释\nconst u = 'http://example.com';\n/* 块\n注释 */\nconst r = /a\\/\\/b/gi; const s = /}/; const c = /['\"]/;\n";
@@ -342,6 +392,46 @@ export function selfCheck() {
     eq('㊵ 普通除法两段归属 C', ownSrc.slice(ow.owners.findIndex(o => o === 'C'), ownSrc.indexOf(';')).includes('1 / 2'), true);
     eq('㊶ 归属标签非空', Object.keys(OWNER_LABEL).length, 4);
     eq('㊷ 空 token 返回空', explainHits(ownSrc, '').length, 0);
+
+    // #366：census 薄封装排除 / 手写状态机收录正反自证（11 路）
+    const censusSamples = {
+        'tests/a-thin.mjs': [
+            'import { stripCommentsMapped } from \'./_lib/static-truth-slice.mjs\';',
+            'function stripComments(src) {',
+            '    return stripCommentsMapped(src);',
+            '}',
+            'const maskLiteralsForEnum = (code) => maskLexical(code);',
+        ].join('\n'),
+        'tests/b-hand.mjs': [
+            'function maskQuotedForParse(code) {',
+            '    const regexPunct = \'(,=:[!&|?{};+-*%^<>~\';',
+            '    let prevSig = \'\', out = \'\';',
+            '    for (let i = 0; i < code.length; i++) { if (code[i] === \'/\') { out += \' \'; } }',
+            '    return out;',
+            '}',
+            'function lexImportSource(src) {',
+            '    const regexPunct = \'(,=:[!&|?{};+-*%^<>~\';',
+            '    return src;',
+            '}',
+        ].join('\n'),
+        'tests/c-pseudo.mjs': [
+            'const note = "function maskComments(s) { return s; }";',
+            '// function stripComments(src) { const prevSig = 1; }',
+            'const real = (x) => x + 1;',
+        ].join('\n'),
+    };
+    const censusHits = censusFromSources(censusSamples);
+    eq('㊸ 薄封装不误报', censusHits.some(h => h.file === 'tests/a-thin.mjs'), false);
+    eq('㊹ 手写状态机 maskQuotedForParse 收录', censusHits.some(h => h.symbol === 'maskQuotedForParse'), true);
+    eq('㊺ 未知名手写状态机 lexImportSource 收录', censusHits.some(h => h.symbol === 'lexImportSource'), true);
+    eq('㊻ 字符串/注释里的伪函数不收录', censusHits.some(h => h.file === 'tests/c-pseudo.mjs'), false);
+    eq('㊼ 薄封装单行转发不误报', isThinWrapper(' return maskLexical(src); '), true);
+    eq('㊽ 带分支的封装不算薄封装', isThinWrapper(' if (x) return maskLexical(src); return src; '), false);
+    eq('㊾ 双公共件调用不算薄封装', isThinWrapper(' return stripComments(maskLexical(src)); '), false);
+    eq('㊿ 手写状态机不算薄封装', isThinWrapper(' const regexPunct = "x"; return maskLexical(src); '), false);
+    eq('㊿¹ 普查行号按源码计', censusHits.find(h => h.symbol === 'maskQuotedForParse').line, 1);
+    eq('㊿² 公共件自身不进普查', censusHits.some(h => h.file === 'tests/_lib/js-lex-mask.mjs'), false);
+    fails.total = total;
     return fails;
 }
 
@@ -372,6 +462,6 @@ if (isMain) {
             for (const f of fails) console.error('  ✗ ' + f);
             process.exit(1);
         }
-        console.log(`公共词法扫描单点自证: 41/41 PASS（${VER}）`);
+        console.log(`公共词法扫描单点自证: ${fails.total}/${fails.total} PASS（${VER}）`);
     }
 }
