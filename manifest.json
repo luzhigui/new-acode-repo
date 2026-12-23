@@ -1,7 +1,7 @@
 {
- "ver": "03d64ddcc3f7b725b9e6e32b1d7b9b4cb454332b2d40566546114569cca9aefb",
+ "ver": "02b49b799bedf6002d6c8f0b427fa3f0771bba69d3bcd4d60dd163da34b3f8dc",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 179,
+ "count": 183,
  "files": [
   [
    "content/001-game-data.json",
@@ -397,7 +397,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "278dd668208b70e2b2dec3563447dc15ba1cad4cc6ece5ef0000baa3404aa8f1"
+   "b2ef9bd40cd666869bae001fbe5fb8621d6d1babdb13cec35e41b7ea3bac4b35"
   ],
   [
    "modules/331-custom-effects.js",
@@ -425,7 +425,7 @@
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
-   "7b2b2905c1119930f3008cf419bd1643d2352d2f252179e6944d4e96dc3c7a0d"
+   "5e1b44e55c4b3de448e48bfd12e91d01d80b6f94c0b23b086b18d801733834f2"
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",
@@ -481,15 +481,31 @@
   ],
   [
    "modules/351-team-hex-effects.js",
-   "7efe06608df713890c3ece7f9a38286d4dba44f6f9e375b2970af634892f438f"
+   "7c4703f189b4e6f56dd1bd1b21e2f8ac5fe8fc511167f79b6f658bd61d75b7ad"
   ],
   [
    "modules/352-hex-hooks-registry.js",
-   "ccbeb58cef5d4db1ddf24d6c0bf144dd05756d96445efe5f6fa5efa98b282a29"
+   "2bf11bf5c2d3be865f7161d6990964de169e03bfaa664b17e4612a261374fb92"
   ],
   [
    "modules/353-team-hex-summons.js",
    "e6673734c80381c6932df72d0c089a1092d0f82683a615fe120c6239f802e63c"
+  ],
+  [
+   "modules/354-ally-lineup-store.js",
+   "f2be3328bbf6cd768dd310d75315bb86c96b97ac6623eb4a399c74453880ca89"
+  ],
+  [
+   "modules/355-team-hex-bonuses.js",
+   "49e119f303a2a2a6f3ea038da37448142b2e11163ee698c6c9b4f3d0d3a05b90"
+  ],
+  [
+   "modules/356-last-stand.js",
+   "b12d0620e0474d1197c7abd8c9524d3e851e8590e97347bbb7f3578384d9c000"
+  ],
+  [
+   "modules/357-holy-fire-revive.js",
+   "fdd604f1d404c104aff4e0ae6b225320c3736d9eb2ab2ae02fdd4b6b2bcbbc58"
   ],
   [
    "player/501-player-text.js",
@@ -661,7 +677,7 @@
   ],
   [
    "ui/709-ui-controls.js",
-   "85402cab16faa99299112da23ecc6fe493420fe0ce613f92fd4e45715fab9880"
+   "9bd122cf5ae2273485e402584b847c0300c588aea9a857b78c4fb622c58c5031"
   ],
   [
    "ui/710-role-cards.js",

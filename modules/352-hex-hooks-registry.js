@@ -1,7 +1,8 @@
 // modules/352-hex-hooks-registry.js — 海克斯 219 注册面（团队加成/效果安装器/回合钩子/选人/窗口/属性钩子），从 modules/331 拆出
-// 预估字节数：约 12.1 KB（12428 字节）
+// 预估字节数：约 12.3 KB（12578 字节）
+// V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
-export const VER = 'modules/352-hex-hooks-registry.js V1.0.0';
+export const VER = 'modules/352-hex-hooks-registry.js V1.0.1';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -11,7 +12,9 @@ import { query, getBattleRng, isSisterHexEnhanced } from '../core/214-battle-sha
 import { isHolyFlameEnhanced } from '../core/208-registry-elite.js';
 import { registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerBuffStatHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';
 import { registerBloodthirst, registerHotBlood, registerLastStandLeech, registerWindAssault, registerMeteorShower, registerMindControl, registerWeiExclusive, registerChengKunSummon } from './350-single-buff-effects.js';
-import { applyHolyFlameBonus, applyFortifyBonus, applySoulDrain, preparePermanentSoulDrain, applyCarryBonus, applyLastStandBonus, applyUnityBonus, setLastStandTeams, drainLastStandFacts, registerLastStand, onUnitDeathFlyerRegen, registerHolyFire } from './351-team-hex-effects.js';
+import { applyHolyFlameBonus, applyFortifyBonus, applySoulDrain, preparePermanentSoulDrain, applyCarryBonus, applyLastStandBonus, applyUnityBonus } from './355-team-hex-bonuses.js';
+import { setLastStandTeams, drainLastStandFacts, registerLastStand, onUnitDeathFlyerRegen } from './356-last-stand.js';
+import { registerHolyFire } from './357-holy-fire-revive.js';
 import { spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded } from './353-team-hex-summons.js';
 
 // ═══════════════════════════════════════════════════════════════

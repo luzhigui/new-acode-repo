@@ -1,3 +1,4 @@
+// V6.2.0 | 2026-12-23 架构行动：T0 真源统一（8007 ENGINE_HIGH_FREQ ↔ 8008 t0，补回 core/227）、补登 354~357 拆分模块与 pack-t0-sync-check 守门
 // V6.1.10 | 2026-12-23 #369/#377/#376/#378：打包清单合并补登 ① tests/lex-clean-equiv-case.mjs（#369 两份并存公共 clean 口径对拍取证脚本）
 //   ② tests/_lib/js-lex-mask.mjs（#377：4 个已登记消费方 import 它，漏登则包内 ERR_MODULE_NOT_FOUND）
 //   ③ 自动补全 18 项传递依赖漏登（#377 新增的「相对 import 传递闭包」期望集抓出：core/224-226、tests/_lib 9 件、
@@ -75,7 +76,7 @@
 // V6.1.7 | 2026-12-23 core/210 拆出 core/227-battle-round-prep.js + 新增 tests/doc-ref-guard.mjs，打包清单补登
 // V6.1.9 | 2026-12-23 #376：打包清单补登 tests/lex-census-guard.mjs（词法 census 归零守门）
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
-export const VER = 'tools/8007-ai-pack-config.js V6.1.10';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.0';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -260,6 +261,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/316-elite-sixsects-kongjian.js',
     '../modules/329-buff-tools.js', '../modules/331-custom-effects.js',
     '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
+    '../modules/354-ally-lineup-store.js', '../modules/355-team-hex-bonuses.js', '../modules/356-last-stand.js', '../modules/357-holy-fire-revive.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
     '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/335-common-heal-ally.js',
@@ -372,6 +374,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/xinhun-death-targeted-case.mjs',
     // 2026-10-27 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/pack-manifest-check.mjs',
+    // 2026-12-23 架构行动：T0 清单一致性守门（8007 ENGINE_HIGH_FREQ ↔ 8008 t0）
+    '../tests/pack-t0-sync-check.mjs',
     // 2026-10-27 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/foundation-portability.mjs', '../tests/orphan-selftest-sweep.mjs', '../tests/sandbox-fragility-scan.mjs', '../tests/ver-drift-selftest.mjs',
     // 2026-10-28 补登记 3 个 tests/_lib 公共件：被上方多个已登记体检脚本 import，漏登则包内引用断裂

@@ -1,7 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 72.8 KB（74580 字节）
-// V7.17.8 | 2026-12-23 RNG_CONTRACT_VERSION 真源下沉 infra/107（本文件保留同名转出兼容导入）
-export const VER = 'modules/330-battle-init.js V7.17.8';
+// 预估字节数：约 69.2 KB（70897 字节）
+// V7.18.0 | 2026-12-23 本地阵容存取拆出 modules/354-ally-lineup-store.js（本文件保留建队与存档还原）
+export const VER = 'modules/330-battle-init.js V7.18.0';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -33,6 +33,7 @@ import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName, getRoleBonus } from '..
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { assertTauntPools } from '../core/203-battle-utils.js';
+import { readAllyLineup } from './354-ally-lineup-store.js';
 
 const C = CONFIG;
 
@@ -1019,98 +1020,6 @@ export function initBattleTeams(currentStage, _rng) {
     }
 
     return { allyTeam, enemyTeam, encounterVariant, rngContractVersion: RNG_CONTRACT_VERSION };
-}
-
-// ── 我方阵容存档（localStorage）：只存单位名单 + 站位，不存属性/海克斯 ──────────────
-// 2026-11-20：单档升级为多档集合（可命名、列表查看、随时切换启用），旧 v1 单档保留迁移读取。
-const ALLY_LINEUP_KEY = 'ming_ally_lineup_v1';
-const ALLY_LINEUP_LIST_KEY = 'ming_ally_lineups_v2';
-
-function readLineupList() {
-    try {
-        const raw = localStorage.getItem(ALLY_LINEUP_LIST_KEY);
-        const d = raw ? JSON.parse(raw) : null;
-        if (d && d.ver === 2 && Array.isArray(d.items)) return d;
-    } catch (e) { /* 损坏则当空 */ }
-    return { ver: 2, activeId: null, items: [] };
-}
-
-function writeLineupList(d) {
-    try { localStorage.setItem(ALLY_LINEUP_LIST_KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
-}
-
-function unitsFromTeam(allyTeam) {
-    return (allyTeam || [])
-        .filter(u => u && !u.isHorse && !u.isSummon)
-        .map(u => ({
-            name: u.name,
-            m: u.m,
-            role: u.role,
-            pos: typeof u.pos === 'number' ? u.pos : null,
-            sister: !!u.isXiaoZhaoSister,
-            brother: !!u.isXiaoZhaoBrother
-        }));
-}
-
-// 列表（弹窗用）：{ ver, activeId, items:[{id,name,at,units}] }
-export function listAllyLineups() { return readLineupList(); }
-
-// 存档 ID 序号（V7.15.2）：战斗代码禁用 Math.random（rng-discipline ②），改用时间戳 + 模块级自增，
-//   同一毫秒内连存也不会撞号；跨会话由时间戳前缀区分。
-let _lineupIdSeq = 0;
-
-// 保存当前阵容为新的一档并立即启用；明教+六大派两边都存（2026-11-20 老板拍板）；返回人数（0 = 无有效阵容）
-export function saveAllyLineup(allyTeam, name, enemyTeam, stage) {
-    const units = unitsFromTeam(allyTeam);
-    if (!units.length) return 0;
-    const enemyUnits = unitsFromTeam(enemyTeam);
-    const d = readLineupList();
-    let id;
-    do {
-        id = 'L' + Date.now().toString(36) + (++_lineupIdSeq).toString(36);
-    } while (d.items.some(it => it.id === id));
-    d.items.unshift({ id, name: (name || '').trim() || `阵容 ${d.items.length + 1}`, at: Date.now(), stage: (typeof stage === 'number' ? stage : null), units, enemyUnits });
-    d.activeId = id;
-    writeLineupList(d);
-    return units.length;
-}
-
-export function useAllyLineup(id) {
-    const d = readLineupList();
-    if (!d.items.some(it => it.id === id)) return false;
-    d.activeId = id;
-    return writeLineupList(d);
-}
-
-export function deleteAllyLineup(id) {
-    const d = readLineupList();
-    d.items = d.items.filter(it => it.id !== id);
-    if (d.activeId === id) d.activeId = d.items[0] ? d.items[0].id : null;
-    return writeLineupList(d);
-}
-
-// 清除启用（列表保留）：下局回到随机阵容
-export function clearAllyLineup() {
-    try { localStorage.removeItem(ALLY_LINEUP_KEY); } catch (e) { /* 忽略 */ }
-    const d = readLineupList();
-    d.activeId = null;
-    return writeLineupList(d);
-}
-
-export function readAllyLineup() {
-    const d = readLineupList();
-    if (d.items.length) {
-        const it = d.activeId ? d.items.find(x => x.id === d.activeId) : null;
-        return it ? { ver: 1, units: it.units, enemyUnits: Array.isArray(it.enemyUnits) ? it.enemyUnits : [] } : null;
-    }
-    // 老数据迁移：只有集合为空时才回落到旧单档
-    try {
-        const raw = localStorage.getItem(ALLY_LINEUP_KEY);
-        if (!raw) return null;
-        const data = JSON.parse(raw);
-        if (!data || data.ver !== 1 || !Array.isArray(data.units)) return null;
-        return data;
-    } catch (e) { return null; }
 }
 
 // 按存档名单重建单位（双方通用，2026-11-20）：属性仍按规则随机掷（存档只锁定「谁上场、站哪」）

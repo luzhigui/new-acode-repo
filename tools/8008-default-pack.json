@@ -1,7 +1,7 @@
 {
-  "_comment": "T0 常驻包（42 个）：网页端主笔默认必带。清单与 文件汇总20260730/12 协议与准则/16 组包标准.md 同源。",
-  "_version": "V1.0.0",
-  "_date": "2026-11-30",
+  "_comment": "T0 常驻包（44 个）：网页端主笔默认必带。唯一真源：tools/8007-ai-pack-config.js 的 ENGINE_HIGH_FREQ；本文件 t0 由 tests/pack-t0-sync-check.mjs 校验同步。",
+  "_version": "V1.1.0",
+  "_date": "2026-12-23",
   "t0": [
     "infra/101-event-bus.js",
     "infra/102-core-utils.js",
@@ -26,6 +26,7 @@
     "core/209-battle-attack.js",
     "core/210-battle-round.js",
     "core/211-battle-attack-steps.js",
+    "core/227-battle-round-prep.js",
     "core/212-battle-attack-chain.js",
     "core/213-battle-attack-edge.js",
     "core/214-battle-shared.js",

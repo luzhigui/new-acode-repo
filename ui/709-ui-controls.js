@@ -1,7 +1,7 @@
 // ui/709-ui-controls.js — 按钮事件绑定层（倍速在 77、按钮状态/buff 槽在 78、日志工具在 64）
-// 预估字节数：约 36.6 KB（37437 字节）
+// 预估字节数：约 37.2 KB（38132 字节）
 // `export {...} from` 只转出、不产生本模块局部绑定：本文件要用的符号必须显式 import（否则 ReferenceError）。
-export const VER = 'ui/709-ui-controls.js V7.12.2';
+export const VER = 'ui/709-ui-controls.js V7.12.3';
 
 // 打断 63↔68 循环依赖：getState/setState 直接取自 infra/104（63 只做转发）
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
@@ -12,7 +12,7 @@ import { resetBattleRuntime } from './715-reset-runtime.js';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { onAnyButtonClick, restoreSpeedFromScroll } from './718-speed-controls.js';
-import { saveAllyLineup, clearAllyLineup, listAllyLineups, useAllyLineup, deleteAllyLineup } from '../modules/330-battle-init.js';
+import { saveAllyLineup, clearAllyLineup, listAllyLineups, useAllyLineup, deleteAllyLineup } from '../modules/354-ally-lineup-store.js';
 
 // 77/78 拆出后的 re-export：61/63/75/76 的 import 点全部保持不变
 export { updateSpeedButtons, setSpeed, activateScrollSlowdown, restoreSpeedFromScroll, initSpeedButtons } from './718-speed-controls.js';

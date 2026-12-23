@@ -1,12 +1,12 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 21.2 KB（约 21700 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.22';
+// 预估字节数：约 21.2 KB（21700 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.23';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { applyLastStandBonus } from './351-team-hex-effects.js';
+import { applyLastStandBonus } from './355-team-hex-bonuses.js';
 import { hasBuff, teamOf, enemyTeamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
