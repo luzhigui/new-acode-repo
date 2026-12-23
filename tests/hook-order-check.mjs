@@ -28,12 +28,13 @@
 //
 // 用法：node tests/hook-order-check.mjs        # 退 0 = 硬判据全过
 //       VERBOSE=1 node tests/hook-order-check.mjs   # 把报告项的上下文行号也打出来
-export const VER = 'tests/hook-order-check.mjs V1.1.0';
+export const VER = 'tests/hook-order-check.mjs V1.2.0';
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripCommentsPreserving as stripComments } from './_lib/static-truth-slice.mjs';
+import { maskLexical } from './_lib/js-lex-mask.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
@@ -53,9 +54,11 @@ for (const group of Object.values(EXECUTION_LAYER)) {
 /** 机制档案局部别名：`const meta = MECHANIC_META[MECHANIC_TYPES.X]` → [{ name, key, idx }]（idx = 声明处字符下标） */
 function collectMetaAliases(text) {
     const out = [];
+    // #358：在保长度词法掩码上定位真别名声明，字符串/正则/注释里的伪声明被抹空；idx 仍是 text 原下标。
+    const masked = maskLexical(text);
     const re = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*MECHANIC_META\[\s*MECHANIC_TYPES\.([A-Z_][A-Z_0-9]*)\s*\]/g;
     let m;
-    while ((m = re.exec(text))) out.push({ name: m[1], key: m[2], idx: m.index });
+    while ((m = re.exec(masked))) out.push({ name: m[1], key: m[2], idx: m.index });
     return out;
 }
 
@@ -255,6 +258,21 @@ function runSelfChecks() {
     check(w4 === 'hit(x) / 2', 'pickField 普通除法值被截断：' + w4);
     const w5 = pickField("{ when: /[,)]/.test(x) ? 1 : 2, priority: L.A.B }", 'when');
     check(w5 === '/[,)]/.test(x) ? 1 : 2', 'pickField 正则值不含括号/逗号时丢失：' + w5);
+
+    // #358：字符串/模板/正则/注释里的伪别名声明不得污染 aliasesAt；真别名与原下标保留。
+    const aliasSrc = 'const note = "const meta = MECHANIC_META[MECHANIC_TYPES.FAKE_STR]";\n'
+        + 'const tpl = `const meta = MECHANIC_META[MECHANIC_TYPES.FAKE_TPL]`;\n'
+        + 'const re = /const meta = MECHANIC_META\\[MECHANIC_TYPES\\.FAKE_RE\\]/;\n'
+        + '// const meta = MECHANIC_META[MECHANIC_TYPES.FAKE_LINE]\n'
+        + '/* const meta = MECHANIC_META[MECHANIC_TYPES.FAKE_BLOCK] */\n'
+        + 'const meta = MECHANIC_META[MECHANIC_TYPES.REAL_ONE];\n';
+    const aliases = collectMetaAliases(aliasSrc);
+    check(aliases.length === 1 && aliases[0].name === 'meta' && aliases[0].key === 'REAL_ONE',
+        'collectMetaAliases 被字符串/模板/正则/注释伪别名污染：' + JSON.stringify(aliases));
+    check(aliases.length === 1 && aliasSrc.slice(aliases[0].idx, aliases[0].idx + 6) === 'const ',
+        'collectMetaAliases 真别名下标偏移：' + JSON.stringify(aliases));
+    check(aliasesAt(aliases, aliasSrc.indexOf('MECHANIC_TYPES.REAL_ONE')).get('meta') === 'REAL_ONE',
+        'aliasesAt 未取到真别名');
     return bad;
 }
 
@@ -287,7 +305,7 @@ const fail = (msg) => { fails++; lastFail++; console.log('❌ ' + msg); };
 
 console.log('=== 同一帧多钩子执行顺序（相位表纪律） ===');
 console.log('VER ' + VER + ' ｜ 注册点 ' + sites.length + ' 个');
-console.log(`自证（matchParen/pickField 正则·字符串·除法 ${selfCheckTotal} 路）：${selfFails ? '❌ ' + selfFails + ' 项失败' : '✅ 通过'}`);
+console.log(`自证（matchParen/pickField/collectMetaAliases 正则·字符串·除法 ${selfCheckTotal} 路）：${selfFails ? '❌ ' + selfFails + ' 项失败' : '✅ 通过'}`);
 
 // ① 引用的相位键必须存在
 const missingKey = [];
