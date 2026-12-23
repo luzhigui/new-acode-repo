@@ -82,9 +82,10 @@ export const yuanzhenRevealHandler = {
         const selfTeam = teamOfDecl(decl, A, B);
         // 2026-12-06：现形后内部 name 已改成「成昆」，按原名会找不到（每回合 phase4 重装就断了），
         //   故先按原名找，找不到再按「已现原形」标记找。
-        const self = selfTeam.find(u => u.alive && u.name === decl.name)
-                  || selfTeam.find(u => u.alive && u.state._yuanzhenRevealed && u.isChengKun);
-        if (!self) return;
+        const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (u.state._yuanzhenRevealed && u.isChengKun)));
+        if (candidates.length === 0) return;
+        // 同名多实例：每只圆真各自一套现形/受击钩子；已现形的各自补装成昆包
+        for (const self of candidates) {
 
         // 已现形：本回合机制声明必须在「攻击开始前」装好（阶段4 clearAll 之后）。
         //   原先只靠下面 ON_ROUND_START 钩子重装，一旦钩子没轮到/被 clearAll 清掉，
@@ -130,5 +131,6 @@ export const yuanzhenRevealHandler = {
                 reveal(eventBus, data.A, data.B, data.log, self);
             }
         });
+        }
     }
 };

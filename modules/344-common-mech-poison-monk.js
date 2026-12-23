@@ -37,8 +37,10 @@ export const kongWenFireHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例：每只空闻各自业火计数/引爆/往生
+        for (const self of selves) {
         const YE_HUO = requireSkillParams(decl.stolenFrom || decl.name, 'yeHuo');
         KONG_WEN_FIRE_RATE = YE_HUO.fireRate;
         KONG_WEN_AWAKEN_COUNT = YE_HUO.awakenCount;
@@ -205,6 +207,7 @@ export const kongWenFireHandler = {
                 }
             }
         });
+        }
     }
 };
 
@@ -214,8 +217,10 @@ export const banShuXianPoisonHandler = {
     install({ A, B, log, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
         const enemyTeam = enemyTeamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例：每只班淑娴各自下毒/续毒/大度
+        for (const self of selves) {
         const DU_JI = requireSkillParams(decl.stolenFrom || decl.name, 'duJi');
         DU_JI_LAYER_KEEP = DU_JI.layerKeep;
         DU_JI_DOT_RATE = DU_JI.dotRate;
@@ -385,6 +390,7 @@ export const banShuXianPoisonHandler = {
                 if (data.log) pushSkillAnnounce(data.log, self, '大度', `🌿 大度：${unit.name} 出手，${he.name} 回复 ${actual} 点生命（${before} → ${Math.round(he.hp)}）`, { floatText: `🌿+${actual}`, floatUid: he.uid });
             }
         });
+        }
     }
 };
 

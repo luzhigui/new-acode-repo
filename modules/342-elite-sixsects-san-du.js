@@ -67,24 +67,27 @@ const DEMON_SHIELD_PCT = 0.06;         // 每释放一次叠 6% 最大生命护�
 export const monkFixedBuffHandler = {
     fields: { buffType: 'string' },
     install({ A, B, decl }) {
-        const self = findSelf(A, B, decl);
-        if (!self) return;
+        const selfTeam = (teamOfDecl(decl, A, B) || []);
+        const selves = selfTeam.filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
         const meta = MECHANIC_META[MECHANIC_TYPES.MONK_FIXED_BUFF];
         syncSanDuFortifyConsts();
-        // 三渡免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃，守卫在 core/212+core/213
-        self.state._ctrlImmune = true;
         // 三渡所在队伍开局携带「圣火不熄」（老板 2026-11-25 口径，正/倒三角通用）：
         //   走全局海克斯名额——每局首次有本队非巨马/非召唤单位阵亡 → 该单位原地复活一次（回 40% 最大生命）。
         //   挂在队伍 _activeBuffs（core/204 submitHolyFireRecord 认队伍 buff），不是每个三渡各发一份。
-        const myTeam = ((teamOfDecl(decl, A, B) || []));
+        const myTeam = selfTeam;
         if (!Array.isArray(myTeam._activeBuffs)) myTeam._activeBuffs = [];
         if (!myTeam._activeBuffs.some(b => b && b.key === BUFF_TYPES.HOLY_FIRE)) {
             myTeam._activeBuffs.push({ key: BUFF_TYPES.HOLY_FIRE, name: '圣火不熄', icon: '🕯️', permanent: true });
         }
         // UI 永久海克斯徽章由 ui/719 updateBuffSlots 按阵容自愈补齐（2026-11-27 收口，本文件不再往 UI store 写）
         // 枯禅轮回阵（第6关倒三角变体）在场判定：本队含魔化谢逊 → 金刚伏魔阵 30 点平回血停用（V2.2.0）
-        const kuchanActive = (((teamOfDecl(decl, A, B) || [])))
-            .some(u => u && u.name === '魔化谢逊');
+        const kuchanActive = selfTeam.some(u => u && u.name === '魔化谢逊');
+        // 同名多实例：每只同名三渡各自装个人被动；队级阵位/反弹钩子只装一份
+        let selfTeamFortifyHooksInstalled = false;
+        for (const self of selves) {
+        // 三渡免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃，守卫在 core/212+core/213
+        self.state._ctrlImmune = true;
 
         if (decl.buffType === 'defense') {
             // 渡厄·首当其冲（个人技，绑人）：V2.7.23 老板口径——防御 +20% 且最大生命 +20%（永久，挂一次）。
@@ -122,6 +125,8 @@ export const monkFixedBuffHandler = {
             }
             // V2.7.20 老板口径：渡厄已有「首当其冲 + 严阵以待」，不再叠加防战职业加成（上一条已撤）。
             // 阵位授予（认位不认人）：2 号位=严阵以待（防御 +20% / 生命 +20% / 受击反弹 50%）；7/9 号位只保留金刚伏魔阵回血
+            if (!selfTeamFortifyHooksInstalled) {
+            selfTeamFortifyHooksInstalled = true;
             registerSettlementHook({
                 when: SIGNAL_TYPES[meta.signalKeys[1]],
                 priority: meta.priority[1],
@@ -179,6 +184,7 @@ export const monkFixedBuffHandler = {
                     });
                 }
             });
+            }
         } else if (decl.buffType === 'doubleAttack') {
             // V2.7.8 老板口径：渡劫在概率连击之外，额外吃一套战士职业加成（content roles.战士 = +3攻/+3防/+30血）
             // V2.7.9 关键修复：core/210 每回合都会重跑 installDeclaredSkills → 安装必须幂等，只生效一次
@@ -251,6 +257,7 @@ export const monkFixedBuffHandler = {
                 }
             }
         });
+        }
     }
 };
 
@@ -259,8 +266,10 @@ export const monkFixedBuffHandler = {
 export const blazeLionKingHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const self = findSelf(A, B, decl);
-        if (!self) return;
+        const selves = (teamOfDecl(decl, A, B) || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例：每只炎魔狮王各自装炎爆/蓄力钩子
+        for (const self of selves) {
         // 炎魔免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃
         self.state._ctrlImmune = true;
 
@@ -352,6 +361,7 @@ export const blazeLionKingHandler = {
                 fireCharged(data, '炎爆');
             }
         });
+        }
     }
 };
 
@@ -365,8 +375,11 @@ registerMechanicHandler(MECHANIC_TYPES.BLAZE_LION_KING, blazeLionKingHandler);
 export const demonXiexunHandler = {
     fields: {},
     install({ A, B, decl }) {
-        const self = findSelf(A, B, decl);
-        if (!self) return;
+        const selves = (teamOfDecl(decl, A, B) || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例：三渡轮转钩子只装一份，每只魔化谢逊各自装开轰/蓄力钩子
+        let trioRotateHookInstalled = false;
+        for (const self of selves) {
         // 数值唯一来源：content characters['魔化谢逊'].mechanics[0].params（缺项才回退下方内置常量）
         const P = decl.params || {};
         const pBurstDmg = P.burstDmg != null ? P.burstDmg : DEMON_BURST_DMG;
@@ -517,6 +530,8 @@ export const demonXiexunHandler = {
         //   把当前血量比例最低的那位换到 8 号位（本身已在 8 号位则不动、不播报）。
         //   不再用 70%/40% 血量阈值，也不再额外 1/3 对调；回血走「换入 8 号位当场回血（不限每回合次数）」。
         //   ！三渡免疫控制，swapUnitPositions 必须 friendlyPull:true 放行 core/214 的免控拦截（自家阵法轮转=友方拉）。
+        if (!trioRotateHookInstalled) {
+        trioRotateHookInstalled = true;
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[4]],
             priority: meta.priority[4],
@@ -561,7 +576,7 @@ export const demonXiexunHandler = {
                 healKuchan8(lowest, data.log);
             }
         });
-
+        }
         // 8 号位回血唯一出口：换入 8 号位当场回 20% 最大生命（不限每回合次数，满血不刷行）
         function healKuchan8(u, log) {
             if (!u || !u.alive) return;
@@ -576,6 +591,7 @@ export const demonXiexunHandler = {
                     `🌿 ${u.name} 在谢逊身后入定，回复 ${Math.round(healed)} 点生命（${Math.round(hpBefore)} → ${Math.round(u.hp)}）`,
                     { floatText: '🌿', floatUid: u.uid, tone: 'heal' });
             }
+        }
         }
     }
 };

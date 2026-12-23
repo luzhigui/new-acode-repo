@@ -91,14 +91,14 @@ export const wuChiHandler = {
         const check = (data, fromRoundStart) => {
             if (!data) return;
             const all = allOf(data);
-            const self = all.find(u => u.name === decl.name);
-            if (!self || !self.alive || self.state._wuChiDisabled) return;
+            // 同名多实例：每只存活空智各自判定（走火入魔各自失效，互不顶替）
+            const activeSelves = () => all.filter(u => u.name === decl.name && u.alive && !u.state._wuChiDisabled);
+            if (activeSelves().length === 0) return;
             const log = data.log;
             for (const u of all) {
                 // 2026-12-07 老板抓：走火入魔已把本回合武痴关掉，同一轮剩余单位不该再判定
                 //   （原来只在循环外判一次 → 后面单位照旧顿悟，甚至再掷出第二次走火入魔）
-                if (self.state._wuChiDisabled) return;
-                if (!u.alive || u.uid === self.uid) continue;      // 不监视自己
+                if (activeSelves().length === 0) return;
                 const atk = permanentStat(u, 'atk');
                 const def = permanentStat(u, 'def');
                 const last = lastStats.get(u.uid) || { atk, def };
@@ -113,38 +113,40 @@ export const wuChiHandler = {
                 if (Math.abs(dAtkSigned) >= P.triggerDelta) causeParts.push(`攻击${dAtkSigned > 0 ? '+' : ''}${dAtkSigned}`);
                 if (Math.abs(dDefSigned) >= P.triggerDelta) causeParts.push(`防御${dDefSigned > 0 ? '+' : ''}${dDefSigned}`);
                 const causeText = causeParts.length ? `（因 ${u.name} ${causeParts.join('、')}）` : '';
-                // 顿悟成佛（空智专属海克斯，2026-12-07）：buff 在场 → 全体同阵营存活单位每人独立掷一次
-                //   （8 种全保留、含走火入魔；每人各 1 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
-                const buffOn = (teamOf(data, self.camp)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_ZHI_ENLIGHTEN);
-                if (buffOn) {
-                    // 全体各掷一次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
-                    for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
-                        const effect = rollOnce(mate, self);
-                        pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
-                            floatText: '🧘',
-                            floatUid: mate.uid,
-                            needsSeparator: fromRoundStart === true || undefined,
-                            tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
-                            restoreActed: effect.indexOf('恢复行动力') >= 0
-                        });
+                for (const self of activeSelves()) {
+                    if (!u.alive || u.uid === self.uid) continue;      // 不监视自己
+                    // 顿悟成佛（空智专属海克斯，2026-12-07）：buff 在场 → 全体同阵营存活单位每人独立掷一次
+                    //   （8 种全保留、含走火入魔；每人各 1 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
+                    const buffOn = (teamOf(data, self.camp)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_ZHI_ENLIGHTEN);
+                    if (buffOn) {
+                        // 全体各掷一次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
+                        for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
+                            const effect = rollOnce(mate, self);
+                            pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
+                                floatText: '🧘',
+                                floatUid: mate.uid,
+                                needsSeparator: fromRoundStart === true || undefined,
+                                tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
+                                restoreActed: effect.indexOf('恢复行动力') >= 0
+                            });
+                        }
+                        // 全部掷完才判「本回合武痴失效」：只停止后续触发，不影响本轮已掷过的同门
+                        continue;
                     }
-                    // 全部掷完才判「本回合武痴失效」：只停止后续触发，不影响本轮已掷过的同门
-                    if (self.state._wuChiDisabled) return;
-                    continue;
+                    // 常规：只有空智自己掷一次
+                    const effect = rollOnce(self, self);
+                    const text = (effect.indexOf('走火入魔') === 0 ? '😵 ' : '⚔️ 武痴顿悟：') + effect + causeText;
+                    // 回复生命 / 恢复行动力 → 绿色（tone:'heal'）；恢复行动力另带 restoreActed，
+                    //   由 render/419 产 RESTORE_ACTED 动作把格子从灰变回可行动绿（清 _renderActed 镜像）。
+                    pushSkillAnnounce(log, self, '武痴', text, {
+                        floatText: '📖',
+                        floatUid: self.uid,
+                        // 回合开始触发时自成一段：否则会被播放层并进下一个单位的攻击组，看着像"延后触发"（老板 2026-11-22 钉）
+                        needsSeparator: fromRoundStart === true || undefined,
+                        tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
+                        restoreActed: effect.indexOf('恢复行动力') >= 0
+                    });
                 }
-                // 常规：只有空智自己掷一次
-                const effect = rollOnce(self, self);
-                const text = (effect.indexOf('走火入魔') === 0 ? '😵 ' : '⚔️ 武痴顿悟：') + effect + causeText;
-                // 回复生命 / 恢复行动力 → 绿色（tone:'heal'）；恢复行动力另带 restoreActed，
-                //   由 render/419 产 RESTORE_ACTED 动作把格子从灰变回可行动绿（清 _renderActed 镜像）。
-                pushSkillAnnounce(log, self, '武痴', text, {
-                    floatText: '📖',
-                    floatUid: self.uid,
-                    // 回合开始触发时自成一段：否则会被播放层并进下一个单位的攻击组，看着像"延后触发"（老板 2026-11-22 钉）
-                    needsSeparator: fromRoundStart === true || undefined,
-                    tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
-                    restoreActed: effect.indexOf('恢复行动力') >= 0
-                });
             }
         };
         const meta = MECHANIC_META[MECHANIC_TYPES.WU_CHI];
@@ -158,10 +160,10 @@ export const wuChiHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[3]],
             priority: meta.priority[3],
             handler: (data) => {
-                const self = allOf(data).find(u => u.name === decl.name);
-                if (!self) return;
-                self.state._wuChiDisabled = false;
-                self.state._stunned = false;
+                for (const self of allOf(data).filter(u => u.name === decl.name)) {
+                    self.state._wuChiDisabled = false;
+                    self.state._stunned = false;
+                }
             }
         });
     }
@@ -178,7 +180,7 @@ export const stealSkillHandler = {
     fields: {},
     install({ A, B, log, decl }) {
         const all = allOf({ A, B });
-        const self = all.find(u => u && u.name === decl.name);
+        const self = all.find(u => u && u.name === decl.name && u.alive);
         if (!self) return;
         // 偷学回收（2026-12-12 老板抓）：偷到的永久属性（殷天正莽撞、冷谦寒铁、空性以武会友…）
         //   此前 addMod 写死 ttl:'permanent'，回合结束没人摘 →「只保一回合」实际变成整局永久收益。

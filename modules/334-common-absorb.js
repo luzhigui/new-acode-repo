@@ -18,8 +18,9 @@ export const statAbsorbHandler = {
             priority: meta.priority,
             handler: (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
-                const self = allUnits.find(u => u.name === decl.name && u.alive);
-                if (!self) return;
+                // 同名多实例：每只存活俞莲舟各自独立判定、各自吸取与成长
+                const selves = allUnits.filter(u => u.name === decl.name && u.alive);
+                for (const self of selves) {
 
                 // 概率判定：没触发也留一行提示（每回合最多这一行），避免玩家以为机制坏了
                 if (getBattleRng().next() >= decl.prob) {
@@ -111,6 +112,7 @@ export const statAbsorbHandler = {
                 } else if (data.log) {
                     // 掷中了但全场没有可吸属性（例如只剩 0 面板的召唤物）：也算未触发，同样只留一行
                     pushSkillAnnounce(data.log, self, '吸星大法', `🌀 ${self.name} 吸星：本次无可吸目标`);
+                }
                 }
             }
         });

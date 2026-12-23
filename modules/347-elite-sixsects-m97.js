@@ -18,8 +18,6 @@ export const taijiPushHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         // 参数在 content skills.taijiPush.params（decl 只带 mechanics 条目，不含技能参数）
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'taijiPush');
         const prob = params.prob;
@@ -31,7 +29,9 @@ export const taijiPushHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],   // 与鹰爪功反击同层，语义一致
             handler: (data) => {
-                if (data.target !== self || !self.alive) return;
+                // 同名多实例：认本次被打的那只武当弟子，各自独立掷反击
+                const self = data.target;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (self.state._pendingDeath) return;
                 const attacker = data.unit;
@@ -63,7 +63,8 @@ export const taijiPushHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[1]],
             priority: meta.priority[1],
             handler: (data) => {
-                if (data.unit !== self || !self.alive) return;
+                const self = data.unit;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 if (self.state._linkReason !== 'counterAttack') return;
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '347 太极推手回气');
@@ -88,8 +89,6 @@ export const kongtongQiShangHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'qiShang');
         const selfHpPct = params.selfHpPct;
         const dmgBonus = params.dmgBonus;
@@ -98,9 +97,9 @@ export const kongtongQiShangHandler = {
         // 回春复用唐文亮同一份参数与结算（305 共用），崆峒自己不再写一套
         const hc = requireSkillParams('唐文亮', 'huiChunShu');
 
-        // 自损：按「扣血前」当前生命算，最少 1 点、留 1 血不死
-        const loseSelfHp = (pct, label, outLog) => {
-            if (!self.alive || self.hp <= 1) return;
+        // 自损：按「扣血前」当前生命算，最少 1 点、留 1 血不死；同名多实例各自结算
+        const loseSelfHp = (self, pct, label, outLog) => {
+            if (!self || !self.alive || self.hp <= 1) return;
             const want = Math.max(1, Math.floor(self.hp * pct));
             const loss = Math.min(want, Math.floor(self.hp) - 1);
             if (loss <= 0) return;
@@ -109,7 +108,7 @@ export const kongtongQiShangHandler = {
         };
 
         // 叠层（上限 5，满层保持不清零）；首次满 5 层给 1 层回春（整场只给一次）
-        const addStack = (outLog) => {
+        const addStack = (self, outLog) => {
             const before = self.state._ktStacks || 0;
             if (before >= maxStacks) return;
             const stackDecision = canStackWith(STACK_RULES.STACK, before > 0 ? { stacks: before } : null);
@@ -127,10 +126,11 @@ export const kongtongQiShangHandler = {
             when: SIGNAL_TYPES[metaQiShang.signalKeys[0]],
             priority: metaQiShang.priority[0],   // L.BEFORE_ATTACK 为空对象，无常量可用
             handler: (data) => {
-                if (!data || data.unit !== self || !self.alive) return;
+                const self = data && data.unit;
+                if (!self || self.name !== decl.name || !self.alive) return;
                 const outLog = data.log || null;
-                loseSelfHp(selfHpPct, '七伤拳·自损', outLog);
-                addStack(outLog);
+                loseSelfHp(self, selfHpPct, '七伤拳·自损', outLog);
+                addStack(self, outLog);
             }
         });
 
@@ -139,7 +139,8 @@ export const kongtongQiShangHandler = {
             when: SIGNAL_TYPES[metaQiShang.signalKeys[1]],
             priority: metaQiShang.priority[1],   // 排在唐文亮七伤拳之后，同门不同人
             handler: (data) => {
-                if (data.unit !== self || !self.alive) return;
+                const self = data.unit;
+                if (!self || self.name !== decl.name || !self.alive) return;
                 const full = (self.state._ktStacks || 0) >= maxStacks;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({
@@ -156,11 +157,12 @@ export const kongtongQiShangHandler = {
             when: SIGNAL_TYPES[metaQiShang.signalKeys[2]],
             priority: metaQiShang.priority[2],
             handler: (data) => {
-                if (!data || data.target !== self || !self.alive) return;
+                const self = data && data.target;
+                if (!self || self.name !== decl.name || !self.alive) return;
                 if (data.unit === self) return;
                 const outLog = data.log || null;
-                addStack(outLog);
-                loseSelfHp(selfHpPct, '七伤拳·被击反噬', outLog);
+                addStack(self, outLog);
+                loseSelfHp(self, selfHpPct, '七伤拳·被击反噬', outLog);
             }
         });
 
@@ -168,13 +170,18 @@ export const kongtongQiShangHandler = {
         registerSettlementHook({
             when: SIGNAL_TYPES[metaQiShang.signalKeys[3]],
             priority: metaQiShang.priority[3],
-            handler: () => { self.state._hcTickedThisTurn = false; }
+            handler: () => {
+                for (const u of [...((A || [])), ...((B || []))]) {
+                    if (u && u.name === decl.name && u.state) u.state._hcTickedThisTurn = false;
+                }
+            }
         });
         registerSettlementHook({
             when: SIGNAL_TYPES[metaQiShang.signalKeys[4]],
             priority: metaQiShang.priority[4],
             handler: (data) => {
-                if (!data || data.unit !== self || !self.alive) return;
+                const self = data && data.unit;
+                if (!self || self.name !== decl.name || !self.alive) return;
                 if (self.state._pendingDeath) return;
                 if (self.state._hcTickedThisTurn) return;
                 if (!Array.isArray(self.state._hcStacks) || self.state._hcStacks.length === 0) return;
@@ -190,8 +197,6 @@ export const emeiSwordIntentHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'swordIntent');
         const atkPerHit = requireField(params, 'atkPerHit', '峨眉弟子.swordIntent');
         const defPerHit = requireField(params, 'defPerHit', '峨眉弟子.swordIntent');
@@ -208,7 +213,9 @@ export const emeiSwordIntentHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority,   // 与远程成长同层，语义一致
             handler: (data) => {
-                if (data.unit !== self || !self.alive) return;
+                // 同名多实例：认本次命中的那只峨眉弟子
+                const self = data.unit;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (atkPerHit) addMod(self, 'atk', { source: '峨眉剑意', value: atkPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add', kind: 'growth' });
                 if (defPerHit) addMod(self, 'def', { source: '峨眉剑意', value: defPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' , kind: 'growth' });
@@ -232,53 +239,54 @@ export const sectBondHandler = {
     fields: {},
     install({ A, B, log, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self || !self.state || self.state._sectBondApplied) return;
-        const chars = getGameData()?.characters || {};
-        const selfCfg = chars[self.name] || {};
-        const sect = selfCfg.sect;
-        if (!sect) return;
-        // 同门口径：同门派 + 具名 + poolTier≥100（排除同为 named 的其他弟子，避免弟子互相抱团）
-        const allies = (selfTeam || []).filter(u => {
-            if (!u || !u.alive || u === self) return false;
-            const cfg = chars[u.name];
-            return !!(cfg && cfg.named && (cfg.poolTier || 0) >= 100 && cfg.sect === sect);
-        });
-        if (allies.length === 0) return;
-        const p = requireSkillParams(self.name, 'sectBond');
-        const stacks = Math.min(p.maxStacks != null ? p.maxStacks : 2, allies.length);
-        const atkGain = requireField(p, 'atkPerAlly', '峨眉弟子.sectBond') * stacks;
-        const defGain = requireField(p, 'defPerAlly', '峨眉弟子.sectBond') * stacks;
-        const hpGain = requireField(p, 'hpPerAlly', '峨眉弟子.sectBond') * stacks;
-        self.state._sectBondApplied = true;
-        self.state._sectBondStacks = stacks;
-        if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
-        if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
-        if (hpGain) {
-            addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
-            refreshMaxHp(self, null, '同门同心');
-            emitHpChange(self);
-        }
-        // 互惠（2026-12-08 老板口径）：场上每个同门精英各得一份 +3/+3/+30，不叠、每单位只领一次
-        const eAtk = requireField(p, 'eliteAtkPerAlly', '峨眉弟子.sectBond');
-        const eDef = requireField(p, 'eliteDefPerAlly', '峨眉弟子.sectBond');
-        const eHp = requireField(p, 'eliteHpPerAlly', '峨眉弟子.sectBond');
-        const eliteGained = [];
-        for (const ally of allies) {
-            if (!ally.state || ally.state._sectBondAllyGiven) continue;
-            ally.state._sectBondAllyGiven = true;
-            if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
-            if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
-            if (eHp) {
-                addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
-                refreshMaxHp(ally, null, '同门同心');
-                emitHpChange(ally);
+        // 同名多实例：每只存活弟子各自结算同门同心（_sectBondApplied 按单位各自记账）
+        for (const self of (selfTeam || []).filter(u => u && u.alive && u.name === decl.name && u.state && !u.state._sectBondApplied)) {
+            const chars = getGameData()?.characters || {};
+            const selfCfg = chars[self.name] || {};
+            const sect = selfCfg.sect;
+            if (!sect) continue;
+            // 同门口径：同门派 + 具名 + poolTier≥100（排除同为 named 的其他弟子，避免弟子互相抱团）
+            const allies = (selfTeam || []).filter(u => {
+                if (!u || !u.alive || u === self) return false;
+                const cfg = chars[u.name];
+                return !!(cfg && cfg.named && (cfg.poolTier || 0) >= 100 && cfg.sect === sect);
+            });
+            if (allies.length === 0) continue;
+            const p = requireSkillParams(self.name, 'sectBond');
+            const stacks = Math.min(p.maxStacks != null ? p.maxStacks : 2, allies.length);
+            const atkGain = requireField(p, 'atkPerAlly', '峨眉弟子.sectBond') * stacks;
+            const defGain = requireField(p, 'defPerAlly', '峨眉弟子.sectBond') * stacks;
+            const hpGain = requireField(p, 'hpPerAlly', '峨眉弟子.sectBond') * stacks;
+            self.state._sectBondApplied = true;
+            self.state._sectBondStacks = stacks;
+            if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
+            if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
+            if (hpGain) {
+                addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
+                refreshMaxHp(self, null, '同门同心');
+                emitHpChange(self);
             }
-            eliteGained.push(ally.name);
-        }
-        if (log) {
-            pushFact(log, FACT_TYPES.SECT_BOND, { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } });
-            pushSkillAnnounce(log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）${eliteGained.length ? `；${eliteGained.join('、')} 各+${eAtk}/+${eDef}/+${eHp}` : ''}`);
+            // 互惠（2026-12-08 老板口径）：场上每个同门精英各得一份 +3/+3/+30，不叠、每单位只领一次
+            const eAtk = requireField(p, 'eliteAtkPerAlly', '峨眉弟子.sectBond');
+            const eDef = requireField(p, 'eliteDefPerAlly', '峨眉弟子.sectBond');
+            const eHp = requireField(p, 'eliteHpPerAlly', '峨眉弟子.sectBond');
+            const eliteGained = [];
+            for (const ally of allies) {
+                if (!ally.state || ally.state._sectBondAllyGiven) continue;
+                ally.state._sectBondAllyGiven = true;
+                if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
+                if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
+                if (eHp) {
+                    addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
+                    refreshMaxHp(ally, null, '同门同心');
+                    emitHpChange(ally);
+                }
+                eliteGained.push(ally.name);
+            }
+            if (log) {
+                pushFact(log, FACT_TYPES.SECT_BOND, { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } });
+                pushSkillAnnounce(log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）${eliteGained.length ? `；${eliteGained.join('、')} 各+${eAtk}/+${eDef}/+${eHp}` : ''}`);
+            }
         }
     }
 };
@@ -288,8 +296,6 @@ export const shaolinYiJinHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         const p = requireSkillParams(decl.stolenFrom || decl.name, 'yiJinJing');
         const healPct = requireField(p, 'healLostPct', '少林弟子.yiJinJing');
         const defPerHit = requireField(p, 'defPerHit', '少林弟子.yiJinJing');
@@ -300,14 +306,17 @@ export const shaolinYiJinHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],   // 2026-12-08 修：误写 ROUND_START(不存在)=undefined，洗髓回合回血自上线起从未触发
             priority: meta.priority[0],   // 与金脉回血同层
             handler: (data) => {
-                if (!self.alive || self.hp >= self.maxHp) return;
-                const heal = Math.floor((self.maxHp - self.hp) * healPct);
-                if (heal <= 0) return;
-                applyStatChange(self, 'hp', heal, self, '易筋经·洗髓', false, true);
-                emitHpChange(self);
-                if (data.log) {
-                    pushFact(data.log, FACT_TYPES.SHAOLIN_YIJIN_HEAL, { unitName: self.name, heal });
-                    pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 回复 ${heal} 生命（${Math.floor(self.hp)}/${Math.floor(self.maxHp)}）`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
+                // 同名多实例：每只存活少林弟子各自回血
+                for (const self of [...((data && data.A) || []), ...((data && data.B) || [])].filter(u => u && u.alive && u.name === decl.name)) {
+                    if (self.hp >= self.maxHp) continue;
+                    const heal = Math.floor((self.maxHp - self.hp) * healPct);
+                    if (heal <= 0) continue;
+                    applyStatChange(self, 'hp', heal, self, '易筋经·洗髓', false, true);
+                    emitHpChange(self);
+                    if (data.log) {
+                        pushFact(data.log, FACT_TYPES.SHAOLIN_YIJIN_HEAL, { unitName: self.name, heal });
+                        pushSkillAnnounce(data.log, self, '易筋经·洗髓', `🧘 易筋经洗髓：${self.name} 回复 ${heal} 生命（${Math.floor(self.hp)}/${Math.floor(self.maxHp)}）`, { line: false, floatText: `+${heal}`, floatUid: self.uid });
+                    }
                 }
             }
         });
@@ -316,7 +325,8 @@ export const shaolinYiJinHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[1]],
             priority: meta.priority[1],   // 与远程/峨眉成长同层
             handler: (data) => {
-                if (data.target !== self || !self.alive) return;
+                const self = data && data.target;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (defPerHit) addMod(self, 'def', { source: '易筋经·洗髓', value: defPerHit, ttl: 'permanent', group: 'shaolinYijin', op: 'add' , kind: 'growth' });
                 if (maxHpPerHit) {

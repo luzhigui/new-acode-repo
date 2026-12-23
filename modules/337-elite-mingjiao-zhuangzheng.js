@@ -20,8 +20,10 @@ export const duanChuiHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = selfTeam.find(u => u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例（众志成城补员召出第二只庄铮等）：每只各自装一份钩子，按 uid/对象守卫，互不抢占
+        for (const self of selves) {
         // 2026-12-01 老板报：庄铮被战士斩杀时日志仍写「直接击杀/阵亡」、不死也没提示。
         //   断锤三式的斩杀免疫必须开场就挂（原来只在 triggerDuanChui 里挂，第一次斩杀已经判死才补，来不及）；
         //   提前挂后 core/203 getExecuteBlockReason 直接拦下，日志改走「无视了斩杀」，不再出现阵亡文案。
@@ -276,6 +278,7 @@ export const duanChuiHandler = {
                 emitHpChange(self);
             }
         });
+        }
     }
 };
 

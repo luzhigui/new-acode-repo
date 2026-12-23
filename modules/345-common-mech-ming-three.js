@@ -40,12 +40,14 @@ export const fanYaoLurkHandler = {
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
         const foeTeam = enemyTeamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
         const FAN_YAO = requireSkillParams(decl.stolenFrom || decl.name, 'huiRongQianFu');
         FAN_YAO_FEUD_REVEAL = FAN_YAO.feudReveal;
         FAN_YAO_REVEAL_ATK = FAN_YAO.revealAtk;
         FAN_YAO_REVEAL_STRIKES = FAN_YAO.revealStrikes;
+        // 同名多实例：每只范遥各自潜伏、各自记血仇、各自现身
+        for (const self of selves) {
 
         // 潜伏重挂：每回合刷新（_lurking / _untargetable 都是整场字段，需显式维持）
         const hang = () => {
@@ -124,6 +126,7 @@ export const fanYaoLurkHandler = {
                 }
             }
         });
+        }
     }
 };
 
@@ -132,8 +135,6 @@ export const lengQianReboundHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         const LENG_QIAN = requireSkillParams(decl.stolenFrom || decl.name, 'lengMianHanTie');
         LENG_QIAN_BITE_RATE = LENG_QIAN.biteRate;
         LENG_QIAN_GROW_PICKS = LENG_QIAN.growPicks;
@@ -152,46 +153,43 @@ export const lengQianReboundHandler = {
             when: SIGNAL_TYPES.SKILL_ACTIVATED,
             priority: meta.priority,
             handler: (data) => {
-                // 拦截原因也打出来：发 = 咬 + 拦，才能证明「差的那几次都落在阵亡后」而不靠推断
-                if (!self.alive) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] dead ${self.name} skillKey=${data && data.skillKey}`); return; }
-                if (self.state._pendingDeath) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.skillKey}`); return; }
+                // 同名多实例：每只存活冷谦各自咬、各自成长
+                const selves = [...(A || []), ...(B || [])].filter(u => u && u.alive && u.name === decl.name);
+                if (selves.length === 0) return;
                 const unit = data && data.unit;
-                if (!unit || unit.uid === self.uid || !unit.alive) {
-                    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] self ${self.name} skillKey=${data && data.skillKey}`);
-                    return;   // 排除自己
-                }
-                if (unit.camp === self.camp) {
-                    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] camp ${self.name} skillKey=${data && data.skillKey}`);
-                    return;   // 只咬敌方施法者
-                }
+                for (const self of selves) {
+                    if (self.state._pendingDeath) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.skillKey}`); continue; }
+                    if (!unit || unit.uid === self.uid || !unit.alive) continue;   // 排除自己
+                    if (unit.camp === self.camp) continue;   // 只咬敌方施法者
 
-                // 咬 = 施法者最大生命 8% 真伤
-                if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
-                const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
-                if (dmg <= 0) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[零] ${unit.name} skillKey=${data && data.skillKey}`); return; }
-                const before = Math.round(unit.hp);
-                applyStatChange(unit, 'hp', -dmg, self, '冷面寒铁反噬', true, true, false, false, DAMAGE_TYPES.TRUE);
-                emitHpChange(unit);
+                    // 咬 = 施法者最大生命 8% 真伤
+                    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[咬] ${self.name} skillKey=${data && data.skillKey} unit=${data && data.unitName}`);
+                    const dmg = Math.floor((unit.maxHp || 0) * LENG_QIAN_BITE_RATE);
+                    if (dmg <= 0) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[零] ${unit.name} skillKey=${data && data.skillKey}`); continue; }
+                    const before = Math.round(unit.hp);
+                    applyStatChange(unit, 'hp', -dmg, self, '冷面寒铁反噬', true, true, false, false, DAMAGE_TYPES.TRUE);
+                    emitHpChange(unit);
 
-                // 成长：每咬一次 4 选 2（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%），抽两次、可重复，永久不封顶
-                for (let k = 0; k < LENG_QIAN_GROW_PICKS; k++) {
-                    const roll = getBattleRng().nextInt(0, 3);
-                    if (roll === 0) {
-                        addMod(self, 'atk', { source: '冷面寒铁', value: LENG_QIAN_GROW_ATK, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
-                    } else if (roll === 1) {
-                        addMod(self, 'def', { source: '冷面寒铁', value: LENG_QIAN_GROW_DEF, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
-                    } else if (roll === 2) {
-                        addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN_GROW_HP, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
-                        refreshMaxHp(self, null, '冷面寒铁');
-                    } else {
-                        self.state._lengQianDodge = (self.state._lengQianDodge || 0) + LENG_QIAN_GROW_DODGE;
+                    // 成长：每咬一次 4 选 2（攻+1 / 防+1 / 血上限+2.5 / 闪避+1%），抽两次、可重复，永久不封顶
+                    for (let k = 0; k < LENG_QIAN_GROW_PICKS; k++) {
+                        const roll = getBattleRng().nextInt(0, 3);
+                        if (roll === 0) {
+                            addMod(self, 'atk', { source: '冷面寒铁', value: LENG_QIAN_GROW_ATK, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
+                        } else if (roll === 1) {
+                            addMod(self, 'def', { source: '冷面寒铁', value: LENG_QIAN_GROW_DEF, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
+                        } else if (roll === 2) {
+                            addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN_GROW_HP, ttl: 'permanent', group: 'lengQianGrow', op: 'add' , kind: 'growth' });
+                            refreshMaxHp(self, null, '冷面寒铁');
+                        } else {
+                            self.state._lengQianDodge = (self.state._lengQianDodge || 0) + LENG_QIAN_GROW_DODGE;
+                        }
                     }
-                }
-                emitHpChange(self);
+                    emitHpChange(self);
 
-                pushSkillAnnounce(data.log, self, '冷面寒铁',
-                    `💢 冷谦反噬：${unit.name} 施展技能遭咬 ${dmg} 点（${before} → ${Math.round(unit.hp)}）`,
-                    { floatText: `💢-${dmg}`, floatUid: unit.uid });
+                    pushSkillAnnounce(data.log, self, '冷面寒铁',
+                        `💢 冷谦反噬：${unit.name} 施展技能遭咬 ${dmg} 点（${before} → ${Math.round(unit.hp)}）`,
+                        { floatText: `💢-${dmg}`, floatUid: unit.uid });
+                }
             }
         });
     }
@@ -204,12 +202,14 @@ export const huQingNiuFieldHandler = {
     stealable: false,
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
         const HU_QING_NIU = requireSkillParams(decl.stolenFrom || decl.name, 'jianSiBuJiu');
         HU_QING_NIU_SHIELD_RATE = HU_QING_NIU.shieldRate;
         HU_QING_NIU_SHIELD_ROUNDS = HU_QING_NIU.shieldRounds;
         const all = [...(A || []), ...(B || [])];
+        // 同名多实例：每只胡青牛各自坐诊、各自给阵亡护盾
+        for (const self of selves) {
 
         // 全场减疗：每回合先把所有人标记清掉，胡青牛活着再全场重挂（死后 aura 自然消失）
         const hang = (data) => {
@@ -264,6 +264,7 @@ export const huQingNiuFieldHandler = {
                 }
             }
         });
+        }
     }
 };
 

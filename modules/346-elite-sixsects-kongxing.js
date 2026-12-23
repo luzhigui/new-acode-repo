@@ -37,8 +37,6 @@ export const kongXingClawHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = (selfTeam || []).find(u => u && u.alive && u.name === decl.name);
-        if (!self) return;
         const P = requireSkillParams(decl.stolenFrom || decl.name, KONG_XING_SKILL);
 
         const meta = MECHANIC_META[MECHANIC_TYPES.KONG_XING_CLAW];
@@ -46,8 +44,9 @@ export const kongXingClawHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
             handler: (data) => {
-                if (!self.alive) return;
-                if (data.unit !== self) return;
+                // 同名多实例：认本次实际出手的那只空性
+                const self = data.unit;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 const target = data.target;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (!target || !target.alive) return;
@@ -90,8 +89,8 @@ export const kongXingClawHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[1]],
             priority: meta.priority[1],
             handler: (data) => {
-                if (!self.alive) return;
-                if (data.unit !== self) return;
+                const self = data.unit;
+                if (!self || !self.alive || self.name !== decl.name) return;
                 const target = data.target;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (!target) return;

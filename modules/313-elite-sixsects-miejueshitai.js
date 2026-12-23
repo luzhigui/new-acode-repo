@@ -261,21 +261,25 @@ export const followAttackHandler = {
 function submitFollowAttack(data, decl) {
     const { unit, target, dmg, allySide } = data;
     if (!unit || unit.state._isLinkAttack || dmg <= 0 || !target || !target.alive) return;
-    const follower = allySide.find(u => u.name === decl.name && u.alive);
-    if (!follower || follower.uid === unit.uid) return;
-    if (getBattleRng().next() >= requireField(decl, 'chance', '灭绝师太.followAttack')) return;
-    if (data.group && data.group.data && data.group.data.entries) {
-        const ratioText = decl.dmgRatio != null ? `（伤害×${decl.dmgRatio}）` : '';
-        data.group.data.entries.push({ type: 'info', text: `<span class="gold">🐺 ${follower.name} 跟随 ${unit.name} 出手！${ratioText}</span>` });
+    // 同名多实例：每只存活灭绝各自独立掷骰，都可能跟随（多只可在同一次命中共出）
+    const followers = allySide.filter(u => u && u.name === decl.name && u.alive && u.uid !== unit.uid);
+    if (followers.length === 0) return;
+    const chance = requireField(decl, 'chance', '灭绝师太.followAttack');
+    for (const follower of followers) {
+        if (getBattleRng().next() >= chance) continue;
+        if (data.group && data.group.data && data.group.data.entries) {
+            const ratioText = decl.dmgRatio != null ? `（伤害×${decl.dmgRatio}）` : '';
+            data.group.data.entries.push({ type: 'info', text: `<span class="gold">🐺 ${follower.name} 跟随 ${unit.name} 出手！${ratioText}</span>` });
+        }
+        if (!data.extraRequests) data.extraRequests = [];
+        data.extraRequests.push({
+            unit: follower,
+            targetUid: target.uid,
+            reason: 'followAttack',
+            dmgRatio: decl.dmgRatio ?? null,
+            actedMode: 'restore',
+            actedSnapshot: follower.state._acted,
+            priority: 45
+        });
     }
-    if (!data.extraRequests) data.extraRequests = [];
-    data.extraRequests.push({
-        unit: follower,
-        targetUid: target.uid,
-        reason: 'followAttack',
-        dmgRatio: decl.dmgRatio ?? null,
-        actedMode: 'restore',
-        actedSnapshot: follower.state._acted,
-        priority: 45
-    });
 }

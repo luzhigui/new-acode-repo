@@ -17,29 +17,32 @@ export const summonBengBengHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = selfTeam.find(u => u.alive && u.name === decl.name);
-        if (!self) return;
+        const aliveSelves = () => (teamOfDecl(decl, A, B) || []).filter(u => u.alive && u.name === decl.name);
+        const selves = aliveSelves();
+        if (selves.length === 0) return;
+        const self = selves[0];
 
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'summonBengBeng');
 
         // 公共召唤体（V1.4.0 抽出）：回合召唤 / 攻击召唤 / 死亡补召 三处共用。
         //   在 myTeam（张中所在阵营）随机空位召一只蹦蹦；无空位静默放弃。
-        const summonBeng = (myTeam, log) => {
-            if (!self.alive || self.state._pendingDeath) return;
+        //   caster = 本次触发召唤的那只张中（同名多实例各自出与自己绑定的召唤与演出）
+        const summonBeng = (myTeam, log, caster) => {
+            if (!caster || !caster.alive || caster.state._pendingDeath) return;
             // 落位走 core/205 pickFreePos（每方各自占 1-9，随机取一格；无空位返回 null）
             const pos = pickFreePos(myTeam, getBattleRng());
             if (pos == null) return;
             const unit = spawnUnit(myTeam, '蹦蹦', params.m, ROLE_TYPES.WARRIOR, pos,
-                { atk: params.atk, def: params.def, maxHp: params.maxHp, skipRoleBonus: true }, self.camp);
+                { atk: params.atk, def: params.def, maxHp: params.maxHp, skipRoleBonus: true }, caster.camp);
             unit.isBengBeng = true;   // 蹦蹦专属标记，供寒毒监听判定
             if (log) {
                 log.push({
                     factType: FACT_TYPES.SUMMON_UNIT,
                     data: {
-                        summonName: unit.name, summonUid: unit.uid, pos, byName: self.name, byUid: self.uid,
+                        summonName: unit.name, summonUid: unit.uid, pos, byName: caster.name, byUid: caster.uid,
                         // 演出：从张中格到空位留一串残影、落点轻闪（fx/619 只读定位，不影响召唤）
-                        cue: (self.pos != null)
-                            ? { kind: SKILL_CUE_KINDS.SUMMON_MOVE, from: { uid: self.uid, camp: self.camp, pos: self.pos }, to: { uid: unit.uid, camp: unit.camp, pos } }
+                        cue: (caster.pos != null)
+                            ? { kind: SKILL_CUE_KINDS.SUMMON_MOVE, from: { uid: caster.uid, camp: caster.camp, pos: caster.pos }, to: { uid: unit.uid, camp: unit.camp, pos } }
                             : null
                     }
                 });
@@ -51,39 +54,53 @@ export const summonBengBengHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
             handler: (data) => {
-                if (!self.alive || self.state._pendingDeath) return;
-                // 2026-11-08 召唤概率：读 content summonBengBeng.prob（未配置默认 1.0 = 旧行为）。
-                //   prob < 1.0 才掷骰：未配置时不消耗 RNG，保持旧随机序列逐字节一致。
-                const prob = params.prob != null ? params.prob : 1.0;
-                if (prob < 1.0 && getBattleRng().next() >= prob) return;
-                const myTeam = teamOf(self, data.A, data.B);
-                summonBeng(myTeam, data.log);
+                // 同名多实例：每只存活张中各自独立掷骰、各自召唤
+                for (const caster of aliveSelves()) {
+                    if (caster.state._pendingDeath) continue;
+                    // 2026-11-08 召唤概率：读 content summonBengBeng.prob（未配置默认 1.0 = 旧行为）。
+                    //   prob < 1.0 才掷骰：未配置时不消耗 RNG，保持旧随机序列逐字节一致。
+                    const prob = params.prob != null ? params.prob : 1.0;
+                    if (prob < 1.0 && getBattleRng().next() >= prob) continue;
+                    const myTeam = teamOf(caster, data.A, data.B);
+                    summonBeng(myTeam, data.log, caster);
+                }
             }
         });
 
         // 攻击后召唤（V1.4.0 老板拍板）：张中命中后 0.2 / 蹦蹦命中后 0.1，不限数量（受空位限制）。
         //   只认命中（dmg>0）：闪避走 AFTER_MISS 不在此列；被免疫的本击不广播 AFTER_ATTACK（core/209）。
-        //   召唤方恒为张中（按 self.camp 定阵营），与攻击者阵营一致（蹦蹦必属张中阵营）。
+        //   召唤方恒为张中（按 caster.camp 定阵营），与攻击者阵营一致（蹦蹦必属张中阵营）。
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[1]],
             priority: meta.priority[1],   // 45 之后的空档（50）：在所有追加攻击结算完再掷
             handler: (data) => {
                 const { unit, dmg, log } = data;
                 if (!unit || !unit.alive || !dmg || dmg <= 0) return;
-                if (!self.alive || self.state._pendingDeath) return;
-                const isZhangzhong = unit.uid === self.uid;
+                const selvesNow = aliveSelves();
+                if (selvesNow.length === 0) return;
+                const isZhangzhong = unit.name === decl.name;
                 const isBeng = !!unit.isBengBeng;
                 if (!isZhangzhong && !isBeng) return;
+                if (isZhangzhong) {
+                    // 出手的是哪只张中，就由哪只触发补召
+                    const caster = selvesNow.find(u => u.uid === unit.uid) || unit;
+                    const prob = params.attackSummonProb ?? 0;
+                    if (prob <= 0) return;
+                    if (getBattleRng().next() >= prob) return;
+                    summonBeng(data.allySide, log, caster);
+                    return;
+                }
+                const caster = selvesNow[0];
                 // 只认自己阵营的蹦蹦：空智偷学张中后敌方也有一窝蹦蹦，它们命中不该由本 handler 补召
                 //   （原缺此判，会把敌方蹦蹦的命中算成「我的蹦蹦」，生出一只阵营与队不一致的蹦蹦 → 自伤）
-                if (isBeng && unit.camp !== self.camp) return;
-                const prob = isZhangzhong ? (params.attackSummonProb ?? 0) : (params.bengBengSummonProb ?? 0);
+                if (isBeng && unit.camp !== caster.camp) return;
+                const prob = params.bengBengSummonProb ?? 0;
                 if (prob <= 0) return;
                 if (getBattleRng().next() >= prob) return;
                 // data.allySide / enemySide 是「攻击方视角」别名（210 L726：allySide = 攻击者自己那队），
                 //   召唤方恒为张中/蹦蹦本人那队，故直接用 allySide；原按 unit.camp 三元选 side 会在
                 //   六大派（空智偷学）侧把蹦蹦生到对面队（V1.4.2 修，阵营不一致 → 蹦蹦攻击自己）。
-                summonBeng(data.allySide, log);
+                summonBeng(data.allySide, log, caster);
             }
         });
 
@@ -93,16 +110,18 @@ export const summonBengBengHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[2]],
             priority: meta.priority[2],   // 圣火复活判定(+1 毒钩)之后：被救回的不算死
             handler: (data) => {
-                if (!self.alive || self.state._pendingDeath) return;
-                for (const dead of (data.deadUnits || [])) {
-                    if (!dead || dead.camp !== self.camp) continue;      // 只算己方死亡
-                    const prob = (dead.m || 0) / (params.deathSummonDivisor || 1000);
-                    if (prob <= 0) continue;
-                    if (getBattleRng().next() >= prob) continue;
-                    // 同上：allySide/enemySide 是攻击方视角（死者的对手可能正在出手），
-                    //   补召必须落到张中自己那队，用绝对 A/B（V1.4.2 修）。
-                    const myTeam = teamOf(self, A, B);
-                    summonBeng(myTeam, data.log);
+                for (const caster of aliveSelves()) {
+                    if (caster.state._pendingDeath) continue;
+                    for (const dead of (data.deadUnits || [])) {
+                        if (!dead || dead.camp !== caster.camp) continue;      // 只算己方死亡
+                        const prob = (dead.m || 0) / (params.deathSummonDivisor || 1000);
+                        if (prob <= 0) continue;
+                        if (getBattleRng().next() >= prob) continue;
+                        // 同上：allySide/enemySide 是攻击方视角（死者的对手可能正在出手），
+                        //   补召必须落到张中自己那队，用绝对 A/B（V1.4.2 修）。
+                        const myTeam = teamOf(caster, A, B);
+                        summonBeng(myTeam, data.log, caster);
+                    }
                 }
             }
         });

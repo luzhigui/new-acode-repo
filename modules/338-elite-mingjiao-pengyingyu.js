@@ -16,8 +16,10 @@ export const doubleFaceHandler = {
     fields: {},
     install({ eventBus, A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
-        const self = selfTeam.find(u => u.alive && u.name === decl.name);
-        if (!self) return;
+        const selves = (selfTeam || []).filter(u => u.alive && u.name === decl.name);
+        if (selves.length === 0) return;
+        // 同名多实例：每只彭莹玉各自一套女装轮转/增伤/改打队友钩子
+        for (const self of selves) {
 
         // 双面观音对女性角色无效（2026-12-01 老板口径：女性都免疫女装）：
         //   她们无视女装，选中彭莹玉照常下手、不重定向。
@@ -132,6 +134,7 @@ export const doubleFaceHandler = {
                 };
             }
         });
+        }
     }
 };
 

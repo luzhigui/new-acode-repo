@@ -137,37 +137,38 @@ function releaseBag(data) {
     if (!data || !data.forced) return;
     const teams = [data.A, data.B].filter(Boolean);
     for (const team of teams) {
-        const caster = team.find(u => u.state && u.state._inBag);
-        if (!caster) continue;
-        const bag = caster.state._inBag;
-        if (!bag.ready) continue;
-        caster.state._inBag = null;
-        const allUnits = [...(data.A || []), ...(data.B || [])];
-        const target = allUnits.find(u => u.uid === bag.targetUid);
-        if (!target || !target.alive) continue;
-        // 解状态：可被选中 + 可行动
-        Object.assign(target.state, { _untargetable: false, _stunned: false, _bagged: false });
-        const p = getBagTrapParams();
-        let captureDmg = 0;
-        if (bag.mode === 'protect') {
-            // 保护：回复 protectMaxHpPct × 最大生命（2026-11-19 用户拍板，原为固定 protectHeal 点；走 applyStatChange，吃截脉/寒毒打折是合理口径）
-            const heal = Math.floor(target.maxHp * p.protectMaxHpPct);
-            applyStatChange(target, 'hp', heal, caster, '布袋·放生');
-        } else {
-            // 抓敌：扣 captureMaxHpPct 最大生命值（伤害语义，source 记说不得，走死亡结算）
-            const dmg = Math.floor(target.maxHp * p.captureMaxHpPct);
-            if (dmg > 0) { applyStatChange(target, 'hp', -dmg, caster, '布袋·憋死'); captureDmg = dmg; }
-        }
-        emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
-            hp: target.hp, maxHp: target.maxHp, alive: target.alive,
-            atk: getStat(target, 'atk'), def: getStat(target, 'def'),
-            _untargetable: false, _stunned: false, _bagged: false
-        });
-        if (data.log) {
-            const note = bag.mode === 'protect'
-                ? `🛍️ 布袋放生：${caster.name} 把 ${target.name} 放出来，回复 ${Math.round(p.protectMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.protectMaxHpPct))} 点）`
-                : `🛍️ 布袋憋死：${caster.name} 把 ${target.name} 放出来，扣 ${Math.round(p.captureMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.captureMaxHpPct))} 点真伤）`;
-            pushSkillAnnounce(data.log, caster, '布袋', note, { floatText: bag.mode === 'protect' ? '🛍️' : `🛍️-${captureDmg}`, floatUid: target.uid });
+        for (const caster of team) {
+            if (!caster || !caster.state || !caster.state._inBag) continue;
+            const bag = caster.state._inBag;
+            if (!bag.ready) continue;
+            caster.state._inBag = null;
+            const allUnits = [...(data.A || []), ...(data.B || [])];
+            const target = allUnits.find(u => u.uid === bag.targetUid);
+            if (!target || !target.alive) continue;
+            // 解状态：可被选中 + 可行动
+            Object.assign(target.state, { _untargetable: false, _stunned: false, _bagged: false });
+            const p = getBagTrapParams();
+            let captureDmg = 0;
+            if (bag.mode === 'protect') {
+                // 保护：回复 protectMaxHpPct × 最大生命（2026-11-19 用户拍板，原为固定 protectHeal 点；走 applyStatChange，吃截脉/寒毒打折是合理口径）
+                const heal = Math.floor(target.maxHp * p.protectMaxHpPct);
+                applyStatChange(target, 'hp', heal, caster, '布袋·放生');
+            } else {
+                // 抓敌：扣 captureMaxHpPct 最大生命值（伤害语义，source 记说不得，走死亡结算）
+                const dmg = Math.floor(target.maxHp * p.captureMaxHpPct);
+                if (dmg > 0) { applyStatChange(target, 'hp', -dmg, caster, '布袋·憋死'); captureDmg = dmg; }
+            }
+            emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
+                hp: target.hp, maxHp: target.maxHp, alive: target.alive,
+                atk: getStat(target, 'atk'), def: getStat(target, 'def'),
+                _untargetable: false, _stunned: false, _bagged: false
+            });
+            if (data.log) {
+                const note = bag.mode === 'protect'
+                    ? `🛍️ 布袋放生：${caster.name} 把 ${target.name} 放出来，回复 ${Math.round(p.protectMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.protectMaxHpPct))} 点）`
+                    : `🛍️ 布袋憋死：${caster.name} 把 ${target.name} 放出来，扣 ${Math.round(p.captureMaxHpPct * 100)}% 最大生命（${fmtNum(Math.floor(target.maxHp * p.captureMaxHpPct))} 点真伤）`;
+                pushSkillAnnounce(data.log, caster, '布袋', note, { floatText: bag.mode === 'protect' ? '🛍️' : `🛍️-${captureDmg}`, floatUid: target.uid });
+            }
         }
     }
 }
@@ -186,7 +187,8 @@ export const bagTrapHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
             handler: (data) => {
-                if (data.unit !== owner) return;   // 只认本次安装的携带者本人
+                // 同名多实例：任何一只说不得命中各自结算自己的布袋（状态记在自己 _inBag）
+                if (!data.unit || data.unit.name !== decl.name) return;
                 onShuobudeHit(data);
             }
         });

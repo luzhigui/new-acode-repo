@@ -102,8 +102,8 @@ export const crazyHandler = {
         const sourceLabel = decl.stolenBy ? `偷·${decl.stolenBy}` : decl.name;
         const sourceExists = all.some(u => u.alive && crazySources(u) && crazySources(u)[sourceKey]);
         if (!sourceExists) {
-            const holder = all.find(u => u.name === decl.name && u.alive);
-            if (holder) {
+            // 同名多实例：每只周颠各自获得一份「癫」来源，不能只绑首个存活
+            for (const holder of all.filter(u => u.name === decl.name && u.alive)) {
                 grantCrazy(holder, sourceKey, sourceLabel);
             }
         }
@@ -159,9 +159,9 @@ export const crazyHandler = {
                 if (!unit || !unit.alive || !unit.state._isCrazy) return;
                 // 开场白已在 BEFORE_SELECT_TARGET 选完目标时推送（见 ①），此处不再重复推
                 // 2026-11-25 老板口径：任何带「癫」的单位出手（去打人）之后，在场的周颠随机 +1 攻 / +1 防，
-                //   永久累加、无上限；周颠本人带癫出手同样算。
-                const zhouDian = [...(A || []), ...(B || [])].find(o => o && o.name === decl.name && o.alive);
-                if (zhouDian) {
+                //   永久累加、无上限；周颠本人带癫出手同样算。同名多只时每只在场周颠各自成长。
+                const zhouDians = [...(A || []), ...(B || [])].filter(o => o && o.name === decl.name && o.alive);
+                for (const zhouDian of zhouDians) {
                     const stat = getBattleRng().next() < 0.5 ? 'atk' : 'def';
                     addMod(zhouDian, stat, { source: '癫·周颠狂性', value: 1, ttl: 'permanent', op: 'add', group: 'crazyZhouDianGain', kind: 'growth' });
                     if (data.log) pushSkillAnnounce(data.log, zhouDian, '癫',

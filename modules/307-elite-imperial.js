@@ -114,21 +114,22 @@ function submitLinkAttack(data, decl) {
     if (unit.name !== decl.name) return;
     const partnerNames = decl.partnerNames || [];
     for (const partnerName of partnerNames) {
-        const partner = allySide.find(u => u.name === partnerName && u.alive);
-        if (!partner) continue;
-        log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name } });
-        if (!data.extraRequests) data.extraRequests = [];
-        // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打自家人时，搭档补击要按同一口径带 friendlyFallback：
-        //   女装「不忍下手」→ 'sameSide' 继续打队友；幻影伪装/蛛舞迷心模仿体没了 → 'enemy' 回到正常选敌。
-        //   不带的话 core/209 锁定只在敌方阵营找 → 找不到就误报「锁定目标已阵亡」白跳（2026-12-23 修）。
-        const phantom = (data.group && data.group.data && data.group.data.phantomFact) || data.phantomFact || null;
-        const confusionSource = (phantom && phantom.data) ? phantom.data.sourceSkill : null;
-        const friendlyConfused = !!(unit && target && target.camp === unit.camp);
-        const friendlyFallback = friendlyConfused
-            ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
-            : undefined;
-        data.extraRequests.push({ unit: partner, targetUid: target.uid, friendlyFallback, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 40 });
-        break;
+        // 同名多实例：搭档有几只存活就各自补一击
+        const partners = allySide.filter(u => u && u.name === partnerName && u.alive);
+        for (const partner of partners) {
+            log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name } });
+            if (!data.extraRequests) data.extraRequests = [];
+            // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打自家人时，搭档补击要按同一口径带 friendlyFallback：
+            //   女装「不忍下手」→ 'sameSide' 继续打队友；幻影伪装/蛛舞迷心模仿体没了 → 'enemy' 回到正常选敌。
+            //   不带的话 core/209 锁定只在敌方阵营找 → 找不到就误报「锁定目标已阵亡」白跳（2026-12-23 修）。
+            const phantom = (data.group && data.group.data && data.group.data.phantomFact) || data.phantomFact || null;
+            const confusionSource = (phantom && phantom.data) ? phantom.data.sourceSkill : null;
+            const friendlyConfused = !!(unit && target && target.camp === unit.camp);
+            const friendlyFallback = friendlyConfused
+                ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
+                : undefined;
+            data.extraRequests.push({ unit: partner, targetUid: target.uid, friendlyFallback, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 40 });
+        }
     }
 }
 
@@ -160,11 +161,12 @@ export const phantomDisguiseHandler = {
     fields: { healRatio: 'number', baseChance: 'number', per10pctLost: 'number' },
     install({ A, B, decl }) {
         // 每回合重新登记已有模仿的观察（clearAllWatchers 已在上游清空，且 A/B 每回合是新克隆）
-        const chengkun = B.find(u => u.name === decl.name && u.alive && u.state._phantomTarget);
-        if (chengkun) {
-            const target = A.find(u => u.uid === chengkun.state._phantomTarget);
+        // 同名多实例：每只已伪装的成昆都重新登记观察（敌我双方都认，兼容众志成城召出的己方成昆）
+        for (const chengkun of [...(A || []), ...(B || [])].filter(u => u && u.name === decl.name && u.alive && u.state && u.state._phantomTarget)) {
+            const enemySide = chengkun.camp === CAMP_TYPES.ENEMY ? (A || []) : (B || []);
+            const target = enemySide.find(u => u.uid === chengkun.state._phantomTarget);
             if (target) {
-                registerPhantomWatcher(chengkun, target, A);
+                registerPhantomWatcher(chengkun, target, enemySide);
             } else {
                 // 被模仿者已消失（上回合死亡/被移除），模仿立即作废
                 chengkun.state._phantomTarget = null;
@@ -247,22 +249,26 @@ function submitPhantomRerollAfterAttack(data, decl) {
 function submitPhantomDisguiseTarget(data, decl) {
     if (data.unit.camp !== CAMP_TYPES.ALLY) return;
     const { unit, enemySide, declaration, allySide } = data;
-    const chengkun = enemySide.find(u => u.name === decl.name && u.alive && u.state._phantomTarget);
-    if (!chengkun) return;
-    const isPhantomTarget = chengkun.state._phantomTarget === unit.uid;
-    if (isPhantomTarget) {
-        declaration.targetResult = chengkun;
-        declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_REVEAL, data: { unitName: unit.name, deceiver: chengkun.name, deceiverUid: chengkun.uid } };
+    const phantoms = enemySide.filter(u => u.name === decl.name && u.alive && u.state._phantomTarget);
+    if (phantoms.length === 0) return;
+    // 同名多实例：若被模仿者正正是当前目标，由对应那只成昆现形；否则各只成昆各自魅惑判定
+    const matched = phantoms.find(u => u.state._phantomTarget === unit.uid);
+    if (matched) {
+        declaration.targetResult = matched;
+        declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_REVEAL, data: { unitName: unit.name, deceiver: matched.name, deceiverUid: matched.uid } };
         return;
     }
-    const lostHpPct = (chengkun.maxHp - chengkun.hp) / chengkun.maxHp;
-    const confuseChance = decl.baseChance + decl.per10pctLost * (lostHpPct * 10);
-    if (getBattleRng().next() >= confuseChance) return;
-    const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !isUntargetable(u) && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
-    if (phantomTarget) {
-        declaration.targetResult = phantomTarget;
-        if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算
-        declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装' } };
+    for (const chengkun of phantoms) {
+        const lostHpPct = (chengkun.maxHp - chengkun.hp) / chengkun.maxHp;
+        const confuseChance = decl.baseChance + decl.per10pctLost * (lostHpPct * 10);
+        if (getBattleRng().next() >= confuseChance) continue;
+        const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !isUntargetable(u) && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
+        if (phantomTarget) {
+            declaration.targetResult = phantomTarget;
+            if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算
+            declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装' } };
+            return;
+        }
     }
 }
 

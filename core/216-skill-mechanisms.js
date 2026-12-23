@@ -276,13 +276,15 @@ function installBeforeDamageEffects(eventBus, declarations) {
 
 function installAttributeModifiers(A, B, decl) {
     if (!decl.attributeMods || decl.attributeMods.length === 0) return;
-    const target = decl.camp === CAMP_TYPES.ENEMY
-        ? B.find(u => u.name === decl.name && u.alive)
-        : A.find(u => u.name === decl.name && u.alive);
-    if (!target) return;
-    for (const mod of decl.attributeMods) {
-        if (mod.type === MECHANIC_EFFECT_TYPES.ATTRIBUTE_MODS.FORTIFY_INCREMENT_MUL) {
-            Object.assign(target.state, { _fortifyIncrement: CONFIG.FORTIFY_INCREMENT * mod.mult, _fortifyCap: CONFIG.FORTIFY_CAP * mod.mult });
+    const side = decl.camp === CAMP_TYPES.ENEMY ? B : A;
+    // 同名多实例：属性词条给该阵营所有同名存活单位各挂一份（原来只取首个，第二只白板）
+    const targets = (side || []).filter(u => u && u.alive && u.name === decl.name);
+    if (targets.length === 0) return;
+    for (const target of targets) {
+        for (const mod of decl.attributeMods) {
+            if (mod.type === MECHANIC_EFFECT_TYPES.ATTRIBUTE_MODS.FORTIFY_INCREMENT_MUL) {
+                Object.assign(target.state, { _fortifyIncrement: CONFIG.FORTIFY_INCREMENT * mod.mult, _fortifyCap: CONFIG.FORTIFY_CAP * mod.mult });
+            }
         }
     }
 }

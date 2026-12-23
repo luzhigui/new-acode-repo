@@ -22,23 +22,24 @@ export const desperateHandler = {
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         const refresh = (data) => {
             if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
-            self.state._healBan = true;                // core/214 统一打折块读 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
-            const maxHp = getStat(self, 'maxHp') || 1;
-            const lostPct = Math.max(0, (maxHp - self.hp) / maxHp);
-            const stacks = Math.floor(lostPct / P.stackPct + 1e-9);   // 每满 stackPct 一层
-            if (stacks === (self.state._desperateStacks || 0)) return;
-            self.state._desperateStacks = stacks;
-            // addMod 同 group 不覆盖：先清旧乘率再按当前层数重挂，避免重复叠乘
-            removeModsByGroup(self, 'desperate');
-            if (stacks > 0) {
-                addMod(self, 'atk', { value: P.atkPerStack * stacks, ttl: 'permanent', op: 'mul', group: 'desperate', source: '拼命', kind: 'growth' });
-                if (data.log) {
-                    pushFact(data.log, FACT_TYPES.DESPERATE_APPLY, {
-                            unitUid: self.uid, unitName: self.name, camp: self.camp,
-                            field: 'atk', op: 'mul', ratio: P.atkPerStack * stacks, group: 'desperate', reason: '拼命'
-                    });
+            // 同名多实例：每只存活拼命弟子各自禁疗、各自按已损生命叠攻击
+            for (const self of allOf(data).filter(u => u.name === decl.name && u.alive)) {
+                self.state._healBan = true;                // core/214 统一打折块读 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
+                const maxHp = getStat(self, 'maxHp') || 1;
+                const lostPct = Math.max(0, (maxHp - self.hp) / maxHp);
+                const stacks = Math.floor(lostPct / P.stackPct + 1e-9);   // 每满 stackPct 一层
+                if (stacks === (self.state._desperateStacks || 0)) continue;
+                self.state._desperateStacks = stacks;
+                // addMod 同 group 不覆盖：先清旧乘率再按当前层数重挂，避免重复叠乘
+                removeModsByGroup(self, 'desperate');
+                if (stacks > 0) {
+                    addMod(self, 'atk', { value: P.atkPerStack * stacks, ttl: 'permanent', op: 'mul', group: 'desperate', source: '拼命', kind: 'growth' });
+                    if (data.log) {
+                        pushFact(data.log, FACT_TYPES.DESPERATE_APPLY, {
+                                unitUid: self.uid, unitName: self.name, camp: self.camp,
+                                field: 'atk', op: 'mul', ratio: P.atkPerStack * stacks, group: 'desperate', reason: '拼命'
+                        });
+                    }
                 }
             }
         };
@@ -55,23 +56,28 @@ export const woodenDummyHandler = {
     fields: {},
     install({ A, B, decl }) {
         const myTeam = (teamOfDecl(decl, A, B) || []);
-        const self0 = myTeam.find(u => u.name === decl.name);
+        const selves0 = myTeam.filter(u => u.name === decl.name);
+        const self0 = selves0.find(u => u.alive) || selves0[0];
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         // 攻击归零：200% 并入基础防御、500% 并入基础生命上限（getStat 读 _baseAtk/_baseDef/_baseMaxHp）
-        if (self0 && self0.state) {
-            const atk = self0.state._baseAtk ?? getStat(self0, 'atk');
-            self0.state._baseAtk = 0;
-            self0.state._baseDef = (self0.state._baseDef ?? getStat(self0, 'def')) + atk * P.defConvert;
-            self0.state._baseMaxHp = (self0.state._baseMaxHp ?? getStat(self0, 'maxHp')) + atk * P.hpConvert;
-            refreshMaxHp(self0);
+        // 同名多实例：每只木桩弟子都要转面板，否则第二只还是原攻/原防
+        for (const dummy of selves0) {
+            if (!dummy || !dummy.state) continue;
+            if (dummy.state._woodenDummyConverted) continue;
+            dummy.state._woodenDummyConverted = true;
+            const atk = dummy.state._baseAtk ?? getStat(dummy, 'atk');
+            dummy.state._baseAtk = 0;
+            dummy.state._baseDef = (dummy.state._baseDef ?? getStat(dummy, 'def')) + atk * P.defConvert;
+            dummy.state._baseMaxHp = (dummy.state._baseMaxHp ?? getStat(dummy, 'maxHp')) + atk * P.hpConvert;
+            refreshMaxHp(dummy);
         }
         registerTargetFilter('woodenDummyShare', (unit, candidates) => {
             const team = ((teamOfDecl(decl, A, B) || []));
-            const self = team.find(u => u.name === decl.name);
-            if (!self || !self.alive || self.pos == null) return null;
             const pool = Array.isArray(candidates) ? candidates : [];
-            // 木桩不在合法候选池（近战裁前排等）就不代受——不把后排塞进近战池破硬规则
-            if (!pool.some(c => c && c.uid === self.uid)) return null;
+            // 多只木桩：优先选在合法候选池里、且与候选同列的存活木桩代受
+            const dummies = team.filter(u => u && u.name === decl.name && u.alive && u.pos != null && pool.some(c => c && c.uid === u.uid));
+            const self = dummies.find(d => pool.some(c => c && c !== d && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
+            if (!self) return null;
             const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
             if (sameCol.length === 0) return null;
             //   改走 core/207 过滤注册面：同列队友的候选位原地换成木桩，策略选中谁就打谁——选中同列=打木桩。
@@ -123,10 +129,11 @@ export const antiPoisonHandler = {
         };
 
         // 本阵营全体免疫毒（含自己）：331 dotTick / 319 寒毒 / 339 蹦蹦毒 四个消费点都认 _immunePoison
+        const findAliveSelf = (data) => allOf(data).find(u => u && u.alive && u.name === decl.name) || null;
         const markImmune = (data) => {
             if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
+            const self = findAliveSelf(data);
+            if (!self) return;
             const team = teamOf(data, decl.camp);
             team.forEach(u => { if (u.alive) u.state._immunePoison = true; });
             // 光环标记：供 core/205 spawnUnit/spawnHorse 给「挂标之后才召唤」的单位补标。
@@ -155,8 +162,8 @@ export const antiPoisonHandler = {
         };
         const clearEnemyPoison = (data) => {
             if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
+            const self = findAliveSelf(data);
+            if (!self) return;
             const selfOnB = resolveTargetRelation(self, data.A || []) === 'enemy';
             const enemySide = (selfOnB ? data.A : data.B) || [];
             const ownSide = (selfOnB ? data.B : data.A) || [];
@@ -172,8 +179,8 @@ export const antiPoisonHandler = {
         // 拦毒补给统一结算（2026-12-01）：回合开始把上一回合拦下的毒次数兑成全体回奶
         const cashoutBlocked = (data) => {
             if (!data) return;
-            const self = findByName(data, decl.name);
-            if (!self || !self.alive) return;
+            const self = findAliveSelf(data);
+            if (!self) return;
             const credits = self.state._antiPoisonCredits || 0;
             self.state._antiPoisonCredits = 0;
             if (credits > 0) healOwnTeam(data, self, '防化弟子·拦毒补给（上回合拦毒 ' + credits + ' 次）', credits);
@@ -187,8 +194,8 @@ export const antiPoisonHandler = {
         //   回合开始按次数一次性回奶（总量不变：每次拦毒 = 全体各回 params.healPct 最大生命）
         setPoisonBlockedHook((victim, ctx) => {
             if (!ctx || !ctx.A || !ctx.B) return;
-            const self = allOf(ctx).find(u => u.name === decl.name);
-            if (!self || !self.alive) return;
+            const self = allOf(ctx).find(u => u && u.alive && u.name === decl.name);
+            if (!self) return;
             self.state._antiPoisonCredits = (self.state._antiPoisonCredits || 0) + 1;
         });
     }
