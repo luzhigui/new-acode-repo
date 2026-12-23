@@ -65,7 +65,8 @@
 // V6.1.3 | 2026-12-23 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.1.4 | 2026-12-23 modules/331 拆分为 349/350/351/352，打包清单补登 4 个新模块（少登则包内 331 入口 import 断裂）
 // V6.1.5 | 2026-12-23 351 再拆出 353-team-hex-summons.js，打包清单补登 353
-export const VER = 'tools/8007-ai-pack-config.js V6.1.5';
+// V6.1.6 | 2026-12-23 #374：打包清单补登 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
+export const VER = 'tools/8007-ai-pack-config.js V6.1.6';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -369,6 +370,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/sample-sufficiency.mjs', '../tests/_lib/static-truth-slice.mjs', '../tests/_lib/foundation-scan.mjs',
     // 2026-12-23 补登记 _lib 公共词法内核 js-lex-core.js（tests/9004static-scan.js V1.9.6 #367 同源 import，漏登则包内加载断裂）
     '../tests/_lib/js-lex-core.js',
+    // 2026-12-23 补登 #374 守门 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
+    '../tests/lex-import-closure-guard.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/second-source-scan.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
