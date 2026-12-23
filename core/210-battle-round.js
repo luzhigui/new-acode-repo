@@ -1,14 +1,13 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 52.3 KB（53555 字节）
-// V6.6.9 | 2026-12-23 回合生命周期改走 219 注册面（spawn/install/prep/teamPrep/debuff/drain），210 不再点名具体海克斯
-export const VER = 'core/210-battle-round.js V6.6.9';
+// 预估字节数：约 50.3 KB(（51477字节）
+// V6.7.0 | 2026-12-23 残余海克斯判定（endlessBreath/嗜血宿主/团队排除闸）改走 219 钩子，210 零具体海克斯分支
+export const VER = 'core/210-battle-round.js V6.7.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
-import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock, hasBrotherPermanent, isTeamHexExcluded } from './203-battle-utils.js';
+import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary, installBuffMechanics } from './204-buff-system.js';
-import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getRoundFactDrainHooks } from './219-mechanic-registry.js';
-import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
+import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getRoundFactDrainHooks, getAfterPassActionHooks, getDoubleStrikeCandidateFilters, getMeleeBlockExemptHooks } from './219-mechanic-registry.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
 import { clearEliteDodgeRules } from './221-registry-dodge.js';
@@ -20,7 +19,7 @@ import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, isSisterHexEnhanced, getTimedShieldTotal } from './214-battle-shared.js';
+import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, getTimedShieldTotal } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -116,7 +115,7 @@ function spawnHorsesAndPickDoubleStrike(A, B, state, ctx) {
     let enemyUids = [];
     if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
         // 妹背水后不吃团队海克斯：排除出候选池（她有自己的背水掷骰连击，避免双掷）
-        let candidates = A.filter(u => u.alive && !u.isHorse && !isTeamHexExcluded(u));
+        let candidates = A.filter(u => u.alive && !u.isHorse && getDoubleStrikeCandidateFilters().every(fn => fn(u)));
         if (candidates.length > 0) {
             // 两次抽签（与原版一致，随机流不变）；第二签与被选中者同 uid 时不重抽（重抽会多消耗一次随机流），
             //   从第二签位起按候选顺序顺延取下一个不同 uid；全队只有同一 uid 时退化为单宣告。
@@ -131,7 +130,7 @@ function spawnHorsesAndPickDoubleStrike(A, B, state, ctx) {
         }
     }
     if (hasBuff(B._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
-        let candidates = B.filter(u => u.alive && !u.isHorse);
+        let candidates = B.filter(u => u.alive && !u.isHorse && getDoubleStrikeCandidateFilters().every(fn => fn(u)));
         if (candidates.length > 0) {
             // 两次抽签（与原版一致，随机流不变）；第二签与被选中者同 uid 时不重抽（重抽会多消耗一次随机流），
             //   从第二签位起按候选顺序顺延取下一个不同 uid；全队只有同一 uid 时退化为单宣告。
@@ -267,9 +266,6 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     // 团队回合准备（摄魂选目标、流云身法跳过等）统一走 219 注册面；内部 RNG 调用顺序与旧 210 逐行一致
     for (const fn of getTeamRoundPrepHooks()) fn(team, enemy, buffs, enemyBuffs, teamEnv);
 
-    // 妹背水后不吃团队海克斯：云身跳过强制置真（姊强化 noSkip 也不豁免）
-    team.forEach(u => { if (isTeamHexExcluded(u)) u.state._cloudBodySkip = true; });
-
     // 原则2 单一执行器：团队加成 applier 从 219 注册面取（顺序=注册顺序：圣火令→严阵以待→carry→背水→众志），
     //   本文件不再点名任何具体海克斯；新增团队加成在模块侧注册即可。
     const roundAppliers = getTeamRoundBuffAppliers();
@@ -279,10 +275,8 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
         if (!u.alive) return;
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _stunned: false });
 
-        // 妹背水后不吃团队海克斯：注册面 applier 全部跳过（204 内也有闸，双保险）；摄魂保留=敌方减益照挨
-        if (!isTeamHexExcluded(u)) {
-            for (const applyFn of roundAppliers) applyFn(u, team, buffs, teamEnv);
-        }
+        // 妹背水后不吃团队海克斯：由 331 各 applier 内部自己的闸负责；摄魂保留=敌方减益照挨
+        for (const applyFn of roundAppliers) applyFn(u, team, buffs, teamEnv);
         for (const debuffFn of debuffAppliers) debuffFn(u, team, enemy, buffs, enemyBuffs, teamEnv);
 
         const auraBonuses = getAuraBonuses(u, team, enemy);
@@ -451,18 +445,9 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         for (const u of sortedByPos) {
             const fullAllySide = teamOf(u, A, B);
             const fullEnemySide = enemyTeamOf(u, A, B);
-            // 连击宿主无视遮挡，强行参战。
-            //   必须按单位阵营取对应数组——旧版只查 doubleStrikeUnitUids（明教的），
-            //   六大派连击持有者（enemyDoubleStrikeUids）被遮挡时照样走 pass（周芷若实锤）。
+            // 连击/嗜血等「无视遮挡」判定走 219 注册面，本文件不点名具体海克斯
             const myHostUids = u.camp === CAMP_TYPES.ALLY ? doubleStrikeUnitUids : enemyDoubleStrikeUids;
-            const isDoubleStrikeHost = (Array.isArray(myHostUids) && myHostUids.includes(u.uid)) || (u.state && u.state._permanentBuffs && u.state._permanentBuffs.some(b => b.key === BUFF_TYPES.DOUBLE_STRIKE));
-            
-            // 嗜血狂刀宿主：只要有团队版，或者妹妹永久版，且自身是战士，同样无视遮挡
-            const teamBuffs = fullAllySide._activeBuffs || [];
-            const hasTeamBloodthirst = hasBuff(teamBuffs, BUFF_TYPES.BLOODTHIRST);
-            const hasBrotherBloodthirst = hasBrotherPermanent(fullAllySide, BUFF_TYPES.BLOODTHIRST);
-            const isBloodthirstHost = (hasTeamBloodthirst || hasBrotherBloodthirst) && u.role === ROLE_TYPES.WARRIOR;
-            
+            const isMeleeBlockExempt = getMeleeBlockExemptHooks().some(fn => fn(u, fullAllySide, { doubleStrikeUids: myHostUids }));
             // 带「癫」的角色无视遮挡，强行参战
             const isCrazyHost = !!(u.state && u.state._isCrazy);
 
@@ -470,7 +455,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             const block = getActionBlock(u, {
                 phase: 'round',
                 team: fullAllySide,
-                meleeBlockExempt: isDoubleStrikeHost || isBloodthirstHost || isCrazyHost
+                meleeBlockExempt: isMeleeBlockExempt || isCrazyHost
             });
             if (block) { passUnits.push({ unit: u, reason: block.label }); continue; }
             const decl = { priority: 0, skip: false, pass: false, jumpConsume: false };
@@ -586,21 +571,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide: currentTeam, enemySide: resolveTargetRelation(unit, A) === 'enemy' ? A : B, log });
             if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;   // 魅惑一次性改目标：本次行动结束即清
 
-            // 张三丰（endlessBreath 单位）行动后触发惑人心智（2026-11-14 老板拍板）：
-            //   PASS 分支（不攻击）不广播 AFTER_ATTACK，原惑心挂 AFTER_ATTACK 不触发；
-            //   单独调 applyMindControl_Normal/Sister 直接结算，不走 eventBus——
-            //   否则 AFTER_ATTACK 上十余条监听（坚盾/双击/随动/联动）都会响应，超出「只触发惑心」的意图。
-            //   队首判断保持原逻辑（applyMindControlCore 内部判 frontUnit.uid === unit.uid）：
-            //   张三丰被击退到后排时他自己不触发，跟正常队首一致——惑心的语义是「前排出手扰乱」。
-            if (unit.endlessBreath) {
-                const ebEnemySide = enemyTeamOf(unit, A, B);
-                const ebBuffs = currentTeam._activeBuffs || [];
-                if (hasBuff(ebBuffs, BUFF_TYPES.MIND_CONTROL)) {
-                    const hasSister = isSisterHexEnhanced(currentTeam);
-                    if (hasSister) applyMindControl_Sister(unit, currentTeam, ebEnemySide, log);
-                    else applyMindControl_Normal(unit, currentTeam, ebEnemySide, log);
-                }
-            }
+            // PASS 分支行动后钩子统一走 219 注册面（如张三丰 endlessBreath 触发惑心）
+            for (const fn of getAfterPassActionHooks()) fn({ unit, currentTeam, A, B, log });
             // PASS 分支收尾结算死亡（V6.5.0）：本分支不经过攻击后的 resolveDeaths，
             //   ON_UNIT_ACTED 监听（武痴/惑心等）在休息步里直接扣血致死会拖到下一次出手才爆；
             //   本阶段尾统一落地，死亡事实/特效与这次休息同步。

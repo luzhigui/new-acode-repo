@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）+ 海克斯 buff 机制模块（2026-12-23 从 core/204 全量迁出）
-// 预估字节数：约 89.1 KB（91274 字节）
-export const VER = 'modules/331-custom-effects.js V2.0.0';
+// 预估字节数：约 90.6 KB(（92771字节）
+export const VER = 'modules/331-custom-effects.js V2.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -9,12 +9,12 @@ import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, ROLE_TYPES, CAMP_TYPES, DAMAGE_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus, applyHeroFlags } from '../core/202-unit.js';
-import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
+import { hasBuff, getUnitRow, getUnitCol, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister, applyMindControl_Normal, applyMindControl_Sister } from '../core/215-buff-effects.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook, isSisterHexEnhanced, resolvePushOrStun, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { findFreePos, pickFreePos, spawnUnit } from '../core/205-battle-horse.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
-import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerDoubleStrikeCandidateFilter, registerMeleeBlockExemptHook } from '../core/219-mechanic-registry.js';
 const C = CONFIG;
 
 // 机制注册表已下沉 core/219，本文件只负责注册具体机制
@@ -1301,6 +1301,8 @@ registerTeamRoundPrepHook('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuf
     } else {
         team.forEach(u => { u.state._cloudBodySkip = false; });
     }
+    // 妹背水后不吃团队海克斯：云身跳过强制置真（姊强化 noSkip 也不豁免）
+    team.forEach(u => { if (isTeamHexExcluded(u)) u.state._cloudBodySkip = true; });
 });
 
 registerTeamRoundUnitDebuffApplier('soulDrain', (unit, team, enemy, buffs, enemyBuffs, env) => {
@@ -1311,3 +1313,24 @@ registerTeamRoundUnitDebuffApplier('soulDrain', (unit, team, enemy, buffs, enemy
 });
 
 registerRoundFactDrainHook('lastStandFacts', (log) => drainLastStandFacts(log));
+
+// 回合生命周期补充钩子（210 不再点名具体海克斯）
+registerAfterPassActionHook('endlessBreathMindControl', ({ unit, currentTeam, A, B, log }) => {
+    if (!unit.endlessBreath) return;
+    const ebEnemySide = enemyTeamOf(unit, A, B);
+    const ebBuffs = currentTeam._activeBuffs || [];
+    if (!hasBuff(ebBuffs, BUFF_TYPES.MIND_CONTROL)) return;
+    if (isSisterHexEnhanced(currentTeam)) applyMindControl_Sister(unit, currentTeam, ebEnemySide, log);
+    else applyMindControl_Normal(unit, currentTeam, ebEnemySide, log);
+});
+
+registerDoubleStrikeCandidateFilter('teamHexExcluded', (u) => !isTeamHexExcluded(u));
+
+registerMeleeBlockExemptHook('doubleStrikeAndBloodthirst', (u, team, ctx) => {
+    const myHostUids = ctx.doubleStrikeUids;
+    if (Array.isArray(myHostUids) && myHostUids.includes(u.uid)) return true;
+    if (u.state && u.state._permanentBuffs && u.state._permanentBuffs.some(b => b.key === BUFF_TYPES.DOUBLE_STRIKE)) return true;
+    if (u.role !== ROLE_TYPES.WARRIOR) return false;
+    const teamBuffs = team._activeBuffs || [];
+    return hasBuff(teamBuffs, BUFF_TYPES.BLOODTHIRST) || hasBrotherPermanent(team, BUFF_TYPES.BLOODTHIRST);
+});

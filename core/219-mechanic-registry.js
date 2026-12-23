@@ -1,7 +1,7 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 7.1 KB（7406 字节）
-// V1.4.0 | 2026-12-23 新增回合生命周期钩子注册面（spawn/install/prep/teamPrep/unitDebuff/factDrain）
-export const VER = 'core/219-mechanic-registry.js V1.4.0';
+// 预估字节数：约 8.2 KB(（8392字节）
+// V1.5.0 | 2026-12-23 新增 afterPass/doubleStrike候选过滤/遮挡豁免 注册面，210 残余具体海克斯判定全迁出
+export const VER = 'core/219-mechanic-registry.js V1.5.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -140,3 +140,24 @@ export function registerRoundFactDrainHook(key, fn) {
     roundFactDrainHooks.set(key, fn);
 }
 export function getRoundFactDrainHooks() { return Array.from(roundFactDrainHooks.values()); }
+
+const afterPassActionHooks = new Map();
+export function registerAfterPassActionHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerAfterPassActionHook');
+    afterPassActionHooks.set(key, fn);
+}
+export function getAfterPassActionHooks() { return Array.from(afterPassActionHooks.values()); }
+
+const doubleStrikeCandidateFilters = new Map();
+export function registerDoubleStrikeCandidateFilter(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerDoubleStrikeCandidateFilter');
+    doubleStrikeCandidateFilters.set(key, fn);
+}
+export function getDoubleStrikeCandidateFilters() { return Array.from(doubleStrikeCandidateFilters.values()); }
+
+const meleeBlockExemptHooks = new Map();
+export function registerMeleeBlockExemptHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerMeleeBlockExemptHook');
+    meleeBlockExemptHooks.set(key, fn);
+}
+export function getMeleeBlockExemptHooks() { return Array.from(meleeBlockExemptHooks.values()); }
