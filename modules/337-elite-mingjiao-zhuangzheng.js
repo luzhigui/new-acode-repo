@@ -1,6 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 20.7 KB（21171 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.21';
+// 预估字节数：约 21.2 KB（约 21700 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.22';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -13,7 +13,7 @@ import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-batt
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 
-import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
+import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 
 export const duanChuiHandler = {
@@ -233,17 +233,20 @@ export const duanChuiHandler = {
                 const m = self.state._duanChuiM;
                 if (n > 0) {
                     addMod(self, 'atk', { source: '断锤三式', value: n, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
-                    // 演出：每次出手后攻击数字回补一格（⚔+N 飘字），只表现、不改回涨数值
-                    if (data.log && self.pos != null) {
-                        pushSkillAnnounce(data.log, self, '断锤三式', '', {
-                            line: false,
-                            cue: { kind: SKILL_CUE_KINDS.ATK_GROW, unit: { uid: self.uid, camp: self.camp, pos: self.pos }, amount: n }
-                        });
-                    }
                 }
                 // 防御回补（2026-11-18 老板拍板）：与攻击同一节奏，+M 永久叠加；不单独出飘字
                 if (m > 0) {
                     addMod(self, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
+                }
+                if (data.log && self.pos != null && (n > 0 || m > 0)) {
+                    const parts = [];
+                    if (n > 0) parts.push(`攻击 +${fmtNum(n)} → ${fmtNum(Math.floor(getStat(self, 'atk')))}`);
+                    if (m > 0) parts.push(`防御 +${fmtNum(m)} → ${fmtNum(Math.floor(getStat(self, 'def')))}`);
+                    const cue = n > 0
+                        ? { kind: SKILL_CUE_KINDS.ATK_GROW, unit: { uid: self.uid, camp: self.camp, pos: self.pos }, amount: n }
+                        : undefined;
+                    // 结果类播报必须挂攻击组末尾（排在远程熟练之后），否则 render/407 会当报幕提到组首
+                    pushGroupTailAnnounce(data.group, self, '断锤三式', `🔨 断锤三式：${self.name} ${parts.join('，')}`, cue ? { cue } : {}, data.log);
                 }
                 if (self.hp > 1) applyStatChange(self, 'hp', -selfCost, null, '断锤·耗血', false, false, false, false, DAMAGE_TYPES.SELF);
             }
