@@ -1,7 +1,7 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 8.2 KB（8392 字节）
-// V1.5.0 | 2026-12-23 新增 afterPass/doubleStrike候选过滤/遮挡豁免 注册面，210 残余具体海克斯判定全迁出
-export const VER = 'core/219-mechanic-registry.js V1.5.0';
+// 预估字节数：约 8.6 KB（8792 字节）
+// V1.6.0 | 2026-12-23 注册面补全：afterPass/遮挡豁免/连击选人/行动前窗口/行动后窗口，210 具体海克斯判定清零
+export const VER = 'core/219-mechanic-registry.js V1.6.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -148,16 +148,30 @@ export function registerAfterPassActionHook(key, fn) {
 }
 export function getAfterPassActionHooks() { return Array.from(afterPassActionHooks.values()); }
 
-const doubleStrikeCandidateFilters = new Map();
-export function registerDoubleStrikeCandidateFilter(key, fn) {
-    _assertHookNameAndFn(key, fn, 'registerDoubleStrikeCandidateFilter');
-    doubleStrikeCandidateFilters.set(key, fn);
-}
-export function getDoubleStrikeCandidateFilters() { return Array.from(doubleStrikeCandidateFilters.values()); }
-
 const meleeBlockExemptHooks = new Map();
 export function registerMeleeBlockExemptHook(key, fn) {
     _assertHookNameAndFn(key, fn, 'registerMeleeBlockExemptHook');
     meleeBlockExemptHooks.set(key, fn);
 }
 export function getMeleeBlockExemptHooks() { return Array.from(meleeBlockExemptHooks.values()); }
+
+const doubleStrikePickers = new Map();
+export function registerDoubleStrikePicker(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerDoubleStrikePicker');
+    doubleStrikePickers.set(key, fn);
+}
+export function getDoubleStrikePickers() { return Array.from(doubleStrikePickers.values()); }
+
+const preActionWindowHooks = new Map();
+export function registerPreActionWindowHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerPreActionWindowHook');
+    preActionWindowHooks.set(key, fn);
+}
+export function getPreActionWindowHooks() { return Array.from(preActionWindowHooks.values()); }
+
+const postActionWindowHooks = new Map();
+export function registerPostActionWindowHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerPostActionWindowHook');
+    postActionWindowHooks.set(key, fn);
+}
+export function getPostActionWindowHooks() { return Array.from(postActionWindowHooks.values()); }

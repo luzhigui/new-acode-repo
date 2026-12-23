@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）+ 海克斯 buff 机制模块（2026-12-23 从 core/204 全量迁出）
-// 预估字节数：约 90.6 KB（92771 字节）
-export const VER = 'modules/331-custom-effects.js V2.1.0';
+// 预估字节数：约 91.9 KB（94069 字节）
+export const VER = 'modules/331-custom-effects.js V2.2.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -14,7 +14,8 @@ import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHol
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, addMod, getStat, removeModsByGroup, recordHpAudit, previewHeal, stealHealByHook, setHpLossHook, isSisterHexEnhanced, resolvePushOrStun, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { findFreePos, pickFreePos, spawnUnit } from '../core/205-battle-horse.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
-import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerDoubleStrikeCandidateFilter, registerMeleeBlockExemptHook } from '../core/219-mechanic-registry.js';
+import { isHolyFlameEnhanced } from '../core/208-registry-elite.js';
+import { registerMechanicHandler, registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';
 const C = CONFIG;
 
 // 机制注册表已下沉 core/219，本文件只负责注册具体机制
@@ -1264,6 +1265,7 @@ registerRoundPrepHook('permanentSoulDrain', ({ A, B, rng }) => {
 });
 
 registerTeamRoundPrepHook('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuffs, env) => {
+    env.hasSister = env.isAlly ? isHolyFlameEnhanced(team) : false;
     // 摄魂：普通版上限 4 人（不足 4 人全员生效）；姊强化版影响敌方所有人
     const hasTeamSoulDrain = hasBuff(enemyBuffs, BUFF_TYPES.SOUL_DRAIN);
     const hasSisterSoulDrain = hasTeamSoulDrain && isSisterHexEnhanced(enemy);
@@ -1324,7 +1326,6 @@ registerAfterPassActionHook('endlessBreathMindControl', ({ unit, currentTeam, A,
     else applyMindControl_Normal(unit, currentTeam, ebEnemySide, log);
 });
 
-registerDoubleStrikeCandidateFilter('teamHexExcluded', (u) => !isTeamHexExcluded(u));
 
 registerMeleeBlockExemptHook('doubleStrikeAndBloodthirst', (u, team, ctx) => {
     const myHostUids = ctx.doubleStrikeUids;
@@ -1333,4 +1334,61 @@ registerMeleeBlockExemptHook('doubleStrikeAndBloodthirst', (u, team, ctx) => {
     if (u.role !== ROLE_TYPES.WARRIOR) return false;
     const teamBuffs = team._activeBuffs || [];
     return hasBuff(teamBuffs, BUFF_TYPES.BLOODTHIRST) || hasBrotherPermanent(team, BUFF_TYPES.BLOODTHIRST);
+});
+
+registerDoubleStrikePicker('doubleStrike', ({ A, B, ctx }) => {
+    let unitUids = [];
+    let enemyUids = [];
+    if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
+        const candidates = A.filter(u => u.alive && !u.isHorse && !isTeamHexExcluded(u));
+        if (candidates.length > 0) {
+            const i1 = ctx.rng.nextInt(0, candidates.length - 1);
+            const i2 = ctx.rng.nextInt(0, candidates.length - 1);
+            const first = candidates[i1];
+            unitUids.push(first.uid);
+            for (let k = 0; k < candidates.length; k++) {
+                const cand = candidates[(i2 + k) % candidates.length];
+                if (cand.uid !== first.uid) { unitUids.push(cand.uid); break; }
+            }
+        }
+    }
+    if (hasBuff(B._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
+        const candidates = B.filter(u => u.alive && !u.isHorse);
+        if (candidates.length > 0) {
+            const i1 = ctx.rng.nextInt(0, candidates.length - 1);
+            const i2 = ctx.rng.nextInt(0, candidates.length - 1);
+            const first = candidates[i1];
+            enemyUids.push(first.uid);
+            for (let k = 0; k < candidates.length; k++) {
+                const cand = candidates[(i2 + k) % candidates.length];
+                if (cand.uid !== first.uid) { enemyUids.push(cand.uid); break; }
+            }
+        }
+    }
+    return { unitUids, enemyUids };
+});
+
+registerPreActionWindowHook('zhangDestiny', (unit, allySide, enemySide, A) => {
+    if (unit.isZhang && unit.camp === CAMP_TYPES.ALLY && hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_DESTINY)) {
+        return { zhangTargetPickerWindow: { zhangUid: unit.uid } };
+    }
+    return null;
+});
+
+registerPostActionWindowHook('yangxiaoToken', (unit, allySide) => {
+    if (!(unit.isYangXiao && (unit.state._tokenCount || 0) > 0
+        && (allySide._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN))) return null;
+    return {
+        stepPayload: { yangxiaoTokenWindow: { yangxiaoUid: unit.uid } },
+        after: (u, side) => {
+            const tid = u.state._tokenTargetUid;
+            if (u.state) delete u.state._tokenTargetUid;
+            const mate = tid ? side.find(x => x && x.uid === tid && x.alive) : null;
+            if (mate) {
+                u.state._tokenCount = Math.max(0, (u.state._tokenCount || 0) - 1);
+                if (mate.state._acted) mate.state._acted = false;
+                else mate.state._extraActions = (mate.state._extraActions || 0) + 1;
+            }
+        }
+    };
 });

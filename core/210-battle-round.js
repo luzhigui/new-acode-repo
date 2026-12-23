@@ -1,13 +1,13 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 50.3 KB（51477 字节）
-// V6.7.0 | 2026-12-23 残余海克斯判定（endlessBreath/嗜血宿主/团队排除闸）改走 219 钩子，210 零具体海克斯分支
-export const VER = 'core/210-battle-round.js V6.7.0';
+// 预估字节数：约 47.1 KB（48193 字节）
+// V6.8.0 | 2026-12-23 连击选人/张无忌窗口/杨逍令牌/圣火令hasSister 全迁 219+331，210 不再引用任何海克斯枚举或判定
+export const VER = 'core/210-battle-round.js V6.8.0';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
-import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
+import { isBlocked, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary, installBuffMechanics } from './204-buff-system.js';
-import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getRoundFactDrainHooks, getAfterPassActionHooks, getDoubleStrikeCandidateFilters, getMeleeBlockExemptHooks } from './219-mechanic-registry.js';
+import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getDoubleStrikePickers, getPreActionWindowHooks, getPostActionWindowHooks } from './219-mechanic-registry.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
 import { clearEliteDodgeRules } from './221-registry-dodge.js';
@@ -16,11 +16,11 @@ import { installDeclaredSkills, installFromGameData } from './216-skill-mechanis
 import { resolveRoundStatGrants } from './217-effect-handlers.js';
 import { clearAllWatchers } from './220-unit-watch.js';
 
-import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getStateTransitionSpec, isHolyFlameEnhanced, getRoundHooks } from './208-registry-elite.js';
+import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getStateTransitionSpec, getRoundHooks } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { finalizeDeaths, emitFullUnitState, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, addMod, removeModsByTTL, getStat, refreshMaxHp, getBattleRng, query, stealHealByHook, tickTimedShields, getTimedShieldTotal } from './214-battle-shared.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
@@ -113,36 +113,11 @@ function spawnHorsesAndPickDoubleStrike(A, B, state, ctx) {
 
     let unitUids = [];
     let enemyUids = [];
-    if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
-        // 妹背水后不吃团队海克斯：排除出候选池（她有自己的背水掷骰连击，避免双掷）
-        let candidates = A.filter(u => u.alive && !u.isHorse && getDoubleStrikeCandidateFilters().every(fn => fn(u)));
-        if (candidates.length > 0) {
-            // 两次抽签（与原版一致，随机流不变）；第二签与被选中者同 uid 时不重抽（重抽会多消耗一次随机流），
-            //   从第二签位起按候选顺序顺延取下一个不同 uid；全队只有同一 uid 时退化为单宣告。
-            const i1 = ctx.rng.nextInt(0, candidates.length - 1);
-            const i2 = ctx.rng.nextInt(0, candidates.length - 1);
-            const first = candidates[i1];
-            unitUids.push(first.uid);
-            for (let k = 0; k < candidates.length; k++) {
-                const cand = candidates[(i2 + k) % candidates.length];
-                if (cand.uid !== first.uid) { unitUids.push(cand.uid); break; }
-            }
-        }
-    }
-    if (hasBuff(B._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
-        let candidates = B.filter(u => u.alive && !u.isHorse && getDoubleStrikeCandidateFilters().every(fn => fn(u)));
-        if (candidates.length > 0) {
-            // 两次抽签（与原版一致，随机流不变）；第二签与被选中者同 uid 时不重抽（重抽会多消耗一次随机流），
-            //   从第二签位起按候选顺序顺延取下一个不同 uid；全队只有同一 uid 时退化为单宣告。
-            const i1 = ctx.rng.nextInt(0, candidates.length - 1);
-            const i2 = ctx.rng.nextInt(0, candidates.length - 1);
-            const first = candidates[i1];
-            enemyUids.push(first.uid);
-            for (let k = 0; k < candidates.length; k++) {
-                const cand = candidates[(i2 + k) % candidates.length];
-                if (cand.uid !== first.uid) { enemyUids.push(cand.uid); break; }
-            }
-        }
+    // 连击选人走 219 注册面（随机流顺序与旧逻辑逐行一致）
+    for (const fn of getDoubleStrikePickers()) {
+        const picked = fn({ A, B, ctx });
+        if (picked && picked.unitUids) unitUids = picked.unitUids;
+        if (picked && picked.enemyUids) enemyUids = picked.enemyUids;
     }
 
     setBattleState('currentBattleState', { ally: state.allAllies, enemy: state.enemy });
@@ -261,7 +236,7 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     const enemyBuffs = enemy._activeBuffs || [];
     const casterAlive = isAlly ? alive.B : alive.A;
     const targetAlive = isAlly ? alive.A : alive.B;
-    const teamEnv = { state, log: ctx.log, isAlly, hasSister: isAlly ? isHolyFlameEnhanced(team) : false, round: ctx.round, casterAlive, targetAlive };
+    const teamEnv = { state, log: ctx.log, isAlly, round: ctx.round, casterAlive, targetAlive };
 
     // 团队回合准备（摄魂选目标、流云身法跳过等）统一走 219 注册面；内部 RNG 调用顺序与旧 210 逐行一致
     for (const fn of getTeamRoundPrepHooks()) fn(team, enemy, buffs, enemyBuffs, teamEnv);
@@ -608,12 +583,15 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         //   播放层（player/503）弹拖拽，把 _manualTargetUid 写进 step 单位（与 generator A/B 同引用），
         //   随后的 processUnitAttack → selectAttackTarget 优先读手动目标；出手后清理。
         //   headless（ui=false）不 yield；快进/全自动在播放层门控放行（512）。
-        // 身份定位：张无忌手动选目标窗口（交互身份）
-        if (ui && unit.isZhang && unit.camp === CAMP_TYPES.ALLY
-            && hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_DESTINY)) {
-            const pickStep = makeStep([], []);
-            pickStep.zhangTargetPickerWindow = { zhangUid: unit.uid };
-            yield pickStep;
+        // 行动前交互窗口走 219 注册面（如张无忌手动选目标）
+        if (ui) {
+            for (const fn of getPreActionWindowHooks()) {
+                const payload = fn(unit, allySide, enemySide, A, B, log);
+                if (!payload) continue;
+                const pickStep = makeStep([], []);
+                Object.assign(pickStep, payload);
+                yield pickStep;
+            }
         }
         processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUids?.[0] ?? null);
         if (unit.state && unit.state._manualTargetUid) delete unit.state._manualTargetUid;
@@ -622,22 +600,15 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide, enemySide, log });
         if (unit.state && unit.state._charmedBy) unit.state._charmedBy = null;   // 魅惑一次性改目标：本次行动结束即清
 
-        // 杨逍·左使令牌（2026-12-06）：出手后若身上有令牌且团队 buff 在场 → yield 拖拽窗口。
-        //   窗口结果由播放层（player/512）写回 unit.state._tokenTargetUid，这里读出后立即消费。
-        //   未行动队友 _extraActions+1（不动 _acted）；已行动队友只恢复 _acted，不叠配额。
-        // 身份定位：左使令牌只有杨逍本人能发
-        if (ui && unit.isYangXiao && (unit.state._tokenCount || 0) > 0
-            && (allySide._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
-            const tokenStep = makeStep([], []);
-            tokenStep.yangxiaoTokenWindow = { yangxiaoUid: unit.uid };
-            yield tokenStep;
-            const tid = unit.state._tokenTargetUid;
-            if (unit.state) delete unit.state._tokenTargetUid;
-            const mate = tid ? allySide.find(u => u && u.uid === tid && u.alive) : null;
-            if (mate) {
-                unit.state._tokenCount = Math.max(0, (unit.state._tokenCount || 0) - 1);
-                if (mate.state._acted) mate.state._acted = false;
-                else mate.state._extraActions = (mate.state._extraActions || 0) + 1;
+        // 行动后交互窗口走 219 注册面（如杨逍左使令牌）
+        if (ui) {
+            for (const fn of getPostActionWindowHooks()) {
+                const w = fn(unit, allySide, enemySide, A, B, log);
+                if (!w) continue;
+                const tokenStep = makeStep([], []);
+                Object.assign(tokenStep, w.stepPayload);
+                yield tokenStep;
+                w.after(unit, allySide, tokenStep);
             }
         }
 
