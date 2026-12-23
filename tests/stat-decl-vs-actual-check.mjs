@@ -1393,7 +1393,7 @@ const CONTRACTS = [
     },
     {
         // 第 74 轮（阶段二·fact全覆盖）：玄冥中毒 DoT 伤害 xuanMingDot —— 首个 HP 类数值契约（治"声明对、做错"核心洞）。
-        //   emit（modules/331-custom-effects.js L45 dotTick）：{ factType:XUAN_MING_DOT, data:{ unitName, dot, uidD, isDead } }
+        //   emit（modules/349-generic-mechanics.js dotTick）：{ factType:XUAN_MING_DOT, data:{ unitName, dot, uidD, isDead } }
         //     dot = Math.floor(u.maxHp * pct)；同处已 push ROUND_STAT_GRANT { field:'hp', delta:-dot } 实际扣血。
         //   镜像 BREAK_DEF（dir:-1：声明 dot 为正、hp 下降）：group='xuanMingDot'，比对「玄冥中毒」自身贡献，不受同步其他 hp 来源干扰。
         //   ✅ 记账已落地（主代码 V7.6.19 / 2de9895）：modules/30 dotTick 走 recordHpAudit(u,'xuanMingDot',-dot,'玄冥中毒')

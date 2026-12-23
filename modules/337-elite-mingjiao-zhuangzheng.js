@@ -6,7 +6,7 @@ import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { applyLastStandBonus } from './331-custom-effects.js';
+import { applyLastStandBonus } from './351-team-hex-effects.js';
 import { hasBuff, teamOf, enemyTeamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
