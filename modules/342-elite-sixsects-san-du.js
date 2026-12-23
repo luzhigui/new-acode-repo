@@ -158,8 +158,8 @@ export const monkFixedBuffHandler = {
             });
             // 严阵以待反击：2 号位实际掉血后反弹 50% 给攻击者（FORTIFY_REBOUND 自带横幅 + 飘字 + 战报）
             registerSettlementHook({
-                when: SIGNAL_TYPES[meta.signalKeys[5]],
-                priority: meta.priority[5],
+                when: SIGNAL_TYPES[meta.signalKeys[4]],
+                priority: meta.priority[4],
                 handler: (data) => {
                     const { unit, target } = data || {};
                     // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
@@ -218,8 +218,8 @@ export const monkFixedBuffHandler = {
                     ignoreBlock: true
                 });
             };
+            registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[5]], priority: meta.priority[5], handler: submitSecond });
             registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[6]], priority: meta.priority[6], handler: submitSecond });
-            registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[7]], priority: meta.priority[7], handler: submitSecond });
         } else if (decl.buffType === 'dodge') {
             // 渡难·流云身法：闪避 +25%，V2.7.8 再追加 20%（合计 45%，仅倒三角枯禅轮回阵生效）
             self.state._sanDuLiuYun = true;
@@ -227,8 +227,8 @@ export const monkFixedBuffHandler = {
             const dodgeTotal = LIU_YUN.dodgeRate + (kuchanActive ? LIU_YUN.extraDodge : 0);
             registerDodgeRule((target) => (target && target.uid === self.uid && target.alive ? dodgeTotal : 0));
             registerSettlementHook({
-                when: SIGNAL_TYPES[meta.signalKeys[3]],
-                priority: meta.priority[3],
+                when: SIGNAL_TYPES[meta.signalKeys[2]],
+                priority: meta.priority[2],
                 handler: (data) => {
                     if (!self.alive) return;
                     pushSkillAnnounce(data && data.log, self, '流云身法',
@@ -241,8 +241,8 @@ export const monkFixedBuffHandler = {
         //   2026-11-22 老板报：回血没日志没飘字——补 SKILL_ANNOUNCE 播报 + 飘字（满血回复 0 不刷行）。
         //   注意：本回复暂未接 343 智取抢血前置钩子（休息回血/飞行再生走的是 stealHealByHook），要接说一声。
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[4]],
-            priority: meta.priority[4],
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 if (kuchanActive) return;   // 枯禅轮回阵在场：30 点平回血停用（8 号位 30% 接管）
                 if (!self.alive || ![7, 8, 9].includes(self.pos)) return;
@@ -413,8 +413,8 @@ export const demonXiexunHandler = {
 
         // 开局轰（比 ROUND_START 晚一步）：本回合第一个单位行动前轰一发 28，轰完续蓄；每回合只一次。
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[2]],
-            priority: meta.priority[2],
+            when: SIGNAL_TYPES[meta.signalKeys[1]],
+            priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive) return;
                 if (self.state._demonOpened) return;
@@ -509,8 +509,8 @@ export const demonXiexunHandler = {
         }
         // 被攻击：蓄力中就开轰（没蓄力就先蓄，正常流程下开局已蓄满，此分支只在极端时序出现）
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[3]],
-            priority: meta.priority[3],
+            when: SIGNAL_TYPES[meta.signalKeys[2]],
+            priority: meta.priority[2],
             handler: (data) => {
                 if (!self.alive || !data || data.target !== self) return;
                 const settlement = readAttackSettlement(data, '342 魔化谢逊');
@@ -521,8 +521,8 @@ export const demonXiexunHandler = {
         });
         // 回合收尾：蓄力中就开轰（轰完续蓄，下一回合开局即处于蓄力）
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[5]],
-            priority: meta.priority[5],
+            when: SIGNAL_TYPES[meta.signalKeys[4]],
+            priority: meta.priority[4],
             handler: (data) => { if (self.alive) fireVolley(data, true, true); }
         });
 
@@ -533,8 +533,8 @@ export const demonXiexunHandler = {
         if (!trioRotateHookInstalled) {
         trioRotateHookInstalled = true;
         registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[4]],
-            priority: meta.priority[4],
+            when: SIGNAL_TYPES[meta.signalKeys[3]],
+            priority: meta.priority[3],
             handler: (data) => {
                 if (!data || !data.target) return;
                 const settlement = readAttackSettlement(data, '342 枯禅轮回');

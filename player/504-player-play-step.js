@@ -16,7 +16,7 @@ import {
     prepareLogEntry, getActionTiming, getActionFx, hasStageWork,
     applyStageActionToStore, applyStageActionToFX, applyStageActionToStoreAfter
 } from './505-player-stage-actions.js';
-import { voiceOnFact } from '../modules/305-voice-lines.js';
+import { voiceOnFact } from '../modules/362-voice-lines.js';
 
 export async function playStepInterleaved(c, step, isFirstAttackRef) {
     const pendingDeaths = [];

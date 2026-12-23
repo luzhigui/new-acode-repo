@@ -158,11 +158,11 @@ export const MECHANIC_META = Object.freeze({
         targetRule: 'allAllies',
         requires: 'damage', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK],
-        // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/18/21 + 流云身法 22 = 5 个) / afterDamageApplied(24) /
+        // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/22/21 = 4 个；2026-12-23 删 18 号每回合上限清零钩子，次数上限已全面移除) / afterDamageApplied(24) /
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号每个钩子逐个登记（trigger 允许重复值，priority 一一对应）
-        trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
-        priority: [22, 19, 18, 22, 21, 24, 20, 20], damageType: 'reflect',
-        signalKeys: ['ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'AFTER_DAMAGE_APPLIED', 'AFTER_ATTACK', 'AFTER_MISS'],
+        trigger: ['onRoundStart', 'onRoundStart', 'onRoundStart', 'onRoundStart', 'afterDamageApplied', 'afterAttack', 'afterMiss'],
+        priority: [22, 19, 22, 21, 24, 20, 20], damageType: 'reflect',
+        signalKeys: ['ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'ON_ROUND_START', 'AFTER_DAMAGE_APPLIED', 'AFTER_ATTACK', 'AFTER_MISS'],
         stacking: 'na', consumeAction: 'yes', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:273/299/217
         factTypes: ['FORTIFY_REBOUND', 'DOUBLE_STRIKE', 'SKILL_ANNOUNCE']
@@ -554,11 +554,11 @@ export const MECHANIC_META = Object.freeze({
         targetRule: 'allEnemies',
         requires: 'damage', stealable: false,
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE],
-        // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24 / 17) / BEFORE_ACTION_SELECT(24) /
+        // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24；2026-12-23 删 17 号每回合上限清零钩子，次数上限已全面移除) / BEFORE_ACTION_SELECT(24) /
         //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号每个钩子逐个登记（trigger 可重复，priority 一一对应）
-        trigger: ['onRoundStart', 'onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
-        priority: [24, 17, 24, 24, 26, 23], damageType: 'true',
-        signalKeys: ['ON_ROUND_START', 'ON_ROUND_START', 'BEFORE_ACTION_SELECT', 'AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED', 'ROUND_SETTLED'],
+        trigger: ['onRoundStart', 'beforeActionSelect', 'afterDamageApplied', 'afterDamageApplied', 'roundSettled'],
+        priority: [24, 24, 24, 26, 23], damageType: 'true',
+        signalKeys: ['ON_ROUND_START', 'BEFORE_ACTION_SELECT', 'AFTER_DAMAGE_APPLIED', 'AFTER_DAMAGE_APPLIED', 'ROUND_SETTLED'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
         // 出处：modules/342-elite-sixsects-san-du.js:530/546/556/589/648/671
         factTypes: ['SKILL_ANNOUNCE']

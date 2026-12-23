@@ -166,7 +166,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
             let unitHpBeforeRebound = unit.hp;
 
             const dodgeDeclarations = [];
-            dodgeDeclarations.push({ type: EFFECT_TYPES.REBOUND, value: reboundDmg });
+            dodgeDeclarations.push({ type: EFFECT_TYPES.REBOUND, value: reboundDmg, factType: FACT_TYPES.DODGE_REBOUND, factData: { reboundDmg: reboundDmg, unitName: unit.name, attackerUid: unit.uid, unitUid: target.uid } });   // 2026-12-23 补 fact：不再凭空掉血
             dodgeDeclarations.push({ type: EFFECT_TYPES.STUN });
 
             // 闪避后追击（2026-11-13 · 青翼追魂等机制）：额外攻击请求通道，与 AFTER_MISS 的 extraRequests 同款
@@ -598,7 +598,7 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
         //   体检无法对账 0.x 级扣血，故另带一份实数快照。
         attackerHpReal: attackerHpBefore,
         // 2026-12-23 修：抬头攻取算伤时的 atkBase，不读打完后现面板（打中自加攻会让抬头≠公式）
-        attackerAtkDisplay: atkBase,
+        attackerAtkDisplay: atkAct,   // 2026-12-23 修：取算伤时实际攻击值（atkBase+临时加成），与公式口径同源
         attackerAtk: Math.floor(getStat(unit, 'atk')),
         attackerDef: Math.floor(getStat(unit, 'def')),
         attackerMaxHp: Math.floor(unit.maxHp),

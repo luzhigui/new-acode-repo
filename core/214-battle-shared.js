@@ -415,7 +415,7 @@ function killUnit(target, source, reason) {
 
 // maxHp 词条化：所有 maxHp 变更走 addMod('maxHp')，本函数把 unit.maxHp 从 getStat 同步过来，
 // 并按"升则等量加、降则等比降"缩放 hp。addMod 后 / 移除词条后都应调用本函数。
-function refreshMaxHp(target, source, reason) {
+function refreshMaxHp(target, source, reason, opts = {}) {
     if (!target || !target.alive) return;
     const oldMaxHp = target.maxHp;
     if (oldMaxHp <= 0) return;
@@ -439,7 +439,8 @@ function refreshMaxHp(target, source, reason) {
     if (newHp <= 0) {
         killUnit(target, null, 'maxHp变更致死');
     } else if (delta !== 0) {
-        applyStatChange(target, 'hp', delta, source, reason, false, false);
+        // 2026-12-23 条款3收口：上限变更衍生补血默认走禁疗守卫（isHeal=true）；断锤保命自身（337）以 bypassHealGuard 显式绕过。
+        applyStatChange(target, 'hp', delta, source, reason, false, !(opts && opts.bypassHealGuard));
     }
 }
 

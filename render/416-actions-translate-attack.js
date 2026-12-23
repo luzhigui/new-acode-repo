@@ -109,6 +109,15 @@ export const ATTACK_TRANSLATORS = {
         factIndex: index,
         timing: 'afterText'
     }),
+    [FACT_TYPES.DODGE_REBOUND]: (data, index) => ({
+        kind: STAGE_ACTION_TYPES.REBOUND,
+        actorUid: data.attackerUid ?? null,
+        targetUid: data.attackerUid ?? null,   // 反弹扣攻击者血，飘攻击者头顶（与严阵同构）
+        dmg: Math.round(data.reboundDmg ?? 0),
+        bannerText: '🌀 闪避反击！',
+        factIndex: index,
+        timing: 'afterText'
+    }),
     [FACT_TYPES.XUAN_MING_DOT]: (data, index) => ({
         kind: STAGE_ACTION_TYPES.DOT,
         targetUid: data.uidD ?? null,

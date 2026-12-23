@@ -63,13 +63,13 @@ export const duanChuiHandler = {
                 && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND)
                 && !self.state._lastStandTriggered;
             self.state._maxHpLock = lastStandPending ? keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp : keepHp;
-            refreshMaxHp(self, null, '断锤三式·锁血');
+            refreshMaxHp(self, null, '断锤三式·锁血', { bypassHealGuard: true });   // 保命本体绕禁疗
             // 保命落血：上限带加成（carry 等）时等比缩后血量可能 > keepHp，必须双向收到 keepHp，否则违背「保留 keepHp 点生命」
             if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
             if (lastStandPending) {
                 // 二刷 refreshMaxHp：锁 keepHp→keepHp+30 走上限上升分支按绝对差补 30 血（补满），
                 //   数值跟 keepHp 实时取值，不再写死 6/36（2026-12-23 修）。
-                refreshMaxHp(self, null, '断锤·不死+背水');
+                refreshMaxHp(self, null, '断锤·不死+背水', { bypassHealGuard: true });   // 保命本体绕禁疗
                 // 背水一战同刀代触发：满血后过不了自然阈值门，force 直调 core/204 落整份触发包
                 //   （攻乘/防乘/战士一次/takenMul/标记）。log=null：自然触发播报走不了，可见性由
                 //   断锤 immune 行的 reason 文案补（见 BEFORE_DAMAGE_APPLY 调用点）。

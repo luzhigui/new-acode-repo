@@ -596,7 +596,7 @@ export const ALL_PROJECT_FILES = [
     '../assets/bgm-wuxia.mp3', '../assets/bgm-chinese.mp3',
     '../assets/icon-source.webp',
     // 2026-12-22 角色语音 demo（张无忌/小昭·姊/小昭·妹/韦一笑）
-    '../modules/305-voice-lines.js',
+    '../modules/362-voice-lines.js',
     '../assets/voice/zwj_attack_1.wav', '../assets/voice/zwj_attack_2.wav', '../assets/voice/zwj_attack_3.wav',
     '../assets/voice/zwj_kill_1.wav', '../assets/voice/zwj_kill_2.wav', '../assets/voice/zwj_kill_3.wav',
     '../assets/voice/xzz_attack_1.wav', '../assets/voice/xzz_attack_2.wav', '../assets/voice/xzz_attack_3.wav',

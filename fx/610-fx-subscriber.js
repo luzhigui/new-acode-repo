@@ -23,7 +23,7 @@ import { showSwordRain } from './620-sword-rain.js';
 import { showBaguaUnity } from './621-bagua-unity.js';
 import { updateHanLiSaChargeFx } from './612-hanlisa-charge.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
-import { voiceOnEvent } from '../modules/305-voice-lines.js';
+import { voiceOnEvent } from '../modules/362-voice-lines.js';
 import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
 // 重置对象池：ui/715 发 RESET_FX_POOLS 信号，本文件订阅后调这两个函数。
 //   以前 ui/715 直接 import 这两个函数——ui 层引 fx 层功能函数，反向依赖。

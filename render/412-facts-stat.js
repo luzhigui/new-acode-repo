@@ -254,6 +254,12 @@ registerFactRenderer(FACT_TYPES.WARRIOR_EXECUTE, renderWarriorExecuteFact);
 registerFactRenderer(FACT_TYPES.HORSE_REBOUND, renderHorseReboundFact);
 registerFactRenderer(FACT_TYPES.DISCIPLE_REBOUND, renderDiscipleReboundFact);
 registerFactRenderer(FACT_TYPES.FORTIFY_REBOUND, renderFortifyReboundFact);
+
+// 闪避反击反弹（2026-12-23）：原闪避反弹无 factType，直扣血不进战报——回放「凭空掉血」主因
+export function renderDodgeReboundFact(fact) {
+    return { type:'info', text:`<span class="gold">🌀 闪避反击！${fact.unitName} 受反弹 ${fmtNum(fact.reboundDmg)}</span>` };
+}
+registerFactRenderer(FACT_TYPES.DODGE_REBOUND, renderDodgeReboundFact);
 registerFactRenderer(FACT_TYPES.SUMMON_UNIT, renderSummonUnitFact);
 registerFactRenderer(FACT_TYPES.LION_GROW, renderLionGrowFact);
 registerFactRenderer(FACT_TYPES.METEOR_SPLASH_GROWTH, renderMeteorSplashGrowthFact);

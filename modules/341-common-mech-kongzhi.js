@@ -195,7 +195,7 @@ export const stealSkillHandler = {
                     const before = u._mods[stat];
                     const kept = before.filter(m => {
                         if (!m || m.stealEpoch == null) return true;
-                        if (typeof m.group === 'string' && m.group.indexOf('wuChi') === 0) return true;   // 武痴顿悟成长保留
+                        if (m.kind === 'growth') return true;   // 2026-12-23 通用化：kind=growth 全豁免，不再只认 wuChi 前缀
                         // 断锤三式成长保留（2026-12-23 修）：成长是空智用偷来的断锤自己打出来的，
                         //   不是「偷来的属性」；此前 source 撞了白名单被每回合清掉，而减半词条（'断锤三式·减半'）
                         //   没撞名一直留着 → 只扣不还、越偷越弱。

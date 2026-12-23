@@ -5,7 +5,7 @@ export const VER = 'fx/609-fx-trigger.js V6.4.0';
 import { getKillTaunt } from '../core/203-battle-utils.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
-import { voiceOnTaunt } from '../modules/305-voice-lines.js';
+import { voiceOnTaunt } from '../modules/362-voice-lines.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { showDanmaku, showDodgeBubble, showMarkBurst } from './601-fx-common-5v5-test.js';
 import { showRangedArrow } from './602-fx-arrows-5v5-test.js';
