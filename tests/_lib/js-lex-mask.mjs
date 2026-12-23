@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.3.0 | 2026-12-23 看板 #364
+// tests/_lib/js-lex-mask.mjs | V1.4.0 | 2026-12-23 看板 #368
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -12,7 +12,7 @@
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
 // 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
 // V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.3.0';
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.4.0';
 
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -262,6 +262,19 @@ export function assertMaskEquivalent(localFn, samples) {
     return diffs;
 }
 
+// #368：一次掩码查多个 token，逐 token 给命中与 C/S/R/M 归属分布（纯只读）。
+export function explainHitsMulti(src, tokens, owners = null) {
+    const own = owners || maskLexicalWithOwner(src).owners;
+    const uniq = [...new Set((Array.isArray(tokens) ? tokens : String(tokens || '').split(','))
+        .map(t => String(t || '').trim()).filter(Boolean))];
+    return uniq.map(token => {
+        const hits = explainHits(src, token, own);
+        const counts = { C: 0, S: 0, R: 0, M: 0 };
+        for (const h of hits) counts[h.owner]++;
+        return { token, hits, counts };
+    });
+}
+
 const CENSUS_NAMES = new Set([
     'maskQuotedForParse', 'maskLiteralsForEnum', 'stripCommentsPreserving',
     'stripComments', 'matchBrace', 'maskComments', 'lexImportSource',
@@ -474,6 +487,18 @@ export function selfCheck() {
     eq('㊿¹⁰ 差异项带上下文', typeof assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].shared, 'string');
     eq('㊿¹¹ 差异项带长度对照', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].localLength < assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].sharedLength, true);
     eq('㊿¹² 带标签样本保留标签', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), [{ label: '块注释塌陷', src: '/* 块 */ const a = 1;' }])[0].label, '块注释塌陷');
+
+    // #368：--why 多 token 与归属汇总正反自证（8 路）
+    const multiSrc = '// TOKEN_A 注释\nconst s = "TOKEN_A 字符串";\nconst r = /TOKEN_B/;\nconst TOKEN_A = 1; const TOKEN_B = 2;\n';
+    const multi = explainHitsMulti(multiSrc, 'TOKEN_A, TOKEN_B, TOKEN_A, , 不存在');
+    eq('多 token 去重去空', multi.length, 3);
+    eq('首 token 命中 3 处', multi[0].hits.length, 3);
+    eq('首 token 归属分布', JSON.stringify(multi[0].counts), JSON.stringify({ C: 1, S: 1, R: 0, M: 1 }));
+    eq('次 token 命中 2 处', multi[1].hits.length, 2);
+    eq('次 token 归属分布', JSON.stringify(multi[1].counts), JSON.stringify({ C: 1, S: 0, R: 1, M: 0 }));
+    eq('无命中 token 归属全 0', multi[2].hits.length + Object.values(multi[2].counts).reduce((a, b) => a + b, 0), 0);
+    eq('空 token 列表返回空', explainHitsMulti(multiSrc, '').length, 0);
+    eq('数组入参等价', JSON.stringify(explainHitsMulti(multiSrc, ['TOKEN_A'])), JSON.stringify(explainHitsMulti(multiSrc, 'TOKEN_A')));
     fails.total = total;
     return fails;
 }
@@ -486,18 +511,20 @@ if (isMain) {
             for (const x of list) console.log(`  - ${x.file}:${x.line} ${x.symbol}`);
         });
     } else if (process.argv[2] === '--why') {
-        const target = process.argv[3], token = process.argv[4];
-        if (!target || !token) {
-            console.error('用法：node tests/_lib/js-lex-mask.mjs --why <file> <token>');
+        const target = process.argv[3], tokensArg = process.argv[4];
+        if (!target || !tokensArg || !tokensArg.split(',').some(t => t.trim())) {
+            console.error('用法：node tests/_lib/js-lex-mask.mjs --why <file> <token[,token...]>');
             process.exit(2);
         }
         const abs = path.isAbsolute(target) ? target : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..', target);
         const src = readFileSync(abs, 'utf8');
-        const hits = explainHits(src, token);
-        const counts = { C: 0, S: 0, R: 0, M: 0 };
-        for (const h of hits) counts[h.owner]++;
-        console.log(`伪登记溯源：${target} 中 "${token}" 命中 ${hits.length} 处（真代码 ${counts.C} / 字符串 ${counts.S} / 正则 ${counts.R} / 注释 ${counts.M}）`);
-        for (const h of hits) console.log(`  - ${h.line}:${h.col} [${h.label}] ${h.text}`);
+        const reports = explainHitsMulti(src, tokensArg);
+        console.log(`伪登记溯源：${target} 共查 ${reports.length} 个 token（命中总数 ${reports.reduce((a, r) => a + r.hits.length, 0)}）`);
+        for (const r of reports) {
+            const c = r.counts;
+            console.log(`  "${r.token}" 命中 ${r.hits.length} 处（真代码 ${c.C} / 字符串 ${c.S} / 正则 ${c.R} / 注释 ${c.M}）`);
+            for (const h of r.hits) console.log(`    - ${h.line}:${h.col} [${h.label}] ${h.text}`);
+        }
     } else {
         const fails = selfCheck();
         if (fails.length) {
