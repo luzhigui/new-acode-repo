@@ -1,6 +1,6 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// 预估字节数：约 20.4 KB（20901 字节）
-export const VER = 'modules/304-audio-manager.js V7.1.0';
+// 预估字节数：约 22.1 KB（22096 字节）
+export const VER = 'modules/304-audio-manager.js V7.2.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -98,7 +98,8 @@ let _bgmFetchGen = 0;               // fetch 代际号：切歌时 ++，旧 fetc
 // ─── 角色语音通道（预生成短句 → 战斗事件触发；独立 gain，与 BGM / 音效音量互不干扰）───
 const _voiceBuffers = new Map();    // key -> AudioBuffer
 let _voiceNode = null;              // 当前正在播的语音源（新句可打断旧句）
-let _voiceGain = null;              // 语音独立 gain，首播时建、ctx 终身复用
+let _voiceGain = null;              // 语音总音量 gain，首播时建、ctx 终身复用
+let _voiceClipGain = null;          // 当前语音的独立包络 gain：被打断时单独淡出，不拖累下一句
 
 // 预加载一条语音（fetch + decode 进缓存；失败只告警，不影响游戏）
 export async function preloadVoice(key, url) {
@@ -115,7 +116,22 @@ export async function preloadVoice(key, url) {
     }
 }
 
-// 播一条已缓存的语音（会打断上一句）。返回是否真的起播；静音或尚未加载完时返回 false。
+// 打断旧句：短淡出后再 stop（避免硬切爆音）；旧句与下一句各用自己的 gain 包络
+function _fadeStopVoiceNode(ctx, src, clip, fadeSec) {
+    if (!src) return;
+    try { src.onended = null; } catch (e) {}
+    if (clip) {
+        const t = ctx.currentTime;
+        try {
+            clip.gain.cancelScheduledValues(t);
+            clip.gain.setValueAtTime(clip.gain.value, t);
+            clip.gain.linearRampToValueAtTime(0, t + fadeSec);
+        } catch (e) {}
+    }
+    try { src.stop(ctx.currentTime + fadeSec + 0.005); } catch (e) {}
+}
+
+// 播一条已缓存的语音（会打断上一句，旧句 45ms 淡出）。返回是否真的起播；静音或尚未加载完时返回 false。
 export function playVoiceBuffer(key, volume) {
     if (!AudioManager.enabled || AudioManager.currentSource === 'mute') return false;
     const buf = _voiceBuffers.get(key);
@@ -126,19 +142,28 @@ export function playVoiceBuffer(key, volume) {
         if (!_voiceGain) { _voiceGain = ctx.createGain(); _voiceGain.connect(ctx.destination); }
         const v = Math.max(0, Math.min(1, volume === undefined ? 0.85 : volume));
         _voiceGain.gain.setValueAtTime(v, ctx.currentTime);
-        stopVoice();
+        _fadeStopVoiceNode(ctx, _voiceNode, _voiceClipGain, 0.045);
+        _voiceNode = null;
+        _voiceClipGain = null;
         const src = ctx.createBufferSource();
+        const clip = ctx.createGain();
+        clip.gain.setValueAtTime(1, ctx.currentTime);
         src.buffer = buf;
-        src.connect(_voiceGain);
-        src.onended = () => { if (_voiceNode === src) _voiceNode = null; };
+        src.connect(clip);
+        clip.connect(_voiceGain);
+        src.onended = () => {
+            if (_voiceNode === src) { _voiceNode = null; _voiceClipGain = null; }
+            try { clip.disconnect(); } catch (e) {}
+        };
         src.start();
         _voiceNode = src;
+        _voiceClipGain = clip;
         return true;
     } catch (e) { return false; }
 }
 
 export function stopVoice() {
-    if (_voiceNode) { try { _voiceNode.onended = null; _voiceNode.stop(); } catch (e) {} _voiceNode = null; }
+    if (_voiceNode) { try { _voiceNode.onended = null; _voiceNode.stop(); } catch (e) {} _voiceNode = null; _voiceClipGain = null; }
 }
 
 export function isVoicePlaying() { return !!_voiceNode; }

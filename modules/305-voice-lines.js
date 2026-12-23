@@ -1,9 +1,11 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（demo：张无忌 / 小昭·姊 / 小昭·妹 / 韦一笑）
 // 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里出手命中/击杀/蝶变·飞天时触发（fx/609、fx/610 调 voiceOnTaunt）
-// 预估字节数：约 5.2 KB（5306 字节）
-export const VER = 'modules/305-voice-lines.js V1.2.1';
+// 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；4x/8x 不排队、8x 只留击杀句
+// 预估字节数：约 8.1 KB（8075 字节）
+export const VER = 'modules/305-voice-lines.js V1.3.0';
 
 import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
+import { GlobalStore } from '../infra/104-global-store.js';
 
 const BASE = 'assets/voice/';
 
@@ -72,15 +74,24 @@ for (const name of Object.keys(RAW)) {
     }
 }
 
-// ── 触发规则（demo 听感试验值，集中可调）──
+// ── 触发规则（集中可调）──
 const RULES = {
     voiceVolume: 0.85,      // 语音通道音量（独立于 BGM / 音效）
-    attackGapMs: 500,       // 两句语音的最小间隔：前一句还在响/刚响过时，攻击句直接丢弃，不抢节奏
+    attackGapMs: 450,       // 两句语音的最小间隔：避免紧贴抢节奏
     unitCooldownMs: 2500,   // 同一角色攻击句冷却（5v5 同一回合多次出手不必每刀都喊）
+    queueTtlMs: 1500,       // 待播队列最长等待：超过即丢，不播过时台词
+    fastSpeedMs: 160,       // speed ≤160（4x/8x）视为高速：不排队，忙时直接丢攻击句
+    killOnlySpeedMs: 80,    // speed ≤80（8x）只留击杀句
 };
 let _lastAnyAt = 0;
 const _lastUnitAt = new Map();
 const _cursor = new Map();
+let _pending = null;        // 最多 1 条待播攻击句（后来的覆盖旧的）
+let _flushTimer = null;
+
+function getSpeedMs() {
+    try { return Number(GlobalStore.get('speed')) || 300; } catch (e) { return 300; }
+}
 
 // 调试/验收用：最近 50 条语音触发记录（window.__voiceLog 可直接在控制台看）
 export const voiceLog = [];
@@ -90,8 +101,40 @@ function log(entry) {
 }
 try { if (typeof window !== 'undefined') window.__voiceLog = voiceLog; } catch (e) {}
 
+function scheduleFlush(delay) {
+    if (_flushTimer) return;
+    _flushTimer = setTimeout(() => { _flushTimer = null; flushPending(); }, delay);
+}
+
+// 待播队列只有一个槽位：当前句播完/间隔够了就补播；过期/冷却则丢弃
+function flushPending() {
+    if (!_pending) return;
+    const p = _pending;
+    const now = Date.now();
+    if (now - p.at > RULES.queueTtlMs) {
+        _pending = null;
+        log({ t: now, name: p.name, kind: p.kind, text: p.text, line: p.line.text, played: false, why: 'ttl' });
+        return;
+    }
+    if (isVoicePlaying()) { scheduleFlush(100); return; }
+    const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
+    if (gapLeft > 0) { scheduleFlush(Math.min(100, Math.max(30, gapLeft))); return; }
+    if (now - (_lastUnitAt.get(p.name) || 0) < RULES.unitCooldownMs) {
+        _pending = null;
+        log({ t: now, name: p.name, kind: p.kind, text: p.text, line: p.line.text, played: false, why: 'cooldown' });
+        return;
+    }
+    _pending = null;
+    const played = playVoiceBuffer(p.line.key, RULES.voiceVolume);
+    if (played) {
+        _lastAnyAt = now;
+        _lastUnitAt.set(p.name, now);
+    }
+    log({ t: now, name: p.name, kind: p.kind, text: p.text, line: p.line.text, played, why: played ? 'ok(queued)' : 'not-ready-or-muted' });
+}
+
 // 战斗台词事件入口：kind = 'attack' | 'kill'，text = 气泡上显示的台词原文
-// 规则：击杀句可打断任何正在播的语音；攻击句遇已有人声 / 间隔不足 / 同角色冷却 → 丢弃
+// 规则：击杀句立即打断（304 内 45ms 淡出）并取消待播；攻击句按速度/通道/间隔/冷却决定立即播、排队或丢弃
 export function voiceOnTaunt(unit, kind, text) {
     const name = unit && unit.name;
     const bank = VOICE_LINES[name];
@@ -105,21 +148,40 @@ export function voiceOnTaunt(unit, kind, text) {
         line = pool[idx];
     }
     const now = Date.now();
-    if (kind !== 'kill') {
-        if (isVoicePlaying() || now - _lastAnyAt < RULES.attackGapMs) {
-            log({ t: now, name, kind, text, line: line.text, played: false, why: 'gap' });
-            return false;
-        }
-        if (now - (_lastUnitAt.get(name) || 0) < RULES.unitCooldownMs) {
-            log({ t: now, name, kind, text, line: line.text, played: false, why: 'cooldown' });
-            return false;
-        }
+    const speed = getSpeedMs();
+    if (kind === 'kill') {
+        _pending = null;
+        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        if (played) _lastAnyAt = now;
+        log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
+        return played;
     }
-    const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-    if (played) {
-        _lastAnyAt = now;
-        if (kind !== 'kill') _lastUnitAt.set(name, now);
+    if (speed <= RULES.killOnlySpeedMs) {
+        log({ t: now, name, kind, text, line: line.text, played: false, why: 'fast-kill-only' });
+        return false;
     }
-    log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
-    return played;
+    if (now - (_lastUnitAt.get(name) || 0) < RULES.unitCooldownMs) {
+        log({ t: now, name, kind, text, line: line.text, played: false, why: 'cooldown' });
+        return false;
+    }
+    const busy = isVoicePlaying();
+    const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
+    if (!busy && gapLeft <= 0) {
+        _pending = null;
+        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        if (played) {
+            _lastAnyAt = now;
+            _lastUnitAt.set(name, now);
+        }
+        log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
+        return played;
+    }
+    if (speed <= RULES.fastSpeedMs) {
+        log({ t: now, name, kind, text, line: line.text, played: false, why: 'fast-busy' });
+        return false;
+    }
+    _pending = { name, kind, text, line, at: now };
+    log({ t: now, name, kind, text, line: line.text, played: false, why: 'queued' });
+    scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
+    return false;
 }
