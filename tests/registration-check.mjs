@@ -11,6 +11,7 @@
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
 // 预估字节数：约 36 KB
+// V1.12.0 | 2026-12-23 看板 #360：删除本地 maskQuotedForParse，lexForRegDecl 复用公共 _lib/js-lex-mask.mjs 的 maskLexical；判据/阈值/基线/退码零改。
 // V1.11.0 | 2026-12-23 看板 #359：新增新方法「登记解析格式不变性」对拍自检 selfCheckFormatInvariance —— 五处登记解析器的语义等价写法变体（单双引号/缩进/Tab/尾逗号/注释/跨行）必须同结果，字符串伪声明混入必须零影响；不改判据/阈值/基线。
 // V1.10.0 | 2026-12-23 看板 #356：parseRuleMetaKeys 改在 masked 真对象结构上扫顶层属性键、回 clean 读键原文，支持任意缩进/单双引号/合法标识符裸键，忽略字符串/正则/注释伪键与嵌套键；补正反自证，不改判据/阈值/基线。
 // V1.9.0 | 2026-12-23 看板 #354：parseRuleModuleRows 行字段（local/from/export）改在 masked 真对象区间内按 key 定位、回 clean 读单/双引号字面量，parseRuleExports 中文 name 亦核双引号/任意空白；补双引号正样本 + 字符串伪字段反例自证，与 #340 health-meta 口径对齐；不改判据/阈值/基线。
@@ -18,11 +19,12 @@
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.11.0';
+export const VER = 'tests/registration-check.mjs V1.12.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
+import { maskLexical } from './_lib/js-lex-mask.mjs';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
@@ -106,90 +108,9 @@ export function checkSixsectsStructure(entryCode, compSources) {
 }
 
 // ============ V1.8.0：文件内真声明定位（masked：注释/字符串/正则同偏移抹空）============
-function maskQuotedForParse(code) {
-    const s = String(code || '');
-    let out = '', i = 0;
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
-    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
-        return regexPunct.includes(prevSig);
-    };
-    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    while (i < s.length) {
-        const c = s[i], d = s[i + 1];
-        if (c === '/' && d === '/') {
-            out += '  '; i += 2;
-            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
-            continue;
-        }
-        if (c === '/' && d === '*') {
-            out += '  '; i += 2;
-            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
-                out += s[i] === '\n' ? '\n' : ' '; i++;
-            }
-            if (i < s.length) { out += '  '; i += 2; }
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, closed = -1;
-            while (j < s.length) {
-                const ch = s[j];
-                if (ch === '\\') { j += 2; continue; }
-                if (ch === '\n' || ch === '\r') break;
-                if (ch === '[') inClass = true;
-                else if (ch === ']') inClass = false;
-                else if (ch === '/' && !inClass) { closed = j; break; }
-                j++;
-            }
-            if (closed !== -1) {
-                let k = closed + 1;
-                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
-                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
-                i = k;
-                reset();
-                continue;
-            }
-        }
-        if (c === '"' || c === "'" || c === '`') {
-            const q = c;
-            out += ' '; i++;
-            while (i < s.length) {
-                const ch = s[i];
-                if (ch === '\\') {
-                    const e = s[i + 1] || '';
-                    out += ' ' + (e === '\n' ? '\n' : ' ');
-                    i += 2; continue;
-                }
-                if (ch === q) { out += ' '; i++; break; }
-                out += ch === '\n' ? '\n' : ' ';
-                i++;
-            }
-            reset();
-            continue;
-        }
-        out += c;
-        if (/\s/.test(c)) {
-            inWord = false;
-        } else if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-        i++;
-    }
-    return out;
-}
-
 function lexForRegDecl(src) {
     const clean = stripComments(String(src || ''));
-    return { clean, masked: maskQuotedForParse(clean) };
+    return { clean, masked: maskLexical(clean) };
 }
 
 // 在 masked 上定位 `... = [` / `... = {` 真声明并按括号配平切片，回 clean 同偏移取回原内容。
