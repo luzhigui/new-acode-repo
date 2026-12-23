@@ -1,7 +1,7 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、可行动判据、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 42.4 KB（43580 字节）
+// 预估字节数：约 42.5 KB（43563 字节）
 // V6.13.0 | 2026-12-23 迁入 isTeamHexExcluded（原 core/204，团队海克斯排除闸）
-export const VER = 'core/203-battle-utils.js V6.13.0';
+export const VER = 'core/203-battle-utils.js V6.13.1';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -654,7 +654,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
         if (globalThis.__DBG_DOUBLE_STRIKE) {
             console.log('[dbg] 双击 handler 触发', unit && unit.name, 'uid=', unit && unit.uid,
                 'matched=', doubleStrikeUnitUids.includes(unit && unit.uid),
-                'alive=', unit && unit.alive, '_doubleStriked=', unit && unit.state && unit.state._doubleStriked);
+                'alive=', unit && unit.alive);
         }
         // 连击转移：若轮盘选中的两人中有姊，而她已经蝶变附身，则连击归宿主（此时宿主、姊、另一人共3人触发）。
         let matched = doubleStrikeUnitUids.includes(unit.uid);
@@ -671,7 +671,8 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 matched = true;
             }
         }
-        if (!matched || !unit.alive || unit.state._doubleStriked) return;
+        if (!matched || !unit.alive) return;
+        if (unit.state._linkReason === 'doubleStrike') return;   // 连击追加的那一手不再递归触发连击（不限每回合次数）
         const xiaoDoubleEnhance = query('xiaoHexEnhance', allyTeam, activeBuffs, BUFF_TYPES.DOUBLE_STRIKE);
         // 002 才是真源：旧版这里写死 1.0，配置里的 chance 从未被读过（死键）。缺键显式抛错，不回落。
         if (xiaoDoubleEnhance && xiaoDoubleEnhance.chance == null) {
@@ -687,7 +688,6 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             //   母狮随动链、其他单位自己的回合插在 banner 之后时必然误报（seed=10 stage=2 实测）。
             //   失败分支本就带 unitName，这里补齐对称，判据即可直接读单位、不再推断。
             sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name } });
-            Object.assign(unit.state, { _doubleStriked: true });
             if (!data.extraRequests) data.extraRequests = [];
             // 混乱改目标（女装/幻影伪装/蝶舞迷心）把这一击拐去打攻击方自己的队友：
             //   第二下仍要打这个队友（女装），不能因为队友不在敌方阵营被当成「锁定目标已阵亡」白跳。

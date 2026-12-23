@@ -1,7 +1,7 @@
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
-// 预估字节数：约 20.1 KB（20616 字节）
+// 预估字节数：约 20 KB（20498 字节）
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.11';
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.12';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -112,10 +112,9 @@ export function createHeTaichongComponent() {
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_LIANG_YI_LINK)) return;
                 if (unit.state._isLinkAttack) return;
                 const partner = unit.uid === he.uid ? p : he;
-                if (!partner || !partner.alive || partner.state._liangYiLinkTriggered) return;
+                if (!partner || !partner.alive) return;
                 const t = data.target;
                 if (!t || !t.alive) return;
-                Object.assign(partner.state, { _liangYiLinkTriggered: true });
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({ unit: partner, targetUid: t.uid, reason: 'liangYiLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 41 });
             });

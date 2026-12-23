@@ -1,6 +1,6 @@
 // modules/348-elite-sixsects-zongweixia.js — 宗维侠·起势（M100 崆峒具名精英，职业随机）
-// 预估字节数：约 7.6 KB（7804 字节）
-export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.3';
+// 预估字节数：约 7 KB（7218 字节）
+export const VER = 'modules/348-elite-sixsects-zongweixia.js V1.0.4';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -18,7 +18,6 @@ export function createZongWeiXiaComponent() {
         register(eventBus, A, B, log, self) {
             if (!self || self.name !== '宗维侠') return;
             const P = requireSkillParams('宗维侠', SKILL_KEY);
-            const times = P.times;
             const myTeam = teamOf(self, A, B);
 
             // 站位档位：1~3 守 / 4~6 愈 / 7~9 攻；pos 未落位（null）则本回合无档
@@ -30,23 +29,20 @@ export function createZongWeiXiaComponent() {
                 if (pos >= 7 && pos <= 9) return 'atk';
                 return null;
             };
-            const canTrigger = () => self.alive && (self.state._qiShiCount || 0) < times;
-            const bump = () => { self.state._qiShiCount = (self.state._qiShiCount || 0) + 1; };
-            const usedText = () => `本回合第 ${self.state._qiShiCount}/${times} 次`;
+            const canTrigger = () => self.alive;
 
-            // 回合开始：计数清零 + 播报本回合锁定的档位（state 字段每回合也会被 resetStateFields 归零，这里再显式清一次）
+            // 回合开始：播报本回合锁定的档位（不再限次数）
             registerSettlementHook({
                 when: SIGNAL_TYPES.ON_ROUND_START,
                 priority: 48,
                 handler: (data) => {
-                    self.state._qiShiCount = 0;
                     if (!self.alive) return;
                     const tier = tierOf();
                     if (!tier) return;
                     const map = {
-                        guard: `🏔️ 起势·守：己方本回合前 ${times} 次受到的伤害 -${P.guardPct}%`,
-                        heal: `🏔️ 起势·愈：己方本回合前 ${times} 次攻击命中后，回复自身已损失生命 ${P.healPct}%`,
-                        atk: `🏔️ 起势·攻：己方本回合前 ${times} 次攻击伤害 +${P.atkPct}%`
+                        guard: `🏔️ 起势·守：己方本回合受到的伤害 -${P.guardPct}%`,
+                        heal: `🏔️ 起势·愈：己方攻击命中后，回复自身已损失生命 ${P.healPct}%`,
+                        atk: `🏔️ 起势·攻：己方攻击伤害 +${P.atkPct}%`
                     };
                     pushSkillAnnounce((data && data.log) || log, self, SKILL_NAME, map[tier], { floatText: '🏔️', floatUid: self.uid });
                 }
@@ -69,8 +65,7 @@ export function createZongWeiXiaComponent() {
                         source: self,
                         label: '起势·守'
                     });
-                    bump();
-                    pushSkillAnnounce(data.log || log, self, SKILL_NAME, `🏔️ 起势·守：${target.name} 本次伤害 -${P.guardPct}%（${usedText()}）`, { floatText: '🏔️', floatUid: target.uid });
+                    pushSkillAnnounce(data.log || log, self, SKILL_NAME, `🏔️ 起势·守：${target.name} 本次伤害 -${P.guardPct}%`, { floatText: '🏔️', floatUid: target.uid });
                 }
             });
 
@@ -91,7 +86,6 @@ export function createZongWeiXiaComponent() {
                     applyStatChange(unit, 'hp', heal, self, '起势·愈');
                     emitHpChange(unit);
                     const healed = Math.round(Math.max(0, unit.hp - hpBefore));
-                    bump();
                     const outLog = data.log || log;
                     if (outLog) {
                         // 名义 heal（已损失生命×30%）落地前会被截脉/寒毒打折，实落值 heal 通常更小。
@@ -123,8 +117,7 @@ export function createZongWeiXiaComponent() {
                         source: self,
                         label: '起势·攻'
                     });
-                    bump();
-                    pushSkillAnnounce(data.log || log, self, SKILL_NAME, `🏔️ 起势·攻：${data.unit.name} 本次伤害 +${P.atkPct}%（${usedText()}）`, { floatText: '🏔️', floatUid: data.unit.uid });
+                    pushSkillAnnounce(data.log || log, self, SKILL_NAME, `🏔️ 起势·攻：${data.unit.name} 本次伤害 +${P.atkPct}%`, { floatText: '🏔️', floatUid: data.unit.uid });
                 }
             });
         }

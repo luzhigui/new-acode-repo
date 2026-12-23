@@ -1,6 +1,6 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// 预估字节数：约 28.8 KB（29442 字节）
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.2';
+// 预估字节数：约 29.1 KB（29775 字节）
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -283,11 +283,11 @@ export function createXiaoZhaoBrotherComponent() {
                     log.push({ factType: FACT_TYPES.XIAO_ZHAO_CARRY_APPLY, data: { unitName: bro.name, unitUid: bro.uid, camp: bro.camp, layers, atk: per.atkPer * layers, def: per.defPer * layers, maxHp: per.hpPer * layers } });
                 }
             }
-            // 永久双击：小昭·妹 永远获得 80% 概率额外攻击一次（如果团队版触发过了，就不再叠加）
+            // 永久双击：小昭·妹 永远获得 80% 概率额外攻击一次（不限每回合次数；连击追加的那一手不递归）
             function submitXiaoZhaoDoubleStrikeDeclaration(data) {
                 const { unit, target, log } = data;
-                if (!unit.isXiaoZhaoBrother || !unit.alive || unit.state._xiaoZhaoDoubleStriked) return;
-                if (unit.state._doubleStriked) return;  // 团队连击已触发，不再重复
+                if (!unit.isXiaoZhaoBrother || !unit.alive) return;
+                if (unit.state._linkReason === 'xiaoZhaoDoubleMiss' || unit.state._linkReason === 'doubleStrike') return;
                 // 团队版概率连击在场时由 core/203 registerDoubleStrike 统一处理，
                 //   永久版不另掷（否则团队版掷失败后永久版还会再掷 = 妹有两次机会）
                 if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) return;
@@ -299,7 +299,6 @@ export function createXiaoZhaoBrotherComponent() {
                 const dsEnh = getBrotherHexEnhance('doubleStrike');
                 if (!dsEnh || dsEnh.chance == null) throw new Error('002-hex-enhance.json 缺 brother.doubleStrike.chance');
                 if (getBattleRng().nextInt(1, 100) <= Math.round(dsEnh.chance * 100)) {
-                    Object.assign(unit.state, { _xiaoZhaoDoubleStriked: true });
                     // AFTER_MISS 期间走 deferredFacts 暂存：AFTER_MISS 在 MISS fact 入 log 之前广播，
                     //   直接 log.push 会让「连蛛」声明排到未命中之前（顺序错）。core/209 收到后紧跟 MISS 落账。
                     //   AFTER_ATTACK 期间没有该字段，直接进 log（原行为）

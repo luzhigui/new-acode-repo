@@ -1,7 +1,7 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 39.9 KB（40860 字节）
+// 预估字节数：约 39 KB（39921 字节）
 // V2.7.40 | 2026-12-21 消费口统一走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.40';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.41';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -187,18 +187,15 @@ export const monkFixedBuffHandler = {
                 self.state._sanDuWarriorBonus = true;
                 applyRoleBonusMods(self, ROLE_TYPES.WARRIOR, '三渡·战士加成', 'sanDuWarrior');
             }
-            // 渡劫·概率连击：命中/闪避后 80% 概率追加一次（每回合只掷一次骰，不 100% 必发）
+            // 渡劫·概率连击：每次命中/闪避后 80% 概率追加一次（不限每回合次数）
             // 格子 ⚡：连击不是轮盘抽的，step.doubleStrikeUid 里没有他 → 用常驻旗给格子补 logo
             self.state._sanDuDoubleStrike = true;
             const DOUBLE_RATE = requireSkillParams(decl.stolenFrom || decl.name, 'monkDoubleAttack').prob;
             const submitSecond = (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
-                if (self.state._doubleStrikeRolled) return;
-                self.state._doubleStrikeRolled = true;
-                if (self.state._doubleStriked) return;
+                if (self.state._linkReason === 'doubleStrike') return;   // 连击追加的那一手不再递归触发连击
                 // 概率掷骰走全仓惯例 nextInt(1,100)（205 同款）；nextFloat 不是本仓 RNG 的 API（EventBus 会吞 TypeError，症状=连击静默死）
                 if (getBattleRng().nextInt(1, 100) > DOUBLE_RATE * 100) return;
-                self.state._doubleStriked = true;
                 const fact = {
                     factType: FACT_TYPES.DOUBLE_STRIKE,
                     data: { success: true, unitName: self.name }
@@ -217,12 +214,6 @@ export const monkFixedBuffHandler = {
             };
             registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[6]], priority: meta.priority[6], handler: submitSecond });
             registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[7]], priority: meta.priority[7], handler: submitSecond });
-            // 每回合重置掷骰与追加标记（_doubleStriked 由核心统一清，这里只补掷骰标记）
-            registerSettlementHook({
-                when: SIGNAL_TYPES[meta.signalKeys[2]],
-                priority: meta.priority[2],
-                handler: () => { self.state._doubleStrikeRolled = false; self.state._doubleStriked = false; }
-            });
         } else if (decl.buffType === 'dodge') {
             // 渡难·流云身法：闪避 +25%，V2.7.8 再追加 20%（合计 45%，仅倒三角枯禅轮回阵生效）
             self.state._sanDuLiuYun = true;
@@ -524,7 +515,7 @@ export const demonXiexunHandler = {
 
         // 枯禅轮回（老板 2026-11-26 口径）：三渡**每被攻击一次**就判定一次——
         //   把当前血量比例最低的那位换到 8 号位（本身已在 8 号位则不动、不播报）。
-        //   不再用 70%/40% 血量阈值，也不再额外 1/3 对调；回血仍走「8 号位轮到行动前，每回合一次」。
+        //   不再用 70%/40% 血量阈值，也不再额外 1/3 对调；回血走「换入 8 号位当场回血（不限每回合次数）」。
         //   ！三渡免疫控制，swapUnitPositions 必须 friendlyPull:true 放行 core/214 的免控拦截（自家阵法轮转=友方拉）。
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[4]],
@@ -566,17 +557,16 @@ export const demonXiexunHandler = {
                         posCycle, camp: lowest.camp
                     });
                 // 换位落地即回血（老板 2026-11-26 拍板）：不等他行动——本回合已行动过的人被换进 8 号位
-                //   原本会永远错过回血；改为换入当场回 40%，仍受「每回合每人一次」闸约束。
+                //   原本会永远错过回血；改为换入当场回 40%（不限每回合次数）。
                 healKuchan8(lowest, data.log);
             }
         });
 
-        // 8 号位回血唯一出口：换入 8 号位当场回 40% 最大生命（每回合每人一次，满血不刷行）
+        // 8 号位回血唯一出口：换入 8 号位当场回 20% 最大生命（不限每回合次数，满血不刷行）
         function healKuchan8(u, log) {
-            if (!u || !u.alive || u.state._kuchanHealed) return;
+            if (!u || !u.alive) return;
             const maxHp = getStat(u, 'maxHp');
             if (!(u.hp < maxHp)) return;
-            u.state._kuchanHealed = true;
             const hpBefore = u.hp;
             applyStatChange(u, 'hp', Math.floor(maxHp * SAN_DU_KUCHAN_HEAL_RATE), self, '枯禅轮回回复');
             emitHpChange(u);
@@ -587,12 +577,6 @@ export const demonXiexunHandler = {
                     { floatText: '🌿', floatUid: u.uid, tone: 'heal' });
             }
         }
-        // 8 号位枯禅回血闸：每回合开头重置（每回合每人最多回一次，防渡劫连击/多次换位刷血）
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[1]],
-            priority: meta.priority[1],
-            handler: () => { trio().forEach(u => { u.state._kuchanHealed = false; }); }
-        });
     }
 };
 

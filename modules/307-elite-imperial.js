@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 14.7 KB（15067 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.4';
+// 预估字节数：约 15.5 KB（15923 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.5';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -114,9 +114,8 @@ function submitLinkAttack(data, decl) {
     if (unit.name !== decl.name) return;
     const partnerNames = decl.partnerNames || [];
     for (const partnerName of partnerNames) {
-        const partner = allySide.find(u => u.name === partnerName && u.alive && !u.state._linkTriggered);
+        const partner = allySide.find(u => u.name === partnerName && u.alive);
         if (!partner) continue;
-        Object.assign(partner.state, { _linkTriggered: true });
         log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name } });
         if (!data.extraRequests) data.extraRequests = [];
         // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打自家人时，搭档补击要按同一口径带 friendlyFallback：

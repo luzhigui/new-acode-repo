@@ -1,6 +1,6 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 32.5 KB（33257 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.8';
+// 预估字节数：约 32.2 KB（33023 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.9';
 import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
@@ -103,7 +103,6 @@ export function createSongQingshuComponent() {
                     const all = [...(data.A || []), ...(data.B || [])];
                     const song = all.find(u => u && u.isSongQingshu && u.alive);
                     if (!song) return;
-                    song.state._lickerCounterFired = false;   // 护主每回合 1 次：回合开始复位
                     const side = teamOf(song, data.A, data.B);
                     upgradeSongQingShuToLicker(side, data.log);
                 }
@@ -126,7 +125,7 @@ export function createSongQingshuComponent() {
                         { floatText: '🐶', floatUid: song.uid });
                 }
             });
-            // 舔狗③：周芷若被攻击 → 宋青书立刻反击攻击者一次（每回合最多 1 次）
+            // 舔狗③：周芷若被攻击 → 宋青书立刻反击攻击者一次（不限每回合次数）
             registerSettlementHook({
                 when: SIGNAL_TYPES.HIT_CONFIRMED,
                 priority: L.HIT_CONFIRMED.SONG_LICKER_GUARD,
@@ -141,8 +140,6 @@ export function createSongQingshuComponent() {
                     if (!song || song === attacker || song.camp === attacker.camp) return;
                     const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
-                    if (song.state._lickerCounterFired) return;
-                    song.state._lickerCounterFired = true;
                     if (!data.extraRequests) data.extraRequests = [];
                     data.extraRequests.push({
                         unit: song, targetUid: attacker.uid, reason: 'lickerCounter',

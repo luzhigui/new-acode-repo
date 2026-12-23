@@ -1,7 +1,7 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 63.0 KB（64464 字节）
+// 预估字节数：约 63.1 KB（64635 字节）
 // V6.5.1 | 2026-12-22 可行动判据单点化：攻击入口 / 命中后复判改调 core/203 getActionBlock（潜伏·受控·蛛飞·死亡）
-export const VER = 'core/209-battle-attack.js V6.5.1';
+export const VER = 'core/209-battle-attack.js V6.5.2';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -51,17 +51,17 @@ const PASSIVE_ATTACK_POLICY = {
     zhangProdigyStrike: { label: '武学奇才连击', policy: '引擎防' },   // 张无忌武学奇才随机连击（靠 _isLinkAttack 防循环触发）
     miejueGuardCounter: { label: '峨眉守望反击', policy: '引擎防' },   // 队友被打触发的灭绝反击（专属海克斯，防连锁）
     liangYiLink:        { label: '两仪联动',     policy: '引擎防' },   // 何太冲↔两仪搭档（专属海克斯，防互反）
-    lickerCounter:      { label: '舔狗护主',     policy: '引擎防' },   // 宋青书护周芷若（专属海克斯，每回合 1 次）
+    lickerCounter:      { label: '舔狗护主',     policy: '引擎防' },   // 宋青书护周芷若（专属海克斯，不限每回合次数）
 
     // ── 允许链式：概率触发，靠概率收敛，设计上允许自己触发自己 ──
     chaseAttack:        { label: '灭绝追击',     policy: '允许链式' }, // 10% 概率，链式概率指数衰减
     dashStrike:         { label: '唐文亮反手一拳', policy: '允许链式' }, // 满 7 触发一次，机制本身不会再自我触发
 
-    // ── 自己防：机制自带回合标记，一回合最多一次 ──
-    doubleStrike:       { label: '概率连击',     policy: '自己防' },   // 靠 _doubleStriked
+    // ── 自己防：机制自带防连锁判据（不限每回合次数）──
+    doubleStrike:       { label: '概率连击',     policy: '自己防' },   // 靠 _linkReason 防递归
     xingFenRetry:       { label: '性奋重试',     policy: '自己防' },   // 靠 _xingFenActive 消费
-    xiaoZhaoDoubleMiss: { label: '妹双击补刀',   policy: '自己防' },   // 靠 _xiaoZhaoDoubleStriked
-    hanlisaDouble:      { label: '寒离飒低血双拳', policy: '自己防' }  // 靠 _hlsDoubleFired
+    xiaoZhaoDoubleMiss: { label: '妹双击补刀',   policy: '自己防' },   // 靠 _linkReason 防递归
+    hanlisaDouble:      { label: '寒离飒低血双拳', policy: '自己防' }  // 靠 _linkReason 防递归
 };
 
 // 需要引擎打「被动出手」标记的那一批（= 上面 policy 为「引擎防」的）：

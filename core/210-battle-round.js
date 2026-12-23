@@ -1,7 +1,7 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 47.1 KB（48193 字节）
+// 预估字节数：约 47 KB（48134 字节）
 // V6.8.0 | 2026-12-23 连击选人/张无忌窗口/杨逍令牌/圣火令hasSister 全迁 219+331，210 不再引用任何海克斯枚举或判定
-export const VER = 'core/210-battle-round.js V6.8.0';
+export const VER = 'core/210-battle-round.js V6.8.1';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -263,7 +263,6 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def') });
 
         u.state._xingFenExtraAttacking = false;
-        Object.assign(u.state, { _doubleStriked: false });
     });
 }
 

@@ -1,6 +1,6 @@
 // modules/328-elite-mingjiao-yintianzheng.js — 明教精英「殷天正」：组件工厂（白眉鹰王·防战·反击三段）
-// 预估字节数：约 8.7 KB（8863 字节）
-export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.2';
+// 预估字节数：约 8.5 KB（8690 字节）
+export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.3';
 
 import { getBattleRng, addMod, refreshMaxHp } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -55,12 +55,9 @@ export function createYinTianZhengComponent() {
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === yin) return;
-                // 反击上限：每回合对同一施法者最多 2 次（_counterBySource 回合级清零）
-                const cbs = yin.state._counterBySource || (yin.state._counterBySource = {});
-                if ((cbs[attacker.uid] || 0) >= 2) return;
+                // 反击不限每回合次数
                 const prob = Math.min(0.9, (counter.counterProb ?? 0) + (yin.state._counterProbBonus || 0));
                 if (getBattleRng().next() >= prob) return;
-                cbs[attacker.uid] = (cbs[attacker.uid] || 0) + 1;
                 yin.state._yinCounterPending = {
                     attackerUid: attacker.uid,
                     attackerName: attacker.name,

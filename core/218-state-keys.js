@@ -1,6 +1,6 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// 预估字节数：约 54.7 KB（56002 字节）
-export const VER = 'core/218-state-keys.js V2.15.0';
+// 预估字节数：约 55 KB（56334 字节）
+export const VER = 'core/218-state-keys.js V2.15.1';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -52,9 +52,9 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 宋青书·苦练成痴（2026-12-09）：本回合待结算的练功代价（真消耗额外行动、第二击前才扣血）
     _songTrainCost:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
-    // 宗维侠·起势（2026-12-09）：本回合已生效次数（三档共用，每回合重置，modules/348 写）
+    // 宗维侠·起势：已取消每回合次数上限（字段保留兼容旧快照）
     _qiShiCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
-    // 何太冲·两仪同心（2026-12-07）：本回合已被两仪联动带动过，独立于 _linkTriggered
+    // 何太冲·两仪同心：已取消每回合联动次数上限（字段保留兼容旧快照）
     _liangYiLinkTriggered:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 反伤弟子：本轮「反伤抑疗已递减」标记，防多个反伤弟子各减一遍（回合级，回合开头 reset）
     _reflectJinMaiTicked:    { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -75,17 +75,16 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     _tauntedByPang:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 流云身法：团队版每回合随机有一人无法享受闪避加成（>1人时生效）
     _cloudBodySkip:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 韦一笑·青翼追魂（2026-11-13）：闪避追击每回合限 1 次；回合级字段，每回合 resetStateFields 自然清零
+    // 韦一笑·青翼追魂：已取消每回合次数上限（字段保留兼容旧快照）
     _weiExclusiveFiredThisRound: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 杨逍·先机免行动力（modules/327）：本次出手后 30% 概率不消耗行动力。
     //   出手掷中置真 → 行动完 ON_UNIT_ACTED 消费置假；正常闭环在同一出手周期内。
     //   登记为回合级：即使异常（后续监听抛错导致消费没走到）残留 true，回合开始也自动清零，
     //   不会把「上回合的免费出手」带到下回合误判。
     _xianJiFreePending:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 反击上限计数（modules/313 灭绝 / modules/328 殷天正 写）：{ 施法者uid: 本回合已反击次数 }，
-    //   每回合开始随本 schema 一起清空；上限 2 次/回合/同一施法者。
+    // 反击计数：已取消每回合次数上限，字段保留兼容旧快照。
     //   default 取 null（与本文件所有 OBJECT 条目同写法；schema.default 由 createInitialState/resetStateFields
-    //   直接赋值，写函数会被当成函数对象落地并被全场共享），使用时模块侧按 `state._counterBySource || {}` 现建。
+    //   直接赋值，写函数会被当成函数对象落地并被全场共享）。
     _counterBySource:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [FLAG]
     // 魅惑施加者 uid（2026-12-16「给谁」目标语义）：被魅惑改过时记「是谁改的」，
     //   关系按施加者算（resolveTargetRelation 读取）；回合级，回合开始自动清空 = 回合末失效。
@@ -159,7 +158,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 蓄力期被雄鹰恢复行动力时，把攻击力原值累加到这里（真伤，值多少加多少）；
     //   轰拳爆发时并入基数 N，爆发结算后清 0。多次恢复即多次累加。
     _hlsExtraBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
-    // 寒离飒低血双拳：本回合已触发过就置 true，回合开始统一清（防同回合无限连锁）
+    // 寒离飒低血双拳：已取消每回合次数上限（字段保留兼容旧快照）
     _hlsDoubleFired:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 寒离飒专属海克斯「寒离飒强化」：本局已触发过（一场一次）/ 本回合嘲讽 / 本回合承伤按攻击力计入 / 本回合已加行动盾
     _hlsPowerUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -216,9 +215,9 @@ export const BATTLE_STATE_SCHEMA = {
     _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.BAGGED] },   // [FLAG]
     _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _doubleStriked:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 宋青书·舔狗护主「本回合已反击」（310 写，回合开始复位）：每回合最多 1 次；漏登记 ⇒ clone 炸
+    // 宋青书·舔狗护主：已取消每回合次数上限（字段保留兼容旧快照）
     _lickerCounterFired:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 渡劫·概率连击「本回合已掷过骰」（342 写、回合开始复位）：漏登记 ⇒ clone 炸
+    // 渡劫·概率连击：已取消每回合次数上限（字段保留兼容旧快照）
     _doubleStrikeRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _sanDuHotBlood:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡阵位热血奋战旗（342 阵位授予 7/9 号位）
     _sanDuFortify:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡 2 号位严阵以待旗（342 每回合按站位重写）
@@ -248,7 +247,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 班淑娴·妒心奇毒（modules/344 写）：{ defDown: {layers, rounds}, atkDown: {layers, rounds} }
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
-    _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 8 号位枯禅每回合只回一次（342 回合末复位）
+    _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 枯禅回血已取消每回合上限（保留兼容）
     _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊格子不显示 😴 休息标记（342 写 / render 读）
     _zhangSwitched:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _fortifyStacks:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]

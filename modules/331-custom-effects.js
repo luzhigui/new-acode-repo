@@ -1,6 +1,6 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）+ 海克斯 buff 机制模块（2026-12-23 从 core/204 全量迁出）
-// 预估字节数：约 92.5 KB（94726 字节）
-export const VER = 'modules/331-custom-effects.js V2.3.0';
+// 预估字节数：约 92.3 KB（94536 字节）
+export const VER = 'modules/331-custom-effects.js V2.3.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -456,18 +456,15 @@ export function registerWeiExclusive(eventBus) {
         });
     });
 
-    // 效果2：闪避后追击（每回合 1 次、不消耗行动力）
-    //   防环：_weiExclusiveFiredThisRound 挡住本回合第二次；
+    // 效果2：每次闪避后追击（不限次数、不消耗行动力）
     //   counterAttack 进 LINK_REASONS → 执行期 _isLinkAttack = true，追击自身不会再触发追击
     eventBus.on(SIGNAL_TYPES.ON_DODGE, 50, (data) => {
         const { unit, target } = data;
         if (!target || !target.isWei || !target.alive) return;
         if (!unit || !unit.alive) return;
-        if (target.state._weiExclusiveFiredThisRound) return;
         const allySide = resolveTargetRelation(target, data.A) === 'enemy' ? data.B : data.A;
         if (!allySide || !hasBuff(allySide._activeBuffs, BUFF_TYPES.WEI_EXCLUSIVE)) return;
         if (!data.extraRequests) return;   // 引擎未提供通道（旧版本兼容，防御性 return）
-        target.state._weiExclusiveFiredThisRound = true;
         data.extraRequests.push({
             unit: target,
             targetUid: unit.uid,

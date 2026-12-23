@@ -1,7 +1,7 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 38.8 KB（39710 字节）
+// 预估字节数：约 38.8 KB（39686 字节）
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.3';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.4';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
@@ -197,15 +197,14 @@ export function createHanLiSaComponent() {
             //   走 extraRequests（core/209 AFTER_ATTACK 口统一执行），第二拳是完整独立攻击：
             //   独立选敌（targetUid=null，第一下打死就换人）、独立命中/伤害、独立触发九阳/寒冰。
             //   reason 刻意不进 LINK_REASONS —— 否则会被置 _isLinkAttack，技能特效 handler 首行就 return。
-            //   _hlsDoubleFired 回合级防连锁（第二拳的 AFTER_ATTACK 直接返回）。
+            //   用 _linkReason=='hanlisaDouble' 防第二拳递归再触发（同一回合可多次触发，不设每回合次数上限）。
             eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, 12, (data) => {
                 if (data.unit !== hls || !hls.alive) return;
                 if (hls.state._isLinkAttack) return;
-                if (hls.state._hlsDoubleFired) return;
+                if (hls.state._linkReason === 'hanlisaDouble') return;
                 const hpPct = hls.maxHp > 0 ? hls.hp / hls.maxHp : 1;
                 if (hpPct >= xl.doublePunchHpPct) return;
                 if (getBattleRng().next() >= xl.doublePunchProb) return;
-                hls.state._hlsDoubleFired = true;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: hls,
@@ -260,8 +259,7 @@ export function createHanLiSaComponent() {
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON + 1, (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
 
-                // 低血双拳的回合级闸门在此清（每回合最多一次）
-                hls.state._hlsDoubleFired = false;
+                // 低血双拳不再设每回合次数上限（同一回合每次攻击均可触发）
 
                 // 寒毒结算（本组件自管，不依赖鹿杖客是否在场）
                 allUnits.forEach(u => {

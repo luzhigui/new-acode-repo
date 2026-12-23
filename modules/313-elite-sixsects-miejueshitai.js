@@ -1,7 +1,7 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.8 KB（22336 字节）
+// 预估字节数：约 21.5 KB（22044 字节）
 // V6.29.8 | 2026-12-21 三击吸血改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.8';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.9';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
@@ -86,11 +86,8 @@ export function createMieJueShiTaiComponent() {
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === miejue) return;
-                // 反击上限：每回合对同一施法者最多 2 次（_counterBySource 回合级清零）
-                const cbs = miejue.state._counterBySource || (miejue.state._counterBySource = {});
-                if ((cbs[attacker.uid] || 0) >= 2) return;
+                // 反击不限每回合次数
                 if (getBattleRng().next() >= requireField(counter, 'prob', '灭绝师太.counterAttack')) return;
-                cbs[attacker.uid] = (cbs[attacker.uid] || 0) + 1;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: miejue,
