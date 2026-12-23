@@ -35,7 +35,8 @@
       "modules/339-elite-mingjiao-zhangzhong.js": 1,
       "modules/349-generic-mechanics.js": 1,
       "modules/350-single-buff-effects.js": 5,
-      "modules/351-team-hex-effects.js": 18
+      "modules/351-team-hex-effects.js": 16,
+      "modules/353-team-hex-summons.js": 2
     },
     "bare-hp-change": {
       "core/209-battle-attack.js": 3,

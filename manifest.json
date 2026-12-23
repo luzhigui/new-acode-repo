@@ -1,7 +1,7 @@
 {
- "ver": "588d75cce8f5e5552614eac1fb1147269800cbeb25619d39ba4a336c3e70c8b2",
+ "ver": "0ef4d7846296a56cd88cf85a6a3b333c7e407a0c04d82474a03426a3a366866c",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 177,
+ "count": 178,
  "files": [
   [
    "content/001-game-data.json",
@@ -365,7 +365,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "685b94c82fa45f40f432e1b8066b89747729fbc4bd428f6cc44780bee1d043d2"
+   "b7b7f80dfc24167269e191321563c3eeefd35f4759b13445d56ab88e7b194cbf"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -397,7 +397,7 @@
   ],
   [
    "modules/331-custom-effects.js",
-   "ef14ee593e0b27794fc978b7245e43448dd0c08d6941df2bfd537cb8fc7326c4"
+   "ce2940a857b6e4e6f00e6b6be6ece3bbd6d6b8d1d19912406eedb9cd01ba4015"
   ],
   [
    "modules/332-career-log.js",
@@ -437,7 +437,7 @@
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "a46a9398cdb1a1639ab5109e831c7a310c6dc10e90752f5c4f8a33c6a6ebed1b"
+   "20e649d6ee5f9014a84ed4d8b88557ef761fcc9c928092375a50e8c398c13917"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
@@ -449,7 +449,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "2c7fa6c3fb6ef0865e2dee65b6ae15b731a8bf416592d08ed26f6aa16cb987ed"
+   "aff0cef0053f35ede662476401560cf40b002576d646967d88c6e50de690a90a"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -477,11 +477,15 @@
   ],
   [
    "modules/351-team-hex-effects.js",
-   "5c47f6de5fd8e4d44e6cc43a69975c0e58a5eafa46f317da41a984cf138404a8"
+   "a7cfda2a33443af295059fb29700da0820d762ec94654b23427ac2dbd4f99690"
   ],
   [
    "modules/352-hex-hooks-registry.js",
-   "e3bfc3ab0647e9bc3772109a53ca76ed8e96a80d3a92f774d9a1238abd128324"
+   "ccbeb58cef5d4db1ddf24d6c0bf144dd05756d96445efe5f6fa5efa98b282a29"
+  ],
+  [
+   "modules/353-team-hex-summons.js",
+   "d959ee9a3efa15f8a87895ba9ab7af7beec103a568749d355d52635855f5606d"
   ],
   [
    "player/501-player-text.js",
@@ -533,7 +537,7 @@
   ],
   [
    "player/513-battle-export.js",
-   "f8f4cd9f6c7dca698a6724d1fe796b8b142547a342c10dba6b1966cb761f6ec8"
+   "0215c10871e472c25e95f3c31f11a26fa6e80712cb130d498a3b0d4d307a0a69"
   ],
   [
    "render/401-fact-renderer.js",

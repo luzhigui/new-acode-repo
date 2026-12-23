@@ -64,7 +64,8 @@
 // V6.0.93 | 2026-12-19 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.1.3 | 2026-12-23 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.1.4 | 2026-12-23 modules/331 拆分为 349/350/351/352，打包清单补登 4 个新模块（少登则包内 331 入口 import 断裂）
-export const VER = 'tools/8007-ai-pack-config.js V6.1.4';
+// V6.1.5 | 2026-12-23 351 再拆出 353-team-hex-summons.js，打包清单补登 353
+export const VER = 'tools/8007-ai-pack-config.js V6.1.5';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -248,7 +249,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-24 补登记：空见组件文件（26 入口已 import createKongJianComponent）
     '../modules/316-elite-sixsects-kongjian.js',
     '../modules/329-buff-tools.js', '../modules/331-custom-effects.js',
-    '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js',
+    '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
     '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/335-common-heal-ally.js',

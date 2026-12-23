@@ -4,7 +4,7 @@ export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
-import { spawnOneUnityRecruit } from './351-team-hex-effects.js';
+import { spawnOneUnityRecruit } from './353-team-hex-summons.js';
 import { spiderTransform, spiderReturn } from '../modules/302-elite-skills.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
