@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.5.1 | 2026-12-23 看板 #370
+// tests/_lib/js-lex-mask.mjs | V1.5.0 | 2026-12-23 看板 #367/#372
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -11,12 +11,11 @@
 // 自证：node tests/_lib/js-lex-mask.mjs
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
 // 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
-// V1.5.1 | 2026-12-23 看板 #370：新增 scanTopLevelBlocks(src, specs) 多声明批量定位（一次 maskLexical 返回 { key: {found, cleanBlock, maskedBlock, open, close} }），与逐个 scanTopLevelBlock 结果同形逐字一致；不改任何调用方判据/阈值/基线/退码。
 // V1.5.0 | 2026-12-23 看板 #367/#372：词法内核抽到无 node 依赖的 tests/_lib/js-lex-core.js（浏览器双用 9004 也可同源 import），
 //   本件只留 census/--why 的 node:* 读盘导入；模板串改用显式上下文栈修嵌套模板盲区（${ `...` }）；
 //   census 排除 core 自身，isThinWrapper 认 lexScanCore/lexCleanCore 薄封装；判据/阈值/基线/退码零改。
 // V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.5.1';
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.5.0';
 
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -78,8 +77,12 @@ export function matchBracket(masked, openIdx, openCh = '{', closeCh = '}') {
     return -1;
 }
 
-// 在已掩码的源码上按已命中的声明正则 m 切出块；scanTopLevelBlock / scanTopLevelBlocks 共用同一份取样口径。
-function blockResult(clean, masked, m, openCh = '{', closeCh = '}') {
+// 在 maskLexical 上定位真声明并按括号配平切片；clean 与 masked 保持同偏移，便于回读字面量原文。
+export function scanTopLevelBlock(src, declRe, openCh, closeCh) {
+    const clean = String(src ?? '');
+    const masked = maskLexical(clean);
+    const re = new RegExp(declRe.source, declRe.flags.replace('g', ''));
+    const m = re.exec(masked);
     if (!m) return { found: false, cleanBlock: null, maskedBlock: null, open: -1, close: -1 };
     const open = masked.indexOf(openCh, m.index + m[0].length - 1);
     const close = open >= 0 ? matchBracket(masked, open, openCh, closeCh) : -1;
@@ -90,32 +93,6 @@ function blockResult(clean, masked, m, openCh = '{', closeCh = '}') {
         maskedBlock: masked.slice(open + 1, close),
         open, close,
     };
-}
-
-// 在 maskLexical 上定位真声明并按括号配平切片；clean 与 masked 保持同偏移，便于回读字面量原文。
-export function scanTopLevelBlock(src, declRe, openCh, closeCh) {
-    const clean = String(src ?? '');
-    const masked = maskLexical(clean);
-    const re = new RegExp(declRe.source, declRe.flags.replace('g', ''));
-    return blockResult(clean, masked, re.exec(masked), openCh, closeCh);
-}
-
-// #370：多声明批量定位——整份源码只做一次 maskLexical，返回 { 声明名: { found, cleanBlock, maskedBlock, open, close } }。
-//   specs 可传数组 [{ key, declRe, openCh = '{', closeCh = '}' }] 或对象 { key: { declRe, openCh, closeCh } }；
-//   每个声明都与逐个 scanTopLevelBlock 同形一致；同名多声明取首个（同 scanTopLevelBlock）；不改任何调用方判据。
-export function scanTopLevelBlocks(src, specs) {
-    const clean = String(src ?? '');
-    const masked = maskLexical(clean);
-    const list = Array.isArray(specs)
-        ? specs.map((s, i) => ({ key: String(s && (s.key ?? s.name) != null ? (s.key ?? s.name) : '#' + i), declRe: s && (s.declRe ?? s.re), openCh: s && s.openCh, closeCh: s && s.closeCh }))
-        : Object.keys(specs || {}).map(k => { const s = specs[k] || {}; return { key: k, declRe: s.declRe ?? s.re ?? s, openCh: s.openCh, closeCh: s.closeCh }; });
-    const out = {};
-    for (const it of list) {
-        if (!(it.declRe instanceof RegExp)) throw new TypeError('scanTopLevelBlocks: 声明 ' + it.key + ' 缺 declRe 正则');
-        const re = new RegExp(it.declRe.source, it.declRe.flags.replace('g', ''));
-        out[it.key] = blockResult(clean, masked, re.exec(masked), it.openCh, it.closeCh);
-    }
-    return out;
 }
 
 export function skipWsAt(src, i) {
@@ -454,38 +431,7 @@ export function selfCheck() {
     eq('嵌套模板 owners 全 S', (() => { const o = maskLexicalWithOwner(nt).owners; const a2 = nt.indexOf('`'); const b2 = nt.indexOf(';', a2); return o.slice(a2, b2).every(x => x === 'S'); })(), true);
     eq('嵌套模板 owners 与 mask 一致', maskLexicalWithOwner(nt).mask, nm);
     const crlfT = 'const a = 1; // c\r\nconst T = `x\r\ny`; const K = 2;\r\n';
-    eq('CRLF masked 等长保换行', maskLexical(crlfT).length === crlfT.length && maskLexical(crlfT).split('\n').length === crlfT.split('\n').length, true);    // #370：scanTopLevelBlocks 多声明批量定位正反自证（15 路）
-    const mbSrc = "const A = { x: 1, y: { z: 2 } };\nconst B = [1, 2, { k: '}' }];\nexport const C = { re: /}/, s: \"}\", t: `}` };\n";
-    const blks = scanTopLevelBlocks(mbSrc, [
-        { key: 'A', declRe: /const\s+A\s*=/, openCh: '{', closeCh: '}' },
-        { key: 'B', declRe: /const\s+B\s*=/, openCh: '[', closeCh: ']' },
-        { key: 'C', declRe: /export\s+const\s+C\s*=/, openCh: '{', closeCh: '}' },
-    ]);
-    eq('blocks① 多声明 A 命中+嵌套括号完整', blks.A.found && blks.A.cleanBlock === ' x: 1, y: { z: 2 } ', true);
-    eq('blocks② 多声明 B 方括号块命中', blks.B.cleanBlock, "1, 2, { k: '}' }");
-    eq('blocks③ 多声明 C 不被字符串/正则/模板里的 } 截断', blks.C.found && blks.C.cleanBlock === ' re: /}/, s: "}", t: `}` ', true);
-    eq('blocks④ C 的 maskedBlock 不含伪 } 而 cleanBlock 保原文', blks.C.maskedBlock.includes('}') === false && blks.C.cleanBlock.includes('/}/'), true);
-    eq('blocks⑤ 批量结果与逐个 scanTopLevelBlock 同形一致(A)', JSON.stringify(blks.A), JSON.stringify(scanTopLevelBlock(mbSrc, /const\s+A\s*=/, '{', '}')));
-    eq('blocks⑥ 批量结果与逐个 scanTopLevelBlock 同形一致(B)', JSON.stringify(blks.B), JSON.stringify(scanTopLevelBlock(mbSrc, /const\s+B\s*=/, '[', ']')));
-    eq('blocks⑦ 批量结果与逐个 scanTopLevelBlock 同形一致(C)', JSON.stringify(blks.C), JSON.stringify(scanTopLevelBlock(mbSrc, /export\s+const\s+C\s*=/, '{', '}')));
-    const pseudoSrc = "// const A = { FAKE: 1 };\nconst s = \"const A = { FAKE: 2 };\";\nconst r = /const A = { FAKE: 3 };/;\nconst t = `const A = { FAKE: 4 };`;\nconst A = { REAL: 1 };\n";
-    const pseudoRes = scanTopLevelBlocks(pseudoSrc, { A: { declRe: /const\s+A\s*=/ } });
-    eq('blocks⑧ 字符串/正则/注释/模板伪声明不抢先，命中真声明', pseudoRes.A.found && pseudoRes.A.cleanBlock === ' REAL: 1 ', true);
-    const pseudoOnly = scanTopLevelBlocks('/* const A = { FAKE: 1 }; */ const t = `const A = { FAKE: 2 };`; const B = { OK: 1 };', [
-        { key: 'A', declRe: /const\s+A\s*=/ }, { key: 'B', declRe: /const\s+B\s*=/ },
-    ]);
-    eq('blocks⑨ 只有伪声明时 A 不命中(found=false/null/open=-1)', pseudoOnly.A.found === false && pseudoOnly.A.cleanBlock === null && pseudoOnly.A.open === -1, true);
-    eq('blocks⑩ 同源里真声明 B 照常命中', pseudoOnly.B.cleanBlock, ' OK: 1 ');
-    const unclosed = scanTopLevelBlocks('const A = { x: 1; const B = { y: 2 };', [{ key: 'A', declRe: /const\s+A\s*=/ }, { key: 'B', declRe: /const\s+B\s*=/ }]);
-    eq('blocks⑪ 未闭合 A found=false 且 open>=0/close=-1', unclosed.A.found === false && unclosed.A.cleanBlock === null && unclosed.A.open >= 0 && unclosed.A.close === -1, true);
-    eq('blocks⑫ 未闭合不影响同源后续真声明 B', unclosed.B.cleanBlock, ' y: 2 ');
-    const noOpen = scanTopLevelBlocks('const A = 1;', [{ key: 'A', declRe: /const\s+A\s*=/ }]);
-    eq('blocks⑬ 缺左括号 open/close=-1 判未命中', noOpen.A.found === false && noOpen.A.open === -1 && noOpen.A.close === -1, true);
-    const dupSrc = 'const A = { one: 1 }; const A = { two: 2 };';
-    eq('blocks⑭ 同名多声明取首个', scanTopLevelBlocks(dupSrc, [{ key: 'A', declRe: /const\s+A\s*=/ }]).A.cleanBlock, ' one: 1 ');
-    eq('blocks⑮ 缺声明键仍给 found=false 占位 / 空 specs 返回空对象', (() => { const r = scanTopLevelBlocks('const A = { x: 1 };', [{ key: 'A', declRe: /const\s+A\s*=/ }, { key: 'Z', declRe: /const\s+Z\s*=/ }]); return r.A.found === true && r.Z.found === false && JSON.stringify(scanTopLevelBlocks('x', [])) === '{}'; })(), true);
-
-    fails.total = total;
+    eq('CRLF masked 等长保换行', maskLexical(crlfT).length === crlfT.length && maskLexical(crlfT).split('\n').length === crlfT.split('\n').length, true);    fails.total = total;
     return fails;
 }
 
