@@ -11,13 +11,14 @@
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
 // 预估字节数：约 36 KB
+// V1.11.0 | 2026-12-23 看板 #359：新增新方法「登记解析格式不变性」对拍自检 selfCheckFormatInvariance —— 五处登记解析器的语义等价写法变体（单双引号/缩进/Tab/尾逗号/注释/跨行）必须同结果，字符串伪声明混入必须零影响；不改判据/阈值/基线。
 // V1.10.0 | 2026-12-23 看板 #356：parseRuleMetaKeys 改在 masked 真对象结构上扫顶层属性键、回 clean 读键原文，支持任意缩进/单双引号/合法标识符裸键，忽略字符串/正则/注释伪键与嵌套键；补正反自证，不改判据/阈值/基线。
 // V1.9.0 | 2026-12-23 看板 #354：parseRuleModuleRows 行字段（local/from/export）改在 masked 真对象区间内按 key 定位、回 clean 读单/双引号字面量，parseRuleExports 中文 name 亦核双引号/任意空白；补双引号正样本 + 字符串伪字段反例自证，与 #340 health-meta 口径对齐；不改判据/阈值/基线。
 // V1.8.0 | 2026-12-22 看板 #350：121/123/124 及 parseRuleExports 改用 masked 真声明定位（正则/字符串/注释同偏移抹空）+ 括号配平切片，防字符串内伪 RULE_MODULES/allRules/RULE_META/SCAN_FILES/rule 导出；补字符串伪声明反例自证；不改判据/阈值/基线。
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.10.0';
+export const VER = 'tests/registration-check.mjs V1.11.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -646,10 +647,88 @@ export function selfCheckRuleMetaKeys() {
     return true;
 }
 
+// #359 新方法：登记解析「格式不变性」对拍 —— 不改判据，只钉死「语义等价的 JS 写法必须解析出同一结果」。
+// 逐点补引号/缩进/裸键连修多轮；这道对拍让今后任何合法写法变体（及混入的字符串伪声明）都逃不过回归。
+export function selfCheckFormatInvariance() {
+    const from = './' + 'health-rules/9198-demo.js';
+    const groups = [
+        {
+            label: '121 RULE_MODULES',
+            parse: (s) => JSON.stringify(parseRuleModuleRows(s).rows),
+            variants: [
+                `const RULE_MODULES = [\n    { local: 'rule900', from: '${from}', export: 'rule900' },\n    { local: 'rule901', from: '${from}', export: 'rule901' },\n];`,
+                `const RULE_MODULES = [\n  { "local": "rule900",\t"from": "${from}",\n    "export" : "rule900" },\n  { 'local': 'rule901', 'from': '${from}', 'export': 'rule901' },\n];`,
+                `const RULE_MODULES = [\n\t// 真登记行\n\t{ local: 'rule900', from: '${from}', export: 'rule900' },\n\t/* 真登记行 */ { local: 'rule901', from: '${from}', export: 'rule901' },\n];`,
+                `const RULE_MODULES = [ { local : "rule900" , from : '${from}' , export : "rule900" }, { local:'rule901', from:"${from}", export:'rule901' } ]`,
+            ],
+            pseudo: `const note = "const RULE_MODULES = [{ local: 'rule999', from: '${from}', export: 'rule999' }];";\n`,
+        },
+        {
+            label: '121 allRules',
+            parse: (s) => JSON.stringify(parseAllRulesRefs(s)),
+            variants: [
+                "const allRules = [B('rule900'), B('rule901')];",
+                'const allRules = [\n  B("rule900"),\n  B( \'rule901\' ),\n];',
+                "const allRules = [\n\tB('rule900'), // 真引用\n\t/* 真引用 */ B('rule901'),\n];",
+                "const allRules = [B('rule900'), B('rule901'),]",
+            ],
+            pseudo: "const note = `const allRules = [B('rule999')];`;\n",
+        },
+        {
+            label: '124 RULE_META',
+            parse: (s) => JSON.stringify([...parseRuleMetaKeys(s)].sort()),
+            variants: [
+                "export const RULE_META = {\n    '示例规则一(回归)': { tag: 'x' },\n    '示例规则二(回归)': { tag: 'y' },\n};",
+                'export const RULE_META = {\n  "示例规则一(回归)": { tag: "x" },\n  "示例规则二(回归)": { tag: "y" },\n};',
+                "export const RULE_META = {\n\t'示例规则一(回归)': { tag: 'x' }, // 尾注\n\t/* 真键 */ \"示例规则二(回归)\" : { tag: 'y' },\n};",
+                "export const RULE_META = { '示例规则一(回归)': { tag: 1 }, \"示例规则二(回归)\": { tag: 2 } }",
+            ],
+            pseudo: "const note = 'export const RULE_META = { 伪规则(回归): { tag: 1 } };';\n",
+        },
+        {
+            label: '123 SCAN_FILES',
+            parse: (s) => JSON.stringify([...parseScanFilesPaths(s)].sort()),
+            variants: [
+                "export const SCAN_FILES = [\n    './health-rules/9001-a.js',\n    './health-rules/9002-b.js',\n];",
+                'export const SCAN_FILES = [\n  "./health-rules/9001-a.js",\n  "./health-rules/9002-b.js",\n];',
+                "export const SCAN_FILES = [\n\t'./health-rules/9001-a.js', // 真路径\n\t/* 真路径 */ './health-rules/9002-b.js',\n];",
+                "export const SCAN_FILES = ['./health-rules/9001-a.js', \"./health-rules/9002-b.js\",]",
+            ],
+            pseudo: "const note = \"export const SCAN_FILES = ['./health-rules/9199-fake.js'];\";\n",
+        },
+        {
+            label: '规则文件 name 导出',
+            parse: (s) => JSON.stringify(parseRuleExports(s)),
+            variants: [
+                "export const rule900 = {\n    group: 'x', name: '示例规则一(回归)', test() { return 'skip'; }\n};\nexport const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};",
+                'export const rule900 = {\n  "group": "x",\n  "name" : "示例规则一(回归)",\n  test() { return "skip"; }\n};\nexport const rule901 = {\n  "group": "x",\n  "name" : "示例规则二(回归)",\n  test() { return "skip"; }\n};',
+                "export const rule900 = { group: 'x', /* 真名 */ name: '示例规则一(回归)' };\nexport const rule901 = { group: 'x', name: '示例规则二(回归)' };",
+            ],
+            pseudo: 'const note = `export const rule999 = { "name": "伪规则(回归)" };`;\n',
+        },
+    ];
+    let assertions = 0;
+    for (const g of groups) {
+        const want = g.parse(g.variants[0]);
+        if (want === '[]' || want === '{}') throw new Error(`格式不变性基准空跑（${g.label}）`);
+        for (let i = 1; i < g.variants.length; i++) {
+            assertions++;
+            const got = g.parse(g.variants[i]);
+            if (got !== want) throw new Error(`格式不变性失败（${g.label} 变体 ${i}）：期望 ${want}，实得 ${got}`);
+        }
+        assertions++;
+        const withPseudo = g.parse(g.pseudo + g.variants[1]);
+        if (withPseudo !== want) throw new Error(`格式不变性伪声明污染（${g.label}）：期望 ${want}，实得 ${withPseudo}`);
+    }
+    console.log(`登记解析格式不变性对拍: ${groups.length} 组 / ${assertions} 路 PASS（语义等价写法同结果，字符串伪声明零影响）`);
+    return true;
+}
+
 async function main() {
     selfCheckRuleExportReconcile();
     selfCheckRuleDoubleQuotes();
     selfCheckRuleMetaKeys();
+    selfCheckFormatInvariance();
     selfCheckRuleCommentParse();
     selfCheckScanFilesParse();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
