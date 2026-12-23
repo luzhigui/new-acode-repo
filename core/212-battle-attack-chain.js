@@ -595,7 +595,8 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
         // 实数血量（引擎真值，未取整）：attackerHp / targetHpAfter 是显示口径（≥10 取整），
         //   体检无法对账 0.x 级扣血，故另带一份实数快照。
         attackerHpReal: unit.hp,
-        attackerAtkDisplay: Math.floor(getStat(unit, 'atk')),
+        // 2026-12-23 修：抬头攻取算伤时的 atkBase，不读打完后现面板（打中自加攻会让抬头≠公式）
+        attackerAtkDisplay: atkBase,
         attackerAtk: Math.floor(getStat(unit, 'atk')),
         attackerDef: Math.floor(getStat(unit, 'def')),
         attackerMaxHp: Math.floor(unit.maxHp),
