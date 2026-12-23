@@ -1,5 +1,5 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 8.2 KB(（8392字节）
+// 预估字节数：约 8.2 KB（8392 字节）
 // V1.5.0 | 2026-12-23 新增 afterPass/doubleStrike候选过滤/遮挡豁免 注册面，210 残余具体海克斯判定全迁出
 export const VER = 'core/219-mechanic-registry.js V1.5.0';
 

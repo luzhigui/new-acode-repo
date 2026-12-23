@@ -1,5 +1,5 @@
 // modules/331-custom-effects.js — 通用机制注册（dotTick 毒、反伤弟子护盾）+ 海克斯 buff 机制模块（2026-12-23 从 core/204 全量迁出）
-// 预估字节数：约 90.6 KB(（92771字节）
+// 预估字节数：约 90.6 KB（92771 字节）
 export const VER = 'modules/331-custom-effects.js V2.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';

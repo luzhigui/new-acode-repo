@@ -1,5 +1,5 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 50.3 KB(（51477字节）
+// 预估字节数：约 50.3 KB（51477 字节）
 // V6.7.0 | 2026-12-23 残余海克斯判定（endlessBreath/嗜血宿主/团队排除闸）改走 219 钩子，210 零具体海克斯分支
 export const VER = 'core/210-battle-round.js V6.7.0';
 
