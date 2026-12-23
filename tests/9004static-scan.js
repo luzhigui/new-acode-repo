@@ -1,3 +1,4 @@
+// V1.9.4 | 2026-12-23 看板 #365：stripComments 同源收口 lexImportSource(code).clean（正则字面量感知，注释等长补空格保偏移/换行，字符串与正则原样保留；不新增跨文件 _lib import，守第 151 轮浏览器双用加载路径边界）；补 9 正反自证；判据/阈值/基线/退码零改。
 // V1.9.3 | 2026-12-22 看板 #343：maskStrings 复用 lexImportSource.masked（补正则字面量/字符类/转义/flags 与箭头后正则识别，注释与字符串同掩、普通除法不误判，等长保换行）；补 6 正反自证；判据/阈值/基线零改。
 // V1.9.2 | 2026-12-22 看板 #337：collectImports 精确解析 import 声明（先去注释，再在字符串/正则掩码副本上认语法，路径从 clean 同偏移读回；支持命名/默认/默认+命名/命名空间/副作用/表 from，别名记本地绑定；补块注释/行注释/字符串内 3 反例 + 正样本自证）；判据/阈值/基线零改。
 // V1.9.1 | 2026-12-21 #277：ruleMultiExport 由「多导出即报」精确化为「多导出且存在未逐导出登记 121 的项才报」（9052/9054/9055/9058/9135 的 13 个次级导出已补登 121/RULE_META，全部覆盖后归零；新增漏登仍会报红）；判据/阈值/基线零改。
@@ -54,7 +55,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.3';
+export const VER = 'tests/9004static-scan.js V1.9.4';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -1159,30 +1160,13 @@ export function scanRuleTestShape(code) {
 }
 
 // 提取文件的 static import 信息（仅静态 import 语句，跳过动态 import()）
-// 剥注释（第 24 轮补）：逐字符走一遍，跟踪引号状态，剔掉 `//` 行注释与 `/* */` 块注释。
-//   为什么必须做：此前直接在原文上匹配"是否使用了某符号"，注释里提一句 BUFF_TYPES 也会被当成使用
-//   → core/06（4 处全在注释）、infra/56:134、health-rules/149:9 全是注释命中，纯假阳性。
-//   为什么不能用正则一行删 `//`：字符串里的 // （如 URL 'http://x'）不是注释，必须跟踪引号才不误伤。
-function stripComments(code) {
-    let out = '', i = 0, quote = null;
-    while (i < code.length) {
-        const c = code[i], next = code[i + 1];
-        if (quote) {
-            out += c;
-            if (c === '\\') { out += code[i + 1] || ''; i += 2; continue; }
-            if (c === quote) quote = null;
-            i++; continue;
-        }
-        if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i++; continue; }
-        if (c === '/' && next === '/') { while (i < code.length && code[i] !== '\n') i++; continue; }
-        if (c === '/' && next === '*') {
-            i += 2;
-            while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i++;
-            i += 2; continue;
-        }
-        out += c; i++;
-    }
-    return out;
+// 剥注释（V1.9.4 #365 收口）：同源复用下方 lexImportSource(code).clean——识别正则字面量（含字符类、转义、flags），
+//   剔掉 `//` 行注释与 `/* */` 块注释但等长补空格（保字符偏移与换行），字符串与正则原样保留。
+//   为什么必须剥：注释里提一句某符号也会被当成使用（第 24 轮 core/06 等纯假阳性）。
+//   为什么换同源实现：旧手写状态机只跟踪引号，遇 /['"]/ 或正则内 /* 会失步吞掉后续代码（约 20 处调用方受害）；
+//   直接 import 公共 _lib 会改浏览器页面加载路径（第 151 轮挂账），故同文件内收口到既有 lexImportSource。
+export function stripComments(code) {
+    return lexImportSource(code).clean;
 }
 
 // 解构取值也算"已取得该符号"：`{ orig: local }` 记 local、跳 `...rest`、去掉默认值。
@@ -1203,8 +1187,7 @@ function collectBraceGroups(raw, imported) {
 }
 
 // #337：为 import 解析生成两份同偏移副本——clean 去注释保字符串；masked 再把字符串/正则/注释全抹成空格。
-//   为什么不用现成 stripComments/maskStrings：两者不认识正则字面量，遇到 9057 的 /['"]/ 会把后续 import 当字符串吞掉。
-//   正则起点按前一个有效 token 粗略判断（= ( , : return 等之后为正则；标识符/)/] 之后为除号）。
+//   clean 已直接供 stripComments 同源复用（#365）；正则起点按前一个有效 token 粗略判断（= ( , : return 等之后为正则；标识符/)/] 之后为除号）。
 function lexImportSource(code) {
     const raw = String(code || '');
     let clean = '', masked = '', i = 0;
@@ -1458,6 +1441,47 @@ function selfCheckMaskStrings() {
     check('正则内容不当作枚举使用',
         "const R = /FACT_TYPES.X/;\nconst ok = 1;\n",
         ['const ok = 1;'], ['FACT_TYPES.X']);
+    return out;
+}
+
+// #365 自证：stripComments 走 lexImportSource.clean 后正则含引号/斜杠不吞后续真代码，
+//   注释标记被剥净、字符串内 // 与 /* 不误伤、块注释保换行且长度与原文等长。
+function selfCheckStripComments() {
+    const out = [];
+    const check = (label, src, mustKeep, mustDrop) => {
+        const got = stripComments(src);
+        if (typeof got !== 'string') out.push(`${label}: 返回非字符串`);
+        if (got.length !== src.length) out.push(`${label}: 剥注释后长度变化 ${src.length}→${got.length}`);
+        if ((got.match(/\n/g) || []).length !== (src.match(/\n/g) || []).length) out.push(`${label}: 换行数变化`);
+        for (const s of mustKeep) if (!got.includes(s)) out.push(`${label}: 真代码被误吞/误剥 ${s}`);
+        for (const s of mustDrop) if (got.includes(s)) out.push(`${label}: 注释内容未剥净 ${s}`);
+    };
+    check('正则含引号字符类后继续',
+        "const R = /['\"]/g;\nconst keptA1 = 1;\n",
+        ["const R = /['\"]/g;", 'const keptA1 = 1;'], []);
+    check('正则含块注释符不吞全文',
+        "const R = /[/*]/g;\nconst keptB2 = 2;\n",
+        ['const R = /[/*]/g;', 'const keptB2 = 2;'], []);
+    check('正则含转义斜杠不触发剥行',
+        "const R = /https?:\\/\\//g;\nconst keptC3 = 3;\n",
+        ['const keptC3 = 3;'], []);
+    check('箭头函数后正则含引号',
+        "const f = () => /['\"]/.test(s);\nconst keptD4 = 4;\n",
+        ['const keptD4 = 4;'], []);
+    check('普通除法不误当正则',
+        "const q = a / b; // GHOST_COMMENT_LINE\nconst keptE5 = 5;\n",
+        ['a / b', 'const keptE5 = 5;'], ['GHOST_COMMENT_LINE']);
+    check('行注释提到标记剥净',
+        "// GHOST_COMMENT_ROW\nconst keptF6 = 6;\n",
+        ['const keptF6 = 6;'], ['GHOST_COMMENT_ROW']);
+    check('块注释跨行剥净保行号',
+        "/* GHOST_COMMENT_BLK\nGHOST_COMMENT_BLK2 */\nconst keptG7 = 7;\n",
+        ['const keptG7 = 7;'], ['GHOST_COMMENT_BLK', 'GHOST_COMMENT_BLK2']);
+    check('字符串内双斜杠与块注释符不误伤',
+        "const url = 'http://example.com/a/*b';\nconst keptH8 = 8;\n",
+        ["'http://example.com/a/*b'", 'const keptH8 = 8;'], []);
+    const sep = stripComments('const v = GHOST_/* mid */TAIL;\n');
+    if (sep.includes('GHOST_TAIL')) out.push('注释拼接防护: 注释两侧标识符被错误拼成一个 token');
     return out;
 }
 
@@ -2047,6 +2071,7 @@ export async function runStaticScan() {
     }
     for (const it of selfCheckCollectImports()) result.slots.enumImport.issues.push('（自证）' + it);
     for (const it of selfCheckMaskStrings()) result.slots.sharedImport.issues.push('（自证）' + it);
+    for (const it of selfCheckStripComments()) result.slots.sharedImport.issues.push('（自证）' + it);
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
