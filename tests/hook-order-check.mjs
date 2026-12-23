@@ -28,7 +28,7 @@
 //
 // 用法：node tests/hook-order-check.mjs        # 退 0 = 硬判据全过
 //       VERBOSE=1 node tests/hook-order-check.mjs   # 把报告项的上下文行号也打出来
-export const VER = 'tests/hook-order-check.mjs V1.2.0';
+export const VER = 'tests/hook-order-check.mjs V1.3.0';
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -59,6 +59,20 @@ function collectMetaAliases(text) {
     const re = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*MECHANIC_META\[\s*MECHANIC_TYPES\.([A-Z_][A-Z_0-9]*)\s*\]/g;
     let m;
     while ((m = re.exec(masked))) out.push({ name: m[1], key: m[2], idx: m.index });
+    return out;
+}
+
+// #363：在保长度词法掩码上定位真 registerSettlementHook 调用，argText 回原 src 同偏移取；
+// 字符串/注释/正则里的伪调用不参与，param 括号配平也不被字符串/正则里的括号截断。
+function findHookCallPositions(src) {
+    const masked = maskLexical(src);
+    const re = /registerSettlementHook\s*\(/g;
+    const out = [];
+    let m;
+    while ((m = re.exec(masked))) {
+        const span = matchParen(masked, m.index + m[0].length - 1);
+        if (span) out.push({ idx: m.index, span, argText: src.slice(span[0], span[1]) });
+    }
     return out;
 }
 
@@ -273,6 +287,19 @@ function runSelfChecks() {
         'collectMetaAliases 真别名下标偏移：' + JSON.stringify(aliases));
     check(aliasesAt(aliases, aliasSrc.indexOf('MECHANIC_TYPES.REAL_ONE')).get('meta') === 'REAL_ONE',
         'aliasesAt 未取到真别名');
+
+    // #363：字符串/注释/正则里的伪 registerSettlementHook 调用与伪相位键不得进取样面。
+    const hookSrc = 'const note = "registerSettlementHook({ when: 1, priority: L.A.B })";\n'
+        + '// registerSettlementHook({ when: 2, priority: L.A.B })\n'
+        + 'const re = /registerSettlementHook\\(/;\n'
+        + 'registerSettlementHook({ when: SIGNAL_TYPES.OK, priority: L.A.B });\n';
+    const calls = findHookCallPositions(hookSrc);
+    check(calls.length === 1 && calls[0].argText.includes('SIGNAL_TYPES.OK'),
+        'findHookCallPositions 被字符串/注释/正则伪调用污染：' + JSON.stringify(calls.map(c => c.argText)));
+    check(calls.length === 1 && hookSrc.slice(calls[0].idx, calls[0].idx + 6) === 'registerSettlementHook'.slice(0, 6),
+        'findHookCallPositions 真调用下标偏移');
+    check(maskLexical("'L.A.B'").includes('L.A.B') === false && maskLexical('L.A.B').includes('L.A.B') === true,
+        '相位键掩码未区分字符串伪键与真标识符');
     return bad;
 }
 
@@ -286,14 +313,9 @@ for (const abs of files) {
     const rel = abs.slice(REPO.length + 1).replace(/\\/g, '/');
     const src = stripComments(readFileSync(abs, 'utf8'));
     const aliasList = collectMetaAliases(src);
-    const re = /registerSettlementHook\s*\(/g;
-    let m;
-    while ((m = re.exec(src))) {
-        const span = matchParen(src, m.index + m[0].length - 1);
-        if (!span) continue;
-        const argText = src.slice(span[0], span[1]);
-        const line = src.slice(0, m.index).split('\n').length;
-        sites.push({ rel, line, aliases: aliasesAt(aliasList, m.index), when: pickField(argText, 'when'), priority: pickField(argText, 'priority') });
+    for (const { idx, argText } of findHookCallPositions(src)) {
+        const line = src.slice(0, idx).split('\n').length;
+        sites.push({ rel, line, aliases: aliasesAt(aliasList, idx), when: pickField(argText, 'when'), priority: pickField(argText, 'priority') });
     }
 }
 
@@ -305,20 +327,22 @@ const fail = (msg) => { fails++; lastFail++; console.log('❌ ' + msg); };
 
 console.log('=== 同一帧多钩子执行顺序（相位表纪律） ===');
 console.log('VER ' + VER + ' ｜ 注册点 ' + sites.length + ' 个');
-console.log(`自证（matchParen/pickField/collectMetaAliases 正则·字符串·除法 ${selfCheckTotal} 路）：${selfFails ? '❌ ' + selfFails + ' 项失败' : '✅ 通过'}`);
+console.log(`自证（matchParen/pickField/collectMetaAliases/findHookCallPositions 正则·字符串·除法 ${selfCheckTotal} 路）：${selfFails ? '❌ ' + selfFails + ' 项失败' : '✅ 通过'}`);
 
 // ① 引用的相位键必须存在
 const missingKey = [];
 const metaBadLayer = [];
 for (const s of sites) {
     if (!s.priority) { fail(`${s.rel}:${s.line} 钩子没有 priority（顺序由注册先后决定，脱离相位表）`); continue; }
-    const mp = metaPriority(s.priority, s.aliases);
+    // #363：相位键取样面统一过保长度词法掩码，字符串/正则里的伪相位键不可能命中 KEY_RE。
+    const priorityMasked = maskLexical(s.priority || '');
+    const mp = metaPriority(priorityMasked, s.aliases);
     if (mp !== undefined) {
         if (!LAYER_VALUES.has(mp)) metaBadLayer.push(`${s.rel}:${s.line} → ${s.priority}（档案层号 ${mp} 不在 EXECUTION_LAYER）`);
         else { s.base = mp; s.tlabel = s.priority; }
         continue;
     }
-    const pm = PHASE_KEY_RE.exec(s.priority);
+    const pm = PHASE_KEY_RE.exec(priorityMasked);
     if (!pm) continue;
     const [, phase, key] = pm;
     const hasPhase = Object.prototype.hasOwnProperty.call(EXECUTION_LAYER, phase);
@@ -331,7 +355,7 @@ for (const s of sites) {
 }
 if (metaBadLayer.length) fail('档案驱动的 priority 取到的层号不在 EXECUTION_LAYER（排序会拿到错误层）：' + metaBadLayer.join('、'));
 else if (missingKey.length) fail('引用了 EXECUTION_LAYER 里不存在的相位键（排序会拿到 undefined）：' + missingKey.join('、'));
-else console.log('① 相位键引用：' + sites.filter(s => KEY_RE.test(s.priority || '') || metaPriority(s.priority) !== undefined).length + ' 处全部命中 EXECUTION_LAYER');
+else console.log('① 相位键引用：' + sites.filter(s => KEY_RE.test(maskLexical(s.priority || '')) || metaPriority(maskLexical(s.priority || '')) !== undefined).length + ' 处全部命中 EXECUTION_LAYER');
 
 // ② when 必须能落到 SIGNAL_TYPES 的某个值上
 const badSignal = [];
