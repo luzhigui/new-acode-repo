@@ -11,12 +11,13 @@
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
 // 预估字节数：约 36 KB
+// V1.10.0 | 2026-12-23 看板 #356：parseRuleMetaKeys 改在 masked 真对象结构上扫顶层属性键、回 clean 读键原文，支持任意缩进/单双引号/合法标识符裸键，忽略字符串/正则/注释伪键与嵌套键；补正反自证，不改判据/阈值/基线。
 // V1.9.0 | 2026-12-23 看板 #354：parseRuleModuleRows 行字段（local/from/export）改在 masked 真对象区间内按 key 定位、回 clean 读单/双引号字面量，parseRuleExports 中文 name 亦核双引号/任意空白；补双引号正样本 + 字符串伪字段反例自证，与 #340 health-meta 口径对齐；不改判据/阈值/基线。
 // V1.8.0 | 2026-12-22 看板 #350：121/123/124 及 parseRuleExports 改用 masked 真声明定位（正则/字符串/注释同偏移抹空）+ 括号配平切片，防字符串内伪 RULE_MODULES/allRules/RULE_META/SCAN_FILES/rule 导出；补字符串伪声明反例自证；不改判据/阈值/基线。
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.9.0';
+export const VER = 'tests/registration-check.mjs V1.10.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -368,13 +369,57 @@ export function selfCheckScanFilesParse() {
     return true;
 }
 
+// 在 masked 真代码结构上扫顶层对象属性键，回 clean 读键原文（单/双引号或合法标识符裸键）；
+// 任意缩进/换行/尾逗号，字符串/正则/模板/注释里的伪键与嵌套键一律不收（#356）。
+function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked.length) {
+    const keys = new Set();
+    let depth = 0, expectKey = true;
+    for (let i = start; i < end; i++) {
+        const c = masked[i];
+        if (c === '{' || c === '[' || c === '(') { depth++; continue; }
+        if (c === '}' || c === ']' || c === ')') {
+            if (depth === 0) break;
+            depth--; continue;
+        }
+        if (c === ',' && depth === 0) { expectKey = true; continue; }
+        if (c !== ':' || depth !== 0 || !expectKey) continue;
+        let j = i - 1;
+        while (j >= start && /\s/.test(clean[j])) j--;
+        let key = null;
+        const q = clean[j];
+        if (q === "'" || q === '"' || q === '`') {
+            let k = j - 1;
+            while (k >= start) {
+                if (clean[k] === q) {
+                    let bs = 0, t = k - 1;
+                    while (t >= start && clean[t] === '\\') { bs++; t--; }
+                    if (bs % 2 === 0) break;
+                }
+                k--;
+            }
+            if (k >= start) {
+                if (q === '`') key = clean.slice(k + 1, j);
+                else {
+                    const lit = readQuotedAt(clean, k);
+                    if (lit && lit.end - 1 === j) key = lit.value;
+                }
+            }
+        } else if (/[\w$]/.test(q || '')) {
+            let k = j;
+            while (k >= start && /[\w$]/.test(clean[k])) k--;
+            if (/[A-Za-z_$]/.test(clean[k + 1] || '')) key = clean.slice(k + 1, j + 1);
+        }
+        if (key !== null) keys.add(key);
+        expectKey = false;
+    }
+    return keys;
+}
+
 export function parseRuleMetaKeys(src) {
     const { clean, masked } = lexForRegDecl(src);
-    const block = readDeclBlock(clean, masked, /export\s+const\s+RULE_META\s*=/, '{', '}');
-    const keys = new Set();
-    if (block === null) return keys;
-    for (const m of block.matchAll(/^ {4}(?:'([^']+)'|"([^"]+)")\s*:/gm)) keys.add(m[1] || m[2]);
-    return keys;
+    const pair = readDeclPair(clean, masked, /export\s+const\s+RULE_META\s*=/, '{', '}');
+    if (pair === null) return new Set();
+    return extractTopLevelObjectKeys(pair.cleanBlock, pair.maskedBlock);
 }
 
 // V1.7.0 #335 正反自证：块注释/行注释里的假登记样例不得被 121/124 解析器当成真登记；字符串里的注释符必须原样保留。
@@ -566,9 +611,45 @@ export function selfCheckRuleDoubleQuotes() {
     return true;
 }
 
+// #356 自证：RULE_META 顶层键支持任意缩进/单双引号/合法标识符裸键；字符串/正则/注释伪键与嵌套键全拒。
+export function selfCheckRuleMetaKeys() {
+    const good = [
+        'export const RULE_META = {',
+        "\t'示例规则一(回归)': { tag: 'x', nested: { fakeKey: 1 } },",
+        '  "示例规则二(回归)": { tag: "y" },',
+        '        ruleKeyBare: { tag: \'z\' },',
+        "",
+        '    `模板里的伪键: 1`: { tag: 0 },',
+        '};',
+    ].join('\n');
+    const ok = parseRuleMetaKeys(good);
+    if (ok.size !== 4 || !ok.has('示例规则一(回归)') || !ok.has('示例规则二(回归)')
+        || !ok.has('ruleKeyBare') || !ok.has('模板里的伪键: 1')
+        || ok.has('fakeKey') || ok.has('tag')) {
+        throw new Error('RULE_META 顶层键正样本解析异常: ' + JSON.stringify([...ok]));
+    }
+    const bad = [
+        '/* export const RULE_META = { "块注释伪键(回归)": { tag: 1 } }; */',
+        'const note = "export const RULE_META = { 字符串伪键(回归): { tag: 1 } };";',
+        'const re = /["\']伪键(回归)["\']\\s*:/;',
+        'export const RULE_META = {',
+        "    '真规则(回归)': { tag: 'x', note: '前缀 伪字段(回归): 1' },",
+        '    // 行注释伪键(回归): { tag: 1 },',
+        '    123: { tag: 1 },',
+        '};',
+    ].join('\n');
+    const r = parseRuleMetaKeys(bad);
+    if (r.size !== 1 || !r.has('真规则(回归)')) {
+        throw new Error('RULE_META 伪键/嵌套键/坏键反例未拒: ' + JSON.stringify([...r]));
+    }
+    console.log('RULE_META 顶层键自证: 1 正样本（2/4 空格/Tab/单双引号/裸键/尾逗号）PASS，块注释/字符串/正则/行注释/嵌套键/坏键 6 类反例全拒');
+    return true;
+}
+
 async function main() {
     selfCheckRuleExportReconcile();
     selfCheckRuleDoubleQuotes();
+    selfCheckRuleMetaKeys();
     selfCheckRuleCommentParse();
     selfCheckScanFilesParse();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
