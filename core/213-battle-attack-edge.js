@@ -10,6 +10,7 @@ import { fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isControlled } from './218-state-keys.js';
+import { getRoundFactDrainHooks } from './219-mechanic-registry.js';
 
 // 综合闪避率（0~1）：规则表各源 + buff 闪避，独立相乘后取补——resolveAttackHit 内部与
 //   外部「概率直读」消费者（唐文亮·同归于尽反噬，绕开「行动过不能闪避」前置时）共用此单点公式。
@@ -124,6 +125,9 @@ export function resolveDeaths(allySide, enemySide, log) {
     const allUnits = [...allySide, ...enemySide];
     const pending = allUnits.filter(u => u.state._pendingDeath && u.alive);
     if (pending.length === 0) return;
+    // 2026-12-23 修：死亡行落账前先倒出实时触发类延迟 fact（背水一战等），
+    //   否则同一步连击打死人时，背水提示会排在阵亡行后面（读起来像死人触发）
+    if (log) for (const fn of getRoundFactDrainHooks()) fn(log);
 
     eventBus.emit(SIGNAL_TYPES.ON_BEFORE_DEATH, { units: pending, allySide, enemySide, log });
 
