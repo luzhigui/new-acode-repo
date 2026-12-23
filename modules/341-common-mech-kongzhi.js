@@ -2,12 +2,14 @@
 // 预估字节数：约 20.7 KB（21232 字节）
 // V1.0.2 | 2026-11-22 偷学播报改中文技能名（原主 skills.name 优先，禁止裸枚举 bagTrap）
 // V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
-export const VER = 'modules/341-common-mech-kongzhi.js V1.5.2';
+// V1.5.3 | 2026-12-23 偷学取池补读统一机制表的组件/技能条目（stealable:true），九阳神功可偷
+export const VER = 'modules/341-common-mech-kongzhi.js V1.5.3';
 
-import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { registerSettlementHook, eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup } from '../core/214-battle-shared.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES, FACT_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
+import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup, previewHeal } from '../core/214-battle-shared.js';
+import { fmtHp } from '../infra/102-core-utils.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -235,7 +237,17 @@ export const stealSkillHandler = {
         enemy.forEach(u => {
             if (!u.alive) return;
             const cfg = gd && gd.characters && gd.characters[u.name];
-            if (!cfg || !Array.isArray(cfg.mechanics)) return;
+            if (!cfg) return;
+            // 组件/技能条目（2026-12-23 修）：九阳等挂在统一机制表 kind:'skill' 下，不在 cfg.mechanics，
+            //   取池只看 mechanics 会把张无忌整片漏掉（只剩庄铮断锤）→ 统一表里 stealable:true 的一并进池
+            if (cfg.skills) {
+                for (const skillKey of Object.keys(cfg.skills)) {
+                    const meta = MECHANIC_META[`${u.name}.${skillKey}`];
+                    if (!meta || meta.stealable !== true) continue;
+                    pool.push({ name: u.name, type: `${u.name}.${skillKey}`, skillKey, kind: 'skill' });
+                }
+            }
+            if (!Array.isArray(cfg.mechanics)) return;
             cfg.mechanics.forEach(m => {
                 if (!m || !m.type) return;
                 // 不偷同类机制，防无限套娃
@@ -260,7 +272,7 @@ export const stealSkillHandler = {
         const originCfg = gd && gd.characters && gd.characters[picked.name];
         const selfCfg = gd && gd.characters && gd.characters[self.name];
         // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
-        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.type];
+        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.kind === 'skill' ? picked.skillKey : picked.type];
         // type与skills键名错位的机制（如胡青牛 huQingNiuField↔jianSiBuJiu）按type查不到段：
         // 原主skills恰只有一个带name段时用它兜真名（明教三弟子皆单技能），多段且未命中才退通用叫法
         const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
@@ -294,10 +306,25 @@ export const stealSkillHandler = {
                 }
             }
         }
-        try {
-            installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name });
-        } finally {
-            for (const undo of undoGraft.reverse()) undo();
+        self.state._stolenHealOnHitPct = 0;
+        if (picked.kind === 'skill') {
+            // 组件/技能条目（九阳神功）：从原主 mechanics.onHitEffects 取 healMaxHpPct，挂到偷学者的命中回血状态上，
+            //   结算由模块底部唯一 hook 处理（不每回合新增 hook，避免叠层多回）
+            const hits = (originCfg && originCfg.mechanics) || [];
+            let pct = 0;
+            for (const m of hits) {
+                const eff = m && Array.isArray(m.onHitEffects) && m.onHitEffects.find(e => e && e.type === MECHANIC_EFFECT_TYPES.ON_HIT.HEAL_MAX_HP_PCT);
+                if (eff) { pct = eff.pct; break; }
+            }
+            if (!(pct > 0)) return;
+            self.state._stolenHealOnHitPct = pct;
+            self.state._stolenHealOnHitEpoch = self.state._stealEpoch || 0;
+        } else {
+            try {
+                installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name });
+            } finally {
+                for (const undo of undoGraft.reverse()) undo();
+            }
         }
         // 阶段 B2（2026-12-13）：偷学「真的嫁接完成」这一刻推技能发动（try 正常走完才算成功，抛错不会到这里）
         if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongZhiSteal ${self.name}`);
@@ -309,3 +336,22 @@ export const stealSkillHandler = {
 
 registerMechanicHandler(MECHANIC_TYPES.WU_CHI, wuChiHandler);
 registerMechanicHandler(MECHANIC_TYPES.STEAL_SKILL, stealSkillHandler);
+
+// 偷学命中回血（九阳神功，2026-12-23）：与 core/216 HEAL_MAX_HP_PCT 同口径（打折 + 满血溢出转永久护盾），
+//   只在「偷到且未过回合」时生效（epoch 对齐）；全场只挂这一条 hook，不随偷学次数叠层。
+registerSettlementHook({
+    when: SIGNAL_TYPES.HIT_CONFIRMED,
+    priority: L.HIT_CONFIRMED.ON_HIT,
+    handler: (data) => {
+        const unit = data && data.unit;
+        if (!unit || !unit.alive || !unit.state) return;
+        const pct = unit.state._stolenHealOnHitPct;
+        if (!(pct > 0)) return;
+        if (unit.state._stolenHealOnHitEpoch !== (unit.state._stealEpoch || 0)) return;
+        const rawNominal = Math.floor(unit.maxHp * pct);
+        const nominal = previewHeal(unit, rawNominal, true);
+        const heal = previewHeal(unit, Math.min(rawNominal, Math.max(0, unit.maxHp - unit.hp)));
+        if (!data.declarations) data.declarations = [];
+        data.declarations.push({ type: EFFECT_TYPES.HEAL, value: rawNominal, source: unit, factType: FACT_TYPES.HEAL, auditGroup: 'nineYangHeal', auditSource: '九阳神功治疗', overflowToShield: true, overflowValue: nominal, overflowLabel: '九阳神功', overflowIcon: '☀️', factData: { unitName: unit.name, heal, hpBefore: fmtHp(unit.hp), hpAfter: fmtHp(unit.hp + heal), unitUid: unit.uid, maxHp: unit.maxHp, stacks: 1, icon: '☀️', label: '九阳神功回复', mode: 'plusTrail', anchorVerb: '回复' } });
+    }
+});

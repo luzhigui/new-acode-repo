@@ -822,7 +822,7 @@ export const MECHANIC_META = Object.freeze({
     ['张三丰.baguaArray']: { label: '张三丰.baguaArray', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff', 'shield'], targetRule: 'self', stacking: 'na' },
     ['张三丰.noContend']: { label: '张三丰.noContend', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'na' },
     ['张三丰.tenRoundFortify']: { label: '张三丰.tenRoundFortify', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'shield'], targetRule: 'self', stacking: 'stack' },
-    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['heal', 'buff'], targetRule: 'self', stacking: 'na' },
+    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['heal', 'buff'], targetRule: 'self', stacking: 'na', stealable: true },
     ['张无忌.qianKun']: { label: '张无忌.qianKun', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'self'], tags: ['shield', 'buff', 'mobility'], targetRule: 'eventTarget', stacking: 'na' },
     ['张无忌.nearSwitch']: { label: '张无忌.nearSwitch', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'specific', stacking: 'na' },
     ['张无忌.holyTokenLuck']: { label: '张无忌.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'once' },
