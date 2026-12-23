@@ -19,7 +19,7 @@
 //   5) 自己置 `.state._pendingDeath = true` —— 只允许 applyStatChange / killUnit / finalizeDeaths /
 //      resolveDeaths / processUnitAttack / applyAttackResult（这些是既有的收口链）；
 //   6) 自己 push `factType: FACT_TYPES.UNIT_DEATH` —— 只允许 core/213 resolveDeaths（唯一出口）
-//      与 core/204 reviveHolyFireUnit（复活前补账）。
+//      与 modules/331 reviveHolyFireUnit（复活前补账）。
 //   毒 DOT / 反弹 / 反伤 / 吸血反噬 / 同归于尽 / 环境伤害 任何一条绕过上述收口，都会在这里现形。
 //   为什么值得钉：这些路径在战报里没有痕迹（UNIT_DEATH 是隐藏渲染器），肉眼永远看不到。
 //
@@ -40,7 +40,7 @@ const DEATH_WRITE_ALLOW = {
     'core/213-battle-attack-edge.js': ['resolveDeaths'],  // 主出口：步末/回合末统一结算（发 ON_BEFORE_DEATH 后收口）
     'core/214-battle-shared.js': ['finalizeDeaths', 'killUnit'], // 补漏收口 + killUnit（只归零血/置 pending，不写 alive）
     'core/210-battle-round.js': ['prepareRoundStart', 'finalizeRoundEnd'], // allAllies 同步 + 战斗结束强制清场（内部已走 killUnit）
-    'core/204-buff-system.js': ['reviveHolyFireUnit'],    // 圣火不熄复活：仅写 alive=true
+    'modules/331-custom-effects.js': ['reviveHolyFireUnit'],    // 圣火不熄复活：仅写 alive=true
     'core/202-unit.js': ['constructor'],                  // 单位构造默认 alive=true
     'player/503-player-core.js': ['playBattle'],          // 开战复位（alive=true）
     'ui/715-reset-runtime.js': ['resetBattleRuntime'],    // 运行时复位（alive=true）
@@ -69,7 +69,7 @@ const HP_DIRECT_ALLOW = {
 };
 const UNIT_DEATH_ALLOW = {
     'core/213-battle-attack-edge.js': ['resolveDeaths'],   // 唯一死亡出口
-    'core/204-buff-system.js': ['reviveHolyFireUnit'],     // 复活前补账（待死未结算）
+    'modules/331-custom-effects.js': ['reviveHolyFireUnit'],     // 复活前补账（待死未结算）
     // 终局清场：胜负已定，败方残余单位被强制收口（不发 ON_BEFORE_DEATH，但也必须留下与 resolveDeaths
     // 同字段的死亡事实，否则「每个死者都有 UNIT_DEATH」对不上）；此路径由 core/210 finalizeRoundEnd 显式登记
     'core/210-battle-round.js': ['finalizeRoundEnd']

@@ -16,7 +16,7 @@ import { runTargetStrategies, runTargetFilters } from './207-target-strategies.j
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { snapshotUnitForFact } from './213-battle-attack-edge.js';
-import { hasBrotherPermanent } from './204-buff-system.js';
+import { hasBrotherPermanent } from './203-battle-utils.js';
 // 状态语义（受控/免控）：core/218 标签表是单一真源
 import { isControlled, isCCImmune } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';

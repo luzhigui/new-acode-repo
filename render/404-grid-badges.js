@@ -5,7 +5,8 @@ export const VER = 'render/404-grid-badges.js V1.1.2';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getDodgeRules } from '../core/221-registry-dodge.js';
-import { computeBuffStats, isTeamHexExcluded } from '../core/204-buff-system.js';
+import { computeBuffStats } from '../core/204-buff-system.js';
+import { isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
 
 // 计数技能进度徽章：进度型（凑 N 次触发）在角色名后显示「当前档/N」小胶囊，

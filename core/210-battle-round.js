@@ -1,13 +1,13 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；圣火令主动队列已迁 core/224）
-// 预估字节数：约 56.2 KB（57568 字节）
-// V6.6.8 | 2026-12-22 可行动判据单点化：resolveActionOrder 改调 core/203 getActionBlock（眩晕/零攻/生生不息/飞天/遮挡）
-export const VER = 'core/210-battle-round.js V6.6.8';
+// 预估字节数：约 52.3 KB（53555 字节）
+// V6.6.9 | 2026-12-23 回合生命周期改走 219 注册面（spawn/install/prep/teamPrep/debuff/drain），210 不再点名具体海克斯
+export const VER = 'core/210-battle-round.js V6.6.9';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
-import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
-import { logBuffSummary, applySoulDrain, preparePermanentSoulDrain, spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit, spawnZhangRescueIfNeeded, spawnXieXunBetrayIfNeeded, installBuffMechanics, onUnitDeathFlyerRegen, isTeamHexExcluded, setLastStandTeams, drainLastStandFacts, hasBrotherPermanent } from './204-buff-system.js';
-import { getTeamRoundBuffAppliers } from './219-mechanic-registry.js';
+import { isBlocked, hasBuff, getAuraBonuses, resolveTargetRelation, isEffectivelyAlive, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike, teamOf, enemyTeamOf, getActionBlock, hasBrotherPermanent, isTeamHexExcluded } from './203-battle-utils.js';
+import { logBuffSummary, installBuffMechanics } from './204-buff-system.js';
+import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getRoundFactDrainHooks } from './219-mechanic-registry.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './215-buff-effects.js';
 import { spawnHorse, destroyHorse } from './205-battle-horse.js';
 import { Unit } from './202-unit.js';
@@ -168,30 +168,9 @@ function prepareRoundSpawns(A, B, state, ctx) {
     A._activeBuffs = state.activeBuffs.filter(b => b.target === CAMP_TYPES.ALLY || !b.target);
     B._activeBuffs = state.activeBuffs.filter(b => b.target === CAMP_TYPES.ENEMY);
     // 圣火令统一在下面的回合开始循环里施加，此处不再重复登记词条
-
-    // carry 放开 5 号位门槛：5 号位无人则召唤雄鹰顶位（每队整局 1 只）。
-    //   必须早于下方组件工厂循环 —— 雄鹰当回合就在 A/B 里，才能被注册面挂上技能。
-    spawnCarryEagle(A, ctx.log, CAMP_TYPES.ALLY);
-    spawnCarryEagle(B, ctx.log, CAMP_TYPES.ENEMY);
-
-    // 众志成城（unity）改版：获得当回合把人数补满到 4（姐姐强化补满到 5）、此后每回合再补 1 个（M15/技能全开，
-    //   持续由 content unity.duration:3 管，上限只剩 9 格站位），
-    //   同样必须早于下方组件工厂循环——召唤出的精英当回合才能被注册面挂上技能。
-    spawnUnityRecruits(A, ctx.log, CAMP_TYPES.ALLY);
-    spawnUnityRecruits(B, ctx.log, CAMP_TYPES.ENEMY);
-    // 妹永久众志：团队众志不在场时也在本阶段补召（与团队版同时机，早于工厂循环，
-    //   召出来的单位当回合就能被注册面挂上精英技能；原挂在 ON_ROUND_START 会当回合白板）。
-    spawnBrotherPermanentUnityRecruit(A, ctx.log, CAMP_TYPES.ALLY);
-    spawnBrotherPermanentUnityRecruit(B, ctx.log, CAMP_TYPES.ENEMY);
-    // 张无忌专属「快来护驾」（2026-11-17）：专属已改走普通池，任何回合都可能选中，
-    //   故召唤必须由引擎在回合开头做——UI 侧队伍数组是 filter 副本，往那里 push 下一回合 clone 就丢。
-    //   与上面三个召唤同时机（早于组件工厂循环），召出来的单位当回合就能挂上精英技能。
-    //   幂等由 buff._rescueSpawned 保证，一局只召一次。
-    spawnZhangRescueIfNeeded(A, ctx.log, CAMP_TYPES.ALLY);
-    spawnZhangRescueIfNeeded(B, ctx.log, CAMP_TYPES.ENEMY);
-    // 成昆专属「召唤谢逊」（2026-12-04）：同样早于组件工厂循环，召出来的谢逊当回合就能挂上精英组件/机制。
-    spawnXieXunBetrayIfNeeded(A, ctx.log);
-    spawnXieXunBetrayIfNeeded(B, ctx.log);
+    // 回合开头召唤（雄鹰 → 众志补员 → 妹永久补员 → 快来护驾 → 召唤谢逊）统一走 219 注册面，顺序=注册顺序；
+    //   必须早于下方组件工厂循环，召出来的单位当回合才能挂上精英技能。
+    for (const fn of getRoundSpawnHooks()) fn({ A, B, log: ctx.log, state, ctx });
 }
 
 // 阶段4：清裁判登记 → 注册本回合战斗机制 → 实例化回合组件 → 装声明技能/数据表。
@@ -213,14 +192,10 @@ function installRoundMechanics(A, B, state, ctx, ds) {
     registerFortifyShield(eventBus);
     registerWarriorExecute(eventBus);
     installBuffMechanics(eventBus);
-    // 背水一战实时触发需要「当前回合双方阵容」：A/B 每回合新克隆，每回合重挂一次
-    setLastStandTeams(A, B);
     registerDoubleStrike(eventBus, ds.unitUids, A, A._activeBuffs);
     registerDoubleStrike(eventBus, ds.enemyUids, B, B._activeBuffs);
-    // 飞行再生：每死一个非拒马角色，全场飞行立即回 baseRegen 生命（数值读 roles.飞行.baseRegen）
-    // 不能闭包本函数 ctx.log——它在回合开始步 yield 后就被主循环换成新数组，此后 fact 全推进无人读的死数组
-    //   （数值加血正常、日志/弹幕全无）。改用广播随包的 data.log（当步真 log）。
-    eventBus.on(SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); });
+    // 回合安装钩子（背水队伍引用、飞行再生监听等）统一走 219 注册面
+    for (const fn of getRoundInstallHooks()) fn({ eventBus, A, B, log: ctx.log });
 
     // 元机制 / 技能机制先装（2026-12-13 阶段 B 修）：冷谦这类「监听全场发动」的机制由 installFromGameData 注册，
     //   原先排在组件工厂循环之后 —— 空见在自己的 register() 里就挂护罩并推 SKILL_ACTIVATED，
@@ -270,11 +245,8 @@ function prepareSoulDrain(A, B, ctx) {
     A.forEach(u => { if (u.alive) resetStateFields(u.state); });
     B.forEach(u => { if (u.alive) resetStateFields(u.state); });
 
-    // 妹永久摄魂「点名 2 回合」：先递减存量（挂标当回合算 1，共 2 回合），再各方向随机点名 1 名敌方
-    A.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
-    B.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
-    preparePermanentSoulDrain(A, B, { rng: ctx.rng });
-    preparePermanentSoulDrain(B, A, { rng: ctx.rng });
+    // 回合开始前重置钩子（妹永久摄魂点名等）走 219 注册面
+    for (const fn of getRoundPrepHooks()) fn({ A, B, log: ctx.log, round: ctx.round, rng: ctx.rng });
 
     const roundStatDeclarations = [];
     eventBus.emit(SIGNAL_TYPES.ON_ROUND_START, { A, B, log: ctx.log, declarations: roundStatDeclarations });
@@ -290,51 +262,18 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
     const enemyBuffs = enemy._activeBuffs || [];
     const casterAlive = isAlly ? alive.B : alive.A;
     const targetAlive = isAlly ? alive.A : alive.B;
-    
-    // 摄魂：普通版上限 4 人（2026-11-10 拍板：敌方不足 4 人则全员生效；原"随机 N-1"废止）；姊强化版影响敌方所有人
-    const hasTeamSoulDrain = hasBuff(enemyBuffs, BUFF_TYPES.SOUL_DRAIN);
-    const hasSisterSoulDrain = hasTeamSoulDrain && isSisterHexEnhanced(enemy);
-    let soulDrainTargets = null;
-    if (hasTeamSoulDrain) {
-        const aliveTeam = team.filter(u => u.alive && !u.isHorse);
-        if (hasSisterSoulDrain) {
-            // 姊强化：全体
-            soulDrainTargets = new Set(aliveTeam.map(u => u.uid));
-        } else {
-            const count = Math.min(4, aliveTeam.length);   // 上限 4 人，不足 4 人全员生效
-            const shuffled = [...aliveTeam];
-            const rng = getBattleRng();
-            for (let i = shuffled.length - 1; i > 0; i--) {
-                const j = rng.nextInt(0, i);
-                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-            }
-            soulDrainTargets = new Set(shuffled.slice(0, count).map(u => u.uid));
-        }
-    }
+    const teamEnv = { state, log: ctx.log, isAlly, hasSister: isAlly ? isHolyFlameEnhanced(team) : false, round: ctx.round, casterAlive, targetAlive };
 
-    // 流云身法：团队版每回合随机少一人享受加成；姊强化 noSkip 时全员都不跳过
-    if (hasBuff(buffs, BUFF_TYPES.CLOUD_BODY)) {
-        const cloudEnh = query('xiaoHexEnhance', team, buffs, BUFF_TYPES.CLOUD_BODY);
-        const aliveCloudTeam = team.filter(u => u.alive);
-        if (cloudEnh && cloudEnh.noSkip) {
-            aliveCloudTeam.forEach(u => { u.state._cloudBodySkip = false; });
-        } else if (aliveCloudTeam.length > 1) {
-            const rng = getBattleRng();
-            const skipIdx = rng.nextInt(0, aliveCloudTeam.length - 1);
-            aliveCloudTeam.forEach((u, idx) => { u.state._cloudBodySkip = (idx === skipIdx); });
-        } else if (aliveCloudTeam.length === 1) {
-            aliveCloudTeam[0].state._cloudBodySkip = false;
-        }
-    } else {
-        team.forEach(u => { u.state._cloudBodySkip = false; });
-    }
+    // 团队回合准备（摄魂选目标、流云身法跳过等）统一走 219 注册面；内部 RNG 调用顺序与旧 210 逐行一致
+    for (const fn of getTeamRoundPrepHooks()) fn(team, enemy, buffs, enemyBuffs, teamEnv);
+
     // 妹背水后不吃团队海克斯：云身跳过强制置真（姊强化 noSkip 也不豁免）
     team.forEach(u => { if (isTeamHexExcluded(u)) u.state._cloudBodySkip = true; });
 
     // 原则2 单一执行器：团队加成 applier 从 219 注册面取（顺序=注册顺序：圣火令→严阵以待→carry→背水→众志），
     //   本文件不再点名任何具体海克斯；新增团队加成在模块侧注册即可。
     const roundAppliers = getTeamRoundBuffAppliers();
-    const teamEnv = { state, log: ctx.log, isAlly, hasSister: isAlly ? isHolyFlameEnhanced(team) : false };
+    const debuffAppliers = getTeamRoundUnitDebuffAppliers();
 
     team.forEach(u => {
         if (!u.alive) return;
@@ -344,9 +283,7 @@ function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
         if (!isTeamHexExcluded(u)) {
             for (const applyFn of roundAppliers) applyFn(u, team, buffs, teamEnv);
         }
-        if (!hasTeamSoulDrain || soulDrainTargets.has(u.uid)) {
-            applySoulDrain(u, enemyBuffs, { log: ctx.log, casterAlive, targetAlive, round: ctx.round, casterSide: enemy });
-        }
+        for (const debuffFn of debuffAppliers) debuffFn(u, team, enemy, buffs, enemyBuffs, teamEnv);
 
         const auraBonuses = getAuraBonuses(u, team, enemy);
         // 数值声明 fact：每存活单位每回合 1 条（两值为 0 也发，供体检对照 aura group 续期）
@@ -431,7 +368,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 圣火令主动：每步开头消费队列。
         consumeHexActions(A, B, logs);
         // 背水一战实时触发产生的 fact：本步收口（数值早已生效，这里只补战报）
-        drainLastStandFacts(logs);
+        for (const fn of getRoundFactDrainHooks()) fn(logs);
         const frozenValues = {};
         for (const u of [...A, ...B]) {
             frozenValues[u.uid] = {
@@ -820,7 +757,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     // 圣火令主动（2026-11-19 老板拍板）：暂停中提交的动作必须在「回合结束」之前结算。
     //   旧版只在 makeStep 开头消费，回合最后一手之后才提交的令会被塞进回合结束之后，看起来像「用了令反而先结束回合」。
     consumeHexActions(A, B, log);
-    drainLastStandFacts(log);
+    for (const fn of getRoundFactDrainHooks()) fn(log);
 
     // 整回合收尾广播（每回合仅一次）：所有单位行动完、回合结束结算之前。
     //   「回合结束前」类机制（炎魔狮王·炎爆）挂这里；ON_ROUND_END 是每次出手后广播，不能用于每回合一次的效果。

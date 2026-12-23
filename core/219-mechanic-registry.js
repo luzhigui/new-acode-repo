@@ -1,6 +1,7 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 4.9 KB（5036 字节）
-export const VER = 'core/219-mechanic-registry.js V1.3.0';
+// 预估字节数：约 7.1 KB（7406 字节）
+// V1.4.0 | 2026-12-23 新增回合生命周期钩子注册面（spawn/install/prep/teamPrep/unitDebuff/factDrain）
+export const VER = 'core/219-mechanic-registry.js V1.4.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -91,3 +92,51 @@ export function getBuffEffectInstaller(effectName) {
 export function hasBuffEffectInstaller(effectName) {
     return buffEffectInstallers.has(effectName);
 }
+
+// ===== 回合生命周期钩子注册面：core/210 只遍历钩子，不点名具体海克斯 =====
+function _assertHookNameAndFn(key, fn, api) {
+    if (!key || typeof key !== 'string') throw new Error('[219-registry] ' + api + ': key 必须是非空字符串');
+    if (typeof fn !== 'function') throw new Error('[219-registry] ' + api + ': 钩子必须是函数');
+}
+
+const roundSpawnHooks = new Map();
+export function registerRoundSpawnHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRoundSpawnHook');
+    roundSpawnHooks.set(key, fn);
+}
+export function getRoundSpawnHooks() { return Array.from(roundSpawnHooks.values()); }
+
+const roundInstallHooks = new Map();
+export function registerRoundInstallHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRoundInstallHook');
+    roundInstallHooks.set(key, fn);
+}
+export function getRoundInstallHooks() { return Array.from(roundInstallHooks.values()); }
+
+const roundPrepHooks = new Map();
+export function registerRoundPrepHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRoundPrepHook');
+    roundPrepHooks.set(key, fn);
+}
+export function getRoundPrepHooks() { return Array.from(roundPrepHooks.values()); }
+
+const teamRoundPrepHooks = new Map();
+export function registerTeamRoundPrepHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerTeamRoundPrepHook');
+    teamRoundPrepHooks.set(key, fn);
+}
+export function getTeamRoundPrepHooks() { return Array.from(teamRoundPrepHooks.values()); }
+
+const teamRoundUnitDebuffAppliers = new Map();
+export function registerTeamRoundUnitDebuffApplier(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerTeamRoundUnitDebuffApplier');
+    teamRoundUnitDebuffAppliers.set(key, fn);
+}
+export function getTeamRoundUnitDebuffAppliers() { return Array.from(teamRoundUnitDebuffAppliers.values()); }
+
+const roundFactDrainHooks = new Map();
+export function registerRoundFactDrainHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRoundFactDrainHook');
+    roundFactDrainHooks.set(key, fn);
+}
+export function getRoundFactDrainHooks() { return Array.from(roundFactDrainHooks.values()); }

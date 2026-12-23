@@ -1,7 +1,7 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、可行动判据、空列/残血光环、未命中、破防/成长/斩杀的声明）
-// 预估字节数：约 42.3 KB（43300 字节）
-// V6.12.0 | 2026-12-22 可行动判据单点化：新增 getActionBlock（行动前/攻击入口/命中后共用），210/209 不再各写一套
-export const VER = 'core/203-battle-utils.js V6.12.0';
+// 预估字节数：约 42.4 KB（43580 字节）
+// V6.13.0 | 2026-12-23 迁入 isTeamHexExcluded（原 core/204，团队海克斯排除闸）
+export const VER = 'core/203-battle-utils.js V6.13.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -730,3 +730,9 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
 }
 
 // 清死码：registerEmptyColBonus 空壳（光环已改纯函数实时计算，外部AI清单#5）连同 core/210 调用点一并删除
+
+// 妹背水后不吃团队海克斯：谓词读背水触发真值，不新增状态键。
+//   摄魂（敌方减益）、圣火不熄复活、巨马、惑心不受此闸影响。
+export function isTeamHexExcluded(unit) {
+    return !!(unit && unit.isXiaoZhaoBrother && unit.state && unit.state._brotherLastStandTriggered);
+}
