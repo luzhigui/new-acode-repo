@@ -1,8 +1,8 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里命中/击杀/特殊事件触发（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 预估字节数：约 22.8 KB（23310 字节）
-export const VER = 'modules/305-voice-lines.js V1.4.0';
+// 预估字节数：约 24.6 KB（25156 字节）
+export const VER = 'modules/305-voice-lines.js V1.4.1';
 
 import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -60,6 +60,32 @@ const RAW = {
             ['想抓我？下辈子吧！', 'wyx_kill_3.wav'],
         ],
     },
+    // 以下精英只配击杀句（普通攻击不配语音），台词与特殊事件台词同一音色
+    '杨逍': { kill: [['不过如此。', 'yx_kill_1.wav']] },
+    '殷天正': { kill: [['还嫩了点。', 'ytz_kill_1.wav']] },
+    '寒离飒': { kill: [['倒下吧。', 'hls_kill_1.wav']] },
+    '金毛狮王谢逊': { kill: [['下去吧。', 'xx_kill_1.wav']] },
+    '范遥': { kill: [['知道太多了。', 'fy_kill_1.wav']] },
+    '庄铮': { kill: [['这锤，你接不住。', 'zz_kill_1.wav']] },
+    '说不得': { kill: [['走好，不送。', 'sbd_kill_1.wav']] },
+    '周芷若': { kill: [['怨不得我。', 'zzr_kill_1.wav']] },
+    '宋青书': { kill: [['挡不住我。', 'sqs_kill_1.wav']] },
+    '胖远桥': { kill: [['下手重了点。', 'pyq_kill_1.wav']] },
+    '灭绝师太': { kill: [['孽障，伏诛。', 'mj_kill_1.wav']] },
+    '渡厄': { kill: [['尘归尘，土归土。', 'de_kill_1.wav']] },
+    '渡劫': { kill: [['去吧。', 'dj_kill_1.wav']] },
+    '渡难': { kill: [['尘缘已了。', 'dn_kill_1.wav']] },
+    '炎魔狮王': { kill: [['化灰吧。', 'ym_kill_1.wav']] },
+    '魔化谢逊': { kill: [['死吧！', 'mhxs_kill_1.wav']] },
+    '唐文亮': { kill: [['走好。', 'twl_kill_1.wav']] },
+    '成昆': { kill: [['下辈子，少管闲事。', 'ck_kill_1.wav']] },
+    '鹿杖客': { kill: [['毒入心脉，没救了。', 'lzk_kill_1.wav']] },
+    '鹤笔翁': { kill: [['寒毒送终。', 'hbw_kill_1.wav']] },
+    '空见': { kill: [['阿弥陀佛。', 'kj_kill_1.wav']] },
+    '何太冲': { kill: [['昆仑剑下，不冤。', 'htc_kill_1.wav']] },
+    '张三丰': { kill: [['莫再执迷。', 'zsf_kill_1.wav']] },
+    '空闻': { kill: [['阿弥陀佛，去罢。', 'kw_kill_1.wav']] },
+    '班淑娴': { kill: [['记住，别惹我。', 'bsx_kill_1.wav']] },
 };
 
 // 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]
@@ -177,7 +203,7 @@ export const VOICE_LINES = {};
 for (const name of Object.keys(RAW)) {
     VOICE_LINES[name] = { attack: [], kill: [], events: {} };
     for (const kind of ['attack', 'kill']) {
-        RAW[name][kind].forEach(([text, file], i) => {
+        (RAW[name][kind] || []).forEach(([text, file], i) => {
             const line = { text, file, key: name + '|' + kind + '|' + i };
             VOICE_LINES[name][kind].push(line);
             preloadVoice(line.key, BASE + file);
