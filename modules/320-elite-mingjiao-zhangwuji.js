@@ -1,7 +1,7 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 25.0 KB（25597 字节）
-// V1.6.4 | 2026-12-21 九阳回血改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.4';
+// 预估字节数：约 25.5 KB（26144 字节）
+// V1.6.5 | 2026-12-23 武学奇才连击：原目标已阵亡/待死/队友时 targetUid 置 null，交 core/209 重新选敌
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.5';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
@@ -288,7 +288,9 @@ export function createZhangWujiComponent() {
                         if (!data.extraRequests) data.extraRequests = [];
                         data.extraRequests.push({
                             unit: zhang,
-                            targetUid: target.uid,
+                            // 目标已阵亡/待死/是队友 → null，交给 core/209 正常重新选敌；
+                            //   否则首击斩杀对面后仍锁旧 uid，会被判「锁定目标已阵亡，跳过行动」白丢连击（2026-12-23 修）
+                            targetUid: (target && target.alive && !target.state._pendingDeath && target.camp !== zhang.camp) ? target.uid : null,
                             reason: 'zhangProdigyStrike',
                             priority: 50
                         });
