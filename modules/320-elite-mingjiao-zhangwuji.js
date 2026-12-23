@@ -159,9 +159,10 @@ export function createZhangWujiComponent() {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
             const zhang = (self && self.alive) ? self : A.find(u => u.isZhang && u.alive);
             if (!zhang) return;
-            applyZhangAura(zhang, A);
-            // 光环是 round 词条，core/210 每回合开局会统一清掉 → 这里每回合按最新站位重挂，
-            //   否则只在注册那一刻生效一回合（2026-11-20 修：此前「加到位」其实第一回合就没了）
+            // 光环只在 ON_ROUND_START 挂一次（2026-12-23 修）：此前 register 里也调了一次，
+            //   每回合跑到两次「先删旧再加」→ 每次加 maxHp 都触发 refreshMaxHp 按差值补血，
+            //   相邻队友被连补两管（庄铮断锤锁血期 9.2/24 一回合变 44/44 满血）。
+            //   光环是 round 词条，core/210 每回合开局统一清掉，ON_ROUND_START 按最新站位重挂即可。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
             // 张无忌专属 · 破障（2026-11-29 老板口径）：他的攻击（近战/远程都走同一伤害链）命中前
             //   先清空目标的全部护盾池——普通盾 _shield / 独立池 _shieldExtra / 九阳永久盾 _permShield。

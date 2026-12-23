@@ -52,11 +52,11 @@ export const duanChuiHandler = {
             // 2026-12-02 老板拍板「同时触发」口径（15:44 二次纠偏）：+30 战士加成是背水一战自己的
             //   触发效果，断锤不自发光（v1 首修只查 buff 在场=背水提前触发过的局会二次吃战士加成，
             //   老板否）。终版三案：
-            //   - 背水没触发过 + 团队背水在场 + 不死触发 = 机缘巧合同刀：锁抬 keepHp+30=36
-            //     （refreshMaxHp 上限上升分支按绝对差补血 → 36/36），背水整份触发包由 core/204
+            //   - 背水没触发过 + 团队背水在场 + 不死触发 = 机缘巧合同刀：锁抬 keepHp+30
+            //     （refreshMaxHp 上限上升分支按绝对差补血 → 满血），背水整份触发包由 core/204
             //     force 代触发落账，_lastStandTriggered 照常落标记=战士加成全 battle 只吃一笔。
-            //   - 背水提前触发过：门不过，锁保持 keepHp=6，不死纯不死。
-            //   - 没背水：锁 keepHp=6。
+            //   - 背水提前触发过：门不过，锁保持 keepHp，不死纯不死。
+            //   - 没背水：锁 keepHp。
             const lastStandPending = Array.isArray(selfTeam?._activeBuffs)
                 && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND)
                 && !self.state._lastStandTriggered;
@@ -65,10 +65,10 @@ export const duanChuiHandler = {
             // 保命落血：上限带加成（carry 等）时等比缩后血量可能 > keepHp，必须双向收到 keepHp，否则违背「保留 keepHp 点生命」
             if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
             if (lastStandPending) {
-                // 二刷 refreshMaxHp：锁 6→36 走上限上升分支按绝对差补 30 血（6→36 满血），
-                //   与 12-01 观察到的「背水+不死叠加=36」逐位一致。
+                // 二刷 refreshMaxHp：锁 keepHp→keepHp+30 走上限上升分支按绝对差补 30 血（补满），
+                //   数值跟 keepHp 实时取值，不再写死 6/36（2026-12-23 修）。
                 refreshMaxHp(self, null, '断锤·不死+背水');
-                // 背水一战同刀代触发：hp 36/36 过不了自然阈值门，force 直调 core/204 落整份触发包
+                // 背水一战同刀代触发：满血后过不了自然阈值门，force 直调 core/204 落整份触发包
                 //   （攻乘/防乘/战士一次/takenMul/标记）。log=null：自然触发播报走不了，可见性由
                 //   断锤 immune 行的 reason 文案补（见 BEFORE_DAMAGE_APPLY 调用点）。
                 applyLastStandBonus(self, selfTeam, selfTeam._activeBuffs, null, { force: true });
@@ -138,7 +138,7 @@ export const duanChuiHandler = {
                 //   姐姐附身 isHeal=false 不受拦，仍可加血 → 组五按契约回退到 keepHp。
                 const lastStandCombo = triggerDuanChui();
                 data.declarations.push({ immune: true, absorb: 'immune', reason: lastStandCombo
-                    ? `🔨 断锤三式：${self.name} 屹立不倒（背水一战同刀触发，血锁 6+30=36）`
+                    ? `🔨 断锤三式：${self.name} 屹立不倒（背水一战同刀触发，血锁 ${fmtNum(keepHp)}+${fmtNum(getRoleBonus(ROLE_TYPES.WARRIOR).maxHp)}=${fmtNum(keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp)}）`
                     : `🔨 断锤三式：${self.name} 屹立不倒` });
             }
         });
