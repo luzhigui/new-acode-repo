@@ -1,5 +1,6 @@
 // player/513-battle-export.js — 战报录制 / 净化 / 增量瘦身 / 导出
-export const VER = 'player/513-battle-export.js V1.6.1';
+// 预估字节数：约 23.0 KB（约 23500 字节）
+export const VER = 'player/513-battle-export.js V1.6.2';
 console.log('[战报] 模块已加载:', VER);   // 版本指纹：调试时第一眼认出版本（缓存问题一眼定案）
 
 import { copyAllStateFields } from '../core/218-state-keys.js';
@@ -90,12 +91,30 @@ function plainUnit(u) {
     // 在 finish 序列化时全部读到"整场终态"——回合开始步也全灰，回放自然全程灰。
     // copyAllStateFields 覆盖回合级+整场+妆造相位（_fsmPhase）全部字段，数组逐项拷。
     o.state = copyAllStateFields(u.state || {}, {});
+    // _mods / _audit 同样是引擎原地 push 的活体容器：浅拷会让所有步共享终态词条，
+    // 回放时格子兜底 getStat 读到整场成长（庄铮断锤成长叠满显示 132 攻，日志只写当步 90 几）。
+    o._mods = {
+        atk: [...((u._mods && u._mods.atk) || [])],
+        def: [...((u._mods && u._mods.def) || [])],
+        maxHp: [...((u._mods && u._mods.maxHp) || [])]
+    };
+    o._audit = { hp: [...((u._audit && u._audit.hp) || [])] };
     return o;
 }
 
 function plainBuffs(buffs) {
     if (!buffs) return [];
     return buffs.map(b => (b ? { ...b, ...(b.cols ? { cols: [...b.cols] } : {}), ...(b.rows ? { rows: [...b.rows] } : {}) } : null));
+}
+
+function plainFrozenValues(fv) {
+    if (!fv) return {};
+    const out = {};
+    for (const uid of Object.keys(fv)) {
+        const v = fv[uid] || {};
+        out[uid] = { ...v, badge: v.badge ? { ...v.badge } : v.badge };
+    }
+    return out;
 }
 
 function plainStep(step, activeBuffs) {
@@ -108,7 +127,10 @@ function plainStep(step, activeBuffs) {
         done: !!step.done,
         doubleStrikeUid: step.doubleStrikeUid || null,
         stageActions: step.stageActions || [],
-        activeBuffs: plainBuffs(activeBuffs)
+        activeBuffs: plainBuffs(activeBuffs),
+        // 本步冻结真值（core/210 makeStep 下发）：文件回放同实时播放一样读 _frozen，
+        // 不存会让回放退回 getStat 兜底，读到共享 _mods 的终态成长。
+        frozenValues: plainFrozenValues(step.frozenValues)
     };
 }
 
@@ -156,21 +178,35 @@ export function rehydrateReport(report) {
                 }
             }
         }
-        // 每步给独立浅拷贝，避免跨步共享引用（网络路径每步都是新对象，这里对齐）
-        s.ally = ally.map(u => ({ ...u, state: { ...(u.state || {}) } }));
-        s.enemy = enemy.map(u => ({ ...u, state: { ...(u.state || {}) } }));
+        // 每步给独立副本，避免跨步共享引用（网络路径每步都是新对象，这里对齐）
+        s.ally = ally.map(rehydrateUnit);
+        s.enemy = enemy.map(rehydrateUnit);
     }
     report.meta.delta = false;   // 已还原，防止二次 rehydrate
     return report;
 }
 
+// 读文件侧合并后每步仍要断开 _mods / _audit 引用；否则增量还原的步骤又共享同一份终态词条
+function rehydrateUnit(u) {
+    return {
+        ...u,
+        state: { ...(u.state || {}) },
+        _mods: {
+            atk: [...((u._mods && u._mods.atk) || [])],
+            def: [...((u._mods && u._mods.def) || [])],
+            maxHp: [...((u._mods && u._mods.maxHp) || [])]
+        },
+        _audit: { hp: [...((u._audit && u._audit.hp) || [])] }
+    };
+}
+
 function mergeUnits(prev, partial) {
     const out = prev.map(u => {
         const nu = partial.find(p => p.uid === u.uid);
-        return nu ? { ...nu, state: { ...(nu.state || {}) } } : u;
+        return nu ? rehydrateUnit(nu) : u;
     });
     for (const p of partial) {
-        if (!out.some(u => u.uid === p.uid)) out.push({ ...p, state: { ...(p.state || {}) } });
+        if (!out.some(u => u.uid === p.uid)) out.push(rehydrateUnit(p));
     }
     return out;
 }
