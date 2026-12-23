@@ -54,8 +54,7 @@ export const kongWenFireHandler = {
                 self.state._isYeHuoProcessing = true;
                 try {
                     // 全场一起烧（空闻自己也吃业火，2026-11-29 老板取消免疫）
-                    // 2026-12-23 修：拒马/召唤物不算角色，与圣火不熄同口径一并排除（不烧、不因它们阵亡引爆）
-                    const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive && !u.isSummon && !u.isHorse);
+                    const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive);
                     const parts = [];
                     const burnUids = [];
                     const burnHits = [];   // 每人实际掉血（浮层飘数字用；护盾吸收后按真实差值给）
@@ -146,8 +145,6 @@ export const kongWenFireHandler = {
             handler: (data) => {
                 if (!self.alive) return;
                 if (!data || !data.deadUnits || data.deadUnits.length === 0) return;
-                // 2026-12-23 修：召唤物/拒马阵亡不算「角色阵亡」，不触发业火
-                if (!data.deadUnits.some(u => u && !u.isSummon && !u.isHorse)) return;
                 igniteFire(data.log);
             }
         });
