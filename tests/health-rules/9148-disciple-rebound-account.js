@@ -1,5 +1,5 @@
 // 回归规则：反伤弟子（damageReflect）反弹数值、取整与归属自洽 —— 905 线（伤害数值与取整域）
-// 机制真源：modules/331-custom-effects.js registerMechanicHandler(DAMAGE_REFLECT)
+// 机制真源：modules/349-generic-mechanics.js registerMechanicHandler(DAMAGE_REFLECT)
 //   · 触发：目标名 === 机制声明名（反伤弟子）且存活，且本击 dmg > 0
 //   · 值：value = Math.floor(dmg × reflectRatio)，dmg = core/209 L460 广播的 dmgCalc.dmg
 //     （波动减伤 hpBonus 之前、护盾吸收之前的最终伤害）——反伤只认引擎实数，不吃显示口径。

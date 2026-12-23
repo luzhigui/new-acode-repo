@@ -66,7 +66,8 @@
 // V6.1.4 | 2026-12-23 modules/331 拆分为 349/350/351/352，打包清单补登 4 个新模块（少登则包内 331 入口 import 断裂）
 // V6.1.5 | 2026-12-23 351 再拆出 353-team-hex-summons.js，打包清单补登 353
 // V6.1.6 | 2026-12-23 #374：打包清单补登 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
-export const VER = 'tools/8007-ai-pack-config.js V6.1.6';
+// V6.1.7 | 2026-12-23 core/210 拆出 core/227-battle-round-prep.js + 新增 tests/doc-ref-guard.mjs，打包清单补登
+export const VER = 'tools/8007-ai-pack-config.js V6.1.7';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -169,7 +170,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-31 补登记 62：特效门控（订阅链改造产物，fx 层统一入口判定；漏登则包内 import 断裂）
     '../infra/111-fx-gate.js',
     '../core/208-registry-elite.js',
-    '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js',
+    '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
     '../core/214-battle-shared.js', '../core/215-buff-effects.js', '../core/216-skill-mechanisms.js',
@@ -512,6 +513,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/buff-inherit-eligibility-case.mjs', '../tests/buff-ttl-contract.mjs',
     // 2026-12-19 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/old-code-ref-guard.mjs',
+    '../tests/doc-ref-guard.mjs',
     // 2026-12-23 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/pool-reconcile-check.mjs',
     // tools（开发工具箱）
@@ -672,7 +674,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/201-config-5v5-test.js', '../core/202-unit.js', '../core/203-battle-utils.js',
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
-    '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/212-battle-attack-chain.js',
+    '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
     '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/215-buff-effects.js',
     '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',

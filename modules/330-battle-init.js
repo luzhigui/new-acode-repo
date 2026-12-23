@@ -1,7 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成（M107/M104/M100 分层 / 额外混入 / 站位锚点）
-// 预估字节数：约 71.7 KB（73420 字节）
-// V7.17.7 | 2026-12-19 必填字段假默认收口（201 加载期校验 + 去 || [] / || {} 兜底）
-export const VER = 'modules/330-battle-init.js V7.17.7';
+// 预估字节数：约 72.8 KB（74580 字节）
+// V7.17.8 | 2026-12-23 RNG_CONTRACT_VERSION 真源下沉 infra/107（本文件保留同名转出兼容导入）
+export const VER = 'modules/330-battle-init.js V7.17.8';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -17,7 +17,8 @@ export const VER = 'modules/330-battle-init.js V7.17.7';
 //   v2：第6关「三渡正三角」变体额外消耗 2 次洗位骰（仅该变体分支，Bubble 排序 3 位 = 2 次）。
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
 //   v5：第三关武当五侠变体按「位置定职业、人每局洗牌」组队：该变体多 3 次洗人骰（4 人洗牌）。
-export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
+import { RNG_CONTRACT_VERSION } from '../infra/107-fact-contract.js';
+export { RNG_CONTRACT_VERSION };
 // 六大派额外精英/特殊兵混入池（M107 / M104 / M100 三档）。
 //   导出给 tools/820 参数实验室的「关卡角色过滤」用——工具里不再抄一份名单，避免两边漂移。
 // V7.17.1：三档名单迁入 content/001 encounters.weakElitePools（唯一数据源），代码只读不抄。

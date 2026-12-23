@@ -1,7 +1,7 @@
 // modules/353-team-hex-summons.js — 团队海克斯召唤助手（carry 雄鹰/众志补员/张无忌护驾/成昆召唤谢逊），从 modules/351 拆出
-// 预估字节数：约 16.2 KB（16538 字节）
-// V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出：团队海克斯召唤入口（每回合补员/护驾/反噬召唤）
-export const VER = 'modules/353-team-hex-summons.js V1.0.0';
+// 预估字节数：约 16.0 KB（16412 字节）
+// V1.1.0 | 裸 log.push 改走 pushFact
+export const VER = 'modules/353-team-hex-summons.js V1.1.0';
 
 import { pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -28,7 +28,7 @@ export function spawnCarryEagle(team, log, camp) {
     const eagle = spawnUnit(team, spec.name, spec.m, spec.role, 5, { atk: spec.atk, def: spec.def, maxHp: spec.maxHp }, camp);
     eagle.isCarryEagle = true;
     // 副将雄鹰由 carry buff 按位空补召，没有单一召唤者（整队口径），故不落 byName/byUid
-    if (log) log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: eagle.name, summonUid: eagle.uid, pos: eagle.pos } });
+    if (log) pushFact(log, FACT_TYPES.SUMMON_UNIT, { summonName: eagle.name, summonUid: eagle.uid, pos: eagle.pos });
     return eagle;
 }
 
@@ -101,7 +101,7 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     }
     recruit.isUnityRecruit = true;
     // 众志补员由 buff 机制按名额补召（byName 传的是阵型/技能名，不是某个单位），故无 byUid
-    if (log) log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: recruit.name, summonUid: recruit.uid, pos: landPos, byName: byName || '众志成城', campLabel: sideCamp === CAMP_TYPES.ENEMY ? '六大派' : '明教' } });
+    if (log) pushFact(log, FACT_TYPES.SUMMON_UNIT, { summonName: recruit.name, summonUid: recruit.uid, pos: landPos, byName: byName || '众志成城', campLabel: sideCamp === CAMP_TYPES.ENEMY ? '六大派' : '明教' });
     return recruit;
 }
 

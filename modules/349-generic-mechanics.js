@@ -1,11 +1,11 @@
 // modules/349-generic-mechanics.js — 通用机制处理器（dotTick 毒 / damageReflect 反伤），从 modules/331 拆出
-// 预估字节数：约 9.2 KB（9373 字节）
-// V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：通用机制注册，不含具体海克斯
-export const VER = 'modules/349-generic-mechanics.js V1.0.0';
+// 预估字节数：约 9.1 KB（9310 字节）
+// V1.1.0 | 裸 log.push 改走 pushFact
+export const VER = 'modules/349-generic-mechanics.js V1.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { fmtNum } from '../infra/102-core-utils.js';
+import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -60,7 +60,7 @@ registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {
                         });
                         // isDead 用预测值：毒是声明式扣血，u.hp 此刻尚未落账，结算阶段才 applyStatChange。
                         //   原 isDead: !u.alive 在声明期恒为 false ⇒ 寒毒致死从不带死亡标记。
-                        data.log.push({ factType, data: { unitName: u.name, dot, uidD: u.uid, maxHp: u.maxHp, isDead: (u.hp - dot) <= 0, stacks } });
+                        pushFact(data.log, factType, { unitName: u.name, dot, uidD: u.uid, maxHp: u.maxHp, isDead: (u.hp - dot) <= 0, stacks });
                         // 审计账本：玄冥中毒自身 hp 贡献记进 unit._audit.hp，供 stat-decl 对照器按
                         //   group='xuanMingDot' 比对「声明 dot vs 实际扣血」。审计容器全库无读点、详情弹窗只渲染 atk/def。
                         recordHpAudit(u, 'xuanMingDot', -dot, '玄冥中毒');

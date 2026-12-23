@@ -1,7 +1,11 @@
 // infra/107-fact-contract.js — fact 契约定义（FACT_SPECS）与渲染/翻译校验
-export const VER = 'infra/107-fact-contract.js V1.5.26';
+export const VER = 'infra/107-fact-contract.js V1.5.27';
 
 import { FACT_TYPES } from './106-battle-enums.js';
+
+// RNG 抽签契约版本（单一真源下沉 infra/107；modules/330 保留原导出名兼容既有 import）
+// 改动触发条件：增删骰子 / 调换抽签顺序 / 改变 pick / nextInt 调用次数（同步重录 rng-draw-baseline）。
+export const RNG_CONTRACT_VERSION = 'rng-contract-v5';
 
 /**
  * FACT_SPECS —— fact 唯一事实源。

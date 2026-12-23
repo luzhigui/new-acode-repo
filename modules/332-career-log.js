@@ -1,13 +1,14 @@
 // modules/332-career-log.js — 生涯记录运行时：每局摘要生成 + localStorage 读写
-// 预估字节数：约 7.1 KB（7304 字节）
-export const VER = 'modules/332-career-log.js V1.3.0';
+// 预估字节数：约 7.4 KB（7596 字节）
+// V1.3.1 | 2026-12-23 RNG_CONTRACT_VERSION 改从 infra/107 直读，消除 facility→mechanic 循环边
+export const VER = 'modules/332-career-log.js V1.3.1';
 
 import { FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 // V2.6.0 起写库前读 GlobalStore.careerLogSuppress（体检会话标记，tests/121 置位）；
 // infra/104 无 DOM 依赖，浏览器/node 两侧都能安全 import
 import { GlobalStore } from '../infra/104-global-store.js';
-// 抽签契约版本（单一真源在 modules/330-battle-init.js，这里只读不写第二份）
-import { RNG_CONTRACT_VERSION } from './330-battle-init.js';
+// 抽签契约版本（单一真源在 infra/107-fact-contract.js，这里只读不写第二份；330 仍转出同名导出）
+import { RNG_CONTRACT_VERSION } from '../infra/107-fact-contract.js';
 // 引擎版本 / content 版本：记录里带上，852 才判得出混版本榜（两者单一真源分别 = 201.VER / 001.version）
 import { VER as ENGINE_VER, getContentVersion } from '../core/201-config-5v5-test.js';
 

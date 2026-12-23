@@ -1,7 +1,7 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
-// 预估字节数：约 24.8 KB（25403 字节）
-// V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：单体 buff 效果实现
-export const VER = 'modules/350-single-buff-effects.js V1.0.0';
+// 预估字节数：约 24.7 KB（25278 字节）
+// V1.1.0 | 裸 log.push 改走 pushFact
+export const VER = 'modules/350-single-buff-effects.js V1.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -169,13 +169,13 @@ export function submitWindAssaultDeclaration(data) {
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: EFFECT_TYPES.SPLASH, value: splashDmg, targets: rowTargets, buffType: BUFF_SUBTYPES.WIND_ASSAULT, attackerUid: unit.uid, primaryUid: target.uid, splashUids: rowTargets.map(t => t.uid), splashDmg, factType: FACT_TYPES.WIND_ASSAULT_SPLASH, factData: { label, targets: rowTargets.map(t => ({ uid: t.uid, name: t.name })), splashDmg } });
             } else if (log) {
-                log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '主伤为 0，不产生溅射' } });
+                pushFact(log, FACT_TYPES.WIND_ASSAULT_FAIL, { label, reason: '主伤为 0，不产生溅射' });
             }
         } else {
-            log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '波及无同行目标' } });
+            pushFact(log, FACT_TYPES.WIND_ASSAULT_FAIL, { label, reason: '波及无同行目标' });
         }
     } else {
-        log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '波及触发失败' } });
+        pushFact(log, FACT_TYPES.WIND_ASSAULT_FAIL, { label, reason: '波及触发失败' });
     }
     if (rng.nextInt(1, 100) <= pushProb) {
         // 击退/眩晕统一判定：7-9 号位退无可退改为眩晕（与胖远桥·年轻气盛共用 core/214）
@@ -186,7 +186,7 @@ export function submitWindAssaultDeclaration(data) {
         const targetTeam = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
         resolvePushOrStun(target, targetTeam, log, label);
     } else {
-        log.push({ factType: FACT_TYPES.WIND_ASSAULT_FAIL, data: { label, reason: '击退触发失败' } });
+        pushFact(log, FACT_TYPES.WIND_ASSAULT_FAIL, { label, reason: '击退触发失败' });
     }
     eventBus.emit(SIGNAL_TYPES.ON_POSITION_SWAP, { allySide, enemySide, log });
 }
@@ -225,11 +225,11 @@ export function submitMeteorShowerDeclaration(data) {
         }
         if (log) {
             eventBus.emit(FX_SIGNALS.METEOR_RAIN, { enemySide });
-            log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+            pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
                 unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '流星赶月·飞箭雨',
                 note: `☄️ 飞箭雨！${rows.join('、')}`,
                 floatText: '☄️', floatUid: unit.uid
-            } });
+            });
         }
     }
     const label = brotherActive ? '🦋 蝶星' : '☄️ 流星赶月';

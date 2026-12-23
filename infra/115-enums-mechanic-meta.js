@@ -1,6 +1,6 @@
 // infra/115-enums-mechanic-meta.js — 机制元表层：能力标签 + MECHANIC_META + 机制效果/目标规则/叠加规则/修饰来源
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 74.6 KB（74600 字节）
+// 预估字节数：约 73.0 KB（74735 字节）
 export const VER = 'infra/115-enums-mechanic-meta.js V1.0.2';
 
 import { MECHANIC_TYPES, ANGLE_TYPES } from './114-enums-core-types.js';
@@ -123,11 +123,11 @@ export const MECHANIC_META = Object.freeze({
         requires: 'damage', stealable: true,
         angles: [ANGLE_TYPES.DAMAGE, ANGLE_TYPES.TRIGGER],
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
-        //   + 抑疗递减(onRoundStart, L.ROUND_START.XUANMING_POISON=10)（modules/331-custom-effects.js:122）
+        //   + 抑疗递减(onRoundStart, L.ROUND_START.XUANMING_POISON=10)（modules/349-generic-mechanics.js 的 registerMechanicHandler(DOT_TICK)）
         trigger: ['afterDamageApplied', 'onRoundStart'], priority: [35, 10], damageType: 'reflect',
         signalKeys: ['AFTER_DAMAGE_APPLIED', 'ON_ROUND_START'],
         stacking: 'na', consumeAction: 'no', onScreen: 'fact',
-        // 出处：modules/331-custom-effects.js:115
+        // 出处：modules/349-generic-mechanics.js 的 registerMechanicHandler(DAMAGE_REFLECT)
         factTypes: ['DISCIPLE_REBOUND']
     },
     // 庄铮·断锤三式：致命伤保命 + 反击退避，一场只触发一次（modules/337，_duanChuiTriggered）
@@ -273,7 +273,7 @@ export const MECHANIC_META = Object.freeze({
         trigger: 'onRoundStart', priority: 10, damageType: 'dot',
         signalKeys: ['ON_ROUND_START'],
         stacking: 'stack', consumeAction: 'no', onScreen: 'fact',
-        // 出处：modules/331-custom-effects.js:24（动态 FACT_TYPES[decl.factKey]）
+        // 出处：modules/349-generic-mechanics.js 的 registerMechanicHandler(DOT_TICK)（动态 FACT_TYPES[decl.factKey]）
         factTypes: ['XUAN_MING_DOT']
     },
     // 灭绝师太·跟随攻击：队友命中后概率跟随一击（actedMode restore，不占行动权）；

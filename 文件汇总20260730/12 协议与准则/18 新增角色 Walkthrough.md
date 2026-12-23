@@ -113,7 +113,7 @@ _myField: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 说�
 
 判据：跑一局，数你目标 fact 的触发次数——**0 次不是"没触发"，是"没启动"**，先回去找施加方。
 
-**角色绑定型机制的最小骨架**（照抄 `331-custom-effects.js` 的 `damageReflect`）：
+**角色绑定型机制的最小骨架**（照抄 `modules/349-generic-mechanics.js` 的 `damageReflect`）：
 
 ```js
 // modules/349-elite-xxx.js — 角色名·技能名

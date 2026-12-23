@@ -1,7 +1,7 @@
 {
- "ver": "0ef4d7846296a56cd88cf85a6a3b333c7e407a0c04d82474a03426a3a366866c",
+ "ver": "4466ac8d35aa1e822e36a423559d5847da24f277dac8ed3c9e204aada4f365bb",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 178,
+ "count": 179,
  "files": [
   [
    "content/001-game-data.json",
@@ -53,7 +53,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "db0193ae6942f9b4806c62dd5181d7af6551996aff22fdbff048250e74d120a2"
+   "3a7c232044a8d3aad66416196105dd3c08c7f4a9e914f9654054a2c967d580dd"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -61,7 +61,7 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "19837668281b967aee697923c43bd6948e27df369bb7e0164abf8117b523694a"
+   "462b2ee1124818e6843f3c9af1c40366efa6ad4b6cf098284dfdef96aa975182"
   ],
   [
    "core/213-battle-attack-edge.js",
@@ -120,6 +120,10 @@
    "27ec3c49ed69d99a1f510fe59ff8e2639773cd3e004ee1bae5e3673060187bf9"
   ],
   [
+   "core/227-battle-round-prep.js",
+   "af8b5605e12f6b30518d80bac8950a8aae658842c169993ed5fd2ec7dcd1a356"
+  ],
+  [
    "fx/601-fx-common-5v5-test.js",
    "99f366d9ed8e9fc5a0fd342785430b4eb79c8ea136ed67afccbe040ceb3d9cb5"
   ],
@@ -157,7 +161,7 @@
   ],
   [
    "fx/610-fx-subscriber.js",
-   "3b7941325659a1d65f610c8d996d5b41f1f2a4716f3640acd0d862704380d7da"
+   "d363dcdbffd437d0b8a130f62849082935b3f38e2be265c92dfafc9b591d4b96"
   ],
   [
    "fx/611-fx-ref-manager.js",
@@ -233,7 +237,7 @@
   ],
   [
    "infra/107-fact-contract.js",
-   "3b79f9d4af3ba463aa659f129a0b051f39b1ad231279b78cb6c946f73b7960c9"
+   "7a28be60b7025e76d9e02b0641480a27d3f98fff6c247ba4883a5714059a88db"
   ],
   [
    "infra/108-state-change.js",
@@ -265,7 +269,7 @@
   ],
   [
    "infra/115-enums-mechanic-meta.js",
-   "0d6dc596ff72baae48713a4fc694c1f0a20abf4be311505497ae8406a4a4de51"
+   "8b340c8400ff04e313aa4cfe4a88726bed5b8a9001bfd1222ee8b395b0d97379"
   ],
   [
    "infra/116-enums-signals.js",
@@ -293,7 +297,7 @@
   ],
   [
    "modules/305-voice-lines.js",
-   "51c1478743036c939fc99e2f5f2563cbe1dddee59fbd40520d8d4e48ac7aaec7"
+   "1d6e688c609ee5f38054f574a678a4aa838a7a45794c6cf46738031f871a868d"
   ],
   [
    "modules/306-battle-store.js",
@@ -377,7 +381,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "1d4bc20a713abcb7f35c5fe2be68e7ba8bf88bb3402059c64ee5784e1f775194"
+   "2f60e5affe9e8730e496383a2db47c35db92e993fd9ee4085589a14cb5070a7a"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -393,7 +397,7 @@
   ],
   [
    "modules/330-battle-init.js",
-   "fe0e26c2ab8e2dc81da6771e82d981c61dfd200c073419e6c4241e3c44b06056"
+   "278dd668208b70e2b2dec3563447dc15ba1cad4cc6ece5ef0000baa3404aa8f1"
   ],
   [
    "modules/331-custom-effects.js",
@@ -401,7 +405,7 @@
   ],
   [
    "modules/332-career-log.js",
-   "9fcb662c41c1f1d409268be5e0511286d2a3ba1a96c5d5eb374d067b56a8c958"
+   "e61581140132cc47b4eec1b248f4b0603dd39d9461054d9240103e596786b41f"
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
@@ -421,7 +425,7 @@
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
-   "e384c5550c20d645a5bbf71a80a136d5b62b1045f8a27a7c1b0b1b9cf669ca7e"
+   "7b2b2905c1119930f3008cf419bd1643d2352d2f252179e6944d4e96dc3c7a0d"
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",
@@ -449,7 +453,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "aff0cef0053f35ede662476401560cf40b002576d646967d88c6e50de690a90a"
+   "2c7fa6c3fb6ef0865e2dee65b6ae15b731a8bf416592d08ed26f6aa16cb987ed"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -469,15 +473,15 @@
   ],
   [
    "modules/349-generic-mechanics.js",
-   "c42bf2dafd7b67dd680502b8068f2d92ad01d028183a1b8b622cc25259f813d3"
+   "87d5cda9797c0237cec7fb477010fa051cf73a9567a04d55002b49298fe55718"
   ],
   [
    "modules/350-single-buff-effects.js",
-   "e0a4f0452107c84de90a6cc9409ffc191f3fda4d1aed2df638d1299d1efe5941"
+   "f3cb97e702d4c6914f334bdbaf0d9b018446fca4f276ef71e10d9027155efc88"
   ],
   [
    "modules/351-team-hex-effects.js",
-   "a7cfda2a33443af295059fb29700da0820d762ec94654b23427ac2dbd4f99690"
+   "e03527e8b584407a9da593a375dc2de4c2b4fa068aa3d442f2288f460356d55e"
   ],
   [
    "modules/352-hex-hooks-registry.js",
@@ -485,7 +489,7 @@
   ],
   [
    "modules/353-team-hex-summons.js",
-   "d959ee9a3efa15f8a87895ba9ab7af7beec103a568749d355d52635855f5606d"
+   "e6673734c80381c6932df72d0c089a1092d0f82683a615fe120c6239f802e63c"
   ],
   [
    "player/501-player-text.js",
@@ -501,7 +505,7 @@
   ],
   [
    "player/504-player-play-step.js",
-   "78ce80832d8acc0ed4bd526a4cf131e2ce9ebb70c58d91d2d93ddb3a9b141cb7"
+   "ed7bce3994357954b083df47ad47433d06692984f1cb0635bcd1784b6ebbb4f7"
   ],
   [
    "player/505-player-stage-actions.js",

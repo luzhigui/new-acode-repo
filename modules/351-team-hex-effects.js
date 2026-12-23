@@ -1,10 +1,10 @@
 // modules/351-team-hex-effects.js — 团队海克斯效果实现（圣火令/严阵以待/carry 加成/背水/众志成城/摄魂/圣火不熄），从 modules/331 拆出
-// 预估字节数：约 34.3 KB（35088 字节）
-// V1.1.0 | 2026-12-23 二次拆分：召唤/护驾/谢逊补员迁 modules/353-team-hex-summons.js，本文件只留团队海克斯加成与复活效果
-export const VER = 'modules/351-team-hex-effects.js V1.1.0';
+// 预估字节数：约 33.9 KB（34745 字节）
+// V1.2.0 | 裸 log.push 改走 pushFact
+export const VER = 'modules/351-team-hex-effects.js V1.2.0';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { fmtNum } from '../infra/102-core-utils.js';
+import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
@@ -67,13 +67,13 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
     const ratio = atkBase - perUnit * extra;
     addMod(unit, 'atk', { source: '摄魂', value: ratio, ttl: 'round', op: 'mul', group: 'soulDrain', kind: 'buff' });
     // 数值声明 fact（体检对照 soulDrain group，不进画面）：ratio 与 addMod 同值（随人数下探为负，契约 allowNeg 放行）
-    if (ctx?.log) ctx.log.push({ factType: FACT_TYPES.SOUL_DRAIN_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio } });
+    if (ctx?.log) pushFact(ctx.log, FACT_TYPES.SOUL_DRAIN_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio });
     // 降防走乘法：defRatio = (1+defBonus)×(1+perRoundBonus)^(N-1) - 1，渐近封顶（线性版会在第 19 回合归零）。
     //   词条 mul 是多条求和，故先把累计乘率算好挂单条；ttl:'round' 每回合重挂，恒 1 条不残留。
     const round = ctx?.round || 1;
     const defRatio = (1 + requireBuffField('soulDrain', 'defBonus')) * Math.pow(1 + requireBuffField('soulDrain', 'perRoundBonus'), round - 1) - 1;
     addMod(unit, 'def', { source: '摄魂', value: defRatio, ttl: 'round', op: 'mul', group: 'soulDrain' , kind: 'buff' });
-    if (ctx?.log) ctx.log.push({ factType: FACT_TYPES.SOUL_DRAIN_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: defRatio } });
+    if (ctx?.log) pushFact(ctx.log, FACT_TYPES.SOUL_DRAIN_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: defRatio });
 }
 
 // 妹永久摄魂：团队版在场时不启用（团队版全体削）；妹持永久摄魂时每回合按 pointChance 概率随机点名 1 名敌方
@@ -116,7 +116,7 @@ export function applyCarryBonus(unit, A, state, log) {
         if (bonus.defAbs) addMod(unit, 'def', { source: 'carry', value: bonus.defAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' });
         if (bonus.hpAbs) { addMod(unit, 'maxHp', { source: 'carry', value: bonus.hpAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' }); refreshMaxHp(unit, null, 'carry'); }
         // unitUid：单靠显示名无法区分同名单位（如两侧各 1 只「雄鹰」）。
-        log.push({ factType: FACT_TYPES.CARRY_APPLY, data: { unitName: unit.name, unitUid: unit.uid, atk: bonus.atkAbs, def: bonus.defAbs, hp: bonus.hpAbs } });
+        pushFact(log, FACT_TYPES.CARRY_APPLY, { unitName: unit.name, unitUid: unit.uid, atk: bonus.atkAbs, def: bonus.defAbs, hp: bonus.hpAbs });
     }
 }
 
@@ -195,17 +195,17 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     }
 
     if (log) {
-        log.push({ factType: FACT_TYPES.LAST_STAND_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio: finalAtkBonus } });
+        pushFact(log, FACT_TYPES.LAST_STAND_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio: finalAtkBonus });
         // 载荷补齐（体检总框架 D1/D4）：def 乘率与战士三条 add 词条此前只有 addMod、无声明 fact，
         //   账本侧看不到「声明」只能看落地值。def 用 LAST_STAND_APPLY（负乘率，契约侧只认正值则自动跳过），
         //   战士三条用通用 STAT_CHANGE_APPLY（field/delta 与 addMod 入参同值）。
         if (finalDefPenalty > 0) {
-            log.push({ factType: FACT_TYPES.LAST_STAND_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: -finalDefPenalty, group: 'lastStand' } });
+            pushFact(log, FACT_TYPES.LAST_STAND_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: -finalDefPenalty, group: 'lastStand' });
         }
-        log.push({ factType: FACT_TYPES.STAT_CHANGE_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', delta: warriorBonus.atk, group: 'lastStandWarrior' } });
-        log.push({ factType: FACT_TYPES.STAT_CHANGE_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', delta: warriorBonus.def, group: 'lastStandWarrior' } });
-        log.push({ factType: FACT_TYPES.STAT_CHANGE_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'maxHp', delta: warriorBonus.maxHp, group: 'lastStandWarrior' } });
-        log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '背水一战', note: `🩸 背水一战：${unit.name} 永久获得攻击+${Math.round(finalAtkBonus * 100)}%，并获得一次战士加成；自身受到伤害增加${Math.round((unit.state._lastStandTakenMul - 1) * 100)}%`, line: false, floatText: '🩸背水一战！', floatUid: unit.uid } });
+        pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', delta: warriorBonus.atk, group: 'lastStandWarrior' });
+        pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', delta: warriorBonus.def, group: 'lastStandWarrior' });
+        pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'maxHp', delta: warriorBonus.maxHp, group: 'lastStandWarrior' });
+        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '背水一战', note: `🩸 背水一战：${unit.name} 永久获得攻击+${Math.round(finalAtkBonus * 100)}%，并获得一次战士加成；自身受到伤害增加${Math.round((unit.state._lastStandTakenMul - 1) * 100)}%`, line: false, floatText: '🩸背水一战！', floatUid: unit.uid });
     }
 }
 
@@ -224,15 +224,15 @@ export function applyUnityBonus(unit, team, activeBuffs, log) {
     addMod(unit, 'atk', { source: '众志成城', value: tier.atkBonus, ttl: 'round', op: 'mul', group: 'unity' , kind: 'buff' });
     addMod(unit, 'def', { source: '众志成城', value: tier.defBonus, ttl: 'round', op: 'mul', group: 'unity' , kind: 'buff' });
     if (log) {
-        log.push({ factType: FACT_TYPES.UNITY_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio: tier.atkBonus } });
-        log.push({ factType: FACT_TYPES.UNITY_APPLY, data: { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: tier.defBonus } });
+        pushFact(log, FACT_TYPES.UNITY_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', op: 'mul', ratio: tier.atkBonus });
+        pushFact(log, FACT_TYPES.UNITY_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', op: 'mul', ratio: tier.defBonus });
         // announce 载荷（体检总框架 D1/D4）：与 lastStand/twDash 同口径，一半数值走 grants，
         //   规则侧不必再从两条 *_APPLY 里拼「本次众志成城到底加了多少」。
-        log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
             unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '众志成城', label: 'unity',
             note: `🤝 众志成城：${unit.name} 攻 +${Math.round(tier.atkBonus * 100)}%、防 +${Math.round(tier.defBonus * 100)}%（${aliveN} 人）`,
             line: false, grants: [{ uid: unit.uid, mulAtk: tier.atkBonus, mulDef: tier.defBonus }]
-        } });
+        });
     }
 
     // 9人满员彩蛋：整局只弹一次。
@@ -243,7 +243,7 @@ export function applyUnityBonus(unit, team, activeBuffs, log) {
     if (aliveN >= 9 && unit.camp === CAMP_TYPES.ALLY && log) {
         if (!globalThis.__unityFullBannerShown) {
             globalThis.__unityFullBannerShown = true;
-            log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+            pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
                 unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '众志成城',
                 note: `🤝 众志成城 · 九人满员！全队攻防达到巅峰！`,
                 line: true, bannerText: '🤝 众志成城 · 九人满员！',
@@ -251,7 +251,7 @@ export function applyUnityBonus(unit, team, activeBuffs, log) {
                 //   数值取自同一 tier（9 人档），前端不写死。bannerWar 让渲染层出战报条样式
                 bannerSubtitle: `全队 攻 +${Math.round(tier.atkBonus * 100)}% · 防 +${Math.round(tier.defBonus * 100)}%（${aliveN} 人满员）`,
                 bannerWar: true
-            } });
+            });
         }
     }
 }
@@ -311,7 +311,7 @@ export function onUnitDeathFlyerRegen(data, A, B, log) {
                 fd.healNominal = want;
                 delete u.state._zhiQuNote;
             }
-            log.push({ factType: FACT_TYPES.FLYER_REGEN, data: fd });
+            pushFact(log, FACT_TYPES.FLYER_REGEN, fd);
             // 审计账本：value 与 fact heal 同一个 healed，保精确相等
             recordHpAudit(u, 'flyerRegen', healed, '飞行再生');
         } else if (u.state && u.state._zhiQuNote) {
@@ -365,10 +365,10 @@ function reviveHolyFireUnit(u, team, log, slot) {
     //   这里在复活动作之前补一条 UNIT_DEATH（零时机变化：不改判死/不改结算顺序）。
     //   _pendingDeath 仍为真 ⇒ 从未走过 resolveDeaths，不会与正式死亡登记重复。
     if (Array.isArray(log) && u.state._pendingDeath && u.hp <= 0) {
-        log.push({ factType: FACT_TYPES.UNIT_DEATH, data: {
+        pushFact(log, FACT_TYPES.UNIT_DEATH, {
             uid: u.uid, name: u.name, camp: u.camp,
             reason: '复活前补账（待死未结算）', hpBefore: u.hp, hpAfter: u.hp
-        } });
+        });
     }
     u.state[mark] = 'used';
         // 姊增强接线：复活方小昭·姊存活在场 → 回血 40%→60%（hexEnhance.holyFire）
@@ -437,14 +437,14 @@ function reviveHolyFireUnit(u, team, log, slot) {
     if (!u.state._holyFireRevives) u.state._holyFireRevives = [];
     u.state._holyFireRevives.push(rec);
     if (log) {
-        log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
             unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '圣火不熄',
             note: `🕯️ 圣火不熄！${u.name} 原地复活，回复 ${fmtNum(reviveHeal)} 点生命`,
             floatText: '🕯️', floatUid: u.uid,
             healUnitUid: u.uid, healAmount: reviveHeal,
             hpBefore: hpBeforeRevive, hpAfter: u.hp,
             reviveTier, reviveRatio: ratio, reviveSlot, reviveMaxHp: u.maxHp, reviveRaw
-        } });
+        });
     }
 }
 
