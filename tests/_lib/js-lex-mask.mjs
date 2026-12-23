@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.4.0 | 2026-12-23 看板 #368
+// tests/_lib/js-lex-mask.mjs | V1.5.0 | 2026-12-23 看板 #367/#372
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -11,13 +11,17 @@
 // 自证：node tests/_lib/js-lex-mask.mjs
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
 // 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
+// V1.5.0 | 2026-12-23 看板 #367/#372：词法内核抽到无 node 依赖的 tests/_lib/js-lex-core.js（浏览器双用 9004 也可同源 import），
+//   本件只留 census/--why 的 node:* 读盘导入；模板串改用显式上下文栈修嵌套模板盲区（${ `...` }）；
+//   census 排除 core 自身，isThinWrapper 认 lexScanCore/lexCleanCore 薄封装；判据/阈值/基线/退码零改。
 // V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.4.0';
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.5.0';
 
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { lexScanCore } from './js-lex-core.js';
 
 const REGEX_PUNCT = '(,=:[!&|?{};+-*%^<>~';
 const REGEX_KEYWORDS = new Set([
@@ -27,93 +31,11 @@ const REGEX_KEYWORDS = new Set([
 
 export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
 
-// 保长度词法扫描内核：注释/字符串/模板/正则字面量逐字符换空格（保留 \n 与 \r），其余代码原样保留。
-// 普通除法（a / b）、URL（http://）不误判为正则或注释；正则支持字符类、转义与 flags。
-// withOwner=true 时同步产出逐字符归属数组（C 真代码 / S 字符串 / R 正则 / M 注释）。
+// 保长度词法扫描内核已抽到 tests/_lib/js-lex-core.js（V1.0.0，#372）：零 node 依赖，浏览器双用 9004 同源引用同一份
+//   masked/owners 实现（#367）。此处只做函数签名适配：{ mask, owners }。
 function lexScan(src, withOwner = false) {
-    const s = String(src ?? '');
-    let out = '', i = 0;
-    const owners = withOwner ? [] : null;
-    const emit = (ch, owner) => { out += ch; if (owners) owners.push(owner); };
-    const blankSpan = (from, to, owner) => { for (let t = from; t < to; t++) emit(keep(s[t]), owner); };
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && REGEX_KEYWORDS.has(lastWord)) return true;
-        return REGEX_PUNCT.includes(prevSig);
-    };
-    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    const keep = (ch) => (ch === '\n' || ch === '\r') ? ch : ' ';
-    while (i < s.length) {
-        const c = s[i], d = s[i + 1];
-        if (c === '/' && d === '/') {
-            const from = i;
-            i += 2;
-            while (i < s.length && s[i] !== '\n' && s[i] !== '\r') i++;
-            blankSpan(from, i, 'M');
-            continue;
-        }
-        if (c === '/' && d === '*') {
-            const from = i;
-            i += 2;
-            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++;
-            if (i < s.length) i += 2;
-            blankSpan(from, i, 'M');
-            reset();
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, closed = -1;
-            while (j < s.length) {
-                const ch = s[j];
-                if (ch === '\\') { j += 2; continue; }
-                if (ch === '\n' || ch === '\r') break;
-                if (ch === '[') inClass = true;
-                else if (ch === ']') inClass = false;
-                else if (ch === '/' && !inClass) { closed = j; break; }
-                j++;
-            }
-            if (closed !== -1) {
-                let k = closed + 1;
-                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
-                blankSpan(i, k, 'R');
-                i = k;
-                reset();
-                continue;
-            }
-        }
-        if (c === '"' || c === "'" || c === '`') {
-            const q = c;
-            emit(' ', 'S'); i++;
-            while (i < s.length) {
-                const ch = s[i];
-                if (ch === '\\') {
-                    const e = s[i + 1] || '';
-                    emit(' ', 'S'); emit(keep(e), 'S');
-                    i += 2; continue;
-                }
-                if (ch === q) { emit(' ', 'S'); i++; break; }
-                emit(keep(ch), 'S');
-                i++;
-            }
-            reset();
-            continue;
-        }
-        emit(c, 'C');
-        if (/\s/.test(c)) {
-            inWord = false;
-        } else if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-        i++;
-    }
-    return { mask: out, owners };
+    const r = lexScanCore(String(src ?? ''), { withOwner });
+    return { mask: r.masked, owners: r.owners };
 }
 
 export function maskLexical(src) {
@@ -285,17 +207,17 @@ const STATE_MACHINE_RE = /\bregexPunct\s*=|\bregexAllowed\s*\(|\bprevSig\b/;
 function isThinWrapper(body) {
     const core = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').trim();
     if (/\b(?:if|for|while|switch|try|regexAllowed|regexPunct|prevSig)\b/.test(core)) return false;
-    const calls = [...core.matchAll(/\b(maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments)\s*\(/g)];
+    const calls = [...core.matchAll(/\b(maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments|lexScanCore|lexCleanCore|maskLexicalCore|maskLexicalWithOwnerCore)\s*\(/g)];
     if (calls.length !== 1) return false;
     return new RegExp('^(?:return\\s+)?(?:const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*)?'
-        + '(?:maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments)\\s*\\([\\s\\S]*\\)\\s*;?$', 's').test(core);
+        + '(?:maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments|lexScanCore|lexCleanCore|maskLexicalCore|maskLexicalWithOwnerCore)\\s*\\([\\s\\S]*\\)\\s*;?$', 's').test(core);
 }
 
 // 纯函数版只读普查：区分「仅转发公共件的薄封装」与「真手写状态机」，字符串/注释里的伪函数不算。
 export function censusFromSources(sources) {
     const out = [];
     for (const [rel, src0] of Object.entries(sources)) {
-        if (rel === 'tests/_lib/js-lex-mask.mjs' || rel === 'tests/_lib/static-truth-slice.mjs') continue;
+        if (rel === 'tests/_lib/js-lex-mask.mjs' || rel === 'tests/_lib/static-truth-slice.mjs' || rel === 'tests/_lib/js-lex-core.js') continue;
         const src = String(src0 ?? '');
         const masked = maskLexical(src);
         const fnRe = /(?:^|\n)[ \t]*(?:export\s+)?(?:async\s+)?(?:function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{)/g;
@@ -499,7 +421,17 @@ export function selfCheck() {
     eq('无命中 token 归属全 0', multi[2].hits.length + Object.values(multi[2].counts).reduce((a, b) => a + b, 0), 0);
     eq('空 token 列表返回空', explainHitsMulti(multiSrc, '').length, 0);
     eq('数组入参等价', JSON.stringify(explainHitsMulti(multiSrc, ['TOKEN_A'])), JSON.stringify(explainHitsMulti(multiSrc, 'TOKEN_A')));
-    fails.total = total;
+// #367/#372：词法内核同源 + 嵌套模板盲区自证（7 路）
+    const nt = 'const a = `outer ${ `it\'s ${x}` } tail`;\nconst X = FACT_TYPES.Y;\nconst K = BUFF_TYPES.STUN;\n';
+    const nm = maskLexical(nt);
+    eq('嵌套模板 masked 等长', nm.length, nt.length);
+    eq('嵌套模板后真代码保留', nm.includes('FACT_TYPES.Y') && nm.includes('BUFF_TYPES.STUN'), true);
+    eq('嵌套模板内层文本不漏进 masked', nm.includes("it's"), false);
+    eq('嵌套模板外层文本抹空', nm.includes('outer') || nm.includes('tail'), false);
+    eq('嵌套模板 owners 全 S', (() => { const o = maskLexicalWithOwner(nt).owners; const a2 = nt.indexOf('`'); const b2 = nt.indexOf(';', a2); return o.slice(a2, b2).every(x => x === 'S'); })(), true);
+    eq('嵌套模板 owners 与 mask 一致', maskLexicalWithOwner(nt).mask, nm);
+    const crlfT = 'const a = 1; // c\r\nconst T = `x\r\ny`; const K = 2;\r\n';
+    eq('CRLF masked 等长保换行', maskLexical(crlfT).length === crlfT.length && maskLexical(crlfT).split('\n').length === crlfT.split('\n').length, true);    fails.total = total;
     return fails;
 }
 

@@ -1,3 +1,4 @@
+// V1.9.6 | 2026-12-23 看板 #367/#372：lexImportSource / stripComments 收口公共词法内核 tests/_lib/js-lex-core.js（零 node 依赖、浏览器双用可加载，与 js-lex-mask.mjs 同源、修嵌套模板盲区）；masked 改公共口径（正则 flags 同掩、保 \r），clean 逐字不变；判据/阈值/基线/退码零改。
 // V1.9.5 | 2026-12-23 看板 #371：lexImportSource 改显式上下文栈（code 帧含 brace 深度与 inTemplateExpr 标记 + template 帧）修嵌套模板串 / ${} 插值内嵌套反引号、引号、注释、正则导致的内外串态失步（假绿吞后续真代码 + 内层模板文本泄漏进 masked 假红）；${} 内部 masked 仍按字符串段全掩、clean 保原文，等长保换行；补 9 正反自证；判据/阈值/基线/退码零改、零新增 import。
 // V1.9.4 | 2026-12-23 看板 #365：stripComments 同源收口 lexImportSource(code).clean（正则字面量感知，注释等长补空格保偏移/换行，字符串与正则原样保留；不新增跨文件 _lib import，守第 151 轮浏览器双用加载路径边界）；补 9 正反自证；判据/阈值/基线零改。
 // V1.9.3 | 2026-12-22 看板 #343：maskStrings 复用 lexImportSource.masked（补正则字面量/字符类/转义/flags 与箭头后正则识别，注释与字符串同掩、普通除法不误判，等长保换行）；补 6 正反自证；判据/阈值/基线零改。
@@ -56,7 +57,8 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.5';
+export const VER = 'tests/9004static-scan.js V1.9.6';
+import { lexScanCore, lexCleanCore } from './_lib/js-lex-core.js';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -1161,13 +1163,12 @@ export function scanRuleTestShape(code) {
 }
 
 // 提取文件的 static import 信息（仅静态 import 语句，跳过动态 import()）
-// 剥注释（V1.9.4 #365 收口）：同源复用下方 lexImportSource(code).clean——识别正则字面量（含字符类、转义、flags），
+// 剥注释（V1.9.4 #365 收口；V1.9.6 #367 改直接转发公共内核 lexCleanCore）：识别正则字面量（含字符类、转义、flags），
 //   剔掉 `//` 行注释与 `/* */` 块注释但等长补空格（保字符偏移与换行），字符串与正则原样保留。
 //   为什么必须剥：注释里提一句某符号也会被当成使用（第 24 轮 core/06 等纯假阳性）。
-//   为什么换同源实现：旧手写状态机只跟踪引号，遇 /['"]/ 或正则内 /* 会失步吞掉后续代码（约 20 处调用方受害）；
-//   直接 import 公共 _lib 会改浏览器页面加载路径（第 151 轮挂账），故同文件内收口到既有 lexImportSource。
+//   内核在 tests/_lib/js-lex-core.js（零 node 依赖的 .js，浏览器页面 import 不会被 node:* 卡住，第 151 轮挂账口径不变）。
 export function stripComments(code) {
-    return lexImportSource(code).clean;
+    return lexCleanCore(code);
 }
 
 // 解构取值也算"已取得该符号"：`{ orig: local }` 记 local、跳 `...rest`、去掉默认值。
@@ -1187,139 +1188,10 @@ function collectBraceGroups(raw, imported) {
     while ((m = re.exec(raw)) !== null) addDestructuredNames(m[1], imported);
 }
 
-// #337：为 import 解析生成两份同偏移副本——clean 去注释保字符串；masked 再把字符串/正则/注释全抹成空格。
-//   clean 已直接供 stripComments 同源复用（#365）；正则起点按前一个有效 token 粗略判断（= ( , : return 等之后为正则；标识符/)/] 之后为除号）。
+// #337 口径续（V1.9.6 #367 收口公共内核）：为 import 解析生成两份同偏移副本——clean 去注释保字符串；masked 再把字符串/正则/注释全抹成空格。
+//   内核 tests/_lib/js-lex-core.js（js-lex-mask.mjs 同源，零 node 依赖可进浏览器；模板串走显式上下文栈，修嵌套模板假绿）。
 function lexImportSource(code) {
-    const raw = String(code || '');
-    let clean = '', masked = '', i = 0;
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
-    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
-        return regexPunct.includes(prevSig);
-    };
-    const putChar = (c) => {
-        if (/\s/.test(c)) { inWord = false; return; }
-        if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-    };
-    const resetValue = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    const spacesOf = (s) => s.replace(/[^\n]/g, ' ');
-    // 上下文栈：code 帧（brace=插值内嵌套花括号深度；inTemplateExpr=true 表示该 code 帧属于模板 ${}，masked 整段按字符串掩）
-    //   与 template 帧（模板原文段）交替，遇到嵌套反引号压 template、遇 ${ 压 inTemplateExpr code、遇匹配 } 弹回 template。
-    const stack = [{ kind: 'code', brace: 0, inTemplateExpr: false }];
-    while (i < raw.length) {
-        const top = stack[stack.length - 1];
-        const c = raw[i], next = raw[i + 1];
-        if (top.kind === 'template') {
-            if (c === '\\') {
-                const e = next || '';
-                clean += c + e; masked += ' ' + (e === '\n' ? '\n' : ' ');
-                i += 2; continue;
-            }
-            if (c === '`') {
-                clean += c; masked += ' '; i++;
-                stack.pop();
-                resetValue();
-                continue;
-            }
-            if (c === '$' && next === '{') {
-                clean += '${'; masked += '  '; i += 2;
-                stack.push({ kind: 'code', brace: 0, inTemplateExpr: true });
-                prevSig = '('; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
-                continue;
-            }
-            clean += c; masked += c === '\n' ? '\n' : ' '; i++;
-            continue;
-        }
-        const emit = (cOut, mOut) => { clean += cOut; masked += top.inTemplateExpr ? spacesOf(cOut) : mOut; };
-        if (c === '"' || c === "'") {
-            const q = c;
-            let cOut = c, mOut = ' '; i++;
-            while (i < raw.length) {
-                const d = raw[i];
-                if (d === '\\') {
-                    const e = raw[i + 1] || '';
-                    cOut += d + e; mOut += ' ' + (e === '\n' ? '\n' : ' ');
-                    i += 2; continue;
-                }
-                cOut += d; mOut += d === '\n' ? '\n' : ' ';
-                i++;
-                if (d === q) break;
-            }
-            emit(cOut, mOut);
-            resetValue();
-            continue;
-        }
-        if (c === '`') {
-            emit('`', ' '); i++;
-            stack.push({ kind: 'template' });
-            continue;
-        }
-        if (c === '/' && next === '/') {
-            clean += '  '; masked += '  '; i += 2;
-            while (i < raw.length && raw[i] !== '\n') { clean += ' '; masked += ' '; i++; }
-            continue;
-        }
-        if (c === '/' && next === '*') {
-            clean += '  '; masked += '  '; i += 2;
-            while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/')) {
-                const ch = raw[i] === '\n' ? '\n' : ' ';
-                clean += ch; masked += ch; i++;
-            }
-            if (i < raw.length) { clean += '  '; masked += '  '; i += 2; }
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, ok = false;
-            let cOut = '/', mOut = ' ';
-            while (j < raw.length) {
-                const d = raw[j];
-                if (d === '\\') {
-                    const e = raw[j + 1] || '';
-                    cOut += d + e;
-                    mOut += ' ' + (e === '\n' ? '\n' : ' ');
-                    j += 2; continue;
-                }
-                if (d === '\n') break;
-                cOut += d; mOut += ' ';
-                j++;
-                if (d === '[') inClass = true;
-                else if (d === ']') inClass = false;
-                else if (d === '/' && !inClass) { ok = true; break; }
-            }
-            if (ok) {
-                clean += cOut;
-                masked += top.inTemplateExpr ? spacesOf(cOut) : mOut;
-                while (j < raw.length && /[A-Za-z]/.test(raw[j])) { clean += raw[j]; masked += top.inTemplateExpr ? ' ' : raw[j]; j++; }
-                i = j; resetValue();
-                continue;
-            }
-        }
-        if (c === '{') top.brace++;
-        else if (c === '}') {
-            if (top.inTemplateExpr && top.brace === 0) {
-                clean += '}'; masked += ' '; i++;
-                stack.pop();
-                resetValue();
-                continue;
-            }
-            if (top.brace > 0) top.brace--;
-        }
-        emit(c, c);
-        putChar(c);
-        i++;
-    }
-    return { clean, masked };
+    return lexScanCore(code, { withClean: true });
 }
 
 function skipWs(src, i) {

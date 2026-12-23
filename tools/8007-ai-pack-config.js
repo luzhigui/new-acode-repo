@@ -1,3 +1,4 @@
+// V6.1.2 | 2026-12-23 #367/#372：打包清单补登 tests/_lib/js-lex-core.js（零 node 依赖的公共词法内核，9004static-scan.js V1.9.6 同源 import，漏登则包内 9004 加载断裂）。
 // V6.1.1 | 2026-12-22 #334：打包清单补登 dead-field-constprop-selftest.mjs（死字段 triage 静态常量传播新算法与离线自检）。
 // V6.1.0 | 2026-12-21 #265：打包清单补登 9185-hp-loss-settlement-consistency.js + hp-loss-settlement-selftest.mjs（伤害结算 hpLossApplied 对账）。
 // V6.0.99 | 2026-12-21 #254：打包清单补登 9184-heal-settlement-hp-consistency.js + heal-settlement-hp-selftest.mjs（治疗吸血结算 HP 对账）。
@@ -61,7 +62,7 @@
 // V6.0.90 | 2026-12-16 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.91 | 2026-12-16 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.0.93 | 2026-12-19 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.1.1';
+export const VER = 'tools/8007-ai-pack-config.js V6.1.2';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -362,6 +363,8 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-28 补登记 3 个 tests/_lib 公共件：被上方多个已登记体检脚本 import，漏登则包内引用断裂
     //（sample-sufficiency 4 处 / static-truth-slice 6 处 / foundation-scan 2 处，同 V6.0.25 _lib 两件判据）
     '../tests/_lib/sample-sufficiency.mjs', '../tests/_lib/static-truth-slice.mjs', '../tests/_lib/foundation-scan.mjs',
+    // 2026-12-23 补登记 _lib 公共词法内核 js-lex-core.js（tests/9004static-scan.js V1.9.6 #367 同源 import，漏登则包内加载断裂）
+    '../tests/_lib/js-lex-core.js',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/second-source-scan.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
