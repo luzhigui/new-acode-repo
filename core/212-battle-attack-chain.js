@@ -1,6 +1,6 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 42.0 KB（42979 字节）
-export const VER = 'core/212-battle-attack-chain.js V1.0.34';
+// 预估字节数：约 42.3 KB（43349 字节）
+export const VER = 'core/212-battle-attack-chain.js V1.0.35';
 
 import { CONFIG, getSkillParams, getGameData, requireBuffField } from './201-config-5v5-test.js';
 // 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
@@ -588,13 +588,15 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
     // 伤害行右值取「本击扣血落定当刻」（hpAfterHit），同帧回血（背水抬上限等）由独立回血行承担，
     //   否则会出现「造成 27 伤害，53 → 56」自相矛盾。
     const targetHpAfterHit = dmgResult.hpAfterHit !== undefined ? dmgResult.hpAfterHit : target.hp;
+    // 攻方血量取出手前快照：buildAttackGroup 在结算后调用，直接读 unit.hp 会带上乾坤反弹等反噬扣血。
+    const attackerHpBefore = (ctx && ctx.attackerHpBefore !== undefined) ? ctx.attackerHpBefore : unit.hp;
     const snap = {
         attackerPos: unit.pos,
         targetPos: target.pos,
-        attackerHp: fmtHp(unit.hp),
+        attackerHp: fmtHp(attackerHpBefore),
         // 实数血量（引擎真值，未取整）：attackerHp / targetHpAfter 是显示口径（≥10 取整），
         //   体检无法对账 0.x 级扣血，故另带一份实数快照。
-        attackerHpReal: unit.hp,
+        attackerHpReal: attackerHpBefore,
         // 2026-12-23 修：抬头攻取算伤时的 atkBase，不读打完后现面板（打中自加攻会让抬头≠公式）
         attackerAtkDisplay: atkBase,
         attackerAtk: Math.floor(getStat(unit, 'atk')),

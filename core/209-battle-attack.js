@@ -1,7 +1,7 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 63.1 KB（64635 字节）
-// V6.5.1 | 2026-12-22 可行动判据单点化：攻击入口 / 命中后复判改调 core/203 getActionBlock（潜伏·受控·蛛飞·死亡）
-export const VER = 'core/209-battle-attack.js V6.5.2';
+// 预估字节数：约 63.3 KB（64865 字节）
+// V6.5.3 | 2026-12-23 攻击组攻方血量改取出手前快照，避免乾坤反弹等反噬把抬头血写成结算后残血
+export const VER = 'core/209-battle-attack.js V6.5.3';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -453,6 +453,9 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
 
     eventBus.emit(SIGNAL_TYPES.BEFORE_ATTACK, { unit, allySide, enemySide, log });
+    // 出手前血量快照：calcFinalDamage 内的乾坤反弹等反噬会先扣攻击者血，
+    //   攻击组抬头必须显示出手当刻血量，不能读结算后的 unit.hp。
+    const attackerHpBefore = unit.hp;
     let dmgCalc = calcFinalDamage(unit, target, attackerBuffStats, defenderBuffStats, allySide, enemySide, log);
 
     const immuneDeclarations = [];
@@ -679,7 +682,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         return true;
     }
 
-    const group = buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid }, phantomFact);
+    const group = buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid, attackerHpBefore }, phantomFact);
 
     // 组内报幕（模块 BEFORE_ACTION_SELECT / ON_UNIT_ACTED 暂存到 unit.state._pendingAnnounce）：
     //   unshift 到本击攻击组开头，跟本击一起播放，不再游离在「上一击尾巴」与「本击分隔符」之间。
