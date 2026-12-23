@@ -41,6 +41,8 @@ const DEATH_WRITE_ALLOW = {
     'core/214-battle-shared.js': ['finalizeDeaths', 'killUnit'], // 补漏收口 + killUnit（只归零血/置 pending，不写 alive）
     'core/210-battle-round.js': ['prepareRoundStart', 'finalizeRoundEnd'], // allAllies 同步 + 战斗结束强制清场（内部已走 killUnit）
     'modules/351-team-hex-effects.js': ['reviveHolyFireUnit'],    // 圣火不熄复活：仅写 alive=true
+    'modules/309-elite-sixsects-zhouzhiruo.js': ['register'],     // 掌门傀儡时效消散：设计明确不演死亡、不走死亡结算（只清格+移除）
+    'player/513-battle-export.js': ['rehydrateReport'],           // 战报增量还原：把已消散拒马标死，属离线数据重建，非战斗运行期
     'core/202-unit.js': ['constructor'],                  // 单位构造默认 alive=true
     'player/503-player-core.js': ['playBattle'],          // 开战复位（alive=true）
     'ui/715-reset-runtime.js': ['resetBattleRuntime'],    // 运行时复位（alive=true）

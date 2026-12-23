@@ -14,7 +14,6 @@
       "core/214-battle-shared.js": 3,
       "core/215-buff-effects.js": 9,
       "core/217-effect-handlers.js": 3,
-      "core/227-battle-round-prep.js": 5,
       "infra/102-core-utils.js": 1,
       "modules/302-elite-skills.js": 4,
       "modules/305-elite-helpers.js": 1,
@@ -42,14 +41,12 @@
       "core/213-battle-attack-edge.js": 1,
       "core/214-battle-shared.js": 6,
       "core/215-buff-effects.js": 1,
-      "core/227-battle-round-prep.js": 2,
       "modules/307-elite-imperial.js": 2,
       "modules/319-elite-mingjiao-hanlisa.js": 1,
       "modules/322-elite-mingjiao-xiaozhao-sister.js": 5,
       "modules/323-elite-mingjiao-xiaozhao-brother.js": 1,
       "modules/325-elite-mingjiao-shuobude.js": 2,
-      "modules/326-elite-mingjiao-xiexun.js": 1,
-      "modules/351-team-hex-effects.js": 1
+      "modules/326-elite-mingjiao-xiexun.js": 1
     }
   }
 }

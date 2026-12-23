@@ -1,5 +1,5 @@
 {
- "ver": "4466ac8d35aa1e822e36a423559d5847da24f277dac8ed3c9e204aada4f365bb",
+ "ver": "03d64ddcc3f7b725b9e6e32b1d7b9b4cb454332b2d40566546114569cca9aefb",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 179,
  "files": [
@@ -121,7 +121,7 @@
   ],
   [
    "core/227-battle-round-prep.js",
-   "af8b5605e12f6b30518d80bac8950a8aae658842c169993ed5fd2ec7dcd1a356"
+   "104f0a27edc67d70360c2b2ebf2aa2d97ba32d35b072d16ff1f713c2645c077c"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -481,7 +481,7 @@
   ],
   [
    "modules/351-team-hex-effects.js",
-   "e03527e8b584407a9da593a375dc2de4c2b4fa068aa3d442f2288f460356d55e"
+   "7efe06608df713890c3ece7f9a38286d4dba44f6f9e375b2970af634892f438f"
   ],
   [
    "modules/352-hex-hooks-registry.js",

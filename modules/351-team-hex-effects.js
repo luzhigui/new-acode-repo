@@ -1,16 +1,16 @@
 // modules/351-team-hex-effects.js — 团队海克斯效果实现（圣火令/严阵以待/carry 加成/背水/众志成城/摄魂/圣火不熄），从 modules/331 拆出
-// 预估字节数：约 33.9 KB（34745 字节）
-// V1.2.0 | 裸 log.push 改走 pushFact
-export const VER = 'modules/351-team-hex-effects.js V1.2.0';
+// 预估字节数：约 33.8 KB（34640 字节）
+// V1.3.0 | HP_CHANGE 广播改走 emitHpChange（收口统一入口）
+export const VER = 'modules/351-team-hex-effects.js V1.3.0';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
-import { SIGNAL_TYPES, FACT_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, teamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister } from '../core/215-buff-effects.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, addMod, getStat, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
+import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
 
 const C = CONFIG;
@@ -422,7 +422,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     //   回合中复活（BEFORE_STATE_TRANSITION）本轮没动过就补上这一手，动过则多给一手（每局仅 1 次，代价可控）；
     //   回合开始兜底同口径。
     u.state._acted = false;
-    emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: true, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _stunned: false });
+    emitHpChange(u, { _stunned: false });
     // 圣火不熄复活是唯一不走 spawnUnit 的登场路径：补发统一「单位登场」信号（2026-12-08）
     eventBus.emit(SIGNAL_TYPES.ON_UNIT_SPAWNED, { unit: u, team, log: null });
     // 复活账（体检归账）：实际回复量/原始量/档位/名额写进本人 state，随每回合 BUFF_SUMMARY 下发；

@@ -1,7 +1,7 @@
 // core/227-battle-round-prep.js — 回合前期子函数（阶段1~6：清理/召唤/安装/摄魂/团队加成），从 core/210 拆出
-// 预估字节数：约 15.7 KB（16027 字节）
-// V1.0.0 | 2026-12-23 从 core/210-battle-round.js 拆出：纯搬家，RNG 顺序不变
-export const VER = 'core/227-battle-round-prep.js V1.0.0';
+// 预估字节数：约 15.4 KB（15720 字节）
+// V1.1.0 | 2026-12-23 裸 log.push 改走 pushFact / 裸 HP_CHANGE 改走 emitHpChange
+export const VER = 'core/227-battle-round-prep.js V1.1.0';
 
 import { getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -16,9 +16,9 @@ import { resolveRoundStatGrants } from './217-effect-handlers.js';
 import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getRoundHooks } from './208-registry-elite.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { emitFullUnitState, emitEvent, addMod, removeModsByTTL, getStat, refreshMaxHp, tickTimedShields } from './214-battle-shared.js';
+import { emitFullUnitState, emitHpChange, addMod, removeModsByTTL, refreshMaxHp, tickTimedShields } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
-import { flushBattleEvents, setBattleState } from '../infra/102-core-utils.js';
+import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
 
 // 属性告警台账：模块级，跨回合、跨 clone 持久（挂 unit 上会被 clone 跳过，退化成每回合一次）
@@ -84,25 +84,25 @@ export function clearRoundEntries(A, B, state, ctx) {
         const expiredShield = tickTimedShields(u);   // 胡青牛·限时护盾：回合末递减，到期只清该笔剩余
         // 到期要给玩家一条明示，否则白条凭空消失像 bug（2026-11-29 老板点名）
         if (expiredShield > 0 && ctx && ctx.log) {
-            ctx.log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: { unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '见死不救', note: `🛡️ ${u.name} 的限时护盾到期，剩余 ${Math.round(expiredShield)} 点消散`, line: true, floatText: '🛡️', floatUid: u.uid } });
+            pushFact(ctx.log, FACT_TYPES.SKILL_ANNOUNCE, { unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '见死不救', note: `🛡️ ${u.name} 的限时护盾到期，剩余 ${Math.round(expiredShield)} 点消散`, line: true, floatText: '🛡️', floatUid: u.uid });
         }
     }
 
     setBattleState('currentBattleState', null);
     flushBattleEvents();
 
-    ctx.log.push({ factType: FACT_TYPES.ROUND_START, data: { round: ctx.round } });
+    pushFact(ctx.log, FACT_TYPES.ROUND_START, { round: ctx.round });
 }
 
 // 阶段2：双方刷马 + 选双击单位。
 export function spawnHorsesAndPickDoubleStrike(A, B, state, ctx) {
     const teamHorseA = spawnHorse(A, ctx.log, B);
     if (teamHorseA) {
-        ctx.log.push({ factType: FACT_TYPES.HORSE_SUMMON, data: { pos: teamHorseA.pos, horseUid: teamHorseA.uid, horseName: teamHorseA.name, horseTaunt: '嘶——！' } });
+        pushFact(ctx.log, FACT_TYPES.HORSE_SUMMON, { pos: teamHorseA.pos, horseUid: teamHorseA.uid, horseName: teamHorseA.name, horseTaunt: '嘶——！' });
     }
     const teamHorseB = spawnHorse(B, ctx.log, A);
     if (teamHorseB) {
-        ctx.log.push({ factType: FACT_TYPES.HORSE_SUMMON, data: { pos: teamHorseB.pos, horseUid: teamHorseB.uid, horseName: teamHorseB.name, horseTaunt: '嘶——！' } });
+        pushFact(ctx.log, FACT_TYPES.HORSE_SUMMON, { pos: teamHorseB.pos, horseUid: teamHorseB.uid, horseName: teamHorseB.name, horseTaunt: '嘶——！' });
     }
 
     let unitUids = [];
@@ -242,7 +242,7 @@ export function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
 
     team.forEach(u => {
         if (!u.alive) return;
-        emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _stunned: false });
+        emitHpChange(u, { _stunned: false });
 
         // 妹背水后不吃团队海克斯：由 331 各 applier 内部自己的闸负责；摄魂保留=敌方减益照挨
         for (const applyFn of roundAppliers) applyFn(u, team, buffs, teamEnv);
@@ -250,11 +250,11 @@ export function applyTeamRoundBuffs(team, enemy, state, ctx, alive, isAlly) {
 
         const auraBonuses = getAuraBonuses(u, team, enemy);
         // 数值声明 fact：每存活单位每回合 1 条（两值为 0 也发，供体检对照 aura group 续期）
-        ctx.log.push({ factType: FACT_TYPES.AURA_APPLY, data: { unitName: u.name, unitUid: u.uid, camp: u.camp, emptyCol: auraBonuses.emptyCol, bloodAura: auraBonuses.bloodAura } });
+        pushFact(ctx.log, FACT_TYPES.AURA_APPLY, { unitName: u.name, unitUid: u.uid, camp: u.camp, emptyCol: auraBonuses.emptyCol, bloodAura: auraBonuses.bloodAura });
         if (auraBonuses.emptyCol > 0) addMod(u, 'atk', { source: '空列光环', value: auraBonuses.emptyCol, ttl: 'round', group: 'aura', op: 'add', kind: 'passive' });
         if (auraBonuses.bloodAura > 0) addMod(u, 'atk', { source: '残血光环', value: auraBonuses.bloodAura, ttl: 'round', group: 'aura', op: 'add' , kind: 'passive' });
 
-        emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: u.alive, atk: getStat(u, 'atk'), def: getStat(u, 'def') });
+        emitHpChange(u);
 
         u.state._xingFenExtraAttacking = false;
     });
