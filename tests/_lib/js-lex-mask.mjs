@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.2.0 | 2026-12-23 看板 #366
+// tests/_lib/js-lex-mask.mjs | V1.3.0 | 2026-12-23 看板 #364
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -12,7 +12,7 @@
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
 // 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
 // V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.2.0';
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.3.0';
 
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -238,6 +238,30 @@ export function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked
     return keys;
 }
 
+// #364：本地手写掩码 vs 公共 maskLexical 的逐样本等价性对拍器（纯只读，返回差异清单）。
+// 每条样本比对「输出逐字一致 + 长度一致」，差异项给出首个不同下标与上下文，供收口前取证。
+export function assertMaskEquivalent(localFn, samples) {
+    const diffs = [];
+    const list = (samples || []).map((x, i) => typeof x === 'string' ? { label: `样本${i + 1}`, src: x } : { label: x.label || `样本${i + 1}`, src: String(x.src ?? '') });
+    for (const { label, src } of list) {
+        const want = maskLexical(src);
+        const got = String(localFn(src) ?? '');
+        if (got === want) continue;
+        const n = Math.min(got.length, want.length);
+        let idx = -1;
+        for (let i = 0; i < n; i++) { if (got[i] !== want[i]) { idx = i; break; } }
+        diffs.push({
+            label,
+            index: idx < 0 ? n : idx,
+            localLength: got.length,
+            sharedLength: want.length,
+            local: got.slice(Math.max(0, (idx < 0 ? n : idx) - 12), (idx < 0 ? n : idx) + 24),
+            shared: want.slice(Math.max(0, (idx < 0 ? n : idx) - 12), (idx < 0 ? n : idx) + 24),
+        });
+    }
+    return diffs;
+}
+
 const CENSUS_NAMES = new Set([
     'maskQuotedForParse', 'maskLiteralsForEnum', 'stripCommentsPreserving',
     'stripComments', 'matchBrace', 'maskComments', 'lexImportSource',
@@ -431,6 +455,25 @@ export function selfCheck() {
     eq('㊿ 手写状态机不算薄封装', isThinWrapper(' const regexPunct = "x"; return maskLexical(src); '), false);
     eq('㊿¹ 普查行号按源码计', censusHits.find(h => h.symbol === 'maskQuotedForParse').line, 1);
     eq('㊿² 公共件自身不进普查', censusHits.some(h => h.file === 'tests/_lib/js-lex-mask.mjs'), false);
+
+    // #364：assertMaskEquivalent 等价性对拍正反自证（10 路）
+    const eqSamples = [
+        'const a = 1 / 2; // 行注释\nconst u = "http://a/b";',
+        "const r = /a\\/\\/b/gi; const s = /}/; const c = /['\"]/;",
+        'const t = `模板 ${x} 里的 // 与 /* 不算注释`; /* 块\n注释 */',
+        "const s = '字符串 /* 非注释 */ 与 // 非注释';",
+        'export const O = { A: /[}/]/, B: "}", C: 3 };',
+    ];
+    eq('㊿³ 等价转发零差异', assertMaskEquivalent(maskLexical, eqSamples).length, 0);
+    eq('㊿⁴ 空样本集零差异', assertMaskEquivalent(maskLexical, []).length, 0);
+    eq('㊿⁵ 仅去行注释的退化实现咬住', assertMaskEquivalent(s => s.replace(/^\s*\/\/.*$/gm, m => ' '.repeat(m.length)), eqSamples).length > 0, true);
+    eq('㊿⁶ 正则不保护的退化实现咬住', assertMaskEquivalent(s => s.replace(/['"`][^'"`]*['"`]/g, m => ' '.repeat(m.length)), eqSamples).length > 0, true);
+    eq('㊿⁷ 双引号漏处理的退化实现咬住', assertMaskEquivalent(s => s.replace(/'[^']*'/g, m => ' '.repeat(m.length)), eqSamples).length > 0, true);
+    eq('㊿⁸ 长度塌陷的退化实现咬住', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;']).length, 1);
+    eq('㊿⁹ 差异项带首个不同下标', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].index, 1);
+    eq('㊿¹⁰ 差异项带上下文', typeof assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].shared, 'string');
+    eq('㊿¹¹ 差异项带长度对照', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].localLength < assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), ['/* 块 */ const a = 1;'])[0].sharedLength, true);
+    eq('㊿¹² 带标签样本保留标签', assertMaskEquivalent(s => s.replace(/\/\*[\s\S]*?\*\//g, ''), [{ label: '块注释塌陷', src: '/* 块 */ const a = 1;' }])[0].label, '块注释塌陷');
     fails.total = total;
     return fails;
 }
