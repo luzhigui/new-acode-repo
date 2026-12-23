@@ -39,6 +39,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
+import { maskLexical, matchBracket } from './_lib/js-lex-mask.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -47,146 +48,10 @@ function skipWsAt(src, i) {
     return i;
 }
 
-// #351：注释已由 stripComments 剥掉；这里再把字符串/正则同偏移抹空（保留换行），用于枚举结构扫描。
-function maskLiteralsForEnum(code) {
-    const s = String(code || '');
-    let out = '', i = 0;
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
-    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
-        return regexPunct.includes(prevSig);
-    };
-    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    while (i < s.length) {
-        const c = s[i], d = s[i + 1];
-        if (c === '/' && d === '/') {
-            out += '  '; i += 2;
-            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
-            continue;
-        }
-        if (c === '/' && d === '*') {
-            out += '  '; i += 2;
-            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
-                out += s[i] === '\n' ? '\n' : ' '; i++;
-            }
-            if (i < s.length) { out += '  '; i += 2; }
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, closed = -1;
-            while (j < s.length) {
-                const ch = s[j];
-                if (ch === '\\') { j += 2; continue; }
-                if (ch === '\n' || ch === '\r') break;
-                if (ch === '[') inClass = true;
-                else if (ch === ']') inClass = false;
-                else if (ch === '/' && !inClass) { closed = j; break; }
-                j++;
-            }
-            if (closed !== -1) {
-                let k = closed + 1;
-                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
-                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
-                i = k;
-                reset();
-                continue;
-            }
-        }
-        if (c === '"' || c === "'" || c === '`') {
-            const q = c;
-            out += ' '; i++;
-            while (i < s.length) {
-                const ch = s[i];
-                if (ch === '\\') {
-                    const e = s[i + 1] || '';
-                    out += ' ' + (e === '\n' ? '\n' : ' ');
-                    i += 2; continue;
-                }
-                if (ch === q) { out += ' '; i++; break; }
-                out += ch === '\n' ? '\n' : ' ';
-                i++;
-            }
-            reset();
-            continue;
-        }
-        out += c;
-        if (/\s/.test(c)) {
-            inWord = false;
-        } else if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-        i++;
-    }
-    return out;
-}
-
-// #351：matchBrace 识别正则字面量（字符类/转义/flags），保留普通除法（a / b）与字符串跳过。
-function matchBrace(src, openIdx) {
-    let depth = 0;
-    let quote = null;
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
-    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
-        return regexPunct.includes(prevSig);
-    };
-    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    for (let i = openIdx; i < src.length; i++) {
-        const c = src[i], d = src[i + 1];
-        if (quote) {
-            if (c === '\\') { i++; continue; }
-            if (c === quote) { quote = null; reset(); }
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, closed = -1;
-            while (j < src.length) {
-                const ch = src[j];
-                if (ch === '\\') { j += 2; continue; }
-                if (ch === '\n' || ch === '\r') break;
-                if (ch === '[') inClass = true;
-                else if (ch === ']') inClass = false;
-                else if (ch === '/' && !inClass) { closed = j; break; }
-                j++;
-            }
-            if (closed !== -1) {
-                i = closed;
-                while (i + 1 < src.length && /[A-Za-z]/.test(src[i + 1])) i++;
-                reset();
-                continue;
-            }
-        }
-        if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
-        if (c === '{') depth++;
-        else if (c === '}') {
-            depth--;
-            if (depth === 0) return i;
-        }
-        if (/\s/.test(c)) {
-            inWord = false;
-        } else if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-    }
-    return -1;
-}
+// #357：本地两份手写词法掩码/括号配平实现（maskLiteralsForEnum / matchBrace）收口到公共单点
+// _lib/js-lex-mask.mjs；保长度、正则/字符串/普通除法口径不变，判据与阈值一字不动。
+const maskLiteralsForEnum = (code) => maskLexical(code);
+const matchBrace = (masked, openIdx) => matchBracket(masked, openIdx, '{', '}');
 
 function decodeLiteral(raw) {
     const s = String(raw || '').trim();
