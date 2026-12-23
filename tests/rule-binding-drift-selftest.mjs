@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// V1.4.2 | 2026-12-23 看板 #373：删掉 stripComments 薄封装（薄封装仍被词法 census 判手写），改直接调公共件 stripCommentsMapped；口径/判据/阈值/退码零改。
 // V1.4.1 | 2026-12-07 第333轮 #128：B 类「规则自身文案」免检补收 bad.push / violations.push / issues.push
 //   三种常见收集器别名 —— 332 用 bad.push 拼报错提示「请改查 DAMAGE_RESPONSE_TABLE」，旧版只认
 //   problems.push/msg:/name:，把提示语当判据键去主代码语料找，报「零命中=规则恒失守」假红。
@@ -46,7 +47,7 @@ import { stripCommentsMapped } from './_lib/static-truth-slice.mjs';
 import { readIfAbs } from './_lib/read-if-abs.mjs';
 import { isInternalFilterKey, detectInternalKey, isInternalParseKey, isInternalLoopVarKey, isPushTemplateKey } from './_lib/rule-internal-filter.mjs';
 
-export const VER = 'tests/rule-binding-drift-selftest.mjs V1.4.1';
+export const VER = 'tests/rule-binding-drift-selftest.mjs V1.4.2';
 
 // V1.4.1 #128：B 类免检的「规则自身文案」识别（上下文窗口 → 是否是收集报错的行）。
 //   扩的是收集器别名，不是放宽判据：只在「正则片段类」抽取上生效，比较位提取的键仍照旧全查。
@@ -76,14 +77,7 @@ const COMPAT_KEYS = [
     { key: '可用单位不足', why: '166 failReason 白名单：core/14 现行只发 未触发/无变化，此 reason 已退役；兼容 + 变异点' }
 ];
 
-// --- ① 剥注释：保留字符串与正则字面量原样 ---
-// ★ V1.1.0 起**不再是手写第二份**：转发公共件 tests/_lib/static-truth-slice.mjs 的
-//   stripCommentsMapped（唯一来源，第 151 轮上提）。原实现原样搬进公共件，行为一字未变；
-//   本文件只留薄封装，目的是让「口径只有一份」这件事被 auditStripCopies 机械守住。
-function stripComments(src) {
-    const { code, owner, lineOf } = stripCommentsMapped(src);
-    return { code, owner, lineOf };
-}
+// --- ① 剥注释：直接用公共件 stripCommentsMapped（第 373 轮删薄封装：薄封装仍被 census 判手写，改直调后归零） ---
 
 const HAS_CN = /[\u4e00-\u9fa5]/;
 
@@ -336,7 +330,7 @@ for (const f of files) {
     const src = readIfAbs(path.join(RULE_DIR, f));
     if (!src) continue;
     const rawLines = src.split(/\r?\n/);
-    const { code, owner, lineOf } = stripComments(src);
+    const { code, owner, lineOf } = stripCommentsMapped(src);
     for (const it of extractKeys(code, owner, lineOf, rawLines)) {
         if (!HAS_CN.test(it.key)) continue;
         rawCount++;

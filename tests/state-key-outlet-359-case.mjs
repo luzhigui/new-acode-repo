@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/state-key-outlet-359-case.mjs | V1.2.0 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
+// tests/state-key-outlet-359-case.mjs | V1.2.1 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
 // 咬什么：359 轮只加一个读数 —— **无出口状态键**（coverage-ledger V1.6.0 §3e）。
 //   由头是 358 §7 下轮优先②：「表面命中 9 项逐项量判据到底在哪个文件」。
 //   量的第一步先纠口径：358 在 module 里找「断言行」，可 module 是引擎 —— 逐节点扫过 25 个读过 value 字段的 module，
@@ -28,8 +28,9 @@ import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
+import { lexCleanCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/state-key-outlet-359-case.mjs V1.2.0';
+export const VER = 'tests/state-key-outlet-359-case.mjs V1.2.1';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -40,33 +41,9 @@ const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
 
-// ---------- 判据复刻（与 coverage-ledger.mjs §3e 一字对应） ----------
-const stripComments = (src) => {
-    let out = '';
-    let i = 0;
-    let st = 0;
-    let quote = null;
-    while (i < src.length) {
-        const c = src[i];
-        const n = src[i + 1];
-        if (st === 0) {
-            if (quote) {
-                out += c;
-                if (c === '\\') { out += n === undefined ? '' : n; i += 2; continue; }
-                if (c === quote) quote = null;
-                i += 1; continue;
-            }
-            if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i += 1; continue; }
-            if (c === '/' && n === '/') { st = 1; i += 2; continue; }
-            if (c === '/' && n === '*') { st = 2; i += 2; continue; }
-            out += c; i += 1; continue;
-        }
-        if (st === 1) { if (c === '\n') { st = 0; out += c; } i += 1; continue; }
-        if (c === '*' && n === '/') { st = 0; i += 2; continue; }
-        i += 1;
-    }
-    return out;
-};
+// ---------- 判据复刻（与 coverage-ledger.mjs §3e 一字对应；第 373 轮起两侧同源 import 公共词法内核 lexCleanCore） ----------
+const stripComments = lexCleanCore;
+
 const VALUE_FIELDS = ['dotPercents', 'duration', 'ratio', 'bonus', 'bonusRatio', 'value', 'stacks', 'maxStacks', 'perStack', 'percent', 'threshold'];
 const ESCAPE_RE = /[\^$.*+?()[\]{}|\\]/g;
 const escapeIdent = (s) => s.replace(ESCAPE_RE, '\\$&');

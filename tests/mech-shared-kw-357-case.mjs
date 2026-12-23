@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/mech-shared-kw-357-case.mjs | V1.3.0 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
+// tests/mech-shared-kw-357-case.mjs | V1.3.1 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
 // 咬什么：357 轮把「共享识别词」「本名占比」「命中落点」三件做成可复算读数（观察桶，均不判红）。
 //   由头是 356 §7 下轮优先③：「鹿杖客与鹤笔翁靠同一个『玄冥』拿契约命中，可量 42 项里有多少对机制共用同一个识别词」。
 //   本轮量到底：那一处契约侧代码命中是 stat-decl 的 XUAN_MING_DOT（二老共用的中毒 DoT），不是两人的招式。
@@ -27,8 +27,9 @@ import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
+import { lexCleanCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/mech-shared-kw-357-case.mjs V1.3.0';
+export const VER = 'tests/mech-shared-kw-357-case.mjs V1.3.1';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -39,33 +40,9 @@ const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
 
-// ---------- 判据复刻（与 coverage-ledger.mjs §3b/§3c 一字对应） ----------
-const stripComments = (src) => {
-    let out = '';
-    let i = 0;
-    let st = 0;
-    let quote = null;
-    while (i < src.length) {
-        const c = src[i];
-        const n = src[i + 1];
-        if (st === 0) {
-            if (quote) {
-                out += c;
-                if (c === '\\') { out += n === undefined ? '' : n; i += 2; continue; }
-                if (c === quote) quote = null;
-                i += 1; continue;
-            }
-            if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i += 1; continue; }
-            if (c === '/' && n === '/') { st = 1; i += 2; continue; }
-            if (c === '/' && n === '*') { st = 2; i += 2; continue; }
-            out += c; i += 1; continue;
-        }
-        if (st === 1) { if (c === '\n') { st = 0; out += c; } i += 1; continue; }
-        if (c === '*' && n === '/') { st = 0; i += 2; continue; }
-        i += 1;
-    }
-    return out;
-};
+// ---------- 判据复刻（与 coverage-ledger.mjs §3b/§3c 一字对应；第 373 轮起两侧同源 import 公共词法内核 lexCleanCore） ----------
+const stripComments = lexCleanCore;
+
 const countKw = (text, kws) => kws.reduce((n, kw) => n + (text.split(kw).length - 1), 0);
 
 // 行结构：{ id, name, kws, ruleHit, contractHit, status, module }

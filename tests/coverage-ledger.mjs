@@ -107,6 +107,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lexCleanCore } from './_lib/js-lex-core.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -131,36 +132,11 @@ const mechanisms = readJson('mechanisms.json').mechanisms;
 const listFiles = (dir, ext) => fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => path.join(dir, f));
 const read = (f) => fs.readFileSync(f, 'utf8');
 
-// ---------- 去注释（第 356 轮新增，供机制覆盖计数用） ----------
-// 只认「代码里的命中」：// 行注释与 /* */ 块注释一律剥掉；字符串里的 // 不当注释（否则 URL 之类会吃掉后续代码）。
-// 不做 AST 级解析 —— 本文件只需要「注释不计数」这一个性质，保守剥离足以支撑，且不引入新依赖。
-//   ★ 已知边界：正则字面量里的 /* 会被误剥（本仓规则文件与 stat-decl 均未出现）。属可接受近似，已在报告里如实标注口径。
-const stripComments = (src) => {
-  let out = '';
-  let i = 0;
-  let st = 0; // 0=代码 1=行注释 2=块注释
-  let quote = null;
-  while (i < src.length) {
-    const c = src[i];
-    const n = src[i + 1];
-    if (st === 0) {
-      if (quote) {
-        out += c;
-        if (c === '\\') { out += n === undefined ? '' : n; i += 2; continue; }
-        if (c === quote) quote = null;
-        i += 1; continue;
-      }
-      if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i += 1; continue; }
-      if (c === '/' && n === '/') { st = 1; i += 2; continue; }
-      if (c === '/' && n === '*') { st = 2; i += 2; continue; }
-      out += c; i += 1; continue;
-    }
-    if (st === 1) { if (c === '\n') { st = 0; out += c; } i += 1; continue; }
-    if (c === '*' && n === '/') { st = 0; i += 2; continue; }
-    i += 1;
-  }
-  return out;
-};
+// ---------- 去注释（第 356 轮新增；第 373 轮收口公共词法内核 tests/_lib/js-lex-core.js lexCleanCore） ----------
+// 只认「代码里的命中」：// 行注释与 /* */ 块注释一律换空格（等长保换行），字符串/模板/正则字面量原样。
+//   旧手写版的已知边界（正则字面量里的 /* 误剥）随收口消失；判据/阈值/基线/退码零改。
+const stripComments = lexCleanCore;
+
 
 // 机制坐标存量基线（第 356 轮冻结，棘轮只许收缩）：
 //   这 5 条 module 指向上游旧编号文件（两位置号时代的 core/16-damage-calc、core/05-unit-pool、
