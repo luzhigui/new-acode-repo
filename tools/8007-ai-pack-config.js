@@ -1,3 +1,4 @@
+// V6.1.9 | 2026-12-23 #376：打包清单补登 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红 + 正反自证）。
 // V6.1.8 | 2026-12-23 #378：打包清单补登 tests/fact-triage-b2-386-case.mjs（夜间第386轮 B2 逐条复核口径·main 真树重录只读自证 case）。
 // V6.1.2 | 2026-12-23 #367/#372：打包清单补登 tests/_lib/js-lex-core.js（零 node 依赖的公共词法内核，9004static-scan.js V1.9.6 同源 import，漏登则包内 9004 加载断裂）。
 // V6.1.1 | 2026-12-22 #334：打包清单补登 dead-field-constprop-selftest.mjs（死字段 triage 静态常量传播新算法与离线自检）。
@@ -68,7 +69,8 @@
 // V6.1.5 | 2026-12-23 351 再拆出 353-team-hex-summons.js，打包清单补登 353
 // V6.1.6 | 2026-12-23 #374：打包清单补登 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
 // V6.1.7 | 2026-12-23 core/210 拆出 core/227-battle-round-prep.js + 新增 tests/doc-ref-guard.mjs，打包清单补登
-export const VER = 'tools/8007-ai-pack-config.js V6.1.8';
+// V6.1.9 | 2026-12-23 #376：打包清单补登 tests/lex-census-guard.mjs（词法 census 归零守门）
+export const VER = 'tools/8007-ai-pack-config.js V6.1.9';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -376,6 +378,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/lex-import-closure-guard.mjs',
     // 2026-12-23 补登 #378 消化夜间386 tests/fact-triage-b2-386-case.mjs（死字段 triage B2 逐条复核口径，main 真树重录）
     '../tests/fact-triage-b2-386-case.mjs',
+    // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
+    '../tests/lex-census-guard.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/second-source-scan.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
