@@ -1,4 +1,5 @@
-// V1.9.4 | 2026-12-23 看板 #365：stripComments 同源收口 lexImportSource(code).clean（正则字面量感知，注释等长补空格保偏移/换行，字符串与正则原样保留；不新增跨文件 _lib import，守第 151 轮浏览器双用加载路径边界）；补 9 正反自证；判据/阈值/基线/退码零改。
+// V1.9.5 | 2026-12-23 看板 #371：lexImportSource 改显式上下文栈（code 帧含 brace 深度与 inTemplateExpr 标记 + template 帧）修嵌套模板串 / ${} 插值内嵌套反引号、引号、注释、正则导致的内外串态失步（假绿吞后续真代码 + 内层模板文本泄漏进 masked 假红）；${} 内部 masked 仍按字符串段全掩、clean 保原文，等长保换行；补 9 正反自证；判据/阈值/基线/退码零改、零新增 import。
+// V1.9.4 | 2026-12-23 看板 #365：stripComments 同源收口 lexImportSource(code).clean（正则字面量感知，注释等长补空格保偏移/换行，字符串与正则原样保留；不新增跨文件 _lib import，守第 151 轮浏览器双用加载路径边界）；补 9 正反自证；判据/阈值/基线零改。
 // V1.9.3 | 2026-12-22 看板 #343：maskStrings 复用 lexImportSource.masked（补正则字面量/字符类/转义/flags 与箭头后正则识别，注释与字符串同掩、普通除法不误判，等长保换行）；补 6 正反自证；判据/阈值/基线零改。
 // V1.9.2 | 2026-12-22 看板 #337：collectImports 精确解析 import 声明（先去注释，再在字符串/正则掩码副本上认语法，路径从 clean 同偏移读回；支持命名/默认/默认+命名/命名空间/副作用/表 from，别名记本地绑定；补块注释/行注释/字符串内 3 反例 + 正样本自证）；判据/阈值/基线零改。
 // V1.9.1 | 2026-12-21 #277：ruleMultiExport 由「多导出即报」精确化为「多导出且存在未逐导出登记 121 的项才报」（9052/9054/9055/9058/9135 的 13 个次级导出已补登 121/RULE_META，全部覆盖后归零；新增漏登仍会报红）；判据/阈值/基线零改。
@@ -55,7 +56,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.4';
+export const VER = 'tests/9004static-scan.js V1.9.5';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -1211,25 +1212,57 @@ function lexImportSource(code) {
             prevPrevSig = prevSig; prevSig = c;
         }
     };
+    const resetValue = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
+    const spacesOf = (s) => s.replace(/[^\n]/g, ' ');
+    // 上下文栈：code 帧（brace=插值内嵌套花括号深度；inTemplateExpr=true 表示该 code 帧属于模板 ${}，masked 整段按字符串掩）
+    //   与 template 帧（模板原文段）交替，遇到嵌套反引号压 template、遇 ${ 压 inTemplateExpr code、遇匹配 } 弹回 template。
+    const stack = [{ kind: 'code', brace: 0, inTemplateExpr: false }];
     while (i < raw.length) {
+        const top = stack[stack.length - 1];
         const c = raw[i], next = raw[i + 1];
-        if (c === '"' || c === "'" || c === '`') {
+        if (top.kind === 'template') {
+            if (c === '\\') {
+                const e = next || '';
+                clean += c + e; masked += ' ' + (e === '\n' ? '\n' : ' ');
+                i += 2; continue;
+            }
+            if (c === '`') {
+                clean += c; masked += ' '; i++;
+                stack.pop();
+                resetValue();
+                continue;
+            }
+            if (c === '$' && next === '{') {
+                clean += '${'; masked += '  '; i += 2;
+                stack.push({ kind: 'code', brace: 0, inTemplateExpr: true });
+                prevSig = '('; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
+                continue;
+            }
+            clean += c; masked += c === '\n' ? '\n' : ' '; i++;
+            continue;
+        }
+        const emit = (cOut, mOut) => { clean += cOut; masked += top.inTemplateExpr ? spacesOf(cOut) : mOut; };
+        if (c === '"' || c === "'") {
             const q = c;
-            clean += c; masked += ' '; i++;
+            let cOut = c, mOut = ' '; i++;
             while (i < raw.length) {
                 const d = raw[i];
                 if (d === '\\') {
                     const e = raw[i + 1] || '';
-                    clean += d + e;
-                    masked += ' ' + (e === '\n' ? '\n' : ' ');
+                    cOut += d + e; mOut += ' ' + (e === '\n' ? '\n' : ' ');
                     i += 2; continue;
                 }
-                if (d === q) { clean += d; masked += ' '; i++; break; }
-                clean += d;
-                masked += d === '\n' ? '\n' : ' ';
+                cOut += d; mOut += d === '\n' ? '\n' : ' ';
                 i++;
+                if (d === q) break;
             }
-            prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
+            emit(cOut, mOut);
+            resetValue();
+            continue;
+        }
+        if (c === '`') {
+            emit('`', ' '); i++;
+            stack.push({ kind: 'template' });
             continue;
         }
         if (c === '/' && next === '/') {
@@ -1265,13 +1298,24 @@ function lexImportSource(code) {
                 else if (d === '/' && !inClass) { ok = true; break; }
             }
             if (ok) {
-                clean += cOut; masked += mOut;
-                while (j < raw.length && /[A-Za-z]/.test(raw[j])) { clean += raw[j]; masked += ' '; j++; }
-                i = j; prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false;
+                clean += cOut;
+                masked += top.inTemplateExpr ? spacesOf(cOut) : mOut;
+                while (j < raw.length && /[A-Za-z]/.test(raw[j])) { clean += raw[j]; masked += top.inTemplateExpr ? ' ' : raw[j]; j++; }
+                i = j; resetValue();
                 continue;
             }
         }
-        clean += c; masked += c;
+        if (c === '{') top.brace++;
+        else if (c === '}') {
+            if (top.inTemplateExpr && top.brace === 0) {
+                clean += '}'; masked += ' '; i++;
+                stack.pop();
+                resetValue();
+                continue;
+            }
+            if (top.brace > 0) top.brace--;
+        }
+        emit(c, c);
         putChar(c);
         i++;
     }
@@ -1482,6 +1526,57 @@ function selfCheckStripComments() {
         ["'http://example.com/a/*b'", 'const keptH8 = 8;'], []);
     const sep = stripComments('const v = GHOST_/* mid */TAIL;\n');
     if (sep.includes('GHOST_TAIL')) out.push('注释拼接防护: 注释两侧标识符被错误拼成一个 token');
+    return out;
+}
+
+// #371 自证：模板栈状态机正确处理嵌套反引号、内层撇号/引号、${} 内注释/正则/花括号深度；
+//   masked 中后续真代码不被吞、内层模板文本不泄漏，clean 对无注释模板逐字保留原文且全部样本等长保换行。
+function selfCheckTemplateStack() {
+    const out = [];
+    const check = (label, src, maskedKeep, maskedDrop, cleanCheck) => {
+        const r = lexImportSource(src);
+        if (r.clean.length !== src.length || r.masked.length !== src.length) {
+            out.push(`${label}: 长度不等 raw=${src.length} clean=${r.clean.length} masked=${r.masked.length}`);
+        }
+        const nl = (s) => (s.match(/\n/g) || []).length;
+        if (nl(r.clean) !== nl(src) || nl(r.masked) !== nl(src)) out.push(`${label}: 换行数不一致`);
+        for (const s of maskedKeep) if (!r.masked.includes(s)) out.push(`${label}: masked 吞掉真代码 ${s}`);
+        for (const s of maskedDrop) if (r.masked.includes(s)) out.push(`${label}: 串内文本泄漏进 masked ${s}`);
+        if (cleanCheck === 'EXACT' && r.clean !== src) out.push(`${label}: 无注释样本 clean 未逐字保原文`);
+        else if (cleanCheck && cleanCheck !== 'EXACT') {
+            for (const s of (cleanCheck.keep || [])) if (!r.clean.includes(s)) out.push(`${label}: clean 漏保留 ${s}`);
+            for (const s of (cleanCheck.drop || [])) if (r.clean.includes(s)) out.push(`${label}: clean 未剥注释 ${s}`);
+        }
+    };
+    check('嵌套模板内层撇号不吞后续枚举',
+        "const s = `outer ${ `it's` } tail`;\nconst keptT1 = FACT_TYPES.X;\n",
+        ['const keptT1 = FACT_TYPES.X;'], ["it's"], 'EXACT');
+    check('内层模板文本不泄漏进代码面',
+        'const s = `outer ${ `INNERTXT_MARK` } tail`;\nconst keptT2 = 2;\n',
+        ['const keptT2 = 2;'], ['INNERTXT_MARK'], 'EXACT');
+    check('插值内块注释含反引号不击穿',
+        'const s = `a ${ /* ` tickMark */ val } b`;\nconst keptT3 = 3;\n',
+        ['const keptT3 = 3;'], ['tickMark'], { keep: ['val'], drop: ['tickMark'] });
+    check('插值内行注释含反引号换行后闭合',
+        'const s = `a ${ alphaVal // ` tickRow\n + betaVal } b`;\nconst keptT4 = 4;\n',
+        ['const keptT4 = 4;'], ['tickRow', 'alphaVal'], { keep: ['alphaVal', '+ betaVal'], drop: ['tickRow'] });
+    check('插值内正则右括号与字符串花括号不提前闭合',
+        "const s = `${ /}/.test(x) ? '}' : '{' }`;\nconst keptT5 = 5;\n",
+        ['const keptT5 = 5;'], ['test(x)'], 'EXACT');
+    check('插值内三元嵌套模板再含正则引号',
+        'const s = `${ ok ? `innerMark ${ /[\'"]/.test(v) }` : \'no\' }`;\nconst keptT6 = 6;\n',
+        ['const keptT6 = 6;'], ['innerMark'], 'EXACT');
+    check('三层嵌套模板clean逐字保留',
+        'const s = `a${ `b${ `c` }d` }e`;\nconst keptT7 = 7;\n',
+        ['const keptT7 = 7;'], ['`'], 'EXACT');
+    check('stripComments去模板外块注释保模板',
+        '/* OUTER_BLOCK_MARK */\nconst t = `x${ `y` }z`;\nconst keptT8 = 8;\n',
+        ['const keptT8 = 8;'], ['OUTER_BLOCK_MARK'], null);
+    const sc = stripComments('/* OUTER_BLOCK_MARK */\nconst t = `x${ `y` }z`;\nconst keptT8 = 8;\n');
+    if (sc.includes('OUTER_BLOCK_MARK') || !sc.includes('`x${ `y` }z`')) out.push('stripComments: 模板原文或外块注释处理不符');
+    const rawUnclosed = 'const u = `a ${ `b ';
+    const ru = lexImportSource(rawUnclosed);
+    if (ru.clean.length !== rawUnclosed.length || ru.masked.length !== rawUnclosed.length) out.push('未闭合模板: 长度不等');
     return out;
 }
 
@@ -2072,6 +2167,7 @@ export async function runStaticScan() {
     for (const it of selfCheckCollectImports()) result.slots.enumImport.issues.push('（自证）' + it);
     for (const it of selfCheckMaskStrings()) result.slots.sharedImport.issues.push('（自证）' + it);
     for (const it of selfCheckStripComments()) result.slots.sharedImport.issues.push('（自证）' + it);
+    for (const it of selfCheckTemplateStack()) result.slots.sharedImport.issues.push('（自证）' + it);
     for (const it of selfCheckEventBusLiteral()) result.slots.eventBusLiteral.issues.push('（自证）' + it);
     for (const it of selfCheckEnumSubmoduleImport()) result.slots.enumSubmoduleImport.issues.push('（自证）' + it);
     for (const it of selfCheckRuleContract()) result.slots.ruleContract.issues.push('（自证）' + it);
