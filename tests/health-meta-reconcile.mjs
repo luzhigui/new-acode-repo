@@ -2,7 +2,8 @@
 //   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
 // 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
 //   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 31 KB
+// 预估字节数：约 28 KB
+// V2.6.0 | 2026-12-23 看板 #362：删除本地 maskStringsForDecl（含手写 regexPunct），统一复用 _lib/js-lex-mask.mjs 的 maskLexical；不改判据/阈值/基线/退码。
 // V2.5.0 | 2026-12-22 看板 #349：ruleExports/hasExport/collectGuardNames 改为 masked 真导出定位，object 括号配平/name: 关键字在 masked 找位并回 clean 读字面量（防模板字符串伪导出/伪守卫）；补字符串伪导出与伪守卫正反自证；不改判据/阈值/基线。
 // V2.4.0 | 2026-12-22 看板 #345/#346/#347/#348：新增 lexForDecl（公共 stripComments + 正则/字符串同偏移掩码），
 //   parseMonitor/parseScanPaths 在掩码副本上定位真声明并用括号配平截取数组（防字符串内伪声明与 `];` 截断）；
@@ -14,15 +15,16 @@
 // V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
 //   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
 // 运行：node tests/health-meta-reconcile.mjs
-export const VER = 'tests/health-meta-reconcile.mjs V2.5.0';
+export const VER = 'tests/health-meta-reconcile.mjs V2.6.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
+import { maskLexical } from './_lib/js-lex-mask.mjs';
 
 function lexForDecl(src) {
     const clean = stripComments(String(src || ''));
-    return { clean, masked: maskStringsForDecl(clean) };
+    return { clean, masked: maskLexical(clean) };
 }
 
 // 在 masked（字符串/正则/注释已同偏移抹空）上定位声明与数组括号，再从 clean 同偏移取回内容。
@@ -146,94 +148,14 @@ function parseScanPaths(src) {
     return paths;
 }
 
-// 把字符串/模板/正则字面量与注释内容抹成空格（保留换行/长度，同偏移），用于定位不在字面量里的声明。
-function maskStringsForDecl(code) {
-    const s = String(code || '');
-    let out = '', i = 0;
-    let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
-    const regexPunct = '(,=:[!&|?{};+-*%^<>~';
-    const regexKeywords = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of', 'instanceof', 'yield', 'await', 'else', 'do']);
-    const regexAllowed = () => {
-        if (!prevSig) return true;
-        if (prevSig === '>' && prevPrevSig === '=') return true;
-        if (lastWord && !wordDot && regexKeywords.has(lastWord)) return true;
-        return regexPunct.includes(prevSig);
-    };
-    const reset = () => { prevSig = 'x'; prevPrevSig = ''; lastWord = ''; inWord = false; wordDot = false; };
-    while (i < s.length) {
-        const c = s[i], d = s[i + 1];
-        if (c === '/' && d === '/') {
-            out += '  '; i += 2;
-            while (i < s.length && s[i] !== '\n') { out += ' '; i++; }
-            continue;
-        }
-        if (c === '/' && d === '*') {
-            out += '  '; i += 2;
-            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
-                out += s[i] === '\n' ? '\n' : ' '; i++;
-            }
-            if (i < s.length) { out += '  '; i += 2; }
-            continue;
-        }
-        if (c === '/' && regexAllowed()) {
-            let j = i + 1, inClass = false, closed = -1;
-            while (j < s.length) {
-                const ch = s[j];
-                if (ch === '\\') { j += 2; continue; }
-                if (ch === '\n' || ch === '\r') break;
-                if (ch === '[') inClass = true;
-                else if (ch === ']') inClass = false;
-                else if (ch === '/' && !inClass) { closed = j; break; }
-                j++;
-            }
-            if (closed !== -1) {
-                let k = closed + 1;
-                while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
-                for (let t = i; t < k; t++) out += s[t] === '\n' ? '\n' : ' ';
-                i = k;
-                reset();
-                continue;
-            }
-        }
-        if (c === '"' || c === "'" || c === '`') {
-            const q = c;
-            out += ' '; i++;
-            while (i < s.length) {
-                const ch = s[i];
-                if (ch === '\\') {
-                    const e = s[i + 1] || '';
-                    out += ' ' + (e === '\n' ? '\n' : ' ');
-                    i += 2; continue;
-                }
-                if (ch === q) { out += ' '; i++; break; }
-                out += ch === '\n' ? '\n' : ' ';
-                i++;
-            }
-            reset();
-            continue;
-        }
-        out += c;
-        if (/\s/.test(c)) {
-            inWord = false;
-        } else if (/[A-Za-z0-9_$]/.test(c)) {
-            if (!inWord) { wordDot = prevSig === '.'; lastWord = c; inWord = true; }
-            else lastWord += c;
-            prevPrevSig = prevSig; prevSig = c;
-        } else {
-            lastWord = ''; inWord = false; wordDot = false;
-            prevPrevSig = prevSig; prevSig = c;
-        }
-        i++;
-    }
-    return out;
-}
+// 掩码统一走公共件 _lib/js-lex-mask.mjs 的 maskLexical（#362），此处不再保留第二份手写状态机。
 
 // #340：按顶层属性切分 object 字面量——键支持任意缩进、单/双引号、合法标识符裸键；
 //   字符串值里的 `fake: 1`、注释与 `123:`/`bad-key:` 这类坏键不会被误收。
 // #348：括号深度与顶层逗号切分全部在 masked 副本上做（正则/字符串/注释同偏移抹空），再从 clean 同偏移切片，
 //   对象值里出现 `/['"}],/` 或模板插值也不会把深度带偏或提前截断。
 function extractTopLevelObjectKeys(clean, declRe) {
-    const masked = maskStringsForDecl(clean);
+    const masked = maskLexical(clean);
     const dm = declRe.exec(masked);
     if (!dm) return new Set();
     const openBrace = masked.indexOf('{', dm.index + dm[0].length - 1);
@@ -459,7 +381,7 @@ export function selftest() {
     }
     // #347：maskStringsForDecl 认正则字面量，正则里的引号不吞后续代码、普通除法不被误当正则。
     const mSrc = "const RE = /['\"]/;\nconst q = a / b; // tail\nconst T = `x`;";
-    const mOut = maskStringsForDecl(mSrc);
+    const mOut = maskLexical(mSrc);
     if (mOut.length !== mSrc.length || !mOut.includes('a / b') || !mOut.includes('const RE = ') || mOut.includes('tail')) {
         throw new Error('#347 maskStringsForDecl 正则/除法保护失败: ' + JSON.stringify(mOut));
     }
