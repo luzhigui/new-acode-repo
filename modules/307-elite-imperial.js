@@ -119,7 +119,16 @@ function submitLinkAttack(data, decl) {
         Object.assign(partner.state, { _linkTriggered: true });
         log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name } });
         if (!data.extraRequests) data.extraRequests = [];
-        data.extraRequests.push({ unit: partner, targetUid: target.uid, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 40 });
+        // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打自家人时，搭档补击要按同一口径带 friendlyFallback：
+        //   女装「不忍下手」→ 'sameSide' 继续打队友；幻影伪装/蛛舞迷心模仿体没了 → 'enemy' 回到正常选敌。
+        //   不带的话 core/209 锁定只在敌方阵营找 → 找不到就误报「锁定目标已阵亡」白跳（2026-12-23 修）。
+        const phantom = (data.group && data.group.data && data.group.data.phantomFact) || data.phantomFact || null;
+        const confusionSource = (phantom && phantom.data) ? phantom.data.sourceSkill : null;
+        const friendlyConfused = !!(unit && target && target.camp === unit.camp);
+        const friendlyFallback = friendlyConfused
+            ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
+            : undefined;
+        data.extraRequests.push({ unit: partner, targetUid: target.uid, friendlyFallback, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 40 });
         break;
     }
 }
