@@ -6,7 +6,7 @@ import { registerElite, registerLinkPartners } from '../core/208-registry-elite.
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
-import { canBeTargeted, teamOf } from '../core/203-battle-utils.js';
+import { canBeTargeted, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { isImmuneTo, isUntargetable } from '../core/218-state-keys.js';
@@ -163,7 +163,7 @@ export const phantomDisguiseHandler = {
         // 每回合重新登记已有模仿的观察（clearAllWatchers 已在上游清空，且 A/B 每回合是新克隆）
         // 同名多实例：每只已伪装的成昆都重新登记观察（敌我双方都认，兼容众志成城召出的己方成昆）
         for (const chengkun of [...(A || []), ...(B || [])].filter(u => u && u.name === decl.name && u.alive && u.state && u.state._phantomTarget)) {
-            const enemySide = chengkun.camp === CAMP_TYPES.ENEMY ? (A || []) : (B || []);
+            const enemySide = enemyTeamOf(chengkun, A, B);   // 2026-12-24 去角色化收口：改统一入口（魅惑/背叛/换边场景敌侧随关系解析）
             const target = enemySide.find(u => u.uid === chengkun.state._phantomTarget);
             if (target) {
                 registerPhantomWatcher(chengkun, target, enemySide);

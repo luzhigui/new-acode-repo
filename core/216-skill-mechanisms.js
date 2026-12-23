@@ -10,7 +10,7 @@ import { getBattleRng, previewHeal, getStat, stealShieldByHook, poisonBlockedByH
 import { fmtHp } from '../infra/102-core-utils.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, MECHANIC_TARGET_RULES, STACK_RULES, TARGET_RULES } from '../infra/106-battle-enums.js';
 import { pickTargetByRule } from './207-target-strategies.js';
-import { canStackWith } from './203-battle-utils.js';
+import { canStackWith, teamOfDecl } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 
@@ -276,7 +276,7 @@ function installBeforeDamageEffects(eventBus, declarations) {
 
 function installAttributeModifiers(A, B, decl) {
     if (!decl.attributeMods || decl.attributeMods.length === 0) return;
-    const side = decl.camp === CAMP_TYPES.ENEMY ? B : A;
+    const side = teamOfDecl(decl, A, B);   // 2026-12-24 去角色化收口：camp 直连选边改统一入口（宿主优先+camp 回退）
     // 同名多实例：属性词条给该阵营所有同名存活单位各挂一份（原来只取首个，第二只白板）
     const targets = (side || []).filter(u => u && u.alive && u.name === decl.name);
     if (targets.length === 0) return;
