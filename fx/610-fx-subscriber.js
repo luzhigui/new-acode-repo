@@ -1,4 +1,4 @@
-export const VER = 'fx/610-fx-subscriber.js V6.1.9';
+export const VER = 'fx/610-fx-subscriber.js V6.1.10';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -23,7 +23,7 @@ import { showSwordRain } from './620-sword-rain.js';
 import { showBaguaUnity } from './621-bagua-unity.js';
 import { updateHanLiSaChargeFx } from './612-hanlisa-charge.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
-import { voiceOnTaunt } from '../modules/305-voice-lines.js';
+import { voiceOnEvent } from '../modules/305-voice-lines.js';
 import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
 // 重置对象池：ui/715 发 RESET_FX_POOLS 信号，本文件订阅后调这两个函数。
 //   以前 ui/715 直接 import 这两个函数——ui 层引 fx 层功能函数，反向依赖。
@@ -57,7 +57,11 @@ eventBus.on(FX_SIGNALS.DEF_BUFF_FLOAT, P, floatGate((d) => showDefBuffFloat(d.un
 eventBus.on(FX_SIGNALS.MEDITATE, P, (d) => { if (inFastForward()) return; showMeditateEffect(d.unit); });
 // 太极归一·众生平等：全屏黑幕 + 巨大八卦升起（一次性演出，快进跳过）
 eventBus.on(FX_SIGNALS.BAGUA_UNITY, P, () => { if (inFastForward()) return; return showBaguaUnity(); });
-eventBus.on(FX_SIGNALS.SPIDER_STRIKE, P, (d) => { if (inFastForward()) return; return showSpiderStrike(d.spiderUnit, d.strikeTarget); });
+eventBus.on(FX_SIGNALS.SPIDER_STRIKE, P, (d) => {
+    if (inFastForward()) return;
+    voiceOnEvent(d.spiderUnit, 'strike');   // 小昭·妹 落地蛛袭时开口
+    return showSpiderStrike(d.spiderUnit, d.strikeTarget);
+});
 
 eventBus.on(FX_SIGNALS.HORSE_DISSOLVE, P, (d) => showHorseDissolve(d.unit));          // 拒马沙化消散
 eventBus.on(FX_SIGNALS.METEOR_RAIN, P, (d) => { if (inFastForward()) return; return showSwordRain(d.enemySide); });   // 飞箭雨
@@ -73,12 +77,12 @@ eventBus.on(FX_SIGNALS.PUSH_SWAP, P, (d) => animatePushSwap(d.target, d.behind, 
 eventBus.on(FX_SIGNALS.PUSH_BACK, P, (d) => animatePushBack(d.target, d.c, d.newPos, d.opts));
 eventBus.on(FX_SIGNALS.BUTTERFLY_FLY_OUT, P, (d) => {
     showButterflyFlyOut(d.sister, d.host);
-    if (!inFastForward()) voiceOnTaunt(d.sister, 'attack', null);   // 小昭·姊 蝶变附身时开口（附身后不再出手）
+    if (!inFastForward()) voiceOnEvent(d.sister, 'attach');   // 小昭·姊 蝶变附身时开口（附身后不再出手）
 });
 eventBus.on(FX_SIGNALS.BUTTERFLY_FLY_BACK, P, (d) => showButterflyFlyBack(d.host, d.sister));
 eventBus.on(FX_SIGNALS.SPIDER_ASCEND, P, (d) => {
     showSpiderAscend(d.unit);
-    if (!inFastForward()) voiceOnTaunt(d.unit, 'attack', null);     // 小昭·妹 蜘蛛飞天时开口
+    if (!inFastForward()) voiceOnEvent(d.unit, 'ascend');     // 小昭·妹 蜘蛛飞天时开口
 });
 eventBus.on(FX_SIGNALS.SPIDER_DESCEND, P, (d) => showSpiderDescend(d.unit));
 // 雄狮振奋：音效 + 冲击波视觉（快进跳过）

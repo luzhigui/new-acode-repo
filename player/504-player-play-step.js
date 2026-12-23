@@ -1,6 +1,6 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
-// 预估字节数：约 17.5 KB（17958 字节）
-export const VER = 'player/504-player-play-step.js V1.1.4';
+// 预估字节数：约 18.4 KB（18844 字节）
+export const VER = 'player/504-player-play-step.js V1.1.5';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -16,6 +16,7 @@ import {
     prepareLogEntry, getActionTiming, getActionFx, hasStageWork,
     applyStageActionToStore, applyStageActionToFX, applyStageActionToStoreAfter
 } from './505-player-stage-actions.js';
+import { voiceOnFact } from '../modules/305-voice-lines.js';
 
 export async function playStepInterleaved(c, step, isFirstAttackRef) {
     const pendingDeaths = [];
@@ -133,6 +134,15 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
 
     for (let i = 0; i < log.length; i++) {
         const rawEntry = log[i];
+        // 角色特殊事件台词：按原始 fact 触发（与战报行同步；嵌套在攻击组里的报幕也会扫到）
+        try {
+            voiceOnFact(rawEntry, (uid) => {
+                const units = (c && c.store && typeof c.store.getState === 'function')
+                    ? ((c.store.getState() && c.store.getState().units) || []) : [];
+                const u = units.find(x => x && x.uid === uid);
+                return u ? u.name : '';
+            });
+        } catch (e) {}
         let entries = prepareLogEntry(rawEntry);
         if (entries === null || entries === undefined) {
             const factIndex = i;
