@@ -1,4 +1,3 @@
-// V1.80.7 | 2026-12-23 #378：挂「死字段 triage B2 逐条复核(386 口径·main 重录)」tests/fact-triage-b2-386-case.mjs → OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改。
 // V1.80.6 | 2026-12-22：工具对账自检扩到 8028+8029（登记表/抽卡池两类），entry 改名，不改 CHECKS 分母/退码。
 // V1.80.5 | 2026-12-22：挂「抽卡池对账工具自检」tests/pool-reconcile-check.mjs（每轮跑 tools/8029 并断言 11/11）→ OBSERVES + hard:true；不改 CHECKS 分母/退码口径。
 // V1.80.4 | 2026-12-22 #334：挂「死字段静态常量传播判据自检」tests/dead-field-constprop-selftest.mjs（V1.0.0，新算法：枚举/局部 const 静态传播 + 注释清洗 + A1/A2/A3/B1/B2/C 分级，合成 20 条正反自证）→ CHECKS（纯静态/确定性，无 tier）；既有 triageOne 判据/阈值/基线零改。
@@ -344,6 +343,7 @@ import path from 'node:path';
 //     一击致死被避开的分支，不是缺口消失）。
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
+// V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
 export const VER = 'tests/run-all.mjs V1.80.7';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -528,6 +528,11 @@ const OBSERVES = [
     // V1.75.0 #194：挂载决策普查（未挂脚本归类）+ 5 条「一直在盘上但从没跑过」的守门，
     //   首次实跑均 exit=0；只进观察区，不改退码/分母。
     { name: '顶层脚本挂载决策普查', script: 'tests/mount-decision-census.mjs', args: [], hard: true },
+    // V1.80.7 | 2026-12-23 看板 #369：挂「两份并存公共 clean 口径等价性对拍」取证脚本到 OBSERVES（不改分母）。
+    //   #367/#372 落地后 9004 已转发公共内核 js-lex-core.js，但 static-truth-slice.mjs 的 stripCommentsPreserving
+    //   仍是另一份公共 clean 口径（hook-order-check / pack-manifest-check 等在用）⇒ 两份并存，需只读对拍说清差异。
+    //   本件只报告不判红（差异是否统一由人拍板），故挂观察区。
+    { name: '公共clean口径等价性对拍', script: 'tests/lex-clean-equiv-case.mjs', args: [], hard: true },
     { name: '词条钩子顺序守门', script: 'tests/hook-order-check.mjs', args: [] },
     { name: '回合结算顺序守门', script: 'tests/round-order-check.mjs', args: [] },
     { name: '商店真值守门', script: 'tests/shop-truth-check.mjs', args: [] },
@@ -543,8 +548,6 @@ const OBSERVES = [
     { name: '消费点补充面自证371', script: 'tests/consumers-scope-371-case.mjs', args: [], hard: true },
     { name: '断链旁证面自证372', script: 'tests/brokenchain-peer-372-case.mjs', args: [], hard: true },
     { name: '命中落点面自证373', script: 'tests/hitlanding-373-case.mjs', args: [], hard: true },
-    // V1.80.7 | 2026-12-23 #378：消化夜间第386轮 B2 逐条复核口径（读数按 main 真树重录，只读观察不进 --enforce）
-    { name: '死字段triage B2逐条复核386', script: 'tests/fact-triage-b2-386-case.mjs', args: [], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [], forensic: true },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码

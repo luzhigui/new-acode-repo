@@ -1,5 +1,9 @@
-// V6.1.9 | 2026-12-23 #376：打包清单补登 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红 + 正反自证）。
-// V6.1.8 | 2026-12-23 #378：打包清单补登 tests/fact-triage-b2-386-case.mjs（夜间第386轮 B2 逐条复核口径·main 真树重录只读自证 case）。
+// V6.1.10 | 2026-12-23 #369/#377/#376/#378：打包清单合并补登 ① tests/lex-clean-equiv-case.mjs（#369 两份并存公共 clean 口径对拍取证脚本）
+//   ② tests/_lib/js-lex-mask.mjs（#377：4 个已登记消费方 import 它，漏登则包内 ERR_MODULE_NOT_FOUND）
+//   ③ 自动补全 18 项传递依赖漏登（#377 新增的「相对 import 传递闭包」期望集抓出：core/224-226、tests/_lib 9 件、
+//   health-rules/_mech-handler-bundle、tests/lib 2 件、tools 2 件 —— 逐项核过：磁盘存在 + 被已登记文件 import）
+//   ④ tests/lex-census-guard.mjs（#376 词法 census 归零守门）⑤ tests/fact-triage-b2-386-case.mjs（#378 夜间386轮 B2 复核口径 case）。
+// V6.1.8 | 2026-12-23 #374：打包清单补登 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）。
 // V6.1.2 | 2026-12-23 #367/#372：打包清单补登 tests/_lib/js-lex-core.js（零 node 依赖的公共词法内核，9004static-scan.js V1.9.6 同源 import，漏登则包内 9004 加载断裂）。
 // V6.1.1 | 2026-12-22 #334：打包清单补登 dead-field-constprop-selftest.mjs（死字段 triage 静态常量传播新算法与离线自检）。
 // V6.1.0 | 2026-12-21 #265：打包清单补登 9185-hp-loss-settlement-consistency.js + hp-loss-settlement-selftest.mjs（伤害结算 hpLossApplied 对账）。
@@ -70,7 +74,8 @@
 // V6.1.6 | 2026-12-23 #374：打包清单补登 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
 // V6.1.7 | 2026-12-23 core/210 拆出 core/227-battle-round-prep.js + 新增 tests/doc-ref-guard.mjs，打包清单补登
 // V6.1.9 | 2026-12-23 #376：打包清单补登 tests/lex-census-guard.mjs（词法 census 归零守门）
-export const VER = 'tools/8007-ai-pack-config.js V6.1.9';
+// V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
+export const VER = 'tools/8007-ai-pack-config.js V6.1.10';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -380,6 +385,11 @@ export const ALL_PROJECT_FILES = [
     '../tests/fact-triage-b2-386-case.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
     '../tests/lex-census-guard.mjs',
+    // 2026-12-23 补登 #369 取证 tests/lex-clean-equiv-case.mjs（两份并存公共 clean 口径等价性对拍，只读取证）
+    '../tests/lex-clean-equiv-case.mjs',
+    // 2026-12-23 补登 #377 tests/_lib/js-lex-mask.mjs（registration-check / health-meta-reconcile / hook-order-check /
+    //   dead-field-constprop-selftest 4 个已登记消费方都 import 它，漏登则包内 import 断裂 ERR_MODULE_NOT_FOUND）
+    '../tests/_lib/js-lex-mask.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/second-source-scan.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
@@ -523,6 +533,12 @@ export const ALL_PROJECT_FILES = [
     '../tests/doc-ref-guard.mjs',
     // 2026-12-23 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/pool-reconcile-check.mjs',
+    // 2026-12-23 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../core/224-hex-actions.js', '../core/225-damage-settlement.js', '../core/226-heal-settlement.js', '../tests/_lib/enums-source.mjs',
+    '../tests/_lib/eventbus-error-guard.mjs', '../tests/_lib/fact-collect.mjs', '../tests/_lib/forced-case-normalize.mjs', '../tests/_lib/health-report-parse.mjs',
+    '../tests/_lib/hex-key-refs.mjs', '../tests/_lib/read-if-abs.mjs', '../tests/_lib/rule-internal-filter.mjs', '../tests/_lib/stderr-evidence.mjs',
+    '../tests/_lib/worktree-guard.mjs', '../tests/health-rules/_mech-handler-bundle.mjs', '../tests/lib/coverage-ledger-run.mjs', '../tests/lib/rules-replay-run.mjs',
+    '../tools/8030-manifest-gen.mjs', '../tools/839-rewind/8002-rewind-core.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',

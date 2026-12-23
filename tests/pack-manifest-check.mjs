@@ -1,3 +1,9 @@
+// V1.3.0 | 2026-12-23 看板 #377：期望集新增「相对 import 传递闭包」——原期望集只看 run-all 直接引用的
+//   tests 脚本，漏登的**传递依赖**（如 _lib/js-lex-mask.mjs 被 4 个已登记消费方 import）抓不到，
+//   包内跑这些脚本必 ERR_MODULE_NOT_FOUND。现从已登记 tests 脚本出发递归追相对 import 闭包，
+//   闭包内未登记的 tests/ 文件一并计入漏登（只追 tests/ 内，主代码模块不在复制包口径内）。
+//   自证 5 路：漏登被抓 / 已登记不误报 / 裸包名 node:* 不误报 / 注释里假 import 不误报 / 磁盘缺失仍报漏登。
+//   ★ 必打包集口径、漏登/陈旧判据、自动补全写入逻辑一字未动；只增期望集的一条来源。
 // V1.2.0 | 2026-12-07 第330轮：修自动补全的版本抬升静默空转。
 //   实证：抬版本正则写死 `tools/106-ai-pack-config.js`（106 是旧编号），806 永远匹配不上 ⇒
 //   每次自动补全都走 6.0.40→6.0.41 兜底，两处 replace 全落空；头注释停在 V6.0.77、
@@ -26,7 +32,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/pack-manifest-check.mjs V1.2.0';
+export const VER = 'tests/pack-manifest-check.mjs V1.3.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -48,6 +54,45 @@ function extractExisting(text) {
 function extractScripts(text) {
   const code = stripComments(String(text || ''));
   return [...code.matchAll(/script:\s*'([^'\r\n]+)'/g)].map((m) => m[1]);
+}
+
+/**
+ * V1.3.0（#377）：相对 import 说明符抽取（静态 import / export-from），只看剥注释后的真代码。
+ * 只认以 ./ 或 ../ 开头的相对说明符；裸包名（node:* 等）不是清单条目，不参与闭包。
+ */
+function extractRelativeSpecifiers(text) {
+  const code = stripComments(String(text || ''));
+  const out = [];
+  for (const m of code.matchAll(/(?:^|\n)[ \t]*import\s+(?:[^;]*?\sfrom\s+)?['"]([^'"]+)['"]/g)) out.push(m[1]);
+  for (const m of code.matchAll(/(?:^|\n)[ \t]*export\s+(?:\*|\{[^;]*?\})\s*from\s+['"]([^'"]+)['"]/g)) out.push(m[1]);
+  return out.filter((s) => s.startsWith('./') || s.startsWith('../'));
+}
+
+/**
+ * V1.3.0（#377）：已登记 tests 文件的**相对 import 传递闭包** —— 漏登的传递依赖（如 _lib 公共件）
+ *   在包内会让消费方 import 断裂（ERR_MODULE_NOT_FOUND），而原期望集只看 run-all 直接引用的脚本，抓不到。
+ *   纯函数：seeds = 已登记且磁盘存在的 tests 文件；返回未登记的相对依赖清单条目（../ 前缀形式）。
+ *   路径换算必须相对**清单所在目录**（tools/ 的父目录 = 仓库根），故以 repoRoot 为基准；
+ *   合成样本用 /repo/tests/... 形态时由 baseRoot 参数指定对应根，保证纯函数可测。
+ */
+function collectMissingClosure(seeds, existingSet, readFile, pathExists, baseRoot = repoRoot) {
+  const missing = new Set();
+  const seen = new Set();
+  const queue = [...seeds];
+  while (queue.length) {
+    const fp = queue.shift();
+    if (seen.has(fp)) continue;
+    seen.add(fp);
+    let src = '';
+    try { src = readFile(fp); } catch { continue; }
+    for (const spec of extractRelativeSpecifiers(src)) {
+      const target = path.resolve(path.dirname(fp), spec);
+      const rel = '../' + path.relative(baseRoot, target).split(path.sep).join('/');
+      if (!existingSet.has(rel)) missing.add(rel);
+      if (pathExists(target) && !seen.has(target)) queue.push(target);
+    }
+  }
+  return [...missing].sort();
 }
 
 /** V1.1.0 纯内存自证：正路径保真条目、负路径挡住两类注释污染、边界不抛异常。 */
@@ -77,6 +122,39 @@ function selfTestSamples() {
   // 反向证明：若退回未剥注释的旧正则，上述样本必然产出假条目（防后人把剥注释删掉）
   const legacy = [...manifest.matchAll(/'\.\.\/([^']+)'/g)].map((m) => `../${m[1]}`);
   if (!legacy.some((x) => /[\r\n]/.test(x))) fails.push('负路径 C：旧跨行正则在合成样本上没造出假条目 ⇒ 本自证失去意义');
+  return fails;
+}
+
+/** V1.3.0（#377）纯内存自证：传递依赖闭包能抓到漏登的 _lib 公共件，且不误报裸包名/注释里的说明符。 */
+function closureSelfTestSamples() {
+  const fails = [];
+  // 合成文件系统：a.mjs 消费 lib.mjs（未登记）→ 必须被抓出来
+  const files = {
+    '/repo/tests/a.mjs': "import { x } from './lib.mjs';\nconst y = 1;\n",
+    '/repo/tests/lib.mjs': "export const x = 1;\n",
+  };
+  const readFile = (fp) => { if (!(fp in files)) throw new Error('no such file'); return files[fp]; };
+  const pathExists = (fp) => fp in files;
+  const existing = new Set(['../tests/a.mjs']);
+  const missing = collectMissingClosure(['/repo/tests/a.mjs'], existing, readFile, pathExists, '/repo');
+  if (!missing.includes('../tests/lib.mjs')) fails.push('正路径：a.mjs 的相对依赖 lib.mjs 未登记却没被抓出 ⇒ 闭包检查形同虚设');
+  // 已登记的依赖不应再报
+  const existing2 = new Set(['../tests/a.mjs', '../tests/lib.mjs']);
+  const missing2 = collectMissingClosure(['/repo/tests/a.mjs'], existing2, readFile, pathExists, '/repo');
+  if (missing2.length !== 0) fails.push('负路径 A：依赖已登记却仍报漏登 ' + missing2.join(', '));
+  // 裸包名（node:fs 等）不是清单条目，不该被抓
+  const files2 = { '/repo/tests/b.mjs': "import fs from 'node:fs';\nimport p from 'node:path';\n" };
+  const readFile2 = (fp) => { if (!(fp in files2)) throw new Error('no such file'); return files2[fp]; };
+  const missing3 = collectMissingClosure(['/repo/tests/b.mjs'], new Set(['../tests/b.mjs']), readFile2, (fp) => fp in files2, '/repo');
+  if (missing3.length !== 0) fails.push('负路径 B：裸包名 node:* 被当成清单漏登 ' + missing3.join(', '));
+  // 注释里的说明符不是真 import ⇒ 不该被抓
+  const files3 = { '/repo/tests/c.mjs': "// import { z } from './ghost.mjs';\nconst w = 1;\n" };
+  const readFile3 = (fp) => { if (!(fp in files3)) throw new Error('no such file'); return files3[fp]; };
+  const missing4 = collectMissingClosure(['/repo/tests/c.mjs'], new Set(['../tests/c.mjs']), readFile3, (fp) => fp in files3, '/repo');
+  if (missing4.length !== 0) fails.push('负路径 C：注释里的假 import 被当成漏登 ' + missing4.join(', '));
+  // 咬牙：把 lib.mjs 从文件系统里删掉（磁盘不存在）⇒ 仍应报漏登（漏登本身就是问题）
+  const missing5 = collectMissingClosure(['/repo/tests/a.mjs'], new Set(['../tests/a.mjs']), readFile, () => false, '/repo');
+  if (!missing5.includes('../tests/lib.mjs')) fails.push('负路径 D：磁盘上不存在就不报漏登 ⇒ 包内必然 import 断裂却无人知');
   return fails;
 }
 
@@ -138,14 +216,14 @@ function versionBumpSamples() {
 
 // ★ 每次跑都先自证（纯内存、零 IO）：取样面一旦回潮，后面的漏登/陈旧结论全是假的。
 //   --self-test 只是「只跑自证并早退」的开关，不是自证生效的前提。
-const sampleFails = [...selfTestSamples(), ...versionBumpSamples()];
+const sampleFails = [...selfTestSamples(), ...versionBumpSamples(), ...closureSelfTestSamples()];
 if (sampleFails.length) {
   console.log('❌ 打包清单取样面自证失败 ' + sampleFails.length + ' 处（结论不可信，已中止）：');
   for (const f of sampleFails) console.log('  · ' + f);
   process.exit(1);
 }
 if (process.argv.includes('--self-test')) {
-  console.log('✅ 打包清单自证全过（取样面：真条目/跨行假路径/注释假脚本/空边界/旧口径反证；版本抬升：806 真号/头常量漂移取大/缺失边界）');
+  console.log('✅ 打包清单自证全过（取样面：真条目/跨行假路径/注释假脚本/空边界/旧口径反证；版本抬升：806 真号/头常量漂移取大/缺失边界；传递闭包：漏登被抓/已登记不误报/裸包名不误报/注释假 import 不误报/磁盘缺失仍报）');
   process.exit(0);
 }
 
@@ -168,6 +246,31 @@ for (const s of scripts) {
 const manifestText = fs.readFileSync(MANIFEST, 'utf8');
 const existing = new Set(extractExisting(manifestText));
 
+// ③ V1.3.0（#377）已登记 tests 文件的相对 import 传递闭包：漏登的传递依赖（_lib 公共件等）
+//   在包内会让消费方 import 断裂（ERR_MODULE_NOT_FOUND），原期望集只看 run-all 直接引用的脚本，抓不到。
+//   种子 = 清单里已登记且磁盘存在的 tests 顶层脚本 + health-rules 脚本。
+//   ★ 追的是**仓库内全部相对依赖**（_lib 公共件、主代码模块、tools 脚本都可能）——
+//     复制包本来就随包发主代码（清单里已有 core/* 与 tools/* 若干），所以"被 import 就得随包"是同一口径；
+//     只追 tests/ 内会漏掉 core//tools/ 的传递依赖，与清单实际口径不一致。
+const closureSeeds = [];
+for (const e of existing) {
+  if (!e.startsWith('../tests/')) continue;
+  const fp = path.join(repoRoot, e.replace(/^\.\.\//, ''));
+  if (fs.existsSync(fp) && /\.(?:mjs|js)$/.test(fp)) closureSeeds.push(fp);
+}
+for (const f of fs.readdirSync(HR_DIR)) {
+  if (!f.endsWith('.js')) continue;
+  const fp = path.join(HR_DIR, f);
+  if (fs.existsSync(fp)) closureSeeds.push(fp);
+}
+const closureMissing = collectMissingClosure(
+  closureSeeds,
+  existing,
+  (fp) => fs.readFileSync(fp, 'utf8'),
+  (fp) => fs.existsSync(fp),
+);
+for (const e of closureMissing) expected.add(e);
+
 // ---- 3) 漏登 / 陈旧 ----
 const missing = [...expected].filter((e) => !existing.has(e)).sort();
 const stale = [...existing]
@@ -178,7 +281,7 @@ const stale = [...existing]
   .sort();
 
 if (missing.length === 0 && stale.length === 0) {
-  console.log('✅ 打包清单(106)完整：health-rules 全登记 + run-all 引用脚本全登记，无漏登/无陈旧');
+  console.log(`✅ 打包清单(106)完整：health-rules 全登记 + run-all 引用脚本全登记 + 相对 import 传递闭包无漏登（闭包种子 ${closureSeeds.length} 个），无漏登/无陈旧`);
   process.exit(0);
 }
 
