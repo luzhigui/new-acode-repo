@@ -1,7 +1,12 @@
 #!/usr/bin/env node
-// tests/dead-field-constprop-selftest.mjs | V1.2.0 | 2026-12-22 #351
-// 预估字节数：约 36 KB
+// tests/dead-field-constprop-selftest.mjs | V1.3.0 | 2026-12-23 #352
+// 预估字节数：约 43 KB
 // 新算法：死字段 triage 的「静态常量传播分桶」—— 把旧 triageOne 误推 B 桶的静态可证唯一值捞回来。
+//
+// V1.3.0（#352）：
+//   新增 scanFormEvidence/collectFormEvidence：±12 行窗口冒号写法在掩码行定位、值回干净行读取；
+//   对象简写字段 `field,` 单独归因 shorthandHits（只读证据、不进 forms、不改 A/B/C 判定与阈值）；
+//   C3 proof/--report 列出简写命中文件:行与命中数，补简写正例与字符串/注释/数组反例自证。
 //
 // V1.2.0（#351）：
 //   matchBrace 识别正则字面量（字符类/转义/flags），保留普通除法；collectEnumBlock 改为结构扫描：
@@ -25,10 +30,10 @@
 //   A1 = 单字面量；A2 = 单枚举/局部常量引用；A3 = 多写法同值收敛（含注释污染清洗）。
 //
 // 用法：
-//   node tests/dead-field-constprop-selftest.mjs                       # 合成正反样本自证（默认，24 条）
+//   node tests/dead-field-constprop-selftest.mjs                       # 合成正反样本自证（默认，26 条）
 //   node tests/dead-field-constprop-selftest.mjs --report <triage.txt> # 对真树 triage 输出做升级取证
 //   --report 不硬编码任何绝对读数（抗并行漂移），只校验分桶守恒与证据闭合。
-export const VER = 'tests/dead-field-constprop-selftest.mjs V1.2.0';
+export const VER = 'tests/dead-field-constprop-selftest.mjs V1.3.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -310,7 +315,7 @@ export function resolveLiteral(raw, ctx = {}) {
  * C 桶只增细归因 sub：C1 仅注释提及（列文件:行）/ C2 主代码七层无提及 / C3 代码有提及但窗口未定位写法；
  *   cls 仍是 'C'，不改变 A/B/C 原判定。
  */
-export function classifyConstProp({ key = '', value = null, forms = [], ctx = {}, commentMentions = [], codeMentionCount = 0 }) {
+export function classifyConstProp({ key = '', value = null, forms = [], ctx = {}, commentMentions = [], codeMentionCount = 0, shorthandHits = [] }) {
     const clean = [];
     for (const f of forms) {
         const code = stripComments(f).trim().replace(/[,;}\s]+$/, '');
@@ -322,9 +327,16 @@ export function classifyConstProp({ key = '', value = null, forms = [], ctx = {}
             : [];
         const codeN = Number.isFinite(Number(codeMentionCount)) ? Number(codeMentionCount) : 0;
         if (codeN > 0) {
+            const sh = Array.isArray(shorthandHits)
+                ? shorthandHits.filter(h => h && typeof h.file === 'string' && Number.isFinite(Number(h.line)))
+                : [];
+            const refs = sh.slice(0, 4).map(h => `${h.file}:${h.line}`).join(' / ');
+            const shortTail = sh.length
+                ? `；简写字段命中 ${sh.length} 处（${refs}${sh.length > 4 ? ' …' : ''}；只读归因不改分级）`
+                : '；简写字段命中 0 处';
             return {
-                cls: 'C', sub: 'C3', key, commentMentions: mentions,
-                proof: `代码层有 ${codeN} 处提及但 ±12 行窗口未定位字段写法（不得归为仅注释提及/无提及）`,
+                cls: 'C', sub: 'C3', key, commentMentions: mentions, shorthandHits: sh,
+                proof: `代码层有 ${codeN} 处提及但 ±12 行窗口未定位冒号写法${shortTail}（不得归为仅注释提及/无提及）`,
             };
         }
         if (mentions.length) {
@@ -437,20 +449,91 @@ function loadMentionFiles(root) {
     return out;
 }
 
-/** 与 triageOne 同口径的发射点 ±12 行窗口，但只取剥注释后的代码写法。 */
-function collectForms(emitFiles, field, constName) {
+// #352：判断某个标识符位置是否处在对象字面量花括号内（同行或跨行独立属性）；数组/调用参数不算。
+function insideObjectBrace(maskedLine, idx) {
+    let brace = 0, bracket = 0, paren = 0;
+    for (let k = idx - 1; k >= 0; k--) {
+        const ch = maskedLine[k];
+        if (ch === '}') brace++;
+        else if (ch === ']') bracket++;
+        else if (ch === ')') paren++;
+        else if (ch === '{') {
+            if (brace > 0) brace--;
+            else return bracket === 0 && paren === 0;
+        } else if (ch === '[') {
+            if (bracket > 0) bracket--;
+            else return false;
+        } else if (ch === '(') {
+            if (paren > 0) paren--;
+            else return false;
+        }
+    }
+    return maskedLine.slice(0, idx).trim() === '';
+}
+
+/**
+ * #352 只读取证：±12 行窗口内收集冒号写法的 form（进原 A/B/C 判定），
+ * 同时单独归因对象简写字段 `field,`（只进 C3 证据，不进入 forms、不改 A/B/C 判定）。
+ * lines=剥注释后的行，maskedLines=再掩空字符串/正则后的等长行（防字符串伪字段/伪简写）。
+ */
+export function scanFormEvidence(lines, maskedLines, field, constName, file = '') {
+    const out = { hasMention: false, forms: [], colonHits: [], shorthandHits: [] };
+    const marks = [];
+    for (let i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf(constName) !== -1) marks.push(i);
+    }
+    if (!marks.length) return out;
+    out.hasMention = true;
+    const esc = String(field).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const colonRe = new RegExp('\\b' + esc + '\\s*:\\s*');
+    const shortRe = new RegExp('\\b' + esc + '\\b', 'g');
+    for (let i = 0; i < lines.length; i++) {
+        if (!marks.some(m => Math.abs(m - i) <= 12)) continue;
+        const cleanLine = lines[i];
+        const maskedLine = maskedLines[i] || '';
+        const cm = colonRe.exec(maskedLine);
+        if (cm) {
+            const start = cm.index + cm[0].length;
+            const rest = cleanLine.slice(start);
+            const end = rest.search(/[,}\n]/);
+            const form = (end < 0 ? rest : rest.slice(0, end)).trim();
+            if (form) {
+                out.forms.push(form);
+                out.colonHits.push({ file, line: i + 1, form });
+            }
+        }
+        shortRe.lastIndex = 0;
+        let sm;
+        while ((sm = shortRe.exec(maskedLine))) {
+            const idx = sm.index;
+            const prev = maskedLine.slice(0, idx).match(/(\S)\s*$/);
+            if (!prev || (prev[1] !== '{' && prev[1] !== ',')) continue;
+            if (!/^\s*[,}]/.test(maskedLine.slice(idx + field.length))) continue;
+            if (!insideObjectBrace(maskedLine, idx)) continue;
+            out.shorthandHits.push({ file, line: i + 1 });
+        }
+    }
+    return out;
+}
+
+export function collectFormEvidence(code, field, constName, file = '') {
+    const clean = stripComments(String(code || ''));
+    const lines = clean.split(/\r?\n/);
+    const maskedLines = maskLiteralsForEnum(clean).split(/\r?\n/);
+    return scanFormEvidence(lines, maskedLines, field, constName, file);
+}
+
+/** 与 triageOne 同口径的发射点 ±12 行窗口，只取剥注释后代码里的冒号写法。 */
+export function collectForms(emitFiles, field, constName) {
     const forms = [];
     for (const f of emitFiles) {
-        const lines = linesOf(f);
-        const marks = [];
-        for (let i = 0; i < lines.length; i++) if (lines[i].indexOf(constName) !== -1) marks.push(i);
-        if (!marks.length) continue;
-        const re = new RegExp('\\b' + field + '\\s*:\\s*([^,}\\n]+)');
-        for (let i = 0; i < lines.length; i++) {
-            if (!marks.some(m => Math.abs(m - i) <= 12)) continue;
-            const mm = lines[i].match(re);
-            if (mm) forms.push(mm[1].trim());
-        }
+        const clean = stripComments(fs.readFileSync(f, 'utf8'));
+        const ev = scanFormEvidence(
+            clean.split(/\r?\n/),
+            maskLiteralsForEnum(clean).split(/\r?\n/),
+            field, constName, f
+        );
+        forms.push(...ev.forms);
     }
     return forms;
 }
@@ -490,13 +573,24 @@ function runReport(triageFile, root, jsonFile) {
         if (!fs.existsSync(dir)) continue;
         for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js')).sort()) srcFiles.push(path.join(dir, f));
     }
-    const srcCache = srcFiles.map(p => ({ p, lines: linesOf(p), locals: parseLocalConsts(fs.readFileSync(p, 'utf8')) }));
+    const srcCache = srcFiles.map(p => {
+        const raw = fs.readFileSync(p, 'utf8');
+        const clean = stripComments(raw);
+        return {
+            p,
+            lines: clean.split(/\r?\n/),
+            maskedLines: maskLiteralsForEnum(clean).split(/\r?\n/),
+            locals: parseLocalConsts(raw),
+        };
+    });
     const mentionFiles = loadMentionFiles(root);
     const counts = { A1: 0, A2: 0, A3: 0, B1: 0, B2: 0, C: 0 };
     const cSubs = { C1: 0, C2: 0, C3: 0 };
     const promoted = [];
     const c1List = [];
     const c2List = [];
+    const c3ShorthandList = [];
+    let c3ShorthandTotal = 0;
     let partialStatic = 0;
     let judged = 0;
     for (const [key, where] of buckets) {
@@ -505,17 +599,14 @@ function runReport(triageFile, root, jsonFile) {
         const ft = key.slice(0, dot), field = key.slice(dot + 1);
         const constName = ctx.factConsts.get(ft) || upperSnake(ft);
         const forms = [];
+        const shorthandHits = [];
         const localConsts = new Map();
         for (const f of srcCache) {
-            const marks = [];
-            for (let i = 0; i < f.lines.length; i++) if (f.lines[i].indexOf(constName) !== -1) marks.push(i);
-            if (!marks.length) continue;
-            const re = new RegExp('\\b' + field + '\\s*:\\s*([^,}\\n]+)');
-            for (let i = 0; i < f.lines.length; i++) {
-                if (!marks.some(m => Math.abs(m - i) <= 12)) continue;
-                const mm = f.lines[i].match(re);
-                if (mm) forms.push(mm[1].trim());
-            }
+            const rel = path.relative(root, f.p).replace(/\\/g, '/');
+            const ev = scanFormEvidence(f.lines, f.maskedLines, field, constName, rel);
+            if (!ev.hasMention) continue;
+            forms.push(...ev.forms);
+            shorthandHits.push(...ev.shorthandHits);
             for (const [k, v] of f.locals) localConsts.set(k, v);
         }
         const baseCtx = { enums: ctx.enums, localConsts };
@@ -524,7 +615,7 @@ function runReport(triageFile, root, jsonFile) {
             const ms = scanMentions(mentionFiles, constName);
             r = classifyConstProp({
                 key, value: values.get(key), forms, ctx: baseCtx,
-                commentMentions: ms.commentMentions, codeMentionCount: ms.codeLines.length,
+                commentMentions: ms.commentMentions, codeMentionCount: ms.codeLines.length, shorthandHits,
             });
         }
         if (!(r.cls in counts)) throw new Error('未知分级：' + r.cls);
@@ -536,6 +627,14 @@ function runReport(triageFile, root, jsonFile) {
             cSubs[r.sub]++;
             if (r.sub === 'C1') c1List.push(r);
             if (r.sub === 'C2') c2List.push(key);
+            if (r.sub === 'C3') {
+                const n = Array.isArray(r.shorthandHits) ? r.shorthandHits.length : 0;
+                c3ShorthandTotal += n;
+                if (n > 0) {
+                    if (!String(r.proof || '').includes('简写字段命中 ' + n + ' 处')) throw new Error('C3 简写证据缺失：' + r.key);
+                    c3ShorthandList.push(r);
+                }
+            }
         }
         if (r.cls === 'B2' && forms.some(f => resolveLiteral(f, baseCtx).kind !== 'dynamic')) partialStatic++;
     }
@@ -556,6 +655,9 @@ function runReport(triageFile, root, jsonFile) {
     for (const r of c1List.slice(0, 8)) console.log(`  · [C1] ${r.key} — ${r.proof}`);
     if (c1List.length > 8) console.log(`  · …C1 另 ${c1List.length - 8} 条`);
     if (c2List.length) console.log(`  · [C2] 无提及 ${c2List.length} 条：${c2List.slice(0, 8).join(' / ')}${c2List.length > 8 ? ' …' : ''}`);
+    console.log(`· C3 对象简写只读归因：${c3ShorthandList.length} 条命中（共 ${c3ShorthandTotal} 处；不计入 A/B/C 判定）`);
+    for (const r of c3ShorthandList.slice(0, 8)) console.log(`  · [C3/简写] ${r.key} — ${r.proof}`);
+    if (c3ShorthandList.length > 8) console.log(`  · …C3 另 ${c3ShorthandList.length - 8} 条`);
     console.log('✅ 分桶守恒 + C 子归因守恒 + 升级证据闭合（不进 --enforce、不改既有 triageOne 判据）');
     return 0;
 }
@@ -599,6 +701,9 @@ function selfCheck() {
         { name: 'C2 主代码七层无提及', arg: { key: 'g.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 0 }, want: 'C', wantSub: 'C2' },
         { name: 'C3 代码有提及但窗口未定位（不得冒充 C1/C2）', arg: { key: 'h.x', value: 1, forms: [], ctx, commentMentions: [{ file: 'x.js', line: 1 }], codeMentionCount: 1 }, want: 'C', wantSub: 'C3' },
         { name: 'C1 注释型 forms 误入也仍归 C1', arg: { key: 'i.x', value: 1, forms: ['// FACT_TYPES 仅注释'], ctx, commentMentions: [{ file: 'core/a.js', line: 7, text: '// FACT_TYPES 仅注释' }] }, want: 'C', wantSub: 'C1', proofHas: 'core/a.js:7' },
+        // #352 对象简写字段只读归因：仍 C3，不进 forms；证据带文件:行与命中数
+        { name: 'C3 简写字段只读归因（仍 C3 不改 A/B）', arg: { key: 'j.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 2, shorthandHits: [{ file: 'core/203-battle-utils.js', line: 520 }] }, want: 'C', wantSub: 'C3', proofHas: 'core/203-battle-utils.js:520' },
+        { name: 'C3 无简写命中写明 0 处', arg: { key: 'j2.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 1, shorthandHits: [] }, want: 'C', wantSub: 'C3', proofHas: '简写字段命中 0 处' },
     ];
     let fail = 0;
     for (const c of cases) {
@@ -672,15 +777,44 @@ function selfCheck() {
     if (cl !== 'core/a.js:2,core/a.js:3,core/b.js:2') { console.log(`  ✗ scanMentions 代码提及行错（实得 ${cl}）`); fail++; }
     if (mres.commentMentions.some(m => m.line === 3)) { console.log('  ✗ 字符串字面量里的提及被误归为注释（C1 会假报）'); fail++; }
     if (!mres.codeLines.some(m => m.file === 'core/b.js' && m.line === 2)) { console.log('  ✗ 正则 /[\'"]/ 后代码被吞（公共 stripComments 正则保护失效）'); fail++; }
+    // #352 对象简写字段只读取证自证：字符串/注释/数组反例不冒充，真简写给出文件:行且不进 forms
+    const shEv = collectFormEvidence([
+        'const growth = C.RANGED_GROWTH_ATK;',
+        'const quoted = "{ growth, }";',
+        '// { growth, }',
+        'group.data.entries.push({ factType: FACT_TYPES.RANGED_GROWTH, data: { unitName: unit.name, growth, newAtk: 1 } });',
+        'const tmpl = `growth,`;',
+        'const arr = [other, growth, third];',
+    ].join('\n'), 'growth', 'RANGED_GROWTH', 'core/203-battle-utils.js');
+    if (shEv.forms.length !== 0) {
+        console.log('  ✗ #352 对象简写被误并入 forms（会改 A/B/C 判定）: ' + JSON.stringify(shEv.forms)); fail++;
+    }
+    if (shEv.shorthandHits.length !== 1 || shEv.shorthandHits[0].file !== 'core/203-battle-utils.js'
+        || shEv.shorthandHits[0].line !== 4) {
+        console.log('  ✗ #352 简写命中错/被字符串注释数组污染: ' + JSON.stringify(shEv.shorthandHits)); fail++;
+    }
+    const colonEv = collectFormEvidence([
+        'const s = "data: { growth: FAKE_STRING }";',
+        'const FACT_TYPES = 1;',
+        'data: { growth: C.RANGED_GROWTH },',
+        'const arr = [other, growth, third];',
+        'const t = `growth: FAKE_TPL`;',
+        '// data: { growth: FAKE_COMMENT }',
+    ].join('\n'), 'growth', 'FACT_TYPES', 'core/x.js');
+    if (colonEv.forms.length !== 1 || colonEv.forms[0] !== 'C.RANGED_GROWTH'
+        || colonEv.colonHits.length !== 1 || colonEv.colonHits[0].line !== 3
+        || colonEv.shorthandHits.length !== 0) {
+        console.log('  ✗ #352 冒号取证被字符串/模板/数组简写污染: ' + JSON.stringify(colonEv)); fail++;
+    }
     // 变异咬牙：去掉 codeMentionCount 会把 C3 错归 C1，去掉注释证据会把 C1 错归 C2；两处都必须被上面的 case 咬住
     if (cases.length < 24) { console.log(`  ✗ 合成样本不足 24（实得 ${cases.length}）`); fail++; }
     console.log(`=== 死字段静态常量传播判据自检 ${VER} ===`);
-    console.log(`合成样本 ${cases.length} 条：正向 ${cases.filter(c => c.want.startsWith('A') || c.want === 'C').length} / 反向 ${cases.filter(c => c.want.startsWith('B')).length}；抽取器+C归因反例 5 路`);
+    console.log(`合成样本 ${cases.length} 条：正向 ${cases.filter(c => c.want.startsWith('A') || c.want === 'C').length} / 反向 ${cases.filter(c => c.want.startsWith('B')).length}；抽取器+C归因+简写 6 路`);
     if (fail) {
         console.log(`❌ 常量传播判据自检失败 ${fail} 项`);
         return 1;
     }
-    console.log(`✅ 死字段静态常量传播判据自检通过（${cases.length} 条：正向零误报 / 反向全咬住 / 抽取器+C归因 5 路有牙）`);
+    console.log(`✅ 死字段静态常量传播判据自检通过（${cases.length} 条：正向零误报 / 反向全咬住 / 抽取器+C归因+简写 6 路有牙）`);
     return 0;
 }
 
