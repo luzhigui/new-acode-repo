@@ -1,7 +1,7 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（demo：张无忌 / 小昭·姊 / 小昭·妹 / 韦一笑）
 // 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里出手命中/击杀/蝶变·飞天时触发（fx/609、fx/610 调 voiceOnTaunt）
-// 预估字节数：约 5.2 KB（5291 字节）
-export const VER = 'modules/305-voice-lines.js V1.1.0';
+// 预估字节数：约 5.2 KB（5303 字节）
+export const VER = 'modules/305-voice-lines.js V1.2.0';
 
 import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 
@@ -14,31 +14,31 @@ const RAW = {
     '张无忌': {
         attack: [
             ['看招！太极拳！', 'zwj_attack_1.wav'],
-            ['乾坤大挪移！', 'zwj_attack_2.wav'],
-            ['少林武当，也不过如此！', 'zwj_attack_3.wav'],
+            ['接我一招，乾坤大挪移！', 'zwj_attack_2.wav'],
+            ['这一招，四两拨千斤。', 'zwj_attack_3.wav'],
         ],
         kill: [
             ['这就是太极拳的精髓！', 'zwj_kill_1.wav'],
             ['乾坤大挪移之下，无人能敌！', 'zwj_kill_2.wav'],
-            ['魔教张无忌在此！', 'zwj_kill_3.wav'],
+            ['张无忌，领教了。', 'zwj_kill_3.wav'],
         ],
     },
     '小昭·姊': {
         attack: [
-            ['姊姊来陪你过两招～', 'xzz_attack_1.wav'],
+            ['小心了，我要出手了。', 'xzz_attack_1.wav'],
             ['别怕，这一招很温柔的。', 'xzz_attack_2.wav'],
             ['蝴蝶穿花，接好了！', 'xzz_attack_3.wav'],
         ],
         kill: [
-            ['乖乖睡吧，不疼的。', 'xzz_kill_1.wav'],
-            ['姊姊说过，要听话哦。', 'xzz_kill_2.wav'],
+            ['睡一会儿吧。', 'xzz_kill_1.wav'],
+            ['都说了，要小心呀。', 'xzz_kill_2.wav'],
         ],
     },
     '小昭·妹': {
         attack: [
             ['蛛丝已经缠上你了。', 'xzm_attack_1.wav'],
-            ['妹妹可不会手软哦。', 'xzm_attack_2.wav'],
-            ['别动，越动越紧。', 'xzm_attack_3.wav'],
+            ['妹妹出手，从不留情。', 'xzm_attack_2.wav'],
+            ['别挣扎，越动越紧。', 'xzm_attack_3.wav'],
         ],
         kill: [
             ['都说了，别乱动嘛。', 'xzm_kill_1.wav'],
@@ -53,7 +53,7 @@ const RAW = {
         ],
         kill: [
             ['哼，不自量力！', 'wyx_kill_1.wav'],
-            ['蝠影汲血下无活口！', 'wyx_kill_2.wav'],
+            ['被蝠王盯上，还想走？', 'wyx_kill_2.wav'],
             ['想抓我？下辈子吧！', 'wyx_kill_3.wav'],
         ],
     },

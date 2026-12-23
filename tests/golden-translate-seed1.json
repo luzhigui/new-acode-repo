@@ -27844,7 +27844,7 @@
               "pangTaunt": false,
               "targetUid": "u380",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -38308,7 +38308,7 @@
               "pangTaunt": false,
               "targetUid": "u380",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -46665,7 +46665,7 @@
               "pangTaunt": false,
               "targetUid": "u581",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -79882,7 +79882,7 @@
               "pangTaunt": false,
               "targetUid": "u1254",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [

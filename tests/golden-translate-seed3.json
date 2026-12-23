@@ -2615,7 +2615,7 @@
               "pangTaunt": false,
               "targetUid": "u3037",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -20121,7 +20121,7 @@
               "pangTaunt": false,
               "targetUid": "u3037",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -41281,7 +41281,7 @@
               "pangTaunt": false,
               "targetUid": "u3603",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -42854,7 +42854,7 @@
               "pangTaunt": false,
               "targetUid": "u3602",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -60693,7 +60693,7 @@
               "pangTaunt": false,
               "targetUid": "u4092",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -78339,7 +78339,7 @@
               "pangTaunt": false,
               "targetUid": "u4091",
               "timing": "beforeText",
-              "waveTaunt": "蛛丝缠身，动不了吧～",
+              "waveTaunt": "蛛丝已经缠上你了。",
               "waveUnit": {
                 "_audit": {
                   "hp": []
@@ -103354,7 +103354,7 @@
               "pangTaunt": false,
               "targetUid": "u5254",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -121342,7 +121342,7 @@
               "pangTaunt": false,
               "targetUid": "u5591",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -122948,7 +122948,7 @@
               "pangTaunt": false,
               "targetUid": "u5590",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -133545,7 +133545,7 @@
               "pangTaunt": false,
               "targetUid": "u5594",
               "timing": "beforeText",
-              "waveTaunt": "乾坤大挪移！",
+              "waveTaunt": "接我一招，乾坤大挪移！",
               "waveUnit": {
                 "_audit": {
                   "hp": [
@@ -168486,7 +168486,7 @@
               "pangTaunt": false,
               "targetUid": "u6467",
               "timing": "beforeText",
-              "waveTaunt": "少林武当，也不过如此！",
+              "waveTaunt": "这一招，四两拨千斤。",
               "waveUnit": {
                 "_audit": {
                   "hp": [
