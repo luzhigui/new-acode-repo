@@ -1,7 +1,7 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 25.5 KB（26144 字节）
-// V1.6.5 | 2026-12-23 武学奇才连击：原目标已阵亡/待死/队友时 targetUid 置 null，交 core/209 重新选敌
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.5';
+// 预估字节数：约 25.7 KB（26270 字节）
+// V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.6';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
@@ -221,7 +221,8 @@ export function createZhangWujiComponent() {
             //     · 融会渐悟（nearAtkCount < 3 时在池）：层数 +1；形态切换仍由 submitZhangJiuYangDeclaration
             //       走 near→ronghui，本监听器不碰 fsm（ranged 态没有 →ronghui 的合法边，硬转会炸）
             //     · 战士加成（恒在池）：攻+3/防+3/血+30，无上限
-            //     · 80% 连击（恒在池）：中则追加一次攻击（连击不触发九阳/融会，靠 _isLinkAttack 拦截）
+            //     · 80% 连击（恒在池）：中则追加一次攻击；追加攻击命中同样可再抽奇才（2026-12-23 老板拍板：
+            //       「追加也抽一下，这样比较有意思」；连击→连击按 80%×池占比自然收敛，不设次数上限）
             //     · 额外九阳回血（恒在池）：回 12% 最大生命，溢出转九阳护盾
             //   融会层攒满后：「融会渐悟」退出随机池，且每击自动追加融会伤害——
             //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
@@ -230,8 +231,7 @@ export function createZhangWujiComponent() {
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
                 if (data.unit !== zhang || !zhang.alive) return;
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
-                // 连击等被动出手不再触发武学奇才（连击不触发九阳和任何融会）
-                if (zhang.state._isLinkAttack) return;
+                // 2026-12-23：不再按 _isLinkAttack 挡追加出手，武学奇才连击的追加命中也可再抽一次奇才
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const target = data.target;
                 if (!target || !target.alive) return;
