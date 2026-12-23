@@ -1,4 +1,4 @@
-// tests/_lib/js-lex-mask.mjs | V1.0.0 | 2026-12-23 看板 #357
+// tests/_lib/js-lex-mask.mjs | V1.1.0 | 2026-12-23 看板 #361
 // 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
 // 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
 //   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
@@ -10,8 +10,11 @@
 //   const { found, cleanBlock, maskedBlock } = scanTopLevelBlock(src, /const\s+X\s*=/, '{', '}');
 // 自证：node tests/_lib/js-lex-mask.mjs
 // 只读普查：node tests/_lib/js-lex-mask.mjs --census
-export const VER = 'tests/_lib/js-lex-mask.mjs V1.0.0';
+// 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
+// V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
+export const VER = 'tests/_lib/js-lex-mask.mjs V1.1.0';
 
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -22,11 +25,17 @@ const REGEX_KEYWORDS = new Set([
     'instanceof', 'yield', 'await', 'else', 'do',
 ]);
 
-// 保长度词法掩码：注释/字符串/模板/正则字面量逐字符换空格（保留 \n 与 \r），其余代码原样保留。
+export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
+
+// 保长度词法扫描内核：注释/字符串/模板/正则字面量逐字符换空格（保留 \n 与 \r），其余代码原样保留。
 // 普通除法（a / b）、URL（http://）不误判为正则或注释；正则支持字符类、转义与 flags。
-export function maskLexical(src) {
+// withOwner=true 时同步产出逐字符归属数组（C 真代码 / S 字符串 / R 正则 / M 注释）。
+function lexScan(src, withOwner = false) {
     const s = String(src ?? '');
     let out = '', i = 0;
+    const owners = withOwner ? [] : null;
+    const emit = (ch, owner) => { out += ch; if (owners) owners.push(owner); };
+    const blankSpan = (from, to, owner) => { for (let t = from; t < to; t++) emit(keep(s[t]), owner); };
     let prevSig = '', prevPrevSig = '', lastWord = '', inWord = false, wordDot = false;
     const regexAllowed = () => {
         if (!prevSig) return true;
@@ -39,14 +48,18 @@ export function maskLexical(src) {
     while (i < s.length) {
         const c = s[i], d = s[i + 1];
         if (c === '/' && d === '/') {
-            out += '  '; i += 2;
-            while (i < s.length && s[i] !== '\n' && s[i] !== '\r') { out += ' '; i++; }
+            const from = i;
+            i += 2;
+            while (i < s.length && s[i] !== '\n' && s[i] !== '\r') i++;
+            blankSpan(from, i, 'M');
             continue;
         }
         if (c === '/' && d === '*') {
-            out += '  '; i += 2;
-            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) { out += keep(s[i]); i++; }
-            if (i < s.length) { out += '  '; i += 2; }
+            const from = i;
+            i += 2;
+            while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++;
+            if (i < s.length) i += 2;
+            blankSpan(from, i, 'M');
             reset();
             continue;
         }
@@ -64,7 +77,7 @@ export function maskLexical(src) {
             if (closed !== -1) {
                 let k = closed + 1;
                 while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
-                for (let t = i; t < k; t++) out += keep(s[t]);
+                blankSpan(i, k, 'R');
                 i = k;
                 reset();
                 continue;
@@ -72,22 +85,22 @@ export function maskLexical(src) {
         }
         if (c === '"' || c === "'" || c === '`') {
             const q = c;
-            out += ' '; i++;
+            emit(' ', 'S'); i++;
             while (i < s.length) {
                 const ch = s[i];
                 if (ch === '\\') {
                     const e = s[i + 1] || '';
-                    out += ' ' + keep(e);
+                    emit(' ', 'S'); emit(keep(e), 'S');
                     i += 2; continue;
                 }
-                if (ch === q) { out += ' '; i++; break; }
-                out += keep(ch);
+                if (ch === q) { emit(' ', 'S'); i++; break; }
+                emit(keep(ch), 'S');
                 i++;
             }
             reset();
             continue;
         }
-        out += c;
+        emit(c, 'C');
         if (/\s/.test(c)) {
             inWord = false;
         } else if (/[A-Za-z0-9_$]/.test(c)) {
@@ -100,7 +113,35 @@ export function maskLexical(src) {
         }
         i++;
     }
-    return out;
+    return { mask: out, owners };
+}
+
+export function maskLexical(src) {
+    return lexScan(src, false).mask;
+}
+
+// #361：与 maskLexical 同源、同长度，额外给出每个字符的词法归属，供「伪登记溯源」只读报告。
+export function maskLexicalWithOwner(src) {
+    return lexScan(src, true);
+}
+
+// 列出 token 在源码中的每处命中及其词法归属（行/列/归属/源码行），纯只读、不改判据。
+export function explainHits(src, token, owners = null) {
+    const s = String(src ?? ''), t = String(token ?? '');
+    if (!t) return [];
+    const own = owners || maskLexicalWithOwner(s).owners;
+    const hits = [];
+    let pos = 0;
+    while ((pos = s.indexOf(t, pos)) !== -1) {
+        const line = s.slice(0, pos).split(/\r?\n/).length;
+        const lineStart = s.lastIndexOf('\n', pos - 1) + 1;
+        const nl = s.indexOf('\n', pos);
+        const lineEnd = nl < 0 ? s.length : nl;
+        const owner = own[pos] || 'C';
+        hits.push({ line, col: pos - lineStart + 1, owner, label: OWNER_LABEL[owner], text: s.slice(lineStart, lineEnd).trim() });
+        pos += t.length;
+    }
+    return hits;
 }
 
 // 在已掩码的源码上按括号配平找闭合位置；找不到返回 -1。
@@ -283,6 +324,24 @@ export function selfCheck() {
     const mb = scanTopLevelBlock(meta, /export\s+const\s+META\s*=/, '{', '}');
     const keys = [...extractTopLevelObjectKeys(mb.cleanBlock, mb.maskedBlock)];
     eq('㉙ extractTopLevelObjectKeys 顶层键集合', JSON.stringify(keys), JSON.stringify(['规则一(回归)', '规则二(回归)', 'bareKey']));
+
+    // #361：逐字符归属 + --why 只读溯源自证（12 路）
+    const ownSrc = "const a = 1 / 2; // 行注释 TOKEN\nconst s = '字符串 TOKEN';\nconst t = `模板 TOKEN`;\n/* 块注释 TOKEN */\nconst r = /正则TOKEN/g;\nconst REAL = MECHANIC_TYPES.TOKEN;\n";
+    const ow = maskLexicalWithOwner(ownSrc);
+    eq('㉚ 归属数组与源码等长', ow.owners.length, ownSrc.length);
+    eq('㉛ 归属掩码与 maskLexical 逐字一致', ow.mask, maskLexical(ownSrc));
+    const hits = explainHits(ownSrc, 'TOKEN', ow.owners);
+    eq('㉜ TOKEN 命中 6 处', hits.length, 6);
+    eq('㉝ 行注释归属 M', hits[0].owner, 'M');
+    eq('㉞ 单引号串归属 S', hits[1].owner, 'S');
+    eq('㉟ 模板串归属 S', hits[2].owner, 'S');
+    eq('㊱ 块注释归属 M', hits[3].owner, 'M');
+    eq('㊲ 正则归属 R', hits[4].owner, 'R');
+    eq('㊳ 真代码归属 C', hits[5].owner, 'C');
+    eq('㊴ 真代码命中行号', hits[5].line, 6);
+    eq('㊵ 普通除法两段归属 C', ownSrc.slice(ow.owners.findIndex(o => o === 'C'), ownSrc.indexOf(';')).includes('1 / 2'), true);
+    eq('㊶ 归属标签非空', Object.keys(OWNER_LABEL).length, 4);
+    eq('㊷ 空 token 返回空', explainHits(ownSrc, '').length, 0);
     return fails;
 }
 
@@ -293,6 +352,19 @@ if (isMain) {
             console.log(`只读普查：tests/ 下仍有 ${list.length} 处手写词法扫描点（不改其判据）`);
             for (const x of list) console.log(`  - ${x.file}:${x.line} ${x.symbol}`);
         });
+    } else if (process.argv[2] === '--why') {
+        const target = process.argv[3], token = process.argv[4];
+        if (!target || !token) {
+            console.error('用法：node tests/_lib/js-lex-mask.mjs --why <file> <token>');
+            process.exit(2);
+        }
+        const abs = path.isAbsolute(target) ? target : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..', target);
+        const src = readFileSync(abs, 'utf8');
+        const hits = explainHits(src, token);
+        const counts = { C: 0, S: 0, R: 0, M: 0 };
+        for (const h of hits) counts[h.owner]++;
+        console.log(`伪登记溯源：${target} 中 "${token}" 命中 ${hits.length} 处（真代码 ${counts.C} / 字符串 ${counts.S} / 正则 ${counts.R} / 注释 ${counts.M}）`);
+        for (const h of hits) console.log(`  - ${h.line}:${h.col} [${h.label}] ${h.text}`);
     } else {
         const fails = selfCheck();
         if (fails.length) {
@@ -300,6 +372,6 @@ if (isMain) {
             for (const f of fails) console.error('  ✗ ' + f);
             process.exit(1);
         }
-        console.log(`公共词法扫描单点自证: 29/29 PASS（${VER}）`);
+        console.log(`公共词法扫描单点自证: 41/41 PASS（${VER}）`);
     }
 }
