@@ -11,11 +11,12 @@
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
 // 预估字节数：约 36 KB
+// V1.9.0 | 2026-12-23 看板 #354：parseRuleModuleRows 行字段（local/from/export）改在 masked 真对象区间内按 key 定位、回 clean 读单/双引号字面量，parseRuleExports 中文 name 亦核双引号/任意空白；补双引号正样本 + 字符串伪字段反例自证，与 #340 health-meta 口径对齐；不改判据/阈值/基线。
 // V1.8.0 | 2026-12-22 看板 #350：121/123/124 及 parseRuleExports 改用 masked 真声明定位（正则/字符串/注释同偏移抹空）+ 括号配平切片，防字符串内伪 RULE_MODULES/allRules/RULE_META/SCAN_FILES/rule 导出；补字符串伪声明反例自证；不改判据/阈值/基线。
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.8.0';
+export const VER = 'tests/registration-check.mjs V1.9.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -190,7 +191,7 @@ function lexForRegDecl(src) {
 }
 
 // 在 masked 上定位 `... = [` / `... = {` 真声明并按括号配平切片，回 clean 同偏移取回原内容。
-function readDeclBlock(clean, masked, declRe, openCh, closeCh) {
+function readDeclPair(clean, masked, declRe, openCh, closeCh) {
     const m = declRe.exec(masked);
     if (!m) return null;
     const open = masked.indexOf(openCh, m.index + m[0].length - 1);
@@ -198,9 +199,59 @@ function readDeclBlock(clean, masked, declRe, openCh, closeCh) {
     let depth = 0;
     for (let i = open; i < masked.length; i++) {
         if (masked[i] === openCh) depth++;
-        else if (masked[i] === closeCh && --depth === 0) return clean.slice(open + 1, i);
+        else if (masked[i] === closeCh && --depth === 0) {
+            return { cleanBlock: clean.slice(open + 1, i), maskedBlock: masked.slice(open + 1, i) };
+        }
     }
     return null;
+}
+function readDeclBlock(clean, masked, declRe, openCh, closeCh) {
+    const pair = readDeclPair(clean, masked, declRe, openCh, closeCh);
+    return pair ? pair.cleanBlock : null;
+}
+// 在真对象区间内词法扫描 key（支持裸标识符与单/双引号键、任意空白），回读单/双引号字面量值；
+// 字符串/模板串里的伪 `key: value` 被整段跳过，不会当真字段（#354，与 #340 health-meta 口径对齐）。
+function findStrProp(clean, start, end, key, accept = () => true) {
+    let i = start;
+    while (i < end) {
+        const c = clean[i];
+        if (c === "'" || c === '"' || c === '`') {
+            if (c === '`') {
+                i++;
+                while (i < end && clean[i] !== '`') { if (clean[i] === '\\') i++; i++; }
+                i++; continue;
+            }
+            const lit = readQuotedAt(clean, i);
+            if (!lit || lit.end > end) break;
+            const colon = skipWsAt(clean, lit.end);
+            if (clean[colon] === ':') {
+                if (lit.value === key) {
+                    const val = readQuotedAt(clean, skipWsAt(clean, colon + 1));
+                    if (val && val.end <= end && accept(val.value)) return val.value;
+                }
+                i = colon + 1; continue;
+            }
+            i = lit.end; continue;
+        }
+        if (/[A-Za-z_$]/.test(c)) {
+            let j = i + 1;
+            while (j < end && /[\w$]/.test(clean[j])) j++;
+            const colon = skipWsAt(clean, j);
+            if (clean[colon] === ':') {
+                if (clean.slice(i, j) === key) {
+                    const val = readQuotedAt(clean, skipWsAt(clean, colon + 1));
+                    if (val && val.end <= end && accept(val.value)) return val.value;
+                }
+                i = colon + 1; continue;
+            }
+            i = j; continue;
+        }
+        i++;
+    }
+    return null;
+}
+function readStrProp(clean, start, end, key) {
+    return findStrProp(clean, start, end, key);
 }
 
 function skipWsAt(src, i) {
@@ -222,17 +273,8 @@ function readQuotedAt(src, i) {
     return null;
 }
 
-function findChineseNameProp(clean, masked, start, end) {
-    const re = /(?:^|[\s,])name\s*:/g;
-    re.lastIndex = start;
-    let m;
-    while ((m = re.exec(masked)) !== null && m.index < end) {
-        const pos = skipWsAt(clean, m.index + m[0].length);
-        if (pos >= end) continue;
-        const lit = readQuotedAt(clean, pos);
-        if (lit && lit.end <= end && /[\u4e00-\u9fff]/.test(lit.value)) return lit.value;
-    }
-    return null;
+function findChineseNameProp(clean, _masked, start, end) {
+    return findStrProp(clean, start, end, 'name', v => /[\u4e00-\u9fff]/.test(v));
 }
 
 // ============ V1.5.0：逐 ruleNNN 导出核对 121/124（纯函数，主流程与正反自证共用）============
@@ -259,15 +301,19 @@ export function parseRuleExports(code) {
 
 export function parseRuleModuleRows(src) {
     const { clean, masked } = lexForRegDecl(src);
-    const block = readDeclBlock(clean, masked, /const\s+RULE_MODULES\s*=/, '[', ']');
-    const found = block !== null;
+    const pair = readDeclPair(clean, masked, /const\s+RULE_MODULES\s*=/, '[', ']');
+    const found = pair !== null;
     const rows = [];
-    if (block !== null) {
-        for (const mm of block.matchAll(/\{[^{}]*\}/g)) {
-            const e = mm[0];
-            const local = (e.match(/local:\s*'([^']+)'/) || [])[1];
-            const from = (e.match(/from:\s*'\.\/health-rules\/([^']+)'/) || [])[1];
-            const exp = (e.match(/export:\s*'([^']+)'/) || [])[1];
+    if (pair !== null) {
+        const { cleanBlock, maskedBlock } = pair;
+        // 在 masked 上定位对象花括号：字符串里的 `{}` 已被抹空，不会抢真行；回 clean 同偏移读字段值（单/双引号均可）
+        for (const mm of maskedBlock.matchAll(/\{[^{}]*\}/g)) {
+            const s = mm.index, e = s + mm[0].length;
+            const local = readStrProp(cleanBlock, s, e, 'local');
+            const fromRaw = readStrProp(cleanBlock, s, e, 'from');
+            const exp = readStrProp(cleanBlock, s, e, 'export');
+            const from = fromRaw && fromRaw.startsWith('./health-rules/')
+                ? fromRaw.slice('./health-rules/'.length) : null;
             if (local && from && exp) rows.push({ local, from, export: exp });
         }
     }
@@ -485,8 +531,44 @@ export function selfCheckRuleExportReconcile() {
     return true;
 }
 
+// #354 自证：121 表行字段与规则 name 支持单/双引号与任意空白，字符串内伪字段/伪 name 一律不误收。
+export function selfCheckRuleDoubleQuotes() {
+    const from = './' + 'health-rules/9198-demo.js';
+    const dq = 'const RULE_MODULES = [\n'
+        + '  { "local": "rule900",\t"from": "' + from + '",\n    "export" : "rule900" },\n'
+        + "  { local: 'rule901', from: '" + from + "', export: 'rule901' }\n];";
+    const r = parseRuleModuleRows(dq);
+    if (!r.found || r.rows.length !== 2) throw new Error('双引号/Tab 正样本解析异常: ' + JSON.stringify(r));
+    if (r.rows[0].local !== 'rule900' || r.rows[0].from !== '9198-demo.js' || r.rows[0].export !== 'rule900'
+        || r.rows[1].local !== 'rule901') {
+        throw new Error('双引号行字段取值异常: ' + JSON.stringify(r.rows));
+    }
+    const ruleCode = 'export const rule900 = {\n\t"group": "x",\n  "name" : "示例规则一(回归)",\n};\n'
+        + "export const rule901 = { group: 'x', name: '示例规则二(回归)' };";
+    const exps = parseRuleExports(ruleCode);
+    if (exps.length !== 2 || exps[0].name !== '示例规则一(回归)' || exps[1].name !== '示例规则二(回归)') {
+        throw new Error('双引号规则 name 正样本异常: ' + JSON.stringify(exps));
+    }
+    // 字符串伪字段：模块表里的字符串与规则文件里的模板字符串都不算真登记
+    const pseudoRows = 'const RULE_MODULES = [\n'
+        + '  "{\\"local\\": \\"rule999\\", \\"from\\": \\"' + from + '\\", \\"export\\": \\"rule999\\"}",\n'
+        + '  { local: "rule900", from: "' + from + '", export: "rule900" }\n];';
+    const pr = parseRuleModuleRows(pseudoRows);
+    if (pr.rows.length !== 1 || pr.rows[0].local !== 'rule900') {
+        throw new Error('字符串伪行字段未拒: ' + JSON.stringify(pr.rows));
+    }
+    const pseudoName = 'const note = `export const rule999 = { "name": "伪规则(回归)" };`;\n' + ruleCode;
+    const pexps = parseRuleExports(pseudoName);
+    if (pexps.length !== 2 || pexps.some(x => x.export === 'rule999' || x.name === '伪规则(回归)')) {
+        throw new Error('字符串伪 name 未拒: ' + JSON.stringify(pexps));
+    }
+    console.log('双引号字段自证: 2 正样本（双引号/Tab/任意空白 + 混合引号）PASS，2 反例（字符串伪行字段/伪 name）全拒');
+    return true;
+}
+
 async function main() {
     selfCheckRuleExportReconcile();
+    selfCheckRuleDoubleQuotes();
     selfCheckRuleCommentParse();
     selfCheckScanFilesParse();
     const all = await readdir(new URL('./health-rules/', import.meta.url));
