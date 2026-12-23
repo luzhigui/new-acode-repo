@@ -1,6 +1,7 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 24.7 KB（25284 字节）
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.5';
+// 预估字节数：约 24.8 KB
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.6';
+// V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -257,7 +258,7 @@ export const banShuXianPoisonHandler = {
             syncMods(target);
             const statName = kind === DU_JI_KIND.DEF ? '防御' : '攻击';
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
-                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName}每层×85% 叠乘，${layers} 层当前剩 ${Math.round(Math.pow(DU_JI_LAYER_KEEP, layers) * 100)}%，持续 ${DU_JI_ROUNDS} 回合）`,
+                `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName}每层×${Math.round(DU_JI_LAYER_KEEP * 100)}% 叠乘，${layers} 层当前剩 ${Math.round(Math.pow(DU_JI_LAYER_KEEP, layers) * 100)}%，持续 ${DU_JI_ROUNDS} 回合）`,
                 { floatText: '🦠', floatUid: target.uid, needsSeparator: true });
         };
 

@@ -1,11 +1,11 @@
 {
- "ver": "02b49b799bedf6002d6c8f0b427fa3f0771bba69d3bcd4d60dd163da34b3f8dc",
+ "ver": "bcd32f5834d09e2e65f066f71a4bc08b59ec64fe7d3834df9d68e82cb690a30d",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 183,
  "files": [
   [
    "content/001-game-data.json",
-   "b3b9d1ed7592da0593c99626e984c9b33e0416966d6340e801a5fba94dc28d26"
+   "fd4e4b754bcca64c33047b966a59297fd1e5c6af4e7ae14002e0399d1bf2136f"
   ],
   [
    "content/002-hex-enhance.json",
@@ -49,7 +49,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "e34f8da207036ce46d0a35aca3a27539db4800b2cb15a7a22766f538590c4064"
+   "513525c9edfc07b855b512c1ab4cc02c04b0be19320ceba0340b7fee38da5fe2"
   ],
   [
    "core/210-battle-round.js",
@@ -61,11 +61,11 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "462b2ee1124818e6843f3c9af1c40366efa6ad4b6cf098284dfdef96aa975182"
+   "c6bd3bb32ef4eafe8a7e736b7c2d1d3a193236930d1da307200d0a88ef6677e4"
   ],
   [
    "core/213-battle-attack-edge.js",
-   "8b18c6176942b2e5d80ebe3b44bcb8be638ddec65c609253cf4ee38951500892"
+   "6c1bf86c3ffa6939835c9bf558ff7593902a7793fe46a2ff0566b26f8d45026b"
   ],
   [
    "core/214-battle-shared.js",
@@ -289,7 +289,7 @@
   ],
   [
    "modules/304-audio-manager.js",
-   "37e0403f3d0d61410ca4132b460b5baa6452829e5d663048241ada2c9a1ff109"
+   "d4287a7e7e2f9b028e2ad5d6f16d346fc5ac3445adfdb4550c165c47c0fb3d26"
   ],
   [
    "modules/305-elite-helpers.js",
@@ -297,7 +297,7 @@
   ],
   [
    "modules/305-voice-lines.js",
-   "1d6e688c609ee5f38054f574a678a4aa838a7a45794c6cf46738031f871a868d"
+   "ae4d0e920bac794864631ac0014f9c0dc37a44a076e0c83f66d087e87668cf0b"
   ],
   [
    "modules/306-battle-store.js",
@@ -357,7 +357,7 @@
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "dbd213e97be9363ef61b70d704e92be4d393b1e141229164f209885c7a08ffe7"
+   "8573dd6fc6f69f4ebb598a2c561f2e98b35b62854d8fefd510954c4cc4cfd01d"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
@@ -453,7 +453,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "2c7fa6c3fb6ef0865e2dee65b6ae15b731a8bf416592d08ed26f6aa16cb987ed"
+   "3425d49ea54e34987f27399cf91fbd466698883462351c42f5dff6b25085dad3"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -661,7 +661,7 @@
   ],
   [
    "ui/705-main-dialogs.js",
-   "7251eb432d54e77e1b31805eeb08f17c65e871c0e723f4373fe2663af2ba557d"
+   "b47ee10840a84dad1d84fdfe975420566642e91e3850d6795b775c3696fe64e7"
   ],
   [
    "ui/706-main-battle.js",
