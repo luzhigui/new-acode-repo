@@ -1,0 +1,56 @@
+// tests/_lib/health-rule-helpers.mjs | V1.0.0 | 2026-12-23 #375
+// 干什么：health-rules 多条规则里逐字重复的局部小函数收口为唯一来源。
+// 为什么：second-source-scan ⑦「逐字重复 · 铁证如山的第二份」点名——各规则原先各写一份，函数体一字未改地搬到这里，调用方改为 import（保留原名同义）。
+// 范围：allUnits / findByName / isNum / isPos / namesOf / normCamp / pairGroups / sisterCfg / squadsOfStage / srcOf
+export const VER = 'tests/_lib/health-rule-helpers.mjs V1.0.0';
+
+export function allUnits(a, b, c, d) {
+  return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
+}
+
+export function findByName(units, name) {
+  return units.find(u => u && u.name === name) || null;
+}
+
+export function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
+export function isPos(p) {
+    return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 9 && Math.floor(p) === p;
+}
+
+export function namesOf(units) {
+    var set = {};
+    for (var i = 0; i < (units || []).length; i++) {
+        var u = units[i];
+        if (u && typeof u.name === 'string') set[u.name] = true;
+    }
+    return set;
+}
+
+export function normCamp(v) {
+    const s = String(v == null ? CAMP_TYPES.ALLY : v).toLowerCase();
+    return s === CAMP_TYPES.ENEMY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
+}
+
+export function pairGroups(log) {
+    const groups = [];
+    for (const n of (log || [])) {
+        if (!n || !Array.isArray(n.entries)) continue;
+        const hasHit = n.entries.some(e => e && (e.type === 'combat-text' || e.type === 'damage-text'));
+        if (hasHit) groups.push(n);
+    }
+    return groups;
+}
+
+export function sisterCfg(key) {
+    try { return getSisterHexEnhance(key) || null; } catch (e) { return null; }
+}
+
+export function squadsOfStage(stage) {
+    var variants = C.ENCOUNTER_VARIANTS[stage];
+    if (variants && variants.length) return variants.map(function (v) { return v.squad; });
+    var sq = C.ENEMY_SQUADS[stage];
+    return sq ? [sq] : null;
+}
+
+export function srcOf(fn) { return String(fn); }

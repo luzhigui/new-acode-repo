@@ -16,19 +16,17 @@
 export const VER = 'tests/health-rules/9128-d9-mind-control-enhance.js V1.0.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 function near(a, b) { return isNum(a) && isNum(b) && Math.abs(a - b) <= EPS; }
 function unitsOf(t) {
     if (Array.isArray(t)) return t;
     if (t && Array.isArray(t.units)) return t.units;
     return [];
 }
-function normCamp(v) {
-    const s = String(v == null ? CAMP_TYPES.ALLY : v).toLowerCase();
-    return s === CAMP_TYPES.ENEMY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
-}
+
 function opp(camp) { return camp === CAMP_TYPES.ENEMY ? CAMP_TYPES.ALLY : CAMP_TYPES.ENEMY; }
 
 export const rule279 = {

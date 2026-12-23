@@ -12,13 +12,10 @@
 export const VER = 'tests/health-rules/9154-hetaichong-liangyi-pair.js V1.0.0';
 
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
+import { allUnits, findByName } from '../_lib/health-rule-helpers.mjs';
 
-function allUnits(a, b, c, d) {
-  return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
-}
-function findByName(units, name) {
-  return units.find(u => u && u.name === name) || null;
-}
+
+
 
 export const rule307 = {
   group: '敌方精英·何太冲',

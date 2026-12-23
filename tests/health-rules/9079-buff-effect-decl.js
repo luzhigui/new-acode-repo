@@ -31,6 +31,7 @@
 export const VER = 'tests/health-rules/9079-buff-effect-decl.js V1.0.1';
 import { FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance, getSkillParams } from '../../core/201-config-5v5-test.js';
+import { normCamp, sisterCfg } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;
 function near(a, b) {
@@ -39,19 +40,14 @@ function near(a, b) {
 function buffCfg(key) {
     try { return CONFIG.BUFFS ? (CONFIG.BUFFS[key] || null) : null; } catch (e) { return null; }
 }
-function sisterCfg(key) {
-    try { return getSisterHexEnhance(key) || null; } catch (e) { return null; }
-}
+
 function brotherCfg(key) {
     try { return getBrotherHexEnhance(key) || null; } catch (e) { return null; }
 }
 function masteryParams() {
     try { return getSkillParams('小昭', 'mastery') || null; } catch (e) { return null; }
 }
-function normCamp(v) {
-    const s = String(v == null ? CAMP_TYPES.ALLY : v).toLowerCase();
-    return s === CAMP_TYPES.ENEMY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
-}
+
 function unitsOf(t) {
     if (Array.isArray(t)) return t;
     if (t && Array.isArray(t.units)) return t.units;

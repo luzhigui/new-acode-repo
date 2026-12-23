@@ -14,6 +14,7 @@
 export const VER = 'tests/health-rules/9151-break-def-order-and-zero.js V1.0.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { collectNodesGrouped, plain } from '../9003health-utils.js';
+import { isNum } from '../_lib/health-rule-helpers.mjs';
 
 // 伤害结算类条目（这些若排在 BREAK_DEF 之前 = 破防晚于命中结算，判红）
 const DAMAGE_AFTER = new Set([
@@ -26,7 +27,7 @@ const DAMAGE_AFTER = new Set([
     FACT_TYPES.WEI_LEECH
 ]);
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 
 export const rule304 = {
     group: '伤害数值与取整',

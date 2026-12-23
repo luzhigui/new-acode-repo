@@ -17,19 +17,12 @@ export const VER = 'tests/health-rules/9152-true-splash-display-source.js V1.0.1
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
 import { plain } from '../9003health-utils.js';
+import { isNum, pairGroups } from '../_lib/health-rule-helpers.mjs';
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 function isInteger(v) { return isNum(v) && Math.abs(v - Math.round(v)) <= 1e-9; }
 
-function pairGroups(log) {
-    const groups = [];
-    for (const n of (log || [])) {
-        if (!n || !Array.isArray(n.entries)) continue;
-        const hasHit = n.entries.some(e => e && (e.type === 'combat-text' || e.type === 'damage-text'));
-        if (hasHit) groups.push(n);
-    }
-    return groups;
-}
+
 
 export const rule305 = {
     group: '伤害数值与取整',

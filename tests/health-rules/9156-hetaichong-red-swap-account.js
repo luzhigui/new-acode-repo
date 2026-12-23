@@ -17,15 +17,12 @@
 export const VER = 'tests/health-rules/9156-hetaichong-red-swap-account.js V1.0.0';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
+import { allUnits, findByName } from '../_lib/health-rule-helpers.mjs';
 
 const RED_THRESHOLD = 0.4; // modules/314 redBlood.thresholdPct 默认 40%
 
-function allUnits(a, b, c, d) {
-  return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
-}
-function findByName(units, name) {
-  return units.find(u => u && u.name === name) || null;
-}
+
+
 
 export const rule309 = {
   group: '敌方精英·何太冲',

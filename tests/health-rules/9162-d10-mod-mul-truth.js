@@ -23,6 +23,7 @@
 // 返回契约：{ fail:true, msg } = 失败；'skip' / 'pass' = 通过。
 export const VER = 'tests/health-rules/9162-d10-mod-mul-truth.js V1.0.0';
 import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { sisterCfg } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;
 const near = (a, b) => typeof a === 'number' && isFinite(a) && Math.abs(a - b) <= EPS;
@@ -31,9 +32,7 @@ const inSet = (v, set) => set.some((x) => typeof x === 'number' && isFinite(x) &
 function buffCfg(key) {
     try { return CONFIG.BUFFS ? (CONFIG.BUFFS[key] || null) : null; } catch (e) { return null; }
 }
-function sisterCfg(key) {
-    try { return getSisterHexEnhance(key) || null; } catch (e) { return null; }
-}
+
 
 export const rule319 = {
     group: '词条装备与套装',

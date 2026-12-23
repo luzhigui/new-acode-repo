@@ -16,15 +16,11 @@
 export const VER = 'tests/health-rules/9055-enemy-mix-integrity.js V1.1.0';
 import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
 import { ROLE_TYPES } from '../../infra/106-battle-enums.js';
+import { squadsOfStage } from '../_lib/health-rule-helpers.mjs';
 
 loadGameData().catch(() => { });
 
-function squadsOfStage(stage) {
-    var variants = C.ENCOUNTER_VARIANTS[stage];
-    if (variants && variants.length) return variants.map(function (v) { return v.squad; });
-    var sq = C.ENEMY_SQUADS[stage];
-    return sq ? [sq] : null;
-}
+
 
 export const rule179 = {
     group: '阵容生成回归',

@@ -15,8 +15,9 @@ export const VER = 'tests/health-rules/9116-rewind-settle-same-authority.js V1.1
 
 import { enterReview, exitReview } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 
 export const rule265 = {
     group: '战报与渲染一致性',

@@ -1,3 +1,4 @@
+import { isPos } from '../_lib/health-rule-helpers.mjs';
 // tests/health-rules/9101-swap-permutation-closure.js
 // 体检规则：惑心换位置换闭合（≥2 人必须是换位环）
 //
@@ -10,9 +11,7 @@
 // 数据源：MIND_CONTROL_SWAP 原始 fact（swaps / allPositions）。
 export const VER = 'tests/health-rules/9101-swap-permutation-closure.js V1.0.0';
 
-function isPos(p) {
-    return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 9 && Math.floor(p) === p;
-}
+
 
 export const rule250 = {
     group: '选靶与站位回归',

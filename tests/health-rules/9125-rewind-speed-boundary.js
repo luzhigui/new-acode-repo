@@ -14,8 +14,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { enterReview, exitReview, startPlay, resumePlay, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
 import { setSpeed, restoreSpeedFromScroll } from '../../ui/718-speed-controls.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 
 export const rule274 = {
     group: '战报与渲染一致性',

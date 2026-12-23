@@ -21,6 +21,7 @@ export const VER = 'tests/health-rules/9072-shuobude-bag.js V1.1.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getGameData } from '../../core/201-config-5v5-test.js';
 import { plain } from '../9003health-utils.js';
+import { namesOf } from '../_lib/health-rule-helpers.mjs';
 
 function bagConfig() {
     try {
@@ -49,14 +50,7 @@ function bagConfig() {
     } catch (e) { return null; }
 }
 
-function namesOf(units) {
-    var set = {};
-    for (var i = 0; i < (units || []).length; i++) {
-        var u = units[i];
-        if (u && typeof u.name === 'string') set[u.name] = true;
-    }
-    return set;
-}
+
 
 // 「说不得 把 X 装进布袋」→ 取 X
 function bagTargetOf(note, prefix) {

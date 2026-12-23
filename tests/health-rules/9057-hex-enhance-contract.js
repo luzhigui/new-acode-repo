@@ -49,6 +49,7 @@ import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5-test.j
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isNum } from '../_lib/health-rule-helpers.mjs';
 
 // 消费方硬读字段表：改这里 = 改契约，必须同步 core/modules 的实际读取点
 const SISTER_SCHEMA = {
@@ -86,7 +87,7 @@ const BROTHER_SCHEMA = {
     lastStand: {}
 };
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 function isInt(v, min) { return isNum(v) && Math.round(v) === v && v >= (min == null ? 1 : min); }
 
 function checkValue(kind, v) {

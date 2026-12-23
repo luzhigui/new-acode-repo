@@ -18,11 +18,12 @@
 // 零触发守卫：一局里没有任何可对账的 damage-text → skip。
 export const VER = 'tests/health-rules/9150-damage-printed-vs-hp.js V1.0.1';
 import { collectNodesGrouped, plain } from '../9003health-utils.js';
+import { isNum } from '../_lib/health-rule-helpers.mjs';
 
 const TOL = 1; // 显示颗粒度（点）
 const ABSORB_RE = /护盾吸收\s*(\d+(?:\.\d+)?)\s*点伤害|抵挡\s*(\d+(?:\.\d+)?)\s*点|全部抵挡（(\d+(?:\.\d+)?)\s*点/;
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 
 export const rule303 = {
     group: '伤害数值与取整',

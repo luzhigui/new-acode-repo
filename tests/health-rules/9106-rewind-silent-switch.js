@@ -19,10 +19,11 @@ export const VER = 'tests/health-rules/9106-rewind-silent-switch.js V1.1.0';
 
 import { enterReview, exitReview, startPlay, resumePlay, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 var FX_CALL = /applyStageActionToFX\s*\(/;
 
-function srcOf(fn) { return String(fn); }
+
 
 // 逐行括号栈：找出「调用点既不在同一行 !c.isRewinding 条件里、也不在守卫块内」的行。
 //   守卫块形如 `if (!c.isRewinding) {` 或 `if (hasDeathAction && !c.isRewinding) {` 都算。

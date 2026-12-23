@@ -15,8 +15,9 @@ export const VER = 'tests/health-rules/9104-rewind-write-surface.js V1.0.0';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 function read(rel) { return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'); }
 function count(s, re) { return (s.match(re) || []).length; }
 

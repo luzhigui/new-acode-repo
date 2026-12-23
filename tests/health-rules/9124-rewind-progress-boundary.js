@@ -16,8 +16,9 @@ export const VER = 'tests/health-rules/9124-rewind-progress-boundary.js V1.0.0';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 
 export const rule273 = {
     group: '战报与渲染一致性',

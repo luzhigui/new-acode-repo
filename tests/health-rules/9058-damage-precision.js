@@ -33,6 +33,7 @@
 export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.2';
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { isNum } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;
 
@@ -45,7 +46,7 @@ function expectCalcDamage(atk, def) {
 
 function floor10(v) { return Math.floor(v * 10) / 10; }
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 
 // 与 infra/102 fmtNum / fmtHp 同式（显示唯一出口）：<10 一位小数、≥10 取整、≤0 → 0
 function expectDisplay(real) {

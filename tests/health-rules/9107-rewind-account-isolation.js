@@ -12,8 +12,9 @@ export const VER = 'tests/health-rules/9107-rewind-account-isolation.js V1.0.0';
 
 import { enterReview, exitReview } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 
 function has(re, s) { return re.test(s); }
 

@@ -1,3 +1,4 @@
+import { isPos } from '../_lib/health-rule-helpers.mjs';
 // tests/health-rules/9094-move-payload-validity.js
 // 体检规则：位移声明载荷合法性（越界 / 自环 / 换位落点重复）
 //
@@ -12,9 +13,7 @@
 //   数据源是原始 fact 流，漏采只会少报、不会误报。
 export const VER = 'tests/health-rules/9094-move-payload-validity.js V1.0.0';
 
-function isPos(p) {
-    return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 9 && Math.floor(p) === p;
-}
+
 
 export const rule243 = {
     group: '选靶与站位回归',

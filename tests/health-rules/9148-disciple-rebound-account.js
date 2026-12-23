@@ -18,8 +18,9 @@ import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
 import { getGameData } from '../../core/201-config-5v5-test.js';
 import { plain } from '../9003health-utils.js';
+import { isNum, pairGroups } from '../_lib/health-rule-helpers.mjs';
 
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
 
 // content 里 mechanics 可能是对象（当前）也可能被规范化成数组，两种都认
 function findReflectRatio(charName) {
@@ -36,15 +37,7 @@ function findReflectRatio(charName) {
 }
 
 // ATTACK fact 与「攻击组」同序配对（组=顶层带 entries 且有 combat-text/damage-text 的节点）
-function pairGroups(log) {
-    const groups = [];
-    for (const n of (log || [])) {
-        if (!n || !Array.isArray(n.entries)) continue;
-        const hasHit = n.entries.some(e => e && (e.type === 'combat-text' || e.type === 'damage-text'));
-        if (hasHit) groups.push(n);
-    }
-    return groups;
-}
+
 
 export const rule301 = {
     group: '伤害数值与取整',

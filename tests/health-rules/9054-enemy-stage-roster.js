@@ -17,16 +17,12 @@
 export const VER = 'tests/health-rules/9054-enemy-stage-roster.js V1.0.0';
 import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
+import { squadsOfStage } from '../_lib/health-rule-helpers.mjs';
 
 loadGameData().catch(() => { });
 
 // 取本关可用的基础阵（变体关返回变体数组，否则返回单元素数组）
-function squadsOfStage(stage) {
-    var variants = C.ENCOUNTER_VARIANTS[stage];
-    if (variants && variants.length) return variants.map(function (v) { return v.squad; });
-    var sq = C.ENEMY_SQUADS[stage];
-    return sq ? [sq] : null;
-}
+
 
 // 基础阵里的具名（不可替换）成员
 function namedOfSquad(squad, chars) {

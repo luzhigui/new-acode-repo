@@ -1,3 +1,4 @@
+import { isPos } from '../_lib/health-rule-helpers.mjs';
 // tests/health-rules/9095-push-payload-selfconsistent.js
 // 体检规则：击退/换位载荷自洽（前方单位与后方单位不得落在同一格）
 //
@@ -8,9 +9,7 @@
 // 数据源：WIND_ASSAULT_PUSH 原始 fact（core/214 resolvePushOrStun 发出）。
 export const VER = 'tests/health-rules/9095-push-payload-selfconsistent.js V1.0.0';
 
-function isPos(p) {
-    return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 9 && Math.floor(p) === p;
-}
+
 
 export const rule244 = {
     group: '选靶与站位回归',

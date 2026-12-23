@@ -13,8 +13,9 @@
 export const VER = 'tests/health-rules/9109-rewind-state-cleanup.js V1.0.0';
 
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
+import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
-function srcOf(fn) { return String(fn); }
+
 
 function has(re, s) { return re.test(s); }
 

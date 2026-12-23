@@ -1,3 +1,4 @@
+import { isPos } from '../_lib/health-rule-helpers.mjs';
 // tests/health-rules/9100-position-bounds-unique.js
 // 体检规则：站位快照在界 + 同阵营同格双占
 //
@@ -10,9 +11,7 @@
 //   数据源全部是原始 fact（快照位置 + death 收口），不读渲染文本。
 export const VER = 'tests/health-rules/9100-position-bounds-unique.js V1.0.0';
 
-function isPos(p) {
-    return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 9 && Math.floor(p) === p;
-}
+
 
 function snapOut(f, out) {
     var d = f.data || {};

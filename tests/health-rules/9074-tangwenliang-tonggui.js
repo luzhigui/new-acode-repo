@@ -16,15 +16,9 @@ export const VER = 'tests/health-rules/9074-tangwenliang-tonggui.js V1.0.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSkillParams } from '../../core/201-config-5v5-test.js';
 import { plain } from '../9003health-utils.js';
+import { namesOf } from '../_lib/health-rule-helpers.mjs';
 
-function namesOf(units) {
-    var set = {};
-    for (var i = 0; i < (units || []).length; i++) {
-        var u = units[i];
-        if (u && typeof u.name === 'string') set[u.name] = true;
-    }
-    return set;
-}
+
 
 // 找该单位在 idx 之前最近一次 ATTACK 快照的 maxHp（只认 attacker 快照，避免拿到别人）
 function latestAttackerMaxHp(facts, idx, unitName) {
