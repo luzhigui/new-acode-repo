@@ -1,6 +1,6 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// 预估字节数：约 22.1 KB（22096 字节）
-export const VER = 'modules/304-audio-manager.js V7.2.0';
+// 预估字节数：约 22.9 KB（23433 字节）
+export const VER = 'modules/304-audio-manager.js V7.3.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -133,14 +133,17 @@ function _fadeStopVoiceNode(ctx, src, clip, fadeSec) {
 
 // 播一条已缓存的语音（会打断上一句，旧句 45ms 淡出）。返回是否真的起播；静音或尚未加载完时返回 false。
 export function playVoiceBuffer(key, volume) {
-    if (!AudioManager.enabled || AudioManager.currentSource === 'mute') return false;
+    if (!AudioManager.enabled || AudioManager.currentSource === 'mute' || AudioManager.voiceEnabled === false) return false;
     const buf = _voiceBuffers.get(key);
     if (!buf) return false;
     try {
         const ctx = getAudioCtx();
         if (ctx.state === 'suspended') ctx.resume();
         if (!_voiceGain) { _voiceGain = ctx.createGain(); _voiceGain.connect(ctx.destination); }
-        const v = Math.max(0, Math.min(1, volume === undefined ? 0.85 : volume));
+        const fallback = volume === undefined ? 0.85 : volume;
+        const rawVol = (typeof AudioManager.voiceVolume === 'number' && isFinite(AudioManager.voiceVolume)) ? AudioManager.voiceVolume : fallback;
+        const v = Math.max(0, Math.min(1, rawVol));
+        if (v <= 0.001) return false;
         _voiceGain.gain.setValueAtTime(v, ctx.currentTime);
         _fadeStopVoiceNode(ctx, _voiceNode, _voiceClipGain, 0.045);
         _voiceNode = null;
@@ -250,6 +253,8 @@ export const AudioManager = {
     currentSource: 'local',
     sourceBeforeMute: 'network',
     sfxVolume: 0.3,   // 音效独立音量
+    voiceVolume: 0.85, // 角色语音独立音量（设置面板可调，localStorage 持久化）
+    voiceEnabled: true, // 角色语音总开关
     currentBgmId: null,
     _bgmFailed: false,
     _fadeTimer: null,
@@ -257,6 +262,11 @@ export const AudioManager = {
     init() {
         this._bgmFailed = false;
         this.audio = null;
+        try {
+            const sv = parseFloat(localStorage.getItem('ming_voice_volume') || '0.85');
+            this.voiceVolume = isFinite(sv) ? Math.max(0, Math.min(1, sv)) : 0.85;
+            this.voiceEnabled = localStorage.getItem('ming_voice_enabled') !== '0';
+        } catch (e) { this.voiceVolume = 0.85; this.voiceEnabled = true; }
         // 每次启动都从前两首默认曲目随机，不读历史选择
         let trackId = 'bgm_a';
         try {
@@ -360,6 +370,20 @@ export const AudioManager = {
             return;
         }
         if (_bgmAudio) _bgmAudio.volume = vv;
+    },
+
+    // 角色语音音量（0..1）：设置面板滑杆调用，持久化到 localStorage
+    setVoiceVolume(v) {
+        const vv = Math.max(0, Math.min(1, Number(v) || 0));
+        this.voiceVolume = vv;
+        try { localStorage.setItem('ming_voice_volume', String(vv)); } catch (e) {}
+    },
+
+    // 角色语音总开关：关闭时立即停掉当前正在播的语音
+    setVoiceEnabled(on) {
+        this.voiceEnabled = !!on;
+        try { localStorage.setItem('ming_voice_enabled', on ? '1' : '0'); } catch (e) {}
+        if (!on) stopVoice();
     },
 
     fadeTo(targetVol, durationMs) {

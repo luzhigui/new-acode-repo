@@ -1,8 +1,8 @@
 // modules/305-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：页面加载时预加载 assets/voice/*.wav → 战斗里命中/击杀/特殊事件触发（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 预估字节数：约 24.6 KB（25156 字节）
-export const VER = 'modules/305-voice-lines.js V1.4.1';
+// 预估字节数：约 25.9 KB（26551 字节）
+export const VER = 'modules/305-voice-lines.js V1.4.2';
 
 import { preloadVoice, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -86,6 +86,25 @@ const RAW = {
     '张三丰': { kill: [['莫再执迷。', 'zsf_kill_1.wav']] },
     '空闻': { kill: [['阿弥陀佛，去罢。', 'kw_kill_1.wav']] },
     '班淑娴': { kill: [['记住，别惹我。', 'bsx_kill_1.wav']] },
+    // 剩余特殊单位（有机制的角色 / 各派弟子）同样只配单条击杀句
+    '少林圆真': { kill: [['阿弥陀佛，施主走好。', 'yuanzhen_kill_1.wav']] },
+    '彭莹玉': { kill: [['笑到最后，才算赢。', 'pyy_kill_1.wav']] },
+    '张中': { kill: [['蹦蹦，送客。', 'zhz_kill_1.wav']] },
+    '俞莲舟': { kill: [['承让了。', 'ylz_kill_1.wav']] },
+    '素问': { kill: [['不送了。', 'sw_kill_1.wav']] },
+    '小昭': { kill: [['对不起了。', 'xz_kill_1.wav']] },
+    '反伤弟子': { kill: [['是你自己撞上来的。', 'fs_kill_1.wav']] },
+    '拼命弟子': { kill: [['拼到最后，值了。', 'pm_kill_1.wav']] },
+    '防化弟子': { kill: [['这点毒，还差得远。', 'fh_kill_1.wav']] },
+    '周颠': { kill: [['哈哈，服不服？', 'zd_kill_1.wav']] },
+    '冷谦': { kill: [['安静了。', 'lq_kill_1.wav']] },
+    '胡青牛': { kill: [['没得救了。', 'hqn_kill_1.wav']] },
+    '空智': { kill: [['还差火候。', 'kz_kill_1.wav']] },
+    '空性': { kill: [['承让了。', 'kx_kill_1.wav']] },
+    '武当弟子': { kill: [['武当门下，不弱于人。', 'wd_kill_1.wav']] },
+    '峨眉弟子': { kill: [['得罪了。', 'em_kill_1.wav']] },
+    '崆峒弟子': { kill: [['崆峒拳下，别硬撑。', 'kt_kill_1.wav']] },
+    '少林弟子': { kill: [['罪过，罪过。', 'sl_kill_1.wav']] },
 };
 
 // 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]

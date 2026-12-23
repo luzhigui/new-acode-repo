@@ -1,6 +1,6 @@
 // ui/705-main-dialogs.js — 主界面弹窗（战报 / 音乐 / 投票 / 倒计时 / 日志工具）
-// 预估字节数：约 25.2 KB（25770 字节）
-export const VER = 'ui/705-main-dialogs.js V6.5.3';
+// 预估字节数：约 27.4 KB（28024 字节）
+export const VER = 'ui/705-main-dialogs.js V6.5.4';
 
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
@@ -321,6 +321,37 @@ export function showMusicPanel() {
     };
     sfxRow.appendChild(sfxSlider);
     box.appendChild(sfxRow);
+
+    // 角色语音开关 + 独立音量（localStorage 持久化；关掉立即停播当前语音）
+    const voiceToggleRow = document.createElement('div');
+    voiceToggleRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
+    voiceToggleRow.innerHTML = '<span>🎙️ 角色语音</span>';
+    const voiceCheck = document.createElement('input');
+    voiceCheck.type = 'checkbox';
+    voiceCheck.checked = AudioManager.voiceEnabled !== false;
+    voiceCheck.style.width = '20px'; voiceCheck.style.height = '20px';
+    voiceCheck.onchange = () => {
+        AudioManager.setVoiceEnabled(voiceCheck.checked);
+    };
+    voiceToggleRow.appendChild(voiceCheck);
+    box.appendChild(voiceToggleRow);
+
+    const voiceRow = document.createElement('div');
+    voiceRow.style.marginBottom = '12px';
+    const savedVoiceVol = (typeof AudioManager.voiceVolume === 'number' && isFinite(AudioManager.voiceVolume)) ? AudioManager.voiceVolume : 0.85;
+    voiceRow.innerHTML = '<span>🔊 语音音量：<span id="musicVoiceLabel">' + Math.round(savedVoiceVol * 100) + '%</span></span>';
+    const voiceSlider = document.createElement('input');
+    voiceSlider.type = 'range'; voiceSlider.min = '0'; voiceSlider.max = '100';
+    voiceSlider.value = Math.round(savedVoiceVol * 100);
+    voiceSlider.style.width = '100%';
+    voiceSlider.oninput = () => {
+        const vol = parseInt(voiceSlider.value) / 100;
+        AudioManager.setVoiceVolume(vol);
+        const label = document.getElementById('musicVoiceLabel');
+        if (label) label.textContent = Math.round(vol * 100) + '%';
+    };
+    voiceRow.appendChild(voiceSlider);
+    box.appendChild(voiceRow);
 
     const sourceRow = document.createElement('div');
     sourceRow.style.marginBottom = '12px';
