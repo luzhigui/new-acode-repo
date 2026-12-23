@@ -230,6 +230,16 @@ export const stealSkillHandler = {
         //   空智就永久女装。偷学只保一回合 → 换偷前先清零（没偷到女装时本来就是 0，无害）。
         self.state._crossdressRounds = 0;
         self.state._crossdressRolled = false;
+        // 偷学状态旗回收（2026-12-23 修）：断锤三式 install 即挂的免斩杀/锁血/单次伤上限只在偷到那回合有效，
+        //   此前只清词条不摘旗 → 换偷后空智永久免疫斩杀+锁血+伤害封顶。
+        self.state._immuneExecute = false;
+        self.state._dmgCap = 0;
+        self.state._maxHpLock = null;
+        self.state._duanChuiTriggered = false;
+        self.state._duanChuiN = 0;
+        self.state._duanChuiM = 0;
+        self.state._duanChuiCountering = false;
+        self.state._lastStandTriggered = false;
         if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
