@@ -1,7 +1,7 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 64.3 KB（约 65850 字节）
-// V6.5.4 | 2026-12-24 范遥潜伏每跳过一次行动永久攻击 +lurkAtkPerSkip（content huiRongQianFu 参数）；V6.5.5 组内报幕 voiceCue 改挂非枚举
-export const VER = 'core/209-battle-attack.js V6.5.5';
+// 预估字节数：约 66 KB
+// V6.6.0 | 2026-12-24 processUnitAttack 拆为 4 个内部阶段函数（出手检查与选敌/命中伤害与免疫/落组广播/死亡收尾），导出与调用顺序不变
+export const VER = 'core/209-battle-attack.js V6.6.0';
 
 import { CONFIG, getSkillParams } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -241,6 +241,19 @@ function pickFriendlyVictim(unit, allySide) {
 
 // 同步流程：UI 层异步包装保持逐步渲染，这里纯同步
 export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUid, lockedTargetUid, lockCtx) {
+    // 阶段编排：出手检查与选敌 → 命中/伤害/免疫 → 落组与广播 → 死亡结算与收尾。
+    // 各阶段共享的结算状态集中在此，具体实现拆到下方 4 个内部函数，保持原调用顺序与导出不变。
+    let target, phantomFact;
+    let unitActiveBuffs, unitAllyTeam, attackerBuffStats, targetActiveBuffs, targetAllyTeam, defenderBuffStats;
+    let dmgCalc, dmgResult, group, hitHpLossApplied, attackerHpBefore;
+    let deferredCounterRequests = [];
+    let healLogFrom = 0;
+    let healEvtCursor = 0;
+    let auditSilentHeals = null;
+    const healTrace = new Map();
+    const preFrameDead = new Set();
+
+    function prepareAttackTarget() {
     // 行动门禁唯一入口 core/203 getActionBlock（phase='attack'）：
     //   已死/待死静默返回（extraRequests 可能带着本击刚被打死的 uid 进来，那种情况下出手会产出
     //   「0 血单位攻击、反击 0 伤害、被反击击杀」的假战报；死亡行已由 resolveDeaths 产出，不补 SKIP 行）；
@@ -249,7 +262,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     if (gate) {
         if (gate.code === ACTION_GATE_CODES.DEAD) {
             if (unit && unit.state) unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.LURKING) {
             // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
@@ -262,17 +275,17 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 emitHpChange(unit);
             }
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.CONTROLLED) {
             log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name } });
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.SPIDER_AIRBORNE) {
             log.push({ factType: FACT_TYPES.FLY_SKIP, data: { unitName: unit.name } });
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
     }
     // 魅惑一次性改目标：进入新一次攻击先清上次残留（本次攻击内由 BEFORE/AFTER_SELECT_TARGET 重新写）
@@ -280,18 +293,13 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // —— 静默回血审计起点 ——
     // 本帧起点血量快照（A/B 全阵）：组内 HP_CHANGE 事件按 uid 逐条比对，血涨了就是一笔静默回血。
-    const healTrace = new Map();
-    const preFrameDead = new Set();
     for (const u of [...(A || []), ...(B || [])]) {
         if (!u || u.uid == null) continue;
         healTrace.set(u.uid, { hp: u.hp, maxHp: u.maxHp });   // 2026-11-30 起带 maxHp：成长同步抬血不算静默治疗
-        // 只把「早已彻底阵亡」的排除；本帧起点仍是 alive 的待死单位（毒 DOT 打空血但还没结算）算本帧死亡
         if (!u.alive) preFrameDead.add(u.uid);
     }
-    const healLogFrom = log.length;
-    let healEvtCursor = 0;
-
-    let target, phantomFact;
+    healLogFrom = log.length;
+    healEvtCursor = 0;
     // 混乱改目标（女装/幻影伪装/蝶舞迷心）会把这一击拐去打攻击方自己的队友：
     //   连击第二下也必须能锁定队友，不能因为队友不在敌方阵营就被当成「锁定目标已阵亡」白跳。
     //   lockCtx.friendlyFallback：'sameSide'＝继续打队友（女装不忍下手），
@@ -325,7 +333,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             emptyFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
     } else if (friendlyFallback === 'sameSide') {
         // 连击第二下已无 uid 可锁（首击把队友打死了）：继续打队友，不转去攻击敌人
@@ -341,7 +349,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             emptyFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
     } else {
         let targetResult = selectAttackTarget(unit, enemySide, allySide, log);
@@ -355,7 +363,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         //   前压失败（前排满/被免疫挡住）则落到下面 emptyFact 走「无可选目标」休息分支。
         if (tryAdvanceJavelin(unit, allySide, log)) {
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
     }
     if (!target) {
@@ -368,19 +376,22 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         emptyFact.events = flushBattleEvents();
         log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
         unit.state._acted = true;
-        return false;
+        return { done: true, result: false };
+    }
+    return { done: false };
     }
 
-    let unitActiveBuffs = teamOf(unit, A, B)._activeBuffs;
-    let unitAllyTeam = teamOf(unit, A, B);
+    function resolveAttackStrikeAndDamage() {
+    unitActiveBuffs = teamOf(unit, A, B)._activeBuffs;
+    unitAllyTeam = teamOf(unit, A, B);
     if (hasBuff(unitActiveBuffs, BUFF_TYPES.CARRY) && unit.camp === CAMP_TYPES.ALLY) {
         unitAllyTeam = unitAllyTeam.concat(((state && (state.allAllies || state.ally)) || []).filter(c => !c.alive));   // 2026-11-29: state 缺省时(范遥现身连打等被动出手)安全降级,不再炸 CARRY 路径
         unitAllyTeam = unitAllyTeam.filter((u, i, arr) => arr.findIndex(v => v.uid === u.uid) === i);
     }
-    let attackerBuffStats = computeBuffStats(unit, unitActiveBuffs, unitAllyTeam);
-    let targetActiveBuffs = teamOf(target, A, B)._activeBuffs;
-    let targetAllyTeam = teamOf(target, A, B);
-    let defenderBuffStats = computeBuffStats(target, targetActiveBuffs, targetAllyTeam);
+    attackerBuffStats = computeBuffStats(unit, unitActiveBuffs, unitAllyTeam);
+    targetActiveBuffs = teamOf(target, A, B)._activeBuffs;
+    targetAllyTeam = teamOf(target, A, B);
+    defenderBuffStats = computeBuffStats(target, targetActiveBuffs, targetAllyTeam);
 
     // 选敌完成·出手前带 log 广播：给「出手声明」类机制一个早于命中/闪避判定的日志通道
     //   （胖远桥掷骰声明若挂 AFTER_ATTACK / AFTER_DAMAGE_APPLIED，被闪避时两条都不发、声明被吞）。
@@ -450,20 +461,20 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         }
         // 打空/被闪避后的补刀请求：双击 uid 传下去归并同一次双击；补刀不判遮挡（旧账）
         runExtraAttackRequests(hitResult.extraRequests, { log, A, B, state, allySide, enemySide, target, doubleStrikeUnitUid });
-        return true;
+        return { done: true, result: true };
     }
 
     // 命中/闪避判定后、结算伤害前复判（潜伏 / 受控）：与入口同一判据 core/203 getActionBlock
     if (getActionBlock(unit, { phase: 'postHit' })) {
         unit.state._acted = true;
-        return true;
+        return { done: true, result: true };
     }
 
     eventBus.emit(SIGNAL_TYPES.BEFORE_ATTACK, { unit, allySide, enemySide, log });
     // 出手前血量快照：calcFinalDamage 内的乾坤反弹等反噬会先扣攻击者血，
     //   攻击组抬头必须显示出手当刻血量，不能读结算后的 unit.hp。
-    const attackerHpBefore = unit.hp;
-    let dmgCalc = calcFinalDamage(unit, target, attackerBuffStats, defenderBuffStats, allySide, enemySide, log);
+    attackerHpBefore = unit.hp;
+    dmgCalc = calcFinalDamage(unit, target, attackerBuffStats, defenderBuffStats, allySide, enemySide, log);
 
     const immuneDeclarations = [];
     eventBus.emit(SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, { target, dmg: dmgCalc.dmg, hpBefore: target.hp, A, log, declarations: immuneDeclarations });
@@ -482,9 +493,9 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   小昭·妹飞天时 core/214「天上无敌」已把这一击的 hp 扣减整段挡掉，全额补回会凭空加血顶满 maxHp。
     //   实际扣多少退多少：被挡掉时退 0，真正的免疫回退场景退真实损失。
     const hpBeforeApply = target.hp;
-    let dmgResult = applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid });
+    dmgResult = applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid });
     // 打中确认的实扣量：必须在 applyAttackResult 之后立刻取（后续回血/回退会改 target.hp）
-    const hitHpLossApplied = Math.max(0, hpBeforeApply - target.hp);
+    hitHpLossApplied = Math.max(0, hpBeforeApply - target.hp);
     const immuneResult = resolveDamageImmune(immuneDeclarations);
     // 暴击计数移到免疫判定之后：暴击掷骰发生在 calcFinalDamage（RNG 序不能挪），但被护罩/无敌挡下的一击
     //   不该记暴击——否则战报零暴击、面板 +1（体检实测 33/156 场）。
@@ -686,10 +697,13 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 }
             }
         }
-        return true;
+        return { done: true, result: true };
+    }
+    return { done: false };
     }
 
-    const group = buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid, attackerHpBefore }, phantomFact);
+    function applyHitAndBroadcast() {
+    group = buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffStats, defenderBuffStats, allySide, enemySide, { log, A, B, state, doubleStrikeUnitUid, attackerHpBefore }, phantomFact);
 
     // 组内报幕（模块 BEFORE_ACTION_SELECT / ON_UNIT_ACTED 暂存到 unit.state._pendingAnnounce）：
     //   unshift 到本击攻击组开头，跟本击一起播放，不再游离在「上一击尾巴」与「本击分隔符」之间。
@@ -738,7 +752,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // 组内静默回血补账：扫本轮新增的 HP_CHANGE 事件，血涨且组内没有该 uid 的回血行 → 补一条带账字段的日志行。
     //   hpBefore 取该 uid 上一事件（没有就取本帧起点快照），healAmount 取实际血量差，不做二次取整。
-    const auditSilentHeals = () => {
+    auditSilentHeals = () => {
         const evs = group._events || [];
         const gained = [];
         for (let i = healEvtCursor; i < evs.length; i++) {
@@ -871,7 +885,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   灭绝跨阵营反击自动换边；被动出手照样计入她的「每第三次攻击」次数（modules/313 只认本信号）。
     // 反击延后（2026-12-06 方案A）：counterAttack 不在本击伤害后立即出，先只跑非反击的额外攻击；
     //   反击等 AFTER_ATTACK 的白骨爪等后置连击全部落地后再执行，死了就不再反击。
-    const deferredCounterRequests = afterDamageExtraRequests.filter(r => r.reason === 'counterAttack');
+    deferredCounterRequests = afterDamageExtraRequests.filter(r => r.reason === 'counterAttack');
     const immediateExtraRequests = afterDamageExtraRequests.filter(r => r.reason !== 'counterAttack');
     runExtraAttackRequests(immediateExtraRequests, { log, A, B, state, allySide, enemySide, target, group });
 
@@ -934,6 +948,9 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             }
         }
     }
+    }
+
+    function settleAndRecord() {
     // 打完后的连锁（双击、玄冥联动、跟随攻击）：双击判遮挡；forceUnact 保留旧账——请求者出手前先清行动权
     runExtraAttackRequests(extraRequests, { log, A, B, state, allySide, enemySide, target, group, checkBlock: true, forceUnact: true });
     // 反击最后执行（2026-12-06 方案A）：主攻击 + 白骨爪连击 + AFTER_ATTACK 额外攻击全部落地之后才轮到反击。
@@ -975,4 +992,12 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
 
     return true;
+    }
+
+    const prepared = prepareAttackTarget();
+    if (prepared.done) return prepared.result;
+    const strike = resolveAttackStrikeAndDamage();
+    if (strike.done) return strike.result;
+    applyHitAndBroadcast();
+    return settleAndRecord();
 }

@@ -1,8 +1,8 @@
-// 预估字节数：约 39.7 KB（40640 字节）
-// V6.9.35 | 2026-12-22 六大派固定精英关迁入 characters.enemyEliteStages（ELITE_POOL 由 characters 派生，旧 encounters.elitePool 退役）
-export const VER = 'core/201-config-5v5-test.js V6.9.35';
+// 预估字节数：约 37 KB
+// V6.9.36 | 2026-12-24 DESC_TRUTH 角色/技能条目迁入 content/001-game-data.json，core 只留通用解析
+export const VER = 'core/201-config-5v5-test.js V6.9.36';
 
-import { ROLE_TYPES, MECHANIC_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
+import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 // 游戏数据加载
 // 游戏数据唯一来源：content/001-game-data.json。加载失败直接抛错，不静默回退。
@@ -29,6 +29,7 @@ async function loadGameData() {
     if (!resp.ok) throw new Error(`游戏数据加载失败：HTTP ${resp.status}`);
     gameData = await resp.json();
     validateGameData(gameData);
+    rebuildDescTruth(gameData);
     // 掉率表真源在 content（引擎与商店页双端可达）：加载即合并进 CONFIG。
     //   禁止在任何 JS/HTML 里再写第二份数字——旧版三份口径（商店页 3%→9% / 通关固定 1% /
     //   击杀 0.2%）让「玩家看到的期望」与「实际体验」差一个数量级（known-transfers 商店三条第 1 项）。
@@ -186,70 +187,25 @@ function getSkillName(characterName, skillKey) {
 //
 // 背景：skills.<键>.params 与 characters.<角色>.mechanics 曾各存一份同一个数（技能说明的
 //   {占位符} 从前者取、引擎战斗从后者读），改一处另一处不跟 → 面板数字与实战漂移。
-//   收口后：mechanics（引擎实际读的那份）是**唯一真值**，技能说明里的这些占位符一律到这里查表，
-//   params 里的死副本已从 content/001-game-data.json 删除。
+//   收口后：mechanics（引擎实际读的那份）仍是唯一真值；每个技能需要参与真值校验的字段
+//   直接登记在 content/001-game-data.json 的 characters.<角色>.skills.<技能>.descTruth，
+//   core 不再维护角色/技能名单，只负责按 mechanics 真实数据解析。
 //
-// 结构：skillKey → { character, fields: { 占位符名: { type, field, scale } } }
-//   · type  = mechanics 里承载该数值的对象类型。可能是顶层条目（如 chainClaw / kuLian / xinHun /
-//             phantomDisguise 的 type 就写在这一层），也可能是 onHitEffects / beforeDamageEffects /
-//             dodgeRules 等**数组内层元素**的 type（如 healMaxHpPct / poison / ignoreDef）。
-//   · field = 该对象上承载数值的字段名。
-//   · scale = 换算口径：100 = 「1 就是 100%」的比例 → 百分数（0.12→12、0.015→1.5、0.01→1）；
-//             1   = 原样输出（倍率/回合数/点数一类）。
-//   数组（如 dotPercents）一律按「每项 ×scale 后拼 %，用 → 连接」（4%→2%→1%）。
-//
-// 维护：新增「一句话里要显示 mechanics 真值」的技能时，在此补一行；登记后由
-//   tests/health-rules/9037-desc-truth-drift.js 守护（技能说明数字必须等于引擎真值）。
-export const DESC_TRUTH = {
-    nineYinClaw: { character: '周芷若', fields: {
-        baseDmg:          { type: MECHANIC_TYPES.CHAIN_CLAW, field: 'baseDmg',          scale: 1 },
-        lostHpRatio:      { type: MECHANIC_TYPES.CHAIN_CLAW, field: 'lostHpRatio',      scale: 100 },
-        maxHpRatio:       { type: MECHANIC_TYPES.CHAIN_CLAW, field: 'maxHpRatio',       scale: 100 },
-        executeThreshold: { type: MECHANIC_TYPES.CHAIN_CLAW, field: 'executeThreshold', scale: 100 }
-    } },
-    rebelStrike: { character: '宋青书', fields: {
-        currentHpRatio:   { type: MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.BONUS_TARGET_CURRENT_HP, field: 'ratio', scale: 100 }
-    } },
-    kuLian: { character: '宋青书', fields: {
-        atkBonus: { type: MECHANIC_TYPES.KU_LIAN, field: 'atkBonus', scale: 1 },
-        defBonus: { type: MECHANIC_TYPES.KU_LIAN, field: 'defBonus', scale: 1 },
-        hpBonus:  { type: MECHANIC_TYPES.KU_LIAN, field: 'hpBonus',  scale: 1 }
-    } },
-    xinHun: { character: '宋青书', fields: {
-        hpDeduct:   { type: MECHANIC_TYPES.XIN_HUN, field: 'hpDeduct',   scale: 1 },
-        healLevels: { type: MECHANIC_TYPES.XIN_HUN, field: 'healLevels', scale: 100 }
-    } },
-    phantomThunder: { character: '成昆', fields: {
-        lostHpRatio: { type: MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.BONUS_LOST_HP, field: 'ratio', scale: 100 }
-    } },
-    phantomDisguise: { character: '成昆', fields: {
-        baseChance:   { type: MECHANIC_TYPES.PHANTOM_DISGUISE, field: 'baseChance',   scale: 100 },
-        per10pctLost: { type: MECHANIC_TYPES.PHANTOM_DISGUISE, field: 'per10pctLost', scale: 100 }
-    } },
-    hornStrike: { character: '鹤笔翁', fields: {
-        defIgnore:     { type: MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.IGNORE_DEF, field: 'ratio', scale: 100 },
-        poisonedBonus: { type: MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.DAMAGE_MULTIPLIER_IF_POISONED, field: 'bonus', scale: 100 }
-    } },
-    xuanmingPalm: { character: '鹿杖客', fields: {
-        duration:    { type: MECHANIC_EFFECT_TYPES.ON_HIT.POISON, field: 'duration',    scale: 1 },
-        dotPercents: { type: MECHANIC_EFFECT_TYPES.ON_HIT.POISON, field: 'dotPercents', scale: 100 }
-    } },
-    nineYang: { character: '张无忌', fields: {
-        healPct: { type: MECHANIC_EFFECT_TYPES.ON_HIT.HEAL_MAX_HP_PCT, field: 'pct', scale: 100 }
-    } },
-    bloodSiphon: { character: '韦一笑', fields: {
-        leechMin: { type: MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, field: 'minRatio', scale: 100 },
-        leechMax: { type: MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, field: 'maxRatio', scale: 100 }
-    } },
-    bloodDodge: { character: '韦一笑', fields: {
-        maxRatio: { type: MECHANIC_EFFECT_TYPES.DODGE_RULES.LOST_HP_PERCENT, field: 'max', scale: 100 }
-    } },
-    // 武当俞莲舟·吸星大法：absorb 技能无 params，概率只存在于 mechanics(statAbsorb).prob，
-    //   故必须走 DESC_TRUTH 取真值；否则 desc 原样渲染出 {prob}（156 卫生扫描会红）。
-    absorb: { character: '俞莲舟', fields: {
-        prob: { type: MECHANIC_TYPES.STAT_ABSORB, field: 'prob', scale: 100 }
-    } }
-};
+// 结构（content 内）：skillKey → { 占位符名: { type, field, scale } }
+//   · type  = mechanics 里承载该数值的对象类型（顶层或有数组内层元素的 type）
+//   · field = 该对象上承载数值的字段名
+//   · scale = 换算口径：100 = 比例转百分数（0.12→12）；1 = 原样输出
+export const DESC_TRUTH = {};
+
+function rebuildDescTruth(gd) {
+    for (const key of Object.keys(DESC_TRUTH)) delete DESC_TRUTH[key];
+    for (const [character, ch] of Object.entries(gd?.characters || {})) {
+        for (const [skillKey, skill] of Object.entries(ch?.skills || {})) {
+            if (!skill || !skill.descTruth || typeof skill.descTruth !== 'object') continue;
+            DESC_TRUTH[skillKey] = { character, fields: skill.descTruth };
+        }
+    }
+}
 
 /**
  * 在 mechanics 里按对象 type 找字段真值。

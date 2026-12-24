@@ -1,6 +1,6 @@
 {
-  "version": "5.21.4",
-  "updated": "2026-12-12",
+  "version": "5.21.5",
+  "updated": "2026-12-24",
 
   "dropRates": {
     "_note": "宝箱掉率唯一真源：引擎读 core/201 loadGameData 合并进 CONFIG，商店页文案也读这里。禁止在 JS/HTML 再写第二份数字。",
@@ -82,6 +82,12 @@
             "lostHpRatio": 0.015,
             "maxHpRatio": 0.02,
             "executeThreshold": 0.18
+          },
+          "descTruth": {
+            "baseDmg": { "type": "chainClaw", "field": "baseDmg", "scale": 1 },
+            "lostHpRatio": { "type": "chainClaw", "field": "lostHpRatio", "scale": 100 },
+            "maxHpRatio": { "type": "chainClaw", "field": "maxHpRatio", "scale": 100 },
+            "executeThreshold": { "type": "chainClaw", "field": "executeThreshold", "scale": 100 }
           }
         }
       },
@@ -120,15 +126,27 @@
       "skills": {
         "rebelStrike": {
           "name": "叛逆突袭",
-          "desc": "优先攻击血量最高目标，附加目标当前生命{currentHpRatio}%真实伤害"
+          "desc": "优先攻击血量最高目标，附加目标当前生命{currentHpRatio}%真实伤害",
+          "descTruth": {
+            "currentHpRatio": { "type": "bonusTargetCurrentHp", "field": "ratio", "scale": 100 }
+          }
         },
         "kuLian": {
           "name": "苦练",
-          "desc": "场上无周芷若时每回合最先行动；行动前给全体队友+{atkBonus}攻+{defBonus}防+{hpBonus}生命上限，自身双倍"
+          "desc": "场上无周芷若时每回合最先行动；行动前给全体队友+{atkBonus}攻+{defBonus}防+{hpBonus}生命上限，自身双倍",
+          "descTruth": {
+            "atkBonus": { "type": "kuLian", "field": "atkBonus", "scale": 1 },
+            "defBonus": { "type": "kuLian", "field": "defBonus", "scale": 1 },
+            "hpBonus": { "type": "kuLian", "field": "hpBonus", "scale": 1 }
+          }
         },
         "xinHun": {
           "name": "新婚",
-          "desc": "攻击扣除周芷若{hpDeduct}血，叠快乐层（{healLevels}）"
+          "desc": "攻击扣除周芷若{hpDeduct}血，叠快乐层（{healLevels}）",
+          "descTruth": {
+            "hpDeduct": { "type": "xinHun", "field": "hpDeduct", "scale": 1 },
+            "healLevels": { "type": "xinHun", "field": "healLevels", "scale": 100 }
+          }
         },
         "xingFen": {
           "name": "性奋",
@@ -388,11 +406,18 @@
       "skills": {
         "phantomThunder": {
           "name": "混元霹雳劲",
-          "desc": "附加已损失生命{lostHpRatio}%的真实伤害"
+          "desc": "附加已损失生命{lostHpRatio}%的真实伤害",
+          "descTruth": {
+            "lostHpRatio": { "type": "bonusLostHp", "field": "ratio", "scale": 100 }
+          }
         },
         "phantomDisguise": {
           "name": "幻影伪装",
-          "desc": "攻击后模仿对方单位；被模仿者攻击时{baseChance}%概率混乱，每损失10%生命+{per10pctLost}%"
+          "desc": "攻击后模仿对方单位；被模仿者攻击时{baseChance}%概率混乱，每损失10%生命+{per10pctLost}%",
+          "descTruth": {
+            "baseChance": { "type": "phantomDisguise", "field": "baseChance", "scale": 100 },
+            "per10pctLost": { "type": "phantomDisguise", "field": "per10pctLost", "scale": 100 }
+          }
         }
       },
       "taunts": {
@@ -426,7 +451,11 @@
       "skills": {
         "xuanmingPalm": {
           "name": "玄冥神掌",
-          "desc": "中毒每回合损失最大生命 {dotPercents}（每命中一次叠 1 层、无上限），持续{duration}回合"
+          "desc": "中毒每回合损失最大生命 {dotPercents}（每命中一次叠 1 层、无上限），持续{duration}回合",
+          "descTruth": {
+            "duration": { "type": "poison", "field": "duration", "scale": 1 },
+            "dotPercents": { "type": "poison", "field": "dotPercents", "scale": 100 }
+          }
         }
       },
       "taunts": {
@@ -454,7 +483,11 @@
       "skills": {
         "hornStrike": {
           "name": "鹿角杖法",
-          "desc": "忽略{defIgnore}%防御，中毒目标伤害+{poisonedBonus}%"
+          "desc": "忽略{defIgnore}%防御，中毒目标伤害+{poisonedBonus}%",
+          "descTruth": {
+            "defIgnore": { "type": "ignoreDef", "field": "ratio", "scale": 100 },
+            "poisonedBonus": { "type": "damageMultiplierIfPoisoned", "field": "bonus", "scale": 100 }
+          }
         }
       },
       "taunts": {
@@ -554,7 +587,10 @@
       "skills": {
         "absorb": {
           "name": "吸星大法",
-          "desc": "每次回合开始时有 {prob}% 概率，从场上所有其他角色身上吸取 1% 的攻击、防御和生命上限。"
+          "desc": "每次回合开始时有 {prob}% 概率，从场上所有其他角色身上吸取 1% 的攻击、防御和生命上限。",
+          "descTruth": {
+            "prob": { "type": "statAbsorb", "field": "prob", "scale": 100 }
+          }
         }
       }
     },
@@ -648,7 +684,10 @@
       "skills": {
         "nineYang": {
           "name": "九阳神功",
-          "desc": "每次攻击后回复最大生命{healPct}%；若已满血，则将回复量转化为等额护盾（永久，可叠加）"
+          "desc": "每次攻击后回复最大生命{healPct}%；若已满血，则将回复量转化为等额护盾（永久，可叠加）",
+          "descTruth": {
+            "healPct": { "type": "healMaxHpPct", "field": "pct", "scale": 100 }
+          }
         },
         "qianKun": {
           "name": "乾坤大挪移",
@@ -699,11 +738,18 @@
       "skills": {
         "bloodSiphon": {
           "name": "蝠影汲血",
-          "desc": "优先攻击全场血量最低的敌人。造成伤害后吸血，吸血率 = {leechMin}%（满血）→ {leechMax}%（濒死），随已损失生命比例线性提升。吸血值 = 本次伤害×吸血率（最低1），等量提升生命上限和当前血量，无上限。"
+          "desc": "优先攻击全场血量最低的敌人。造成伤害后吸血，吸血率 = {leechMin}%（满血）→ {leechMax}%（濒死），随已损失生命比例线性提升。吸血值 = 本次伤害×吸血率（最低1），等量提升生命上限和当前血量，无上限。",
+          "descTruth": {
+            "leechMin": { "type": "leech", "field": "minRatio", "scale": 100 },
+            "leechMax": { "type": "leech", "field": "maxRatio", "scale": 100 }
+          }
         },
         "bloodDodge": {
           "name": "残血幻影",
-          "desc": "额外闪避率 = 已损失生命比例×{maxRatio}%（满血 0%，濒死达上限）。与基础飞行闪避（15%）及其他闪避源独立判定，互不覆盖。"
+          "desc": "额外闪避率 = 已损失生命比例×{maxRatio}%（满血 0%，濒死达上限）。与基础飞行闪避（15%）及其他闪避源独立判定，互不覆盖。",
+          "descTruth": {
+            "maxRatio": { "type": "lostHpPercent", "field": "max", "scale": 100 }
+          }
         }
       },
       "taunts": {

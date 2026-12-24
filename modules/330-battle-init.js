@@ -1,7 +1,7 @@
-// modules/330-battle-init.js — 双方阵容生成编排（明教 362 / 六大派 363 / 收尾 359）
-// 预估字节数：约 8 KB
-// V7.20.0 | 2026-12-23 initBattleTeams 神函数拆分：明教段迁 362、六大派段迁 363、收尾 359、辅助 360；本文件只留编排与 RNG 契约声明
-export const VER = 'modules/330-battle-init.js V7.20.0';
+// modules/330-battle-init.js — 双方阵容生成编排（明教 364 / 六大派 363 / 收尾 359）
+// 预估字节数：约 4 KB
+// V7.20.1 | 2026-12-24 明教建队模块编号 362→364，同步 import 与注释（消除与 362-voice-lines.js 同号）
+export const VER = 'modules/330-battle-init.js V7.20.1';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -20,7 +20,7 @@ export const VER = 'modules/330-battle-init.js V7.20.0';
 import { RNG_CONTRACT_VERSION } from '../infra/107-fact-contract.js';
 export { RNG_CONTRACT_VERSION };
 import { assertTauntPools } from '../core/203-battle-utils.js';
-import { buildMingTeam } from './362-ming-team-builder.js';
+import { buildMingTeam } from './364-ming-team-builder.js';
 import { buildSixSectsTeam, getSixSectsWeakElitePools } from './363-six-sects-team-builder.js';
 import { finalizeBattleTeams } from './359-battle-init-finalize.js';
 export { getSixSectsWeakElitePools };
@@ -28,7 +28,7 @@ export { getSixSectsWeakElitePools };
 // 战斗-初始化：生成明教+六大派阵容（纯逻辑，无 DOM）
 export function initBattleTeams(currentStage, _rng) {
     assertTauntPools();   // 新职业台词池自检：缺池当场报错，别等打起来才抛「台词池缺失」
-    // 明教段（362）：概率分层 / 精英与普通兵抽取 / 站位
+    // 明教段（364）：概率分层 / 精英与普通兵抽取 / 站位
     const ming = buildMingTeam(_rng);
     let allyTeam = ming.allyTeam;
     const { weakAllyForced, forceWeakElite, mingWeakPool, pushWeakElite, forceMingUnit, pushForcedMingUnit } = ming;

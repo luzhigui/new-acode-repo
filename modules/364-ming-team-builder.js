@@ -1,7 +1,7 @@
-// modules/362-ming-team-builder.js — 明教侧阵容生成（概率分层/精英与普通兵抽取/站位），从 modules/330 拆出
-// 预估字节数：约 30 KB
-// V1.0.0 | 2026-12-23 从 modules/330 initBattleTeams 拆出明教段（RNG 消耗顺序与原地逐字一致）
-export const VER = 'modules/362-ming-team-builder.js V1.0.0';
+// modules/364-ming-team-builder.js — 明教侧阵容生成（概率分层/精英与普通兵抽取/站位），从 modules/330 拆出
+// 预估字节数：约 23 KB
+// V1.0.1 | 2026-12-24 编号由 362 改为 364，消除与 362-voice-lines.js 同号
+export const VER = 'modules/364-ming-team-builder.js V1.0.1';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName } from '../core/202-unit.js';

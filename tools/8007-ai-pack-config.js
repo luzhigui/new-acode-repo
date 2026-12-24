@@ -267,7 +267,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
     '../modules/354-ally-lineup-store.js', '../modules/355-team-hex-bonuses.js', '../modules/356-last-stand.js', '../modules/357-holy-fire-revive.js',
     '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js',
-    '../modules/362-ming-team-builder.js', '../modules/363-six-sects-team-builder.js',
+    '../modules/364-ming-team-builder.js', '../modules/363-six-sects-team-builder.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
     '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/335-common-heal-ally.js',
