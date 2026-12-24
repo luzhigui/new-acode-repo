@@ -185,7 +185,7 @@ export function createZhangWujiComponent() {
                     unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
                     skillName: '破障', note: `🧱 破障：${zhang.name} 击碎 ${target.name} 的护盾（${fmtNum(shield)}）`,
                     line: false, floatText: '🧱', floatUid: target.uid
-                });
+                }, { voiceCue: { name: '张无忌', event: 'pozhang' } });
             });
             const fsm = this._buildFsm(zhang, A, log);
             zhang._fsm = fsm;

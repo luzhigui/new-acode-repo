@@ -135,7 +135,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
             healUnitUid: u.uid, healAmount: reviveHeal,
             hpBefore: hpBeforeRevive, hpAfter: u.hp,
             reviveTier, reviveRatio: ratio, reviveSlot, reviveMaxHp: u.maxHp, reviveRaw
-        });
+        }, { voiceCue: u.name === '渡厄' ? { name: '渡厄', event: 'revive' } : null });
     }
 }
 

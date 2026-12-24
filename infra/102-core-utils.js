@@ -1,6 +1,7 @@
 // infra/102-core-utils.js — 无业务依赖的纯函数工具（状态机、RNG、事件缓冲、战斗数学、显示取整）
 // V6.1.8 | 2026-12-17 残血光环攻击力 +2 → +3（每残血单位）
-export const VER = 'infra/102-core-utils.js V6.1.9';
+// V6.1.10 | 2026-12-24 pushFact 支持挂非枚举 voiceCue（剩 4 个报幕文本匹配点迁结构化）
+export const VER = 'infra/102-core-utils.js V6.1.10';
 
 import { CAMP_TYPES, ROLE_TYPES } from './106-battle-enums.js';
 import { validateStoreValue } from './112-store-schema.js';
@@ -104,9 +105,15 @@ export function flushBattleEvents() {
 //   ★ 单一入口：全库裸写 log.push({ factType, data }) 一律应改调本函数。
 //   ★ 为何在 infra 而非 modules/305：core/210、core/212 等也要推 fact，而 core→modules 是反向依赖，
 //     入口若只到 modules 层，底层只能继续手写，规则会留 113 处活口。
-export function pushFact(log, factType, data) {
+export function pushFact(log, factType, data, extra) {
     if (!log) return;
-    log.push({ factType, data });
+    const fact = { factType, data };
+    // extra.voiceCue：把结构化语音触发点挂成非枚举字段，战报 JSON 不污染
+    if (extra && extra.voiceCue) {
+        Object.defineProperty(fact, 'voiceCue', { value: extra.voiceCue, enumerable: false, configurable: true, writable: true });
+    }
+    log.push(fact);
+    return fact;
 }
 
 export function onBattleEvents(fn) {

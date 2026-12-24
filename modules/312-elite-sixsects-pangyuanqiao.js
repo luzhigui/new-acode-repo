@@ -163,7 +163,10 @@ export function createPangYuanQiaoComponent() {
                     pangDefGain: decl.kind === 'face' ? face.defGain : 0,
                     // 国字脸是自己独立的一步（回合锁目标提示），必须与前后攻击组用分隔符隔开；
                     //   年轻气盛解释的是本击打歪，留在攻击组内。
-                    needsSeparator: decl.kind === 'face'
+                    needsSeparator: decl.kind === 'face',
+                    voiceCue: decl.kind === 'clumsy'
+                        ? { name: '胖远桥', event: 'young' }
+                        : { name: '胖远桥', event: 'face' }
                 });
             });
 

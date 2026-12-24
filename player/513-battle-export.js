@@ -1,6 +1,6 @@
 // player/513-battle-export.js — 战报录制 / 净化 / 增量瘦身 / 导出
-// 预估字节数：约 23.0 KB（约 23500 字节）
-export const VER = 'player/513-battle-export.js V1.6.2';
+// 预估字节数：约 22.7 KB（约 23228 字节）
+export const VER = 'player/513-battle-export.js V1.6.3';
 console.log('[战报] 模块已加载:', VER);   // 版本指纹：调试时第一眼认出版本（缓存问题一眼定案）
 
 import { copyAllStateFields } from '../core/218-state-keys.js';
@@ -36,6 +36,20 @@ export function getLiveRecordedSteps() {
 export function feedBattleStep(step, activeBuffs) {
     if (!_recording) return;
     _recording.steps.push(plainStep(step, activeBuffs));
+}
+
+/** 实际起播的语音台词写入当前战报步：voiceLines=[{name,kind,text,at}]，只进战报不进 fact 日志。 */
+export function recordVoiceLine(entry) {
+    if (!_recording || _recording.steps.length === 0) return;
+    if (!entry || !entry.text) return;
+    const step = _recording.steps[_recording.steps.length - 1];
+    if (!Array.isArray(step.voiceLines)) step.voiceLines = [];
+    step.voiceLines.push({
+        name: entry.name || '',
+        kind: entry.kind || '',
+        text: entry.text,
+        at: entry.at || Date.now()
+    });
 }
 
 /** 收尾：封卷并留档。没开过录制返回旧档；winner 为空按「平局」记。 */

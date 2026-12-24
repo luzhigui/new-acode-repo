@@ -85,7 +85,8 @@ function collectJs(dir, out) {
 const jsFiles = [];
 for (const d of ['modules', 'core', 'player', 'fx', 'render', 'ui', 'infra', 'content']) collectJs(path.join(ROOT, d), jsFiles);
 let cueCount = 0, badCue = 0;
-const cueRe = /voiceCue\s*:\s*\{\s*name\s*:\s*['"]([^'"]+)['"]\s*,\s*event\s*:\s*['"]([^'"]+)['"]\s*\}/g;
+// 匹配所有 { name: '角色', event: '事件' } 台词引用（兼容 voiceCue 对象内三元分支）
+const cueRe = /\{\s*name\s*:\s*['"]([^'"]+)['"]\s*,\s*event\s*:\s*['"]([^'"]+)['"]\s*\}/g;
 for (const file of jsFiles) {
     const txt = fs.readFileSync(file, 'utf8');
     let m;

@@ -2,8 +2,9 @@
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
 // 台词同步：实际起播时通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡；609 已弹过同句时跳过避免双气泡
-// 预估字节数：约 31.3 KB（32015 字节）
-export const VER = 'modules/362-voice-lines.js V1.7.0';
+// 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
+// 预估字节数：约 32.5 KB（33291 字节）
+export const VER = 'modules/362-voice-lines.js V1.8.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -119,6 +120,9 @@ const COMMON_KILL_RAW = [
     ['受死！', 'mob_kill_1.wav'],
     ['哪里走！', 'mob_kill_2.wav'],
     ['纳命来！', 'mob_kill_3.wav'],
+    ['受死吧！', 'mob_kill_4.wav'],
+    ['别想逃！', 'mob_kill_5.wav'],
+    ['倒下吧！', 'mob_kill_6.wav'],
 ];
 
 // 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]
@@ -237,24 +241,28 @@ for (const name of Object.keys(RAW)) {
     VOICE_LINES[name] = { attack: [], kill: [], events: {} };
     for (const kind of ['attack', 'kill']) {
         (RAW[name][kind] || []).forEach(([text, file], i) => {
-            const line = { text, file, key: name + '|' + kind + '|' + i };
+            const line = { text, file, key: name + '|' + kind + '|' + i, name, kind };
             VOICE_LINES[name][kind].push(line);
             registerVoice(line.key, BASE + file);
         });
     }
 }
 export const COMMON_KILL_LINES = COMMON_KILL_RAW.map(([text, file], i) => {
-    const line = { text, file, key: 'common|kill|' + i };
+    const line = { text, file, key: 'common|kill|' + i, name: 'common', kind: 'kill' };
     registerVoice(line.key, BASE + file);
     return line;
 });
 
-// 核心高频角色预加载名单：开局预热，其余角色仍按首次触发懒加载
+// 核心高频角色预加载名单：开局预热；extraNames 传入本局实际出场阵容，把当局限定精英也一起预热，其余角色仍按首次触发懒加载
 export const CORE_PRELOAD_NAMES = ['张无忌', '小昭·姊', '小昭·妹', '韦一笑', '寒离飒'];
-export function preloadCoreVoices() {
+export function preloadCoreVoices(extraNames) {
     if (!isVoiceOutputEnabled()) return 0;
+    const names = new Set(CORE_PRELOAD_NAMES);
+    if (Array.isArray(extraNames)) {
+        for (const n of extraNames) if (typeof n === 'string' && n) names.add(n);
+    }
     let count = 0;
-    for (const name of CORE_PRELOAD_NAMES) {
+    for (const name of names) {
         const bank = VOICE_LINES[name];
         if (!bank) continue;
         const lines = [
@@ -276,7 +284,7 @@ for (const name of Object.keys(EVENT_RAW)) {
     for (const ev of Object.keys(EVENT_RAW[name])) {
         VOICE_LINES[name].events[ev] = [];
         EVENT_RAW[name][ev].forEach(([text, file], i) => {
-            const line = { text, file, key: name + '|event|' + ev + '|' + i };
+            const line = { text, file, key: name + '|event|' + ev + '|' + i, name, kind: 'event:' + ev };
             VOICE_LINES[name].events[ev].push(line);
             registerVoice(line.key, BASE + file);
         });
@@ -343,20 +351,41 @@ function emitVoiceBubble(unit, text, opts) {
     } catch (e) { return false; }
 }
 
+// 实际起播回调（战报记录用）：setVoicePlayHook(fn) 注入；fn 收到 { name, kind, text, at }
+let _voicePlayHook = null;
+export function setVoicePlayHook(fn) {
+    _voicePlayHook = typeof fn === 'function' ? fn : null;
+}
+function notifyVoicePlayed(line, unit) {
+    if (!_voicePlayHook || !line) return;
+    try {
+        _voicePlayHook({
+            name: (unit && unit.name) || line.name || '',
+            kind: line.kind || '',
+            text: line.text || '',
+            at: Date.now()
+        });
+    } catch (e) {}
+}
+
 // 播放一条台词：已缓存同步起播；首次触发按需加载，加载完成时若没被更新的句子顶掉则自动补播
 // 实际起播（或懒加载补播成功）时才弹同句台词气泡，保证“听到哪句、画面就显示哪句”
 function playLine(line, unit, opts) {
     const token = ++_playToken;
     if (isVoiceLoaded(line.key)) {
         const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-        if (played) emitVoiceBubble(unit, line.text, opts);
+        if (played) {
+            emitVoiceBubble(unit, line.text, opts);
+            notifyVoicePlayed(line, unit);
+        }
         return played;
     }
     if (!isVoiceOutputEnabled()) return false;
     ensureVoiceLoaded(line.key).then(ok => {
         if (ok && token === _playToken) {
-            playVoiceBuffer(line.key, RULES.voiceVolume);
+            const played = playVoiceBuffer(line.key, RULES.voiceVolume);
             emitVoiceBubble(unit, line.text, opts);
+            if (played) notifyVoicePlayed(line, unit);
         }
     });
     return true; // 按已起播处理：避免同一句未加载完时被连续触发堆积

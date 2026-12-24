@@ -80,7 +80,12 @@ function putInBag(caster, target, mode, log, readyImmediately = false) {
         const timing = readyImmediately ? '本回合末放出' : '下一回合末放出';
         pushSkillAnnounce(log, caster, '布袋',
             `${label}：${caster.name} 把 ${target.name} 装进布袋（${timing}）`,
-            { floatText: '🛍️', floatUid: target.uid });
+            {
+                floatText: '🛍️', floatUid: target.uid,
+                voiceCue: mode === 'protect'
+                    ? { name: '说不得', event: 'bagAlly' }
+                    : { name: '说不得', event: 'bagEnemy' }
+            });
     }
 }
 

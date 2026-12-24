@@ -1,6 +1,6 @@
 ﻿// player/503-player-core.js — 战斗播放入口（单机/从机/回放）+ clock 桥接 + 收尾结算
-// 预估字节数：约 29.8 KB（30562 字节）
-export const VER = 'player/503-player-core.js V7.0.12';
+// 预估字节数：约 30.1 KB（30829 字节）
+export const VER = 'player/503-player-core.js V7.0.13';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { recordXiaoZhaoPermanentBuff } from '../modules/329-buff-tools.js';
@@ -22,12 +22,13 @@ import { translateFactsToStageActions } from '../render/402-stage-actions.js';
 import { buildBattleReportData, computeVoteResult, grantClearRewards } from './511-battle-report.js';
 import { handleBuffSelection, handlePvpBuffSelection, handleEnemyAutoBuffSelection, handleFlyDirection, handleHanlisaAimWindow, handleZhangTargetPicker, handleYangxiaoTokenWindow } from './512-battle-flow.js';
 import * as net from '../infra/109-net-pvp.js';
-import { startBattleRecording, feedBattleStep, finishBattleRecording } from './513-battle-export.js';
+import { startBattleRecording, feedBattleStep, finishBattleRecording, recordVoiceLine } from './513-battle-export.js';
 import { summarizeRoundStep, buildCareerRecord, appendCareerRecord } from '../modules/332-career-log.js';
 
 import { readRound, setupDeathTimers, flushCorpseDue } from './506-player-step-sync.js';
 import { playStepInterleaved } from './504-player-play-step.js';
-import { preloadCoreVoices } from '../modules/362-voice-lines.js';
+import { preloadCoreVoices, setVoicePlayHook } from '../modules/362-voice-lines.js';
+try { setVoicePlayHook(recordVoiceLine); } catch (e) {}
 import { getStageHoldMs } from './505-player-stage-actions.js';
 
 function getCtx() { return getPlayerContext(); }
@@ -115,8 +116,9 @@ export async function playBattle() {
 
     let abortSig = c.abortController ? c.abortController.signal : null;
     c._battleEnded = false;
-    // 核心高频角色语音开局预热，其余角色仍按首次触发懒加载
-    try { preloadCoreVoices(); } catch (e) {}
+    // 核心高频角色 + 本局出场阵容语音开局预热，减少首次触发懒加载等待
+    const lineupNames = [...(c.snapshot.ally || []), ...(c.snapshot.enemy || [])].map(u => u && u.name).filter(Boolean);
+    try { preloadCoreVoices(lineupNames); } catch (e) {}
 
     const preferredVolume = parseFloat(localStorage.getItem('ming_bgm_volume') || '0.5');
     if (typeof AudioManager !== 'undefined' && AudioManager.setVolume) AudioManager.fadeTo(preferredVolume, 1500);
@@ -396,12 +398,12 @@ export async function playBattleGuest() {
     c.abortController = new AbortController();
     const abortSig = c.abortController.signal;
     c._battleEnded = false;
-    try { preloadCoreVoices(); } catch (e) {}
 
     // 从机 store 用摆位阵容垫底：空数组 + c.updateUI() 会先渲染出一片空格子，
     // 要等房主跑完海克斯、发出第一条 step 才恢复（「开战瞬间画面突然消失一下」）。
     // 第一条 step 一到仍会被 syncStoreFromStep 整套覆盖。
     const seedUnits = [...((c.UI && c.UI.allyTeam) || []), ...((c.UI && c.UI.enemyTeam) || [])];
+    try { preloadCoreVoices(seedUnits.map(u => u && u.name)); } catch (e) {}
     c.store = createStore({ units: seedUnits, round: 1 }, battleReducer);
     GlobalStore.set('battleStore', c.store);
     const setRenderStoreFn = GlobalStore.getUIHandler('setRenderStore');
