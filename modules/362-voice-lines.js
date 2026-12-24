@@ -2,8 +2,8 @@
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
 // 台词同步：实际起播时通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡；609 已弹过同句时跳过避免双气泡
-// 预估字节数：约 30.2 KB（30207 字节）
-export const VER = 'modules/362-voice-lines.js V1.6.0';
+// 预估字节数：约 31.3 KB（32015 字节）
+export const VER = 'modules/362-voice-lines.js V1.7.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -113,6 +113,13 @@ const RAW = {
     '幼狮': { kill: [['嗷呜——！', 'lion_c_kill_1.wav']] },
     '母狮': { kill: [['吼！', 'lion_f_kill_1.wav']] },
 };
+
+// 普通杂兵共享击杀短吼（未在 RAW 配专属击杀句的角色共用；不额外弹气泡，沿用 609 的职业击杀台词气泡）
+const COMMON_KILL_RAW = [
+    ['受死！', 'mob_kill_1.wav'],
+    ['哪里走！', 'mob_kill_2.wav'],
+    ['纳命来！', 'mob_kill_3.wav'],
+];
 
 // 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]
 // 事件由 player/504（战报事实）或 fx/610（蝶变/飞天/蛛袭信号）触发，与 attack/kill 分开管理。
@@ -224,7 +231,7 @@ const EVENT_RAW = {
     },
 };
 
-// 展开成 { 角色: { attack:[{text,file,key}], kill:[...], events:{ eventId:[...] } } }，同时发起预加载
+// 展开成 { 角色: { attack:[{text,file,key}], kill:[...], events:{ eventId:[...] } } }，同时发起登记（默认懒加载）
 export const VOICE_LINES = {};
 for (const name of Object.keys(RAW)) {
     VOICE_LINES[name] = { attack: [], kill: [], events: {} };
@@ -235,6 +242,33 @@ for (const name of Object.keys(RAW)) {
             registerVoice(line.key, BASE + file);
         });
     }
+}
+export const COMMON_KILL_LINES = COMMON_KILL_RAW.map(([text, file], i) => {
+    const line = { text, file, key: 'common|kill|' + i };
+    registerVoice(line.key, BASE + file);
+    return line;
+});
+
+// 核心高频角色预加载名单：开局预热，其余角色仍按首次触发懒加载
+export const CORE_PRELOAD_NAMES = ['张无忌', '小昭·姊', '小昭·妹', '韦一笑', '寒离飒'];
+export function preloadCoreVoices() {
+    if (!isVoiceOutputEnabled()) return 0;
+    let count = 0;
+    for (const name of CORE_PRELOAD_NAMES) {
+        const bank = VOICE_LINES[name];
+        if (!bank) continue;
+        const lines = [
+            ...(bank.attack || []),
+            ...(bank.kill || []),
+            ...Object.values(bank.events || {}).reduce((a, arr) => a.concat(arr), []),
+        ];
+        for (const line of lines) {
+            if (!line || !line.key) continue;
+            ensureVoiceLoaded(line.key);
+            count++;
+        }
+    }
+    return count;
 }
 for (const name of Object.keys(EVENT_RAW)) {
     if (!VOICE_LINES[name]) VOICE_LINES[name] = { attack: [], kill: [], events: {} };
@@ -369,13 +403,25 @@ function flushPending() {
     log({ t: now, name: p.name, kind: p.kind, text: p.text, line: p.line.text, played, why: played ? (p.isEvent ? 'ok(queued-event)' : 'ok(queued)') : 'not-ready-or-muted' });
 }
 
+function isCommonMobUnit(unit) {
+    const name = unit && unit.name;
+    if (!name || name === '木桩弟子') return false;
+    const bank = VOICE_LINES[name];
+    return !(bank && bank.kill && bank.kill.length > 0);
+}
+
 // 战斗台词事件入口：kind = 'attack' | 'kill'，text = 气泡上显示的台词原文
 // 规则：击杀句立即打断（304 内 45ms 淡出）并取消待播；攻击句按速度/通道/间隔/冷却决定立即播、排队或丢弃
 export function voiceOnTaunt(unit, kind, text) {
     const name = unit && unit.name;
     const bank = VOICE_LINES[name];
-    if (!bank || !bank[kind] || bank[kind].length === 0) return false;
-    const pool = bank[kind];
+    let pool = bank && bank[kind];
+    let commonFallback = false;
+    if ((!pool || pool.length === 0) && kind === 'kill' && isCommonMobUnit(unit)) {
+        pool = COMMON_KILL_LINES;
+        commonFallback = true;
+    }
+    if (!pool || pool.length === 0) return false;
     let line = pool.find(l => l.text === text);
     if (!line) {
         const ck = name + '|' + kind;
@@ -385,7 +431,8 @@ export function voiceOnTaunt(unit, kind, text) {
     }
     const now = Date.now();
     const speed = getSpeedMs();
-    const skipBubble = !!text && text === line.text; // 609 已弹过同句气泡，避免双气泡
+    // 609 已弹过同句气泡则跳过；杂兵共享短吼沿用职业击杀气泡，也不重复弹
+    const skipBubble = commonFallback || (!!text && text === line.text);
     if (kind === 'kill') {
         _pending = null;
         const played = playLine(line, unit, { skipBubble });

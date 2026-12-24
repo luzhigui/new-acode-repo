@@ -1,7 +1,7 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 38.8 KB（39686 字节）
+// 预估字节数：约 38.9 KB（39785 字节）
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.4';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.5.5';
 
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, previewHeal, applyStatChange, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
@@ -48,7 +48,7 @@ export function createHanLiSaComponent() {
             const announce = (ctx, note) => {
                 if (!ctx || !Array.isArray(ctx.log)) return;
                 // 蓄力是独立的一步（不攻击），必须自带分隔符自成一组，否则接在上一家攻击组屁股后面
-                pushSkillAnnounce(ctx.log, hls, '蓄力', note, { needsSeparator: true });
+                pushSkillAnnounce(ctx.log, hls, '蓄力', note, { needsSeparator: true, voiceCue: { name: '寒离飒', event: 'charge' } });
             };
             // 头顶弹幕（「技能1/技能2 出手说明」）：复用灭绝反击/何太冲的
             //   SKILL_ANNOUNCE + floatText/floatUid 通道（render/419 → SKILL_FLOAT → fx/601 头顶放大上浮）；
@@ -457,7 +457,7 @@ export function createHanLiSaComponent() {
                         const isFull = aim < 1 || aim > 9 || !Array.isArray(shapes[String(aim)]);
                         const aimLabel = isFull ? '【全屏】' : `【瞄准 ${aim} 号位】`;
                         const burstPayload = { seq: ++burstSeq, apexUid: hls.uid, aim, taken: N, hits, flight, bounces, vamp };
-                        pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}；轰拳吸血 ${vamp > 0 ? '+' + fmtNum(vamp) : '0（满血封顶）'}${maxHpGain > 0 ? `；血上限 +${fmtNum(maxHpGain)}` : ''}`, { hlsBurst: burstPayload });
+                        pushSkillAnnounce(data.log, hls, '蓄意轰拳', `💥 ${hls.name} 蓄意轰拳${aimLabel}${lines.length ? '：' + lines.join('、') : (N > 0 ? '（范围内无目标）' : '（能量不足，未能轰出）')}；轰拳吸血 ${vamp > 0 ? '+' + fmtNum(vamp) : '0（满血封顶）'}${maxHpGain > 0 ? `；血上限 +${fmtNum(maxHpGain)}` : ''}`, { hlsBurst: burstPayload, voiceCue: { name: '寒离飒', event: 'burst' } });
                         // 结算应用：声明统一走 core/217 应用器；击杀落阵亡行（core/213 边裁）——都在 ROUND_END fact 之前。
                         // 爆发视觉不再引擎直发：SKILL_ANNOUNCE 载 hlsBurst 载荷由 render/419→39 舞台动作补发（单机/回放/从机同一通道，时序与战报行对齐）
                         resolveRoundStatGrants(decls);

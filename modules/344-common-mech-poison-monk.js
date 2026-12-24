@@ -1,6 +1,6 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 24.8 KB
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.6';
+// 预估字节数：约 25.4 KB（25982 字节）
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.7';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -83,7 +83,7 @@ export const kongWenFireHandler = {
                     // 播报顺序（2026-12-12 老板口径）：先报「第 N 次引爆」，再报六重/九重/二十重成长。
                     pushSkillAnnounce(log, self, '业火轮回',
                         `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
-                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits });
+                        { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits, voiceCue: { name: '空闻', event: 'yehuo' } });
 
                     // 六重（6 次）：一次性永久 +防/+血上限（2026-12-12 老板新增）
                     if (kwCnt >= 6 && !self.state._kwLv6) {
@@ -97,12 +97,12 @@ export const kongWenFireHandler = {
                     // 9 次：解锁「每次出手前 +防/+血上限」
                     if (kwCnt >= 9 && !self.state._kwLv9) {
                         self.state._kwLv9 = true;
-                        if (log) pushSkillAnnounce(log, self, '业火·九重', `🔥 空闻业火九重，此后每次出手前 +${YE_HUO.kw9Def} 防 +${YE_HUO.kw9Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid });
+                        if (log) pushSkillAnnounce(log, self, '业火·九重', `🔥 空闻业火九重，此后每次出手前 +${YE_HUO.kw9Def} 防 +${YE_HUO.kw9Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, voiceCue: { name: '空闻', event: 'awaken' } });
                     }
                     // 20 次：解锁「每次出手前 +攻/+防/+血上限」
                     if (kwCnt >= 20 && !self.state._kwLv20) {
                         self.state._kwLv20 = true;
-                        if (log) pushSkillAnnounce(log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +${YE_HUO.kw20Atk} 攻 +${YE_HUO.kw20Def} 防 +${YE_HUO.kw20Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid });
+                        if (log) pushSkillAnnounce(log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +${YE_HUO.kw20Atk} 攻 +${YE_HUO.kw20Def} 防 +${YE_HUO.kw20Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, voiceCue: { name: '空闻', event: 'awaken' } });
                     }
 
                     // 妹妹精通：每次引爆老老实实 +1 层，1→2→…→6，6 层封顶（不跳层）
@@ -264,7 +264,7 @@ export const banShuXianPoisonHandler = {
             const statName = kind === DU_JI_KIND.DEF ? '防御' : '攻击';
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
                 `🦠 班淑娴嫉妒最强者，给 ${target.name} 下了无解奇毒！（${statName}每层×${Math.round(DU_JI_LAYER_KEEP * 100)}% 叠乘，${layers} 层当前剩 ${Math.round(Math.pow(DU_JI_LAYER_KEEP, layers) * 100)}%，持续 ${DU_JI_ROUNDS} 回合）`,
-                { floatText: '🦠', floatUid: target.uid, needsSeparator: true });
+                { floatText: '🦠', floatUid: target.uid, needsSeparator: true, voiceCue: { name: '班淑娴', event: 'poison' } });
         };
 
         // 每回合开始：攻击最高者 → 减其防御；防御最高者 → 减其攻击
@@ -340,7 +340,7 @@ export const banShuXianPoisonHandler = {
                 (enemyTeam || []).forEach(u => { if (u && u.alive && !isImmuneTo(u, 'poison')) poison(u, DU_JI_KIND.DEF, data); });
                 pushSkillAnnounce(data && data.log, self, '丧夫狂怒',
                     '💢 何太冲死了！班淑娴陷入狂怒：攻击 +50%，全场染毒！',
-                    { floatText: '💢', floatUid: self.uid, needsSeparator: true });
+                    { floatText: '💢', floatUid: self.uid, needsSeparator: true, voiceCue: { name: '班淑娴', event: 'rage' } });
             }
         });
 

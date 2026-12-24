@@ -1,6 +1,6 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 15.4 KB（15804 字节）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.5';
+// 预估字节数：约 15.4 KB（15755 字节）
+export const VER = 'modules/345-common-mech-ming-three.js V1.2.6';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -76,6 +76,7 @@ export const fanYaoLurkHandler = {
                 `🎭 ${self.name}现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避${decl.stolenFrom ? `（${decl.stolenBy || self.name}·偷学自${decl.stolenFrom}）` : ''}`,
                 {
                     floatText: '🎭', floatUid: self.uid, needsSeparator: true,
+                    voiceCue: { name: '范遥', event: 'reveal' },
                     // 现身演出：整屏横幅 + 全场金圈（419 bannerText 分支消费，goldGlow 恒开）
                     bannerText: `🎭 ${self.name} · 现出真身`,
                     bannerSubtitle: `${reason} · 攻击力永久 +100% · 此后攻击必中且无视闪避`,

@@ -1,7 +1,7 @@
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
-// 预估字节数：约 20 KB（20498 字节）
+// 预估字节数：约 20.2 KB（20688 字节）
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.12';
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.13';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -95,7 +95,7 @@ export function createHeTaichongComponent() {
                 const isCarrier = unit.uid === he.uid || !!(p && unit.uid === p.uid);
                 const mult = isCarrier ? mark.carrierMult : mark.allyMult;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: mult, source: he, label: '箭靶标记' });
-                if (data.log) pushSkillAnnounce(data.log, he, '箭靶标记', `箭靶标记 ×${mult}`, { line: false, floatText: `🎯×${mult}`, floatUid: unit.uid });
+                if (data.log) pushSkillAnnounce(data.log, he, '箭靶标记', `箭靶标记 ×${mult}`, { line: false, floatText: `🎯×${mult}`, floatUid: unit.uid, voiceCue: { name: '何太冲', event: 'mark' } });
             });
 
             // ── 机制③ 两仪同心（专属海克斯）：一方出手后搭档追加一击（同玄冥二老） ──
@@ -142,9 +142,9 @@ export function createHeTaichongComponent() {
                 t.state._heMarkRounds = mark.rounds;
                 if (consumed) {
                     // 补回日志行（老板：被攻击者的 🎯 log 不能缺）：消耗→重挂 = 命中帧碎裂（markBurst 演出）+ 一行「重新标记」文本
-                    if (data.log) pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 重新标记 ${t.name}`, { camp: he.camp }, data.log);
+                    if (data.log) pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 重新标记 ${t.name}`, { camp: he.camp, voiceCue: { name: '何太冲', event: 'mark' } }, data.log);
                 } else if (data.log) {
-                    pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 标记 ${t.name}`, { camp: he.camp, floatText: '🎯', floatUid: t.uid }, data.log);
+                    pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 标记 ${t.name}`, { camp: he.camp, floatText: '🎯', floatUid: t.uid, voiceCue: { name: '何太冲', event: 'mark' } }, data.log);
                 }
             });
 
@@ -214,7 +214,7 @@ export function createHeTaichongComponent() {
 
                     if (outLog) pushSkillAnnounce(outLog, subject, '两仪互换', posSwapped
                         ? `☯ 两仪互换：${subject.name} ⇄ ${partner.name}（互换职业与位置，血量均摊至 ${Math.floor((targetHp1 + targetHp2) / 2)}）`
-                        : `☯ 两仪互换：${subject.name} ⇄ ${partner.name}（职业已互换，位置被免疫挡下，血量均摊至 ${Math.floor((targetHp1 + targetHp2) / 2)}）`, { floatText: '☯', floatUid: subject.uid, swap: posSwapped ? { aUid: subject.uid, bUid: partner.uid, posA: myPos, posB: hisPos } : null, grants: pendingGrants });
+                        : `☯ 两仪互换：${subject.name} ⇄ ${partner.name}（职业已互换，位置被免疫挡下，血量均摊至 ${Math.floor((targetHp1 + targetHp2) / 2)}）`, { floatText: '☯', floatUid: subject.uid, swap: posSwapped ? { aUid: subject.uid, bUid: partner.uid, posA: myPos, posB: hisPos } : null, grants: pendingGrants, voiceCue: { name: '何太冲', event: 'swap' } });
 
                     // 互换分支最末尾：双方各回复 10% 最大生命（2026-12-06 老板口径）
                     const swapHealPct = red.swapHealPct != null ? red.swapHealPct : 0.10;

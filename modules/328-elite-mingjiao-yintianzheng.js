@@ -1,6 +1,6 @@
 // modules/328-elite-mingjiao-yintianzheng.js — 明教精英「殷天正」：组件工厂（白眉鹰王·防战·反击三段）
-// 预估字节数：约 8.5 KB（8690 字节）
-export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.3';
+// 预估字节数：约 8.5 KB（8741 字节）
+export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.3.4';
 
 import { getBattleRng, addMod, refreshMaxHp } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -39,7 +39,7 @@ export function createYinTianZhengComponent() {
                 //   此处补「鹰王威压」飘字，让「先反击、命中后再压」两段式一眼可见。
                 //   line:false —— 战报行已由上方 pushInfo 承担，此处只走头顶飘字不重复落行
                 pushSkillAnnounce(data.log, yin, '鹰王威压', `📉 鹰王威压！${t.name} 攻 −${weiya.atkDown}·防 −${weiya.defDown}·血上限 −${weiya.maxHpDown}`,
-                    { line: false, floatText: '📉鹰王威压！', floatUid: yin.uid });
+                    { line: false, floatText: '📉鹰王威压！', floatUid: yin.uid, voiceCue: { name: '殷天正', event: 'counter' } });
             });
 
             // ① 鹰爪功反击：被攻击后 prob 概率反击攻击者，伤害×dmgRatio，可被闪避

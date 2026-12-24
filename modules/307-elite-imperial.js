@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 15.5 KB（15923 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.5';
+// 预估字节数：约 16.4 KB（16761 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.6';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -63,7 +63,7 @@ registerSettlementHook({
         if (burst <= 0) return;
         applyStatChange(target, 'hp', -burst, unit, '毒爆·引爆', true, true);
         target.state._xuanmingPoison = null;
-        pushSkillAnnounce(data.log, unit, '毒爆', `💥 毒爆：引爆 ${stacks} 层，造成 ${burst} 点真实伤害`, { floatText: `💥-${burst}`, floatUid: target.uid });
+        pushSkillAnnounce(data.log, unit, '毒爆', `💥 毒爆：引爆 ${stacks} 层，造成 ${burst} 点真实伤害`, { floatText: `💥-${burst}`, floatUid: target.uid, voiceCue: { name: '鹿杖客', event: 'burst' } });
     }
 });
 
@@ -87,7 +87,7 @@ registerSettlementHook({
         const poisonDotPercents = requireBuffField('heBiWengFeedPoison', 'poisonDotPercents');
         const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
         target.state._xuanmingPoison = { remaining: poisonDuration, dotPercents: (prev && prev.dotPercents) || poisonDotPercents, stacks };
-        pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid });
+        pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid, voiceCue: { name: '鹤笔翁', event: 'hit' } });
     }
 });
 

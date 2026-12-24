@@ -1,5 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 14.5 KB（14891 字节）
+// 预估字节数：约 14.9 KB（15212 字节）
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
@@ -194,6 +194,9 @@ export function pushSkillAnnounce(log, unit, skillName, note, extra) {
 //   拿不到组（如智取拦截的是别人的动作、无 data.group）→ 退回普通 pushSkillAnnounce，保持旧行为。
 export function pushGroupTailAnnounce(group, unit, skillName, note, extra = {}, log = null) {
     if (group && group.data && Array.isArray(group.data.entries)) {
+        const extraCopy = extra ? { ...extra } : null;
+        const voiceCue = extraCopy && extraCopy.voiceCue;
+        if (extraCopy) delete extraCopy.voiceCue;
         const item = {
             factType: FACT_TYPES.SKILL_ANNOUNCE,
             data: {
@@ -203,11 +206,14 @@ export function pushGroupTailAnnounce(group, unit, skillName, note, extra = {}, 
                 skillName,
                 label: SKILL_LABELS[skillName] || skillName,
                 note,
-                ...(extra || {}),
+                ...(extraCopy || {}),
                 needsSeparator: false
             },
             tailEntry: true
         };
+        if (voiceCue) {
+            try { Object.defineProperty(item, 'voiceCue', { value: voiceCue, enumerable: false }); } catch (e) {}
+        }
         // 与 pushSkillAnnounce 同口径：挂时刻快照，UI 播到本行即时同步攻防血
         if (unit.uid) {
             item._entryFrozen = [{

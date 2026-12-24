@@ -1,6 +1,6 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 29.8 KB（30551 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.11';
+// 预估字节数：约 29.9 KB（30600 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.12';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
@@ -310,7 +310,7 @@ export function createZhangSanfengComponent() {
                     data.group.data.entries.push({ type: 'info', text: `<span class="gold">☯ 八卦阵：张三丰攻击-${ba.atkCost}，触发生生不息</span>` });
                     // 头顶弹幕：八卦阵此前只有战报行（回血另走 ENDLESS_BREATH 的 +N 飘字），
                     //   补 ☯ 让「八卦阵发动」本身可见；line:false —— 战报行已由上方 if 块承担
-                    pushSkillAnnounce(data.log, zhang, '八卦阵', `☯ 八卦阵：张三丰攻击-${ba.atkCost}，触发生生不息`, { line: false, floatText: '☯八卦阵！', floatUid: zhang.uid });
+                    pushSkillAnnounce(data.log, zhang, '八卦阵', `☯ 八卦阵：张三丰攻击-${ba.atkCost}，触发生生不息`, { line: false, floatText: '☯八卦阵！', floatUid: zhang.uid, voiceCue: { name: '张三丰', event: 'bagua' } });
                 }
             });
 

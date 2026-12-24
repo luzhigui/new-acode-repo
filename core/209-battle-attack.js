@@ -1,7 +1,7 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 63.9 KB（65470 字节）
-// V6.5.4 | 2026-12-24 范遥潜伏每跳过一次行动永久攻击 +lurkAtkPerSkip（content huiRongQianFu 参数）
-export const VER = 'core/209-battle-attack.js V6.5.4';
+// 预估字节数：约 64.3 KB（约 65850 字节）
+// V6.5.4 | 2026-12-24 范遥潜伏每跳过一次行动永久攻击 +lurkAtkPerSkip（content huiRongQianFu 参数）；V6.5.5 组内报幕 voiceCue 改挂非枚举
+export const VER = 'core/209-battle-attack.js V6.5.5';
 
 import { CONFIG, getSkillParams } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -698,11 +698,18 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     if (unit.state && unit.state._pendingAnnounce) {
         const pa = unit.state._pendingAnnounce;
         unit.state._pendingAnnounce = null;
-        group.data.entries.unshift({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+        const extra = pa.extra ? { ...pa.extra } : null;
+        const voiceCue = extra && extra.voiceCue;
+        if (extra) delete extra.voiceCue;
+        const entry = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
             unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
             skillName: pa.skillName, note: pa.note,
-            ...(pa.extra || {})
-        } });
+            ...(extra || {})
+        } };
+        if (voiceCue) {
+            try { Object.defineProperty(entry, 'voiceCue', { value: voiceCue, enumerable: false }); } catch (e) {}
+        }
+        group.data.entries.unshift(entry);
     }
 
     log.push(group);

@@ -1,6 +1,6 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
-// 预估字节数：约 19.4 KB（19868 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.2';
+// 预估字节数：约 19.5 KB（19987 字节）
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.3';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
@@ -98,7 +98,7 @@ export function createXieXunComponent() {
                 // 头顶弹幕先发（老板 2026-11-26：不能等加攻数字刷新后才飘「雄狮振奋」，否则马后炮）：
                 //   fact 序排在后，飘字就会跟在本步属性变化后面；挪到 addMod 之前，字先出、效果紧随。
                 //   line:false —— 战报行仍由下方 pushInfo 承担。
-                pushSkillAnnounce(data.log, lion, '雄狮振奋', `🦁 雄狮振奋！己方全体攻 +${fmtNum(gain)}`, { line: false, floatText: '🦁雄狮振奋！', floatUid: lion.uid });
+                pushSkillAnnounce(data.log, lion, '雄狮振奋', `🦁 雄狮振奋！己方全体攻 +${fmtNum(gain)}`, { line: false, floatText: '🦁雄狮振奋！', floatUid: lion.uid, voiceCue: { name: '金毛狮王谢逊', event: 'inspire' } });
                 const inspireTargets = [];
                 for (const t of targets) {
                     addMod(t, 'atk', { source: '振奋', value: gain, ttl: 'permanent', group: 'lionInspire', op: 'add', kind: 'buff' });
@@ -189,7 +189,7 @@ export function createXieXunComponent() {
                     else if (spec.name === '雄狮') lion.isLionMale = true;
                     else lion.isLioness = true;
                     lion.state._lionOwnerUid = xiexun.uid;
-                    if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！`, { floatText: '🦁', floatUid: xiexun.uid });
+                    if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！`, { floatText: '🦁', floatUid: xiexun.uid, voiceCue: { name: '金毛狮王谢逊', event: 'summon' } });
                     else pushInfo(data, `<span class="gold">🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！</span>`);
                 }
             });

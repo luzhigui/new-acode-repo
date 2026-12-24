@@ -1,6 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 21.2 KB（21700 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.23';
+// 预估字节数：约 21.6 KB（22075 字节）
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.24';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -187,7 +187,7 @@ export const duanChuiHandler = {
                 //   中间再插分隔符会显得「提示被切断」。
                 const halveCue = self.state._duanChuiHalveCue;
                 self.state._duanChuiHalveCue = null;
-                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命，攻击减半（N=${fmtNum(self.state._duanChuiN || 0)}）！`, { cue: halveCue });
+                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命，攻击减半（N=${fmtNum(self.state._duanChuiN || 0)}）！`, { cue: halveCue, voiceCue: { name: '庄铮', event: 'undying' } });
                 const attacker = data.unit;
                 if (!attacker.alive || attacker.state._pendingDeath) return;
                 // 设计内不可选中的攻击者（范遥潜伏 _untargetable / 附身 / 飞天）打完仍无法被锁定，

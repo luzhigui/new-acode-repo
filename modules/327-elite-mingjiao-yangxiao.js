@@ -1,6 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：组件工厂（弹指/选敌/先机）
-// 预估字节数：约 13.5 KB（13811 字节）
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.4';
+// 预估字节数：约 13.7 KB（14002 字节）
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.2.5';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { emitEvent, getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -44,7 +44,7 @@ export function createYangXiaoComponent() {
                 data.declaration.jumpConsume = true;
                 // 插队公告暂存到 state，由 core/209 buildAttackGroup 之后 unshift 到本击攻击组开头（跟本击一起播）。
                 //   旧路径在攻击组外直接 log.push：报幕卡在「上一击尾巴」与「本击分隔符」之间，读起来像上一击触发的先机。
-                u.state._pendingAnnounce = { skillName: '先机', note: `👟 ${u.name}·先机：抢先出手（${ahead[0].name} 顺延，行动权不丢）`, extra: { floatText: '👟', floatUid: u.uid } };
+                u.state._pendingAnnounce = { skillName: '先机', note: `👟 ${u.name}·先机：抢先出手（${ahead[0].name} 顺延，行动权不丢）`, extra: { floatText: '👟', floatUid: u.uid, voiceCue: { name: '杨逍', event: 'xianji' } } };
             });
 
             // ① 命中后点穴/截脉判定（V1.2.0 老板拍板拆两骰）：点穴 dian.prob（60%）→ 眩晕+冷却；
@@ -82,8 +82,8 @@ export function createYangXiaoComponent() {
                     emitHpChange(target, { _jinMai: target.state._jinMai });
                 }
                 if (!data.log) return;
-                if (dianHit && jieHit) pushSkillAnnounce(data.log, unit, '弹指神通', `😵 ${unit.name} 弹指神通：点中 ${target.name} 穴道，本回合无法行动，并禁疗 ${jie.rounds} 回合（治疗/吸血回复减少 ${reducePct}%）`, { floatText: '😵', floatUid: target.uid });
-                else if (dianHit) pushSkillAnnounce(data.log, unit, '弹指神通', `😵 ${unit.name} 弹指神通：点中 ${target.name} 穴道，本回合无法行动（脉未截住，本次未禁疗）`, { floatText: '😵', floatUid: target.uid });
+                if (dianHit && jieHit) pushSkillAnnounce(data.log, unit, '弹指神通', `😵 ${unit.name} 弹指神通：点中 ${target.name} 穴道，本回合无法行动，并禁疗 ${jie.rounds} 回合（治疗/吸血回复减少 ${reducePct}%）`, { floatText: '😵', floatUid: target.uid, voiceCue: { name: '杨逍', event: 'dianxue' } });
+                else if (dianHit) pushSkillAnnounce(data.log, unit, '弹指神通', `😵 ${unit.name} 弹指神通：点中 ${target.name} 穴道，本回合无法行动（脉未截住，本次未禁疗）`, { floatText: '😵', floatUid: target.uid, voiceCue: { name: '杨逍', event: 'dianxue' } });
                 else if (jieHit) pushSkillAnnounce(data.log, unit, '弹指神通', `❌ ${unit.name} 弹指神通：${target.name} 穴道未中，但截脉奏效——禁疗 ${jie.rounds} 回合（治疗/吸血回复减少 ${reducePct}%）`, { floatText: '❌', floatUid: target.uid });
                 else pushSkillAnnounce(data.log, unit, '弹指神通', `👆 ${unit.name} 弹指神通：未点中 ${target.name} 穴道，本次未发动`);
             });
@@ -135,7 +135,7 @@ export function createYangXiaoComponent() {
                 yangxiao.state._pendingAnnounce = {
                     skillName: '先机',
                     note: `👟 ${yangxiao.name}·先机：本次出手未消耗行动力，本回合仍可出手`,
-                    extra: { floatText: '👟', floatUid: yangxiao.uid }
+                    extra: { floatText: '👟', floatUid: yangxiao.uid, voiceCue: { name: '杨逍', event: 'xianji' } }
                 };
             });
 

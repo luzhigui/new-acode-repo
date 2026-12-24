@@ -1,5 +1,5 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.7 KB（14005 字节）
+// 预估字节数：约 13.8 KB（14102 字节）
 // V1.2.8 | 2026-12-21 首次受伤判定改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -51,7 +51,7 @@ export function createKongJianComponent() {
                 addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai', kind: 'mechanic' });
                 if (outLog) {
                     const nth = kj.state._kongJianUpgraded ? '' : `（第 ${kj.state._kongJianUsed}/${maxUses} 次）`;
-                    pushSkillAnnounce(outLog, kj, '金刚不坏', `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid });
+                    pushSkillAnnounce(outLog, kj, '金刚不坏', `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid, voiceCue: { name: '空见', event: 'shield' } });
                 }
                 return true;
             }
@@ -61,7 +61,7 @@ export function createKongJianComponent() {
                 if ((kj.state._kongJianUsed || 0) < maxUses) return;
                 kj.state._kongJianUpgraded = true;
                 if (outLog) {
-                    pushSkillAnnounce(outLog, kj, '逗你玩', `🎭 逗你玩！${kj.name} 金刚不坏神功大成——「只能用五次」是逗你玩的，此后每回合自动加持护罩`);
+                    pushSkillAnnounce(outLog, kj, '逗你玩', `🎭 逗你玩！${kj.name} 金刚不坏神功大成——「只能用五次」是逗你玩的，此后每回合自动加持护罩`, { voiceCue: { name: '空见', event: 'trick' } });
                 }
             }
 

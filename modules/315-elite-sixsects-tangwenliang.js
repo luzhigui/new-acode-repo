@@ -1,6 +1,6 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
-// 预估字节数：约 37.3 KB（38218 字节）
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.6';
+// 预估字节数：约 37.4 KB（38323 字节）
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.7';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -282,7 +282,7 @@ export function createTangWenLiangComponent() {
                         ? (allyRes.ok ? (listText(allyRes) || `${target.name} 原地未动`) : `目标侧${blockText(allyRes)}`)
                         : `${target.name} 已在前排`;
                     pushSkillAnnounce(outLog, tw, '冲刺·七伤齐发', `⚡ 唐文亮冲刺·七伤齐发：${enemyText}；${allyText}。双方各受当前生命 ${Math.round(dash.dmgRatio * 100)}% 真伤（目标 -${toFoe} / 自身 -${toSelf}），转近战战士`,
-                        { floatText: `⚡-${toFoe}`, floatUid: target.uid,
+                        { floatText: `⚡-${toFoe}`, floatUid: target.uid, voiceCue: { name: '唐文亮', event: 'dash' },
                           // 声明载荷（体检总框架 D1/D4）：TW_DASH_APPLY 只带三值，announce 侧同步 grants，
                           //   账本按「声明」核对 addMod 落地时两路都能对上
                           grants: [{ uid: tw.uid, atk: rb.atk, def: rb.def, maxHp: rb.maxHp }],
@@ -493,7 +493,7 @@ export function createTangWenLiangComponent() {
                 // 命中：全额真实伤害（不走攻防公式），不保留 1 血——致死则挂 _pendingDeath 交 resolveDeaths 统一结算
                 const want = Math.max(1, Math.round(victim.maxHp * tong.reflectRatio));
                 applyStatChange(victim, 'hp', -want, dead, '同归于尽');
-                if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮同归于尽：反噬击杀者 ${victim.name}，扣 ${want} 点生命`, { floatText: `💥-${want}`, floatUid: victim.uid });
+                if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮同归于尽：反噬击杀者 ${victim.name}，扣 ${want} 点生命`, { floatText: `💥-${want}`, floatUid: victim.uid, voiceCue: { name: '唐文亮', event: 'death' } });
             });
         }
     };

@@ -1,8 +1,8 @@
 // tests/voice-lines-registry-audit.mjs — 角色语音台词表 ↔ assets/voice 静态守门
-// 检查：362 中所有 wav 引用存在、非空、RIFF/WAVE 头有效；无重复引用；assets/voice 无孤儿 wav
-// 预估字节数：约 2.7 KB（2710 字节）
+// 检查：362 中所有 wav 引用存在、非空、RIFF/WAVE 头有效；无重复引用；assets/voice 无孤儿 wav；全仓 voiceCue 指向的 name/event 均在 362 有台词
+// 预估字节数：约 4.8 KB（约 4900 字节）
 // 用法：node tests/voice-lines-registry-audit.mjs
-export const VER = 'tests/voice-lines-registry-audit.mjs V1.0.1';
+export const VER = 'tests/voice-lines-registry-audit.mjs V1.1.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +51,56 @@ const refSet = new Set(refs);
 const orphans = diskFiles.filter(f => !refSet.has(f));
 for (const f of orphans) fail(`孤儿 wav（未被 362 引用）: assets/voice/${f}`);
 
-const summary = `台词表引用 ${refs.length} 条（去重 ${counts.size}）/ assets/voice 文件 ${diskFiles.length} 个 / 缺失 ${missing} / 过小 ${tooSmall} / 头部异常 ${badHeader} / 孤儿 ${orphans.length}`;
+// 结构化 voiceCue 守门：全仓 voiceCue: { name: '...', event: '...' } 必须在 362 的 EVENT_RAW 有对应台词
+const eventMap = new Map();
+if (fs.existsSync(VOICE_JS)) {
+    const src = fs.readFileSync(VOICE_JS, 'utf8');
+    const block = src.match(/const EVENT_RAW = \{([\s\S]*?)\n\};/);
+    if (block) {
+        let curName = null;
+        for (const line of block[1].split(/\r?\n/)) {
+            const nm = line.match(/^\s{4}'([^']+)':\s*\{/);
+            if (nm) {
+                curName = nm[1];
+                if (!eventMap.has(curName)) eventMap.set(curName, new Set());
+                continue;
+            }
+            const ev = line.match(/^\s{8}([A-Za-z0-9_]+):\s*\[/);
+            if (ev && curName) eventMap.get(curName).add(ev[1]);
+        }
+    }
+}
+function collectJs(dir, out) {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+            if (ent.name === 'node_modules' || ent.name === 'assets' || ent.name === 'tests') continue;
+            collectJs(p, out);
+        } else if (ent.isFile() && ent.name.endsWith('.js')) {
+            out.push(p);
+        }
+    }
+}
+const jsFiles = [];
+for (const d of ['modules', 'core', 'player', 'fx', 'render', 'ui', 'infra', 'content']) collectJs(path.join(ROOT, d), jsFiles);
+let cueCount = 0, badCue = 0;
+const cueRe = /voiceCue\s*:\s*\{\s*name\s*:\s*['"]([^'"]+)['"]\s*,\s*event\s*:\s*['"]([^'"]+)['"]\s*\}/g;
+for (const file of jsFiles) {
+    const txt = fs.readFileSync(file, 'utf8');
+    let m;
+    cueRe.lastIndex = 0;
+    while ((m = cueRe.exec(txt))) {
+        cueCount++;
+        const [, name, event] = m;
+        if (!eventMap.has(name) || !eventMap.get(name).has(event)) {
+            fail(`voiceCue 指向不存在的台词: ${path.relative(ROOT, file)} → ${name}/${event}`);
+            badCue++;
+        }
+    }
+}
+
+const summary = `台词表引用 ${refs.length} 条（去重 ${counts.size}）/ assets/voice 文件 ${diskFiles.length} 个 / 缺失 ${missing} / 过小 ${tooSmall} / 头部异常 ${badHeader} / 孤儿 ${orphans.length} / voiceCue ${cueCount} 处（无效 ${badCue}）`;
 if (errors > 0) {
     console.error('结果：' + summary + ' · 失败 ' + errors + ' 项');
     process.exit(1);

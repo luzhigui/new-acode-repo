@@ -1,7 +1,7 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 39 KB（39921 字节）
+// 预估字节数：约 40.1 KB（41071 字节）
 // V2.7.40 | 2026-12-21 消费口统一走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.41';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.7.42';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -292,7 +292,8 @@ export const blazeLionKingHandler = {
                     {
                         floatText: '💨', floatUid: victim.uid,
                         needsSeparator: true,
-                        separatorForce: forceSeparator || undefined
+                        separatorForce: forceSeparator || undefined,
+                        voiceCue: { name: '炎魔狮王', event: 'burst' }
                     });
                 return;
             }
@@ -307,7 +308,8 @@ export const blazeLionKingHandler = {
                     },
                     needsSeparator: true,
                     floatText: `🔥-${dmg}`, floatUid: victim.uid,
-                    separatorForce: forceSeparator || undefined
+                    separatorForce: forceSeparator || undefined,
+                    voiceCue: { name: '炎魔狮王', event: 'burst' }
                 });
         }
 
@@ -471,7 +473,7 @@ export const demonXiexunHandler = {
             pushSkillAnnounce(data && data.log, self, '魔化',
                 `💀 魔化谢逊发狂，对 ${victim.name} 造成 ${lost} 点真实伤害（${Math.round(hpBefore)} → ${Math.max(0, Math.round(victim.hp))}）！`,
                 {
-                    floatText: `💀-${lost}`, floatUid: victim.uid, needsSeparator: true,
+                    floatText: `💀-${lost}`, floatUid: victim.uid, needsSeparator: true, voiceCue: { name: '魔化谢逊', event: 'blast' },
                     // 老板 2026-11-24 报「谢逊打伤害没有炎爆那种演出」：复用炎爆三段（凝球→飞行→爆开）
                     cue: {
                         kind: SKILL_CUE_KINDS.DEMON_BURST,
