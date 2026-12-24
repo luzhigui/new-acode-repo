@@ -1,11 +1,11 @@
 {
- "ver": "91e2e04e76a59b0e232cc9fb72f6eab9445629630989160946256c8b1071f6d6",
+ "ver": "c0f088469aad477085abc7cbd134fd703f1e2537fafe36099978363af761818c",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 188,
  "files": [
   [
    "content/001-game-data.json",
-   "fd4e4b754bcca64c33047b966a59297fd1e5c6af4e7ae14002e0399d1bf2136f"
+   "e769246825ddbd797e4ed410b8638e9300d1992ffde9868699504b26a29009b8"
   ],
   [
    "content/002-hex-enhance.json",
@@ -49,7 +49,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "513525c9edfc07b855b512c1ab4cc02c04b0be19320ceba0340b7fee38da5fe2"
+   "b063ca19bbcc479b7da14743486b179e0d6d5a75838560dfea75aacc45a813ee"
   ],
   [
    "core/210-battle-round.js",
@@ -61,7 +61,7 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "1391777fdcbfa7925089c7f8ab3659b74c31abab0dd01b1e1d33e2392ff75cd4"
+   "4be80bcc9a81f551d854b5cccc1a87ad90f760674d1636da8fb1cf3babf94a81"
   ],
   [
    "core/213-battle-attack-edge.js",
@@ -69,19 +69,19 @@
   ],
   [
    "core/214-battle-shared.js",
-   "103ceaee64f7249a4a509ca0bd6ca8b365e86d9696c464c9df82e530435fc8d5"
+   "9cc2a5ce4d5e3c1b177393a74adfd2519b3358b02ddd6c7c909ee2e014bf5b3a"
   ],
   [
    "core/216-skill-mechanisms.js",
-   "02124378a349028445478557a85cad3af0c2ee7f8ef6edf4234080845952dbcb"
+   "d7ec55a88a9225218710e9f3832ea5b0151210ceb0265f7a37a14ae24efee480"
   ],
   [
    "core/217-effect-handlers.js",
-   "145678a5a6d8303700a3a185009013e4e081ace1a3f3cf708e2ec9eaaa6fde1f"
+   "6579c41b7289573e19f380884a0f8271713eb04208ba781b908da3642e36fa04"
   ],
   [
    "core/218-state-keys.js",
-   "461158fd8467f164835bfa85d966a20937a12d6840b319278564ef1bf6253d0e"
+   "5a7ba52e0f220e573883ed3d95314e7539fd6d8edbd275119c27a90fbd2407fd"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -153,11 +153,11 @@
   ],
   [
    "fx/609-fx-trigger.js",
-   "90d53eedef2794b105dd171a07d564b627984be00943dc585c4440d861b83d04"
+   "7e14ff441c54bc33f42cd9bf605c149ba8149bacd449c43f81946340790b76bd"
   ],
   [
    "fx/610-fx-subscriber.js",
-   "d363dcdbffd437d0b8a130f62849082935b3f38e2be265c92dfafc9b591d4b96"
+   "bb5a12e8a804a3729964087c330009fd66c7871920a20dd9721cfb42f64d7374"
   ],
   [
    "fx/611-fx-ref-manager.js",
@@ -233,7 +233,7 @@
   ],
   [
    "infra/107-fact-contract.js",
-   "7a28be60b7025e76d9e02b0641480a27d3f98fff6c247ba4883a5714059a88db"
+   "7a481c4062e24250756abce2bbf787f71ab99e397beb30751c5688e321474877"
   ],
   [
    "infra/108-state-change.js",
@@ -261,11 +261,11 @@
   ],
   [
    "infra/114-enums-core-types.js",
-   "96c157960553ee3006f12917905012c3f3c8bb11611a1065d82a3d95be6e2dee"
+   "bf9c81da6926cff7bd58382ee0cdbbbafcab6a802cdd662bfaad5a32ce6a6059"
   ],
   [
    "infra/115-enums-mechanic-meta.js",
-   "8b340c8400ff04e313aa4cfe4a88726bed5b8a9001bfd1222ee8b395b0d97379"
+   "a177093c1b1bd0f3a375f3993b95a617c7c242b347ce9896f787f1943b52aa4e"
   ],
   [
    "infra/116-enums-signals.js",
@@ -285,15 +285,11 @@
   ],
   [
    "modules/304-audio-manager.js",
-   "d4287a7e7e2f9b028e2ad5d6f16d346fc5ac3445adfdb4550c165c47c0fb3d26"
+   "d6188e66c1dadd69d48ef7ec4fb42dc8711d218f01d1f8ff3a8b686386496a89"
   ],
   [
    "modules/305-elite-helpers.js",
-   "b795a06e0837616df74886dca7d94a84ec377d956ad6d289fc9d66df2549b836"
-  ],
-  [
-   "modules/305-voice-lines.js",
-   "ae4d0e920bac794864631ac0014f9c0dc37a44a076e0c83f66d087e87668cf0b"
+   "5657edfdf9004c88313e5d2bfba1cd135b6129b829589a123ca58482e50c5686"
   ],
   [
    "modules/306-battle-store.js",
@@ -301,7 +297,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "0b8fd50cf5cdf3dd5f0c5bc9e38bc741709c8f465df02d1bd4ab1efda5e3afc0"
+   "4e72fa5e39c5392261d0270531f6f6458b7009313e08081edcfd1ddf15c4cb58"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -325,7 +321,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "8a0d11537ab1e2c36777983e34523cfedf24de54ec4a6d78e2af85987c997e7c"
+   "e8e4fbcac6e79aed23679afce5edf809fe13f48566b5509ccfefd6d6dcb6d160"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -373,7 +369,7 @@
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
-   "7df2c632762e75e52162a293608e494624936a4e3c4af717c0352ef42ef3ec36"
+   "2f87d1afccea31c81c38174764772cebb9779053e1c50efe16558681e5570437"
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
@@ -405,11 +401,11 @@
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
-   "4bc597da2745d2dc8518fbcc625bf718d28deb4cae8402cbc232358bcd4cf749"
+   "a1a7d914dd21332ae6d16d2e83697fbaa5737e94b0e6641d93f9f553e4ea3817"
   ],
   [
    "modules/334-common-absorb.js",
-   "ed87876fb39bce9327a1ae945eae7a96cda26a4014df593b4cf9bc4f41073ada"
+   "fa36b682cc6cb339d3eac13103e7464b45f2b11581936f7ed92656b077547134"
   ],
   [
    "modules/335-common-heal-ally.js",
@@ -417,31 +413,31 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "1486e70e2198a4d8c95c6ea340298afcadadee9229402f1ee67d0139226a2749"
+   "0d60e1263ed02cc50303f0dd9ad537af5519740f75dc1712cf4f852802fc6c44"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
-   "5e1b44e55c4b3de448e48bfd12e91d01d80b6f94c0b23b086b18d801733834f2"
+   "4b9ce620cf5bf28d1eaed4ce7372f99b14540839e4a4344ecf74b371ffe7f8ea"
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",
-   "a815dca5d79255d3e0f1a836261b5c367195c0288bc471cb6a995c727bb6f110"
+   "04d2efab742b7d6a37a49c15622f4e76f685c24b966cd2ed8caa64c37bdbfa1b"
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
-   "9fc408c5c1a250aff39fc05a3980993f7b2f3813b3c2f87204d146da11a66761"
+   "e6e7a51a019e73500dfe4f09648f1fe79c64da61cdd38c5c661c975446c5d5c8"
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "7ab2cee9ea85290323b5d31f8b5185fe3d4bab2c94793394ec998b151ad57b18"
+   "3bfe0c51adac74d94a31fbab7b550a00d2b363659a703c314b9fd18e1110c434"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "20e649d6ee5f9014a84ed4d8b88557ef761fcc9c928092375a50e8c398c13917"
+   "382d6c9d1f653d3274214a745b5d7d8d36c9e551866af196b436e3117768474b"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "34c83d25ebefecdb282e937c2c48388bdab5c94686f3e14d109531e2bf7cdbae"
+   "b96b2845ac1e7db6a03a3e04d59db6d3b534c09de98ba3cf7a67859b3f281cf4"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -449,19 +445,19 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "3425d49ea54e34987f27399cf91fbd466698883462351c42f5dff6b25085dad3"
+   "e4c0c55d79b9fc340825a8d83be163d672e29e49303aadb35a86413d4f020f9a"
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "5e8cb7e343382b02536c701ae21f4563b2f15ab540e7f6c463fe3560baa9c9e1"
+   "5434e7feb27b358564c05cde73f259ab3ad3b66ec86e2ba617aafcead69e88dd"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
-   "be1b4ffa73c7d34779c26df3cd2ab7643c5f38547cd4dcf044a48151edf92cb5"
+   "033a85a45387b0838a4dc8f6e76b8ca3576f0c534a5606bcf1bfe0910422c51b"
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "433b1d8f5794c357cae8985e44b72f73eacd4cb2e0d60891135fdd73ceb6c30b"
+   "480dbfc1e3301fef1a5213ff2d028158caf580664b7be1752c3213c738bd7a78"
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
@@ -524,6 +520,10 @@
    "ab5b1d4266e3d2bd282b4267cabb21bf2219bbea2238dec5262441dcb0454f19"
   ],
   [
+   "modules/362-voice-lines.js",
+   "01034f0a4ae440af0531b656f519927c0e49973f1bc71aa177c771c23fe1203b"
+  ],
+  [
    "modules/363-six-sects-team-builder.js",
    "7c9888d72d63344ce473e57725ede9e307ffacd46813f289593567c9224b4cdb"
   ],
@@ -541,7 +541,7 @@
   ],
   [
    "player/504-player-play-step.js",
-   "ed7bce3994357954b083df47ad47433d06692984f1cb0635bcd1784b6ebbb4f7"
+   "be3c31221789c0354ac8b83214ecb61c58804370f9f7845c0bbc0e06630a2512"
   ],
   [
    "player/505-player-stage-actions.js",
@@ -625,7 +625,7 @@
   ],
   [
    "render/412-facts-stat.js",
-   "68b7509ffcda24bbf27866a04ce7b8beb007b1c5594d683a269218a40d2dd151"
+   "157c6b262d9aaaef4597ea991fddfd8e04e375e267e8b6034f12d50c3db63d15"
   ],
   [
    "render/413-generic-renderers.js",
@@ -641,7 +641,7 @@
   ],
   [
    "render/416-actions-translate-attack.js",
-   "2affee0c13335a96c8e2c0edc5375a1232f68912409479b99ea8041eb4ae7b13"
+   "17905e6dfce37f27fb2ad704141da1876f77bbd6985bce9c33cceadbe3e1fe40"
   ],
   [
    "render/417-actions-translate-control.js",

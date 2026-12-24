@@ -891,8 +891,8 @@
       "skills": {
         "basicStrike": {
           "name": "基础挥砍",
-          "desc": "攻击力的150%转为防御、300%转为最大生命；同列队友被攻击时由木桩代受",
-          "params": { "defConvert": 1.5, "hpConvert": 3.0 }
+          "desc": "攻击力的175%转为防御、350%转为最大生命；同列队友被攻击时由木桩代受",
+          "params": { "defConvert": 1.75, "hpConvert": 3.5 }
         }
       },
       "mechanics": [
