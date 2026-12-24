@@ -1,9 +1,9 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 63.3 KB（64865 字节）
-// V6.5.3 | 2026-12-23 攻击组攻方血量改取出手前快照，避免乾坤反弹等反噬把抬头血写成结算后残血
-export const VER = 'core/209-battle-attack.js V6.5.3';
+// 预估字节数：约 63.9 KB（65470 字节）
+// V6.5.4 | 2026-12-24 范遥潜伏每跳过一次行动永久攻击 +lurkAtkPerSkip（content huiRongQianFu 参数）
+export const VER = 'core/209-battle-attack.js V6.5.4';
 
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
@@ -21,7 +21,7 @@ import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { flushBattleEvents, fmtHp, fmtNum, fmtHpText, pushFact } from '../infra/102-core-utils.js';
 import { resolveRoundStatGrants } from './217-effect-handlers.js';
 
-import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng, addMod, emitHpChange } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 const C = CONFIG;
@@ -254,6 +254,13 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         if (gate.code === ACTION_GATE_CODES.LURKING) {
             // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
             log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });
+            // 每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24）。
+            // 只认行动权尚未消费的正常轮转，避免额外出手被潜伏门禁挡下时重复加攻。
+            const lurkGain = (getSkillParams('范遥', 'huiRongQianFu') || {}).lurkAtkPerSkip || 0;
+            if (lurkGain > 0 && !unit.state._acted) {
+                addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });
+                emitHpChange(unit);
+            }
             unit.state._acted = true;
             return false;
         }
