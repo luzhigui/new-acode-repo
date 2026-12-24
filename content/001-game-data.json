@@ -1867,9 +1867,10 @@
     },
     "kongZhiEnlighten": {
       "name": "顿悟成佛",
-      "desc": "空智专属：持续 3 回合。空智每次顿悟时，改为全体六大派存活单位各获得一次随机顿悟（8 种全保留，含走火入魔，每人独立掷骰）。",
+      "desc": "空智专属：持续 4 回合。空智每次顿悟时，改为全体六大派存活单位各独立掷两次随机顿悟（8 种全保留，含走火入魔，每人独立掷骰）。",
       "icon": "🧘",
-      "duration": 3,
+      "duration": 4,
+      "rolls": 2,
       "heroRequirement": "isKongZhi"
     },
     "kongXingFury": {

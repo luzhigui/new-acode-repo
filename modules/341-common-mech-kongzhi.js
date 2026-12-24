@@ -1,9 +1,10 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
-// 预估字节数：约 20.7 KB（21232 字节）
+// 预估字节数：约 26.0 KB（26635 字节）
 // V1.0.2 | 2026-11-22 偷学播报改中文技能名（原主 skills.name 优先，禁止裸枚举 bagTrap）
 // V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
 // V1.5.3 | 2026-12-23 偷学取池补读统一机制表的组件/技能条目（stealable:true），九阳神功可偷
-export const VER = 'modules/341-common-mech-kongzhi.js V1.5.3';
+// V1.5.4 | 2026-12-24 顿悟成佛改为按配置 rolls 掷骰（默认2次），持续4回合
+export const VER = 'modules/341-common-mech-kongzhi.js V1.5.4';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -49,7 +50,7 @@ export const wuChiHandler = {
         });
 
         // 掷一次顿悟（8 种：7 种顿悟 + 1 种走火入魔），对 unit 生效，返回效果短语（不含前缀/原因）。
-        //   「顿悟成佛」分支对每个同门各调一次本函数，保证每人独立掷骰（8 种全保留）。
+        //   「顿悟成佛」分支对每个同门各调 rolls 次本函数，保证每人独立掷骰（8 种全保留）。
         const rollOnce = (unit, owner) => {
             const rng = getBattleRng();
             const roll = rng.nextInt(0, 7);
@@ -115,20 +116,24 @@ export const wuChiHandler = {
                 const causeText = causeParts.length ? `（因 ${u.name} ${causeParts.join('、')}）` : '';
                 for (const self of activeSelves()) {
                     if (!u.alive || u.uid === self.uid) continue;      // 不监视自己
-                    // 顿悟成佛（空智专属海克斯，2026-12-07）：buff 在场 → 全体同阵营存活单位每人独立掷一次
-                    //   （8 种全保留、含走火入魔；每人各 1 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
+                    // 顿悟成佛（空智专属海克斯，2026-12-07）：buff 在场 → 全体同阵营存活单位每人独立掷 rolls 次
+                    //   （8 种全保留、含走火入魔；每人各 rolls 次 rng，比单人路径多消耗 N-1 次 → 基线已过期，跑批需重录）
                     const buffOn = (teamOf(data, self.camp)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_ZHI_ENLIGHTEN);
                     if (buffOn) {
-                        // 全体各掷一次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
+                        const enlCfg = getGameData()?.buffs?.[BUFF_TYPES.KONG_ZHI_ENLIGHTEN];
+                        const rolls = Math.max(1, Math.floor(enlCfg?.rolls ?? 1));
+                        // 全体各掷 rolls 次：顺序无关——空智自己中途掷出走火入魔，也不能让后面还没轮到的人漏掷
                         for (const mate of teamOf(data, self.camp).filter(x => x && x.alive)) {
-                            const effect = rollOnce(mate, self);
-                            pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
-                                floatText: '🧘',
-                                floatUid: mate.uid,
-                                needsSeparator: fromRoundStart === true || undefined,
-                                tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
-                                restoreActed: effect.indexOf('恢复行动力') >= 0
-                            });
+                            for (let r = 0; r < rolls; r++) {
+                                const effect = rollOnce(mate, self);
+                                pushSkillAnnounce(log, self, '顿悟成佛', `🧘 顿悟成佛：${mate.name} ${effect}${causeText}`, {
+                                    floatText: '🧘',
+                                    floatUid: mate.uid,
+                                    needsSeparator: fromRoundStart === true || undefined,
+                                    tone: (effect.indexOf('回复') >= 0 || effect.indexOf('恢复行动力') >= 0) ? 'heal' : undefined,
+                                    restoreActed: effect.indexOf('恢复行动力') >= 0
+                                });
+                            }
                         }
                         // 全部掷完才判「本回合武痴失效」：只停止后续触发，不影响本轮已掷过的同门
                         continue;

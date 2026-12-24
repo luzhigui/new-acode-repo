@@ -1,11 +1,11 @@
 {
- "ver": "c0f088469aad477085abc7cbd134fd703f1e2537fafe36099978363af761818c",
+ "ver": "2d159c05481577b0ea98be7357434e1d2ddb8df29b1ce22c8a4380a0f9573fb8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 188,
  "files": [
   [
    "content/001-game-data.json",
-   "e769246825ddbd797e4ed410b8638e9300d1992ffde9868699504b26a29009b8"
+   "931da4aa06e0ace3c2e8b4d0afb69edee13643b1b69cc07bf6d7bd65e2d69b4a"
   ],
   [
    "content/002-hex-enhance.json",
@@ -433,7 +433,7 @@
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "382d6c9d1f653d3274214a745b5d7d8d36c9e551866af196b436e3117768474b"
+   "e1265a544871f0eee0725def1ecd2ed2a5222e580131e100f1fe2352548a95f7"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
