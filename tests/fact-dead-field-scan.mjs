@@ -1,3 +1,4 @@
+// V1.6.0 | 2026-12-24 看板 #386：--triage 增补「窗口外同值字面量」只读观察桶——回捞 ±12 行窗口外仍有同值字面量赋值的字段（文件:行 + 最小距离），带 5 条合成自证；不参与 A/B/C、不进 --enforce，triageOne 判定/计数/阈值/退码一字不动。
 // V1.5.0 | 2026-12-22 看板 #339：--triage 的 A 桶增补 A1（无条件字面量）/A2（条件分支携带，列文件行与分支守卫）两张只读子清单与计数，带 9 条合成自证；triageOne 原 A/B/C 判定、退出码与阈值一字不动。
 // tests/fact-dead-field-scan.mjs | V1.4.0 | 2026-10-31 夜间第 164 轮：fact 采集补 data.phantomFact 层（幻影 fact 与 data.entries 并列、不在 entries 里，原两层口径对它恒不可见；只补视野、不缩面）
 // tests/fact-dead-field-scan.mjs | V1.3.0 | 2026-10-27 夜间第 145 轮：接入静态真值口径公共件（tests/_lib/static-truth-slice.mjs V1.0.0），
@@ -167,6 +168,39 @@ function triageOne(key, value, src, constMap, clean = false) {
     return { cls: 'B', formsAll: formsAll.size, commentForms, why: emitFiles.slice(0, 2).map(f => f.p).join(' / ') + ' 内 ' + field + ' 非字面量（变量/表达式）' };
 }
 
+// ==== #386 新增 · 窗口外同值字面量只读观察桶（不改 A/B/C、不进 --enforce）====
+// 背景：triageOne 的写法取样只看锚点 ±12 行窗口；真发射的同值字面量若落在窗口外（如
+//   immune.type 真发射 core/209:515，距最近 IMMUNE 锚点 18 行 >12），窗口收不到 ⇒ 被误报
+//   「非字面量」。本函数只做只读回捞：列出发射文件内窗口外（距最近锚点 >12 行）仍有同值
+//   字面量赋值的位置（文件:行 + 最小距离），不参与分桶、不改计数/阈值/退码。
+function outsideLiterals(key, value, src, constMap) {
+    const dot = key.indexOf('.');
+    const ft = key.slice(0, dot), field = key.slice(dot + 1);
+    const constName = constMap.get(ft) || upperSnake(ft);
+    const emitFiles = src.filter(f => f.txt.indexOf(constName) !== -1);
+    if (!emitFiles.length) return [];
+    const reNear = new RegExp('\\b' + field + '\\s*:\\s*([^,}\\n]+)');
+    const sameVal = (snippet) => snippet.indexOf(JSON.stringify(value)) !== -1
+        || snippet.replace(/^['"`]|['"`]$/g, '') === String(value);
+    const hits = [];
+    for (const f of emitFiles) {
+        const lines = linesOf(f), mask = maskOf(f);
+        const marks = [];
+        for (let i = 0; i < lines.length; i++) if (lines[i].indexOf(constName) !== -1) marks.push(i);
+        if (!marks.length) continue;
+        for (let i = 0; i < lines.length; i++) {
+            if (mask[i] !== 'code') continue;            // 注释行不算赋值
+            const mm = lines[i].match(reNear);
+            if (!mm || !sameVal(mm[1].trim())) continue;
+            let minDist = Infinity;
+            for (const m of marks) minDist = Math.min(minDist, Math.abs(m - i));
+            if (minDist > 12) hits.push({ file: f.p, line: i + 1, dist: minDist });
+        }
+    }
+    hits.sort((a, b) => a.dist - b.dist);
+    return hits;
+}
+
 // ==== 第 339 轮新增 · A 桶 A1/A2 只读子清单（不改 triageOne 的 A/B/C 判定）====
 // 由头（#332 审计）：A 桶 14 条里混着「无条件字面量」与「某条件分支才携带的字面量」
 //   （如 stunSkip.lurking/needsSeparator 只在 _lurking 分支、endlessBreath.failReason/via 只在失败/八卦阵分支），
@@ -256,6 +290,33 @@ export function selfCheckA1A2() {
     return fails;
 }
 
+// ==== #386 新增 · 窗口外观察桶自证（合成夹具：窗口外显形 / 窗口内不误报 / 注释 / 变量 / 未定位）====
+export function selfCheckOutsideLiteral() {
+    const constMap = new Map([['immune', 'IMMUNE']]);
+    let seq = 0;
+    const srcOf = (txt) => [{ p: 'core/999-out-' + (++seq) + '.js', txt }];
+    const anchor = "const X = FACT_TYPES.IMMUNE;\n";
+    const cases = [
+        { name: '窗口外真字面量显形', key: 'immune.type', value: 'immune',
+          src: srcOf(anchor + '\n'.repeat(13) + "    out.push({ type: 'immune' });\n"), want: true },
+        { name: '窗口内字面量不误报', key: 'immune.type', value: 'immune',
+          src: srcOf(anchor + "    out.push({ type: 'immune' });\n"), want: false },
+        { name: '窗口外注释行不算赋值', key: 'immune.type', value: 'immune',
+          src: srcOf(anchor + '\n'.repeat(13) + "    // type: 'immune'\n"), want: false },
+        { name: '窗口外变量写法不回捞', key: 'immune.type', value: 'immune',
+          src: srcOf(anchor + '\n'.repeat(13) + "    out.push({ type: t });\n"), want: false },
+        { name: '锚点未定位无命中', key: 'immune.type', value: 'immune',
+          src: srcOf('const Y = 1;\n'), want: false },
+    ];
+    const fails = [];
+    for (const c of cases) {
+        const r = outsideLiterals(c.key, c.value, c.src, constMap);
+        const got = r.length > 0;
+        if (got !== c.want) fails.push(`${c.name}：期望 ${c.want}，实得 ${got}`);
+    }
+    return fails;
+}
+
 // 环境 mock（不改引擎源码，Node 补浏览器能力）—— 必须在任何引擎 import 之前
 globalThis.fetch = async (url) => {
     const p = fileURLToPath(new URL(url));
@@ -266,7 +327,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/fact-dead-field-scan.mjs V1.5.0';
+export const VER = 'tests/fact-dead-field-scan.mjs V1.6.0';
 
 const argv = process.argv.slice(2);
 const argOf = (k, d) => { const i = argv.indexOf(k); return (i !== -1 && argv[i + 1]) ? Number(argv[i + 1]) : d; };
@@ -439,6 +500,20 @@ async function main() {
         }
         console.log('· 口径说明：A2 是「机械守卫命中」的保守超集（含函数内有效性分支），是人工复核清单而非降级结论；'
             + 'A1 只在 ±12 行窗口内无任何代码分支守卫时给出，宁可多看、不可误降级。本细分不改 A/B/C、不进 --enforce。');
+        // #386：窗口外同值字面量只读观察桶（只列观察项，不参与 A/B/C、不进 --enforce）
+        const outFails = selfCheckOutsideLiteral();
+        console.log(`\n--- 窗口外同值字面量（#386 · 只读观察 · 自证 ${outFails.length ? '❌ ' + outFails.join('；') : '5/5 PASS'}）---`);
+        const outsideRows = [];
+        for (const c of constant) {
+            const hits = outsideLiterals(c.field, c.value, src, constMap);
+            if (hits.length) outsideRows.push({ key: c.field, n: c.n, hits });
+        }
+        console.log(`【窗口外同值字面量】${outsideRows.length} 条（±12 行外仍有同值字面量赋值，现窗口收不到）`);
+        for (const x of outsideRows) {
+            const h = x.hits[0];
+            console.log(`  · ${x.key}  ${x.n} 次 · ${h.file}:${h.line}（距锚点 ${h.dist} 行）`);
+        }
+        console.log('· 口径说明：本桶仅回捞被 ±12 行窗口漏掉的同值字面量位置，不参与 A/B/C 分桶、不改 B 计数/阈值/退码；注释行不计入。');
         printTruthCaliber(src, constMap, candidates, buckets);
     }
     return 0;
