@@ -1,4 +1,4 @@
-// V6.2.4 | 2026-12-24 主代码结构优化二：补登 core/230、core/231、core/232、render/421、modules/366/367/368；T0 补 core/230/231/232
+// V6.2.5 | 2026-12-24 主代码结构优化三：补登 content/005、core/233/234、render/422~427；115 元数据表外置、218/209/420 分片
 // V6.2.2 | 2026-12-24 看板 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它，含浏览器双用 9004static-scan.js）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口后的唯一来源，30 条规则 import 它，漏登则包内规则加载断裂）
 // V6.2.0 | 2026-12-23 架构行动：T0 真源统一（8007 ENGINE_HIGH_FREQ ↔ 8008 t0，补回 core/227）、补登 354~357 拆分模块与 pack-t0-sync-check 守门
@@ -81,7 +81,7 @@
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
-export const VER = 'tools/8007-ai-pack-config.js V6.2.4';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.5';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -189,7 +189,7 @@ export const ALL_PROJECT_FILES = [
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
     '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js',
     // 2026-12-24 结构优化二拆分件：角色结算钩子 / 攻击纯数值段 / 单位形态 helper
-    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/216-skill-mechanisms.js',
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/216-skill-mechanisms.js',
     '../core/217-effect-handlers.js', '../core/218-state-keys.js', '../core/219-mechanic-registry.js', '../core/220-unit-watch.js',
     // 2026-10-16 注册面归位批：闪避规则表 / 计算修饰器表分别迁入 core/221-registry-dodge、core/222-registry-calc
     '../core/221-registry-dodge.js', '../core/222-registry-calc.js',
@@ -292,9 +292,11 @@ export const ALL_PROJECT_FILES = [
     '../render/416-actions-translate-attack.js', '../render/418-actions-translate-heal.js',
     '../render/417-actions-translate-control.js', '../render/419-actions-translate-stat.js',
     '../render/420-actions-defs.js', '../render/421-action-character-fx.js',
+    '../render/422-actions-shared.js', '../render/423-actions-combat.js', '../render/424-actions-position.js', '../render/425-actions-status.js', '../render/426-actions-special.js', '../render/427-actions-tail.js',
     // content（游戏内容数据）
     '../content/001-game-data.json',
     '../content/004-voice-lines.json',
+    '../content/005-mechanic-meta.json',
     // 2026-10-31 补登记 201：小昭 hexEnhance（姐妹强化/妹永久）已从 200 迁出到独立文件，
     //   core/201-config-5v5-test 的 getSkillParams / getBrotherHexEnhance 与 modules/317-328、329-buff-tools 都读它，漏登则包内直接抛「缺 sister 段」。
     '../content/002-hex-enhance.json',
@@ -728,7 +730,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
     '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
     '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js',
-    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',

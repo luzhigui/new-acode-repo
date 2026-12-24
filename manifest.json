@@ -1,11 +1,11 @@
 {
- "ver": "15439ecb2e2a660c8a27c36f628ffdd120fe48312505f7037b7cdcd0033e733a",
+ "ver": "81e8057cf3b4faacaa3fa56da5c5ef4387e5132523dc76e1ebe7595b79a4fd92",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 203,
+ "count": 212,
  "files": [
   [
    "content/001-game-data.json",
-   "d427c080146db8cb6e6b3343bbf54195cbe6080e2391811d51af900cd0b01e96"
+   "3c5f0f56511b5318c4a71e73485295abbc84cbffda4c1bbe3c663a9e5f9d816e"
   ],
   [
    "content/002-hex-enhance.json",
@@ -17,7 +17,11 @@
   ],
   [
    "content/004-voice-lines.json",
-   "f021e94f7ec7353ca850b305337c6e24d8be83a5037dc6d007058c55638da0aa"
+   "967e94d40975f2ee535501ff87c5c278fb1cdca9556974216eb427f854189cbe"
+  ],
+  [
+   "content/005-mechanic-meta.json",
+   "fca77e78a182f00dfdd20dcec5920a1c27c8e90e36c7d1aeba5ac25aa8f424a8"
   ],
   [
    "core/201-config-5v5-test.js",
@@ -53,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "f29ade91a4200995b857af650f654460629bd14ae1aa62d6ee73ebb6d85d716a"
+   "26e5f019753273519b07349bd5de7e921776ba7eb55e45b6bfbcd1a4641dc896"
   ],
   [
    "core/210-battle-round.js",
@@ -85,7 +89,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "5a7ba52e0f220e573883ed3d95314e7539fd6d8edbd275119c27a90fbd2407fd"
+   "3a199d32125a809ea7256ae6abee5cbcb0ce46ad79a43506556c67059e9db3c4"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -142,6 +146,14 @@
   [
    "core/232-unit-kind.js",
    "122b20b828ad0ca6f4c6db00c6c4b55e96f2e8dae05f65fe2774baedf15be7cf"
+  ],
+  [
+   "core/233-state-schema-data.js",
+   "a861f88dfd7d49f4a7981d1c0cb1622e160d291f051cb3bf2b6ebd0b5f3c5788"
+  ],
+  [
+   "core/234-attack-extra-requests.js",
+   "7590b818329d6c33cbbc22f633976e172504df297b11f1140232de3c40c67d4b"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -289,7 +301,7 @@
   ],
   [
    "infra/115-enums-mechanic-meta.js",
-   "f40d4331c4f84aee632a2acbd53a8a7e1ff8af8c1ed8c6f2302db33730c7e053"
+   "1a76d9d2d83b35e1de76b8ac6bd235222e4cdb87dd15e7486ace67d82428c1af"
   ],
   [
    "infra/116-enums-signals.js",
@@ -693,11 +705,35 @@
   ],
   [
    "render/420-actions-defs.js",
-   "49e6e6b9242bf65450c17197d486d1207e1eebf564871e20a810e7db87ece358"
+   "87e15a3b57bcab1fef7934a9367d8bc21974a69a9251eec4b837b21224bad4ed"
   ],
   [
    "render/421-action-character-fx.js",
    "8e8e165dc1a5ca998fd8bb8384665874ab20f65365f6c3e32738acb8004a427f"
+  ],
+  [
+   "render/422-actions-shared.js",
+   "802fe773acdedebc93ca755ffeb169bb11054743b0db825072d5cccafc5a062a"
+  ],
+  [
+   "render/423-actions-combat.js",
+   "b7bcf7d06991ba95af41e1f49b59c670edb22b23c9370b5ec2ced97a9c8bdaf6"
+  ],
+  [
+   "render/424-actions-position.js",
+   "bdceeeaa4eed20ac8cf17b100daa4056f000cc76905be5a082455aca1eafc301"
+  ],
+  [
+   "render/425-actions-status.js",
+   "8ab602a74dd46f165f67d4ca65ec32463510bcc0e6a0fa05143ba2a597b08342"
+  ],
+  [
+   "render/426-actions-special.js",
+   "f4ad9251428f9b39614c7a18e87d63a784c244166e6a3f624e8a52fd0aff80d0"
+  ],
+  [
+   "render/427-actions-tail.js",
+   "7805e9f99140ddb15dc9ca1d3f4de5054c7d30b0b4fff3d9a359399346f6dcd7"
   ],
   [
    "tsconfig.json",
@@ -721,7 +757,7 @@
   ],
   [
    "ui/705-main-dialogs.js",
-   "b47ee10840a84dad1d84fdfe975420566642e91e3850d6795b775c3696fe64e7"
+   "3300e20986fc52c7d8c9fdafd78c596864dab27b0a999d3b3745b26d509d7a85"
   ],
   [
    "ui/706-main-battle.js",
