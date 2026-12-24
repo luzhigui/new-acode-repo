@@ -3,6 +3,7 @@
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
 export const VER = 'core/210-battle-round.js V6.9.3';
+import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
@@ -35,8 +36,8 @@ function prepareRoundStart(A, B, state, ctx) {
     A._butterflyTriggered = false;
     A._mindControlTriggered = false;
     // 摄魂逆风补偿用：本回合双方存活单位数快照（非马，与 L60/67 挑人、苦练「全队非马存活单位」同口径）
-    const aliveCountA = A.filter(x => x.alive && !x.isHorse).length;
-    const aliveCountB = B.filter(x => x.alive && !x.isHorse).length;
+    const aliveCountA = A.filter(x => x.alive && !isHorseUnit(x)).length;
+    const aliveCountB = B.filter(x => x.alive && !isHorseUnit(x)).length;
 
     const alive = { A: aliveCountA, B: aliveCountB };
     applyTeamRoundBuffs(A, B, state, ctx, alive, true);

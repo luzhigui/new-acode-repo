@@ -6,6 +6,7 @@ import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 export const VER = 'render/414-role-cards.js V2.1.5';   // 预估约 9.6 KB
+import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
 // 显示名唯一出口（#16，老板 2026-11 定调）：数据名 / 机制键 / 归属判据一律不动，
 //   只把展示用的全名换算成短名 —— 金毛狮王谢逊 →「金毛狮王」（格子、幻影、战报/日志同源）。
@@ -54,21 +55,21 @@ export const ROLE_CARDS = [
     { id: 'luZhangKe', name: '鹿杖客', match: u => !!u.isLuZhangKe },
     { id: 'heBiWeng', name: '鹤笔翁', match: u => !!u.isHeBiWeng },
     { id: 'xiaoZhaoSister', name: '小昭·姊', match: u => !!u.isXiaoZhaoSister, icon: () => '🦋' },
-    { id: 'xiaoZhaoBrother', name: '小昭·妹', match: u => !!u.isXiaoZhaoBrother },
+    { id: 'xiaoZhaoBrother', name: '小昭·妹', match: u => !!isXiaoZhaoBrotherUnit(u) },
     { id: 'kongJian', name: '空见', match: u => !!u.isKongJian, popupMark: '[空见]', logTag: '[空见]' },
     { id: 'heTaichong', name: '何太冲', match: u => !!u.isHeTaichong },
     { id: 'banShuXian', name: '班淑娴', match: u => !!u.isBanShuXian, icon: () => '🐍' },
     { id: 'zhangSanfeng', name: '张三丰', match: u => !!u.isZhangSanfeng },
     { id: 'xieXun', name: '金毛狮王谢逊', match: u => !!u.isXieXun },
-    { id: 'lionCub', name: '幼狮', match: u => !!u.isLionCub, icon: () => '🐱' },
+    { id: 'lionCub', name: '幼狮', match: u => !!isLionCubUnit(u), icon: () => '🐱' },
     { id: 'lionMale', name: '雄狮', match: u => !!u.isLionMale },
     { id: 'lioness', name: '母狮', match: u => !!u.isLioness },
     { id: 'pangYuanQiao', name: '胖远桥', match: u => !!u.isPangYuanQiao, icon: (u, ctx) => (ctx && ctx.pangTaunting ? '🐷' : null) },
     { id: 'mieJueShiTai', name: '灭绝师太', match: u => !!u.isMieJueShiTai },
-    { id: 'horse', name: '拒马', match: u => !!u.isHorse, icon: () => '🐴', popupMark: '🐴', logTag: '[拒马]' },
+    { id: 'horse', name: '拒马', match: u => !!isHorseUnit(u), icon: () => '🐴', popupMark: '🐴', logTag: '[拒马]' },
     {
         id: 'spiderEgg', name: '蜘蛛卵',
-        match: u => !!(u.isXiaoZhaoBrother && u.state && u.state._spiderEgg),
+        match: u => !!(isXiaoZhaoBrotherUnit(u) && u.state && u.state._spiderEgg),
         icon: () => '🥚'
     }
 ];

@@ -2,6 +2,7 @@
 // 预估字节数：约 25.4 KB（25988 字节）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
 export const VER = 'modules/302-elite-skills.js V6.4.14';
+import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -55,7 +56,7 @@ function qianKunZone(pos) {
 export function applyDamageModifiers(unit, target, dmg, targetTeam, attackerTeam, log) {
     let modifiedDmg = dmg;
     const entries = [];
-    const xiaoZhao = targetTeam.find(u => (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) && u.alive);
+    const xiaoZhao = targetTeam.find(u => (u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u)) && u.alive);
     const zhang = targetTeam.find(c => c.isZhang && c.alive && c.rangedForm && !isControlled(c));
     if (target.camp !== CAMP_TYPES.ALLY || !zhang) return { modifiedDmg, entries };
 
@@ -139,7 +140,7 @@ function masteryLayers(count) { return count >= CONFIG.ROLES.length ? count + CO
 // 背水·突袭精通拉满（2026-11-10 老板改版）：所有未精通职业立即白拿首穿精通加成、层数封顶（全 4 门+2=6）。
 //   逐门走与 spiderTransform 首穿完全同款的「层数差结算」，保证与正常轮换路径逐数一致。返回本次新增层数。
 export function masterAllRoles(unit, log) {
-    if (!unit.isXiaoZhaoBrother || !unit.alive) return 0;
+    if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return 0;
     const roles = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER];
     if (!unit.state._masteredRoles) Object.assign(unit.state, { _masteredRoles: [] });
     const m = requireSkillParams('小昭', 'mastery');
@@ -161,7 +162,7 @@ export function masterAllRoles(unit, log) {
 }
 
 export function spiderTransform(unit, log) {
-    if (!unit.isXiaoZhaoBrother || !unit.alive) return;
+    if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return;
     // 背水·精通转战士（modules/324）触发后永久锁战士：蛛变轮换停摆（老板拍板 2026-11-10「选了背水永远战士」）
     if (unit.state._brotherLastStandTriggered) return;
     const rng = getBattleRng();
@@ -219,7 +220,7 @@ export function spiderTransform(unit, log) {
 }
 
 export function spiderReturn(unit, allyTeam, enemySide, log) {
-    if (!unit.isXiaoZhaoBrother) return;
+    if (!isXiaoZhaoBrotherUnit(unit)) return;
     const rng = getBattleRng();
 
     Object.assign(unit.state, { _spiderFlying: false, _flyMode: null });
@@ -304,7 +305,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
 // 永久海克斯 — 仅小昭·妹可用（isXiaoZhaoBrother）；姊走 hexEnhance 增强路线，不继承永久效果
 
 export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) {
-    if (!xiaoZhao || !xiaoZhao.isXiaoZhaoBrother) return;
+    if (!xiaoZhao || !isXiaoZhaoBrotherUnit(xiaoZhao)) return;
     // 背水触发后永不继承（老板拍板 2026-11-10）：账本只保留背水一张，其他永久海克斯一律不再收
     if (xiaoZhao.state._brotherLastStandTriggered && buffKey !== BUFF_TYPES.LAST_STAND) return;
     if (!CONFIG.XIAO_ZHAO_PERMANENT_BUFFS.includes(buffKey)) return;
@@ -320,7 +321,7 @@ export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) 
 }
 
 export function isXiaoZhaoPermanentActive(unit, activeBuffs, buffKey) {
-    if (!unit || !unit.isXiaoZhaoBrother || !unit.state._permanentBuffs) return false;
+    if (!unit || !isXiaoZhaoBrotherUnit(unit) || !unit.state._permanentBuffs) return false;
     if (!CONFIG.XIAO_ZHAO_PERMANENT_BUFFS.includes(buffKey)) return false;
     if (activeBuffs && hasBuff(activeBuffs, buffKey)) return false;
     return unit.state._permanentBuffs.some(b => b.key === buffKey);

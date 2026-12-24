@@ -2,6 +2,7 @@
 // 预估字节数：约 25.7 KB（26270 字节）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.6';
+import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
@@ -39,7 +40,7 @@ function applyZhangAura(zhang, A) {
     const AURA = getZhangAuraParams();
     const row = Math.floor((zhang.pos - 1) / 3);
     for (const c of A) {
-        if (!c || c.uid === zhang.uid || c.isHorse || c.isLionCub) continue;
+        if (!c || c.uid === zhang.uid || isHorseUnit(c) || isLionCubUnit(c)) continue;
         // 先清同组旧词条再按当前位置重算：重复调用（注册 + 每回合开局）不会叠层
         removeModsByGroup(c, 'zhangAura');
         refreshMaxHp(c, null, '张无忌光环重算');
@@ -60,7 +61,7 @@ function checkZhangSwitch(zhang, A, log) {
     if (!zhang || !zhang.alive || zhang.state._zhangSwitched) return;
     if (isSkillAblated(zhang, 'nearSwitch')) return;   // 831 消融：关『近战切换』
     // 口径同 27 组件 watcher：他成为所在列最靠前的存活单位才切（同列无 pos 更小的存活非马队友）
-    const hasFrontAlly = A.some(c => c.alive && !c.isHorse && !c.isLionCub && c.uid !== zhang.uid
+    const hasFrontAlly = A.some(c => c.alive && !isHorseUnit(c) && !isLionCubUnit(c) && c.uid !== zhang.uid
         && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
     if (!hasFrontAlly) {
         zhang.rangedForm = false;
@@ -108,7 +109,7 @@ export function createZhangWujiComponent() {
             let fsm;
             // 切近战口径：他成为「所在列最靠前的存活单位」才切——同列存在任何 pos 更小的存活非马队友就仍是远程。
             //   中排(4-6)时等价于旧的「1/2/3 同列最前排」判定；被击退/换位到后排(7-9)时，4/5/6 的中排队友也算前方有人。
-            const hasFrontAlly = A.some(c => c.alive && !c.isHorse && !c.isLionCub && c.uid !== zhang.uid
+            const hasFrontAlly = A.some(c => c.alive && !isHorseUnit(c) && !isLionCubUnit(c) && c.uid !== zhang.uid
                 && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
             const states = {
                 ranged: {
@@ -206,7 +207,7 @@ export function createZhangWujiComponent() {
             watchUnit(zhang, () => {
                 // 条件：存活 + 尚未切换 + 处于远程形态 + 他已是同列最前排（同列无 pos 更小的存活队友）
                 if (!zhang.alive || zhang.state._zhangSwitched || !fsm.is('ranged')) return false;
-                const hasFrontAlly = A.some(c => c.alive && !c.isHorse && !c.isLionCub && c.uid !== zhang.uid
+                const hasFrontAlly = A.some(c => c.alive && !isHorseUnit(c) && !isLionCubUnit(c) && c.uid !== zhang.uid
                     && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
                 return !hasFrontAlly;
             }, (shouldSwitch, trigger) => {

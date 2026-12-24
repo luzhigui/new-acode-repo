@@ -1,6 +1,7 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
 // 预估字节数：约 19.5 KB（19987 字节）
 export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.3';
+import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
@@ -31,7 +32,7 @@ export function createXieXunComponent() {
             //    必须排在召唤之前（LION_GROW 15 < XIE_SUMMON 16），否则刚召出来的幼狮会在同一次回合开始里立刻长大。
             //    成长加概率：每只幼狮独立掷 grow.prob（默认1=必定成长），未中则保持幼狮下回合再判定。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.LION_GROW, (data) => {
-                const cubs = myTeam.filter(u => u.isLionCub && u.alive && u.pos && u.state._lionOwnerUid === xiexun.uid);
+                const cubs = myTeam.filter(u => isLionCubUnit(u) && u.alive && u.pos && u.state._lionOwnerUid === xiexun.uid);
                 const growRng = getBattleRng();
                 for (const cub of cubs) {
                     if (growRng.next() >= summon.grow.prob) continue;
@@ -56,7 +57,7 @@ export function createXieXunComponent() {
                     cub.role = spec.role;
                     cub.m = spec.m;            // m 同步为目标形态的基础预算（原先缺这行，成形后的狮子一直挂着幼狮的 m=20）
                     applyHeroFlags(cub);       // 按新名字补 isLionMale / isLioness
-                    cub.isLionCub = false;     // 形态标记互斥，旧形态显式清掉
+                    setUnitKind(cub, UNIT_KINDS.NORMAL);     // 形态标记互斥，旧形态显式清掉
                     emitEvent(cub, UNIT_EVENT_TYPES.HP_CHANGE, { hp: cub.hp, maxHp: cub.maxHp, alive: cub.alive, role: cub.role, atk: getStat(cub, 'atk'), def: getStat(cub, 'def') });
                     if (data && data.log) {
                         data.log.push({ factType: FACT_TYPES.LION_GROW, data: { name: spec.name, unitName: spec.name, unitUid: cub.uid, pos: cub.pos, atk: tgtAtk, def: tgtDef, maxHp: tgtMaxHp, atkDelta, defDelta, maxHpDelta } });
@@ -93,7 +94,7 @@ export function createXieXunComponent() {
                 // 收编进 03 的 getBenefitTargets 裁判（行为不变，口径一处管）
                 // 幼狮也豁免（用户拍板）：攻被振奋抬>0 会真的出手（幼狮设计是零攻白板），
                 //   且幼狮吃振奋会让"成长前白赚全队攻"变成最优解——成长链的代价感就没了
-                const targets = getBenefitTargets(myTeam).filter(u => !u.isLionCub);
+                const targets = getBenefitTargets(myTeam).filter(u => !isLionCubUnit(u));
                 if (targets.length === 0) return;
                 // 头顶弹幕先发（老板 2026-11-26：不能等加攻数字刷新后才飘「雄狮振奋」，否则马后炮）：
                 //   fact 序排在后，飘字就会跟在本步属性变化后面；挪到 addMod 之前，字先出、效果紧随。
@@ -134,7 +135,7 @@ export function createXieXunComponent() {
                 if (!target || !target.alive || target.state._pendingDeath) return;
                 // 顺序改按站位：原来直接沿用队伍数组顺序（建队/召唤先后），
                 //   谢逊在建队时就入队，于是永远第一个随动、狮子按召出先后排；现改 pos 升序，位置靠前的先出手。
-                const mates = myTeam.filter(u => u.alive && u.uid !== lioness.uid && !u.isLionCub && (u.isLionMale || u.isLioness || u.isXieXun))
+                const mates = myTeam.filter(u => u.alive && u.uid !== lioness.uid && !isLionCubUnit(u) && (u.isLionMale || u.isLioness || u.isXieXun))
                     .sort((a, b) => a.pos - b.pos);
                 if (mates.length === 0) return;
                 if (!data.extraRequests) data.extraRequests = [];
@@ -166,7 +167,7 @@ export function createXieXunComponent() {
                 vowBuff._vowSpawned = true;
                 const hasMale = team.some(u => u.alive && u.isLionMale);
                 const hasLioness = team.some(u => u.alive && u.isLioness);
-                const hasCub = team.some(u => u.alive && u.isLionCub);
+                const hasCub = team.some(u => u.alive && isLionCubUnit(u));
                 const spawnList = [];
                 // 站位分区（V1.2.6）：战士系站前排 1-6、远程站后排 7-9，与成长规则
                 //   「1-6 号位成雄狮、其余成母狮」同一口径；幼狮不分区（落点随机是成长方向随机的来源）
@@ -185,7 +186,7 @@ export function createXieXunComponent() {
                     if (free.length === 0) break;
                     const pos = free[rng.nextInt(0, free.length - 1)];
                     const lion = spawnUnit(team, spec.name, 50, spec.role, pos, spec, xiexun.camp);
-                    if (spec.name === '幼狮') lion.isLionCub = true;
+                    if (spec.name === '幼狮') setUnitKind(lion, UNIT_KINDS.LION_CUB);
                     else if (spec.name === '雄狮') lion.isLionMale = true;
                     else lion.isLioness = true;
                     lion.state._lionOwnerUid = xiexun.uid;
@@ -201,7 +202,7 @@ export function createXieXunComponent() {
                 if (!xiexun.alive) return;
                 const target = data.target;
                 if (!target || !target.alive) return;
-                if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
+                if (!(target.isLionMale || target.isLioness || isLionCubUnit(target))) return;
                 if (!_hasVow(_vowTeam())) return;
                 if (!data.declarations) data.declarations = [];
                 // 走乘区：战报「计算」行会显示 ×0.5 群狮血誓，账实可对
@@ -212,7 +213,7 @@ export function createXieXunComponent() {
                 if (!xiexun.alive) return;
                 const target = data.target;
                 if (!target || !target.alive) return;
-                if (!(target.isLionMale || target.isLioness || target.isLionCub)) return;
+                if (!(target.isLionMale || target.isLioness || isLionCubUnit(target))) return;
                 if (!_hasVow(_vowTeam())) return;
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '326 群狮血誓');

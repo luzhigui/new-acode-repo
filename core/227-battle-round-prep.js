@@ -1,11 +1,12 @@
 // core/227-battle-round-prep.js — 回合前期子函数（阶段1~6：清理/召唤/安装/摄魂/团队加成），从 core/210 拆出
 // 预估字节数：约 15.4 KB（15720 字节）
-// V1.1.0 | 2026-12-23 裸 log.push 改走 pushFact / 裸 HP_CHANGE 改走 emitHpChange
-export const VER = 'core/227-battle-round-prep.js V1.1.0';
+// V1.1.1 | 2026-12-24 角色结算钩子注册改从 core/230 引入
+export const VER = 'core/227-battle-round-prep.js V1.1.1';
 
 import { getGameData } from './201-config-5v5-test.js';
 import { resetStateFields } from './218-state-keys.js';
-import { getAuraBonuses, registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './203-battle-utils.js';
+import { getAuraBonuses } from './203-battle-utils.js';
+import { registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './230-battle-role-hooks.js';
 import { installBuffMechanics } from './204-buff-system.js';
 import { getTeamRoundBuffAppliers, getRoundSpawnHooks, getRoundInstallHooks, getRoundPrepHooks, getTeamRoundPrepHooks, getTeamRoundUnitDebuffAppliers, getDoubleStrikePickers } from './219-mechanic-registry.js';
 import { spawnHorse } from './205-battle-horse.js';

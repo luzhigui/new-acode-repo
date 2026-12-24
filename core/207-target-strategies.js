@@ -1,6 +1,7 @@
 // core/207-target-strategies.js
 // 预估字节数：约 12.6 KB（12871 字节）
 export const VER = 'core/207-target-strategies.js V1.3.6';
+import { isHorseUnit } from './232-unit-kind.js';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
 import { getGameData } from './201-config-5v5-test.js';
@@ -76,7 +77,7 @@ export function buildTargetCandidates(attacker, sides, opts = {}) {
             candidates.push(u);
         }
     }
-    const ctx = { rng: opts.rng, isMelee: isMelee(attacker.role) || !!attacker.isHorse };
+    const ctx = { rng: opts.rng, isMelee: isMelee(attacker.role) || !!isHorseUnit(attacker) };
     runTargetFilters(attacker, candidates, ctx);
     return candidates;
 }
@@ -239,7 +240,7 @@ export function pickTargetByRule(rule, unit, validTargets, ctx = {}) {
     // 规则处理器（DEFAULT_ENEMY 职业默认链 / EAGLE_EYE 鹰眼四层等）
     const handler = _ruleHandlers.get(rule);
     if (handler && unit) {
-        const c = { ...ctx, isMelee: ctx.isMelee !== undefined ? ctx.isMelee : (isMelee(unit.role) || !!unit.isHorse) };
+        const c = { ...ctx, isMelee: ctx.isMelee !== undefined ? ctx.isMelee : (isMelee(unit.role) || !!isHorseUnit(unit)) };
         const r = handler(unit, validTargets, c);
         if (r && r.target) return r.target;
         if (r && r.abort) return null;

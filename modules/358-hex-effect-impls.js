@@ -2,6 +2,7 @@
 // 预估字节数：约 17.8 KB（18264 字节）
 // V1.0.0 | 2026-12-23 具体海克斯实现从 core 层迁回 modules 层；姊参数改走 getSisterHexEnhance
 export const VER = 'modules/358-hex-effect-impls.js V1.0.0';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { getUnitRow, getUnitCol, isInBag } from '../core/203-battle-utils.js';
@@ -208,7 +209,7 @@ function applyMindControlCore(unit, allySide, enemySide, log, swapChanceEnemy, s
     //   故 unit.camp 与 allySide 阵营一致，派生成立。
     const oppSide = unit.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
     const selfSide = unit.camp;
-    let frontUnit = allySide.filter(u => u.alive && !u.isHorse).sort((a,b) => a.pos - b.pos)[0];
+    let frontUnit = allySide.filter(u => u.alive && !isHorseUnit(u)).sort((a,b) => a.pos - b.pos)[0];
     if (!frontUnit || frontUnit.uid !== unit.uid) return;
 
     log.push({ factType: FACT_TYPES.MIND_CONTROL_BANNER, data: { side: oppSide } });

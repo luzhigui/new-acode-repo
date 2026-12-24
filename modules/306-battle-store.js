@@ -1,6 +1,7 @@
 // modules/306-battle-store.js — 战斗 Store（reducer + 单位事件应用）
 // 预估字节数：约 6.8 KB（6996 字节）
 export const VER = 'modules/306-battle-store.js V6.1.0';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { STORE_ACTION_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
 import { ROUND_STATE_KEYS, BATTLE_STATE_KEYS, createInitialState } from '../core/218-state-keys.js';
@@ -102,7 +103,7 @@ export function battleReducer(state, action) {
                         next.push({
                             uid: p.uid, name: p.name, role: p.role, camp: p.camp, pos: p.pos,
                             hp: p.hp, maxHp: p.maxHp, atk: p.atk, def: p.def, alive: p.alive,
-                            isHorse: p.isHorse || false,
+                            isHorse: isHorseUnit(p) || false,
                             dmgDealt: 0, dmgTaken: 0, healDone: 0, reboundDone: 0, leechDone: 0,
                             dodgeCount: 0, critCount: 0, survivedRounds: 0,
                             state

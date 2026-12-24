@@ -1,6 +1,7 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.5';
+import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
@@ -129,7 +130,7 @@ function onRoundStartGrow(data) {
 //   50% 吸血 80%（原档位不变）。门：_brotherLastStandLeech 只有背水触发才设值。
 function onDamageLeech(data) {
     const unit = data.unit;
-    if (!unit || !unit.isXiaoZhaoBrother) return;
+    if (!unit || !isXiaoZhaoBrotherUnit(unit)) return;
     const leechRatio = unit.state._brotherLastStandLeech;
     // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209 挂载）；阶段四统一经 core/225 入口
     const settlement = readAttackSettlement(data, '324 onDamageLeech');

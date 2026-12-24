@@ -1,6 +1,7 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
 // 预估字节数：约 32.2 KB（33023 字节）
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.9';
+import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
@@ -238,7 +239,7 @@ export const chainClawHandler = {
             const rng = getBattleRng();
             const zhangAlive = enemySide && enemySide.some(u => u.isZhang && u.alive);
             // 嫉妒档（2026-11-20）：1 = 张无忌在场（原嫉妒）；2 = 小昭·姊/妹在场（嫉妒2，数值暂同嫉妒1，后续再分化）
-            const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) && u.alive);
+            const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u)) && u.alive);
             // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
             //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
             // 周芷若的队不能假定是宋青书那队：309 掌门傀儡策反会同时改 camp + 把她挪到对面 side 数组。

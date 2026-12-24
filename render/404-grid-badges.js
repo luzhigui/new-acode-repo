@@ -1,6 +1,7 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 // 预估字节数：约 6.2 KB（6376 字节）
 export const VER = 'render/404-grid-badges.js V1.1.2';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -113,7 +114,7 @@ export function isUnitBenefitedByBuff(unit, buffKey, allyTeam, doubleStrikeUid, 
         case BUFF_TYPES.HORSE_FORMATION: return false;
         case BUFF_TYPES.MIND_CONTROL: {
             if (!allyTeam) return false;
-            let frontUnit = allyTeam.filter(u => u.alive && !u.isHorse).sort((a, b) => a.pos - b.pos)[0];
+            let frontUnit = allyTeam.filter(u => u.alive && !isHorseUnit(u)).sort((a, b) => a.pos - b.pos)[0];
             return frontUnit && unit.uid === frontUnit.uid;
         }
         // 众志成城：持有方全队受益（core/204 applyUnityBonus 给全队每人 addMod）。

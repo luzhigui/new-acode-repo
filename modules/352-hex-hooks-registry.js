@@ -3,6 +3,7 @@
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
 export const VER = 'modules/352-hex-hooks-registry.js V1.0.1';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -63,7 +64,7 @@ registerTeamRoundPrepHook('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuf
     const hasSisterSoulDrain = hasTeamSoulDrain && isSisterHexEnhanced(enemy);
     let soulDrainTargets = null;
     if (hasTeamSoulDrain) {
-        const aliveTeam = team.filter(u => u.alive && !u.isHorse);
+        const aliveTeam = team.filter(u => u.alive && !isHorseUnit(u));
         if (hasSisterSoulDrain) {
             soulDrainTargets = new Set(aliveTeam.map(u => u.uid));
         } else {
@@ -132,7 +133,7 @@ registerDoubleStrikePicker('doubleStrike', ({ A, B, ctx }) => {
     let unitUids = [];
     let enemyUids = [];
     if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
-        const candidates = A.filter(u => u.alive && !u.isHorse && !isTeamHexExcluded(u));
+        const candidates = A.filter(u => u.alive && !isHorseUnit(u) && !isTeamHexExcluded(u));
         if (candidates.length > 0) {
             const i1 = ctx.rng.nextInt(0, candidates.length - 1);
             const i2 = ctx.rng.nextInt(0, candidates.length - 1);
@@ -145,7 +146,7 @@ registerDoubleStrikePicker('doubleStrike', ({ A, B, ctx }) => {
         }
     }
     if (hasBuff(B._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
-        const candidates = B.filter(u => u.alive && !u.isHorse);
+        const candidates = B.filter(u => u.alive && !isHorseUnit(u));
         if (candidates.length > 0) {
             const i1 = ctx.rng.nextInt(0, candidates.length - 1);
             const i2 = ctx.rng.nextInt(0, candidates.length - 1);

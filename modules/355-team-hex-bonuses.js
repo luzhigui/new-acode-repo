@@ -2,6 +2,7 @@
 // 预估字节数：约 19.0 KB（19456 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
 export const VER = 'modules/355-team-hex-bonuses.js V1.0.0';
+import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
@@ -26,7 +27,7 @@ export function applyHolyFlameBonus(unit, activeBuffs, ctx) {
         //   ⚠ 此处是妹妹「独享」圣火令，故意不走 hasBrotherPermanent(team, ...)；
         //   改成全队共享会让所有队友都永久续圣火令。后续别顺手收口。
         //   applyHolyFlame_Brother 曾导出后全仓零调用，导致「妹妹永久继承」只记账不生效。
-        if (unit.isXiaoZhaoBrother && query('xiaoPermanentActive', unit, activeBuffs, BUFF_TYPES.HOLY_FLAME)) {
+        if (isXiaoZhaoBrotherUnit(unit) && query('xiaoPermanentActive', unit, activeBuffs, BUFF_TYPES.HOLY_FLAME)) {
             applyHolyFlame_Brother(unit, null, activeBuffs, ctx.log);
         }
         return;
@@ -89,7 +90,7 @@ export function preparePermanentSoulDrain(casterSide, targetSide, ctx) {
         throw new Error('002-hex-enhance.json 缺 brother.soulDrain.pointChance/pointRounds');
     }
     if (ctx.rng.next() >= enh.pointChance) return;
-    const pool = targetSide.filter(u => isEffectivelyAlive(u) && !u.isHorse && !u.isSummon);
+    const pool = targetSide.filter(u => isEffectivelyAlive(u) && !isHorseUnit(u) && !u.isSummon);
     if (!pool.length) return;
     const pick = pool[ctx.rng.nextInt(0, pool.length - 1)];
     pick.state._soulDrainRounds = enh.pointRounds;
@@ -110,7 +111,7 @@ export function applyCarryBonus(unit, A, state, log) {
         }
         carryPositions = carryCfg.targetPositions;
     }
-    if (hasCarryActive && carryPositions.includes(unit.pos) && !unit.isXiaoZhaoSister && !unit.isXiaoZhaoBrother) {
+    if (hasCarryActive && carryPositions.includes(unit.pos) && !unit.isXiaoZhaoSister && !isXiaoZhaoBrotherUnit(unit)) {
         const bonus = sister ? calcCarryBonus_Sister(unit, A) : calcCarryBonus_Normal(unit, A);
         if (bonus.atkAbs) addMod(unit, 'atk', { source: 'carry', value: bonus.atkAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' });
         if (bonus.defAbs) addMod(unit, 'def', { source: 'carry', value: bonus.defAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' });

@@ -2,6 +2,7 @@
 // 预估字节数：约 16.0 KB（16412 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
 export const VER = 'modules/353-team-hex-summons.js V1.1.0';
+import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -111,7 +112,7 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
 export function spawnBrotherPermanentUnityRecruit(team, log, camp) {
     if (!team || !team.length) return;
     if (hasBuff(team._activeBuffs || [], BUFF_TYPES.UNITY)) return;   // 团队版在场：走 spawnUnityRecruits
-    const bro = team.find(u => u.isXiaoZhaoBrother && u.alive);
+    const bro = team.find(u => isXiaoZhaoBrotherUnit(u) && u.alive);
     if (!bro) return;
     if (!hasBrotherPermanent(team, BUFF_TYPES.UNITY)) return;
     const unEnh = getBrotherHexEnhance('unity');

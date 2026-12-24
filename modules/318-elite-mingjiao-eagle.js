@@ -1,6 +1,7 @@
 // modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：组件工厂（carry 海克斯召唤·飞行）
 // 预估字节数：约 4.0 KB（4109 字节）
 export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.5';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
@@ -23,7 +24,7 @@ export function createEagleComponent() {
                 const u = data.unit;
                 if (!u || !u.isCarryEagle || !u.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                const pool = myTeam.filter(t => t.alive && t.uid !== u.uid && t.state._acted && !t.isHorse && !isAirborne(t));
+                const pool = myTeam.filter(t => t.alive && t.uid !== u.uid && t.state._acted && !isHorseUnit(t) && !isAirborne(t));
                 if (pool.length > 0) {
                     const pick = pool[getBattleRng().nextInt(0, pool.length - 1)];
                     pick.state._acted = false;

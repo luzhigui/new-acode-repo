@@ -4,6 +4,7 @@
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
 export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
@@ -32,7 +33,7 @@ function findShuobude(A) {
 function findHighestHp(team) {
     let best = null;
     for (const u of team) {
-        if (!u.alive || u.state._pendingDeath || u.isHorse) continue;
+        if (!u.alive || u.state._pendingDeath || isHorseUnit(u)) continue;
         // 免疫装袋者（寒离飒等）不进候选——袋子问「你免疫装袋吗」，免疫就换下一个。
         if (isImmuneTo(u, IMMUNE_KINDS.BAG)) continue;
         if (!best || u.hp > best.hp) best = u;
@@ -47,7 +48,7 @@ function findHighestHp(team) {
 function findProtectCandidate(team, redHpThreshold, excludeUid) {
     let best = null;
     for (const u of team) {
-        if (!u.alive || u.state._pendingDeath || u.isHorse) continue;
+        if (!u.alive || u.state._pendingDeath || isHorseUnit(u)) continue;
         if (u.uid === excludeUid) continue;
         if (isImmuneTo(u, IMMUNE_KINDS.BAG)) continue;   // 免疫装袋者不进候选
         if (u.hp / u.maxHp >= redHpThreshold) continue;

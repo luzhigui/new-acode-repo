@@ -5,6 +5,7 @@
 // V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
 //   原先读快照 state，图标/胶囊同样晚一步
 export const VER = 'render/403-grid-render.js V7.1.26';
+import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -102,7 +103,7 @@ export function renderGrid(id, camp) {
         if (unit && !unit.state) unit.state = {};
         if (unit) {
             // _renderFlyMode 是飞撞/子弹时间的纯渲染态（攻击者本身不飞行），优先于 state._flyMode
-            //   曾经这里加了 !unit.isHorse 限制，导致拒马飞撞时飞态渲染被跳过，现对马也生效
+            //   曾经这里加了 !isHorseUnit(unit) 限制，导致拒马飞撞时飞态渲染被跳过，现对马也生效
             const effectiveFlyMode = getView(unit.uid, '_renderFlyMode') || (unit.state && unit.state._flyMode);
             if (effectiveFlyMode || (unit.state && (unit.state._fsmPhase === 'attached' || unit.state._fsmPhase === 'flying'))) {
                 const div = cells[i];
@@ -337,7 +338,7 @@ export function renderGrid(id, camp) {
         // 小昭·妹永久海克斯 logo（老板需求）：有全局激活海克斯优先显示全局（上面 buffIcons 已填）；
         //   全局缺位时补她账本里「最新的」一个受益永久海克斯图标（_permanentBuffs 按获得顺序 push，队尾即最新）。
         //   carry/双击的永久效果直接挂妹自身（modules/323 给 bro addMod / 妹双击），不受 5 号位判定限制，恒显示。
-        if (!buffIcons && unit.isXiaoZhaoBrother && Array.isArray(unit.state._permanentBuffs)) {
+        if (!buffIcons && isXiaoZhaoBrotherUnit(unit) && Array.isArray(unit.state._permanentBuffs)) {
             const perms = unit.state._permanentBuffs;
             for (let bi = perms.length - 1; bi >= 0; bi--) {
                 const pk = perms[bi].key;

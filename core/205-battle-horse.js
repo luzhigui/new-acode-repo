@@ -1,6 +1,7 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // 预估字节数：约 7.6 KB（7823 字节）
 export const VER = 'core/205-battle-horse.js V6.3.8';
+import { isHorseUnit, setUnitKind, UNIT_KINDS } from './232-unit-kind.js';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff } from './203-battle-utils.js';
@@ -43,7 +44,7 @@ export function spawnHorse(allyTeam, log, enemyTeam, force = false) {
     horse.state._baseDef = horse.def;
     horse.state._baseMaxHp = horse.maxHp;
     horse.hp = horse.maxHp;
-    horse.pos = horsePos; horse.isHorse = true; horse.state._originalPos = horsePos;
+    horse.pos = horsePos; setUnitKind(horse, UNIT_KINDS.HORSE); horse.state._originalPos = horsePos;
     allyTeam.push(horse);
     if (allyTeam._poisonImmuneAura) horse.state._immunePoison = true;   // 同上：拒马/强化巨马也继承免毒
             
@@ -107,7 +108,7 @@ export function destroyHorse(allyTeam, log) {
     // 不传 log：同上，诊断信息不该出现在玩家战报里
     const horseEnh = query('xiaoHexEnhance', allyTeam, allyTeam._activeBuffs || [], BUFF_TYPES.HORSE_FORMATION);
     if (horseEnh && horseEnh.noDestroy) return;
-    let horses = allyTeam.filter(u => u.isHorse && u.alive).sort((a, b) => b.pos - a.pos);
+    let horses = allyTeam.filter(u => isHorseUnit(u) && u.alive).sort((a, b) => b.pos - a.pos);
     if (horses.length === 0) return;
 
     // 连续销毁概率递减，失败重置。基数唯一来源 gameData.buffs.horseFormation.destroyProb

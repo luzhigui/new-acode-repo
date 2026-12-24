@@ -2,6 +2,7 @@
 // 预估字节数：约 20.2 KB（20688 字节）
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.13';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -62,9 +63,9 @@ export function createHeTaichongComponent() {
                 //   （何太冲变防战攻-8带坚盾、俞莲舟变远程攻击个位数），与配方描述不符。
                 let candidates = [];
                 if (isWarriorSchool(he.role)) {
-                    candidates = team.filter(u => u.alive && u.uid !== he.uid && !u.isHorse && isRangedSchool(u.role));
+                    candidates = team.filter(u => u.alive && u.uid !== he.uid && !isHorseUnit(u) && isRangedSchool(u.role));
                 } else if (isRangedSchool(he.role)) {
-                    candidates = team.filter(u => u.alive && u.uid !== he.uid && !u.isHorse && isWarriorSchool(u.role));
+                    candidates = team.filter(u => u.alive && u.uid !== he.uid && !isHorseUnit(u) && isWarriorSchool(u.role));
                 }
                 if (candidates.length > 0) {
                     const partner = candidates[getBattleRng().nextInt(0, candidates.length - 1)];
@@ -156,7 +157,7 @@ export function createHeTaichongComponent() {
                 // ② 能撤则撤：移到一名 1–6 位存活队友身后的空位（同列后方），切远程
                 let retreatPos = null;
                 for (const mate of team) {
-                    if (!mate.alive || mate.uid === u.uid || mate.isHorse) continue;
+                    if (!mate.alive || mate.uid === u.uid || isHorseUnit(mate)) continue;
                     if (mate.pos < 1 || mate.pos > 6) continue;
                     const back = mate.pos + 3;
                     if (!team.some(x => x.alive && x.pos === back)) { retreatPos = back; break; }

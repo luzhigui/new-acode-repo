@@ -1,6 +1,7 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：
 // 预估字节数：约 37.4 KB（38323 字节）
 export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.3.7';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -464,7 +465,7 @@ export function createTangWenLiangComponent() {
                 const allies = [...(data.allySide || []), ...(data.enemySide || [])];
                 // 死亡载荷 allySide/enemySide 是固定 A/B（明教/六大派）：按数组归属认队，不拿 camp 选边
                 const deadOnA = resolveTargetRelation(dead, data.allySide || []) !== 'enemy';
-                const valid = v => v && v.alive && !v.state._pendingDeath && !v.isHorse && v.camp !== dead.camp;
+                const valid = v => v && v.alive && !v.state._pendingDeath && !isHorseUnit(v) && v.camp !== dead.camp;
                 let victim = allies.find(u => u.uid === dead.state._killerUid && valid(u)) || null;
                 if (!victim) {
                     const pool = (deadOnA ? data.enemySide : data.allySide) || [];

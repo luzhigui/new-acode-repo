@@ -1,6 +1,7 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 29.1 KB（29775 字节）
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
+import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -159,12 +160,12 @@ export function createXiaoZhaoBrotherComponent() {
             this._registered = true;
             const brother = findBrotherBody(A);
             for (const u of A) {
-                if (u && u.alive && u.isXiaoZhaoBrother) u._fsm = this._buildFsm(u, A, B, log);
+                if (u && u.alive && isXiaoZhaoBrotherUnit(u)) u._fsm = this._buildFsm(u, A, B, log);
             }
             // 蛛化飞天免疫：落点判据三档（顺延见 decideSpiderTier 注释），免疫本次伤害
             function submitSpiderFlyDeclaration(data) {
                 const u = data.target;
-                if (!u || !u.isXiaoZhaoBrother || !data.A) return;
+                if (!u || !isXiaoZhaoBrotherUnit(u) || !data.A) return;
                 // 妹永久背水触发后本局永久禁飞天（modules/324 置 _noFlyNoEgg）
                 if (u.state._noFlyNoEgg) return;
                 const ufsm = u._fsm;
@@ -186,7 +187,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 飞天/蜘蛛卵状态跳过行动（卵不可行动，老板定稿）：按单位各自的 FSM 判，各跳各的
             function submitSpiderSkipDeclaration(data) {
                 const u = data.unit;
-                if (!u || !u.isXiaoZhaoBrother || !u.alive) return;
+                if (!u || !isXiaoZhaoBrotherUnit(u) || !u.alive) return;
                 const ufsm = u._fsm;
                 if ((ufsm && ufsm.is('flying')) || u.state._spiderEgg) {
                     data.declaration.skip = true;
@@ -201,7 +202,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const mcEnh = getBrotherHexEnhance('mindControl');
                 if (!mcEnh || mcEnh.hitChance == null) throw new Error('002-hex-enhance.json 缺 brother.mindControl.hitChance');
                 if (getBattleRng().next() < mcEnh.hitChance) {
-                    const fakeTarget = data.allySide.find(u => u.alive && !u.isHorse && u.uid !== data.unit.uid);
+                    const fakeTarget = data.allySide.find(u => u.alive && !isHorseUnit(u) && u.uid !== data.unit.uid);
                     if (fakeTarget) {
                         data.declaration.targetResult = fakeTarget;
                         if (data.unit.state) data.unit.state._charmedBy = brother.uid;   // 魅惑施加者：蛛舞迷心，关系按施加者算
@@ -214,7 +215,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 蛛落：回合结束从天而降并攻击（每个在飞的妹妹各落各的，召唤体同样参与）
             function submitSpiderDescendDeclaration(data) {
                 for (const u of A) {
-                    if (!u || !u.alive || !u.isXiaoZhaoBrother || !u.state._spiderFlying) continue;
+                    if (!u || !u.alive || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderFlying) continue;
                     if (!u._fsm || !u._fsm.is('flying')) continue;
                     if (!data.declarations) data.declarations = [];
                     data.declarations.push({ type: 'spiderDescend', unit: u, A, B, log: data.log });
@@ -286,7 +287,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 永久双击：小昭·妹 永远获得 80% 概率额外攻击一次（不限每回合次数；连击追加的那一手不递归）
             function submitXiaoZhaoDoubleStrikeDeclaration(data) {
                 const { unit, target, log } = data;
-                if (!unit.isXiaoZhaoBrother || !unit.alive) return;
+                if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return;
                 if (unit.state._linkReason === 'xiaoZhaoDoubleMiss' || unit.state._linkReason === 'doubleStrike') return;
                 // 团队版概率连击在场时由 core/203 registerDoubleStrike 统一处理，
                 //   永久版不另掷（否则团队版掷失败后永久版还会再掷 = 妹有两次机会）
@@ -330,7 +331,7 @@ export function createXiaoZhaoBrotherComponent() {
             //   打碎的卵（_spiderEgg）/ 本局结过茧（_spiderEggUsed）/ 致死档已花（_spiderTriggeredDeath）= 真死
             eventBus.on(SIGNAL_TYPES.ON_BEFORE_DEATH, L.ON_BEFORE_DEATH.SPIDER_EGG, (data) => {
                 for (const u of data.units) {
-                    if (!u.isXiaoZhaoBrother || !u.alive) continue;
+                    if (!isXiaoZhaoBrotherUnit(u) || !u.alive) continue;
                     // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
                     // 妹永久背水触发后本局永久禁变卵（modules/324 置 _noFlyNoEgg）
                     if (u.state._noFlyNoEgg) continue;
@@ -345,7 +346,7 @@ export function createXiaoZhaoBrotherComponent() {
                 if (!data.forced) return;
                 // 每个卵各计时各孵化（召唤体的卵同样算，V1.2.8 起）
                 for (const u of A) {
-                    if (!u || !u.isXiaoZhaoBrother || !u.state._spiderEgg) continue;
+                    if (!u || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderEgg) continue;
                     u.state._spiderEggRounds = (u.state._spiderEggRounds || 0) + 1;
                     if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log);
                 }
@@ -371,7 +372,7 @@ export function createXiaoZhaoBrotherComponent() {
             }});
         },
         executeFly(unit, incomingDmg, A, log) {
-            if (!unit.isXiaoZhaoBrother || !unit.alive || unit.state._spiderEgg) return false;
+            if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive || unit.state._spiderEgg) return false;
             const fsm = unit._fsm;
             if (!fsm || !fsm.is('normal')) return false;
             const fp = requireSkillParams('小昭', 'spiderFly');
@@ -394,7 +395,7 @@ export function createXiaoZhaoBrotherComponent() {
             }
         },
         onAfterApplyDamage(unit) {
-            if (!unit.isXiaoZhaoBrother || !unit.alive) return;
+            if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return;
         }
     };
 }

@@ -1,6 +1,7 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
 export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.0.17';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -253,7 +254,7 @@ export function createXiaoZhaoSisterComponent() {
             let host = null;
             // 宿主门槛（2026-11-15 老板拍板）：M<25 的不考虑——众志招募兵（m15/20）这类不配当宿主，
             //   姐姐只附身正牌队员；附近全是低 M 时走「蝶变无宿主」既有分支
-            for (const p of order) { const u = A.find(a => a.pos === p && a.alive && !a.isHorse && a.uid !== sister.uid && (a.m || 0) >= 25); if (u) { host = u; break; } }
+            for (const p of order) { const u = A.find(a => a.pos === p && a.alive && !isHorseUnit(a) && a.uid !== sister.uid && (a.m || 0) >= 25); if (u) { host = u; break; } }
             if (!host) {
                 applyStatChange(sister, 'hp', -sister.hp, null, '蝶变无宿主', false);
                 log.push({ factType: FACT_TYPES.BUTTERFLY_NO_HOST, data: { unitName: sister.name, sisterUid: sister.uid } });
@@ -275,7 +276,7 @@ export function createXiaoZhaoSisterComponent() {
             emitEvent(host, UNIT_EVENT_TYPES.HP_CHANGE, { hp:host.hp, maxHp:host.maxHp, alive:host.alive, atk:getStat(host, 'atk'), def:getStat(host, 'def'), _phantomTarget:sister.uid });
             
             // 附身只对主宿主生效（文档口径：转移给宿主一个人，不设第二个受益者）
-            const aliveAllies = A.filter(a => a.alive && !a.isHorse && a.uid !== sister.uid);
+            const aliveAllies = A.filter(a => a.alive && !isHorseUnit(a) && a.uid !== sister.uid);
             const totalHp = aliveAllies.reduce((sum,a) => sum + a.hp, 0); const totalMaxHp = aliveAllies.reduce((sum,a) => sum + a.maxHp, 0);
             if (totalMaxHp > 0) {
                 const newHp = sister.maxHp * (totalHp/totalMaxHp);
@@ -333,7 +334,7 @@ export function createXiaoZhaoSisterComponent() {
                     removeModsByGroup(hostRec, 'butterfly');
                     refreshMaxHp(hostRec, sister, '蝶变飞回血上限');
                 }
-                const allAllies = A.filter(a => !a.isHorse && a.uid !== sister.uid);
+                const allAllies = A.filter(a => !isHorseUnit(a) && a.uid !== sister.uid);
                 const totalHp = allAllies.reduce((sum, a) => sum + (a.alive ? a.hp : 0), 0);
                 const totalMaxHp = allAllies.reduce((sum, a) => sum + a.maxHp, 0);
                 if (totalMaxHp > 0) {
@@ -356,7 +357,7 @@ export function createXiaoZhaoSisterComponent() {
                 });
                 return;
             }
-            const allAllies = A.filter(a => !a.isHorse && a.uid !== sister.uid);
+            const allAllies = A.filter(a => !isHorseUnit(a) && a.uid !== sister.uid);
             const totalHp = allAllies.reduce((sum, a) => sum + (a.alive ? a.hp : 0), 0);
             const totalMaxHp = allAllies.reduce((sum, a) => sum + a.maxHp, 0);
             if (totalMaxHp > 0) {

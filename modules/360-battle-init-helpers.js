@@ -2,6 +2,7 @@
 // 预估字节数：约 6 KB
 // V1.0.0 | 2026-12-23 从 modules/330-battle-init.js 拆出建队辅助函数（RNG 消耗顺序与原地逐字一致）
 export const VER = 'modules/360-battle-init-helpers.js V1.0.0';
+import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
@@ -45,7 +46,7 @@ export function placeMingTeam(allyTeam, _rng) {
     const takenPos = new Set();
     let zhang = allyTeam.find(u => u.isZhang);
     let wei = allyTeam.find(u => u.isWei);
-    let xz = allyTeam.find(u => u.isXiaoZhaoSister || u.isXiaoZhaoBrother);
+    let xz = allyTeam.find(u => u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u));
     if (zhang) { zhang.pos = getStdPosByFlag('isZhang'); takenPos.add(zhang.pos); }
     if (wei) { wei.pos = getStdPosByFlag('isWei'); takenPos.add(wei.pos); }
     if (xz) { xz.pos = getStdPosByFlag(xz.isXiaoZhaoSister ? 'isXiaoZhaoSister' : 'isXiaoZhaoBrother'); takenPos.add(xz.pos); }
@@ -54,7 +55,7 @@ export function placeMingTeam(allyTeam, _rng) {
     let hls = allyTeam.find(u => u.isHanLiSa);
     const hlsStdPos = getStdPosByFlag('isHanLiSa');
     if (hls && !takenPos.has(hlsStdPos)) { hls.pos = hlsStdPos; takenPos.add(hlsStdPos); }
-    let others = allyTeam.filter(u => !u.isZhang && !u.isWei && !u.isXiaoZhaoSister && !u.isXiaoZhaoBrother && !u.isXieXun && !u.isHanLiSa);
+    let others = allyTeam.filter(u => !u.isZhang && !u.isWei && !u.isXiaoZhaoSister && !isXiaoZhaoBrotherUnit(u) && !u.isXieXun && !u.isHanLiSa);
     if (others.length > 0 && zhang && !takenPos.has(2)) { others[0].pos = 2; takenPos.add(2); others.shift(); }
     let emptySlots = [1,2,3,4,5,6,7,8,9].filter(p => !takenPos.has(p));
     for (let i = emptySlots.length - 1; i > 0; i--) {

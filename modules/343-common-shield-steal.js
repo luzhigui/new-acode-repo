@@ -10,6 +10,7 @@ import { healModReasons } from '../core/217-effect-handlers.js';
 
 // V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
 export const VER = 'modules/343-common-shield-steal.js V1.2.12';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 const STEALER_NAME = '张松溪';
 
@@ -23,7 +24,7 @@ function findStealer(A, B) {
 
 // 张松溪同阵营中「血量百分比最低」的存活队友（不含张松溪、不含战马）；无队友返回 null
 function pickNeediestMate(thief, sideUnits) {
-    const mates = (sideUnits || []).filter(u => isValid(u) && u !== thief && !u.isHorse);
+    const mates = (sideUnits || []).filter(u => isValid(u) && u !== thief && !isHorseUnit(u));
     if (mates.length === 0) return null;
     return mates.reduce((low, u) => (u.hp / u.maxHp < low.hp / low.maxHp ? u : low), mates[0]);
 }

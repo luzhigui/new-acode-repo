@@ -2,6 +2,7 @@
 // 预估字节数：约 3.9 KB（4024 字节）
 // V1.0.0 | 2026-12-23 从 modules/330-battle-init.js 拆出，只负责阵容列表 CRUD 与读取
 export const VER = 'modules/354-ally-lineup-store.js V1.0.0';
+import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 // ── 我方阵容存档（localStorage）：只存单位名单 + 站位，不存属性/海克斯 ──────────────
 // 2026-11-20：单档升级为多档集合（可命名、列表查看、随时切换启用），旧 v1 单档保留迁移读取。
@@ -23,14 +24,14 @@ function writeLineupList(d) {
 
 function unitsFromTeam(allyTeam) {
     return (allyTeam || [])
-        .filter(u => u && !u.isHorse && !u.isSummon)
+        .filter(u => u && !isHorseUnit(u) && !u.isSummon)
         .map(u => ({
             name: u.name,
             m: u.m,
             role: u.role,
             pos: typeof u.pos === 'number' ? u.pos : null,
             sister: !!u.isXiaoZhaoSister,
-            brother: !!u.isXiaoZhaoBrother
+            brother: !!isXiaoZhaoBrotherUnit(u)
         }));
 }
 

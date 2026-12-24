@@ -2,6 +2,7 @@
 // 预估字节数：约 23 KB
 // V1.0.1 | 2026-12-24 编号由 362 改为 364，消除与 362-voice-lines.js 同号
 export const VER = 'modules/364-ming-team-builder.js V1.0.1';
+import { isXiaoZhaoBrotherUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName } from '../core/202-unit.js';
@@ -106,14 +107,14 @@ export function buildMingTeam(_rng) {
 
     // 造精英单位（小昭走形态分支；其余 init+applyBonus）
     const pushElite = (c) => {
-        const initRole = c.isXiaoZhaoBrother ? C.ROLES[_rng.nextInt(0, 3)] : c.role;
+        const initRole = isXiaoZhaoBrotherUnit(c) ? C.ROLES[_rng.nextInt(0, 3)] : c.role;
         const unit = new Unit(c.name, c.m, initRole, CAMP_TYPES.ALLY);
         if (c.isZhang) unit.isZhang = true;
         if (c.isWei) unit.isWei = true;
-        if (c.isXiaoZhaoBrother) {
+        if (isXiaoZhaoBrotherUnit(c)) {
             const sisterProb = C.XIAO_ZHAO_SISTER_PROB[pickKey] ?? C.XIAO_ZHAO_SISTER_PROB.default;
             if (_rng.next() < sisterProb) { unit.isXiaoZhaoSister = true; }
-            else { unit.isXiaoZhaoBrother = true; }
+            else { setUnitKind(unit, UNIT_KINDS.XIAO_ZHAO_BROTHER); }
             unit.name = unit.isXiaoZhaoSister ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(unit);
             unit.initXiaoZhao(); unit.applyBonus(true);   // true = 不吃职业加成
@@ -341,10 +342,10 @@ export function buildMingTeam(_rng) {
     // 强制小昭模式：如有小昭则修正标志，如无则添加
     const forceXzMode = GlobalStore.get('forceXiaoZhao');
     if (forceXzMode === 'sister' || forceXzMode === 'brother') {
-        const existingXz = allyTeam.find(u => u.isXiaoZhaoSister || u.isXiaoZhaoBrother);
+        const existingXz = allyTeam.find(u => u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u));
         if (existingXz) {
             existingXz.isXiaoZhaoSister = (forceXzMode === 'sister');
-            existingXz.isXiaoZhaoBrother = (forceXzMode === 'brother');
+            setUnitKind(existingXz, forceXzMode === 'brother' ? UNIT_KINDS.XIAO_ZHAO_BROTHER : UNIT_KINDS.NORMAL);
             existingXz.name = existingXz.isXiaoZhaoSister ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(existingXz);
         } else {
@@ -354,7 +355,7 @@ export function buildMingTeam(_rng) {
             }
             let xzUnit = new Unit('小昭', 107, C.ROLES[_rand(0, 3)], CAMP_TYPES.ALLY);
             xzUnit.isXiaoZhaoSister = (forceXzMode === 'sister');
-            xzUnit.isXiaoZhaoBrother = (forceXzMode === 'brother');
+            setUnitKind(xzUnit, forceXzMode === 'brother' ? UNIT_KINDS.XIAO_ZHAO_BROTHER : UNIT_KINDS.NORMAL);
             xzUnit.name = xzUnit.isXiaoZhaoSister ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(xzUnit);
             xzUnit.initXiaoZhao(); xzUnit.applyBonus(true);   // true = 不吃职业加成
@@ -368,7 +369,7 @@ export function buildMingTeam(_rng) {
 
     // 保证至少一个前排单位
     if (!allyTeam.some(u => u.role === ROLE_TYPES.DEFENDER || u.role === ROLE_TYPES.WARRIOR)) {
-        const nonFixed = allyTeam.filter(u => !u.isZhang && !u.isWei && !u.isXiaoZhaoSister && !u.isXiaoZhaoBrother && !u.isYangXiao && !u.isYinTianZheng);
+        const nonFixed = allyTeam.filter(u => !u.isZhang && !u.isWei && !u.isXiaoZhaoSister && !isXiaoZhaoBrotherUnit(u) && !u.isYangXiao && !u.isYinTianZheng);
         if (nonFixed.length > 0) {
             nonFixed[0].role = _rand(0, 1) === 0 ? ROLE_TYPES.DEFENDER : ROLE_TYPES.WARRIOR;
             nonFixed[0].init(_rng); nonFixed[0].applyBonus();

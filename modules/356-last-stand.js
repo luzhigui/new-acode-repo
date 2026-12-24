@@ -2,6 +2,7 @@
 // 预估字节数：约 5.8 KB（5890 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出背水实时触发与飞行再生
 export const VER = 'modules/356-last-stand.js V1.0.0';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
@@ -38,13 +39,13 @@ export function registerLastStand(eventBus) {
 // 数值唯一来源：content 的 roles.飞行.baseRegen；挂 ON_UNIT_DEATH（core/213 死亡广播），由 core/210 每回合注册监听。
 // 回血弹幕走 fact 管线（render/410 渲染，isHealEntry 飘 "+N"）。
 export function onUnitDeathFlyerRegen(data, A, B, log) {
-    const dead = (data && data.deadUnits ? data.deadUnits : []).filter(u => u && !u.isHorse);
+    const dead = (data && data.deadUnits ? data.deadUnits : []).filter(u => u && !isHorseUnit(u));
     if (dead.length === 0) return;
     const regen = getGameData().roles?.[ROLE_TYPES.FLYER]?.baseRegen;
     if (typeof regen !== 'number' || regen <= 0) return;
     const gain = regen * dead.length;
     for (const u of [...A, ...B]) {
-        if (!isEffectivelyAlive(u) || u.isHorse || u.role !== ROLE_TYPES.FLYER) continue;
+        if (!isEffectivelyAlive(u) || isHorseUnit(u) || u.role !== ROLE_TYPES.FLYER) continue;
         const before = u.hp;
         // 智取抢血（2026-11-19 老板拍板：飞行再生/休息回血也属回血，可被抢）：
         //   按缺口夹取后再过 341 注册的前置钩子，返回实落值；钩子内部自带「敌方/我方」与满血判定。

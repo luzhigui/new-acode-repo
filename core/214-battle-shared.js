@@ -4,6 +4,7 @@
 // V6.7.0 | 2026-12-24 九阳援护迁 modules/365，core 改为通用承伤代挡钩子 absorbDamageViaHooks
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
 export const VER = 'core/214-battle-shared.js V6.8.0';
+import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent, pushFact } from '../infra/102-core-utils.js';
@@ -93,7 +94,7 @@ function emitFullUnitState(unit, eventType) {
         atk: unit.atk,
         def: unit.def,
         alive: unit.alive,
-        isHorse: unit.isHorse || false,
+        isHorse: isHorseUnit(unit) || false,
         _isDead: unit.state._isDead || false,
         _baseAtk: unit.state._baseAtk,
         _baseDef: unit.state._baseDef,
@@ -498,7 +499,7 @@ export function isSisterHexEnhanced(team) {
     if (globalThis.MING_ABLATION?.noSisterHex) return false;
     if (!Array.isArray(team)) return false;
     if (team.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY)) return true;
-    if (!team.some(u => u && u.alive && u.isXiaoZhaoBrother)) return false;
+    if (!team.some(u => u && u.alive && isXiaoZhaoBrotherUnit(u))) return false;
     return (/** @type {any} */ (team)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
 }
 

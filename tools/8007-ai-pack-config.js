@@ -1,4 +1,4 @@
-// V6.2.3 | 2026-12-24 主代码结构优化：补登 core/228、core/229、modules/365、content/004、ui/730；303 迁至 ui/730
+// V6.2.4 | 2026-12-24 主代码结构优化二：补登 core/230、core/231、core/232、render/421、modules/366/367/368；T0 补 core/230/231/232
 // V6.2.2 | 2026-12-24 看板 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它，含浏览器双用 9004static-scan.js）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口后的唯一来源，30 条规则 import 它，漏登则包内规则加载断裂）
 // V6.2.0 | 2026-12-23 架构行动：T0 真源统一（8007 ENGINE_HIGH_FREQ ↔ 8008 t0，补回 core/227）、补登 354~357 拆分模块与 pack-t0-sync-check 守门
@@ -81,7 +81,7 @@
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
-export const VER = 'tools/8007-ai-pack-config.js V6.2.3';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.4';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -187,7 +187,9 @@ export const ALL_PROJECT_FILES = [
     '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
-    '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js', '../core/216-skill-mechanisms.js',
+    '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js',
+    // 2026-12-24 结构优化二拆分件：角色结算钩子 / 攻击纯数值段 / 单位形态 helper
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/216-skill-mechanisms.js',
     '../core/217-effect-handlers.js', '../core/218-state-keys.js', '../core/219-mechanic-registry.js', '../core/220-unit-watch.js',
     // 2026-10-16 注册面归位批：闪避规则表 / 计算修饰器表分别迁入 core/221-registry-dodge、core/222-registry-calc
     '../core/221-registry-dodge.js', '../core/222-registry-calc.js',
@@ -289,7 +291,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-13 补登记 38 四族：415-actions-translate.js 拆分出的 fact 族翻译器文件（38 入口 import 它们，漏登则包内引用断裂）
     '../render/416-actions-translate-attack.js', '../render/418-actions-translate-heal.js',
     '../render/417-actions-translate-control.js', '../render/419-actions-translate-stat.js',
-    '../render/420-actions-defs.js',
+    '../render/420-actions-defs.js', '../render/421-action-character-fx.js',
     // content（游戏内容数据）
     '../content/001-game-data.json',
     '../content/004-voice-lines.json',
@@ -633,6 +635,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/340-common-mech-disciples.js',
     '../modules/341-common-mech-kongzhi.js',
     '../modules/342-elite-sixsects-san-du.js',
+    '../modules/366-sixsects-san-du-shared.js', '../modules/367-elite-sixsects-blaze-lion.js', '../modules/368-elite-sixsects-demon-xiexun.js',
     '../modules/343-common-shield-steal.js',
     '../modules/344-common-mech-poison-monk.js',
     '../modules/345-common-mech-ming-three.js',
@@ -724,7 +727,8 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
     '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
-    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js',
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',

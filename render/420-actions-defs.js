@@ -1,5 +1,5 @@
 // render/420-actions-defs.js — 舞台动作演出定义（演出域）
-// 预估字节数：约 67.3 KB（68884 字节）
+// 预估字节数：约 64.8 KB（66397 字节）
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -10,8 +10,11 @@ import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
+import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
+// V1.7.23 | 2026-12-24 角色专属出手演出分支（苦练/灭绝/胖远桥/雄狮）拆至 render/421
 // V1.7.21（2026-12-08）：宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'render/420-actions-defs.js V1.7.22';
+export const VER = 'render/420-actions-defs.js V1.7.23';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/209 runExtraAttackRequests
 //   写进 state._linkReason → core/212 attack fact → render/416 透传 → 此处按 reason 出头顶飘字。
@@ -58,12 +61,8 @@ export const STAGE_ACTION_DEFS = {
         fx: async (c, action) => {
             const attacker = findUnitByUidLocal(c, action.actorUid);
             const target = findUnitByUidLocal(c, action.targetUid);
-            // 苦练蓄力特效
-            if (action.isKuLianAttack && attacker) {
-                const team = c.store.getState().units.filter(u => u.camp === attacker.camp);
-                eventBus.emit(FX_SIGNALS.KULIAN, { unit: attacker, team });
-                await clock.wait(1200);
-            }
+            // 苦练蓄力特效（角色专属演出见 render/421）
+            if (action.isKuLianAttack && attacker) await playKuLianAttackFx(c, attacker);
             // 飞撞/箭矢/台词弹幕（统一由 fx/609 的 _triggerFX 消费）
             // 被动出手徽章：反击/跟随/随动/联动/追击出手前头顶飘字，一眼区分普攻。
             //   联动类先飘再等 1400ms（等待期正好展示）；追击等非联动类让开灭绝计数飘字 300ms 再飘
@@ -76,21 +75,7 @@ export const STAGE_ACTION_DEFS = {
             if (action.isLinkAttack && attacker && target && action.attackerRole) {
                 await clock.wait(1400);
             }
-            // 灭绝师太出手计数（壹/貳/參）：锚在她真正出手的这一帧之前（生成步 emit 会抢在画面前）。
-            if (attacker && action.miejueCountText) {
-                eventBus.emit(FX_SIGNALS.MIEJUE_COUNT, { unit: attacker, text: action.miejueCountText });
-            }
-            // 胖远桥·正义国字脸：朝对手张开的扇形金锥 + 「你过来啊！～」气泡 + 全体被嘲讽者红闪😤，
-            //   锚在出手帧（标记由 modules/312 写进本击 fact，生成步不发，否则特效会抢在画面前）
-            if (attacker && action.pangTaunt && !GlobalStore.get('fastForwardActive')) {
-                const foes = (c.store ? c.store.getState().units : [])
-                    .filter(u => u.camp !== attacker.camp && u.alive && !u.isHorse);
-                eventBus.emit(FX_SIGNALS.PANG_TAUNT, { unit: attacker, foes });
-            }
-            // 胖远桥·年轻气盛（打歪）：出手前上半身侧倾甩歪 + 😵
-            if (attacker && action.pangClumsy && !GlobalStore.get('fastForwardActive')) {
-                eventBus.emit(FX_SIGNALS.PANG_CLUMSY, { unit: attacker });
-            }
+            playMiejuePangFx(c, action, attacker);
             // 如果是唐文亮冲刺后的那一下，已经有终结一拳特效了，不再播系统默认的飞撞/射箭；
             //   但这一击把目标打死时必须放出来（2026-11-11 老板实机：拒马被冲刺后无声暴毙，
             //   观感成「冲刺直接打死拒马 + 对着空气再冲」）——补刀致死一击要让人看得见
@@ -111,17 +96,7 @@ export const STAGE_ACTION_DEFS = {
                     markBurst: action.markBurst === true
                 });
             }
-            // 雄狮振奋：狮吼 + 全体「+2 攻」飘字，锚在雄狮真正出手的这一帧（随动出手同样是雄狮命中，照发）。
-            //   生成步 emit 会抢在画面前（随动出手演出被延后 1400ms、苦练 1200ms）。
-            if (attacker && attacker.isLionMale && action.dmg > 0 && !GlobalStore.get('fastForwardActive')) {
-                const team = (c.store ? c.store.getState().units : []).filter(u => u.camp === attacker.camp && u.alive);
-                eventBus.emit(FX_SIGNALS.LION_ROAR, { unit: attacker, team });
-                const gain = getSkillParams('金毛狮王谢逊', 'lionInspire')?.atkPerHit ?? 0;
-                if (gain > 0) {
-                    // 逐个错帧冒出「+N」，形成一层自雄狮向外扩散的涟漪
-                    team.forEach((m, i) => clock.wait(i * 90).then(() => eventBus.emit(FX_SIGNALS.ATK_BUFF_FLOAT, { unit: m, gain })));
-                }
-            }
+            playLionInspireFx(c, action, attacker);
         }
     },
     [STAGE_ACTION_TYPES.REBOUND]: {
@@ -180,12 +155,8 @@ export const STAGE_ACTION_DEFS = {
         fx: async (c, action) => {
             const attacker = findUnitByUidLocal(c, action.actorUid);
             const dodger = findUnitByUidLocal(c, action.targetUid);
-            // 苦练蓄力特效：被闪避（含闪避反击）同样算宋青书本回合出手（DODGE fact 带 isKuLianAttack）
-            if (action.isKuLianAttack && attacker) {
-                const team = c.store.getState().units.filter(u => u.camp === attacker.camp);
-                eventBus.emit(FX_SIGNALS.KULIAN, { unit: attacker, team });
-                await clock.wait(1200);
-            }
+            // 苦练蓄力特效（角色专属演出见 render/421）
+            if (action.isKuLianAttack && attacker) await playKuLianAttackFx(c, attacker);
             // 被动出手徽章：反击/跟随被闪避也认得出（锚在攻击者头顶）
             if (attacker && action.linkReason) {
                 const t = LINK_FX_TEXT[action.linkReason];
@@ -447,13 +418,8 @@ export const STAGE_ACTION_DEFS = {
         fx: async (c, action) => {
             const attacker = findUnitByUidLocal(c, action.actorUid);
             const target = findUnitByUidLocal(c, action.targetUid);
-            // 苦练蓄力特效：打空也算宋青书本回合出手（MISS fact 带 isKuLianAttack），💪 不能因命中判定 skipped 而整段消失；
-            //   节奏与 ATTACK 一致（先蓄力 1200ms 再演出）
-            if (action.isKuLianAttack && attacker) {
-                const team = c.store.getState().units.filter(u => u.camp === attacker.camp);
-                eventBus.emit(FX_SIGNALS.KULIAN, { unit: attacker, team });
-                await clock.wait(1200);
-            }
+            // 苦练蓄力特效：打空也算出手（角色专属演出见 render/421）
+            if (action.isKuLianAttack && attacker) await playKuLianAttackFx(c, attacker);
             // 被动出手徽章：反击/跟随打空也认得出（锚在攻击者头顶）
             if (attacker && action.linkReason) {
                 const t = LINK_FX_TEXT[action.linkReason];
@@ -604,7 +570,7 @@ export const STAGE_ACTION_DEFS = {
             //   2026-11-19 改涟漪式：按站位每 70ms 点亮一人（复用 fx/613 的 glowPulse，unit 传 null = 只套金圈），
             //   扫完后全体齐闪收尾——「九人满员」的规模感来自全队逐个变金，而不是那行字。
             if (action.goldGlow && c.store) {
-                const units = c.store.getState().units.filter(u => u.alive && !u.isHorse).sort((a, b) => (a.pos || 0) - (b.pos || 0));
+                const units = c.store.getState().units.filter(u => u.alive && !isHorseUnit(u)).sort((a, b) => (a.pos || 0) - (b.pos || 0));
                 if (units.length > 0) {
                     const { showLionRoar } = await import('../fx/613-fx-lion-roar.js');
                     units.forEach((u, i) => { clock.wait(i * 70).then(() => showLionRoar(null, [u])); });

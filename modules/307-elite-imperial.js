@@ -1,6 +1,7 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
 // 预估字节数：约 16.4 KB（16761 字节）
 export const VER = 'modules/307-elite-imperial.js V6.2.6';
+import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -224,7 +225,7 @@ function submitPhantomDisguiseOnHit(data, decl) {
 function rollPhantomDisguise(unit, enemySide) {
     const rng = getBattleRng();
     // 候选池走 core/207 公共出口（canBeTargeted + 引擎过滤器）；「不模仿马」是本技能的业务条件
-    const enemyAlive = buildTargetCandidates(unit, [enemySide], { rng, accept: u => !u.isHorse });
+    const enemyAlive = buildTargetCandidates(unit, [enemySide], { rng, accept: u => !isHorseUnit(u) });
     if (enemyAlive.length > 0) {
         const target = enemyAlive[rng.nextInt(0, enemyAlive.length - 1)];
         Object.assign(unit.state, { _phantomTarget: target.uid });
@@ -262,7 +263,7 @@ function submitPhantomDisguiseTarget(data, decl) {
         const lostHpPct = (chengkun.maxHp - chengkun.hp) / chengkun.maxHp;
         const confuseChance = decl.baseChance + decl.per10pctLost * (lostHpPct * 10);
         if (getBattleRng().next() >= confuseChance) continue;
-        const phantomTarget = allySide.find(u => u.alive && !u.isHorse && !isUntargetable(u) && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
+        const phantomTarget = allySide.find(u => u.alive && !isHorseUnit(u) && !isUntargetable(u) && u.uid === chengkun.state._phantomTarget && u.uid !== unit.uid);
         if (phantomTarget) {
             declaration.targetResult = phantomTarget;
             if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算

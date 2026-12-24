@@ -2,6 +2,7 @@
 // 预估字节数：约 24.7 KB（25278 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
 export const VER = 'modules/350-single-buff-effects.js V1.1.0';
+import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -23,7 +24,7 @@ export function submitBloodthirstDeclaration(data) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯（她有自己的背水掷骰吸血）
     const unitBuffs = allySide._activeBuffs || [];
     const hasSister = isSisterHexEnhanced(allySide);
-    const isBrother = unit.isXiaoZhaoBrother;
+    const isBrother = isXiaoZhaoBrotherUnit(unit);
 
     if (hasBuff(unitBuffs, BUFF_TYPES.BLOODTHIRST) && unit.role === ROLE_TYPES.WARRIOR && dmg > 0) {
         // 姊强化：吸血率翻倍（普通 80% → 强化 160%，读 content hexEnhance.bloodthirst.leechRatio）
@@ -69,7 +70,7 @@ export function submitHotBloodDeclaration(data) {
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const unitBuffs = allySide._activeBuffs || [];
     const hasSister = isSisterHexEnhanced(allySide);
-    const isBrother = unit.isXiaoZhaoBrother;
+    const isBrother = isXiaoZhaoBrotherUnit(unit);
     // 热血奋战仅在持有该 buff 或小昭·妹本人带永久热血时触发；
     //   永久版只给妹本人（12-06 收口曾误改成本队共享，队友攻击也回血，12-09 改回）；回合版仍是团队 buff，全队共享。
     // 2026-11-22 三渡阵位热血奋战：7/9 号位敌方单位挂 _sanDuHotBlood 旗（342 阵位授予），同享热血管线
@@ -206,7 +207,7 @@ export function submitMeteorShowerDeclaration(data) {
     if (!unit.alive || !target || !target.alive) return;
     if (isTeamHexExcluded(unit)) return;   // 妹背水后不吃团队海克斯
     const unitBuffs = allySide._activeBuffs || [];
-    const isBrother = unit.isXiaoZhaoBrother;
+    const isBrother = isXiaoZhaoBrotherUnit(unit);
     const active = hasBuff(unitBuffs, BUFF_TYPES.METEOR_SHOWER) && unit.role === ROLE_TYPES.RANGED;
     const brotherActive = unit.role === ROLE_TYPES.RANGED && hasBrotherPermanent(allySide, BUFF_TYPES.METEOR_SHOWER);
     if (!active && !brotherActive) return;
@@ -214,7 +215,7 @@ export function submitMeteorShowerDeclaration(data) {
     //   原实现直接 return 跳过整套结算，姐姐版实际只剩真伤）
     const meteorEnh = query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.METEOR_SHOWER);
     if (active && meteorEnh && meteorEnh.trueDmgPct > 0) {
-        const foes = (enemySide || []).filter(u => isEffectivelyAlive(u) && !u.isHorse);
+        const foes = (enemySide || []).filter(u => isEffectivelyAlive(u) && !isHorseUnit(u));
         if (!data.declarations) data.declarations = [];
         const rows = [];
         for (const u of foes) {

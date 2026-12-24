@@ -2,6 +2,7 @@
 // 预估字节数：约 11.6 KB（11926 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出圣火不熄复活
 export const VER = 'modules/357-holy-fire-revive.js V1.0.0';
+import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
@@ -23,7 +24,7 @@ export function submitHolyFireRecord(data) {
     const teams = [data.allySide, data.enemySide].filter(Boolean);
     // 按死者认领名额：先确定死的是谁、属于哪支队伍，再查那支队伍有没有圣火。
     // 名额只给「真角色」：拒马与召唤物阵亡不占名额。
-    const owner = teams.find(t => (data.deadUnits || []).some(u => u && t.includes(u) && !u.isHorse && !u.isSummon && u.pos != null)
+    const owner = teams.find(t => (data.deadUnits || []).some(u => u && t.includes(u) && !isHorseUnit(u) && !u.isSummon && u.pos != null)
         && hasBuff(t._activeBuffs || [], BUFF_TYPES.HOLY_FIRE));
     if (owner) {
         // 名额：普通版 1 次；姊强化 reviveCount 可到 2 次。按队伍求和（已用 + 待复活占用），
@@ -33,13 +34,13 @@ export function submitHolyFireRecord(data) {
         const usedCount = owner.reduce((n, u) => n + (((u.state && u.state._holyFireUses) || 0) + (u.state && u.state._holyFire === 'pending' ? 1 : 0)), 0);
         const pendingExists = owner.some(u => u.state && u.state._holyFire === 'pending');
         if (!pendingExists && usedCount < reviveCount) {
-            const victim = (data.deadUnits || []).find(u => u && owner.includes(u) && !u.isHorse && !u.isSummon);
+            const victim = (data.deadUnits || []).find(u => u && owner.includes(u) && !isHorseUnit(u) && !u.isSummon);
             if (victim && victim.pos != null) victim.state._holyFire = 'pending';
         }
     }
     // 妹永久补 holyFire：小昭·妹自己阵亡，独立名额再复活一次。
     for (const team of teams) {
-        const bro = (data.deadUnits || []).find(u => u && team.includes(u) && u.isXiaoZhaoBrother && !u.isHorse && !u.isSummon);
+        const bro = (data.deadUnits || []).find(u => u && team.includes(u) && isXiaoZhaoBrotherUnit(u) && !isHorseUnit(u) && !u.isSummon);
         if (!bro || bro.pos == null) continue;
         if (bro.state._holyFire === 'pending') continue;
         if (bro.state._holyFireSelf === 'pending' || bro.state._holyFireSelf === 'used') continue;

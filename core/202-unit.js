@@ -1,6 +1,7 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
 // 预估字节数：约 12.8 KB（13078 字节）
 export const VER = 'core/202-unit.js V6.4.2';
+import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
 
@@ -48,7 +49,7 @@ export function baseHeroName(name) {
  * 这里只打统一的 isXiaoZhao，避免构造期把形态定死。
  */
 export function applyHeroFlags(unit) {
-    if (!unit || unit.isHorse) return unit;
+    if (!unit || isHorseUnit(unit)) return unit;
     const name = baseHeroName(unit.name);
     const flag = HERO_FLAGS[name];
     if (flag) unit[flag] = true;
@@ -215,7 +216,7 @@ export class Unit {
         if (this.isXiaoZhaoSister) this.role = ROLE_TYPES.BUTTERFLY;
         // 妹：初始身份固定蜘蛛（属性仍按「50% 血 + 剩余攻防对半」分配、不吃职业加成），
         //   回合开始蛛变才换成战士/防战/远程/飞行并叠对应加成（2026-11-29 老板拍板）。
-        else if (this.isXiaoZhaoBrother) this.role = ROLE_TYPES.SPIDER;
+        else if (isXiaoZhaoBrotherUnit(this)) this.role = ROLE_TYPES.SPIDER;
         const hpPct = CONFIG.XIAO_ZHAO_HP_ROLL;
         let hpBase = Math.floor(this.m * hpPct);
         let rem = this.m - hpBase;
