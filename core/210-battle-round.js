@@ -1,7 +1,7 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 33.5 KB（34322 字节）
-// V6.9.1 | 2026-12-24 组件声明 skip（寒离飒蓄力/小昭蝶变/蜘蛛卵）独立成步 yield，播完即同步护盾/状态，不再粘在下一家出手步里慢一拍
-export const VER = 'core/210-battle-round.js V6.9.1';
+// 预估字节数：约 33.7 KB（34496 字节）
+// V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
+export const VER = 'core/210-battle-round.js V6.9.2';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
@@ -362,6 +362,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 yield pickStep;
             }
         }
+        // 范遥·毁容潜伏：潜伏跳过不算一次出手，不能把本轮行动机会切给对面（应继续轮到己方队友）
+        const lurkingSkip = !!(unit.state && unit.state._lurking);
         processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUids?.[0] ?? null);
         if (unit.state && unit.state._manualTargetUid) delete unit.state._manualTargetUid;
         resolveDeaths(A, B, log);
@@ -382,7 +384,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         }
 
         // 额外行动配额：本次行动消耗一次，恢复行动力（本轮不再行动，下轮同阵营再出手）
-        if ((unit.state._extraActions || 0) > 0) {
+        if (!lurkingSkip && (unit.state._extraActions || 0) > 0) {
             unit.state._extraActions--;
             // 额外行动代价结算（2026-12-09 老板拍板）：先发信号让机制扣血/播报，再放开行动，
             //   这样「苦练成痴」的耗血提示落在第二击开始之前，而不是回合开始。
@@ -401,7 +403,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
         }
 
-        if (!isPriorityAction) {
+        if (!isPriorityAction && !lurkingSkip) {
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
         }
 
