@@ -247,6 +247,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     let unitActiveBuffs, unitAllyTeam, attackerBuffStats, targetActiveBuffs, targetAllyTeam, defenderBuffStats;
     let dmgCalc, dmgResult, group, hitHpLossApplied, attackerHpBefore;
     let deferredCounterRequests = [];
+    let extraRequests = [];
     let healLogFrom = 0;
     let healEvtCursor = 0;
     let auditSilentHeals = null;
@@ -895,7 +896,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     // ① 伤害/防御/随动段结束后先补一次：这段里机制直接抬血（无 fact）也能立刻落行，排在组内伤害行之后。
     auditSilentHeals();
 
-    const extraRequests = [];
+    extraRequests = [];
     const afterAttackData = { unit, target, dmg: dmgCalc.dmg, group, allySide, enemySide, log, A, B, state, declarations: [], extraRequests };
     eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK, afterAttackData);
     if (afterAttackData.declarations.length > 0) {
