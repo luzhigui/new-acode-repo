@@ -317,7 +317,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         //   其余单位落一条看得懂的空击说明（skipReason 由机制写，缺失回落到通用文案）。
         if (unit.role === ROLE_TYPES.JAVELIN && !lockedTargetUid && tryAdvanceJavelin(unit, allySide, log)) {
             unit.state._acted = true;
-            return false;
+            return { done: true, result: false };
         }
         const skipFact = {
             type: 'emptyTarget',
@@ -328,7 +328,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         skipFact.events = flushBattleEvents();
         log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: skipFact });
         unit.state._acted = true;
-        return false;
+        return { done: true, result: false };
     }
 
     let hitResult = resolveAttackHit(unit, target, attackerBuffStats, defenderBuffStats, eventBus, { log, A, B, doubleStrikeUnitUid, state });
