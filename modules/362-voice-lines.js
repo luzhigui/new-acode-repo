@@ -1,12 +1,15 @@
 // modules/362-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 预估字节数：约 27.0 KB（27649 字节）
-export const VER = 'modules/362-voice-lines.js V1.5.0';
+// 台词同步：实际起播时通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡；609 已弹过同句时跳过避免双气泡
+// 预估字节数：约 30.2 KB（30207 字节）
+export const VER = 'modules/362-voice-lines.js V1.6.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
+import { eventBus } from '../infra/101-event-bus.js';
+import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 
 const BASE = 'assets/voice/';
 
@@ -276,13 +279,51 @@ function getSpeedMs() {
     try { return Number(GlobalStore.get('speed')) || 300; } catch (e) { return 300; }
 }
 
+// 台词对应的实时单位：战报事件入口常只传 { name }，气泡需要带 uid/camp/pos 的真实单位对象
+function resolveLiveUnit(unit) {
+    if (!unit) return null;
+    let units = [];
+    try {
+        const bs = GlobalStore.get('battleStore');
+        const st = bs && typeof bs.getState === 'function' ? bs.getState() : null;
+        units = (st && st.units) || [];
+    } catch (e) {}
+    if (unit.uid != null) {
+        const byUid = units.find(u => u && u.uid === unit.uid);
+        if (byUid) return byUid;
+    }
+    if (unit.name) {
+        const byName = units.find(u => u && u.name === unit.name && u.pos != null && u.camp != null);
+        if (byName) return byName;
+    }
+    return (unit.pos != null && unit.camp != null) ? unit : null;
+}
+
+function emitVoiceBubble(unit, text, opts) {
+    if (!text || !unit || (opts && opts.skipBubble)) return false;
+    const u = resolveLiveUnit(unit);
+    if (!u || u.pos == null || u.camp == null) return false;
+    try {
+        eventBus.emit(FX_SIGNALS.DANMAKU, { unit: u, text });
+        return true;
+    } catch (e) { return false; }
+}
+
 // 播放一条台词：已缓存同步起播；首次触发按需加载，加载完成时若没被更新的句子顶掉则自动补播
-function playLine(line) {
+// 实际起播（或懒加载补播成功）时才弹同句台词气泡，保证“听到哪句、画面就显示哪句”
+function playLine(line, unit, opts) {
     const token = ++_playToken;
-    if (isVoiceLoaded(line.key)) return playVoiceBuffer(line.key, RULES.voiceVolume);
+    if (isVoiceLoaded(line.key)) {
+        const played = playVoiceBuffer(line.key, RULES.voiceVolume);
+        if (played) emitVoiceBubble(unit, line.text, opts);
+        return played;
+    }
     if (!isVoiceOutputEnabled()) return false;
     ensureVoiceLoaded(line.key).then(ok => {
-        if (ok && token === _playToken) playVoiceBuffer(line.key, RULES.voiceVolume);
+        if (ok && token === _playToken) {
+            playVoiceBuffer(line.key, RULES.voiceVolume);
+            emitVoiceBubble(unit, line.text, opts);
+        }
     });
     return true; // 按已起播处理：避免同一句未加载完时被连续触发堆积
 }
@@ -320,7 +361,7 @@ function flushPending() {
         return;
     }
     _pending = null;
-    const played = playLine(p.line);
+    const played = playLine(p.line, p.unit, { skipBubble: p.skipBubble });
     if (played) {
         _lastAnyAt = now;
         _lastUnitAt.set(p.name, now);
@@ -344,9 +385,10 @@ export function voiceOnTaunt(unit, kind, text) {
     }
     const now = Date.now();
     const speed = getSpeedMs();
+    const skipBubble = !!text && text === line.text; // 609 已弹过同句气泡，避免双气泡
     if (kind === 'kill') {
         _pending = null;
-        const played = playLine(line);
+        const played = playLine(line, unit, { skipBubble });
         if (played) _lastAnyAt = now;
         log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
         return played;
@@ -363,7 +405,7 @@ export function voiceOnTaunt(unit, kind, text) {
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (!busy && gapLeft <= 0) {
         _pending = null;
-        const played = playLine(line);
+        const played = playLine(line, unit, { skipBubble });
         if (played) {
             _lastAnyAt = now;
             _lastUnitAt.set(name, now);
@@ -379,7 +421,7 @@ export function voiceOnTaunt(unit, kind, text) {
         log({ t: now, name, kind, text, line: line.text, played: false, why: 'event-queued' });
         return false;
     }
-    _pending = { name, kind, text, line, at: now };
+    _pending = { name, kind, text, line, at: now, unit, skipBubble };
     log({ t: now, name, kind, text, line: line.text, played: false, why: 'queued' });
     scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
     return false;
@@ -413,7 +455,7 @@ export function voiceOnEvent(unit, eventId, opts) {
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (!busy && gapLeft <= 0) {
         _pending = null;
-        const played = playLine(line);
+        const played = playLine(line, unit);
         if (played) {
             _lastAnyAt = now;
             _lastUnitAt.set(name, now);
@@ -425,7 +467,7 @@ export function voiceOnEvent(unit, eventId, opts) {
         log({ t: now, name, kind: 'event:' + eventId, text: line.text, line: line.text, played: false, why: 'fast-busy' });
         return false;
     }
-    _pending = { name, kind: 'event:' + eventId, isEvent: true, text: line.text, line, at: now, ttl: 2500 };
+    _pending = { name, kind: 'event:' + eventId, isEvent: true, text: line.text, line, at: now, ttl: 2500, unit };
     log({ t: now, name, kind: 'event:' + eventId, text: line.text, line: line.text, played: false, why: 'queued(event)' });
     scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
     return false;
