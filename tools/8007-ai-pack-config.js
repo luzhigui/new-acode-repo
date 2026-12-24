@@ -1,3 +1,4 @@
+// V6.2.3 | 2026-12-24 主代码结构优化：补登 core/228、core/229、modules/365、content/004、ui/730；303 迁至 ui/730
 // V6.2.2 | 2026-12-24 看板 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它，含浏览器双用 9004static-scan.js）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口后的唯一来源，30 条规则 import 它，漏登则包内规则加载断裂）
 // V6.2.0 | 2026-12-23 架构行动：T0 真源统一（8007 ENGINE_HIGH_FREQ ↔ 8008 t0，补回 core/227）、补登 354~357 拆分模块与 pack-t0-sync-check 守门
@@ -80,7 +81,7 @@
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
-export const VER = 'tools/8007-ai-pack-config.js V6.2.2';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.3';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -186,7 +187,7 @@ export const ALL_PROJECT_FILES = [
     '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
-    '../core/214-battle-shared.js', '../core/216-skill-mechanisms.js',
+    '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js', '../core/216-skill-mechanisms.js',
     '../core/217-effect-handlers.js', '../core/218-state-keys.js', '../core/219-mechanic-registry.js', '../core/220-unit-watch.js',
     // 2026-10-16 注册面归位批：闪避规则表 / 计算修饰器表分别迁入 core/221-registry-dodge、core/222-registry-calc
     '../core/221-registry-dodge.js', '../core/222-registry-calc.js',
@@ -243,7 +244,7 @@ export const ALL_PROJECT_FILES = [
     // modules（通用系统 + 精英角色组件）
     // 2026-10-02 补登记 00reg-mechanics：机制装配统一入口（ui/702-main-5v5-test 唯一 import 点，307~328、331 经它装载）
     '../modules/301-reg-mechanics.js',
-    '../modules/302-elite-skills.js', '../modules/303-error-capture.js', '../modules/304-audio-manager.js',
+    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../modules/304-audio-manager.js',
     // 2026-10-21 补登记 23：精英通用助手（26/27 组件共用）
     '../modules/305-elite-helpers.js',
     '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../modules/330-battle-init.js', '../modules/306-battle-store.js',
@@ -270,7 +271,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/329-buff-tools.js', '../modules/331-custom-effects.js',
     '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
     '../modules/354-ally-lineup-store.js', '../modules/355-team-hex-bonuses.js', '../modules/356-last-stand.js', '../modules/357-holy-fire-revive.js',
-    '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js',
+    '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js', '../modules/365-nine-yang-guard.js',
     '../modules/364-ming-team-builder.js', '../modules/363-six-sects-team-builder.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
@@ -291,6 +292,7 @@ export const ALL_PROJECT_FILES = [
     '../render/420-actions-defs.js',
     // content（游戏内容数据）
     '../content/001-game-data.json',
+    '../content/004-voice-lines.json',
     // 2026-10-31 补登记 201：小昭 hexEnhance（姐妹强化/妹永久）已从 200 迁出到独立文件，
     //   core/201-config-5v5-test 的 getSkillParams / getBrotherHexEnhance 与 modules/317-328、329-buff-tools 都读它，漏登则包内直接抛「缺 sister 段」。
     '../content/002-hex-enhance.json',
@@ -661,8 +663,8 @@ export const ENGINE_LOW_FREQ = new Set([
     '../dev-index.html',                              // 开发入口（正式入口是 index.html）
     '../modules/315-elite-sixsects-tangwenliang.js',  // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
     '../modules/319-elite-mingjiao-hanlisa.js',       // 26.9 KB 寒离飒蓄力轰拳（配套 ui/720、fx/615 已在 UI 低频）
-    '../modules/303-error-capture.js',                // 52 KB 错误捕获面板（纯调试工具，改战斗逻辑用不到；
-    '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（303 的从属件，同属纯调试工具）
+    '../ui/730-error-capture.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
+    '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（ui/730 的从属件，同属纯调试工具）
                                                       //   被 ui/702 顶层 import，从主包拆走后包内会出现「import 指向缺失文件」，
                                                       //   与 ARCHIVE_FILES 同一性质，属预期不是 bug）
     // 2026-11-16 追加：纯呈现/纯翻译层，改战斗逻辑时用不到
@@ -672,6 +674,7 @@ export const ENGINE_LOW_FREQ = new Set([
 ]);
 
 export const UI_LOW_FREQ = new Set([
+    '../ui/730-error-capture.js',        // 52 KB 错误捕获面板（纯调试 UI，从 modules/303 迁入）
     '../ui/720-hanlisa-aim.js',         // 24 KB 寒离飒蓄力瞄准弹窗入口
     '../ui/726-hanlisa-aim-sfx.js',
     '../ui/727-hanlisa-aim-geom.js',
@@ -721,7 +724,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
     '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
-    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',

@@ -1,6 +1,6 @@
 {
   "_comment": "T0 常驻包（44 个）：网页端主笔默认必带。唯一真源：tools/8007-ai-pack-config.js 的 ENGINE_HIGH_FREQ；本文件 t0 由 tests/pack-t0-sync-check.mjs 校验同步。",
-  "_version": "V1.1.0",
+  "_version": "V1.1.1",
   "_date": "2026-12-23",
   "t0": [
     "infra/101-event-bus.js",
@@ -30,6 +30,7 @@
     "core/212-battle-attack-chain.js",
     "core/213-battle-attack-edge.js",
     "core/214-battle-shared.js",
+    "core/229-battle-shield-ops.js",
     "core/216-skill-mechanisms.js",
     "core/217-effect-handlers.js",
     "core/218-state-keys.js",

@@ -1,8 +1,9 @@
 // core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
-// 预估字节数：约 40.3 KB（41246 字节）
-// V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
+// 预估字节数：约 37.3 KB
+// V6.8.0 | 2026-12-24 限时护盾/承伤代挡拆到 core/229-battle-shield-ops.js
 // V6.7.0 | 2026-12-24 九阳援护迁 modules/365，core 改为通用承伤代挡钩子 absorbDamageViaHooks
-export const VER = 'core/214-battle-shared.js V6.7.0';
+// V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
+export const VER = 'core/214-battle-shared.js V6.8.0';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent, pushFact } from '../infra/102-core-utils.js';
@@ -12,6 +13,9 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { isAirborne, resolveTargetRelation } from './203-battle-utils.js';
 import { isCCImmune } from './218-state-keys.js';     // 免控语义（core/218 标签表单一真源）   // 飞天/附身判据全库唯一一份（第 184 轮收口）
 const C = CONFIG;
+
+// 护盾/承伤代挡已拆到 core/229，原调用方 import 路径保持不变
+export { grantTimedShield, absorbTimedShield, absorbDamageViaHooks, tickTimedShields, getTimedShieldTotal } from './229-battle-shield-ops.js';
 
 // 战斗统计统一记账入口（唯一入口）。承伤记 rawAmount（减免前全额），
 // 输出记 actualAmount（clamp 后）。禁止绕过此函数直接改统计字段。
@@ -546,67 +550,6 @@ export function removeModsByGroup(unit, group) {
     for (const stat of Object.keys(unit._mods)) {
         unit._mods[stat] = unit._mods[stat].filter(m => m.group !== group);
     }
-}
-
-// ── 限时护盾（胡青牛·见死不救）──
-// 每笔独立记账：扣盾只扣 amount，remaining 是剩余回合；到期整笔移除，
-// 已被消耗的部分不会二次扣除。
-export function grantTimedShield(unit, amount, rounds) {
-    if (!unit || !unit.state) return;
-    if (!(amount > 0)) return;
-    if (!Array.isArray(unit.state._timedShieldQueue)) unit.state._timedShieldQueue = [];
-    unit.state._timedShieldQueue.push({ amount, remaining: rounds > 0 ? rounds : 1 });
-}
-
-// 扣盾：按笔先进先出，返回本次吃掉多少
-export function absorbTimedShield(unit, hpLoss) {
-    const q = unit && unit.state && unit.state._timedShieldQueue;
-    if (!Array.isArray(q) || q.length === 0 || hpLoss <= 0) return 0;
-    let absorbed = 0;
-    for (const entry of q) {
-        if (hpLoss <= 0) break;
-        if (!entry || !(entry.amount > 0)) continue;
-        const a = Math.min(entry.amount, hpLoss);
-        entry.amount -= a;
-        hpLoss -= a;
-        absorbed += a;
-    }
-    unit.state._timedShieldQueue = q.filter(e => e && e.amount > 0);
-    return absorbed;
-}
-
-// 承伤代挡统一入口：core 只按注册顺序询问钩子，不点名任何角色/机制。
-//   钩子签名 (target, hpLoss, allySide, enemySide, log) → 本次代挡点数；按注册顺序依次扣减剩余伤害。
-export function absorbDamageViaHooks(target, hpLoss, allySide, enemySide, log) {
-    if (!target || !(hpLoss > 0)) return 0;
-    let remaining = hpLoss;
-    for (const hook of getDamageAbsorbHooks()) {
-        const a = hook(target, remaining, allySide, enemySide, log) || 0;
-        if (a > 0) remaining -= Math.min(a, remaining);
-        if (!(remaining > 0)) break;
-    }
-    return hpLoss - remaining;
-}
-
-// 回合开始：remaining-1，到 0 整笔移除；返回本次到期消散的总点数（供回合清理补日志）
-export function tickTimedShields(unit) {
-    const q = unit && unit.state && unit.state._timedShieldQueue;
-    if (!Array.isArray(q) || q.length === 0) return 0;
-    let expired = 0;
-    for (const entry of q) {
-        if (!entry || !(entry.remaining > 0)) continue;
-        entry.remaining -= 1;
-        if (entry.remaining <= 0 && entry.amount > 0) expired += entry.amount;
-    }
-    unit.state._timedShieldQueue = q.filter(e => e && e.remaining > 0 && e.amount > 0);
-    return expired;
-}
-
-// 限时护盾当前总量（UI 白条 / 斩杀有效血量共用）：每笔独立记账，这里只做求和展示，不改账本
-export function getTimedShieldTotal(unit) {
-    const q = unit && unit.state && unit.state._timedShieldQueue;
-    if (!Array.isArray(q)) return 0;
-    return q.reduce((s, e) => s + (e && e.amount > 0 ? e.amount : 0), 0);
 }
 
 // 乘区下限（2026-12-09 方案 A）：多套 mul 削弱连乘后不得低于此值，防止属性跌到 0/负数

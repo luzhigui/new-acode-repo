@@ -11,18 +11,20 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VOICE_MODULE_REL = 'modules/362-voice-lines.js';
 const VOICE_JS = path.join(ROOT, 'modules', '362-voice-lines.js');
+const VOICE_DATA_FILE = path.join(ROOT, 'content', '004-voice-lines.json');
 const VOICE_DIR = path.join(ROOT, 'assets', 'voice');
 
 function fail(msg) { console.error('❌ ' + msg); errors++; }
 let errors = 0;
 
 if (!fs.existsSync(VOICE_JS)) fail('缺少模块: ' + VOICE_MODULE_REL);
+if (!fs.existsSync(VOICE_DATA_FILE)) fail('缺少台词数据: content/004-voice-lines.json');
 if (!fs.existsSync(VOICE_DIR)) fail('缺少目录: assets/voice');
 
 let refs = [];
-if (fs.existsSync(VOICE_JS)) {
-    const src = fs.readFileSync(VOICE_JS, 'utf8');
-    const re = /'([A-Za-z0-9_]+\.wav)'/g;
+if (fs.existsSync(VOICE_DATA_FILE)) {
+    const src = fs.readFileSync(VOICE_DATA_FILE, 'utf8');
+    const re = /"([A-Za-z0-9_]+\.wav)"/g;
     let m;
     while ((m = re.exec(src))) refs.push(m[1]);
 }
@@ -53,21 +55,10 @@ for (const f of orphans) fail(`孤儿 wav（未被 362 引用）: assets/voice/$
 
 // 结构化 voiceCue 守门：全仓 voiceCue: { name: '...', event: '...' } 必须在 362 的 EVENT_RAW 有对应台词
 const eventMap = new Map();
-if (fs.existsSync(VOICE_JS)) {
-    const src = fs.readFileSync(VOICE_JS, 'utf8');
-    const block = src.match(/const EVENT_RAW = \{([\s\S]*?)\n\};/);
-    if (block) {
-        let curName = null;
-        for (const line of block[1].split(/\r?\n/)) {
-            const nm = line.match(/^\s{4}'([^']+)':\s*\{/);
-            if (nm) {
-                curName = nm[1];
-                if (!eventMap.has(curName)) eventMap.set(curName, new Set());
-                continue;
-            }
-            const ev = line.match(/^\s{8}([A-Za-z0-9_]+):\s*\[/);
-            if (ev && curName) eventMap.get(curName).add(ev[1]);
-        }
+if (fs.existsSync(VOICE_DATA_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(VOICE_DATA_FILE, 'utf8'));
+    for (const [name, evs] of Object.entries(raw.eventRaw || {})) {
+        eventMap.set(name, new Set(Object.keys(evs || {})));
     }
 }
 function collectJs(dir, out) {

@@ -44,7 +44,7 @@ const MODULES = [
     // --- UI 层 ---
     'ui/703-ui-render-5v5-test.js',
     'ui/701-main-utils.js',
-    'modules/303-error-capture.js',
+    'ui/730-error-capture.js',
     'modules/304-audio-manager.js',
     'infra/104-global-store.js',
     'modules/330-battle-init.js',

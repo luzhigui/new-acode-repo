@@ -3,8 +3,9 @@
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
 // 台词同步：实际起播时通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡；609 已弹过同句时跳过避免双气泡
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
-// 预估字节数：约 32.5 KB（33291 字节）
-export const VER = 'modules/362-voice-lines.js V1.8.0';
+// 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
+// 预估字节数：约 20 KB
+export const VER = 'modules/362-voice-lines.js V1.9.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -17,223 +18,13 @@ const BASE = 'assets/voice/';
 // 台词原文 → 语音文件：文字与 content.taunts 原文一致时按文本精确匹配；
 // 匹配不到时按角色轮换兜底（例如 小昭·妹 暂无专用台词池，气泡走「蜘蛛」职业通用池）。
 // 格式：[台词原文, 语音文件名]
-const RAW = {
-    '张无忌': {
-        attack: [
-            ['看招！太极拳！', 'zwj_attack_1.wav'],
-            ['接我一招，乾坤大挪移！', 'zwj_attack_2.wav'],
-            ['这一招，四两拨千斤。', 'zwj_attack_3.wav'],
-        ],
-        kill: [
-            ['这就是太极拳的精髓！', 'zwj_kill_1.wav'],
-            ['乾坤大挪移之下，无人能敌！', 'zwj_kill_2.wav'],
-            ['张无忌，领教了。', 'zwj_kill_3.wav'],
-        ],
-    },
-    '小昭·姊': {
-        attack: [
-            ['姊姊来陪你过两招～', 'xzz_attack_1.wav'],
-            ['别怕，这一招很温柔的。', 'xzz_attack_2.wav'],
-            ['蝴蝶穿花，接好了！', 'xzz_attack_3.wav'],
-        ],
-        kill: [
-            ['乖乖睡吧，不疼的。', 'xzz_kill_1.wav'],
-            ['姊姊说过，要听话哦。', 'xzz_kill_2.wav'],
-        ],
-    },
-    '小昭·妹': {
-        attack: [
-            ['蛛丝已经缠上你了。', 'xzm_attack_1.wav'],
-            ['妹妹可不会手软哦。', 'xzm_attack_2.wav'],
-            ['别动，越动越紧。', 'xzm_attack_3.wav'],
-        ],
-        kill: [
-            ['都说了，别乱动嘛。', 'xzm_kill_1.wav'],
-            ['下一个，是谁呢？', 'xzm_kill_2.wav'],
-        ],
-    },
-    '韦一笑': {
-        attack: [
-            ['青翼蝠王，来去如风！', 'wyx_attack_1.wav'],
-            ['哈哈哈，抓不到我！', 'wyx_attack_2.wav'],
-            ['让你尝尝蝠影汲血！', 'wyx_attack_3.wav'],
-        ],
-        kill: [
-            ['哼，不自量力！', 'wyx_kill_1.wav'],
-            ['被蝠王盯上，还想走？', 'wyx_kill_2.wav'],
-            ['想抓我？下辈子吧！', 'wyx_kill_3.wav'],
-        ],
-    },
-    // 以下精英只配击杀句（普通攻击不配语音），台词与特殊事件台词同一音色
-    '杨逍': { kill: [['不过如此。', 'yx_kill_1.wav']] },
-    '殷天正': { kill: [['还嫩了点。', 'ytz_kill_1.wav']] },
-    '寒离飒': { kill: [['倒下吧。', 'hls_kill_1.wav']] },
-    '金毛狮王谢逊': { kill: [['下去吧。', 'xx_kill_1.wav']] },
-    '范遥': { kill: [['知道太多了。', 'fy_kill_1.wav']] },
-    '庄铮': { kill: [['这锤，你接不住。', 'zz_kill_1.wav']] },
-    '说不得': { kill: [['走好，不送。', 'sbd_kill_1.wav']] },
-    '周芷若': { kill: [['怨不得我。', 'zzr_kill_1.wav']] },
-    '宋青书': { kill: [['挡不住我。', 'sqs_kill_1.wav']] },
-    '胖远桥': { kill: [['下手重了点。', 'pyq_kill_1.wav']] },
-    '灭绝师太': { kill: [['孽障，伏诛。', 'mj_kill_1.wav']] },
-    '渡厄': { kill: [['尘归尘，土归土。', 'de_kill_1.wav']] },
-    '渡劫': { kill: [['去吧。', 'dj_kill_1.wav']] },
-    '渡难': { kill: [['尘缘已了。', 'dn_kill_1.wav']] },
-    '炎魔狮王': { kill: [['化灰吧。', 'ym_kill_1.wav']] },
-    '魔化谢逊': { kill: [['死吧！', 'mhxs_kill_1.wav']] },
-    '唐文亮': { kill: [['走好。', 'twl_kill_1.wav']] },
-    '成昆': { kill: [['下辈子，少管闲事。', 'ck_kill_1.wav']] },
-    '鹿杖客': { kill: [['毒入心脉，没救了。', 'lzk_kill_1.wav']] },
-    '鹤笔翁': { kill: [['寒毒送终。', 'hbw_kill_1.wav']] },
-    '空见': { kill: [['阿弥陀佛。', 'kj_kill_1.wav']] },
-    '何太冲': { kill: [['昆仑剑下，不冤。', 'htc_kill_1.wav']] },
-    '张三丰': { kill: [['莫再执迷。', 'zsf_kill_1.wav']] },
-    '空闻': { kill: [['阿弥陀佛，去罢。', 'kw_kill_1.wav']] },
-    '班淑娴': { kill: [['记住，别惹我。', 'bsx_kill_1.wav']] },
-    // 剩余特殊单位（有机制的角色 / 各派弟子）同样只配单条击杀句
-    '少林圆真': { kill: [['阿弥陀佛，施主走好。', 'yuanzhen_kill_1.wav']] },
-    '彭莹玉': { kill: [['笑到最后，才算赢。', 'pyy_kill_1.wav']] },
-    '张中': { kill: [['蹦蹦，送客。', 'zhz_kill_1.wav']] },
-    '俞莲舟': { kill: [['承让了。', 'ylz_kill_1.wav']] },
-    '素问': { kill: [['不送了。', 'sw_kill_1.wav']] },
-    '小昭': { kill: [['对不起了。', 'xz_kill_1.wav']] },
-    '反伤弟子': { kill: [['是你自己撞上来的。', 'fs_kill_1.wav']] },
-    '拼命弟子': { kill: [['拼到最后，值了。', 'pm_kill_1.wav']] },
-    '防化弟子': { kill: [['这点毒，还差得远。', 'fh_kill_1.wav']] },
-    '周颠': { kill: [['哈哈，服不服？', 'zd_kill_1.wav']] },
-    '冷谦': { kill: [['安静了。', 'lq_kill_1.wav']] },
-    '胡青牛': { kill: [['没得救了。', 'hqn_kill_1.wav']] },
-    '空智': { kill: [['还差火候。', 'kz_kill_1.wav']] },
-    '空性': { kill: [['承让了。', 'kx_kill_1.wav']] },
-    '武当弟子': { kill: [['武当门下，不弱于人。', 'wd_kill_1.wav']] },
-    '峨眉弟子': { kill: [['得罪了。', 'em_kill_1.wav']] },
-    '崆峒弟子': { kill: [['崆峒拳下，别硬撑。', 'kt_kill_1.wav']] },
-    '少林弟子': { kill: [['罪过，罪过。', 'sl_kill_1.wav']] },
-    // 谢逊召唤的群狮（带召唤标记）也各配 1 条击杀吼声
-    '雄狮': { kill: [['吼——！', 'lion_m_kill_1.wav']] },
-    '幼狮': { kill: [['嗷呜——！', 'lion_c_kill_1.wav']] },
-    '母狮': { kill: [['吼！', 'lion_f_kill_1.wav']] },
-};
-
-// 普通杂兵共享击杀短吼（未在 RAW 配专属击杀句的角色共用；不额外弹气泡，沿用 609 的职业击杀台词气泡）
-const COMMON_KILL_RAW = [
-    ['受死！', 'mob_kill_1.wav'],
-    ['哪里走！', 'mob_kill_2.wav'],
-    ['纳命来！', 'mob_kill_3.wav'],
-    ['受死吧！', 'mob_kill_4.wav'],
-    ['别想逃！', 'mob_kill_5.wav'],
-    ['倒下吧！', 'mob_kill_6.wav'],
-];
-
-// 特殊事件台词：角色 → eventId → [[台词原文, 语音文件名], ...]
-// 事件由 player/504（战报事实）或 fx/610（蝶变/飞天/蛛袭信号）触发，与 attack/kill 分开管理。
-const EVENT_RAW = {
-    '张无忌': {
-        ronghui: [['不好，全忘光了！', 'zwj_special_ronghui.wav']],
-        pozhang: [['护盾，挡不住。', 'zwj_special_pozhang.wav']],
-    },
-    '小昭·姊': {
-        attach: [['交给我吧。', 'xzz_special_attach_1.wav'], ['别慌，我在。', 'xzz_special_attach_2.wav']],
-    },
-    '小昭·妹': {
-        ascend: [['先上去，再算账。', 'xzm_special_ascend.wav']],
-        strike: [['蛛袭！', 'xzm_special_strike.wav']],
-    },
-    '韦一笑': {
-        dodge: [['越到绝路，越快。', 'wyx_special_dodge.wav']],
-        leech: [['借你点血。', 'wyx_special_leech.wav']],
-    },
-    '杨逍': {
-        dianxue: [['定住。', 'yx_special_dianxue_1.wav'], ['先别动。', 'yx_special_dianxue_2.wav']],
-        xianji: [['我先来。', 'yx_special_xianji.wav']],
-    },
-    '殷天正': {
-        counter: [['还差得远。', 'ytz_special_counter_1.wav'], ['老夫还没老。', 'ytz_special_counter_2.wav']],
-    },
-    '寒离飒': {
-        charge: [['先让你打。', 'hls_special_charge.wav']],
-        burst: [['蓄意轰拳！', 'hls_special_burst.wav']],
-    },
-    '金毛狮王谢逊': {
-        summon: [['出来。', 'xx_special_summon.wav']],
-        inspire: [['都跟上。', 'xx_special_inspire.wav']],
-    },
-    '范遥': {
-        reveal: [['这张脸，还认得吗？', 'fy_special_reveal_1.wav'], ['我等很久了。', 'fy_special_reveal_2.wav']],
-    },
-    '庄铮': {
-        undying: [['锤裂了，人还没倒。', 'zz_special_undying_1.wav'], ['该我了。', 'zz_special_undying_2.wav']],
-    },
-    '说不得': {
-        bagEnemy: [['进袋吧。', 'sbd_special_bag_enemy.wav']],
-        bagAlly: [['先委屈一下，马上放你。', 'sbd_special_bag_ally.wav']],
-    },
-    '周芷若': {
-        execute: [['到此为止。', 'zzr_special_execute_1.wav'], ['该收尾了。', 'zzr_special_execute_2.wav']],
-    },
-    '宋青书': {
-        combo: [['还没完。', 'sqs_special_combo.wav']],
-        strike: [['就你了。', 'sqs_special_strike.wav']],
-    },
-    '胖远桥': {
-        face: [['都冲我来！', 'pyq_special_face.wav']],
-        young: [['抱歉，没收住。', 'pyq_special_young.wav']],
-    },
-    '灭绝师太': {
-        summon: [['芷若，替为师出手。', 'mj_special_summon.wav']],
-        third: [['一剑，了断。', 'mj_special_third.wav']],
-    },
-    '渡厄': {
-        rebound: [['施主，请回。', 'de_special_rebound.wav']],
-        revive: [['阵在，人就在。', 'de_special_revive.wav']],
-    },
-    '渡劫': {
-        combo: [['再接一杖。', 'dj_special_combo.wav']],
-    },
-    '渡难': {
-        dodge: [['落空了。', 'dn_special_dodge.wav']],
-    },
-    '炎魔狮王': {
-        burst: [['炎爆！', 'ym_special_burst.wav']],
-    },
-    '魔化谢逊': {
-        blast: [['别过来！', 'mhxs_special_blast_1.wav'], ['都别想走！', 'mhxs_special_blast_2.wav']],
-    },
-    '唐文亮': {
-        dash: [['七伤齐发！', 'twl_special_dash.wav']],
-        death: [['一起走。', 'twl_special_death.wav']],
-    },
-    '成昆': {
-        confuse: [['认错人了。', 'ck_special_confuse.wav']],
-    },
-    '鹿杖客': {
-        poison: [['寒毒入骨。', 'lzk_special_poison.wav']],
-        burst: [['毒发。', 'lzk_special_burst.wav']],
-    },
-    '鹤笔翁': {
-        hit: [['毒在身，还挡什么。', 'hbw_special_hit.wav']],
-    },
-    '空见': {
-        shield: [['退一步吧。', 'kj_special_shield.wav']],
-        trick: [['逗你玩的。', 'kj_special_trick.wav']],
-    },
-    '何太冲': {
-        swap: [['换个位，再来。', 'htc_special_swap.wav']],
-        mark: [['看准了打。', 'htc_special_mark.wav']],
-    },
-    '张三丰': {
-        bagua: [['别急，慢慢来。', 'zsf_special_bagua.wav']],
-        round3: [['以静制动。', 'zsf_special_round3.wav']],
-    },
-    '空闻': {
-        yehuo: [['业火，起。', 'kw_special_yehuo.wav']],
-        awaken: [['火候到了。', 'kw_special_awaken.wav']],
-    },
-    '班淑娴': {
-        poison: [['毒已种下。', 'bsx_special_poison.wav']],
-        rage: [['这笔账，我来算。', 'bsx_special_rage.wav']],
-    },
-};
+// 台词表从 content 加载（顶层 await 保证 VOICE_LINES/登记表就绪后再被调用）
+const voiceResp = await fetch(new URL('../content/004-voice-lines.json', import.meta.url), { cache: 'no-store' });
+if (!voiceResp.ok) throw new Error(`语音台词表加载失败：HTTP ${voiceResp.status}`);
+const VOICE_DATA = await voiceResp.json();
+const RAW = VOICE_DATA.raw || {};
+const COMMON_KILL_RAW = VOICE_DATA.commonKillRaw || [];
+const EVENT_RAW = VOICE_DATA.eventRaw || {};
 
 // 展开成 { 角色: { attack:[{text,file,key}], kill:[...], events:{ eventId:[...] } } }，同时发起登记（默认懒加载）
 export const VOICE_LINES = {};
@@ -254,7 +45,7 @@ export const COMMON_KILL_LINES = COMMON_KILL_RAW.map(([text, file], i) => {
 });
 
 // 核心高频角色预加载名单：开局预热；extraNames 传入本局实际出场阵容，把当局限定精英也一起预热，其余角色仍按首次触发懒加载
-export const CORE_PRELOAD_NAMES = ['张无忌', '小昭·姊', '小昭·妹', '韦一笑', '寒离飒'];
+export const CORE_PRELOAD_NAMES = VOICE_DATA.corePreloadNames || [];
 export function preloadCoreVoices(extraNames) {
     if (!isVoiceOutputEnabled()) return 0;
     const names = new Set(CORE_PRELOAD_NAMES);

@@ -1,11 +1,11 @@
 {
- "ver": "78c5873486b06fcf7032d9de1dd9779e0236c7e6f57b1c5bcf338a17d4026b59",
+ "ver": "08c4637f8dc4f95bcf7ab5ca4da26a3f3c693c4115f5e0eb41a3db2b2ce7f99d",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 194,
+ "count": 196,
  "files": [
   [
    "content/001-game-data.json",
-   "e6ae5098c6ed5855d3f242d5a826b341db61ce3f65ccf431d4d8987cf9b34df0"
+   "d427c080146db8cb6e6b3343bbf54195cbe6080e2391811d51af900cd0b01e96"
   ],
   [
    "content/002-hex-enhance.json",
@@ -16,8 +16,12 @@
    "8f1f47bc306d6b338aa48273007994479799f7db906fd0561bf887cc9f986b93"
   ],
   [
+   "content/004-voice-lines.json",
+   "f021e94f7ec7353ca850b305337c6e24d8be83a5037dc6d007058c55638da0aa"
+  ],
+  [
    "core/201-config-5v5-test.js",
-   "155b020d50d0c48c377431e6c3986882bfed23b1b580659b6c7b320db1d4cb73"
+   "1b86edb3fda7a244bb335bb0fb5b9b5534d8dc8db7a0f5260ac870c88d39e64b"
   ],
   [
    "core/202-unit.js",
@@ -69,7 +73,7 @@
   ],
   [
    "core/214-battle-shared.js",
-   "58c77cba03cacd009a67520a853aa5d78355cf5cfb4fe44e3f29ca34c0e4e316"
+   "d132fb502d8e6ca1d47ebd9957181d690e3b26c8e80668ad7c1b61d7dc0f7a7d"
   ],
   [
    "core/216-skill-mechanisms.js",
@@ -122,6 +126,10 @@
   [
    "core/228-battle-attack-helpers.js",
    "8f2ebea70bc2c6586135529967ef4cbaec58af31d92455a60701b047258fd788"
+  ],
+  [
+   "core/229-battle-shield-ops.js",
+   "03cfff2579e72d4734888cde5ae6bec538fedd830d9c9b1d63d1933e335776b6"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -269,7 +277,7 @@
   ],
   [
    "infra/115-enums-mechanic-meta.js",
-   "a177093c1b1bd0f3a375f3993b95a617c7c242b347ce9896f787f1943b52aa4e"
+   "f40d4331c4f84aee632a2acbd53a8a7e1ff8af8c1ed8c6f2302db33730c7e053"
   ],
   [
    "infra/116-enums-signals.js",
@@ -282,10 +290,6 @@
   [
    "modules/302-elite-skills.js",
    "f8966d2b95abc3960c81a5e17bf23f1c3e2ced9505cc497328ed8b88ad79d991"
-  ],
-  [
-   "modules/303-error-capture.js",
-   "10ab921d571e5ab55330a338389ec2494a05afdfa05e461663bae98ab245b76b"
   ],
   [
    "modules/304-audio-manager.js",
@@ -405,7 +409,7 @@
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
-   "a1a7d914dd21332ae6d16d2e83697fbaa5737e94b0e6641d93f9f553e4ea3817"
+   "02136158749c5a714dc7a940adeae920bc8325cea023e9e27b83da635ea4b71a"
   ],
   [
    "modules/334-common-absorb.js",
@@ -453,7 +457,7 @@
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "12824e6648d1416c2c2e6cd13b796b392a0e0ea96bdf4384f813ef50cfa93586"
+   "a17d960fb54ac850562902724495628f94fbfa2eea6ac784fbf7c21952486f3e"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -521,7 +525,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "d95a4d385b5887da837ee672e18e075d488e6e8991188f443f16afae249a5255"
+   "c93e8538c1cdba8c26cdb5a10f1552d237d9860854d27a37164e3e6ccc6bf711"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -677,7 +681,7 @@
   ],
   [
    "ui/702-main-5v5-test.js",
-   "41baae858b1be4d7fd2561eadc53cec6668a4c8e82e3b9d5c29222c2770b0f85"
+   "a34c55b5d7968d9105ea351c9ba5285c92de87c008405f1454786bfe530f7eca"
   ],
   [
    "ui/703-ui-render-5v5-test.js",
@@ -778,6 +782,10 @@
   [
    "ui/729-hanlisa-aim-view.js",
    "f3ac8ecaed49341ec2bc22c395f59d508e0a604331a484dc670269d2bd97f457"
+  ],
+  [
+   "ui/730-error-capture.js",
+   "15395f55fd8836132be811fca83e93b3876f615329b9fdec6c75de73c4c19e81"
   ]
  ]
 }

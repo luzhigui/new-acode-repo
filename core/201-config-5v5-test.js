@@ -1,8 +1,9 @@
 // 预估字节数：约 37 KB
 // V6.9.36 | 2026-12-24 DESC_TRUTH 角色/技能条目迁入 content/001-game-data.json，core 只留通用解析
 // V6.9.37 | 2026-12-24 角色/关卡专属 7 项常量迁入 content.config，CONFIG 改 getter 直读
+// V6.9.38 | 2026-12-24 PANG_CLUMSY_FORMULA 迁 content.config；删除废弃 ZHANG_EXCLUSIVE_CHANCE
 // 预估字节数：约 36 KB
-export const VER = 'core/201-config-5v5-test.js V6.9.37';
+export const VER = 'core/201-config-5v5-test.js V6.9.38';
 
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
@@ -68,6 +69,10 @@ function validateGameData(gd) {
         if (typeof cfg[k] !== 'number') fail(`config.${k}`, '应为数字');
     }
     if (!isObj(cfg.xiaoZhaoSisterProb)) fail('config.xiaoZhaoSisterProb', '应为对象');
+    if (!isObj(cfg.pangClumsyFormula)) fail('config.pangClumsyFormula', '应为对象');
+    for (const k of ['base', 'atkRef', 'atkDiv', 'cap']) {
+        if (typeof cfg.pangClumsyFormula[k] !== 'number') fail(`config.pangClumsyFormula.${k}`, '应为数字');
+    }
     if (!Array.isArray(cfg.stageExtraRecruits)) fail('config.stageExtraRecruits', '应为数组');
     if (!isObj(gd.roster) || !isObj(gd.roster.enemyElitePos)) fail('roster.enemyElitePos', '应为对象');
     const enc = gd.encounters;
@@ -457,9 +462,9 @@ const CONFIG = {
     DEFENDER_ATK_DEF_MAXGAP: 20,     // 防战约束：防 - 攻 ≤ 该值
     DPS_DEF_ROLL: [0.3, 0.5],        // 非防战防御掷点区间（× rem）
     DPS_ATK_DEF_GAP: [3, 13],        // 非防战约束：攻 - 防 ∈ 该区间
-    // 胖远桥「正义国字脸 / 年轻气盛」二选一阈值（modules/312）：
+    // 胖远桥「正义国字脸 / 年轻气盛」二选一阈值（modules/312）：真源 content.config
     //   T = min(cap, base + (atk - atkRef) / atkDiv)；p_打歪 = clamp((1 - 血量比) / (1 - T), 0, 1)
-    PANG_CLUMSY_FORMULA: { base: 0.10, atkRef: 30, atkDiv: 200, cap: 0.95 },
+    get PANG_CLUMSY_FORMULA() { return getGameData().config.pangClumsyFormula; },
     MAX_ROUND: 35,
     HEX_INTERVAL: 3,
     // 精英出场人数骰（29battle-init 用，重定）：<0 出 3 人（已禁用）/ <0.05 出 2 人（5%）/
@@ -598,9 +603,6 @@ const CONFIG = {
     get ZHANG_NEAR_ATK_LIMIT() { return getGameData().config.zhangNearAtkLimit; },   // 张无忌近战次数上限
     get ZHANG_RONGHUI_RATIO() { return getGameData().config.zhangRonghuiRatio; },     // 融会贯通真伤系数
     HEAL_REDUCE_MULT: 0.67,                // 全局禁疗/抑疗统一乘数（=减疗 33%）：寒毒/玄冥毒/蹦寒毒/杨逍截脉/拼命弟子共用此单一真源（2026-11-21 由 XUANMING_POISON_HEAL_REDUCE 改名）
-    ZHANG_EXCLUSIVE_CHANCE: 0.2,           // 【已废弃 2026-11-17】原「开局专属三选一弹窗出现概率」。
-                                           //   老板改口径：专属与普通海克斯等概率进普通池、任何回合都能抽到，
-                                           //   不再有开局弹窗与独立概率。保留键名只为防旧引用报错，勿再使用。
     get MASTERY_FULL_BONUS_LAYERS() { return getGameData().config.masteryFullBonusLayers; },   // 小昭全精通后额外加的层数
 
     get ELITE_POOL() {

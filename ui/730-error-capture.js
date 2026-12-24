@@ -1,14 +1,14 @@
-// modules/303-error-capture.js — 全局报错捕获挂载与 Bug 面板 UI（切片/数据逻辑已拆到 modules/361）
+// ui/730-error-capture.js — 全局报错捕获挂载与 Bug 面板 UI（数据/切片逻辑在 modules/361）
 // 预估字节数：约 52 KB
-// V6.7.0 | 2026-12-23 补规范 export const VER 版本头；数据/切片/报告逻辑拆到 modules/361-error-capture-data.js
-export const VER = 'modules/303-error-capture.js V6.7.0';
+// V1.0.0 | 2026-12-24 从 modules/303 迁入 ui 层：DOM 面板归 UI，不再混在模块机制层
+export const VER = 'ui/730-error-capture.js V1.0.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import {
     bugRecords, REPORT_MAX_CHARS, MAX_SAVED, MAX_DETAIL_CHARS, LOG_CTX_BEFORE, LOG_CTX_AFTER, LOG_TAIL_LIMIT,
     nowIso, safeJson, fmtTime, fmtClock, summarizeError, loadSaved, persistSaved, captureLogTail,
     buildLogContext, enforceSliceBudget, collectBugContext, buildBugReport, formatArgs
-} from './361-error-capture-data.js';
+} from '../modules/361-error-capture-data.js';
 
 (function initErrorCapture() {
     function writeSaved(arr) {

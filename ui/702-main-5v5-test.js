@@ -1,10 +1,10 @@
 // ui/702-main-5v5-test.js — 主入口总装配（开场流程 / 战斗启动 / 关卡推进 / 返回封面）
 // 预估字节数：约 46.3 KB（47454 字节）
-export const VER = 'ui/702-main-5v5-test.js V6.14.11';
+export const VER = 'ui/702-main-5v5-test.js V6.14.12';
 
 import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
-import '../modules/303-error-capture.js';
+import './730-error-capture.js';
 import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/27/30 顶层副作用注册）
 import { CONFIG, STATE, loadGameData, loadHexEnhanceData, VER as CFG_VER } from '../core/201-config-5v5-test.js';
 import { Unit, VER as VER_UNIT } from '../core/202-unit.js';
