@@ -1,3 +1,4 @@
+// V1.0.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // V1.0.0 | 2026-11-17 新建：主代码七层文件编号唯一性守门（撞号/无编号/白名单洗长）。
 // tests/main-number-guard.mjs | 预估 ~4600 bytes
 // 干什么：主代码七层（core/infra/modules/player/render/ui/fx）文件编号唯一性守门（纯静态、零执行、只读）。
@@ -10,15 +11,15 @@
 // 怎么做到不拦路：存量已核对为 0 冲突（2026-11-17 实测七层编号全唯一、无未编号文件），
 //   判据只在「新增撞号/新增未编号」时退码 1，日常跑零输出开销、零噪声。
 // 用法：node tests/main-number-guard.mjs   （exit 0 = 无冲突；exit 1 = 有冲突）
-export const VER = 'tests/main-number-guard.mjs V1.0.0';
+export const VER = 'tests/main-number-guard.mjs V1.0.1';
 
 import { readdirSync } from 'node:fs';
+import { SCAN_DIRS as DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
 
 // C 档白名单（历史撞号、按「不挪号」保留的已知对）。键 = "层/编号"，值 = 涉及文件的精确集合。
 // 集合任何变化（多一个/少一个/换文件）都不再匹配 ⇒ 照常判红，防止白名单悄悄扩大。

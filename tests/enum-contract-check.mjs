@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // V1.1.0 | 2026-12-09 第340轮（#168）：296 报本件为无反向样本的装饰品硬闸门 ⇒ 补 in-file selfCheck（合成坏写法必须命中、干净写法不得误伤）；判据/退码口径不变。
 // V1.0.0 | 2026-11-25 第56轮：补 VER 常量与日志行（原文件无 VER，ver-drift 断言⑩判无版本孤儿）。
-export const VER = 'tests/enum-contract-check.mjs V1.1.0';
+export const VER = 'tests/enum-contract-check.mjs V1.1.1';
 
 // tests/enum-contract-check.mjs — 枚举契约表静态守门（秒级，纯 node 只读）
 //
@@ -24,13 +25,13 @@ export const VER = 'tests/enum-contract-check.mjs V1.1.0';
 // 退出码：0 全绿 / 1 有违约（逐条列出文件:行号）
 
 import fs from 'node:fs';
+import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 106 已拆为 114/115/116 三层（106 只剩 export * 聚合），枚举源码按层逐个解析，判据不变
 const ENUM_FILES = ['infra/114-enums-core-types.js', 'infra/115-enums-mechanic-meta.js', 'infra/116-enums-signals.js', 'infra/107-battle-consts.js'];
-const SCAN_DIRS = ['ui', 'player', 'modules', 'fx', 'render', 'core', 'infra'];
 const SKIP_DIRS = new Set(['node_modules', '_archive', '_bak_web', '_publish', 'output']);
 
 const violations = [];

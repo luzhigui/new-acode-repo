@@ -1,16 +1,17 @@
 #!/usr/bin/env node
+// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/doc-ref-guard.mjs — 主代码注释 + 说明文档里的「文件:行号」引用有效性只读守门
 // 预估字节数：约 3.9 KB（3993 字节）
 // V1.1.0 | 2026-12-23 扩扫 .md 说明文档（体检迭代日志为历史存档不扫，其余活文档均拦失效指针）
 // 用法：node tests/doc-ref-guard.mjs（有失效指针退出码 1）
 import fs from 'node:fs';
+import { SCAN_DIRS as CODE_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VER = 'tests/doc-ref-guard.mjs V1.1.0';
+export const VER = 'tests/doc-ref-guard.mjs V1.1.1';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CODE_DIRS = ['infra', 'core', 'modules', 'player', 'render', 'ui', 'fx'];
 const CODE_REF_RE = /((?:infra|core|modules|player|render|ui|fx)\/[A-Za-z0-9_.\-\u4e00-\u9fa5]+?\.js):(\d+)/g;
 const DOC_REF_RE = /((?:infra|core|modules|player|render|ui|fx|tests|tools|content)\/[A-Za-z0-9_.\-\u4e00-\u9fa5]+?\.(?:js|mjs|json|html|css)):(\d+)/g;
 // 体检迭代日志是历史存档：行号是当时写作时的现场记录，不作为活指针扫描（改它等于篡改历史）

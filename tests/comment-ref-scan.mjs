@@ -1,3 +1,4 @@
+// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // V1.1.0 | 2026-11-17 第34轮：加「基线只许收缩」棘轮（--update 不许把存量洗大）。
 //   由头：#32 建 `comment-ref-scan.mjs` 时，基线只钉住「当前存量」，常规跑只拦「基线外新增」，
 //   存量被修掉只提示 `--update` 收缩、不判红 ⇒ **基线可以被悄悄写大**：有人跑一次 `--update`
@@ -26,16 +27,16 @@
 //   node tests/comment-ref-scan.mjs            # 常规（基线缺失时自动播种存量后退 0）
 //   node tests/comment-ref-scan.mjs --update   # 修完一批后重录基线（收缩存量；不许洗大）
 //   node tests/comment-ref-scan.mjs --selftest # 棘轮自证正负路径（洗长→红 / 收缩→绿）
-export const VER = 'tests/comment-ref-scan.mjs V1.1.0';
+export const VER = 'tests/comment-ref-scan.mjs V1.1.1';
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { SCAN_DIRS as DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const BASELINE = path.join(here, 'comment-ref-baseline.json');
-const DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
 const RE = /(?<![A-Za-z0-9_])(core|infra|modules|player|render|ui|fx)\/(\d{1,3})(?!\d)/g;
 
 // ── 棘轮上限（只许降不许升）────────────────────────────────────────────────

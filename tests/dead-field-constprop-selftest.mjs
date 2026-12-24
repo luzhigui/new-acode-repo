@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// V1.3.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/dead-field-constprop-selftest.mjs | V1.3.0 | 2026-12-23 #352
 // 预估字节数：约 43 KB
 // 新算法：死字段 triage 的「静态常量传播分桶」—— 把旧 triageOne 误推 B 桶的静态可证唯一值捞回来。
@@ -33,9 +34,10 @@
 //   node tests/dead-field-constprop-selftest.mjs                       # 合成正反样本自证（默认，26 条）
 //   node tests/dead-field-constprop-selftest.mjs --report <triage.txt> # 对真树 triage 输出做升级取证
 //   --report 不硬编码任何绝对读数（抗并行漂移），只校验分桶守恒与证据闭合。
-export const VER = 'tests/dead-field-constprop-selftest.mjs V1.3.0';
+export const VER = 'tests/dead-field-constprop-selftest.mjs V1.3.1';
 
 import fs from 'node:fs';
+import { SCAN_DIRS as MENTION_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
@@ -290,7 +292,6 @@ export function scanMentions(files, constName) {
     return { codeLines, commentMentions };
 }
 
-const MENTION_DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
 function loadMentionFiles(root) {
     const out = [];
     const walk = (dir) => {

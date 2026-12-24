@@ -1,3 +1,4 @@
+// V1.9.7 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // V1.9.6 | 2026-12-23 看板 #367/#372：lexImportSource / stripComments 收口公共词法内核 tests/_lib/js-lex-core.js（零 node 依赖、浏览器双用可加载，与 js-lex-mask.mjs 同源、修嵌套模板盲区）；masked 改公共口径（正则 flags 同掩、保 \r），clean 逐字不变；判据/阈值/基线/退码零改。
 // V1.9.5 | 2026-12-23 看板 #371：lexImportSource 改显式上下文栈（code 帧含 brace 深度与 inTemplateExpr 标记 + template 帧）修嵌套模板串 / ${} 插值内嵌套反引号、引号、注释、正则导致的内外串态失步（假绿吞后续真代码 + 内层模板文本泄漏进 masked 假红）；${} 内部 masked 仍按字符串段全掩、clean 保原文，等长保换行；补 9 正反自证；判据/阈值/基线/退码零改、零新增 import。
 // V1.9.4 | 2026-12-23 看板 #365：stripComments 同源收口 lexImportSource(code).clean（正则字面量感知，注释等长补空格保偏移/换行，字符串与正则原样保留；不新增跨文件 _lib import，守第 151 轮浏览器双用加载路径边界）；补 9 正反自证；判据/阈值/基线零改。
@@ -57,8 +58,9 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.6';
+export const VER = 'tests/9004static-scan.js V1.9.7';
 import { lexScanCore, lexCleanCore } from './_lib/js-lex-core.js';
+import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
 export const IS_NODE = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
@@ -82,7 +84,7 @@ export const SHARED_SYMBOLS = ['eventBus', 'GlobalStore', 'getUnitCol', 'getUnit
 // 为什么不再手写主代码清单（V1.5.0）：那是一場「补登长跑」——每加一个文件就要人肉往数组里补一行，
 //   漏一次就永久静默失覆盖，且没人会回头核对。2026-11-06 实测：七个源码目录共 142 个 js/mjs，
 //   旧清单只覆盖 87 个，漏 55 个。
-export const SCAN_DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
+export { SCAN_DIRS };
 export const SCAN_EXT = /\.(?:js|mjs)$/;
 // 显式排除名单：工具链（tools/）、体检自身（tests/）、非代码数据（content/）、构建产物、开发页（dev-*）
 export const SCAN_EXCLUDE = /^(?:tools|tests|content|node_modules|_site|\.git|\.github|dev-|debug)/;

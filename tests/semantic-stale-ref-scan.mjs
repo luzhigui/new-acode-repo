@@ -1,10 +1,12 @@
+// V1.0.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/semantic-stale-ref-scan.mjs | V1.0.0 | 2026-11-18 #36 语义陈旧引用扫描
 // 目的：扫「路径活但指错目标」——同一层/编号在历史上被让过号（目前仅 infra/107↔112），
 // 核对引用文件里 import 的是不是同号的那个文件；指错即点名（不判红，先只报）。
 // 纯 tests/，不碰主代码。
-export const VER = 'tests/semantic-stale-ref-scan.mjs V1.0.0';
+export const VER = 'tests/semantic-stale-ref-scan.mjs V1.0.1';
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { SCAN_DIRS as DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +18,6 @@ export const REASSIGNED = [
     { layer: 'infra', oldNum: 107, newNum: 112, oldName: 'fact-contract', newName: 'store-schema' }
 ];
 
-const DIRS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
 const IMPORT_RE = /import\s+[^'"]*from\s+['"](\.\.?\/)+([a-z]+)\/(\d{1,3})-([a-z0-9-]+)\.js['"]/g;
 const COMMENT_RE = /(?<![A-Za-z0-9_])(core|infra|modules|player|render|ui|fx)\/(\d{1,3})(?!\d)/g;
 

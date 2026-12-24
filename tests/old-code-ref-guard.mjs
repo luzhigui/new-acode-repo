@@ -1,3 +1,4 @@
+// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/old-code-ref-guard.mjs | 预估 ~8.1 KB
 // 干什么：主代码七层（core/infra/modules/player/render/ui/fx）的注释里，禁止再出现已退役的旧短编号
 //   （判定：按 dd099cb0 rename 表各层新号段下界，core/<200、infra/<100、modules/<300、player/<500、
@@ -15,9 +16,10 @@
 // V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；补可解析版本日志行（#244）。
 // 版本：V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；
 //       V1.0.0 | 2026-12-19 新建（core/modules 旧编号注释全量清账同日）。
-export const VER = 'tests/old-code-ref-guard.mjs V1.1.0';
+export const VER = 'tests/old-code-ref-guard.mjs V1.1.1';
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { SCAN_DIRS as LAYERS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -116,7 +118,6 @@ function walk(dir, out) {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const LAYERS = ['core', 'infra', 'modules', 'player', 'render', 'ui', 'fx'];
 
 if (process.argv.includes('--selftest')) {
     const src = [

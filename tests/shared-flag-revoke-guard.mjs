@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// V1.0.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/shared-flag-revoke-guard.mjs | V1.0.0 | 2026-12-14 第365轮
 // 咬什么：把夜间 362/363/364 三轮一次性探针反复量的「共享布尔标志位被多机制共写、撤销出口一刀切清零」
 //   结构隐患，沉淀成 main 侧常驻静态普查（OBSERVES 观察桶，只报不判红、不进 --enforce）。
@@ -31,11 +32,12 @@
 //   `state['_key']=`、动态值、跨行 Object.assign 不在射程（与夜间探针口径不同，互不替代）。
 
 import { readFileSync, readdirSync } from 'node:fs';
+import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/shared-flag-revoke-guard.mjs V1.0.0';
+export const VER = 'tests/shared-flag-revoke-guard.mjs V1.0.1';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -122,7 +124,6 @@ export function runSelfChecks() {
 }
 
 export function scanTree() {
-    const SCAN_DIRS = ['core', 'modules', 'player', 'ui', 'infra', 'fx', 'render'];
     const sources = [];
     for (const dir of SCAN_DIRS) {
         let entries = [];
