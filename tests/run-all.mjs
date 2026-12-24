@@ -1,3 +1,4 @@
+// V1.80.8 | 2026-12-24 #387：补回 06c6bbe0 误删的 386 case OBSERVES 挂载（读数随 main 树重录）；不改 CHECKS 分母/退码，判据/阈值/基线零改。
 // V1.80.6 | 2026-12-22：工具对账自检扩到 8028+8029（登记表/抽卡池两类），entry 改名，不改 CHECKS 分母/退码。
 // V1.80.5 | 2026-12-22：挂「抽卡池对账工具自检」tests/pool-reconcile-check.mjs（每轮跑 tools/8029 并断言 11/11）→ OBSERVES + hard:true；不改 CHECKS 分母/退码口径。
 // V1.80.4 | 2026-12-22 #334：挂「死字段静态常量传播判据自检」tests/dead-field-constprop-selftest.mjs（V1.0.0，新算法：枚举/局部 const 静态传播 + 注释清洗 + A1/A2/A3/B1/B2/C 分级，合成 20 条正反自证）→ CHECKS（纯静态/确定性，无 tier）；既有 triageOne 判据/阈值/基线零改。
@@ -344,7 +345,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.80.7';
+export const VER = 'tests/run-all.mjs V1.80.8';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -548,6 +549,8 @@ const OBSERVES = [
     { name: '消费点补充面自证371', script: 'tests/consumers-scope-371-case.mjs', args: [], hard: true },
     { name: '断链旁证面自证372', script: 'tests/brokenchain-peer-372-case.mjs', args: [], hard: true },
     { name: '命中落点面自证373', script: 'tests/hitlanding-373-case.mjs', args: [], hard: true },
+    // V1.80.8 | 2026-12-24 #387：消化夜间第386轮 B2 逐条复核口径（读数按 main 真树重录，只读观察不进 --enforce）
+    { name: '死字段triage B2逐条复核386', script: 'tests/fact-triage-b2-386-case.mjs', args: [], hard: true },
     { name: 'XIN_HUN_DEATH定向用例', script: 'tests/xinhun-death-targeted-case.mjs', args: [], forensic: true },
     { name: '载荷死字段普查', script: 'tests/fact-dead-field-scan.mjs', args: [] },
     // 第 123 轮新增：结构不可达分支扫描（静态层级错位 + 动态分支指纹零命中），同样不计退码
