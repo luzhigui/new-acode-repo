@@ -1,16 +1,15 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
-// 预估字节数：约 26.0 KB（26635 字节）
-// V1.0.2 | 2026-11-22 偷学播报改中文技能名（原主 skills.name 优先，禁止裸枚举 bagTrap）
-// V1.5.1 | 2026-12-12 偷学可偷判定改读 MECHANIC_META.stealable（表为真源，老板拍板）；处理器侧声明暂留作备份
-// V1.5.3 | 2026-12-23 偷学取池补读统一机制表的组件/技能条目（stealable:true），九阳神功可偷
+// 预估字节数：约 27.5 KB
 // V1.5.4 | 2026-12-24 顿悟成佛改为按配置 rolls 掷骰（默认2次），持续4回合
-export const VER = 'modules/341-common-mech-kongzhi.js V1.5.4';
+// V1.6.0 | 2026-12-24 偷学去掉 stealable 白名单，按敌方实际可安装机制取池并统一走 core/216 安装；
+//          技能只借一回合、已生效效果（女装/癫/断锤/潜伏等）跨回合延续，不再在 341 硬清状态
+export const VER = 'modules/341-common-mech-kongzhi.js V1.6.0';
 
-import { registerSettlementHook, eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { registerMechanicHandler, installMechanicByType, getMechanicHandler } from '../core/219-mechanic-registry.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES, FACT_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
-import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange, getStat , removeModsByGroup, previewHeal } from '../core/214-battle-shared.js';
-import { fmtHp } from '../infra/102-core-utils.js';
+import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { registerMechanicHandler, getMechanicHandler } from '../core/219-mechanic-registry.js';
+import { installDeclaredSkills } from '../core/216-skill-mechanisms.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { pushSkillAnnounce, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -205,6 +204,9 @@ export const stealSkillHandler = {
                         //   不是「偷来的属性」；此前 source 撞了白名单被每回合清掉，而减半词条（'断锤三式·减半'）
                         //   没撞名一直留着 → 只扣不还、越偷越弱。
                         if (m.group === 'duanChuiGrow') return true;
+                        // 2026-12-24 效果延续：已触发的断锤形态（减半）与范遥现身爆发（+100%攻）
+                        //   属于技能产生后留在场上的效果，不随技能过期回收。
+                        if (m.group === 'duanChuiHalve' || m.group === 'fanYaoReveal') return true;
                         return false;
                     });
                     if (kept.length !== before.length) {
@@ -217,131 +219,87 @@ export const stealSkillHandler = {
             self.state._stealEpoch = next;
         };
         reclaimStolenMods();
-        // 偷学残留清理（2026-12-03 老板抓：偷学的潜伏/现身爆发跨回合残留）：偷学语义=本回合全程生效，
-        //   上回合偷学范遥现身挂的整场旗（_lurking/_untargetable/永久词条）在本回合开头摘掉。
-        //   不走 ROUND_SCHEMA 清理表——_untargetable 是装袋(325)跨回合关押的共享字段，全局清会改坏装袋。
-        //   2026-12-03 二次修：不能只信 _stolenFanYaoActive——该标记一旦漏写（历史路径/提前 return），
-        //   _lurking 就再没人清，空智会整局潜伏；改为「标记为真 或 当前仍在潜伏」都清。
-        if (self.state._stolenFanYaoActive || self.state._lurking) {
-            self.state._lurking = false;
-            self.state._untargetable = false;
-            self.state._neverMiss = false;
-            self.state._ignoreDodge = false;
-            self.state._fanYaoRevealed = false;
-            self.state._fanYaoFeudCount = 0;
-            removeModsByGroup(self, 'fanYaoReveal');
-            self.state._stolenFanYaoActive = false;
-        }
-        // 偷学残留（2026-12-07 老板抓：换偷断锤三式后还能用双面观音女装）：
-        //   女装的剩余回合只在双面观音自己的回合钩子里递减，换偷后钩子没了、计数器停在 >0，
-        //   空智就永久女装。偷学只保一回合 → 换偷前先清零（没偷到女装时本来就是 0，无害）。
-        self.state._crossdressRounds = 0;
-        self.state._crossdressRolled = false;
-        // 偷学状态旗回收（2026-12-23 修）：断锤三式 install 即挂的免斩杀/锁血/单次伤上限只在偷到那回合有效，
-        //   此前只清词条不摘旗 → 换偷后空智永久免疫斩杀+锁血+伤害封顶。
-        self.state._immuneExecute = false;
-        self.state._dmgCap = 0;
-        self.state._maxHpLock = null;
-        self.state._duanChuiTriggered = false;
-        self.state._duanChuiN = 0;
-        self.state._duanChuiM = 0;
-        self.state._duanChuiCountering = false;
-        self.state._lastStandTriggered = false;
+        // 2026-12-24 技能/效果分离：下回合只卸载偷来的技能入口，不再硬清女装、潜伏、断锤形态等
+        //   已经生效的效果状态——他们由各自效果规则跨回合延续（modules/338/337/345 全局驱动）。
+        //   唯一要收的是「未触发就随技能结束」的预挂免斩杀：断锤没触发过时，下回合不应白留 _immuneExecute。
+        if (!self.state._duanChuiTriggered) self.state._immuneExecute = false;
         if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
+        const DECLARATIVE_KEYS = ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules', 'targetRule'];
+        const isInstallable = (m) => {
+            if (!m) return false;
+            // 只防套娃：不偷同类武痴/偷学，其余一律按「敌方实际挂了什么 + 有没有可执行实现」进池
+            if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return false;
+            if (m.type) return !!getMechanicHandler(m.type);
+            return DECLARATIVE_KEYS.some(k => k === 'targetRule' ? !!m[k] : (Array.isArray(m[k]) && m[k].length > 0));
+        };
         const pool = [];
         enemy.forEach(u => {
-            if (!u.alive) return;
+            if (!u || !u.alive) return;
             const cfg = gd && gd.characters && gd.characters[u.name];
-            if (!cfg) return;
-            // 组件/技能条目（2026-12-23 修）：九阳等挂在统一机制表 kind:'skill' 下，不在 cfg.mechanics，
-            //   取池只看 mechanics 会把张无忌整片漏掉（只剩庄铮断锤）→ 统一表里 stealable:true 的一并进池
-            if (cfg.skills) {
-                for (const skillKey of Object.keys(cfg.skills)) {
-                    const meta = MECHANIC_META[`${u.name}.${skillKey}`];
-                    if (!meta || meta.stealable !== true) continue;
-                    pool.push({ name: u.name, type: `${u.name}.${skillKey}`, skillKey, kind: 'skill' });
-                }
-            }
-            if (!Array.isArray(cfg.mechanics)) return;
-            cfg.mechanics.forEach(m => {
-                if (!m || !m.type) return;
-                // 不偷同类机制，防无限套娃
-                if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return;
-                // 真源 = MECHANIC_META（2026-12-12 老板拍板「表为真源，341 改读表」）：
-                //   表里 stealable:false → 不进偷学候选池。处理器侧的 stealable 声明暂作备份保留，跑稳一轮后再清。
-                //   2026-12-12 翻成白名单口径：**默认不可偷**，只有显式 stealable:true 才进池。
-                //   旧版「没建档就默认可偷」= 漏一条档案等于凭空多一个可偷机制（炎魔狮王/魔化谢逊
-                //   曾因此进池），表补满 36/36 后改为默认拒绝，以后新增类型忘了登记也不会漏。
-                if (!MECHANIC_META[m.type] || MECHANIC_META[m.type].stealable !== true) return;
-                pool.push({ name: u.name, ...m });
+            if (!cfg || !Array.isArray(cfg.mechanics)) return;
+            cfg.mechanics.forEach((m, index) => {
+                if (!isInstallable(m)) return;
+                pool.push({ name: u.name, index, entry: JSON.parse(JSON.stringify(m)) });
             });
         });
         if (pool.length === 0) return;
         const picked = pool[getBattleRng().nextInt(0, pool.length - 1)];
-        // 2026-11-21 老板拍板「偷学试试吧有问题优化」：机制安装按偷学者名字读参
-        //   （getSkillParams/getMechanicField 都查 characters[空智]），空智自己没那些参数 = 白偷
-        //   （探针实锤：偷到彭莹玉 doubleFace 当场缺参失败）。修法=把原主的 skills[type] 与
-        //   mechanics 同 type 项**临时**嫁接进偷学者配置，install 读完立刻还原——
-        //   不能像旧版那样永久写入，否则下一回合 buildMechanicDeclarations 会把偷过的机制
-        //   当成空智自己的机制再装一遍，跨回合无限累积。
+        const pickedType = picked.entry && picked.entry.type;
         const originCfg = gd && gd.characters && gd.characters[picked.name];
         const selfCfg = gd && gd.characters && gd.characters[self.name];
-        // 战报必须写中文：原主 skills[type].name 优先（如 bagTrap→布袋），没登记名才退回通用叫法，禁止裸枚举
-        const skillCfg = originCfg && originCfg.skills && originCfg.skills[picked.kind === 'skill' ? picked.skillKey : picked.type];
-        // type与skills键名错位的机制（如胡青牛 huQingNiuField↔jianSiBuJiu）按type查不到段：
-        // 原主skills恰只有一个带name段时用它兜真名（明教三弟子皆单技能），多段且未命中才退通用叫法
+        // 战报必须写中文：原主 skills[type].name 优先；无 type 的声明式组件按 descTruth 反查所属技能；
+        //   单技能角色才兜底唯一 named 段，其余退通用叫法，禁止裸枚举内部名。
         const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
-        const skillLabel = (skillCfg && skillCfg.name)
-            || (namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技');
-        // 偷学词条回收白名单（2026-12-12）：被偷机制落账时 source 一般就是原主技能中文名，
-        //   core/214 addMod 只给「source 命中本名单」的词条打 stealEpoch 戳 → 下回合开头精确回收，
-        //   不会误伤同队空性/胖远桥给空智的永久成长。
+        const effectTypes = new Set();
+        for (const k of ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules']) {
+            const arr = picked.entry && picked.entry[k];
+            if (Array.isArray(arr)) for (const el of arr) if (el && el.type) effectTypes.add(el.type);
+        }
+        let skillLabel = (pickedType && originCfg && originCfg.skills && originCfg.skills[pickedType] && originCfg.skills[pickedType].name) || '';
+        if (!skillLabel && originCfg && originCfg.skills) {
+            for (const [key, s] of Object.entries(originCfg.skills)) {
+                const truths = (s && s.descTruth) ? Object.values(s.descTruth) : [];
+                if (truths.some(t => t && (t.type === pickedType || effectTypes.has(t.type)))) {
+                    skillLabel = s.name || key;
+                    break;
+                }
+            }
+        }
+        if (!skillLabel) skillLabel = namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技';
         self.state._stealSources = [skillLabel];
         const undoGraft = [];
         if (originCfg && selfCfg) {
-            if (originCfg.skills && originCfg.skills[picked.type]) {
+            if (pickedType && originCfg.skills && originCfg.skills[pickedType]) {
                 selfCfg.skills = selfCfg.skills || {};
-                const had = Object.prototype.hasOwnProperty.call(selfCfg.skills, picked.type);
-                const prev = selfCfg.skills[picked.type];
-                selfCfg.skills[picked.type] = originCfg.skills[picked.type];
-                undoGraft.push(() => { if (had) selfCfg.skills[picked.type] = prev; else delete selfCfg.skills[picked.type]; });
+                const had = Object.prototype.hasOwnProperty.call(selfCfg.skills, pickedType);
+                const prev = selfCfg.skills[pickedType];
+                selfCfg.skills[pickedType] = originCfg.skills[pickedType];
+                undoGraft.push(() => { if (had) selfCfg.skills[pickedType] = prev; else delete selfCfg.skills[pickedType]; });
             }
-            if (Array.isArray(originCfg.mechanics)) {
-                const entry = originCfg.mechanics.find(m => m && m.type === picked.type);
+            if (pickedType && Array.isArray(originCfg.mechanics)) {
+                const entry = originCfg.mechanics.find(m => m && m.type === pickedType);
                 if (entry) {
                     selfCfg.mechanics = selfCfg.mechanics || [];
-                    const i = selfCfg.mechanics.findIndex(m => m && m.type === picked.type);
+                    const i = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
                     const prev = i >= 0 ? selfCfg.mechanics[i] : null;
                     if (i >= 0) selfCfg.mechanics[i] = entry; else selfCfg.mechanics.push(entry);
                     undoGraft.push(() => {
                         if (i >= 0) { selfCfg.mechanics[i] = prev; return; }
-                        const j = selfCfg.mechanics.findIndex(m => m && m.type === picked.type);
+                        const j = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
                         if (j >= 0) selfCfg.mechanics.splice(j, 1);
                     });
                 }
             }
         }
-        self.state._stolenHealOnHitPct = 0;
-        if (picked.kind === 'skill') {
-            // 组件/技能条目（九阳神功）：从原主 mechanics.onHitEffects 取 healMaxHpPct，挂到偷学者的命中回血状态上，
-            //   结算由模块底部唯一 hook 处理（不每回合新增 hook，避免叠层多回）
-            const hits = (originCfg && originCfg.mechanics) || [];
-            let pct = 0;
-            for (const m of hits) {
-                const eff = m && Array.isArray(m.onHitEffects) && m.onHitEffects.find(e => e && e.type === MECHANIC_EFFECT_TYPES.ON_HIT.HEAL_MAX_HP_PCT);
-                if (eff) { pct = eff.pct; break; }
-            }
-            if (!(pct > 0)) return;
-            self.state._stolenHealOnHitPct = pct;
-            self.state._stolenHealOnHitEpoch = self.state._stealEpoch || 0;
-        } else {
-            try {
-                installMechanicByType(eventBus, picked.type, A, B, log, { ...picked, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name });
-            } finally {
-                for (const undo of undoGraft.reverse()) undo();
-            }
+        // 统一走 core/216 安装：带 type 的机制交给注册表，九阳等声明式组件交给 onHit/beforeDamage 管线，
+        //   不再为九阳在 341 单开一套状态与钩子。
+        const stolenDecl = { ...picked.entry, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name };
+        try {
+            installDeclaredSkills(eventBus, A, B, log, [stolenDecl]);
+        } finally {
+            for (const undo of undoGraft.reverse()) undo();
         }
         // 阶段 B2（2026-12-13）：偷学「真的嫁接完成」这一刻推技能发动（try 正常走完才算成功，抛错不会到这里）
         if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongZhiSteal ${self.name}`);
@@ -353,22 +311,3 @@ export const stealSkillHandler = {
 
 registerMechanicHandler(MECHANIC_TYPES.WU_CHI, wuChiHandler);
 registerMechanicHandler(MECHANIC_TYPES.STEAL_SKILL, stealSkillHandler);
-
-// 偷学命中回血（九阳神功，2026-12-23）：与 core/216 HEAL_MAX_HP_PCT 同口径（打折 + 满血溢出转永久护盾），
-//   只在「偷到且未过回合」时生效（epoch 对齐）；全场只挂这一条 hook，不随偷学次数叠层。
-registerSettlementHook({
-    when: SIGNAL_TYPES.HIT_CONFIRMED,
-    priority: L.HIT_CONFIRMED.ON_HIT,
-    handler: (data) => {
-        const unit = data && data.unit;
-        if (!unit || !unit.alive || !unit.state) return;
-        const pct = unit.state._stolenHealOnHitPct;
-        if (!(pct > 0)) return;
-        if (unit.state._stolenHealOnHitEpoch !== (unit.state._stealEpoch || 0)) return;
-        const rawNominal = Math.floor(unit.maxHp * pct);
-        const nominal = previewHeal(unit, rawNominal, true);
-        const heal = previewHeal(unit, Math.min(rawNominal, Math.max(0, unit.maxHp - unit.hp)));
-        if (!data.declarations) data.declarations = [];
-        data.declarations.push({ type: EFFECT_TYPES.HEAL, value: rawNominal, source: unit, factType: FACT_TYPES.HEAL, auditGroup: 'nineYangHeal', auditSource: '九阳神功治疗', overflowToShield: true, overflowValue: nominal, overflowLabel: '九阳神功', overflowIcon: '☀️', factData: { unitName: unit.name, heal, hpBefore: fmtHp(unit.hp), hpAfter: fmtHp(unit.hp + heal), unitUid: unit.uid, maxHp: unit.maxHp, stacks: 1, icon: '☀️', label: '九阳神功回复', mode: 'plusTrail', anchorVerb: '回复' } });
-    }
-});

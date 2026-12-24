@@ -1,6 +1,6 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
-// 预估字节数：约 15.2 KB（15525 字节）
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.3.5';
+// 预估字节数：约 15.3 KB
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -99,6 +99,7 @@ export const crazyHandler = {
         //   （decl.stolenBy 由 341 偷学时传入）——各自用来源表判重，互不占用
         const all = [...A, ...B];
         const sourceKey = decl.name;
+        const ownerName = decl.stolenFrom || decl.name;   // 周颠豁免/成长始终归原主周颠，偷学者不享受源头待遇
         const sourceLabel = decl.stolenBy ? `偷·${decl.stolenBy}` : decl.name;
         const sourceExists = all.some(u => u.alive && crazySources(u) && crazySources(u)[sourceKey]);
         if (!sourceExists) {
@@ -126,7 +127,7 @@ export const crazyHandler = {
                 //   癫在他身上只保留「传染」一条，攻击走正常选敌（打敌人），命中后仍把癫传出去。
                 //   必中 / 无视闪避 / 无视遮挡（core/210 isCrazyHost）照常保留——这是癫给源头的真正面。
                 //   传染后的持有者（被传染者）没有豁免，照样随机打。
-                if (data.unit.name === decl.name) return;
+                if (data.unit.name === ownerName) return;
 
                 // 2026-11-25 老板口径：癫照样能传染，但「免疫控制 / 自带选敌机制」的单位不受癫覆盖——
                 //   寒离飒（_ctrlImmune）照常按自己的机制选敌、杨逍（_ownTargetRule）走鹰眼分层；
@@ -160,7 +161,7 @@ export const crazyHandler = {
                 // 开场白已在 BEFORE_SELECT_TARGET 选完目标时推送（见 ①），此处不再重复推
                 // 2026-11-25 老板口径：任何带「癫」的单位出手（去打人）之后，在场的周颠随机 +1 攻 / +1 防，
                 //   永久累加、无上限；周颠本人带癫出手同样算。同名多只时每只在场周颠各自成长。
-                const zhouDians = [...(A || []), ...(B || [])].filter(o => o && o.name === decl.name && o.alive);
+                const zhouDians = [...(A || []), ...(B || [])].filter(o => o && o.name === ownerName && o.alive);
                 for (const zhouDian of zhouDians) {
                     const stat = getBattleRng().next() < 0.5 ? 'atk' : 'def';
                     addMod(zhouDian, stat, { source: '癫·周颠狂性', value: 1, ttl: 'permanent', op: 'add', group: 'crazyZhouDianGain', kind: 'growth' });

@@ -1,6 +1,6 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 15.4 KB（15755 字节）
-export const VER = 'modules/345-common-mech-ming-three.js V1.2.6';
+// 预估字节数：约 17.2 KB
+export const VER = 'modules/345-common-mech-ming-three.js V1.3.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -9,7 +9,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_SOURCES
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
-import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
+import { teamOfDecl, enemyTeamOfDecl, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.* 的 params 在 install 时注入（不再代码写死）
@@ -39,94 +39,125 @@ export const fanYaoLurkHandler = {
     fields: {},
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
-        const foeTeam = enemyTeamOfDecl(decl, A, B);
         const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
-        if (selves.length === 0) return;
+        const allUnits = [...(A || []), ...(B || [])];
+        const anyLingering = allUnits.some(u => u && u.alive && u.state && u.state._stolenFanYaoActive && !u.state._fanYaoRevealed);
+        if (selves.length === 0 && !anyLingering) return;
         const FAN_YAO = requireSkillParams(decl.stolenFrom || decl.name, 'huiRongQianFu');
         FAN_YAO_FEUD_REVEAL = FAN_YAO.feudReveal;
         FAN_YAO_REVEAL_ATK = FAN_YAO.revealAtk;
         FAN_YAO_REVEAL_STRIKES = FAN_YAO.revealStrikes;
-        // 同名多实例：每只范遥各自潜伏、各自记血仇、各自现身
-        for (const self of selves) {
-
-        // 潜伏重挂：每回合刷新（_lurking / _untargetable 都是整场字段，需显式维持）
-        const hang = () => {
-            if (!self.alive || self.state._fanYaoRevealed) return;
-            self.state._lurking = true;
-            self.state._untargetable = true;
-            if (decl.stolenFrom) self.state._stolenFanYaoActive = true;   // 偷学登记：下回合开头由 341 统一清（偷学=本回合生效，2026-12-03 老板抓）
-        };
-        hang();   // install 时先挂一次（早于首回合 ON_ROUND_START 的选敌）
-
-        const reveal = (data, reason) => {
-            if (!self.alive || self.state._fanYaoRevealed) return;
-            self.state._fanYaoRevealed = true;
-            self.state._lurking = false;
-            self.state._untargetable = false;
-            if (!hasModGroup(self, 'atk', 'fanYaoReveal')) {
-                addMod(self, 'atk', {
-                    source: '毁容潜伏', value: FAN_YAO_REVEAL_ATK,
-                    ttl: 'permanent', op: 'mul', group: 'fanYaoReveal', kind: 'mechanic' });
-            }
-            self.state._neverMiss = true;
-            self.state._ignoreDodge = true;
-            if (decl.stolenFrom) self.state._stolenFanYaoActive = true;   // 偷学现身的爆发词条同属本回合，登记待清
-            pushSkillAnnounce(data && data.log, self, '毁容潜伏',
-                // 名字不能用写死的「范遥」：空智偷学后真正触发的是空智（2026-12-03 老板抓日志名不对）
-                `🎭 ${self.name}现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避${decl.stolenFrom ? `（${decl.stolenBy || self.name}·偷学自${decl.stolenFrom}）` : ''}`,
-                {
-                    floatText: '🎭', floatUid: self.uid, needsSeparator: true,
-                    voiceCue: { name: '范遥', event: 'reveal' },
-                    // 现身演出：整屏横幅 + 全场金圈（419 bannerText 分支消费，goldGlow 恒开）
-                    bannerText: `🎭 ${self.name} · 现出真身`,
-                    bannerSubtitle: `${reason} · 攻击力永久 +100% · 此后攻击必中且无视闪避`,
-                    bannerWar: true,
-                    // 黑雾破壳 + 震屏（419 补 FAN_YAO_REVEAL 舞台动作 → render/420 渲染）
-                    revealFx: self.uid
-                });
-
-            // 现身即爆发：立刻对敌方连打 3 次（每次重新选敌；必中/无视闪避已在上面生效）。
-            //   被动出手不占本回合行动权，打完还原 _acted（同 337 断锤反击口径）。
-            const actedBefore = self.state._acted;
-            self.state._acted = false;
-            try {
-                for (let i = 0; i < FAN_YAO_REVEAL_STRIKES; i++) {
-                    if (!self.alive || self.state._pendingDeath) break;
-                    const ok = processUnitAttack(self, selfTeam, foeTeam, data && data.log, A, B, undefined, null, null);
-                    if (!ok) break;   // 没产出攻击组（已死/无目标/受控）就停手
-                }
-            } finally {
-                self.state._acted = actedBefore;
-            }
-        };
-
-        // 每回合重挂潜伏
         const meta = MECHANIC_META[MECHANIC_TYPES.FAN_YAO_LURK];
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[0]],
-            priority: meta.priority[0],
-            handler: () => { hang(); }
-        });
 
-        // 血仇：己方阵亡累加；满 3 层或只剩自己 → 现身
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[1]],
-            priority: meta.priority[1],
-            handler: (data) => {
-                if (!self.alive || self.state._fanYaoRevealed) return;
-                const dead = (data && data.deadUnits) || [];
-                const ownDead = dead.filter(u => u && u.uid !== self.uid && u.camp === self.camp);
-                if (ownDead.length > 0) {
-                    self.state._fanYaoFeudCount = (self.state._fanYaoFeudCount || 0) + ownDead.length;
+        // 每回合 A/B 都是新克隆：把本回合「真正拥有潜伏技能者」与「偷学遗留效果者」合并驱动。
+        //   技能只借当回合：下回合没有技能入口 → 不再新挂潜伏/不掷技能触发，但上回合已获得的潜伏状态
+        //   （含偷学后一直潜伏、现身 +100% 与必中）按自身生命周期继续，直到现身/战斗结束。
+        if (!A._fanYaoFx) {
+            const registry = { holders: new Set(), stolenHolders: new Set() };
+            Object.defineProperty(A, '_fanYaoFx', { value: registry, configurable: true });
+
+            const isActiveLurker = (u) => !!(u && u.alive && u.state && !u.state._fanYaoRevealed
+                && (registry.holders.has(u.uid) || u.state._stolenFanYaoActive));
+
+            const hangUnit = (u) => {
+                if (!isActiveLurker(u)) return;
+                u.state._lurking = true;
+                u.state._untargetable = true;
+                if (registry.stolenHolders.has(u.uid)) u.state._stolenFanYaoActive = true;
+            };
+
+            const revealUnit = (u, data, reason) => {
+                if (!u || !u.alive || !u.state || u.state._fanYaoRevealed) return;
+                const isStolen = !!u.state._stolenFanYaoActive || registry.stolenHolders.has(u.uid);
+                u.state._fanYaoRevealed = true;
+                u.state._lurking = false;
+                u.state._untargetable = false;
+                if (!hasModGroup(u, 'atk', 'fanYaoReveal')) {
+                    addMod(u, 'atk', {
+                        source: '毁容潜伏', value: FAN_YAO_REVEAL_ATK,
+                        ttl: 'permanent', op: 'mul', group: 'fanYaoReveal', kind: 'mechanic' });
                 }
-                const aliveOwn = (selfTeam || []).filter(u => u && u.alive).length;
-                if ((self.state._fanYaoFeudCount || 0) >= FAN_YAO_FEUD_REVEAL) {
-                    reveal(data, `血仇积满 ${FAN_YAO_FEUD_REVEAL} 层`);
-                } else if (aliveOwn <= 1) {
-                    reveal(data, '同门尽殁，唯我独存');
+                u.state._neverMiss = true;
+                u.state._ignoreDodge = true;
+                if (isStolen) u.state._stolenFanYaoActive = true;
+                pushSkillAnnounce(data && data.log, u, '毁容潜伏',
+                    `🎭 ${u.name}现出真身！${reason}，攻击力永久 +100%，此后攻击必中且无视闪避${isStolen ? `（${decl.stolenBy || u.name}·偷学自${decl.stolenFrom || '范遥'}）` : ''}`,
+                    {
+                        floatText: '🎭', floatUid: u.uid, needsSeparator: true,
+                        voiceCue: { name: '范遥', event: 'reveal' },
+                        bannerText: `🎭 ${u.name} · 现出真身`,
+                        bannerSubtitle: `${reason} · 攻击力永久 +100% · 此后攻击必中且无视闪避`,
+                        bannerWar: true,
+                        revealFx: u.uid
+                    });
+
+                const myTeam = teamOf(u, data && data.A ? data.A : A, data && data.B ? data.B : B);
+                const foeTeam = enemyTeamOf(u, data && data.A ? data.A : A, data && data.B ? data.B : B);
+                const actedBefore = u.state._acted;
+                u.state._acted = false;
+                try {
+                    for (let i = 0; i < FAN_YAO_REVEAL_STRIKES; i++) {
+                        if (!u.alive || u.state._pendingDeath) break;
+                        const ok = processUnitAttack(u, myTeam, foeTeam, data && data.log, A, B, undefined, null, null);
+                        if (!ok) break;
+                    }
+                } finally {
+                    u.state._acted = actedBefore;
                 }
+            };
+
+            // 每回合重挂潜伏（同时覆盖本回合技能持有者与偷学效果延续者）
+            registerSettlementHook({
+                when: SIGNAL_TYPES[meta.signalKeys[0]],
+                priority: meta.priority[0],
+                handler: () => {
+                    const all = [...A || [], ...B || []];
+                    for (const u of all) hangUnit(u);
+                }
+            });
+
+            // 血仇：己方阵亡累加；满 3 层或只剩自己 → 现身（全局驱动，不依赖范遥本人存活）
+            registerSettlementHook({
+                when: SIGNAL_TYPES[meta.signalKeys[1]],
+                priority: meta.priority[1],
+                handler: (data) => {
+                    const all = [...((data && data.A) || A || []), ...((data && data.B) || B || [])];
+                    const dead = (data && data.deadUnits) || [];
+                    for (const u of all) {
+                        if (!isActiveLurker(u)) continue;
+                        const ownDead = dead.filter(d => d && d.uid !== u.uid && d.camp === u.camp);
+                        if (ownDead.length > 0) {
+                            u.state._fanYaoFeudCount = (u.state._fanYaoFeudCount || 0) + ownDead.length;
+                        }
+                        const ownTeam = teamOf(u, data && data.A ? data.A : A, data && data.B ? data.B : B);
+                        const aliveOwn = (ownTeam || []).filter(o => o && o.alive).length;
+                        if ((u.state._fanYaoFeudCount || 0) >= FAN_YAO_FEUD_REVEAL) {
+                            revealUnit(u, data, `血仇积满 ${FAN_YAO_FEUD_REVEAL} 层`);
+                        } else if (aliveOwn <= 1) {
+                            revealUnit(u, data, '同门尽殁，唯我独存');
+                        }
+                    }
+                }
+            });
+        }
+
+        for (const self of selves) {
+            A._fanYaoFx.holders.add(self.uid);
+            if (decl.stolenFrom) {
+                A._fanYaoFx.stolenHolders.add(self.uid);
+                self.state._stolenFanYaoActive = true;
             }
-        });
+            if (!self.state._fanYaoRevealed) {
+                self.state._lurking = true;
+                self.state._untargetable = true;
+            }
+        }
+        // 偷学遗留的潜伏单位也立即补挂（早于首回合 ON_ROUND_START 选敌）
+        for (const u of allUnits) {
+            if (u && u.alive && u.state && !u.state._fanYaoRevealed && u.state._stolenFanYaoActive) {
+                u.state._lurking = true;
+                u.state._untargetable = true;
+            }
         }
     }
 };
@@ -199,8 +230,7 @@ export const lengQianReboundHandler = {
 // ── 胡青牛：见死不救 ──
 export const huQingNiuFieldHandler = {
     fields: {},
-    // 阵营绑定光环：不可被空智偷学（偷来会按偷学者阵营绑队，护盾发给对面）
-    stealable: false,
+    // 见死不救：偷学后按持有者自身阵营生效，不再用静态 stealable 标记排除
     install({ A, B, decl }) {
         const selfTeam = pickTeam(decl, A, B);
         const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);

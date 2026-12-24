@@ -14,7 +14,6 @@ import { MECHANIC_TYPES, ANGLE_TYPES } from './114-enums-core-types.js';
  * @property {string[]} tags
  * @property {string} [targetRule]
  * @property {string|string[]} [requires]
- * @property {boolean} [stealable]
  * @property {string[]} [angles]
  * @property {string|string[]} [trigger]
  * @property {number|number[]|string} [priority]
@@ -57,7 +56,7 @@ export const CAPABILITY_TAGS = Object.freeze({
 
 /**
  * 机制属性表（MECHANIC_META）：每个机制的行为契约，不是分类标签——每一栏都有消费方。
- *   消费方：label/stealable → modules/341 偷学取名与候选；trigger → 挂哪个信号钩子；
+ *   消费方：label → 战报/展示取名；trigger → 挂哪个信号钩子；偷学候选由实际安装的机制自然决定，不再用静态标记
  *           priority → 同信号内执行层（infra/101 EXECUTION_LAYER）；damageType → 该机制造成哪种伤害；
  *           consumeAction → core/209 PASSIVE_ATTACK_POLICY；onScreen → fact 是否上屏 / render。
  * 分期：V1.12.9 起 MECHANIC_TYPES 36 条已全部建档（原只填 5 条代表性机制）。
@@ -120,7 +119,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage'],
         targetRule: 'eventTarget',
-        requires: 'damage', stealable: true,
+        requires: 'damage',
         angles: [ANGLE_TYPES.DAMAGE, ANGLE_TYPES.TRIGGER],
         // 证据：modules/331 DAMAGE_REFLECT → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.REBOUND=35)
         //   + 抑疗递减(onRoundStart, L.ROUND_START.XUANMING_POISON=10)（modules/349-generic-mechanics.js 的 registerMechanicHandler(DOT_TICK)）
@@ -137,7 +136,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['self', 'enemy'],
         tags: ['damage', 'buff'],
         targetRule: 'eventTarget',
-        requires: ['action', 'passive'], stealable: true,
+        requires: ['action', 'passive'],
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK, ANGLE_TYPES.STATE],
         // 证据：modules/337 duanChuiHandler：BEFORE_DAMAGE_APPLY(SPIDER_IMMUNE+1=101) / CLAW_HIT_APPLIED(5) /
         //   EXECUTE_APPLIED(5) / AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA+5=45) / AFTER_ATTACK(PANG_TAUNT+5=40) /
@@ -156,7 +155,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['self', 'ally'],
         tags: ['buff'],
         targetRule: 'allAllies',
-        requires: 'damage', stealable: false,
+        requires: 'damage',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK],
         // 证据：modules/342 monkFixedBuffHandler：ON_ROUND_START(22/19/22/21 = 4 个；2026-12-23 删 18 号每回合上限清零钩子，次数上限已全面移除) / afterDamageApplied(24) /
         //   AFTER_ATTACK(20) / AFTER_MISS(20)——同信号每个钩子逐个登记（trigger 允许重复值，priority 一一对应）
@@ -175,7 +174,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'debuff'],
         targetRule: 'lowestHp',
-        requires: 'action', stealable: true,
+        requires: 'action',
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 chainClawHandler → eventBus.on(AFTER_ATTACK, L.AFTER_ATTACK.CLAW=40)
         trigger: 'afterAttack', priority: 40, damageType: 'true',
@@ -191,7 +190,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['summon', 'damage', 'dot'],
         targetRule: 'defaultEnemy',
-        requires: 'damage', stealable: true,
+        requires: 'damage',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/339 summonBengBengHandler：ON_ROUND_START(XIE_SUMMON=16 / XUANMING_POISON+2=12) /
         //   AFTER_ATTACK(FOLLOW_ATTACK+5=50) / ON_UNIT_DEATH(HOLY_FIRE+2=42 / BENG_SUMMON=41) /
@@ -212,7 +211,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'ally',
         tags: ['buff'],
         targetRule: 'allAllies',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/310 kuLianHandler：eventBus.on(ON_ROUND_START, L.ROUND_START.KULIAN_BUFF=10) /
         //   eventBus.on(BEFORE_ACTION_SELECT, L.BEFORE_ACTION.KULIAN_PRIORITY=10)
@@ -229,7 +228,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['enemy', 'ally'],
         tags: ['damage', 'selfHarm', 'buff'],
         targetRule: 'eventTarget',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT],
         // 证据：modules/310 xinHunHandler → eventBus.on(AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.XINGFEN=40)
         trigger: 'hitConfirmed', priority: 40, damageType: 'na',
@@ -245,7 +244,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['enemy', 'self'],
         tags: ['action', 'buff', 'selfHarm'],
         targetRule: 'eventTarget',
-        requires: 'action', stealable: true,
+        requires: 'action',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/310 xingFenHandler：ON_ROUND_START(XINGFEN_GRANT=10) / AFTER_ATTACK(XINGFEN_EXTRA=40) /
         //   AFTER_ATTACK_IMMUNE(XINGFEN_EXTRA=40) / AFTER_MISS(XINGFEN_RETRY=50)
@@ -265,7 +264,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['dot', 'damage'],
         targetRule: 'eventTarget',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——DOT 只在 onRoundStart 直扣血，HP_LOSS_APPLIED 是出口广播（19 号 §4.2-4）
         anglePending: 'damage 缺信号：钩子在 onRoundStart，HP_LOSS_APPLIED 只是出口广播',
@@ -284,7 +283,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'action'],
         targetRule: 'eventTarget',
-        requires: 'action', stealable: true,
+        requires: 'action',
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/313 followAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.FOLLOW_ATTACK=45)
         trigger: 'afterAttack', priority: 45, damageType: 'formula',
@@ -302,7 +301,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'action'],
         targetRule: 'eventTarget',
-        requires: 'action', stealable: true,
+        requires: 'action',
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.HIT],
         // 证据：modules/307 linkAttackHandler → registerSettlementHook(AFTER_ATTACK, L.AFTER_ATTACK.XUANMING_LINK=10)
         trigger: 'afterAttack', priority: 10, damageType: 'formula',
@@ -318,7 +317,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['self', 'ally', 'enemy'],
         tags: ['heal', 'charm', 'buff'],
         targetRule: 'eventTarget',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE],
         // 证据：modules/307 phantomDisguiseHandler：afterDamageApplied(DISGUISE=40) / BEFORE_SELECT_TARGET(DISGUISE=30、
         //   PHANTOM_CLEAR=25) / AFTER_ATTACK(PHANTOM_REROLL=20) / AFTER_MISS(PHANTOM_REROLL=20)
@@ -338,7 +337,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['control', 'shield', 'buff'],
         targetRule: 'specific',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/325 bagTrapHandler：afterDamageApplied(LEECH+3=43) / ON_ROUND_END(BAG_TRAP_RELEASE=20) /
         //   ON_ROUND_START(BAG_TRAP_READY=20)
@@ -356,7 +355,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['charm', 'control'],
         targetRule: 'randomAny',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT, ANGLE_TYPES.ATTACK, ANGLE_TYPES.TRIGGER],
         // 证据：modules/333 crazyHandler：BEFORE_SELECT_TARGET(20) / afterDamageApplied(1) /
         //   AFTER_ATTACK_IMMUNE(10) / ON_UNIT_DEATH(1)
@@ -374,7 +373,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['lifesteal', 'buff', 'debuff'],
         targetRule: 'allEnemies',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/334 statAbsorbHandler → registerSettlementHook(ON_ROUND_START, 50)
         trigger: 'onRoundStart', priority: 50, damageType: 'na',
@@ -390,7 +389,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'ally',
         tags: ['heal'],
         targetRule: 'lowestHp',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/335 healAllyOnHitHandler → registerSettlementHook(afterDamageApplied, L.AFTER_DAMAGE_APPLIED.LEECH+5=45)
         trigger: 'hitConfirmed', priority: 45, damageType: 'na',
@@ -408,7 +407,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'self',
         tags: ['debuff', 'mark'],
         targetRule: 'self',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT],
         // 证据：modules/336 yuanzhenRevealHandler：ON_ROUND_START(XIE_SUMMON+2=18) /
         //   afterDamageApplied(DISGUISE+6=46)
@@ -425,7 +424,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['self', 'ally', 'enemy'],
         tags: ['charm', 'buff', 'heal'],
         targetRule: 'eventTarget',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE],
         // 证据：modules/338 doubleFaceHandler：ON_ROUND_START(XIE_SUMMON+1=17) /
         //   BEFORE_DAMAGE_CALC(HE_TAICHONG_MARK+5=27) / AFTER_SELECT_TARGET(DOUBLE_FACE_RETARGET=20)
@@ -446,8 +445,7 @@ export const MECHANIC_META = Object.freeze({
         tags: ['buff', 'shield'],
         targetRule: 'eventTarget',
         requires: 'passive',
-        stealable: true,
-        // trigger='always'（install 期常驻、无钩子）：门禁不做信号对齐，只校验枚举与非空
+                // trigger='always'（install 期常驻、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.VALIDATE, ANGLE_TYPES.STATE],
         // 证据：modules/340 woodenDummyHandler 无任何信号钩子——install 期改 baseAtk/def/maxHp + registerTargetFilter
         trigger: 'always', priority: 'na', damageType: 'na',
@@ -463,7 +461,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'self',
         tags: ['buff', 'selfHarm'],
         targetRule: 'self',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/340 desperateHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(XUANMING_POISON=10)
         trigger: ['hitConfirmed', 'onRoundStart'], priority: [35, 10], damageType: 'na',
@@ -479,7 +477,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'ally',
         tags: ['heal', 'buff', 'immunity'],
         targetRule: 'allAllies',
-        requires: 'hit', stealable: false,
+        requires: 'hit',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/340 antiPoisonHandler：ON_ROUND_START(ANTI_POISON_IMMUNE=9 / ANTI_POISON_XUANMING_2=8 /
         //   ANTI_POISON_XUANMING_3=7) / afterDamageApplied(REBOUND=35)
@@ -498,7 +496,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'self',
         tags: ['buff', 'stack'],
         targetRule: 'self',
-        requires: 'hit', stealable: false,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.TRIGGER],
         // 证据：modules/341 wuChiHandler：afterDamageApplied(REBOUND=35) / ON_ROUND_START(900、10) / ON_UNIT_ACTED(900)
         trigger: ['hitConfirmed', 'onRoundStart', 'onUnitActed', 'onRoundStart'], priority: [35, 900, 900, 10], damageType: 'na',
@@ -515,8 +513,7 @@ export const MECHANIC_META = Object.freeze({
         tags: ['buff'],
         targetRule: 'specific',
         requires: 'passive',
-        stealable: false,
-        // trigger='always'（install 期偷装、无钩子）：门禁不做信号对齐，只校验枚举与非空
+                // trigger='always'（install 期偷装、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/341 stealSkillHandler 只在 install() 里偷装（无信号钩子，见模块注释：原挂 ON_ROUND_START 的坑）
         trigger: 'always', priority: 'na', damageType: 'na',
@@ -534,7 +531,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'trueDamage', 'aoe'],
         targetRule: 'allEnemies',
-        requires: 'passive', stealable: false,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——真伤由 roundSettled / onUnitActed 直扣，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
         anglePending: 'damage 缺信号：直扣挂在 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播',
@@ -552,7 +549,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['damage', 'trueDamage', 'heal'],
         targetRule: 'allEnemies',
-        requires: 'damage', stealable: false,
+        requires: 'damage',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE],
         // 证据：modules/342 demonXiexunHandler：ON_ROUND_START(24；2026-12-23 删 17 号每回合上限清零钩子，次数上限已全面移除) / BEFORE_ACTION_SELECT(24) /
         //   afterDamageApplied(24、26) / ROUND_SETTLED(23)——同信号每个钩子逐个登记（trigger 可重复，priority 一一对应）
@@ -572,7 +569,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['damage', 'trueDamage', 'heal', 'aoe'],
         targetRule: 'allEnemies',
-        requires: ['action', 'passive'], stealable: true,
+        requires: ['action', 'passive'],
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.ATTACK],
         // 证据：modules/344 kongWenFireHandler：ON_UNIT_DEATH(35) / ON_ROUND_START(45) /
         //   BEFORE_DAMAGE_CALC(TRUE_DMG-5=25) / BEFORE_ATTACK(40)
@@ -590,7 +587,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['dot', 'debuff'],
         targetRule: 'allEnemies',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.DAMAGE],
         // 待核：damage 角度缺独立可挂钩信号——毒发挂在 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播（19 号 §4.2-4）
         anglePending: 'damage 缺信号：毒发挂 roundSettled / onUnitActed，HP_LOSS_APPLIED 只是出口广播',
@@ -609,7 +606,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['self', 'enemy'],
         tags: ['damage', 'buff', 'mark'],
         targetRule: 'specific',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 fanYaoLurkHandler：ON_ROUND_START(20) / ON_UNIT_DEATH(32)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [20, 32], damageType: 'true',
@@ -625,7 +622,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'debuff'],
         targetRule: 'eventTarget',
-        requires: 'passive', stealable: true,
+        requires: 'passive',
         angles: [ANGLE_TYPES.ATTACK],
         // 证据：modules/345 lengQianReboundHandler → registerSettlementHook(SKILL_ACTIVATED, priority=meta.priority=60)
         trigger: 'skillActivated', priority: 60, damageType: 'formula',
@@ -641,7 +638,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['ally', 'enemy'],
         tags: ['debuff', 'shield'],
         targetRule: 'eventTarget',
-        requires: 'passive', stealable: false,
+        requires: 'passive',
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/345 huQingNiuFieldHandler：ON_ROUND_START(18) / ON_UNIT_DEATH(33)
         trigger: ['onRoundStart', 'onUnitDeath'], priority: [18, 33], damageType: 'na',
@@ -659,7 +656,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: ['enemy', 'self'],
         tags: ['buff', 'debuff'],
         targetRule: 'eventTarget',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/346 kongXingClawHandler：hitConfirmed(DIAN_XUE-1=27、KONG_XING_CLAW_GROW=29)
         //   2026-12-15 信号即语义：两条都是「命中后」（以武会友加属性 / 金刚怒目溅射），不用 dmg 反推命中
@@ -676,7 +673,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'enemy',
         tags: ['damage', 'heal', 'mobility'],
         targetRule: 'eventTarget',
-        requires: ['hit', 'damage'], stealable: true,
+        requires: ['hit', 'damage'],
         angles: [ANGLE_TYPES.HIT, ANGLE_TYPES.DAMAGE, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 taijiPushHandler：hitConfirmed(YIN_COUNTER=16 反击) / afterDamageApplied(YIN_GROW=21 反击命中回血)
         //   2026-12-15 信号即语义：反击属命中环；回血按「该次实际伤害」算 → 留伤害环
@@ -693,7 +690,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'self',
         tags: ['selfHarm', 'buff'],
         targetRule: 'self',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.ATTACK, ANGLE_TYPES.VALIDATE, ANGLE_TYPES.HIT],
         // 证据：modules/347 kongtongQiShangHandler：BEFORE_ATTACK(50，层表为空对象用裸数字) /
         //   BEFORE_DAMAGE_CALC(QISHANG+1=21) / afterDamageApplied(KONGTONG_QI_SHANG=36) /
@@ -712,7 +709,7 @@ export const MECHANIC_META = Object.freeze({
         targetRelation: 'self',
         tags: ['buff', 'stack'],
         targetRule: 'self',
-        requires: 'hit', stealable: true,
+        requires: 'hit',
         angles: [ANGLE_TYPES.HIT],
         // 证据：modules/347 emeiSwordIntentHandler：hitConfirmed(RANGED_GROWTH=20)
         //   2026-12-15 信号即语义：「每次命中自身永久成长」属命中环
@@ -730,8 +727,7 @@ export const MECHANIC_META = Object.freeze({
         tags: ['buff'],
         targetRule: 'allAllies',
         requires: 'passive',
-        stealable: false,
-        // trigger='always'（install 期一次性锁定、无钩子）：门禁不做信号对齐，只校验枚举与非空
+                // trigger='always'（install 期一次性锁定、无钩子）：门禁不做信号对齐，只校验枚举与非空
         angles: [ANGLE_TYPES.TRIGGER],
         // 证据：modules/347 sectBondHandler 无信号钩子——install 期按开局同门数一次性锁定（_sectBondApplied）
         trigger: 'always', priority: 'na', damageType: 'na',
@@ -748,8 +744,7 @@ export const MECHANIC_META = Object.freeze({
         tags: ['heal', 'buff', 'stack'],
         targetRule: 'self',
         requires: ['passive', 'hit'],
-        stealable: true,
-        angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
+                angles: [ANGLE_TYPES.TRIGGER, ANGLE_TYPES.HIT, ANGLE_TYPES.SUSTAIN],
         // 证据：modules/347 shaolinYiJinHandler：ON_ROUND_START(JIN_MAI=35) / hitConfirmed(RANGED_GROWTH=20)
         //   2026-12-15 信号即语义：「被命中淬体」属命中环
         trigger: ['onRoundStart', 'hitConfirmed'], priority: [35, 20], damageType: 'na',
@@ -822,7 +817,7 @@ export const MECHANIC_META = Object.freeze({
     ['张三丰.baguaArray']: { label: '张三丰.baguaArray', kind: 'skill', requires: 'hit', targetRelation: 'self', tags: ['heal', 'buff', 'shield'], targetRule: 'self', stacking: 'na' },
     ['张三丰.noContend']: { label: '张三丰.noContend', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'na' },
     ['张三丰.tenRoundFortify']: { label: '张三丰.tenRoundFortify', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'shield'], targetRule: 'self', stacking: 'stack' },
-    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['heal', 'buff'], targetRule: 'self', stacking: 'na', stealable: true },
+    ['张无忌.nineYang']: { label: '张无忌.nineYang', kind: 'skill', requires: 'hit', targetRelation: ['enemy', 'self'], tags: ['heal', 'buff'], targetRule: 'self', stacking: 'na' },
     ['张无忌.qianKun']: { label: '张无忌.qianKun', kind: 'skill', requires: 'passive', targetRelation: ['ally', 'self'], tags: ['shield', 'buff', 'mobility'], targetRule: 'eventTarget', stacking: 'na' },
     ['张无忌.nearSwitch']: { label: '张无忌.nearSwitch', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff', 'mobility'], targetRule: 'specific', stacking: 'na' },
     ['张无忌.holyTokenLuck']: { label: '张无忌.holyTokenLuck', kind: 'skill', requires: 'passive', targetRelation: 'self', tags: ['buff'], targetRule: 'self', stacking: 'once' },

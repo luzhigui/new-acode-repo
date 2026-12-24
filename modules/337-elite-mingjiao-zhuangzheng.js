@@ -1,6 +1,6 @@
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
-// 预估字节数：约 21.6 KB（22075 字节）
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.0.24';
+// 预估字节数：约 22.2 KB
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.1.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -21,7 +21,13 @@ export const duanChuiHandler = {
     install({ eventBus, A, B, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
         const selves = (selfTeam || []).filter(u => u.alive && u.name === decl.name);
-        if (selves.length === 0) return;
+        const meta = MECHANIC_META[MECHANIC_TYPES.DUAN_CHUI];
+        const allUnits = [...(A || []), ...(B || [])];
+        // 偷学后技能过期、但断锤形态已触发并留在场上的单位：仍需全局成长钩子继续驱动「每次出手 +N/+M、血 -selfCost」
+        const anyoneTriggered = allUnits.some(u => u && u.state && u.state._duanChuiTriggered);
+        if (selves.length === 0 && !anyoneTriggered) return;
+        const baseParams = requireSkillParams(decl.stolenFrom || decl.name, 'duanChui');
+        const baseSelfCost = baseParams.selfCost;
         // 同名多实例（众志成城补员召出第二只庄铮等）：每只各自装一份钩子，按 uid/对象守卫，互不抢占
         for (const self of selves) {
         // 2026-12-01 老板报：庄铮被战士斩杀时日志仍写「直接击杀/阵亡」、不死也没提示。
@@ -31,7 +37,7 @@ export const duanChuiHandler = {
         // 霸体（_ctrlImmune）不在这里挂：它属于「断锤形态整套免疫」，由 triggerDuanChui 触发时 Object.assign 挂（见下方）。
         //   2026-12-03 老板报：48 血未触发断锤却免疫嘲讽/控制——V1.0.16 提前挂 _immuneExecute 时顺手带了 _ctrlImmune，已删回。
 
-        const params = requireSkillParams(decl.stolenFrom || decl.name, 'duanChui');
+        const params = baseParams;
         const keepHp = params.keepHp;
         const cap = params.cap;
         const selfCost = params.selfCost;
@@ -123,7 +129,6 @@ export const duanChuiHandler = {
         };
 
         // ① 首击保命：先把血收到 keepHp，再挂 _dmgCap —— 顺序反了会把自己这一收截成只掉 cap 点。
-        const meta = MECHANIC_META[MECHANIC_TYPES.DUAN_CHUI];
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
@@ -224,35 +229,7 @@ export const duanChuiHandler = {
             }
         });
 
-        // ③ 出手后成长：攻击永久 +N、防御永久 +M（触发时各自减半的量），生命 -selfCost（hp≤1 不扣，被动出手同样算一次出手）
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[4]],
-            priority: meta.priority[4],
-            handler: (data) => {
-                if (data.unit !== self || !self.alive) return;
-                if (!self.state._duanChuiTriggered) return;
-                const n = self.state._duanChuiN;
-                const m = self.state._duanChuiM;
-                if (n > 0) {
-                    addMod(self, 'atk', { source: '断锤三式', value: n, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
-                }
-                // 防御回补（2026-11-18 老板拍板）：与攻击同一节奏，+M 永久叠加；不单独出飘字
-                if (m > 0) {
-                    addMod(self, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add' , kind: 'growth' });
-                }
-                if (data.log && self.pos != null && (n > 0 || m > 0)) {
-                    const parts = [];
-                    if (n > 0) parts.push(`攻击 +${fmtNum(n)} → ${fmtNum(Math.floor(getStat(self, 'atk')))}`);
-                    if (m > 0) parts.push(`防御 +${fmtNum(m)} → ${fmtNum(Math.floor(getStat(self, 'def')))}`);
-                    const cue = n > 0
-                        ? { kind: SKILL_CUE_KINDS.ATK_GROW, unit: { uid: self.uid, camp: self.camp, pos: self.pos }, amount: n }
-                        : undefined;
-                    // 结果类播报必须挂攻击组末尾（排在远程熟练之后），否则 render/407 会当报幕提到组首
-                    pushGroupTailAnnounce(data.group, self, '断锤三式', `🔨 断锤三式：${self.name} ${parts.join('，')}`, cue ? { cue } : {}, data.log);
-                }
-                if (self.hp > 1) applyStatChange(self, 'hp', -selfCost, null, '断锤·耗血', false, false, false, false, DAMAGE_TYPES.SELF);
-            }
-        });
+        // ③ 出手后成长：改由安装末尾的全局单钩子处理（覆盖偷学技能过期后仍处于断锤形态的单位）
 
         // 霸体免疫眩晕：任何路径设 _stunned（杨逍点穴 / 寒离飒撞边 / 惑心换位等）都即时清掉。
         //   只在自己身上生效；以 _ctrlImmune 标记为判据——没触发断锤就不会被清。
@@ -278,6 +255,40 @@ export const duanChuiHandler = {
                 emitHpChange(self);
             }
         });
+        }
+
+        // ③ 出手后成长（每回合只注册一次，全局扫描所有已触发断锤形态的单位）：
+        //   偷学带来的技能只保留当回合，但已触发的断锤形态（伤上限/锁血/免疫/减半）是持续效果——
+        //   即使下回合没再偷到断锤，也要继续每次出手 +N/+M、扣 selfCost，直到单位阵亡。
+        if (!A._duanChuiGrowFx) {
+            Object.defineProperty(A, '_duanChuiGrowFx', { value: true, configurable: true });
+            registerSettlementHook({
+                when: SIGNAL_TYPES[meta.signalKeys[4]],
+                priority: meta.priority[4],
+                handler: (data) => {
+                    const u = data.unit;
+                    if (!u || !u.alive || !u.state) return;
+                    if (!u.state._duanChuiTriggered) return;
+                    const n = u.state._duanChuiN;
+                    const m = u.state._duanChuiM;
+                    if (n > 0) {
+                        addMod(u, 'atk', { source: '断锤三式', value: n, ttl: 'permanent', group: 'duanChuiGrow', op: 'add', kind: 'growth' });
+                    }
+                    if (m > 0) {
+                        addMod(u, 'def', { source: '断锤三式', value: m, ttl: 'permanent', group: 'duanChuiGrow', op: 'add', kind: 'growth' });
+                    }
+                    if (data.log && u.pos != null && (n > 0 || m > 0)) {
+                        const parts = [];
+                        if (n > 0) parts.push(`攻击 +${fmtNum(n)} → ${fmtNum(Math.floor(getStat(u, 'atk')))}`);
+                        if (m > 0) parts.push(`防御 +${fmtNum(m)} → ${fmtNum(Math.floor(getStat(u, 'def')))}`);
+                        const cue = n > 0
+                            ? { kind: SKILL_CUE_KINDS.ATK_GROW, unit: { uid: u.uid, camp: u.camp, pos: u.pos }, amount: n }
+                            : undefined;
+                        pushGroupTailAnnounce(data.group, u, '断锤三式', `🔨 断锤三式：${u.name} ${parts.join('，')}`, cue ? { cue } : {}, data.log);
+                    }
+                    if (u.hp > 1) applyStatChange(u, 'hp', -baseSelfCost, null, '断锤·耗血', false, false, false, false, DAMAGE_TYPES.SELF);
+                }
+            });
         }
     }
 };
