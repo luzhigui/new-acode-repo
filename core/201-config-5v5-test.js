@@ -1,6 +1,8 @@
 // 预估字节数：约 37 KB
 // V6.9.36 | 2026-12-24 DESC_TRUTH 角色/技能条目迁入 content/001-game-data.json，core 只留通用解析
-export const VER = 'core/201-config-5v5-test.js V6.9.36';
+// V6.9.37 | 2026-12-24 角色/关卡专属 7 项常量迁入 content.config，CONFIG 改 getter 直读
+// 预估字节数：约 36 KB
+export const VER = 'core/201-config-5v5-test.js V6.9.37';
 
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
@@ -60,6 +62,13 @@ function validateGameData(gd) {
         if (!isObj(ch) || !Array.isArray(ch.tags)) fail(`characters.${name}.tags`, '应为数组（全角色必填，缺了会给假默认）');
     }
     if (!isObj(gd.hexes) || !Array.isArray(gd.hexes.permanentBuffKeys)) fail('hexes.permanentBuffKeys', '应为数组');
+    const cfg = gd.config;
+    if (!isObj(cfg)) fail('config', '应为对象（角色/关卡专属调参真源）');
+    for (const k of ['xiaoZhaoHpRoll', 'xuanmingExtraM', 'zhangNearAtkLimit', 'zhangRonghuiRatio', 'masteryFullBonusLayers']) {
+        if (typeof cfg[k] !== 'number') fail(`config.${k}`, '应为数字');
+    }
+    if (!isObj(cfg.xiaoZhaoSisterProb)) fail('config.xiaoZhaoSisterProb', '应为对象');
+    if (!Array.isArray(cfg.stageExtraRecruits)) fail('config.stageExtraRecruits', '应为数组');
     if (!isObj(gd.roster) || !isObj(gd.roster.enemyElitePos)) fail('roster.enemyElitePos', '应为对象');
     const enc = gd.encounters;
     if (!isObj(enc)) fail('encounters', '应为对象');
@@ -443,7 +452,7 @@ const CONFIG = {
     // 属性生成（core/202 Unit.init / initXiaoZhao）
     HP_ROLL_RANGE: [0.4, 0.6],       // 血量掷点区间（× m）
     HP_TO_MAXHP_MUL: 2.5,            // 掷出血量 → 生命上限 倍率
-    XIAO_ZHAO_HP_ROLL: 0.5,          // 小昭血量分配比例（floor(m × 该值)），兼作她的 _hpDmgRatio 占比
+    get XIAO_ZHAO_HP_ROLL() { return getGameData().config.xiaoZhaoHpRoll; },   // 小昭血量分配比例（真源 content.config）
     DEFENDER_DEF_ROLL: [0.5, 1],     // 防战防御掷点区间（× rem，上界再夹到 rem-1）
     DEFENDER_ATK_DEF_MAXGAP: 20,     // 防战约束：防 - 攻 ≤ 该值
     DPS_DEF_ROLL: [0.3, 0.5],        // 非防战防御掷点区间（× rem）
@@ -457,7 +466,7 @@ const CONFIG = {
     //   <0.95 出 1 人（90%）/ 其余 0 人（5%）——即「九成必有 1 个，5% 两个，5% 一个都没有，不出三个」
     ELITE_COUNT_THRESHOLDS: [0, 0.05, 0.95],
     // 小昭形态骰（29battle-init 用）：默认 50% 为「小昭·姊」；图鉴选 xz 偏向姊、选 xm 偏向妹
-    XIAO_ZHAO_SISTER_PROB: { default: 0.5, xz: 0.85, xm: 0.15 },
+    get XIAO_ZHAO_SISTER_PROB() { return getGameData().config.xiaoZhaoSisterProb; },
     // 弱精英混入率（29battle-init 用）：
     //   ① 明教侧——固定精英轮盘只留张无忌/韦一笑/小昭/谢逊，其余具名身份（杨逍/殷天正/寒离飒）按本率
     //      随机替换一个普通位混入正常阵容；② 六大派侧——何太冲/唐文亮同按本率锁定一处 M104 数字空位。
@@ -569,11 +578,11 @@ const CONFIG = {
     // 六大派精英站位优先表已数据化到 content.roster.enemyElitePos（getter = ENEMY_ELITE_POS_FLAGS_MAP）
     // 未命中身份时的兜底表
     ENEMY_ELITE_POS_FALLBACK: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    XUANMING_EXTRA_M: 104,            // 第 5 关玄冥二老齐出时额外补的普通兵 M 值
+    get XUANMING_EXTRA_M() { return getGameData().config.xuanmingExtraM; },
     // 关卡补员规则表（原则1 数据化，2026-12-17）：关卡=stage 且 requireNames 全员在场 → 额外补 1 名 extraM 档普通兵。
     //   modules/330 只按本表执行，不再写死关卡号/人名；新增同类补员规则在此加一行即可（不改 330）。
     get STAGE_EXTRA_RECRUITS() {
-        return [{ stage: 5, requireNames: ['鹿杖客', '鹤笔翁'], extraM: this.XUANMING_EXTRA_M }];
+        return getGameData().config.stageExtraRecruits;
     },
 
     // ── 参数体系收敛批 3：战斗通用规则常量 ──
@@ -586,13 +595,13 @@ const CONFIG = {
     DEF_WAVE_THRESHOLD: 7,                 // 攻击波动「防御波动」台词阈值（12，defVar + hpBonus 达标）
 
     SPIDER_MIND_CONTROL_CHANCE: 0.20,      // 永久惑心误伤概率（27）
-    ZHANG_NEAR_ATK_LIMIT: 3,               // 张无忌近战次数上限（融会贯通，27 / 03）
-    ZHANG_RONGHUI_RATIO: 0.8,              // 融会贯通真伤系数：|目标攻 − 目标防| × 本系数（2026-11-19 由「攻+防 × 0.5」改差值口径）
+    get ZHANG_NEAR_ATK_LIMIT() { return getGameData().config.zhangNearAtkLimit; },   // 张无忌近战次数上限
+    get ZHANG_RONGHUI_RATIO() { return getGameData().config.zhangRonghuiRatio; },     // 融会贯通真伤系数
     HEAL_REDUCE_MULT: 0.67,                // 全局禁疗/抑疗统一乘数（=减疗 33%）：寒毒/玄冥毒/蹦寒毒/杨逍截脉/拼命弟子共用此单一真源（2026-11-21 由 XUANMING_POISON_HEAL_REDUCE 改名）
     ZHANG_EXCLUSIVE_CHANCE: 0.2,           // 【已废弃 2026-11-17】原「开局专属三选一弹窗出现概率」。
                                            //   老板改口径：专属与普通海克斯等概率进普通池、任何回合都能抽到，
                                            //   不再有开局弹窗与独立概率。保留键名只为防旧引用报错，勿再使用。
-    MASTERY_FULL_BONUS_LAYERS: 2,          // 小昭全精通后额外加的层数（20）
+    get MASTERY_FULL_BONUS_LAYERS() { return getGameData().config.masteryFullBonusLayers; },   // 小昭全精通后额外加的层数
 
     get ELITE_POOL() {
         return getHeroPools().enemyElitePool;

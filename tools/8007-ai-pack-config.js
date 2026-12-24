@@ -223,6 +223,10 @@ export const ALL_PROJECT_FILES = [
     '../ui/718-speed-controls.js', '../ui/719-button-state.js',
     // 2026-10-19 补登记 79：蓄意轰拳瞄准黑幕（ui/706-main-battle 已 import；漏登则包内引用断裂）
     '../ui/720-hanlisa-aim.js',
+    '../ui/726-hanlisa-aim-sfx.js',
+    '../ui/727-hanlisa-aim-geom.js',
+    '../ui/728-hanlisa-aim-stage.js',
+    '../ui/729-hanlisa-aim-view.js',
     // 2026-10-25 补登记 80：8x 参数面板（表现参数表 core/223-perf-params 的调参面板；漏登则包内引用断裂）
     '../ui/721-perf-panel.js',
     // 2026-10-31 补登记 81：buff 提示浮层（漏登则包内 import 断裂）
@@ -668,7 +672,11 @@ export const ENGINE_LOW_FREQ = new Set([
 ]);
 
 export const UI_LOW_FREQ = new Set([
-    '../ui/720-hanlisa-aim.js',         // 63.8 KB 寒离飒蓄力瞄准弹窗
+    '../ui/720-hanlisa-aim.js',         // 24 KB 寒离飒蓄力瞄准弹窗入口
+    '../ui/726-hanlisa-aim-sfx.js',
+    '../ui/727-hanlisa-aim-geom.js',
+    '../ui/728-hanlisa-aim-stage.js',
+    '../ui/729-hanlisa-aim-view.js',
     '../ui/721-perf-panel.js',          // 40.7 KB 8x 参数面板
     '../ui/722-buff-tooltip.js',        // 11.9 KB buff 槽点击弹窗（纯展示，改战斗逻辑用不到）
     // 2026-11-16 追加：UI 外壳/弹窗，改战斗与工具逻辑用不到

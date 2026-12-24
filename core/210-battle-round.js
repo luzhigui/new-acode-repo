@@ -1,7 +1,8 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 33.7 KB（34496 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
-export const VER = 'core/210-battle-round.js V6.9.2';
+// V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
+export const VER = 'core/210-battle-round.js V6.9.3';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
@@ -11,7 +12,7 @@ import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getTimedShieldTotal } from './214-battle-shared.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
@@ -243,7 +244,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         //   返回 true = 插播一段演出，主循环 yield 一步
         // 补：衍生技/召唤在中盘才拉出小昭·姊时，_butterflyTriggered 早已置位 → 她整场不附身。
         //   因此只要场上出现「从未附身过」的姊，就再给一次相位（组件内部仍按 fsm 状态去重）。
-        const pendingAttach = A.some(u => u && u.alive && u.isXiaoZhaoSister
+        const pendingAttach = A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
             && !u.state._butterflyHost && !u.state._butterflyEverAttached);
         if (currentSide === CAMP_TYPES.ALLY && (!A._butterflyTriggered || pendingAttach)) {
             A._butterflyTriggered = true;

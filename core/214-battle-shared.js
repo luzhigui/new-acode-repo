@@ -1,7 +1,8 @@
 // core/214-battle-shared.js — 属性词条系统 + 战斗状态收口（addMod / getStat / applyStatChange / killUnit / refreshMaxHp）
 // 预估字节数：约 40.3 KB（41246 字节）
 // V6.4.15 | 2026-11-20 断锤锁血期 maxHp 加保命下限（不得低于 _maxHpLock），修「保留 6 点」实际只剩 2.9
-export const VER = 'core/214-battle-shared.js V6.6.2';
+// V6.7.0 | 2026-12-24 九阳援护迁 modules/365，core 改为通用承伤代挡钩子 absorbDamageViaHooks
+export const VER = 'core/214-battle-shared.js V6.7.0';
 
 import { CONFIG } from './201-config-5v5-test.js';   // getSkillParams 随 checkZhangSwitch 迁 modules/27，此处成死 import 已清
 import { pushBattleEvent, pushFact } from '../infra/102-core-utils.js';
@@ -492,7 +493,7 @@ export function query(name, ...args) { return _queries[name] ? _queries[name](..
 export function isSisterHexEnhanced(team) {
     if (globalThis.MING_ABLATION?.noSisterHex) return false;
     if (!Array.isArray(team)) return false;
-    if (team.some(u => u && u.alive && u.isXiaoZhaoSister)) return true;
+    if (team.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY)) return true;
     if (!team.some(u => u && u.alive && u.isXiaoZhaoBrother)) return false;
     return (/** @type {any} */ (team)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
 }
@@ -574,33 +575,17 @@ export function absorbTimedShield(unit, hpLoss) {
     return absorbed;
 }
 
-// ── 九阳援护（张无忌，2026-12-02 老板）──
-//   只有张无忌用「九阳满血溢出」叠出来的 _permShield 可以跨人替队友挡；
-//   其他护盾（限时/临时/独立/别人的永久盾）一律不跨人。
-//   只护 2/4/6/8 号位队友，且必须等队友自己的盾全部扣完、还剩伤害时才轮到它。
-//   注：张无忌身上 _permShield 的唯一写入方就是 core/216 九阳（寒离飒/张松溪的永久盾写在他们自己身上）。
-export const NINE_YANG_GUARD_POSITIONS = [2, 4, 6, 8];
-
-export function absorbNineYangShield(target, hpLoss, allySide, enemySide, log) {
+// 承伤代挡统一入口：core 只按注册顺序询问钩子，不点名任何角色/机制。
+//   钩子签名 (target, hpLoss, allySide, enemySide, log) → 本次代挡点数；按注册顺序依次扣减剩余伤害。
+export function absorbDamageViaHooks(target, hpLoss, allySide, enemySide, log) {
     if (!target || !(hpLoss > 0)) return 0;
-    if (!NINE_YANG_GUARD_POSITIONS.includes(target.pos)) return 0;
-    const side = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
-    // 身份定位：九阳护体找张无忌本人
-    const zhang = (side || []).find(u => u && u.alive && u.isZhang && u.uid !== target.uid);
-    if (!zhang || !zhang.state) return 0;
-    const pool = zhang.state._permShield || 0;
-    if (!(pool > 0)) return 0;
-    const a = Math.min(pool, hpLoss);
-    zhang.state._permShield = pool - a;
-    if (log) {
-        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
-            unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,
-            skillName: '九阳护盾',
-            note: `🛡️ 九阳护盾：${zhang.name} 为 ${target.name} 抵挡 ${Math.round(a * 10) / 10} 点`,
-            floatText: '🛡️', floatUid: target.uid
-        });
+    let remaining = hpLoss;
+    for (const hook of getDamageAbsorbHooks()) {
+        const a = hook(target, remaining, allySide, enemySide, log) || 0;
+        if (a > 0) remaining -= Math.min(a, remaining);
+        if (!(remaining > 0)) break;
     }
-    return a;
+    return hpLoss - remaining;
 }
 
 // 回合开始：remaining-1，到 0 整笔移除；返回本次到期消散的总点数（供回合清理补日志）

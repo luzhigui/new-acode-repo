@@ -3,7 +3,7 @@
 export const VER = 'core/217-effect-handlers.js V6.5.0';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbNineYangShield, emitHpChange } from './214-battle-shared.js';
+import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, BUFF_TYPES, BUFF_SUBTYPES, UNIT_EVENT_TYPES, ROLE_TYPES, FACT_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { registerCalcModifier } from './222-registry-calc.js';
@@ -312,7 +312,7 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                     st.state._permShield -= a; splashLoss -= a;
                 }
                 // 九阳援护（张无忌）：2/4/6/8 号位队友自己的盾扣完后，剩余溅射由九阳护盾代挡
-                if (splashLoss > 0) splashLoss -= absorbNineYangShield(st, splashLoss, ctx.allySide, ctx.enemySide, ctx.log);
+                if (splashLoss > 0) splashLoss -= absorbDamageViaHooks(st, splashLoss, ctx.allySide, ctx.enemySide, ctx.log);
             }
             applyStatChange(st, 'hp', -splashLoss, ctx.unit, '溅射', true, true, false, false, DAMAGE_TYPES.SPLASH);
             // A 型吸血：溅射扣血后按同一公式回给来源（B 型不吸，钩子只在韦一笑处注册）
@@ -461,7 +461,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
                 hpLoss -= a;
             }
             // 九阳援护（张无忌）：2/4/6/8 号位队友自己的盾扣完后，剩余爪伤由九阳护盾代挡
-            if (hpLoss > 0) hpLoss -= absorbNineYangShield(chainTarget, hpLoss, ctx.allySide, ctx.enemySide, ctx.log);
+            if (hpLoss > 0) hpLoss -= absorbDamageViaHooks(chainTarget, hpLoss, ctx.allySide, ctx.enemySide, ctx.log);
             hpLoss = Math.round(hpLoss * 10) / 10;   // ★ 源头收敛：护盾抵扣后的浮点减法仍出尾巴，fact/审计/掉血三方必须同源且收敛
             // 护盾抵挡量必须在截断前算好（截断吃掉的部分不是护盾吸的）
             const shieldAbsorb = Math.round((applied - hpLoss) * 10) / 10;

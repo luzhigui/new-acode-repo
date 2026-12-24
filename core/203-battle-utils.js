@@ -1,7 +1,8 @@
 // core/203-battle-utils.js — 战斗通用工具（选敌基础、可行动判据、空列/残血光环、未命中、破防/成长/斩杀的声明）
 // 预估字节数：约 42.5 KB（43563 字节）
 // V6.13.0 | 2026-12-23 迁入 isTeamHexExcluded（原 core/204，团队海克斯排除闸）
-export const VER = 'core/203-battle-utils.js V6.13.1';
+// V6.14.0 | 2026-12-24 收口小昭具名分支：永久 Buff/蝶变/背水排除改读状态标记
+export const VER = 'core/203-battle-utils.js V6.14.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -448,12 +449,11 @@ export function hasBuff(buffs, buffKey) { return buffs.some(b => b.key === buffK
 //   ⚠ 热血是「本人持有」：12-06 收口误归全队共享，导致队友攻击也回血（2026-12-09 已改回），别再顺手收口。
 export function hasBrotherPermanent(team, buffKey) {
     if (!Array.isArray(team)) return false;
-    return team.some(u => u.isXiaoZhaoBrother && u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
+    return team.some(u => u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
 }
 
 export function isBrotherHerselfWithPermanent(unit, buffKey) {
-    return !!(unit && unit.isXiaoZhaoBrother
-        && Array.isArray(unit.state?._permanentBuffs)
+    return !!(unit && Array.isArray(unit.state?._permanentBuffs)
         && unit.state._permanentBuffs.some(b => b.key === buffKey));
 }
 
@@ -666,10 +666,8 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             matched = true;
         }
         if (!matched) {
-            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.isXiaoZhaoSister);
-            if (sis && sis.state._butterflyHost === unit.uid) {
-                matched = true;
-            }
+            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.state && u.state._butterflyHost === unit.uid);
+            if (sis) matched = true;
         }
         if (!matched || !unit.alive) return;
         if (unit.state._linkReason === 'doubleStrike') return;   // 连击追加的那一手不再递归触发连击（不限每回合次数）
@@ -734,5 +732,5 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
 // 妹背水后不吃团队海克斯：谓词读背水触发真值，不新增状态键。
 //   摄魂（敌方减益）、圣火不熄复活、巨马、惑心不受此闸影响。
 export function isTeamHexExcluded(unit) {
-    return !!(unit && unit.isXiaoZhaoBrother && unit.state && unit.state._brotherLastStandTriggered);
+    return !!(unit && unit.state && unit.state._brotherLastStandTriggered);
 }

@@ -1,5 +1,5 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 66 KB
+// 预估字节数：约 60 KB
 // V6.6.0 | 2026-12-24 processUnitAttack 拆为 4 个内部阶段函数（出手检查与选敌/命中伤害与免疫/落组广播/死亡收尾），导出与调用顺序不变
 export const VER = 'core/209-battle-attack.js V6.6.0';
 
@@ -23,6 +23,7 @@ import { resolveRoundStatGrants } from './217-effect-handlers.js';
 
 import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng, addMod, emitHpChange } from './214-battle-shared.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { hasLoggedHealForUid, findUnitByUid, insertSilentHealEntry, tryAdvanceJavelin, pickFriendlyVictim } from './228-battle-attack-helpers.js';
 
 const C = CONFIG;
 
@@ -75,103 +76,6 @@ const ENGINE_GUARD_REASONS = new Set(
 
 // 未登记告警去重：同一个 reason 只报一次，不刷屏。
 const _warnedUnknownReasons = new Set();
-
-// —— 静默回血补账 ——
-// 机制直接 applyStatChange/refreshMaxHp 抬血时，只发 _events(HP_CHANGE)、不落任何日志行：
-//   同一次攻击组里血涨了、组内却没有一条回血行 → 体检判「两击之间凭空回血」。
-// 按组内 HP_CHANGE 事件序列还原每次抬血，补一条带账字段的日志行。只补日志、不改血量。
-const HEAL_DETECT_FACT_TYPES = new Set([
-    FACT_TYPES.HEAL,
-    FACT_TYPES.KUAI_LE_HEAL,
-    FACT_TYPES.WEI_LEECH,
-    FACT_TYPES.WEI_DODGE_LEECH,
-    FACT_TYPES.FLYER_REGEN,
-    FACT_TYPES.BLOOD_THIRST_LEECH,
-    FACT_TYPES.HOT_BLOOD_HEAL,
-    FACT_TYPES.PHANTOM_DISGUISE_HEAL,
-    FACT_TYPES.CLAW_HEAL,
-    FACT_TYPES.ENDLESS_BREATH,
-    FACT_TYPES.QIAN_KUN_DERIVED,
-    FACT_TYPES.SKILL_ANNOUNCE
-]);
-
-function findUnitByUid(A, B, uid) {
-    for (const team of [A, B]) {
-        if (!team) continue;
-        for (const u of team) if (u && u.uid === uid) return u;
-    }
-    return null;
-}
-
-// 该条目是否已经代表「uid 的回血」：raw fact（未渲染）/ 已渲染行都认。
-function entryHealsUid(e, uid) {
-    if (!e || typeof e !== 'object') return false;
-    if (e.isHealEntry && e.healUnitUid === uid) return true;
-    if (e.factType && HEAL_DETECT_FACT_TYPES.has(e.factType)) {
-        const d = e.data || {};
-        if (e.factType === FACT_TYPES.SKILL_ANNOUNCE) {
-            return d.unitUid === uid && /复活|回复|圣火/.test(String(d.note || '') + String(d.skillName || ''));
-        }
-        const owner = d.unitUid ?? d.healUnitUid ?? d.healTargetUid ?? d.targetUid ?? d.uid;
-        return owner === uid;
-    }
-    return false;
-}
-
-function hasLoggedHealForUid(group, log, from, uid) {
-    const entries = (group && group.data && group.data.entries) || [];
-    for (const e of entries) if (entryHealsUid(e, uid)) return true;
-    if (Array.isArray(log)) {
-        for (let i = from; i < log.length; i++) {
-            const it = log[i];
-            if (!it || typeof it !== 'object') continue;
-            if (Array.isArray(it)) {
-                for (const sub of it) if (entryHealsUid(sub, uid)) return true;
-            } else if (entryHealsUid(it, uid)) return true;
-        }
-    }
-    return false;
-}
-
-// 按时间顺序插入回血行：如果这笔回血打在「目标这次掉血之前」（回血后血量 >= 本组伤害的扣血前血量），
-//   就插到组条目最前面（渲染时伤害行由 renderAttackFact 自己先生成），否则追加到末尾。
-//   否则血量链仍会断在「上一组 → 本组第一击」之间。
-function insertSilentHealEntry(group, entry, heal) {
-    const entries = (group && group.data && group.data.entries) || [];
-    const dr = group && group.data && group.data.dmgResult;
-    const tgt = group && group.data && group.data.target;
-    if (dr && tgt && tgt.uid === heal.uid && typeof dr.hpBefore === 'number' && dr.hpBefore >= heal.hpAfter - 1e-9) {
-        entries.unshift(entry);
-    } else {
-        entries.push(entry);
-    }
-}
-
-// 标枪打不到人 → 往前压一行（789→456，456→123），压完由调用方重选目标。
-//   core 只认 ROLE_TYPES.JAVELIN，不认识具体英雄。落位优先同列，其次该行任意空位。
-function tryAdvanceJavelin(unit, allySide, log) {
-    if (!unit || !unit.alive) return false;
-    const col = (unit.pos - 1) % 3;
-    let order;
-    if (unit.pos >= 7) order = [4 + col, 5, 6, 4];
-    else if (unit.pos >= 4) order = [1 + col, 2, 3, 1];
-    else return false;                       // 已在 123：射程已覆盖全场，不再前进
-    const occupied = new Set(allySide.filter(u => u.alive && u.uid !== unit.uid).map(u => u.pos));
-    const landPos = order.find(p => p >= 1 && p <= 9 && !occupied.has(p));
-    if (landPos == null) return false;       // 前排满员：原地不动，走原来的「无可选目标」
-    const fromPos = unit.pos;                // 演出用：给 render 层「从哪格滑到哪格」
-    if (moveUnitPosition(unit, landPos, log) === false) return false;   // 被控制免疫等挡住
-    log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
-        unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
-        skillName: '突进', note: `🥢 ${unit.name} 射程不及，向前压至 ${landPos} 号位`,
-        // 前压是独立动作（本回合唯一一手），必须画分隔线自成一段 ——
-        //   否则播放时 info 行无 needsSeparator，会紧贴上一单位攻击组末尾，读起来像那组的一部分。
-        needsSeparator: true,
-        highlight: true, // 标记需要给该单位格套框高亮
-        advanceFrom: fromPos, advanceTo: landPos   // 单格滑行演出载荷（render/419 → JAVELIN_MOVE）
-    } });
-    return true;
-}
 
 function runExtraAttackRequests(requests, opts) {
     if (!requests || requests.length === 0) return;
@@ -230,13 +134,6 @@ function runExtraAttackRequests(requests, opts) {
         req.unit.state._linkReason = null;
         if (req.actedMode === 'restore') req.unit.state._acted = req.actedSnapshot;
     }
-}
-
-// 混乱打队友时挑下一个受害者（女装「不忍下手」：原队友打不了了，继续挑队友）
-function pickFriendlyVictim(unit, allySide) {
-    const mates = (allySide || []).filter(u => u && u.alive && u.uid !== unit.uid && canBeTargeted(u));
-    if (mates.length === 0) return null;
-    return mates[getBattleRng().nextInt(0, mates.length - 1)];
 }
 
 // 同步流程：UI 层异步包装保持逐步渲染，这里纯同步

@@ -117,7 +117,7 @@ export function renderAttackFact(fact) {
     const unitRole = snap.attackerRole || unit.role;
     const isZhangNear = snap.attackerIsZhangNear !== undefined ? snap.attackerIsZhangNear : (unit.isZhang && !unit.rangedForm);
     const nearAtkCount = snap.attackerNearAtkCount !== undefined ? snap.attackerNearAtkCount : unit.nearAtkCount;
-    const isKuLianAttack = snap.isKuLianAttack !== undefined ? snap.isKuLianAttack : !!(unit.isSongQingshu && unit.state._kuLianActive);
+    const isKuLianAttack = snap.isKuLianAttack !== undefined ? snap.isKuLianAttack : !!(unit.state && unit.state._kuLianActive);
     const isLinkAttack = snap.isLinkAttack !== undefined ? snap.isLinkAttack : !!unit.state._isLinkAttack;
     // 被动出手徽章：反击/跟随/随动/联动/追击在战报行内加金色标签，一眼区分普攻
     const linkReason = snap.linkReason !== undefined ? snap.linkReason : (unit.state ? unit.state._linkReason : null) || null;

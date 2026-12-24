@@ -1,7 +1,7 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 8.8 KB（9007 字节）
-// V1.7.0 | 2026-12-23 新增 buffStatHook 属性钩子注册面（流云闪避等由模块注册）
-export const VER = 'core/219-mechanic-registry.js V1.7.0';
+// 预估字节数：约 9.3 KB
+// V1.8.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
+export const VER = 'core/219-mechanic-registry.js V1.8.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -182,3 +182,10 @@ export function registerBuffStatHook(key, fn) {
     buffStatHooks.set(key, fn);
 }
 export function getBuffStatHooks() { return Array.from(buffStatHooks.values()); }
+
+const damageAbsorbHooks = new Map();
+export function registerDamageAbsorbHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerDamageAbsorbHook');
+    damageAbsorbHooks.set(key, fn);
+}
+export function getDamageAbsorbHooks() { return Array.from(damageAbsorbHooks.values()); }

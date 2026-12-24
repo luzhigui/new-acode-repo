@@ -7,7 +7,7 @@ import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnha
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
-import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbNineYangShield, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbDamageViaHooks, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
 import { flushBattleEvents, pushBattleEvent, getBattleState, setBattleState, persistValue, loadPersistedValue, fmtHp } from '../infra/102-core-utils.js';
 import { getDodgeRules } from './221-registry-dodge.js';
 import { validateCalcModifierFields } from './217-effect-handlers.js';
@@ -405,7 +405,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     }
     // 九阳援护（张无忌，2026-12-02 老板）：2/4/6/8 号位队友自己的盾扣完后，剩余伤害由张无忌的九阳护盾代挡
     if (hpLoss > 0) {
-        const jy = absorbNineYangShield(target, hpLoss, allySide, enemySide, ctx && ctx.log);
+        const jy = absorbDamageViaHooks(target, hpLoss, allySide, enemySide, ctx && ctx.log);
         shieldAbsorbed += jy;
         hpLoss -= jy;
     }
@@ -606,7 +606,7 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
         attackerRole: unit.role,
         attackerIsZhangNear: !!(unit.nearTaunt && !unit.rangedForm),
         attackerNearAtkCount: unit.nearAtkCount,
-        isKuLianAttack: !!(unit.isSongQingshu && unit.state._kuLianActive),
+        isKuLianAttack: !!(unit.state && unit.state._kuLianActive === true),
         isLinkAttack: !!unit.state._isLinkAttack,
         // 被动出手原因（纯展示）：反击/跟随/随动/联动/追击——render 层徽章与飘字的依据
         linkReason: unit.state?._linkReason || null,
