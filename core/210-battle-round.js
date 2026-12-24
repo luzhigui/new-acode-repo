@@ -1,7 +1,7 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 32.5 KB（33267 字节）
-// V6.9.0 | 2026-12-23 回合准备/加成子函数迁 core/227-battle-round-prep.js（纯搬家，RNG 序不变）
-export const VER = 'core/210-battle-round.js V6.9.0';
+// 预估字节数：约 33.5 KB（34322 字节）
+// V6.9.1 | 2026-12-24 组件声明 skip（寒离飒蓄力/小昭蝶变/蜘蛛卵）独立成步 yield，播完即同步护盾/状态，不再粘在下一家出手步里慢一拍
+export const VER = 'core/210-battle-round.js V6.9.1';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
@@ -171,6 +171,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         const sortedByPos = [...candidates].filter(u => u.alive && !u.state._isDead).sort((a, b) => a.pos - b.pos);
         const passUnits = [];
         const priorityDeclarations = [];
+        const skippedSteps = [];
 
         for (const u of sortedByPos) {
             const fullAllySide = teamOf(u, A, B);
@@ -190,15 +191,20 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             if (block) { passUnits.push({ unit: u, reason: block.label }); continue; }
             const decl = { priority: 0, skip: false, pass: false, jumpConsume: false };
             // log 随载荷下发：先机插队公告由组件（modules/327）推 SKILL_ANNOUNCE，core 不认识杨逍
-            eventBus.emit(SIGNAL_TYPES.BEFORE_ACTION_SELECT, { unit: u, declaration: decl, allySide: fullAllySide, enemySide: fullEnemySide, log });
+            // 候选独立日志桶：skip 的公告/PASS 独立成步，其余候选的日志仍并回主 log
+            const selectLog = [];
+            eventBus.emit(SIGNAL_TYPES.BEFORE_ACTION_SELECT, { unit: u, declaration: decl, allySide: fullAllySide, enemySide: fullEnemySide, log: selectLog });
             // 组件声明 skip = 本回合不行动：必须就地消费掉行动权，否则该单位一直 alive && !_acted，
             //   外层 while 永不退出（小昭·妹蜘蛛卵卡死即此因）。
             //   同时补一条与下方 passEntry 同结构的 PASS fact（回合末不变量要求行动权有账）。
+            //   独立成步：播完立刻 syncStoreFromStep，蓄力刷盾/状态不必等下一家出手播完才上屏。
             if (decl.skip) {
                 u.state._acted = true;
-                log.push({ factType: FACT_TYPES.PASS, data: { unit: { uid: u.uid, name: u.name, camp: u.camp, pos: u.pos, hp: u.hp }, reason: u.state._spiderEgg ? '蜘蛛卵结茧' : '组件声明skip', hpBefore: u.hp, hpAfter: u.hp, actualHeal: 0, events: [] } });
+                selectLog.push({ factType: FACT_TYPES.PASS, data: { unit: { uid: u.uid, name: u.name, camp: u.camp, pos: u.pos, hp: u.hp }, reason: u.state._spiderEgg ? '蜘蛛卵结茧' : '组件声明skip', hpBefore: u.hp, hpAfter: u.hp, actualHeal: 0, events: [] } });
+                skippedSteps.push(selectLog);
                 continue;
             }
+            if (selectLog.length) log.push(...selectLog);
             if (decl.pass) { passUnits.push({ unit: u, reason: '组件声明pass' }); continue; }
             priorityDeclarations.push({ unit: u, priority: decl.priority, jumpConsume: decl.jumpConsume });
         }
@@ -215,11 +221,11 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         return a.unit.pos - b.unit.pos;
     });
 
-    if (queue.length === 0) return { actingUnit: null, passEntry: null, isPriorityAction: false, consumed: [] };
+    if (queue.length === 0) return { actingUnit: null, passEntry: null, skippedSteps, isPriorityAction: false, consumed: [] };
     const head = queue[0];
-    if (head.isPass) return { actingUnit: null, passEntry: { unit: head.unit, reason: head.reason }, isPriorityAction: false, consumed: [] };
+    if (head.isPass) return { actingUnit: null, passEntry: { unit: head.unit, reason: head.reason }, skippedSteps, isPriorityAction: false, consumed: [] };
     // 插队只改顺序、不消费任何人
-    return { actingUnit: head.unit, passEntry: null, isPriorityAction: head.priority > 0, consumed: [] };
+    return { actingUnit: head.unit, passEntry: null, skippedSteps, isPriorityAction: head.priority > 0, consumed: [] };
     }
 
     let currentSide = state._firstSide || CAMP_TYPES.ENEMY;
@@ -261,6 +267,14 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             continue;
         }
         const orderResult = resolveActionOrder(candidates, log);
+        // 组件声明 skip 的独立步：先播完并 yield 一步，播放层本步收口即 syncStoreFromStep，
+        //   蓄力刷盾等状态当场刷新，不再等下一家攻击步播完才补上（寒离飒「刷盾慢一步」）。
+        if (orderResult.skippedSteps && orderResult.skippedSteps.length > 0) {
+            for (const skipLog of orderResult.skippedSteps) {
+                const skipEvents = flushBattleEvents();
+                yield makeStep(skipLog, skipEvents);
+            }
+        }
 
         if (orderResult.passEntry) {
             const { unit, reason } = orderResult.passEntry;
