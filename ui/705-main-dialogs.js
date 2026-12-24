@@ -1,6 +1,6 @@
 // ui/705-main-dialogs.js — 主界面弹窗（战报 / 音乐 / 投票 / 倒计时 / 日志工具）
-// 预估字节数：约 27.4 KB（28024 字节）
-export const VER = 'ui/705-main-dialogs.js V6.5.4';
+// 预估字节数：约 29.0 KB（29642 字节）
+export const VER = 'ui/705-main-dialogs.js V6.6.0';
 
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
@@ -126,6 +126,35 @@ export function showBattleReport(battleResultForInfo) {
         tableDiv.appendChild(table);
     }
     renderTable();
+
+    // 本局实际起播台词记录（player/513 写入各 step.voiceLines）
+    const recForVoices = getBattleRecording();
+    const voiceLines = [];
+    if (recForVoices && Array.isArray(recForVoices.steps)) {
+        recForVoices.steps.forEach((s, idx) => {
+            (s && Array.isArray(s.voiceLines) ? s.voiceLines : []).forEach(v => {
+                if (v && v.text) voiceLines.push({ step: idx + 1, name: v.name || '', text: v.text });
+            });
+        });
+    }
+    const voiceBox = document.createElement('details');
+    voiceBox.style.cssText = 'margin-top:8px;flex-shrink:0;font-size:12px;color:#cfcfe8;';
+    const voiceSummary = document.createElement('summary');
+    voiceSummary.style.cssText = 'cursor:pointer;color:#bb9cff;font-weight:bold;';
+    voiceSummary.textContent = `🔊 本局台词记录（${voiceLines.length}）`;
+    voiceBox.appendChild(voiceSummary);
+    const voiceListDiv = document.createElement('div');
+    voiceListDiv.style.cssText = 'max-height:140px;overflow:auto;margin-top:6px;padding:6px 8px;background:#14142a;border:1px solid #333;border-radius:4px;line-height:1.6;';
+    if (voiceLines.length) {
+        voiceListDiv.innerHTML = voiceLines.map(v =>
+            `<div><span style="color:#888;">第${v.step}步</span> ${v.name ? `<span style="color:#ffd700;">${v.name}</span>：` : ''}${v.text}</div>`
+        ).join('');
+    } else {
+        voiceListDiv.textContent = '本局未记录到实际起播台词';
+        voiceListDiv.style.color = '#888';
+    }
+    voiceBox.appendChild(voiceListDiv);
+    box.appendChild(voiceBox);
     
     let btnDiv = document.createElement('div');
     btnDiv.style.cssText = 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;flex-shrink:0;';
