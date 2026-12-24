@@ -365,6 +365,8 @@ export const BATTLE_STATE_SCHEMA = {
     _antiPoisonCredits:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 防化弟子本回合拦毒次数（回合开始统一结算回奶，2026-12-01）
     // 拼命弟子：当前攻击加成层数（每损失满 10% 生命 1 层），层数变化才重挂乘率
     _desperateStacks:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    // 木桩弟子：面板转换（攻归零并并入防/血）只做一次；modules/340 写，同名多实例各自记账
+    _woodenDummyConverted:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 武痴（空智）：走火入魔后本回合失效（回合开始由 modules/341 清回 false）
     _wuChiDisabled:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 空智·偷学范遥现身（2026-12-03）：偷学挂的潜伏/现身爆发残留登记旗，下回合偷学 install 开头统一摘
