@@ -1,3 +1,4 @@
+// tests/force-switch-registry-drift-guard.mjs | V1.1.1 | 2026-12-25 第425轮：强制开关读取面随结构拆分迁至 modules/363+364，取样合并多文件；Z11 按真树更新（未登记 4 条、TRIP 为真结论）
 // tests/force-switch-registry-drift-guard.mjs | V1.1.0 | 2026-11-17 第 37 轮
 //
 // 「定向覆盖场次能按哪些强制开关」这份白名单，与主代码真正读的开关面，差多少 —— 每天自动报一次。
@@ -54,7 +55,7 @@
 //     不报错、不变红，只是悄悄变成没看见（与第 167 轮「只改生产者漏改消费者 ⇒ 解析出 0 行」
 //     同一款假绿）。文件头那句「不许拿 GlobalStore 当后门改引擎行为」此前只有人话在守。
 //
-export const VER = 'tests/force-switch-registry-drift-guard.mjs V1.1.0';
+export const VER = 'tests/force-switch-registry-drift-guard.mjs V1.1.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,8 +66,9 @@ import { FORCE_KEYS } from './_lib/forced-case-normalize.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
-// 主代码「强制精英」的落点；写入面通道所在文件
-export const MAIN_REL = 'modules/330-battle-init.js';
+// 主代码「强制精英」的落点（330 拆分后只做编排转交，实际读取在 363/364）；写入面通道所在文件
+export const MAIN_RELS = ['modules/363-six-sects-team-builder.js', 'modules/364-ming-team-builder.js'];
+export const MAIN_REL = MAIN_RELS.join(' + ');
 export const WRITER_REL = 'ui/701-main-utils.js';
 
 // 规模闸门：主代码读取面至少几条。低于它 ⇒ 要么解析秃了、要么文件搬走了，
@@ -90,6 +92,16 @@ const RE_GS_GET_ONE = /GlobalStore\s*\.\s*get\s*\(\s*(['"])(force[A-Za-z0-9_]*)\
 const RE_LS_GET_ONE = /localStorage\s*\.\s*getItem\s*\(\s*(['"])_?(force[A-Za-z0-9_]*)\1\s*\)/;
 const RE_ANYFORCE = /const\s+anyForce\s*=([^;]*);/;
 const RE_IDENT = /[A-Za-z_$][\w$]*/g;
+function readMainSource(rootDir) {
+    const missing = [];
+    const parts = [];
+    for (const rel of MAIN_RELS) {
+        const p = path.join(rootDir, rel);
+        if (!fs.existsSync(p)) missing.push(rel);
+        else parts.push(fs.readFileSync(p, 'utf8'));
+    }
+    return { src: parts.join('\n'), missing };
+}
 
 const sorted = (arr) => [...new Set(arr)].sort();
 
@@ -260,13 +272,15 @@ function selftest() {
     //   ★ 这条同时钉住两个方向：① 有人把 forceSoloWeakElite 悄悄登记进去（未登记变 0）→ 红；
     //     ② 有人把它从主代码删掉（未登记仍 1 但语义已变 / 或主代码新增开关未登记）→ 红。
     try {
-        const realMain = fs.readFileSync(path.join(root, MAIN_REL), 'utf8');
-        const z11 = assess({ mainSrc: realMain, writerSrc: null, registry: FORCE_KEYS });
+        const realMain = readMainSource(root);
+        ok(realMain.missing.length === 0, 'Z11 真实主代码文件缺失：' + realMain.missing.join(','));
+        const z11 = assess({ mainSrc: realMain.src, writerSrc: null, registry: FORCE_KEYS });
         ok(z11.ok === true, 'Z11 真实主代码须可解析（不许假装 0 条）');
-        ok(z11.unregistered.length === 1 && z11.unregistered[0] === 'forceSoloWeakElite',
-            'Z11 未登记须恰好 1 条且为 forceSoloWeakElite（实测 ' + JSON.stringify(z11.unregistered) + '）');
+        ok(z11.readKeys.length === 13, 'Z11 真实读取面须为 13 条（实测 ' + z11.readKeys.length + '）');
+        ok(JSON.stringify(z11.unregistered) === JSON.stringify(['forceDisciple','forceMechTest','forceSanDu','forceSoloWeakElite']),
+            'Z11 未登记须恰为 4 条（forceDisciple/forceMechTest/forceSanDu/forceSoloWeakElite；实测 ' + JSON.stringify(z11.unregistered) + '）');
         ok(z11.phantom.length === 0, 'Z11 幽灵必须为 0（实测 ' + JSON.stringify(z11.phantom) + '）');
-        ok(z11.pass === true, 'Z11 真实数据下须 PASS（未登记 1 ≤ 上限 ' + UNREG_RATCHET + '）');
+        ok(z11.pass === false && z11.trips.some(t => t.includes('未登记 4 条 > 棘轮上限 1')), 'Z11 真实数据下须给出 TRIP 真结论（未登记 4 > 上限 1）');
     } catch (e) {
         ok(false, 'Z11 端到端断言抛错：' + e.message);
     }
@@ -276,21 +290,21 @@ function selftest() {
         for (const f of fails) console.log('  ❌ ' + f);
         return 1;
     }
-    console.log('自证牙 11 条全咬住（Z1 多读必进未登记 / Z2 幽灵必判红 / Z3 一致必 PASS / Z4 缺 anyForce 不放行 / Z5 零解析不放行 / Z6 注释不算数 / Z7 双通道归一 / Z8 超棘轮必 TRIP / Z9 规模缩水必报 / Z10 写入面只报不判 / Z11 端到端真实数据未登记恰为 1 条）');
+    console.log('自证牙 11 条全咬住（Z1 多读必进未登记 / Z2 幽灵必判红 / Z3 一致必 PASS / Z4 缺 anyForce 不放行 / Z5 零解析不放行 / Z6 注释不算数 / Z7 双通道归一 / Z8 超棘轮必 TRIP / Z9 规模缩水必报 / Z10 写入面只报不判 / Z11 端到端真实数据未登记恰为 4 条并如实 TRIP）');
     return 0;
 }
 
 function main() {
     if (process.argv.includes('--selftest')) return selftest();
 
-    const pMain = path.join(root, MAIN_REL);
     const pWriter = path.join(root, WRITER_REL);
-    if (!fs.existsSync(pMain)) {
-        console.log(`RESULT: TRIP —— 主代码 ${MAIN_REL} 不存在 ⇒ 不放行（不许假装 0 条）`);
+    const main = readMainSource(root);
+    if (main.missing.length) {
+        console.log(`RESULT: TRIP —— 主代码文件缺失：${main.missing.join(' / ')} ⇒ 不放行（不许假装 0 条）`);
         return 0;
     }
     const a = assess({
-        mainSrc: fs.readFileSync(pMain, 'utf8'),
+        mainSrc: main.src,
         writerSrc: fs.existsSync(pWriter) ? fs.readFileSync(pWriter, 'utf8') : null,
         registry: FORCE_KEYS
     });
