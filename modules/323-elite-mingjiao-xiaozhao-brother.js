@@ -1,6 +1,7 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.4';
+import { registerEnergyUlt } from './373-energy-ult.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
@@ -407,3 +408,31 @@ export function createXiaoZhaoBrotherComponent() {
 //   幼狮成长 → ON_ROUND_START 上一回合留下的幼狮按所在位置成形（1-6 雄狮 / 7-9 母狮）
 //   雄狮振奋 → AFTER_DAMAGE_APPLIED：雄狮命中后，己方全体存活角色永久 +atkPerHit 攻
 //   母狮随动 → AFTER_DAMAGE_APPLIED：母狮命中后，其他雄狮/母狮与谢逊各随动攻击一次（目标同母狮）
+
+// 能量奥义·天罗地网（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+//   对敌方全体各打一发蛛袭（穿透公式 + 精通额外伤害）；会打死人 → needsCtx，只在正常攻击时机释放
+registerEnergyUlt({
+    key: 'mei', name: '奥义·天罗地网', priority: 10, needsCtx: true,
+    match: (u) => !!(u && u.isXiaoZhaoBrother),
+    cast: (unit, ctx, api) => {
+        const p = api.EU().mei;
+        const enemies = api.enemies();
+        if (enemies.length === 0) return false;
+        const atk = api.getStat(unit, 'atk');
+        const masteryCount = (unit.state._masteredRoles && unit.state._masteredRoles.length) || 0;
+        const extraDmgMap = p.extraDmgMap || [0];
+        const extra = extraDmgMap[Math.min(masteryCount, extraDmgMap.length - 1)] || 0;
+        let totalSum = 0;
+        for (const t of enemies) {
+            const def = api.getStat(t, 'def');
+            const penetrationDmg = Math.floor(atk * (atk / (atk + def)) * p.penetrationRatio);
+            const totalDmg = penetrationDmg + extra;
+            totalSum += totalDmg;
+            api.applyStatChange(t, 'hp', -totalDmg, unit, '奥义·天罗地网');
+            api.emitHpChange(t);
+        }
+        api.emitHpChange(unit);
+        api.announce(`🕸️ 对敌方全体 ${enemies.length} 人各一发蛛袭（穿透 + 精通额外 +${extra}，合计 ${totalSum} 伤害）`);
+        return true;
+    }
+});

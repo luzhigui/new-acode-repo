@@ -10,7 +10,7 @@ import { getPerfParam } from '../core/223-perf-params.js';
 // 快照字段守卫（2026-12-16）：界面格子的数值只准读本步真值 frozenValues，
 //   漏冻结某个字段 → 界面退回上一步快照 → 表现就是「显示慢一步」（护盾慢刷实测）。
 //   以后新增任何界面数值，必须同步补进 core/210 makeStep 的 frozenValues，否则这里直接报错。
-const FROZEN_DISPLAY_FIELDS = ['atk', 'def', 'maxHp', 'hp', 'shield', 'badge'];
+const FROZEN_DISPLAY_FIELDS = ['atk', 'def', 'maxHp', 'hp', 'shield', 'badge', 'energy'];
 let _frozenGuardChecked = false;
 
 export function syncStoreFromStep(c, step) {

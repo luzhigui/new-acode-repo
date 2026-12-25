@@ -1,6 +1,7 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.0';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.1';
+import { registerEnergyUlt } from './373-energy-ult.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getBenefitTargets } from '../core/203-battle-utils.js';
@@ -297,3 +298,19 @@ export function createXiaoZhaoSisterComponent() {
 // 三档判定·落点判据：只看本次伤害落点 hpAfter 掉进哪一档，未消费的最高档优先补——
 //   被毒/反伤蹭过血线不算触发（它们不走 BEFORE_DAMAGE_APPLY），机会自动顺延到下一次正规攻击。
 //   三档 = 70% / 40% / 致死；致死档两种花法：正常攻击致死 → 飞天免死，毒/反伤致死 → 蜘蛛卵。
+
+// 能量奥义·蝶附·双飞（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+//   只在附身中释放 —— 宿主立刻获得一次额外行动；未附身时放不出来（保持满能等下次）
+registerEnergyUlt({
+    key: 'sis', name: '奥义·蝶附·双飞', priority: 10,
+    match: (u) => !!(u && u.isXiaoZhaoSister),
+    cast: (unit, ctx, api) => {
+        const hostUid = unit.state._butterflyHost;
+        if (!hostUid) return false;
+        const host = api.findUnit(hostUid);
+        if (!host) return false;
+        host.state._extraActions = (host.state._extraActions || 0) + 1;
+        api.announce(`🦋 宿主 ${host.name} 立刻获得一次额外行动`);
+        return true;
+    }
+});

@@ -257,7 +257,11 @@ export function renderGrid(id, camp) {
         // 能量条（2026-12-25）：全员都有奥义（5 人专属 + 其余按职业通用，modules/373）→ 存活单位都显示；
         //   与血条并排的 5px 竖条（青绿渐变、不加粗），满 100 变金色脉冲 + 格子金边（参数真源 CONFIG.ENERGY_ULT）
         const ENERGY_MAX = (CONFIG.ENERGY_ULT && CONFIG.ENERGY_ULT.max) || 100;
-        const energyVal = Math.max(0, Math.min(ENERGY_MAX, (latestUnit.state && latestUnit.state._energy) || 0));
+        // V7.1.25：优先读本步冻结真值 _frozen.energy（core/210 makeStep），缺失才退回快照 state._energy
+        const rawEnergy = latestUnit._frozen?.energy !== undefined
+            ? latestUnit._frozen.energy
+            : ((latestUnit.state && latestUnit.state._energy) || 0);
+        const energyVal = Math.max(0, Math.min(ENERGY_MAX, rawEnergy || 0));
         const energyPct = Math.round((energyVal / ENERGY_MAX) * 100);
         const energyReady = unit.alive && !isDead && energyVal >= ENERGY_MAX;
         const energyHtml = (unit.alive && !isDead)

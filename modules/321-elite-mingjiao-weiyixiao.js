@@ -1,7 +1,8 @@
 // modules/321-elite-mingjiao-weiyixiao.js — 明教精英「韦一笑」：组件工厂（青翼蝠王·吸血/轻功）
 // 预估字节数：约 4.4 KB（4550 字节）
 // V1.2.0 | 2026-12-25 WEI_HEAL 闪避吸血结算从 core/231 迁回本模块，经 core/208 registerDodgeEffectHandler 注册
-export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.0';
+export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.1';
+import { registerEnergyUlt } from './373-energy-ult.js';
 import { getMechanicField } from '../core/201-config-5v5-test.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -103,5 +104,19 @@ export function createWeiYixiaoComponent() {
         }
     };
 }
+
+// 能量奥义·青翼幻影（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+registerEnergyUlt({
+    key: 'wei', name: '奥义·青翼幻影', priority: 10,
+    match: (u) => !!(u && u.isWei),
+    cast: (unit, ctx, api) => {
+        const p = api.EU().wei;
+        const cur = unit.state._energyDodge || 0;
+        unit.state._energyDodge = Math.min(p.dodgeCap, cur + p.dodge);
+        api.emitHpChange(unit);
+        api.announce(`💨 自身闪避永久 +${Math.round(p.dodge * 100)}%（当前闪避加成 +${(unit.state._energyDodge * 100).toFixed(0)}%）`);
+        return true;
+    }
+});
 
 // 小昭·姊

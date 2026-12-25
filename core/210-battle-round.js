@@ -109,6 +109,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 // 护盾四池合计（蓄力临时 + 强化独立池 + 九阳永久 + 胡青牛限时）：与攻防同源冻结，
                 //   否则界面只能读上一步快照，表现为「刷盾慢一步」（寒离飒蓄力实测）
                 shield: getUnitShieldTotal(u),
+                // 能量（2026-12-25 modules/373）：与攻防同源冻结，否则能量条读快照慢半拍；回放也按步真值读
+                energy: (u.state && typeof u.state._energy === 'number') ? u.state._energy : 0,
                 // 徽章/状态图标同源冻结（2026-12-16）：计数胶囊（3击/七伤/融会）与 🦠毒 / 🌿回春 / 👗女装
                 //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
                 badge: {

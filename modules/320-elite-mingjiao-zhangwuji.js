@@ -4,7 +4,8 @@
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.2';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.3';
+import { registerEnergyUlt } from './373-energy-ult.js';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
@@ -378,3 +379,22 @@ export function createZhangWujiComponent() {
 }
 
 // 韦一笑
+
+// 能量奥义·九阳大成（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+registerEnergyUlt({
+    key: 'zhang', name: '奥义·九阳大成', priority: 10,
+    match: (u) => !!(u && u.isZhang),
+    cast: (unit, ctx, api) => {
+        const p = api.EU().zhang;
+        api.addMod(unit, 'atk', { source: '奥义·九阳大成', value: p.atk, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'def', { source: '奥义·九阳大成', value: p.def, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'maxHp', { source: '奥义·九阳大成', value: p.maxHp, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.refreshMaxHp(unit, null, '奥义·九阳大成');
+        const maxHpNow = api.getStat(unit, 'maxHp');
+        const healRaw = Math.max(1, Math.round(maxHpNow * p.healPct));
+        api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·九阳大成');
+        api.emitHpChange(unit);
+        api.announce(`☀ 战士加成 +1 层（攻+${p.atk} 防+${p.def} 血+${p.maxHp}）+ 九阳回血 ${Math.round(p.healPct * 100)}%（+${healRaw}）`);
+        return true;
+    }
+});

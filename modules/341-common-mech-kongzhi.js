@@ -7,7 +7,8 @@
 //          legacy 机制安装套 withInstallScope（mod.fromAbility 打 @stolen 戳）；删除 _stealSources 中文名白名单与 SKILL_ACTIVATED 手动喊话
 // V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
 //          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
-export const VER = 'modules/341-common-mech-kongzhi.js V1.8.0';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.8.1';
+import { registerEnergyUlt } from './373-energy-ult.js';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -355,3 +356,25 @@ export const stealSkillHandler = {
 
 registerMechanicHandler(MECHANIC_TYPES.WU_CHI, wuChiHandler);
 registerMechanicHandler(MECHANIC_TYPES.STEAL_SKILL, stealSkillHandler);
+
+// 能量奥义·醍醐灌顶（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+//   武痴 7 项正面顿悟一次性全拿一遍（不走走火入魔）
+registerEnergyUlt({
+    key: 'kongzhi', name: '奥义·醍醐灌顶', priority: 10,
+    match: (u) => !!(u && u.isKongZhi),
+    cast: (unit, ctx, api) => {
+        const p = api.EU().kongzhi;
+        api.addMod(unit, 'atk', { source: '奥义·醍醐灌顶', value: p.atk, ttl: 'permanent', group: 'energyUltKz', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'def', { source: '奥义·醍醐灌顶', value: p.def, ttl: 'permanent', group: 'energyUltKz', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'maxHp', { source: '奥义·醍醐灌顶', value: p.maxHp, ttl: 'permanent', group: 'energyUltKz', op: 'add', kind: 'growth' });
+        api.refreshMaxHp(unit, null, '奥义·醍醐灌顶');
+        const healRaw = Math.max(1, Math.round(api.getStat(unit, 'maxHp') * p.healPct));
+        api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·醍醐灌顶');
+        unit.state._acted = false;   // 恢复行动力（与武痴「恢复行动力」同口径）
+        unit.state._wuChiDodgeBonus = Math.min(p.dodgeCap, (unit.state._wuChiDodgeBonus || 0) + p.dodge);
+        unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + p.hit;
+        api.emitHpChange(unit);
+        api.announce(`🧘 七项顿悟全拿：攻+${p.atk} 防+${p.def} 血+${p.maxHp} 回血 ${healRaw} 恢复行动力 闪避+${Math.round(p.dodge * 100)}% 命中+${p.hit}%`);
+        return true;
+    }
+});
