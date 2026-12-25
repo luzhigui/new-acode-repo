@@ -16,20 +16,6 @@ import {
 } from '../modules/361-error-capture-data.js';
 import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn, fallbackCopy } from './732-bug-panel-kit.js';
 import { createLogAnchorController } from './733-log-anchor-controller.js';
-// fallbackCopy：730 拆分时引用丢了定义（lint no-undef ×2），按 701 同款降级复制补回
-const fallbackCopy = (txt) => {
-    const ta = document.createElement('textarea');
-    ta.value = txt;
-    ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;';
-    document.body.appendChild(ta);
-    ta.focus(); ta.select();
-    try {
-        const ok = document.execCommand('copy');
-        if (ok) showToast('已复制到剪贴板');
-        else showToast('复制失败，请长按文本手动复制');
-    } catch (e) { showToast('复制失败，请长按文本手动复制'); }
-    document.body.removeChild(ta);
-};
 import { recordLines, buildSavedCopyText, buildSingleRecordText } from './739-bug-record-format.js';
 import { createBugSavedList } from './742-bug-saved-list.js';
 import { renderUnitChips } from './744-bug-unit-chips.js';
