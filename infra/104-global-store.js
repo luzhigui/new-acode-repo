@@ -277,6 +277,29 @@ export function getPlayerContext() {
 // 状态单点读取（V6.2.0 收敛，全仓只此一处）：战斗期唯一数据源是 battleStore
 //   （ctx.store 已是 battleStore 的代理，直接取 GlobalStore）。ctx.UI.allyTeam/enemyTeam
 //   只在无 store 的离线/单测桩场景回落。原 render/403 与 ui/703 各有一份同名副本，现统一走这里。
+// getBattleUnits：battleStore.units 的唯一读取入口（2026-12-25 收口）。
+//   此前 fx/616×5、modules/362、ui/719、ui/703 各自 GlobalStore.get('battleStore') 摸现场，
+//   modules 层开过先例后会被照抄扩散——统一从本函数取，改 units 结构只动这里。
+// getBattleStore：battleStore 引用的安全读取（ui 层取 round 等整 store 语义时用）。
+export function getBattleStore() {
+    try {
+        const bs = GlobalStore.get('battleStore');
+        return bs && typeof bs.getState === 'function' ? bs : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+export function getBattleUnits() {
+    try {
+        const bs = GlobalStore.get('battleStore');
+        const st = bs && typeof bs.getState === 'function' ? bs.getState() : null;
+        return (st && st.units) || [];
+    } catch (e) {
+        return [];
+    }
+}
+
 export function getSideUnits(ctx, key) {
     const store = (ctx && ctx.store) || GlobalStore.get('battleStore');
     if (store && store.getState) {

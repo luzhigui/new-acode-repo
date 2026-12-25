@@ -4,7 +4,7 @@ export const VER = 'ui/719-button-state.js V1.4.1';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
-import { getState, GlobalStore } from '../infra/104-global-store.js';
+import { getState, GlobalStore, getBattleStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { buffsOfCamp } from '../modules/329-buff-tools.js';
 import { updateSpeedButtons } from './718-speed-controls.js';
@@ -57,7 +57,7 @@ const PERMANENT_SLOT_WINDOW = 3;
 function currentBattleRound() {
     const gs = getState.gs?.();
     if (gs !== 'RUNNING' && gs !== 'PAUSED') return null;
-    const store = GlobalStore.get('battleStore');
+    const store = getBattleStore();   // 2026-12-25 收口
     const r = store && typeof store.getState === 'function' ? store.getState().round : 0;
     return (typeof r === 'number' && r > 0) ? r : null;
 }

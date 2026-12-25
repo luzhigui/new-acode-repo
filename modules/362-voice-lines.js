@@ -8,7 +8,7 @@
 export const VER = 'modules/362-voice-lines.js V1.9.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
-import { GlobalStore } from '../infra/104-global-store.js';
+import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -115,12 +115,7 @@ function getSpeedMs() {
 // 台词对应的实时单位：战报事件入口常只传 { name }，气泡需要带 uid/camp/pos 的真实单位对象
 function resolveLiveUnit(unit) {
     if (!unit) return null;
-    let units = [];
-    try {
-        const bs = GlobalStore.get('battleStore');
-        const st = bs && typeof bs.getState === 'function' ? bs.getState() : null;
-        units = (st && st.units) || [];
-    } catch (e) {}
+    let units = getBattleUnits();   // 2026-12-25 收口：modules 层禁直摸 battleStore，统一走 104 getBattleUnits()
     if (unit.uid != null) {
         const byUid = units.find(u => u && u.uid === unit.uid);
         if (byUid) return byUid;

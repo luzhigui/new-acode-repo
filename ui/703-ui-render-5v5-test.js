@@ -7,7 +7,7 @@ import { getSkillParams, CONFIG } from '../core/201-config-5v5-test.js';
 import { getRoleSkills } from './710-role-cards.js';   // 漏 import 补上（详情弹窗技能栏查名片表）
 import { fmtHpText, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getMissBreakdown } from '../core/203-battle-utils.js';
-import { GlobalStore, getPlayerContext, getSideUnits } from '../infra/104-global-store.js';
+import { GlobalStore, getPlayerContext, getSideUnits, getBattleStore } from '../infra/104-global-store.js';
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import {
     renderGrid,
@@ -119,7 +119,7 @@ function updateDetailPopupContent() {
     const ctx = getCtx();
     if (!ctx) return;
     let uid = detailPopupUnit.uid;
-    const store = ctx.store || GlobalStore.get('battleStore');
+    const store = ctx.store || getBattleStore();   // 2026-12-25 收口
     let latestUnit = null;
     let allyTeam = [];
     let enemyTeam = [];

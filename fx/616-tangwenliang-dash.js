@@ -43,7 +43,7 @@ function ensureDashWatchdog() {
 //   快进：入口直接 return。
 import { clock } from '../infra/103-clock.js';
 import { getCellByPos } from './611-fx-ref-manager.js';
-import { GlobalStore } from '../infra/104-global-store.js';
+import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { getRoleIcon, getNameColorTier } from '../render/414-role-cards.js';
 import { isNamedCharacter, hasSkills } from '../core/201-config-5v5-test.js';
@@ -106,9 +106,7 @@ function revealGhostHp(uids) {
     }
     // 碰撞帧直接重绘成 payload 的 hpAfter：两种触发时机 store 的值不一样（主动=扣血前 / 被动=扣血后），
     //   只有引擎真值可靠，所以这里不读 store 的血量。
-    const store = GlobalStore.get('battleStore');
-    if (!store) return;
-    const units = store.getState().units;
+    const units = getBattleUnits();   // 2026-12-25 收口
     for (const gh of activeGhosts) {
         if (!gh.g || !gh.g.el) continue;
         if (!_hpRevealed.has(gh.uid)) continue;
@@ -150,8 +148,8 @@ function cardHtmlFromUnit(u, hpOverride) {
 function makeGhost(camp, fromPos, toPos, z, uid) {
     const r = rectOf(camp, fromPos);
     if (!r) return null;
-    const store = GlobalStore.get('battleStore');
-    const u = store ? store.getState().units.find(x => x.uid === uid) : null;
+    const units = getBattleUnits();   // 2026-12-25 收口
+    const u = units.find(x => x.uid === uid) || null;
     if (!u) return null;
     // 开场血量只认引擎扣血前的真值 hpBefore（不再掺 store 当前值：主动=扣前 / 被动=扣后，
     //   掺进来必然有一边错，min 兜底碰到 0/脏值就把血条打成空）
@@ -189,9 +187,7 @@ let _slowCreated = [];
 let _slowGhosts = [];
 
 function guardTick() {
-    const store = GlobalStore.get('battleStore');
-    if (!store) return;
-    const units = store.getState().units;
+    const units = getBattleUnits();   // 2026-12-25 收口
     for (const gh of activeGhosts) {
         if (!gh.g || !gh.g.el) continue;
         if (!_hpRevealed.has(gh.uid)) continue;
@@ -476,9 +472,9 @@ async function _dashSlowImpl(dash) {
     //   否则 storeAfter 清完 fly 后这里再设一次，真格会永久隐身。
     //   另：只隐藏「真的造出克隆体」的 uid（makeGhost 返回 null 时隐藏真格等于留一个空格）。
     {
-        const _store = GlobalStore.get('battleStore');
+        const _hasUnits = getBattleUnits().length > 0;   // 2026-12-25 收口
         const ghostUids = new Set(ghosts.map(gh => gh.uid));
-        if (_store && ghostUids.size > 0) {
+        if (_hasUnits && ghostUids.size > 0) {
             requestAnimationFrame(() => {
                 if (slowFinished || activeGhosts !== ghosts) return;
                 for (const m of moves) {
@@ -779,9 +775,9 @@ export async function showTangWenLiangDash(dash, opts) {
     //   保护判据：rAF 回来时若 ①本段已收尾（fxFinished）或 ②activeGhosts 已被别的轮次/淡出接管，就跳过——
     //   否则 storeAfter 清完 fly 后这里再设一次，真格会永久隐身。
     {
-        const _store = GlobalStore.get('battleStore');
+        const _hasUnits = getBattleUnits().length > 0;   // 2026-12-25 收口
         const ghostUids = new Set(ghosts.map(gh => gh.uid));
-        if (_store && ghostUids.size > 0) {
+        if (_hasUnits && ghostUids.size > 0) {
             requestAnimationFrame(() => {
                 if (fxFinished || activeGhosts !== ghosts) return;
                 for (const m of moves) {
