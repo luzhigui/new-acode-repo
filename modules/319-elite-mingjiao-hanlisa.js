@@ -1,14 +1,15 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 26.5 KB（27100 字节）
+// 预估字节数：约 24.4 KB（24950 字节）
+// V2.6.1 | 2026-12-25 修复寒离飒强化战报「获得 0 点护盾」与「30% 盾已刷新」旧文案：改用 content 真值 shieldPct/extraShieldPct 播报 25%+20% 两段护盾
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.0';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.1';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo } from '../core/218-state-keys.js';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
+import { requireBuffField } from '../core/201-config-5v5-test.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -62,11 +63,11 @@ export function createHanLiSaComponent() {
             };
 
             // —— 专属海克斯「寒离飒强化」（buffs.hlsPower1）——
-            //   与普通蓄力的差别：① 直接置相位 2（普通是 1 → 下回合行动前跳过；强化版他本回合照常行动）
-            //   ② 额外 armorBonus 护盾 ③ 全场嘲讽本回合只打他 ④ 本回合承伤桶改记「攻击者攻击力」
-            //   ⑤ 行动时再加 shieldPct×maxHp 护盾；回合末走既有 ON_ROUND_END(===2) 爆发分支，无需另写。
+            //   ① 回合开始直接置相位 2（不再等普攻凑双拳）；轮到他行动时 phase 2 同样跳过行动并刷新普通护盾
+            //   ② 回合开始获得 shieldPct×maxHp 普通护盾 + extraShieldPct×maxHp 独立护盾池（25% + 20%），独立池不刷新
+            //   ③ 全场嘲讽本回合只打他；回合末走既有 ON_ROUND_END(===2) 爆发分支，盾一并清零
+            //   ④ 本回合承伤桶按实际掉血全额计（HP_LOSS_APPLIED，不吃 bucketConvert）
             //   一场只触发一次（_hlsPowerUsed 是整场字段，跨局由 resetBattleTransientState 归零）。
-            const powerCfg = CONFIG.BUFFS[BUFF_TYPES.HLS_POWER_1] || {};
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON, (data) => {
                 // 强化回合标记每回合先清：不依赖回合末清，防他本回合阵亡后标记残留
                 hls.state._hlsTaunt = false;
@@ -77,16 +78,20 @@ export function createHanLiSaComponent() {
                 const activeBuffs = (myTeam && myTeam._activeBuffs) || [];
                 if (!activeBuffs.some(b => b && b.key === BUFF_TYPES.HLS_POWER_1)) return;
                 hls.state._hlsPowerUsed = true;
-                hls.state._hlsCharging = 2;   // 相位 2 = 本回合蓄力且回合末爆发；不经过相位 1，所以不跳过行动
+                hls.state._hlsCharging = 2;   // 相位 2 = 强化蓄力且回合末爆发；轮到行动同样跳过并刷新普通盾
                 hls.state._hlsTaunt = true;
                 hls.state._hlsTrueAbsorb = true;
+                // 2026-11-18 老板拍板：起蓄盾 25% 最大生命（重置语义）+ 20% 独立护盾池（先扣普通盾，爆发清零）
+                const powerShieldPct = requireBuffField('hlsPower1', 'shieldPct');
+                const powerExtraPct = requireBuffField('hlsPower1', 'extraShieldPct');
+                const powerShield = hls.maxHp * powerShieldPct;
+                const powerExtraShield = hls.maxHp * powerExtraPct;
                 // 动作播报优先：先落「强化起蓄」，再刷盾——否则 343 智取在刷盾瞬间 push，会排在动作播报前面
                 pushSkillAnnounce(data.log, hls, '寒离飒强化',
-                    `🌀 寒离飒强化：立刻起蓄，获得 ${fmtNum(powerCfg.armorBonus || 0)} 点护盾；嘲讽全场敌人本回合只攻击他（承伤按实际伤害全额计入轰拳）`,
+                    `🌀 寒离飒强化：立刻起蓄，获得 ${fmtNum(powerShield)} 点护盾（${Math.round(powerShieldPct * 100)}%）与 ${fmtNum(powerExtraShield)} 点独立护盾（${Math.round(powerExtraPct * 100)}%）；嘲讽全场敌人本回合只攻击他（实际掉血全额计入轰拳）`,
                     { floatText: '🌀强化', floatUid: hls.uid });
-                // 2026-11-18 老板拍板：起蓄盾与普通蓄力同口径（30% 重置语义）+ 20% 独立护盾池（先扣普通盾，爆发清零）
-                hls.state._shield = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'shieldPct'), A, B, { log: data.log });
-                hls.state._shieldExtra = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'extraShieldPct'), A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
+                hls.state._shield = stealShieldHalf(hls, powerShield, A, B, { log: data.log });
+                hls.state._shieldExtra = stealShieldHalf(hls, powerExtraShield, A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
             });
 
             // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/209 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
@@ -222,7 +227,7 @@ export function createHanLiSaComponent() {
             // —— 蓄力回合：跳过行动（core/210 声明通道，产 PASS 行）——
             //   相位 1 → 本回合首次轮到：skip、转 3（已跳过，等回合末爆发）、护盾刷到上限。
             //   相位 3 → 已跳过又被雄鹰恢复行动力：仍 skip（不打人），攻击力原值累加进轰拳基数，护盾再刷。
-            //   相位 2 属「寒离飒强化」路径（ON_ROUND_START 直接置 2、本回合照常攻击），这里不碰。
+            //   相位 2 属「寒离飒强化」路径（ON_ROUND_START 直接置 2，轮到行动同样跳过并刷新 25% 盾），由下方分支处理。
             eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
                 if (data.unit !== hls) return;
                 const charging = hls.state._hlsCharging || 0;
@@ -236,10 +241,12 @@ export function createHanLiSaComponent() {
                 };
                 if (xl.shieldPct == null) throw new Error('缺技能参数: 寒离飒.xuLi.shieldPct');
                 if (charging === 2) {
+                    const powerShieldPct = requireBuffField('hlsPower1', 'shieldPct');
+                    const powerShield = hls.maxHp * powerShieldPct;
                     // 动作播报优先：先落「强化蓄力中」，再刷盾——智取须排在蓄力播报之后
-                    announce({ log: data.log }, `🌀 ${hls.name} 强化蓄力中（本回合不行动，攻击力记入轰拳基数，回合末爆发，30% 盾已刷新）`);
-                    // 轮到行动刷新 30% 盾（与普通蓄力同「重置为上限」语义）；20% 独立池不刷新
-                    hls.state._shield = stealShieldHalf(hls, hls.maxHp * requireBuffField('hlsPower1', 'shieldPct'), A, B, { log: data.log });
+                    announce({ log: data.log }, `🌀 ${hls.name} 强化蓄力中（本回合不行动，攻击力记入轰拳基数，回合末爆发，护盾刷新为 ${fmtNum(powerShield)} 点）`);
+                    // 轮到行动刷新 25% 盾（与普通蓄力同「重置为上限」语义）；20% 独立池不刷新
+                    hls.state._shield = stealShieldHalf(hls, powerShield, A, B, { log: data.log });
                     addAtkEntry();
                     hls.state._hlsCharging = 3;
                     return;

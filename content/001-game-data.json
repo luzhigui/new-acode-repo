@@ -1,5 +1,5 @@
 {
-  "version": "5.21.10",
+  "version": "5.21.11",
   "updated": "2026-12-25",
 
   "config": {
@@ -1843,7 +1843,7 @@
       { "count": 9, "defBonus": 0.80, "atkBonus": 0.80 }
     ], "icon": "🤝" },
 
-    "hlsPower1": { "name": "寒离飒强化", "desc": "寒离飒立刻起蓄：获得 25% 最大生命护盾与 20% 最大生命的独立护盾池（先扣普通盾，爆发时一并清零），嘲讽全场敌人本回合只攻击他，本回合他承受的伤害按「对方攻击力」全额计入蓄意轰拳基数（不看实扣血量），回合末直接打出蓄意轰拳（本回合他不再行动）；轮到他行动时刷新 25% 最大生命护盾（独立池不刷新）。仅在他未蓄力时可选，全场仅一次", "heroRequirement": "isHanLiSa", "requires": "noCharge", "extraShieldPct": 0.2, "shieldPct": 0.25, "duration": 1, "icon": "🌀" },
+    "hlsPower1": { "name": "寒离飒强化", "desc": "寒离飒立刻起蓄：获得 25% 最大生命护盾与 20% 最大生命的独立护盾池（先扣普通盾，爆发时一并清零），嘲讽全场敌人本回合只攻击他，本回合他实际损失的生命全额计入蓄意轰拳基数（护盾吸收的部分不计），回合末直接打出蓄意轰拳（本回合他不再行动）；轮到他行动时刷新 25% 最大生命护盾（独立池不刷新）。仅在他未蓄力时可选，全场仅一次", "heroRequirement": "isHanLiSa", "requires": "noCharge", "extraShieldPct": 0.2, "shieldPct": 0.25, "duration": 1, "icon": "🌀" },
 
     "weiExclusive": {
       "name": "韦一笑强化1",
