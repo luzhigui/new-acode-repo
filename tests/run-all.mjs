@@ -1,3 +1,4 @@
+// V1.83.2 | 2026-12-25 看板 #444：OBSERVES 增挂两条只读普查——源码文本锚点普查 tests/source-anchor-census.mjs 与体检规则判定类型普查 tests/health-rule-type-census.mjs（均只报不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
 // V1.83.1 | 2026-12-25 看板 #432：注释回源——core/210:142 旧行号改指当前 `core/227-battle-round-prep.js:149` 的 `eventBus.clearAll()`（V1.3.3 协议锚点纪律）；不改检查项/阈值/断言。
 // V1.83.0 | 2026-12-25 看板 #417：OBSERVES 增挂「注册面6条硬判据自测(静态)」tests/registry-audit.mjs --selftest（修 R03 契约真源与 R08/R03 锚点后 6/6 造红全过、1.4s、基线 0 硬违规 ⇒ OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.82.0 | 2026-12-25 看板 #399：OBSERVES 增挂「写死读数断言普查(只读)」tests/snapshot-readout-census.mjs V1.0.0（#211 写死读数普查仪，扫 tests/*-case.mjs 写死读数断言行 32 条，只读不判红；--selftest 6/6、主跑 0.1s ⇒ 挂 OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
@@ -351,7 +352,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.83.1';
+export const VER = 'tests/run-all.mjs V1.83.2';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -847,7 +848,10 @@ const OBSERVES = [
     { name: '写死读数断言普查(只读)', script: 'tests/snapshot-readout-census.mjs', args: [], hard: true },
     // V1.83.0 | 2026-12-25 看板 #417：注册面 6 条硬判据逐一内存造红自测（R03 契约真源回源 core/240 后 6/6 PASS、1.4s、基线 0 硬违规）；
     //   纯静态只读不写盘 ⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
-    { name: '注册面6条硬判据自测(静态)', script: 'tests/registry-audit.mjs', args: ['--selftest'], hard: true }
+    { name: '注册面6条硬判据自测(静态)', script: 'tests/registry-audit.mjs', args: ['--selftest'], hard: true },
+    // V1.83.2 | 2026-12-25 看板 #444：两条只读普查挂 OBSERVES + hard:true（只报不判红，不进 CHECKS，退码口径不变）。
+    { name: '源码文本锚点只读普查', script: 'tests/source-anchor-census.mjs', args: [], hard: true },
+    { name: '体检规则判定类型普查(只读)', script: 'tests/health-rule-type-census.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

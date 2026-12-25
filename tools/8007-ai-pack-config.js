@@ -1,3 +1,4 @@
+// V6.2.16 | 2026-12-25 看板 #444：补登 tests/source-anchor-census.mjs、tests/health-rule-type-census.mjs（均只读普查，已挂 run-all OBSERVES+hard）
 // V6.2.15 | 2026-12-25 看板 #428：主代码编号重复收口，同步打包清单 257-attack-select-target / 258-attack-hit / 259-attack-group
 // V6.2.14 | 2026-12-25 看板 #417：补登 tests/registry-audit.mjs（注册面 6 条硬判据自测，已挂 run-all OBSERVES+hard）
 // V6.2.10 | 2026-12-25 看板 #399：补登 tests/snapshot-readout-census.mjs（#211 写死读数断言普查仪，已挂 run-all OBSERVES+hard）
@@ -89,7 +90,8 @@
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
 // V6.2.12 | 2026-12-25 自动补全 7 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.15';
+// V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.17';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -422,6 +424,9 @@ export const ALL_PROJECT_FILES = [
     '../tests/snapshot-readout-census.mjs',
     // 2026-12-25 补登 #417 tests/registry-audit.mjs（注册面 6 条硬判据 --selftest，已挂 run-all OBSERVES+hard）
     '../tests/registry-audit.mjs',
+    // 2026-12-25 补登 #444 tests/source-anchor-census.mjs / tests/health-rule-type-census.mjs（两条只读普查，已挂 run-all OBSERVES+hard）
+    '../tests/source-anchor-census.mjs',
+    '../tests/health-rule-type-census.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
     '../tests/lex-census-guard.mjs',
     // 2026-12-23 补登 #369 取证 tests/lex-clean-equiv-case.mjs（两份并存公共 clean 口径等价性对拍，只读取证）
@@ -596,6 +601,8 @@ export const ALL_PROJECT_FILES = [
     '../modules/378-xiaozhao-qiankun-derived.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../modules/373-energy-ult.js',
+    // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/_lib/health-assert-base.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
