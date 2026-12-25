@@ -1,8 +1,9 @@
 // ui/740-perf-preview-kit.js — 性能预览独立时钟引擎与 .pv-* 小工具（从 ui/731 拆出）
-// 预估字节数：约 3.1 KB（3208 字节）
+// 预估字节数：约 3.1 KB（3222 字节）
 // V1.0.0 | 2026-12-25 从 ui/731-perf-preview.js 拆出预览定时器/rAF/元素工厂
+// V1.0.1 | 2026-12-25 补 export PV_MS（从 731 拆出时留在本文件但漏导出，731 转口取不到）
 import { getPerfParams } from '../core/223-perf-params.js';
-export const VER = 'ui/740-perf-preview-kit.js V1.0.0';
+export const VER = 'ui/740-perf-preview-kit.js V1.0.1';
 
 // ── 预览引擎（独立于游戏时钟）──
 let _pvTimers = [];
@@ -73,6 +74,6 @@ export function pvFly(stage, kind, x0, x1, y, dur, onEnd) {
 }
 
 // 标题是否带 ms 后缀：四个 px/ms 速度项不带
-const PV_MS = new Set(['charMs', 'lineGap', 'lineGapSys', 'lineGapFx', 'floatLife', 'bubbleLife',
+export const PV_MS = new Set(['charMs', 'lineGap', 'lineGapSys', 'lineGapFx', 'floatLife', 'bubbleLife',
     'moveDur', 'moveStart', 'clawStart', 'closeHitDur', 'dashDur', 'burstDur',
     'bulletDur', 'countdownTick', 'corpseDelay']);

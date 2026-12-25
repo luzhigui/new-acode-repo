@@ -5,7 +5,8 @@
 // V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
 // V1.3.0 | 2026-12-25 记录文本格式函数拆至 ui/739-bug-record-format.js
 // V1.4.0 | 2026-12-25 已记录列表弹层拆至 ui/742-bug-saved-list.js
-export const VER = 'ui/730-error-capture.js V1.5.0';
+// V1.5.1 | 2026-12-25 补 import fallbackCopy（732 拆出后未导入，复制原文按钮点击即 ReferenceError）
+export const VER = 'ui/730-error-capture.js V1.5.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import {
@@ -13,7 +14,7 @@ import {
     nowIso, safeJson, fmtTime, fmtClock, summarizeError, loadSaved, persistSaved, captureLogTail,
     buildLogContext, enforceSliceBudget, collectBugContext, buildBugReport, formatArgs
 } from '../modules/361-error-capture-data.js';
-import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn } from './732-bug-panel-kit.js';
+import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn, fallbackCopy } from './732-bug-panel-kit.js';
 import { createLogAnchorController } from './733-log-anchor-controller.js';
 import { recordLines, buildSavedCopyText, buildSingleRecordText } from './739-bug-record-format.js';
 import { createBugSavedList } from './742-bug-saved-list.js';

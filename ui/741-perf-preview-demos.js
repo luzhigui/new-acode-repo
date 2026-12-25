@@ -1,11 +1,12 @@
 // ui/741-perf-preview-demos.js — 性能预览 18 项演示剧本与副标题（从 ui/731 拆出）
-// 预估字节数：约 15.6 KB（16002 字节）
+// 预估字节数：约 15.6 KB（16034 字节）
 // V1.0.0 | 2026-12-25 从 ui/731-perf-preview.js 拆出 PV 演示表与 pvSubtitle
-export const VER = 'ui/741-perf-preview-demos.js V1.0.0';
+// V1.0.1 | 2026-12-25 补 export PV / pvSubtitle（拆出时漏 export，731 转口 SyntaxError: 不提供 export named 'PV'）
+export const VER = 'ui/741-perf-preview-demos.js V1.0.1';
 import { pvEl, pvVal, pvField, pvLogbox, pvFloat, pvFly, pvLater, pvRequestFrame } from './740-perf-preview-kit.js';
 
 // ── 18 项演示。run(stage, v, done)：v = 当前 8x 档实际值 ──
-const PV = {
+export const PV = {
 
     /* ① 每字时长 */
     charMs(stage, v, done) {
@@ -357,7 +358,7 @@ const PV = {
 };
 
 /* 副标题（按值动态算） */
-function pvSubtitle(k, v, stage) {
+export function pvSubtitle(k, v, stage) {
     const fmt = n => Math.round(n);
     const w = (stage && stage.clientWidth) || 330;
     switch (k) {

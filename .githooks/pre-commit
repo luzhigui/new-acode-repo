@@ -24,4 +24,12 @@ if [ -n "$STAGED_JS" ]; then
         exit 1
     fi
 fi
+# 2026-12-25 第三道：主代码 7 目录 import/export 静态链接（拆文件漏 export / 导入不存在的导出名，如 PV/PV_MS/fallbackCopy）
+LINK_OUT="$(node --experimental-vm-modules .githooks/esm-syntax-check.mjs --link 2>&1)"
+LINK_STATUS=$?
+if [ "$LINK_STATUS" -ne 0 ]; then
+    echo "$LINK_OUT" >&2
+    echo "❌ pre-commit 拦截：模块导出/导入链接检查未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
+    exit 1
+fi
 exit 0

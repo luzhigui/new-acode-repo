@@ -1,7 +1,8 @@
 // ui/732-bug-panel-kit.js — Bug 面板通用 UI 零件（复制/下载/轻提示/弹层/标题/按钮，从 ui/730 拆出）
-// 预估字节数：约 5.7 KB（5831 字节）
+// 预估字节数：约 5.7 KB（5842 字节）
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出无业务状态的 DOM 与剪贴板工具，供报错面板/未来对话框复用
-export const VER = 'ui/732-bug-panel-kit.js V1.0.0';
+// V1.0.1 | 2026-12-25 导出 fallbackCopy（730 的复制按钮与 745 的报错列表仍按旧同文件作用域裸引用）
+export const VER = 'ui/732-bug-panel-kit.js V1.0.1';
 
 export function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -10,7 +11,7 @@ export function copyText(text) {
     fallbackCopy(text);
     return Promise.resolve();
 }
-function fallbackCopy(text) {
+export function fallbackCopy(text) {
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);
