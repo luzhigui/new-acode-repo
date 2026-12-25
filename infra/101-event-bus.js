@@ -17,7 +17,14 @@ class EventBus {
         this._errorCount = 0;
         this._lastError = null;
         this._recentErrors = [];
+        // 技能卡出招账本（core/247）安装作用域：安装偷学技能/效果卡期间注册的钩子自动包进出招单
+        this._triggerWrap = null;
+        this._triggerScopes = [];
     }
+
+    setTriggerWrapper(fn) { this._triggerWrap = typeof fn === 'function' ? fn : null; }
+    pushTriggerScope(scope) { this._triggerScopes.push(scope); }
+    popTriggerScope() { this._triggerScopes.pop(); }
 
     // key（可选）：钩子身份键。逐条声明注册的钩子（同一安装器 + 同优先级）闭包源码完全同形，
     //   只比 toString() 会把第 2 条起全部误判重复静默丢弃（V6.9.7 修：玄冥联动 鹤笔翁→鹿杖客 方向失效之根因）。
@@ -33,10 +40,13 @@ class EventBus {
             //   旧口径比源码文本，两个不同闭包只要源码一字不差就被当成重复——registerDoubleStrike
             //   对 A/B 两队各调一次，第二次的闭包带着另一队的 uid 数组，却被静默丢弃，
             //   表现为「有 ⚡ 但连击既不成功也不失败」。
-            return l.callback === callback;
+            return (l.raw || l.callback) === callback;
         });
         if (isDup) return;
-        this._listeners[signal].push({ priority, callback, key });
+        // 安装作用域（core/247 账本）：偷学技能安装期间注册的钩子自动套上出招单，回调里发生的状态变更都记到账上
+        const scopes = this._triggerScopes;
+        const wrapped = (scopes.length && this._triggerWrap) ? this._triggerWrap(scopes[scopes.length - 1], callback) : callback;
+        this._listeners[signal].push({ priority, callback: wrapped, raw: callback, key });
         this._listeners[signal].sort((a, b) => a.priority - b.priority);
     }
 
@@ -201,8 +211,11 @@ export const EXECUTION_LAYER = {
         ZONG_HEAL_ON_HIT: 60,   // 宗薇霞·命中后回血（modules/348）
         XIAN_JI_FREE: 95        // 羊晓·先机免行动力（modules/327）
     },
-    // 技能发动层（2026-12-13 阶段 B）：冷谦「冷面寒铁」当前唯一挂号者，后续机制按 skillActivation 逐步迁入
+    // 技能发动层（2026-12-13 阶段 B）：旧称「谁手动喊一声」，由 modules/305 emitSkillActivated 手动推；
+    //   2026-12-25 起由统一技能卡账本 core/247 的 ABILITY_EXECUTED 取代（本层仅留历史兼容，冷谦已不再订阅）。
     SKILL_ACTIVATED: {},
+    // 技能卡出招账单结算层（2026-12-25）：账本关闭一张「实际改变了状态」的出招单后广播，冷谦挂这里
+    ABILITY_EXECUTED: { LENG_QIAN_COUNTER: 10 },
     AFTER_DAMAGE_APPLIED: {
         // 周颠·癫：本击最先处理（先落狂性成长、再传染），免得结算中途死人（modules/333）
         CRAZY_CONTAGION: 1,

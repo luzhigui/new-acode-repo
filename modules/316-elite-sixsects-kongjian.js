@@ -1,14 +1,16 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
-// 预估字节数：约 13.8 KB（14102 字节）
-// V1.2.8 | 2026-12-21 首次受伤判定改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
-
+// 预估字节数：约 14 KB
+// V1.3.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 kongJian.jinGangBuHuai（owner 空见）
+//   · 开局挂护罩 / 首次受伤 / 友方阵亡 / 大成续杯 / 渡人渡己 全部是这张卡的触发器与 onInstall；
+//   · 挂护罩这个「实际改变状态」的动作由账本记账（writeState / addMod 自动记）→ 统一广播 ABILITY_EXECUTED；
+//   · 外部伤害不再由空见手动喊信号。旧 createKongJianComponent 保留为空工厂（兼容旧引用）。
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
-import { eventBus } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, requireField, emitSkillActivated } from './305-elite-helpers.js';
+import { SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.2.8';
+import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.0';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -17,143 +19,184 @@ const FLUSH_PRIORITY = 60;
 // 护罩消费：BEFORE_DAMAGE_APPLY 里排在飞天（SPIDER_IMMUNE=100）之后，飞天接管时不消耗护罩
 const CONSUME_PRIORITY = 110;
 
-export function createKongJianComponent() {
+const CARD_ID = 'kongJian.jinGangBuHuai';
+const ARMOR = '金刚不坏';
+const SELF_SECT = { name: '空见', skill: 'jinGangBuHuai' };
+
+function paramsOf(ctx) {
+    const skill = requireSkillParams(SELF_SECT.name, SELF_SECT.skill);
     return {
-        name: '空见',
-        register(eventBus, A, B, log, self) {
-            const kj = selfOrFindAlive(self, [...A, ...B], 'isKongJian');
-            if (!kj) return;
-            const myTeam = teamOf(kj, A, B);
+        maxUses: requireField(skill, 'maxUses', '空见.jinGangBuHuai'),
+        lowThreshold: requireField(skill, 'lowHpThreshold', '空见.jinGangBuHuai')
+    };
+}
 
-            const skill = requireSkillParams('空见', 'jinGangBuHuai');
-            const maxUses = requireField(skill, 'maxUses', '空见.jinGangBuHuai');
-            const lowThreshold = requireField(skill, 'lowHpThreshold', '空见.jinGangBuHuai');
+// 施加一个护罩：候选 = 本队存活且无护罩；空见阵亡时不含自己
+function grantOneShield(ctx, outLog, tag) {
+    const kj = ctx.holder;
+    const myTeam = teamOf(kj, ctx.A, ctx.B);
+    const candidates = myTeam.filter(u => u.alive && !u.state._immuneShield);
+    if (candidates.length === 0) return false;
+    const rng = getBattleRng();
+    const pick = candidates[rng.nextInt(0, candidates.length - 1)];
+    writeState(pick, '_immuneShield', { sourceUid: kj.uid, sourceName: kj.name }, 'shield');
+    writeState(kj, '_kongJianUsed', (kj.state._kongJianUsed || 0) + 1, 'state');
+    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
+    // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
+    addMod(kj, 'def', { source: ARMOR, value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai', kind: 'mechanic' });
+    if (outLog) {
+        const maxUses = paramsOf(ctx).maxUses;
+        const nth = kj.state._kongJianUpgraded ? '' : `（第 ${kj.state._kongJianUsed}/${maxUses} 次）`;
+        pushSkillAnnounce(outLog, kj, ARMOR, `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid, voiceCue: { name: '空见', event: 'shield' } });
+    }
+    return true;
+}
 
-            // 首次注册时初始化五个条件标记（battle 级字段，跨回合保留）
-            if (!kj.state._kongJianFlags) {
-                Object.assign(kj.state, {
-                    _kongJianFlags: { opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false }
-                });
-            }
+function checkUpgrade(ctx, outLog) {
+    const kj = ctx.holder;
+    if (kj.state._kongJianUpgraded) return;
+    const maxUses = paramsOf(ctx).maxUses;
+    if ((kj.state._kongJianUsed || 0) < maxUses) return;
+    kj.state._kongJianUpgraded = true;
+    if (outLog) {
+        pushSkillAnnounce(outLog, kj, '逗你玩', `🎭 逗你玩！${kj.name} 金刚不坏神功大成——「只能用五次」是逗你玩的，此后每回合自动加持护罩`, { voiceCue: { name: '空见', event: 'trick' } });
+    }
+}
 
-            // 施加一个护罩：候选 = 本队存活且无护罩；空见阵亡时不含自己
-            function grantOneShield(outLog, tag) {
-                const candidates = myTeam.filter(u => u.alive && !u.state._immuneShield);
-                if (candidates.length === 0) return false;
-                const rng = getBattleRng();
-                const pick = candidates[rng.nextInt(0, candidates.length - 1)];
-                pick.state._immuneShield = { sourceUid: kj.uid, sourceName: kj.name };
-                kj.state._kongJianUsed = (kj.state._kongJianUsed || 0) + 1;
-                // 阶段 B（2026-12-13）：护罩「真的挂到目标身上」= 金刚不坏发动完成 → 推一次技能发动（冷谦据此咬）
-                if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
-                emitSkillActivated(kj, 'kongJianShield', outLog, { targetUid: pick.uid });
-                // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
-                addMod(kj, 'def', { source: '金刚不坏', value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai', kind: 'mechanic' });
-                if (outLog) {
-                    const nth = kj.state._kongJianUpgraded ? '' : `（第 ${kj.state._kongJianUsed}/${maxUses} 次）`;
-                    pushSkillAnnounce(outLog, kj, '金刚不坏', `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid, voiceCue: { name: '空见', event: 'shield' } });
-                }
-                return true;
-            }
+// 触发一个条件：只入待发队列（已升级 / 已触发过 / 次数用尽 直接返回）；纯记账，不算「效果落地」
+function trigger(ctx, flagKey, outLog, reason) {
+    const kj = ctx.holder;
+    const maxUses = paramsOf(ctx).maxUses;
+    if (kj.state._kongJianUpgraded) return;
+    if ((kj.state._kongJianUsed || 0) + (kj.state._kongJianPending || 0) >= maxUses) return;
+    if (kj.state._kongJianFlags[flagKey]) return;
+    kj.state._kongJianFlags[flagKey] = true;
+    kj.state._kongJianPending = (kj.state._kongJianPending || 0) + 1;
+    if (outLog) {
+        pushSkillAnnounce(outLog, kj, ARMOR, `🛡️ ${reason}：金刚不坏神功发动`, { line: false, floatText: '🔔', floatUid: kj.uid });
+    }
+}
 
-            function checkUpgrade(outLog) {
-                if (kj.state._kongJianUpgraded) return;
-                if ((kj.state._kongJianUsed || 0) < maxUses) return;
-                kj.state._kongJianUpgraded = true;
-                if (outLog) {
-                    pushSkillAnnounce(outLog, kj, '逗你玩', `🎭 逗你玩！${kj.name} 金刚不坏神功大成——「只能用五次」是逗你玩的，此后每回合自动加持护罩`, { voiceCue: { name: '空见', event: 'trick' } });
-                }
-            }
+function onHurt(ctx, outLog, target, dmg, tag) {
+    const kj = ctx.holder;
+    const myTeam = teamOf(kj, ctx.A, ctx.B);
+    if (!target || !myTeam.includes(target)) return;
+    if (!dmg || dmg <= 0) return;
+    const lowThreshold = paramsOf(ctx).lowThreshold;
+    if (target.uid === kj.uid) {
+        trigger(ctx, 'selfHurt', outLog, `${kj.name} 首次受伤${tag}`);
+        if (kj.alive && kj.hp < kj.maxHp * lowThreshold) {
+            trigger(ctx, 'selfLow', outLog, `${kj.name} 生命降至 ${Math.round(kj.hp / kj.maxHp * 100)}%${tag}`);
+        }
+    } else {
+        trigger(ctx, 'allyHurt', outLog, `${target.name} 首次受伤${tag}`);
+    }
+}
 
-            // 触发一个条件：只入待发队列（已升级 / 已触发过 / 次数用尽 直接返回）
-            function trigger(flagKey, outLog, reason) {
-                if (kj.state._kongJianUpgraded) return;
-                if ((kj.state._kongJianUsed || 0) + (kj.state._kongJianPending || 0) >= maxUses) return;
-                if (kj.state._kongJianFlags[flagKey]) return;
-                kj.state._kongJianFlags[flagKey] = true;
-                kj.state._kongJianPending = (kj.state._kongJianPending || 0) + 1;
-                if (outLog) {
-                    pushSkillAnnounce(outLog, kj, '金刚不坏', `🛡️ ${reason}：金刚不坏神功发动`, { line: false, floatText: '🔔', floatUid: kj.uid });
-                }
-            }
-
-            // —— 条件0：开局（直接发出，此时没有攻击在跑） ——
-            if (!kj.state._kongJianFlags.opening) {
-                kj.state._kongJianFlags.opening = true;
-                grantOneShield(log, '开局');
-            }
-
-            // —— 条件1/2/4：友方受伤 / 自身首次受伤 / 自身血量≤70% ——
-            //   被护罩挡掉的那一击走 IMMUNE 分支，不到 AFTER_DAMAGE_APPLIED / SPLASH_DAMAGED，天然不触发
-            function onHurt(outLog, target, dmg, tag) {
-                if (!target || !myTeam.includes(target)) return;
-                if (!dmg || dmg <= 0) return;
-                if (target.uid === kj.uid) {
-                    trigger('selfHurt', outLog, `${kj.name} 首次受伤${tag}`);
-                    if (kj.alive && kj.hp < kj.maxHp * lowThreshold) {
-                        trigger('selfLow', outLog, `${kj.name} 生命降至 ${Math.round(kj.hp / kj.maxHp * 100)}%${tag}`);
-                    }
-                } else {
-                    trigger('allyHurt', outLog, `${target.name} 首次受伤${tag}`);
-                }
-            }
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, TRIGGER_PRIORITY, (data) => {
-                // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209），缺了直接抛错
+registerAbilityCard({
+    id: CARD_ID,
+    owner: SELF_SECT.name,
+    label: ARMOR,
+    allowDead: true,   // 自己阵亡当刻仍要发出护罩（旧组件同样挂在 ON_UNIT_DEATH 上）
+    onInstall(ctx) {
+        const kj = ctx.holder;
+        if (ctx.inst.stolen) {
+            // 偷来的卡当回合是全新入口（只借一回合，不继承上次偷学的条件标记/次数）
+            kj.state._kongJianFlags = { opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false };
+            kj.state._kongJianUsed = 0;
+            kj.state._kongJianPending = 0;
+            kj.state._kongJianUpgraded = false;
+        }
+        if (!kj.state._kongJianFlags) {
+            kj.state._kongJianFlags = { opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false };
+        }
+        // 条件0：开局（直接发出，此时没有攻击在跑）
+        if (!kj.state._kongJianFlags.opening) {
+            kj.state._kongJianFlags.opening = true;
+            grantOneShield(ctx, ctx.log, '开局');
+        }
+    },
+    triggers: [
+        // 条件1/2/4：友方受伤 / 自身首次受伤 / 自身血量≤阈值（被护罩挡掉的那一击走 IMMUNE 分支，天然不触发）
+        {
+            when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED,
+            priority: TRIGGER_PRIORITY,
+            handler(ctx, data) {
+                if (!ctx.holder.alive) return;
                 const settlement = readAttackSettlement(data, '316 空见首次受伤');
-                onHurt(data.log, data.target, settlement.dmg, '');
-            });
-            eventBus.on(SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {
-                onHurt(data.log, data.unit, data.dmg, '（溅射）');
-            });
-
-            // —— 条件3：友方阵亡（含自己） ——
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => {
-                if (kj.state._kongJianFlags.allyDead) return;
+                onHurt(ctx, data.log, data.target, settlement.dmg, '');
+            }
+        },
+        {
+            when: SIGNAL_TYPES.SPLASH_DAMAGED,
+            priority: 50,
+            handler(ctx, data) {
+                if (!ctx.holder.alive) return;
+                onHurt(ctx, data.log, data.unit, data.dmg, '（溅射）');
+            }
+        },
+        // 条件3：友方阵亡（含自己）
+        {
+            when: SIGNAL_TYPES.ON_UNIT_DEATH,
+            priority: 30,
+            handler(ctx, data) {
+                const kj = ctx.holder;
+                if (!kj.state._kongJianFlags || kj.state._kongJianFlags.allyDead) return;
+                const myTeam = teamOf(kj, ctx.A, ctx.B);
                 const myDead = (data.deadUnits || []).filter(u => myTeam.includes(u));
                 if (myDead.length === 0) return;
                 kj.state._kongJianFlags.allyDead = true;
                 kj.state._kongJianPending = (kj.state._kongJianPending || 0) + 1;
                 const selfDead = myDead.some(u => u.uid === kj.uid);
                 if (selfDead) {
-                    // 自己阵亡：立即发出（组件下一回合不再注册，pending 没人处理）
+                    // 自己阵亡：立即发出（pending 没人处理）
                     while (kj.state._kongJianPending > 0) {
-                        if (!grantOneShield(data.log, `${kj.name} 阵亡`)) break;
+                        if (!grantOneShield(ctx, data.log, `${kj.name} 阵亡`)) break;
                         kj.state._kongJianPending--;
                     }
-                    checkUpgrade(data.log);
+                    checkUpgrade(ctx, data.log);
                 } else if (data.log) {
-                    pushSkillAnnounce(data.log, kj, '金刚不坏', `🛡️ ${myDead.map(u => u.name).join('、')} 阵亡：金刚不坏神功发动`, { line: false, floatText: '🔔', floatUid: kj.uid });
+                    pushSkillAnnounce(data.log, kj, ARMOR, `🛡️ ${myDead.map(u => u.name).join('、')} 阵亡：金刚不坏神功发动`, { line: false, floatText: '🔔', floatUid: kj.uid });
                 }
-            });
-
-            // —— 待发队列：AFTER_ATTACK 统一发出 ——
-            eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, FLUSH_PRIORITY, (data) => {
+            }
+        },
+        // 待发队列：AFTER_ATTACK 统一发出
+        {
+            when: SIGNAL_TYPES.AFTER_ATTACK,
+            priority: FLUSH_PRIORITY,
+            handler(ctx, data) {
+                const kj = ctx.holder;
                 if ((kj.state._kongJianPending || 0) <= 0) return;
                 let sent = 0;
                 while (kj.state._kongJianPending > 0) {
-                    if (!grantOneShield(data.log, '触发')) break;
+                    if (!grantOneShield(ctx, data.log, '触发')) break;
                     kj.state._kongJianPending--;
                     sent++;
                 }
                 kj.state._kongJianPending = 0;   // 候选为空：本次作废，不跨轮保留
-                if (sent > 0) checkUpgrade(data.log);
-            });
-
-            // —— 升级后：每回合开始自动施加 ——
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 25, (data) => {
+                if (sent > 0) checkUpgrade(ctx, data.log);
+            }
+        },
+        // 升级后：每回合开始自动施加
+        {
+            when: SIGNAL_TYPES.ON_ROUND_START,
+            priority: 25,
+            handler(ctx, data) {
+                const kj = ctx.holder;
                 if (!kj.alive) return;
                 if (!kj.state._kongJianUpgraded) return;
-                grantOneShield(data.log, '大成');
-            });
-
-            // —— 渡人渡己（空见专属海克斯，2026-12-07）：选到那回合补齐护罩 + 即时加成；此后每回合叠加 ——
-            //   ① 选到时：按「选到时已给次数」锁存快照（_kongJianSalvationSnapshot），不足 5 次补齐到 5 次；
-            //      即时加成 = 旧次数 ×5 防御、同一数字 ×5×2.5 生命上限（一次性，按快照算不随后续次数变）。
-            //   ② 此后每回合叠加：已阵亡队友×2 攻击 + 存活队友×1 防御 + 存活敌人×5 生命上限，
-            //      全部 ttl:'permanent' + group:'kongJianSalvation'，体检可按 group 逐回合对照。
-            //   优先级 26（紧跟 25 的「大成」自动护罩之后）。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 26, (data) => {
+                grantOneShield(ctx, data.log, '大成');
+            }
+        },
+        // 渡人渡己（空见专属海克斯，2026-12-07）：选到那回合补齐护罩 + 即时加成；此后每回合叠加。
+        //   优先级 26（紧跟 25 的「大成」自动护罩之后）。
+        {
+            when: SIGNAL_TYPES.ON_ROUND_START,
+            priority: 26,
+            handler(ctx, data) {
+                const kj = ctx.holder;
                 if (!kj.alive) return;
+                const maxUses = paramsOf(ctx).maxUses;
                 const team = teamOf(kj, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.KONG_JIAN_SALVATION)) return;
                 const foeTeam = enemyTeamOf(kj, data.A, data.B);
@@ -165,15 +208,15 @@ export function createKongJianComponent() {
                     kj.state._kongJianSalvationSnapshot = { uses: usesAtPick };
                     let filled = 0;
                     while ((kj.state._kongJianUsed || 0) < maxUses) {
-                        if (!grantOneShield(data.log, '渡人渡己补齐')) break;
+                        if (!grantOneShield(ctx, data.log, '渡人渡己补齐')) break;
                         filled++;
                     }
-                    if (filled > 0) checkUpgrade(data.log);
+                    if (filled > 0) checkUpgrade(ctx, data.log);
                     const defBonus = usesAtPick * 5;
                     const hpBonus = Math.round(usesAtPick * 5 * 2.5);
-                    if (defBonus > 0) addMod(kj, 'def', { source: '渡人渡己', value: defBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
+                    if (defBonus > 0) addMod(kj, 'def', { source: '渡人渡己', value: defBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation', kind: 'growth' });
                     if (hpBonus > 0) {
-                        addMod(kj, 'maxHp', { source: '渡人渡己', value: hpBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
+                        addMod(kj, 'maxHp', { source: '渡人渡己', value: hpBonus, op: 'add', ttl: 'permanent', group: 'kongJianSalvation', kind: 'growth' });
                         refreshMaxHp(kj, null, '渡人渡己');
                     }
                     emitHpChange(kj);
@@ -185,25 +228,37 @@ export function createKongJianComponent() {
                 const deadAllies = team.filter(u => !u.alive).length;
                 const aliveAllies = team.filter(u => u.alive).length;
                 const aliveFoes = (foeTeam || []).filter(u => u.alive).length;
-                if (deadAllies > 0) addMod(kj, 'atk', { source: '渡人渡己', value: deadAllies * 2, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
-                if (aliveAllies > 0) addMod(kj, 'def', { source: '渡人渡己', value: aliveAllies, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
+                if (deadAllies > 0) addMod(kj, 'atk', { source: '渡人渡己', value: deadAllies * 2, op: 'add', ttl: 'permanent', group: 'kongJianSalvation', kind: 'growth' });
+                if (aliveAllies > 0) addMod(kj, 'def', { source: '渡人渡己', value: aliveAllies, op: 'add', ttl: 'permanent', group: 'kongJianSalvation', kind: 'growth' });
                 if (aliveFoes > 0) {
-                    addMod(kj, 'maxHp', { source: '渡人渡己', value: aliveFoes * 5, op: 'add', ttl: 'permanent', group: 'kongJianSalvation' , kind: 'growth' });
+                    addMod(kj, 'maxHp', { source: '渡人渡己', value: aliveFoes * 5, op: 'add', ttl: 'permanent', group: 'kongJianSalvation', kind: 'growth' });
                     refreshMaxHp(kj, null, '渡人渡己');
                 }
                 emitHpChange(kj);
                 if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：阵亡队友 ${deadAllies}→攻击+${deadAllies * 2}，存活队友 ${aliveAllies}→防御+${aliveAllies}，存活敌人 ${aliveFoes}→生命上限+${aliveFoes * 5}`, { floatText: '🪷', floatUid: kj.uid });
-            });
-
-            // —— 护罩消费：正规攻击（排在飞天之后；飞天接管时不消耗护罩） ——
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, CONSUME_PRIORITY, (data) => {
+            }
+        },
+        // 护罩消费：正规攻击（排在飞天之后；飞天接管时不消耗护罩）——纯防守消耗，不计新出招
+        {
+            when: SIGNAL_TYPES.BEFORE_DAMAGE_APPLY,
+            priority: CONSUME_PRIORITY,
+            reactive: true,
+            handler(ctx, data) {
                 const t = data.target;
                 if (!t || !t.state || !t.state._immuneShield) return;
                 if (Array.isArray(data.declarations) && data.declarations.some(d => d.immune)) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
                 t.state._immuneShield = null;
-            });
+            }
         }
+    ]
+});
+
+// 兼容旧引用（core/208 注册入口已不再登记空见；本工厂保留为空壳）
+export function createKongJianComponent() {
+    return {
+        name: '空见',
+        register() {}
     };
 }

@@ -155,6 +155,10 @@ export const SIGNAL_TYPES = Object.freeze({
     //   灭绝第三击倍率真的写进伤害。冷谦「冷面寒铁」只咬这个信号（不再用 AFTER_DAMAGE_APPLIED 猜）。
     //   统一入口 modules/305 emitSkillActivated()，禁止机制各自 eventBus.emit。
     SKILL_ACTIVATED: 'skillActivated',
+    // 统一技能卡出招账单结算（2026-12-25，core/247）：一张技能卡被触发、真正改变了场上状态（血/属性/护盾/控制/效果卡等）
+    //   后由账本统一结算并广播。冷谦只订阅本信号（不再订阅 SKILL_ACTIVATED，也不再由各技能手动喊一声）。
+    //   payload: { unit, abilityId, owner, label, changes:[...], log }。
+    ABILITY_EXECUTED: 'abilityExecuted',
     AFTER_ATTACK: 'afterAttack',
     AFTER_MISS: 'afterMiss',
     // 本击被免疫（小昭·妹飞天等）：core/209 免疫分支提前 return、不广播 AFTER_ATTACK；
@@ -202,7 +206,7 @@ export const SIGNAL_TYPES = Object.freeze({
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const ANGLE_SIGNALS = Object.freeze({
     // 技能施放也算一次行动 —— 2026-12-14 补（SKILL_ACTIVATED = 机制核心效果真正落地的那一刻，等价于「技能真的用出去了」）
-    [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, SIGNAL_TYPES.SKILL_ACTIVATED],
+    [ANGLE_TYPES.ATTACK]: [SIGNAL_TYPES.BEFORE_ATTACK, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, SIGNAL_TYPES.SKILL_ACTIVATED, SIGNAL_TYPES.ABILITY_EXECUTED],
     // CLAW_HIT_APPLIED 补进命中 —— 2026-12-14（白骨爪每结算一爪发一次 = 一爪打中，19 号 §1 第 2 行「落到对方身上」）
     [ANGLE_TYPES.HIT]: [SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, SIGNAL_TYPES.HIT_CONFIRMED, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE, SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.CLAW_HIT_APPLIED],
     [ANGLE_TYPES.DAMAGE]: [SIGNAL_TYPES.HP_LOSS_APPLIED, SIGNAL_TYPES.SPLASH_DAMAGED, SIGNAL_TYPES.CLAW_DAMAGE_APPLIED, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED],

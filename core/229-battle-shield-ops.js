@@ -1,9 +1,10 @@
 // core/229-battle-shield-ops.js — 限时护盾账本 + 通用承伤代挡钩子派发（原 core/214 护盾段拆出）
 // 预估字节数：约 3.0 KB
 // V1.0.0 | 2026-12-24 从 core/214 拆出：护盾/承伤代挡独立成文件，214 保留 re-export 兼容调用方
-export const VER = 'core/229-battle-shield-ops.js V1.0.0';
+export const VER = 'core/229-battle-shield-ops.js V1.1.0';
 
 import { getDamageAbsorbHooks } from './219-mechanic-registry.js';
+import { noteEffect } from './247-ability-context.js';
 
 // ── 限时护盾（胡青牛·见死不救）──
 // 每笔独立记账：扣盾只扣 amount，remaining 是剩余回合；到期整笔移除，
@@ -13,6 +14,7 @@ export function grantTimedShield(unit, amount, rounds) {
     if (!(amount > 0)) return;
     if (!Array.isArray(unit.state._timedShieldQueue)) unit.state._timedShieldQueue = [];
     unit.state._timedShieldQueue.push({ amount, remaining: rounds > 0 ? rounds : 1 });
+    noteEffect('shield', { targetUid: unit.uid, targetName: unit.name, amount });
 }
 
 // 扣盾：按笔先进先出，返回本次吃掉多少

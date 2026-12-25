@@ -17,6 +17,8 @@ import { resolveRoundStatGrants } from './217-effect-handlers.js';
 import { clearAllWatchers } from './220-unit-watch.js';
 import { getEliteFactories, getRoundComponentNames, getBuffRoundTransformers, getRoundHooks } from './208-registry-elite.js';
 import { eventBus } from '../infra/101-event-bus.js';
+import { beginAbilityRound, stageAbilityTriggersForRound, runAbilityCardInstalls } from './247-ability-context.js';
+import { resetEffectMountRound, mountEffectInstancesForRound } from './248-effect-instances.js';
 import { emitFullUnitState, emitHpChange, addMod, removeModsByTTL, refreshMaxHp, tickTimedShields } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, setBattleState, pushFact } from '../infra/102-core-utils.js';
@@ -147,6 +149,9 @@ export function installRoundMechanics(A, B, state, ctx, ds) {
     eventBus.clearAll();
     // 每回合 A/B 都是新克隆，上一回合的裁判登记（闭包引用旧对象）作废，必须清空重登
     clearAllWatchers();
+    // 技能卡账本（core/247）/ 效果卡实例（core/248）：清上回合被授予的技能卡与挂载令牌，清空本回合卡实例清单
+    beginAbilityRound(A, B);
+    resetEffectMountRound();
 
     const declaredSkills = [];
 
@@ -166,11 +171,22 @@ export function installRoundMechanics(A, B, state, ctx, ds) {
     // 回合安装钩子（背水队伍引用、飞行再生监听等）统一走 219 注册面
     for (const fn of getRoundInstallHooks()) fn({ eventBus, A, B, log: ctx.log });
 
+    // 技能卡（core/247）分段安装：① 先挂原生卡触发器（冷谦这类监听出招账本者先就位）
+    stageAbilityTriggersForRound(eventBus, A, B, ctx.log, { granted: false });
+    // 上一回合留下的效果卡实例继续生效（女装倒数 / 断锤形态 / 范遥潜伏）
+    mountEffectInstancesForRound(eventBus, A, B, ctx.log);
+
     // 元机制 / 技能机制先装（2026-12-13 阶段 B 修）：冷谦这类「监听全场发动」的机制由 installFromGameData 注册，
     //   原先排在组件工厂循环之后 —— 空见在自己的 register() 里就挂护罩并推 SKILL_ACTIVATED，
     //   那一刻冷谦的钩子还没注册，第 1 口的发动直接漏掉（实测 8 发 7 咬，差的正是安装期那一条）。
     //   先装机制、再装组件：监听全场者先就位，组件在自己 install 期产生的信号也能被接住。
+    //   （2026-12-25：空智偷学在这里把敌方技能卡授予空智 → _grantedAbilities）
     installFromGameData(eventBus, A, B, ctx.log, getGameData());
+    // ② 再挂本回合被授予的卡（空智偷来的卡）触发器，然后统一跑所有卡的 onInstall（空见护罩/杨逍选敌旗/范遥潜伏实例）
+    stageAbilityTriggersForRound(eventBus, A, B, ctx.log, { granted: true });
+    runAbilityCardInstalls();
+    // ③ onInstall 里新挂出的效果卡实例（范遥潜伏等）立刻补挂
+    mountEffectInstancesForRound(eventBus, A, B, ctx.log);
 
     // 工厂循环：回合组件标记在 modules 侧注册（core/208 注册面），引擎按「工厂名+camp」识别——
     //   每轮首个存活同名单位实例化一次、每个同名单位都 register，实例保留供主循环相位调度（不收 declarations）。

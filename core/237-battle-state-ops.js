@@ -1,12 +1,13 @@
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.2 KB（19655 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
-export const VER = 'core/237-battle-state-ops.js V1.0.0';
+export const VER = 'core/237-battle-state-ops.js V1.1.0';
 import { CONFIG } from './201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit } from './236-stat-mods.js';
+import { noteEffect } from './247-ability-context.js';
 
 const C = CONFIG;
 
@@ -158,6 +159,10 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     target[field] = field === 'hp' ? Math.min(target.maxHp, Math.max(0, stepped)) : stepped;
     if (field === 'hp' || field === 'maxHp') target[field] = Math.max(0, target[field]);
     target._allowStatWrite = _wasAllow1;
+    // 技能卡账本（2026-12-25）：血量真的变了就自动记一笔（技能无需自己喊一声）
+    if (field === 'hp' && target.hp !== oldVal) {
+        noteEffect('hp', { targetUid: target.uid, targetName: target.name, delta: target.hp - oldVal, source: source && source.name });
+    }
     if (field === 'hp' && delta < 0) {
         // 伤害类型标签（瞬时字段）：不进 state / 不登记 218，只给同一帧的监听器读；
         //   调用方没传就兜底 TRUE（= 直扣真伤），保证任何漏网扣血路径也有标签。

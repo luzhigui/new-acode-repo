@@ -19,6 +19,7 @@ import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
 import { consumeHexActions } from './224-hex-actions.js';
 import { teamAliveOrPending, guardStatWrite, resetStatGuardWarnings, clearRoundEntries, spawnHorsesAndPickDoubleStrike, prepareRoundSpawns, installRoundMechanics, prepareSoulDrain, applyTeamRoundBuffs } from './227-battle-round-prep.js';
+import { hasEffectInstance } from './248-effect-instances.js';
 
 
 
@@ -115,7 +116,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                         && ((u.state._duJiPoison.defDown && u.state._duJiPoison.defDown.rounds > 0)
                             || (u.state._duJiPoison.atkDown && u.state._duJiPoison.atkDown.rounds > 0))),
                     hasHcStacks: !!(u.state && Array.isArray(u.state._hcStacks) && u.state._hcStacks.length > 0),
-                    crossdress: !!(u.state && u.state._crossdressRounds > 0)
+                    crossdress: hasEffectInstance(u, 'doubleFaceDisguise', { live: true })   // 2026-12-25：女装改读效果卡实例（core/248）
                 }
             };
         }

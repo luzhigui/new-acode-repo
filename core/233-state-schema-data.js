@@ -239,7 +239,11 @@ export const BATTLE_STATE_SCHEMA = {
     // 空智·偷学回合戳（modules/341 写，core/214 addMod 读）：偷学期间落的永久词条带此戳，下回合开头回收
     _stealEpoch:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空智·偷学来源白名单（modules/341 写，core/214 addMod 读）：只有 source 命中名单的词条才打戳
-    _stealSources:           { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    //   2026-12-25 起停用：由技能卡账本 core/247 的 mod.fromAbility 戳取代（不再按中文名白名单打戳），字段留位兼容旧存档
+    _stealSources:           { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [DEPRECATED]
+    // 2026-12-25 技能交互骨架（core/247 账本 + core/248 效果卡实例）：
+    _grantedAbilities:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 本回合被授予的技能卡 [{cardId, owner, label}]（空智偷学写、247 安装器读；每回合开始清空）
+    _effects:                { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 效果卡实例 [{kind, owner, label, rounds, ...}]（248 每回合重挂驱动读，跨回合保留）
     // 空闻·往生（modules/344 写）：海克斯触发次数（2026-12-12 改为每回合开始必引爆一次）
     _wangShengCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（参数读小昭 mastery，逐层 1→6，6 层封顶）

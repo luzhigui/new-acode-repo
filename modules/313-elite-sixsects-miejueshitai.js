@@ -8,7 +8,8 @@ import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams, requireField, emitSkillActivated } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
+import { withAbilityFrame, noteEffect } from '../core/247-ability-context.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
 
@@ -179,10 +180,11 @@ export function createMieJueShiTaiComponent() {
 
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_THIRD_MULT, (data) => {
                 if (data.unit !== miejue || !miejue.alive || !isThirdHit()) return;
-                data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: third.dmgMultiplier, source: miejue, label: '灭绝三击' });
-                // 阶段 B2（2026-12-13）：三击倍率「真的写进本次伤害」这一刻推技能发动（不是判定成立的时刻）
-                if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] miejueThirdStrike ${miejue.name}`);
-                emitSkillActivated(miejue, 'miejueThirdStrike', data.log);
+                // 2026-12-25 技能卡账本：三击倍率「真的写进本次伤害」= 一次实际改变了结算的出招 → 包一张出招单广播 ABILITY_EXECUTED
+                withAbilityFrame({ abilityId: 'miejue.thirdStrike', owner: '灭绝师太', label: '灭绝三击', holder: miejue, log: data.log }, (frame) => {
+                    data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: third.dmgMultiplier, source: miejue, label: '灭绝三击' });
+                    noteEffect('damageMod', { label: '灭绝三击', value: third.dmgMultiplier, targetUid: miejue.uid, targetName: miejue.name });
+                });
             });
 
             eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_THIRD_LEECH, (data) => {

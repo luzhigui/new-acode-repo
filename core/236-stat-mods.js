@@ -1,7 +1,9 @@
 // core/236-stat-mods.js — 属性词条系统（addMod/getStat/statMulFactor/清理/hp 审计），从 core/214 拆出
 // 预估字节数：约 6.4 KB（6531 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；属性只算不存，getStat 现算口径不变
-export const VER = 'core/236-stat-mods.js V1.0.0';
+export const VER = 'core/236-stat-mods.js V1.1.0';
+
+import { noteEffect, getCurrentAbilityFrame } from './247-ability-context.js';
 
 // ========== 属性词条系统 ==========
 // 属性只算不存：所有加成登记为词条，getStat 现算。
@@ -13,13 +15,14 @@ export function addMod(unit, stat, mod) {
     if (!unit) return;
     if (!unit._mods) unit._mods = { atk: [], def: [], maxHp: [] };
     if (!unit._mods[stat]) unit._mods[stat] = [];
-    // 偷学回合戳（2026-12-12）：空智·偷学期间（state._stealEpoch 非空），来源命中 _stealSources 白名单的词条打戳，
-    //   供 modules/341 下回合开头精确回收「偷来的永久属性」——否则 ttl:'permanent' 会整局残留。
-    if (mod && mod.stealEpoch == null && mod.source && unit.state && unit.state._stealEpoch != null
-        && Array.isArray(unit.state._stealSources) && unit.state._stealSources.indexOf(mod.source) >= 0) {
-        mod.stealEpoch = unit.state._stealEpoch;
+    // 技能卡账本（2026-12-25，core/247）：出招单开着时自动记一笔「加了属性词条」；
+    //   偷学/被授予技能（stolen 出招单）期间落的词条打 fromAbility 戳，下回合回收按戳精确清——不再按中文 source 白名单。
+    const frame = getCurrentAbilityFrame();
+    if (mod && mod.fromAbility == null && frame && frame.stolen && frame.instId) {
+        mod.fromAbility = frame.instId;
     }
     unit._mods[stat].push(mod);
+    noteEffect('stat', { targetUid: unit.uid, targetName: unit.name, stat, source: mod && mod.source });
 }
 
 // hp 审计账本：体检对照器要核对「声明 heal/dot vs 实际落账」，此前这些纯记账条目

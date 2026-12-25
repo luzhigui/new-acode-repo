@@ -3,7 +3,9 @@
 // V1.5.4 | 2026-12-24 顿悟成佛改为按配置 rolls 掷骰（默认2次），持续4回合
 // V1.6.0 | 2026-12-24 偷学去掉 stealable 白名单，按敌方实际可安装机制取池并统一走 core/216 安装；
 //          技能只借一回合、已生效效果（女装/癫/断锤/潜伏等）跨回合延续，不再在 341 硬清状态
-export const VER = 'modules/341-common-mech-kongzhi.js V1.6.0';
+// V1.7.0 | 2026-12-25 技能交互骨架第 2 期：偷学池 = 敌方技能卡 + 未归卡的 mechanics；偷到的卡走 grantAbilityCard 由 core/247 安装；
+//          legacy 机制安装套 withInstallScope（mod.fromAbility 打 @stolen 戳）；删除 _stealSources 中文名白名单与 SKILL_ACTIVATED 手动喊话
+export const VER = 'modules/341-common-mech-kongzhi.js V1.7.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -11,8 +13,10 @@ import { installDeclaredSkills } from '../core/216-skill-mechanisms.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
 import { getGameData } from '../core/201-config-5v5-test.js';
-import { pushSkillAnnounce, requireSkillParams, emitSkillActivated } from './305-elite-helpers.js';
+import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
+import { withAbilityFrame, grantAbilityCard, withInstallScope, getAbilityCardsByOwner, getAbilityCardByMechanicType } from '../core/247-ability-context.js';
+import { hasEffectInstance } from '../core/248-effect-instances.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
@@ -173,40 +177,34 @@ export const wuChiHandler = {
     }
 };
 
-// ---------- 11门绝技：每回合安装期从敌方 mechanic 声明池偷一种装上（本回合全程生效） ----------
-// 2026-12-02 修「偷学不生效」两层根因：
-//   ① 原实现装在 ON_ROUND_START 钩子里，而 eventBus.emit 先 listeners.slice() 拍快照 →
-//      被偷机制自带的 ON_ROUND_START 钩子当回合收不到信号；改到 install()（installFromGameData 阶段，
-//      早于 prepareSoulDrain 的 ON_ROUND_START 广播）安装，钩子当回合就能吃到全部信号。
-//   ② 原实现用整场级 _stolenTypes 去重，而钩子每回合 clearAll → 同一 type 只在第一次被偷那回合装一次，
-//      之后重抽到直接跳过、钩子却已清空 = 白抽。install 每回合只跑一次，去重已无意义，整段删除。
+// ---------- 11门绝技：每回合安装期从敌方「技能卡 + 机制」池偷一种（本回合生效；技能只借一回合） ----------
+// 2026-12-25 技能交互骨架第 2 期：
+//   · 偷学池 = 敌方单位持有的技能卡（core/247 注册表）+ 敌方 mechanics 里还没被卡接管的条目
+//     （已被卡接管的 type 由卡池提供；WU_CHI / STEAL_SKILL 防套娃不偷）。
+//   · 偷到的卡 → grantAbilityCard 记进 state._grantedAbilities，由 247 安装器统一挂触发器/跑 onInstall；
+//     已打在敌方身上的效果（女装/断锤形态/潜伏）由 core/248 效果卡实例跨回合延续，下回合卡不在了也照常走完。
+//   · 偷到的 legacy mechanics → 照旧 core/216 安装，但安装期套 withInstallScope：它们自己注册的钩子与
+//     落的属性词条都归到一张「偷学单」上（mod.fromAbility 戳），下回合开头按戳精确回收非 growth 词条。
+const STEAL_CARD_SELF_EXCLUDE = ['kongZhi.wuChi', 'kongZhi.stealSkill'];
+
 export const stealSkillHandler = {
     fields: {},
     install({ A, B, log, decl }) {
         const all = allOf({ A, B });
         const self = all.find(u => u && u.name === decl.name && u.alive);
         if (!self) return;
-        // 偷学回收（2026-12-12 老板抓）：偷到的永久属性（殷天正莽撞、冷谦寒铁、空性以武会友…）
-        //   此前 addMod 写死 ttl:'permanent'，回合结束没人摘 →「只保一回合」实际变成整局永久收益。
-        //   口径：本回合开头摘掉上一轮带 stealEpoch 戳的永久词条（武痴自身成长 group=wuChi* 除外），
-        //   再把 epoch +1；本回合偷到的词条带新戳，下回合开头统一回收。戳只打在空智身上（见 core/214 addMod）。
+        // 偷学回收：上回合偷来的永久属性词条（fromAbility 戳为 @stolen）整批摘掉；
+        //   kind:'growth' 是自己用偷来的技能打出来的成长，永久保留；
+        //   已生效的效果卡实例（女装倒计时 / 断锤形态 / 潜伏）不在这里碰，由 248 每回合重挂按自身寿命走完。
         const reclaimStolenMods = () => {
-            const next = (self.state._stealEpoch || 0) + 1;
             for (const u of all) {
                 if (!u || !u._mods) continue;
                 let touchedHp = false;
                 for (const stat of Object.keys(u._mods)) {
                     const before = u._mods[stat];
                     const kept = before.filter(m => {
-                        if (!m || m.stealEpoch == null) return true;
-                        if (m.kind === 'growth') return true;   // 2026-12-23 通用化：kind=growth 全豁免，不再只认 wuChi 前缀
-                        // 断锤三式成长保留（2026-12-23 修）：成长是空智用偷来的断锤自己打出来的，
-                        //   不是「偷来的属性」；此前 source 撞了白名单被每回合清掉，而减半词条（'断锤三式·减半'）
-                        //   没撞名一直留着 → 只扣不还、越偷越弱。
-                        if (m.group === 'duanChuiGrow') return true;
-                        // 2026-12-24 效果延续：已触发的断锤形态（减半）与范遥现身爆发（+100%攻）
-                        //   属于技能产生后留在场上的效果，不随技能过期回收。
-                        if (m.group === 'duanChuiHalve' || m.group === 'fanYaoReveal') return true;
+                        if (!m || !m.fromAbility || !String(m.fromAbility).endsWith('@stolen')) return true;
+                        if (m.kind === 'growth') return true;
                         return false;
                     });
                     if (kept.length !== before.length) {
@@ -216,13 +214,10 @@ export const stealSkillHandler = {
                 }
                 if (touchedHp) { refreshMaxHp(u, null, '偷学回收'); emitHpChange(u); }
             }
-            self.state._stealEpoch = next;
         };
         reclaimStolenMods();
-        // 2026-12-24 技能/效果分离：下回合只卸载偷来的技能入口，不再硬清女装、潜伏、断锤形态等
-        //   已经生效的效果状态——他们由各自效果规则跨回合延续（modules/338/337/345 全局驱动）。
-        //   唯一要收的是「未触发就随技能结束」的预挂免斩杀：断锤没触发过时，下回合不应白留 _immuneExecute。
-        if (!self.state._duanChuiTriggered) self.state._immuneExecute = false;
+        // 未触发就随技能结束的预挂免斩杀（断锤形态已触发则保留，由效果卡实例继续驱动）
+        if (!hasEffectInstance(self, 'duanChuiForm')) self.state._immuneExecute = false;
         if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
         const gd = getGameData();
@@ -231,79 +226,107 @@ export const stealSkillHandler = {
             if (!m) return false;
             // 只防套娃：不偷同类武痴/偷学，其余一律按「敌方实际挂了什么 + 有没有可执行实现」进池
             if (m.type === MECHANIC_TYPES.WU_CHI || m.type === MECHANIC_TYPES.STEAL_SKILL) return false;
-            if (m.type) return !!getMechanicHandler(m.type);
+            if (m.type) {
+                if (getAbilityCardByMechanicType(m.type)) return false;   // 已归技能卡接管，走卡池
+                return !!getMechanicHandler(m.type);
+            }
             return DECLARATIVE_KEYS.some(k => k === 'targetRule' ? !!m[k] : (Array.isArray(m[k]) && m[k].length > 0));
         };
         const pool = [];
         enemy.forEach(u => {
             if (!u || !u.alive) return;
+            // ① 敌方原生技能卡
+            for (const card of getAbilityCardsByOwner(u.name)) {
+                if (STEAL_CARD_SELF_EXCLUDE.indexOf(card.id) >= 0) continue;
+                pool.push({ kind: 'card', name: u.name, card, label: card.label });
+            }
+            // ② 敌方还没被卡接管的 mechanics 条目
             const cfg = gd && gd.characters && gd.characters[u.name];
             if (!cfg || !Array.isArray(cfg.mechanics)) return;
             cfg.mechanics.forEach((m, index) => {
                 if (!isInstallable(m)) return;
-                pool.push({ name: u.name, index, entry: JSON.parse(JSON.stringify(m)) });
+                pool.push({ kind: 'mech', name: u.name, index, entry: JSON.parse(JSON.stringify(m)) });
             });
         });
         if (pool.length === 0) return;
         const picked = pool[getBattleRng().nextInt(0, pool.length - 1)];
-        const pickedType = picked.entry && picked.entry.type;
-        const originCfg = gd && gd.characters && gd.characters[picked.name];
-        const selfCfg = gd && gd.characters && gd.characters[self.name];
-        // 战报必须写中文：原主 skills[type].name 优先；无 type 的声明式组件按 descTruth 反查所属技能；
-        //   单技能角色才兜底唯一 named 段，其余退通用叫法，禁止裸枚举内部名。
-        const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
-        const effectTypes = new Set();
-        for (const k of ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules']) {
-            const arr = picked.entry && picked.entry[k];
-            if (Array.isArray(arr)) for (const el of arr) if (el && el.type) effectTypes.add(el.type);
-        }
-        let skillLabel = (pickedType && originCfg && originCfg.skills && originCfg.skills[pickedType] && originCfg.skills[pickedType].name) || '';
-        if (!skillLabel && originCfg && originCfg.skills) {
-            for (const [key, s] of Object.entries(originCfg.skills)) {
-                const truths = (s && s.descTruth) ? Object.values(s.descTruth) : [];
-                if (truths.some(t => t && (t.type === pickedType || effectTypes.has(t.type)))) {
-                    skillLabel = s.name || key;
-                    break;
+        const frameMeta = { abilityId: 'kongZhi.stealSkill', owner: '空智', label: '11门绝技', holder: self, log, instId: `kongZhi.stealSkill@${self.uid}` };
+        let skillLabel = picked.label || '';
+        if (picked.kind === 'card') {
+            // 技能卡偷学：只记一张「本回合授予」的卡，触发器和 onInstall 由 247 统一安装
+            withAbilityFrame(frameMeta, () => {
+                grantAbilityCard(self, picked.card.id, { owner: picked.card.owner, label: picked.card.label });
+            });
+            skillLabel = picked.card.label;
+        } else {
+            const pickedType = picked.entry && picked.entry.type;
+            const originCfg = gd && gd.characters && gd.characters[picked.name];
+            const selfCfg = gd && gd.characters && gd.characters[self.name];
+            // 战报必须写中文：原主 skills[type].name 优先；无 type 的声明式组件按 descTruth 反查所属技能；
+            //   单技能角色才兜底唯一 named 段，其余退通用叫法，禁止裸枚举内部名。
+            const namedSegs = originCfg && originCfg.skills ? Object.values(originCfg.skills).filter(s => s && s.name) : [];
+            const effectTypes = new Set();
+            for (const k of ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules']) {
+                const arr = picked.entry && picked.entry[k];
+                if (Array.isArray(arr)) for (const el of arr) if (el && el.type) effectTypes.add(el.type);
+            }
+            skillLabel = (pickedType && originCfg && originCfg.skills && originCfg.skills[pickedType] && originCfg.skills[pickedType].name) || '';
+            if (!skillLabel && originCfg && originCfg.skills) {
+                for (const [key, s] of Object.entries(originCfg.skills)) {
+                    const truths = (s && s.descTruth) ? Object.values(s.descTruth) : [];
+                    if (truths.some(t => t && (t.type === pickedType || effectTypes.has(t.type)))) {
+                        skillLabel = s.name || key;
+                        break;
+                    }
                 }
             }
-        }
-        if (!skillLabel) skillLabel = namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技';
-        self.state._stealSources = [skillLabel];
-        const undoGraft = [];
-        if (originCfg && selfCfg) {
-            if (pickedType && originCfg.skills && originCfg.skills[pickedType]) {
-                selfCfg.skills = selfCfg.skills || {};
-                const had = Object.prototype.hasOwnProperty.call(selfCfg.skills, pickedType);
-                const prev = selfCfg.skills[pickedType];
-                selfCfg.skills[pickedType] = originCfg.skills[pickedType];
-                undoGraft.push(() => { if (had) selfCfg.skills[pickedType] = prev; else delete selfCfg.skills[pickedType]; });
+            if (!skillLabel) skillLabel = namedSegs.length === 1 ? namedSegs[0].name : '敌方秘技';
+            const undoGraft = [];
+            if (originCfg && selfCfg) {
+                if (pickedType && originCfg.skills && originCfg.skills[pickedType]) {
+                    selfCfg.skills = selfCfg.skills || {};
+                    const had = Object.prototype.hasOwnProperty.call(selfCfg.skills, pickedType);
+                    const prev = selfCfg.skills[pickedType];
+                    selfCfg.skills[pickedType] = originCfg.skills[pickedType];
+                    undoGraft.push(() => { if (had) selfCfg.skills[pickedType] = prev; else delete selfCfg.skills[pickedType]; });
+                }
+                if (pickedType && Array.isArray(originCfg.mechanics)) {
+                    const entry = originCfg.mechanics.find(m => m && m.type === pickedType);
+                    if (entry) {
+                        selfCfg.mechanics = selfCfg.mechanics || [];
+                        const i = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
+                        const prev = i >= 0 ? selfCfg.mechanics[i] : null;
+                        if (i >= 0) selfCfg.mechanics[i] = entry; else selfCfg.mechanics.push(entry);
+                        undoGraft.push(() => {
+                            if (i >= 0) { selfCfg.mechanics[i] = prev; return; }
+                            const j = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
+                            if (j >= 0) selfCfg.mechanics.splice(j, 1);
+                        });
+                    }
+                }
             }
-            if (pickedType && Array.isArray(originCfg.mechanics)) {
-                const entry = originCfg.mechanics.find(m => m && m.type === pickedType);
-                if (entry) {
-                    selfCfg.mechanics = selfCfg.mechanics || [];
-                    const i = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
-                    const prev = i >= 0 ? selfCfg.mechanics[i] : null;
-                    if (i >= 0) selfCfg.mechanics[i] = entry; else selfCfg.mechanics.push(entry);
-                    undoGraft.push(() => {
-                        if (i >= 0) { selfCfg.mechanics[i] = prev; return; }
-                        const j = selfCfg.mechanics.findIndex(m => m && m.type === pickedType);
-                        if (j >= 0) selfCfg.mechanics.splice(j, 1);
+            // 偷来的钩子/效果归到一张「偷学单」：回调里发生的状态变更、落下的属性词条都自动打 @stolen 戳
+            const stolenInst = {
+                cardId: `mech:${pickedType || 'declarative'}`,
+                card: { id: `mech:${pickedType || 'declarative'}`, owner: picked.name, label: skillLabel },
+                owner: picked.name,
+                holder: self,
+                stolen: true,
+                instId: `mech:${pickedType || 'declarative'}@${self.uid}@stolen`,
+                A, B, log
+            };
+            const stolenFrame = Object.assign({}, frameMeta, { stolen: true, instId: stolenInst.instId, label: skillLabel });
+            withAbilityFrame(stolenFrame, () => {
+                const stolenDecl = { ...picked.entry, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name };
+                try {
+                    withInstallScope(stolenInst, () => {
+                        installDeclaredSkills(eventBus, A, B, log, [stolenDecl]);
                     });
+                } finally {
+                    for (const undo of undoGraft.reverse()) undo();
                 }
-            }
+            });
         }
-        // 统一走 core/216 安装：带 type 的机制交给注册表，九阳等声明式组件交给 onHit/beforeDamage 管线，
-        //   不再为九阳在 341 单开一套状态与钩子。
-        const stolenDecl = { ...picked.entry, name: self.name, camp: self.camp, stolenBy: self.name, stolenFrom: picked.name };
-        try {
-            installDeclaredSkills(eventBus, A, B, log, [stolenDecl]);
-        } finally {
-            for (const undo of undoGraft.reverse()) undo();
-        }
-        // 阶段 B2（2026-12-13）：偷学「真的嫁接完成」这一刻推技能发动（try 正常走完才算成功，抛错不会到这里）
-        if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongZhiSteal ${self.name}`);
-        emitSkillActivated(self, 'kongZhiSteal', log);
         // 战报必须写中文已在上方求好（skillLabel），此处只负责播报
         pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
     }

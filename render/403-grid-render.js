@@ -7,6 +7,7 @@
 // V7.1.26 | 2026-12-23 补版本日志行（VER 早已抬到 7.1.26，日志只到 7.1.25，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 export const VER = 'render/403-grid-render.js V7.1.26';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
+import { hasEffectInstance } from '../core/248-effect-instances.js';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -289,7 +290,7 @@ export function renderGrid(id, camp) {
         // 彭莹玉·双面观音女装期间：只把「未行动」格的淡绿底换成淡粉红（内联样式压过 .cell.ready 的
         //   #d4edda，但不影响 !important 的 resting/fixed-unit/受击闪色）；已行动格保持 acted 原色，
         //   褪装后 readyClass 分支不再命中，底色自动回淡绿。文字/图标/边框/血条一律不动。
-        if (readyClass && unit.state && unit.state._crossdressRounds > 0) div.style.background = '#ffe4ec';
+        if (readyClass && hasEffectInstance(unit, 'doubleFaceDisguise', { live: true })) div.style.background = '#ffe4ec';
         // 金刚不坏护罩：淡金罩子由 CSS 伪元素画，随格子重绘自动跟随（state 清空即消失）
         // 死亡格不画罩子：毒/反伤/自损不走免疫分支，护罩没被消耗人却死了——红底✕外罩金圈很怪
         if (unit.state && unit.state._immuneShield && !isDead) div.classList.add('has-immune-shield');
@@ -406,7 +407,7 @@ export function renderGrid(id, camp) {
 
         // 彭莹玉·双面观音：女装期间（_crossdressRounds > 0）技能图标槽挂 👗 状态标记，
         //   名字保持本名不动；褪装（回合归零）图标自动消失
-        const crossdressNow = badgeFrozen ? badgeFrozen.crossdress : !!(unit.state && unit.state._crossdressRounds > 0);
+        const crossdressNow = badgeFrozen ? badgeFrozen.crossdress : hasEffectInstance(unit, 'doubleFaceDisguise', { live: true });
         if (crossdressNow) eliteSkillIcon += ' 👗';
 
         let logoList = [];
