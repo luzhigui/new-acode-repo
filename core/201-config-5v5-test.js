@@ -365,6 +365,7 @@ const CONFIG = {
     get ZHANG_RONGHUI_RATIO() { return getGameData().config.zhangRonghuiRatio; },     // 融会贯通真伤系数
     HEAL_REDUCE_MULT: 0.67,                // 全局禁疗/抑疗统一乘数（=减疗 33%）：寒毒/玄冥毒/蹦寒毒/杨逍截脉/拼命弟子共用此单一真源（2026-11-21 由 XUANMING_POISON_HEAL_REDUCE 改名）
     get MASTERY_FULL_BONUS_LAYERS() { return getGameData().config.masteryFullBonusLayers; },   // 小昭全精通后额外加的层数
+    get ENERGY_ULT() { return getGameData().config.energyUlt; },   // 能量条 + 自动奥义参数（modules/369 唯一真源）
 
     get ELITE_POOL() {
         return getHeroPools().enemyElitePool;

@@ -1,11 +1,11 @@
 {
- "ver": "7d0b80eb9e035c8011abd9d66e79af413d2ebf339070b1bcc899f91a81f62e3f",
+ "ver": "664cfaba5ab4e7e0b7671a1dbf32e4fba2d12813a5b5db12bc181deb270167c0",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 250,
+ "count": 257,
  "files": [
   [
    "content/001-game-data.json",
-   "551a11604eb8bf1459237fdade22867a8cd8f1d1f107d15cd454446703e15eac"
+   "164928c9440120c2b2f58bddc478abd1d9bc7de0c90566652052ed8bfbfbe749"
   ],
   [
    "content/002-hex-enhance.json",
@@ -25,7 +25,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "3c705e7c49ffc44d9eafbcb8e480133e1dcda6b7220165f10d939cb230340241"
+   "806e68740cb84c9ab225dc79b8cf4a5d617d25bfe89d644427883a386e25258a"
   ],
   [
    "core/202-unit.js",
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "f7569d408fe4f0a314cf400d5edd396dc939d04de6cd1509a3f44eb61c226582"
+   "85e9317877809bfaf0f11ca732fd1a03b1fabf6c9dfb4d3963024d4b4a1fd887"
   ],
   [
    "core/210-battle-round.js",
@@ -81,7 +81,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "d7ec55a88a9225218710e9f3832ea5b0151210ceb0265f7a37a14ae24efee480"
+   "0a8716ceb832d479378b61439690de1f13321028413ec0067c7d7a5eb7af6f75"
   ],
   [
    "core/217-effect-handlers.js",
@@ -137,7 +137,7 @@
   ],
   [
    "core/230-battle-role-hooks.js",
-   "990f67375c57d95cde066c68e1cfca446e209a6fc2a4ae42460cfea7e04e83bd"
+   "cc2124d62844df26b47f55abbcc643ae539f40efc381494979a5528e5af1703b"
   ],
   [
    "core/231-attack-damage.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "f722d3e052f997aa3dbdc620299074eb2e663c28eafe749498e3b2a9150d83de"
+   "688e830cd3d1b073a0c11efd6c716a96d00bfc7e3876af01cc65938479d66ed9"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -205,7 +205,7 @@
   ],
   [
    "core/247-ability-context.js",
-   "006ca6934af584f4c391f07af2d24de1c0f97831b726c2b11490f39e131c63bb"
+   "18433ec450e9180d422ef2892f3818c3555a47bfcff525a9910b00a21631c794"
   ],
   [
    "core/247-attack-select-target.js",
@@ -213,7 +213,7 @@
   ],
   [
    "core/248-attack-hit.js",
-   "2d98541283833638fc4e6c08138bdd95a55929d9f9cec8da3d0cde10772c8cb6"
+   "df4c1bfc551fe5fd11745f05fb358e34ec709448958024e8109d79eef721f259"
   ],
   [
    "core/248-effect-instances.js",
@@ -221,7 +221,7 @@
   ],
   [
    "core/249-attack-apply-result.js",
-   "f9a0176899c47f66307234af1498ca385d33cce7fbd4534acbae9b467704cc1b"
+   "264f75cd99bd69eab655e0c79252822d22fa66b8a2c8b2ed69ad35a71004a803"
   ],
   [
    "core/250-attack-group.js",
@@ -249,7 +249,7 @@
   ],
   [
    "core/256-attack-target-prep.js",
-   "c4ac16b7a795f81eb6e284e58a0fb3e0b1ca887978dc1edb445e80ab6da3accf"
+   "eca673d63755f9d5f5116740ffdc89e8d20eb9920df5a5aff97e8f8329b3e9a9"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -337,11 +337,11 @@
   ],
   [
    "index.html",
-   "a048c4a67f3f12cfb05abcbf5042e76ee72d3afc3b23b45dffafcc758c8fe8f2"
+   "95adaa90c13780d7adb79382d90cadd1e657d7fb7c2f5d834e10600e60844115"
   ],
   [
    "infra/101-event-bus.js",
-   "4a024387b6b06ff026f78b8a0a73381e10ebd24ca4eab8dde3cd3233ed3eed32"
+   "5e3fff4e2c3f1d1aa0a835d1f2f93e6fab8b33eedec726fcd33eadaef5dbff4f"
   ],
   [
    "infra/102-core-utils.js",
@@ -405,7 +405,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "4d6190f02aae2a31f54cabb87209c0dc1b36c806c2f58e15cea2ed7647bed31f"
+   "51ccc272a7260aa659bb412cf0791ac099bb99e793487de4fedddfc82ce13da0"
   ],
   [
    "modules/302-elite-skills.js",
@@ -413,7 +413,7 @@
   ],
   [
    "modules/304-audio-manager.js",
-   "6376789ed9c940f667033a0ca130dbe56ed2310e5b31874ccc472389725fabd1"
+   "ef254cee98af575dcb1490e8c574023b2d97b20ac21ebf4b545fafcfa6aa56c3"
   ],
   [
    "modules/305-elite-helpers.js",
@@ -425,7 +425,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "e46e4ae10773d2d821330906a6caa06ea4de3fa8b5bfde869e30eb8fa6ad3bdf"
+   "01be10f6c398e3391fc63987e3a314785af4d3f26c65a56d257e278106c6e370"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -437,11 +437,11 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "ea7834712f808cb61f8f94f9b207296a4e6c178565bb96ff6f39e40360fd0478"
+   "575f903871d417eeb8b51802502c793ab54b0e245449210e4f3cb8aae9c76ba4"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
-   "0a2d1ec0d39db8a372acd3df0189d38f9f3a9d3414bb2f019b0d2ebeecb6842d"
+   "92d2f95e5d542ff9e4aebfc215502adfdc46a2ec66b4a36705ba240731cbb7b2"
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
@@ -449,7 +449,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "b616be820e151836bf396805ccb304167203f040f251b35659b20ec45d50342b"
+   "ccc578945426c172b99790b9634ce4fa13c63a76b930afc1bec20752b1376341"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -549,7 +549,7 @@
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",
-   "a586dd802e4b2b799b0746f4946f3620151353dadb8857d07f22cf327e47dc9e"
+   "c63a6099bceb344fc4ac656a31896405d575ea5387676d6c8a9ea9c86a40f3da"
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
@@ -565,7 +565,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "2cc81e9ccd929d200a9a77ef0707028d4b15fc1b556a985837c64b78dd73af26"
+   "b96c1b656c4b1c897a5c0204c5ab2e5d537bbff13e21b55407a0c9dc3ab33bfe"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -645,7 +645,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "d04ea58a5a5caf8d82a1ff3ffbb2b3f0f50e3f4017c5bc85513a0e227935a195"
+   "944dda67e9bd847a28a2492c70b79c3fb7c590a87fbbb5d642c69fffc43bed90"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -670,6 +670,26 @@
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
    "c389fcce3bb9fd51d5a675beb55c9caa02489ac9b039e0b25a4371bfde8d07d0"
+  ],
+  [
+   "modules/369-audio-synth.js",
+   "b4aab15900a82c85a09e72b27dd56aeeb2c6b93bbd227b77c7ce232900202fa1"
+  ],
+  [
+   "modules/370-audio-voice.js",
+   "857fbc295917189b63ee5cf2857450d97d4bdd0b4ade3253994762e2ee92e602"
+  ],
+  [
+   "modules/371-audio-sfx.js",
+   "ef3d2387df97c124bb75cbd2e307cc051a94ac0790ca427066cddec743eb6c32"
+  ],
+  [
+   "modules/372-voice-catalog.js",
+   "cdb6e44e7c960b29a2f2fe3ed8497f989420adc855028c21ae3b7a642dc6610a"
+  ],
+  [
+   "modules/373-energy-ult.js",
+   "ccbffe9a6908aa1c0f09fda5cd27bf8bc0907098323b047ea45383372590b2b8"
   ],
   [
    "player/501-player-text.js",
@@ -737,7 +757,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "bb8b0a960415375815d1f163cd81fa52df04cb25d3b8f778471c251c4fe470c6"
+   "908691732444c8bd12244f4162fa35bc61e1959b6bc64d96c0d12a86d2819c86"
   ],
   [
    "render/404-grid-badges.js",
@@ -842,6 +862,10 @@
   [
    "render/429-attack-entry-effects.js",
    "1c2daf89b5529fe25f9e00f3d83e129ddd96f4f180dcfe07cfbf81ccaab633da"
+  ],
+  [
+   "render/430-grid-cell-labels.js",
+   "8e3ebf7a66f2198bc452f8880df58629e04edf67cbaceeb6da751ce37a3cf1ad"
   ],
   [
    "tsconfig.json",
@@ -949,7 +973,7 @@
   ],
   [
    "ui/728-hanlisa-aim-stage.js",
-   "088a102b94ef75a7cdc554227a9c92596e8f981bbcd3bdabee935dde3f85e93d"
+   "ac4b6b925d5583b92cc245793244263a59cce00eb3d2e5c3b1ee6839d9e93773"
   ],
   [
    "ui/729-hanlisa-aim-view.js",
@@ -1002,6 +1026,10 @@
   [
    "ui/742-bug-saved-list.js",
    "1767a3a6319da3789d2ca32c595eaf5d3d3c5822eebe5ec261ad52c1c67535d2"
+  ],
+  [
+   "ui/743-hanlisa-aim-art.js",
+   "1f21b3f74c56937140de282f5d1a038051a44e50d9c48e8a0cc9575f613d686d"
   ]
  ]
 }

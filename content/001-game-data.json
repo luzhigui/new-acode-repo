@@ -11,7 +11,15 @@
     "stageExtraRecruits": [{ "stage": 5, "requireNames": ["鹿杖客", "鹤笔翁"], "extraM": 104 }],
     "zhangNearAtkLimit": 3,
     "zhangRonghuiRatio": 0.8,
-    "masteryFullBonusLayers": 2
+    "masteryFullBonusLayers": 2,
+    "energyUlt": {
+      "_note": "能量条 + 自动奥义（modules/369 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；满 max 立即放并清零",
+      "attackGain": 10, "hitMin": 3, "hitMax": 6, "max": 100,
+      "zhang": { "atk": 3, "def": 3, "maxHp": 30, "healPct": 0.12 },
+      "wei": { "dodge": 0.05, "dodgeCap": 0.75 },
+      "kongzhi": { "atk": 1, "def": 1, "maxHp": 2.5, "healPct": 0.025, "dodge": 0.01, "hit": 1, "dodgeCap": 0.75 },
+      "mei": { "penetrationRatio": 0.5, "extraDmgMap": [0, 5, 10, 15, 30] }
+    }
   },
 
   "dropRates": {

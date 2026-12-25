@@ -277,6 +277,17 @@ export function renderGrid(id, camp) {
         // HP 条动画状态更新（目标 pct / 首帧直落 / 需要时启动 tick），返回本帧展示 pct —— 与原先内联段等价
         const displayPct = updateHpDisplay(unit, hpPct);
 
+        // 能量条（2026-12-25）：仅持有奥义的角色显示（张无忌/韦一笑/小昭·姊/小昭·妹/空智）；
+        //   与血条并排的 5px 竖条（青绿渐变、不加粗），满 100 变金色脉冲 + 格子金边（参数真源 CONFIG.ENERGY_ULT）
+        const ENERGY_MAX = (CONFIG.ENERGY_ULT && CONFIG.ENERGY_ULT.max) || 100;
+        const hasEnergyUlt = !!(unit.isZhang || unit.isWei || unit.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(unit) || unit.isKongZhi);
+        const energyVal = Math.max(0, Math.min(ENERGY_MAX, (latestUnit.state && latestUnit.state._energy) || 0));
+        const energyPct = Math.round((energyVal / ENERGY_MAX) * 100);
+        const energyReady = hasEnergyUlt && unit.alive && !isDead && energyVal >= ENERGY_MAX;
+        const energyHtml = (hasEnergyUlt && unit.alive && !isDead)
+            ? `<div class="energy-bar-wrap${energyReady ? ' energy-ready' : ''}"><div class="energy-bar-inner" style="height:${energyPct}%;"></div></div>`
+            : '';
+
         // 判灰认双路：引擎真值 state._acted（步末灌入）+ 视图表镜像 _renderActed（fx 起跳/收尾写，立即生效）
         const actedFlag = (unit.state && unit.state._acted) || getView(unit.uid, '_renderActed');
         let readyClass = (!hasFlash && !actedFlag && unit.alive && !isDead) ? 'ready' : '';
@@ -287,6 +298,7 @@ export function renderGrid(id, camp) {
         const div = cells[i];
         resetCell(div);
         div.className = `cell occupied ${readyClass} ${actedClass} ${cheerClass} ${restingClass}`;
+        if (energyReady) div.classList.add('energy-ready');
         // 彭莹玉·双面观音女装期间：只把「未行动」格的淡绿底换成淡粉红（内联样式压过 .cell.ready 的
         //   #d4edda，但不影响 !important 的 resting/fixed-unit/受击闪色）；已行动格保持 acted 原色，
         //   褪装后 readyClass 分支不再命中，底色自动回淡绿。文字/图标/边框/血条一律不动。
@@ -475,7 +487,7 @@ export function renderGrid(id, camp) {
             // 修 ☯/🎯/🔻 隐形：短名分支原先只拼 eliteSkillIcon+buffIcons，logoList 里的状态标记不消费
             nameHtml = `<span class="cell-name ${nameTier}">${displayName}${countBadgeHtml}${displayLogos.length ? ' ' + displayLogos.join(' ') : ''}</span>`;
         }
-        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(unit.isZhang && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark) ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div><div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>`;
+        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(unit.isZhang && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark) ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div><div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>${energyHtml}`;
         if (isDead) {
             let deadMark = document.createElement('span'); deadMark.className = 'dead-mark'; deadMark.textContent = '✕'; div.appendChild(deadMark);
             div.style.transform = 'scale(0.8)'; div.style.opacity = '0.9';
