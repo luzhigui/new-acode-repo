@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.13.4（2026-12-17：枚举取样改走 tests/_lib/enums-source.mjs——106 已拆为 114/115/116 聚合出口，判据不变）
-// 预估字节数：约 123.9 KB（126871 字节）
+// 版本：V1.13.5（2026-12-25：修前提失效 + 新注册形态取样，判据/阈值/退码不变）
+//   ① MECHANIC_META 已外置 content/005-mechanic-meta.json（115 为 Object.freeze(__META_DATA) 加载器）⇒ 枚举源码里解析不到时从 content/005 的 meta 段还原合成声明接在末尾；
+//   ② PASSIVE_ATTACK_POLICY 随 core/209 拆分迁 core/234-attack-extra-requests.js ⇒ 新路径优先、209 兜底；
+//   ③ 技能交互第3期新写法 registerAbilityCard({mechanicType, triggers:[…]}) 与效果卡 ctx.register/ctx.on 纳入 hook 多重集（same when/priority 口径不变）。
+// 预估字节数：约 131 KB（134165 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -82,7 +85,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.3';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.5';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,7 +105,9 @@ const DECL_SIGNALS = 'export const SIGNAL_TYPES = Object.freeze({';
 const DECL_DAMAGE = 'export const DAMAGE_TYPES = Object.freeze({';
 const DECL_RESPONSE = 'export const DAMAGE_RESPONSE_TABLE = Object.freeze({';
 const DECL_LAYERS = 'export const EXECUTION_LAYER = {';
-const ATTACK_FILE = path.join(ROOT, 'core', '209-battle-attack.js');
+// V1.13.5：PASSIVE_ATTACK_POLICY 随 core/209 拆分迁到 core/234-attack-extra-requests.js；新路径优先、209 兜底
+const ATTACK_FILE_CANDIDATES = [path.join(ROOT, 'core', '234-attack-extra-requests.js'), path.join(ROOT, 'core', '209-battle-attack.js')];
+const ATTACK_FILE = ATTACK_FILE_CANDIDATES.find(f => fs.existsSync(f)) || ATTACK_FILE_CANDIDATES[1];
 const FACT_FILE = path.join(ROOT, 'infra', '107-fact-contract.js');
 const MODULES_DIR = path.join(ROOT, 'modules');
 const CONTENT_FILE = path.join(ROOT, 'content', '001-game-data.json');
@@ -849,6 +854,73 @@ export function parseHookRegistrations(bodyText, env) {
     return hooks;
 }
 
+/** V1.13.5：技能交互第3期后新增的两种 hook 注册形态（与旧 registerSettlementHook/eventBus.on 同一语义，只换写法）：
+ *  ① registerAbilityCard({ mechanicType:[MECHANIC_TYPES.X], triggers:[{when, priority, ...}] })
+ *  ② registerEffectBehavior(KIND,{ mount(ctx){ ctx.register({when, priority}) / ctx.on({when, priority}) } })
+ *  归属：技能卡按自身 mechanicType；ctx.register/ctx.on 按调用前最近的 MECHANIC_META[MECHANIC_TYPES.X] 引用。
+ *  返回 Map(机制键 → hooks[])，还原规则与 parseHookRegistrations 完全相同。 */
+export function parseAbilityStyleHooks(text, env) {
+    const out = new Map();
+    const clean = stripLineComment(text);
+    const aliases = new Map([...(env.aliases instanceof Map ? env.aliases : []), ...collectMetaAliases(text)]);
+    const push = (key, w, p) => {
+        const when = resolveWhen(w, env.signalPairs, env.metaByKey, aliases);
+        const priority = resolvePriority(p, env.layerConsts, env.metaByKey, aliases);
+        if (!out.has(key)) out.set(key, []);
+        out.get(key).push({ when, priority, raw: `${w || '?'} / ${p || '?'}`, unresolved: when === null || priority === null });
+    };
+    // ① 技能卡 triggers[...]
+    for (const m of clean.matchAll(/registerAbilityCard\s*\(\s*\{/g)) {
+        const open = clean.indexOf('{', m.index + m[0].length - 1);
+        const body = sliceBraces(clean, open);
+        if (body === null) continue;
+        const mt = /mechanicType\s*:\s*\[([^\]]*)\]/.exec(body);
+        if (!mt) continue;
+        const keys = [...mt[1].matchAll(/MECHANIC_TYPES\.([A-Z][A-Z0-9_]*)/g)].map(x => x[1]);
+        if (keys.length === 0) continue;
+        const tr = /\btriggers\s*:\s*\[/.exec(body);
+        if (!tr) continue;
+        const arrOpen = body.indexOf('[', tr.index + tr[0].length - 1);
+        if (arrOpen < 0) continue;
+        let depth = 0, arrEnd = -1, q = null, esc = false;
+        for (let i = arrOpen; i < body.length; i++) {
+            const c = body[i];
+            if (q) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === q) q = null; continue; }
+            if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+            if (c === '[') depth++;
+            else if (c === ']') { depth--; if (depth === 0) { arrEnd = i; break; } }
+        }
+        if (arrEnd < 0) continue;
+        const arr = body.slice(arrOpen + 1, arrEnd);
+        let d2 = 0, st = -1; q = null; esc = false;
+        for (let i = 0; i < arr.length; i++) {
+            const c = arr[i];
+            if (q) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === q) q = null; continue; }
+            if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+            if (c === '{') { if (d2 === 0) st = i; d2++; }
+            else if (c === '}') {
+                d2--;
+                if (d2 === 0 && st >= 0) {
+                    const obj = arr.slice(st + 1, i);
+                    for (const k of keys) push(k, rawFieldValue(obj, 'when'), rawFieldValue(obj, 'priority'));
+                    st = -1;
+                }
+            }
+        }
+    }
+    // ② 效果卡 ctx.register / ctx.on
+    for (const m of clean.matchAll(/ctx\.(?:register|on)\s*\(\s*\{/g)) {
+        const open = clean.indexOf('{', m.index + m[0].length - 1);
+        const inner = sliceBraces(clean, open);
+        if (inner === null) continue;
+        let key = null;
+        for (const mm of clean.slice(0, m.index).matchAll(/MECHANIC_META\[\s*MECHANIC_TYPES\.([A-Z][A-Z0-9_]*)\s*\]/g)) key = mm[1];
+        if (!key) continue;
+        push(key, rawFieldValue(inner, 'when'), rawFieldValue(inner, 'priority'));
+    }
+    return out;
+}
+
 /** 同文件里的函数体索引：Map(函数名 → [{ open, body }])（function 声明 / const xxx = function / 箭头函数） */
 export function collectFuncBodies(text) {
     const map = new Map();
@@ -1428,6 +1500,32 @@ function readBaseline() {
     return Object.keys(obj);
 }
 
+/** V1.13.5：MECHANIC_META 外置后的取样适配——从 content/005-mechanic-meta.json 的 meta 段还原「export const MECHANIC_META = Object.freeze({ [MECHANIC_TYPES.KEY]: {...} })」
+ *  键名用 MECHANIC_TYPES 的 值→键 反查（camelCase 值 → 枚举键），查不到退回 camel→UPPER_SNAKE；只换取样来源，不改判据/阈值/退码。 */
+function synthesizeMetaDeclFromJson(root, enumsSrc) {
+    const metaFile = path.join(root, 'content', '005-mechanic-meta.json');
+    if (!fs.existsSync(metaFile)) return null;
+    let raw;
+    try { raw = JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch (e) { return null; }
+    const meta = raw && raw.meta;
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null;
+    const typeBody = extractObjectBody(enumsSrc, DECL_TYPES);
+    const valueToKey = new Map();
+    if (typeBody !== null) {
+        for (const m of stripLineComment(typeBody).matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:\s*'([A-Za-z0-9_]+)'/gm)) valueToKey.set(m[2], m[1]);
+    }
+    const upper = (k) => String(k).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+    // JSON 的带引号键（"trigger":）过不了 parseField 的无引号键正则（trigger\s*:），这里还原成 JS 字面量写法（键不带引号、字符串单引号）
+    const jsLit = (v) => {
+        if (Array.isArray(v)) return '[' + v.map(jsLit).join(', ') + ']';
+        if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(k => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)) + ': ' + jsLit(v[k])).join(', ') + ' }';
+        if (typeof v === 'string') return "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+        return String(v);
+    };
+    const rows = Object.keys(meta).map(k => `    [MECHANIC_TYPES.${valueToKey.get(k) || upper(k)}]: ${jsLit(meta[k])},`);
+    return '\nexport const MECHANIC_META = Object.freeze({\n' + rows.join('\n') + '\n});\n';
+}
+
 function main() {
     if (process.argv.includes('--selfcheck')) return selfCheck() ? 0 : 1;
 
@@ -1438,7 +1536,11 @@ function main() {
     // --enum=<path> 仅给负路径取证用（沙箱副本），默认读仓库真身
     const enumArg = process.argv.find(a => a.startsWith('--enum='));
     const enumFile = enumArg ? path.resolve(enumArg.slice('--enum='.length)) : ENUM_FILE;
-    const src = enumArg ? fs.readFileSync(enumFile, 'utf8') : readEnumsSource(ROOT);   // 枚举已按层拆 114/115/116，默认走拼接读取还原一份全文
+    let src = enumArg ? fs.readFileSync(enumFile, 'utf8') : readEnumsSource(ROOT);   // 枚举已按层拆 114/115/116，默认走拼接读取还原一份全文
+    if (!enumArg && parseMetaKeys(src) === null) {
+        const synth = synthesizeMetaDeclFromJson(ROOT, src);
+        if (synth) src += synth;
+    }
     const typeKeys = parseTypeKeys(src);
     const metaKeys = parseMetaKeys(src);
     if (typeKeys === null) {
@@ -1557,7 +1659,7 @@ function main() {
     const policyTable = parsePassivePolicy(fs.readFileSync(ATTACK_FILE, 'utf8'));
     const factSpecs = parseFactSpecKeys(fs.readFileSync(FACT_FILE, 'utf8'));
     if (policyTable === null) {
-        console.log('[前提失效] core/209 里找不到 PASSIVE_ATTACK_POLICY 声明');
+        console.log('[前提失效] core/234（原 core/209）里找不到 PASSIVE_ATTACK_POLICY 声明');
         return 2;
     }
     if (factSpecs === null) {
@@ -1672,6 +1774,11 @@ function main() {
             const body = sliceBraces(one.text, one.open) || '';
             const env = { ...hookEnv, aliases: collectMetaAliases(one.text) };
             for (const h of parseHookRegistrations(body, env)) out.push({ ...h, rel: one.rel });
+        }
+        // V1.13.5：技能卡 triggers / 效果卡 ctx.register(ctx.on) 两种新形态也纳入同一多重集
+        for (const one of moduleSources) {
+            const env = { ...hookEnv, aliases: collectMetaAliases(one.text) };
+            for (const h of (parseAbilityStyleHooks(one.text, env).get(key) || [])) out.push({ ...h, rel: one.rel });
         }
         return out;
     };
