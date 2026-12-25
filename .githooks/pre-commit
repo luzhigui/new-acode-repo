@@ -13,4 +13,15 @@ if [ "$STATUS" -ne 0 ]; then
     echo "❌ pre-commit 拦截：漏 import / 未定义标识符审计未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
     exit 1
 fi
+# 2026-12-25 补第二道：ESM 语法检查（结构优化二十五 363/377 拆出 `function export function` 等语法错，token 审计扫不出来）
+STAGED_JS="$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(js|mjs)$' || true)"
+if [ -n "$STAGED_JS" ]; then
+    SYNTAX_OUT="$(printf '%s\n' "$STAGED_JS" | node --experimental-vm-modules .githooks/esm-syntax-check.mjs --stdin 2>&1)"
+    SYNTAX_STATUS=$?
+    if [ "$SYNTAX_STATUS" -ne 0 ]; then
+        echo "$SYNTAX_OUT" >&2
+        echo "❌ pre-commit 拦截：ESM 语法检查未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
+        exit 1
+    fi
+fi
 exit 0

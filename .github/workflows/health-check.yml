@@ -67,6 +67,12 @@ jobs:
       - name: 漏 import / 未定义标识符静态审计（硬门禁）
         run: node tests/undef-import-audit.mjs
 
+      # 2026-12-25：ESM 语法全量检查（硬门禁，硬性依赖 Node 内置 vm.SourceTextModule，毫秒级）。
+      #   结构优化二十五 拆 363/377 时留下 `function export function` / 重复 let template，token 审计看不到、ESLint 也没卡住推送；
+      #   本步对所有已跟踪 .js/.mjs 做纯解析，语法错 push 当场红。
+      - name: ES 模块语法全量检查（硬门禁）
+        run: git ls-files '*.js' '*.mjs' | node --experimental-vm-modules .githooks/esm-syntax-check.mjs --stdin
+
       # 2026-11-26 第193轮：全套 node 红线搬上 push，但先"只报不拦"。
       #   现状 12/28 通过·16 红（既有红 + 无 node_modules 环境红），直接拦会每笔必红变噪声，
       #   跟 ESLint 一样又变成"红了没人看"。红项清到 0 后：删掉 continue-on-error 即变硬门禁；
