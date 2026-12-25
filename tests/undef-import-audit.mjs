@@ -1,5 +1,7 @@
+// V2.2.0 | 2026-12-25 看板 #421/#422：walk() 收 .mjs（补齐 tests/_lib 23 个公共库真树扫描）+ DIRS 纳入 tests/lib（2 个公共缓存库）；扫描面 260→285 文件，判定规则/阈值/退码未放宽；补 .mjs 合成牙。
 // V2.1.0 | 2026-12-25 看板 #407：扫描面补 tests/_lib（公共 helper 库）——#401 CAMP_TYPES 与 #407 getSisterHexEnhance 两处漏 import 都被 try/catch 吞成静默降级，旧扫描面只扫主代码 7 目录故漏抓；补「try/catch 吞漏 import 仍静态命中」合成牙；判定规则/阈值/退码未放宽。
 // V2.0.0 | 2026-12-25 看板 #396：逐行×全导出名现编 RegExp 改为词法掩码后单遍 token 扫（约 0.4s，<15s 验收）；判定面保持跨模块漏 import，并补抓「模块级 `_` 局部量跨文件裸引用」（_burnToken/_store 两处真实雷）；新增 --selfcheck 合成牙；不改既有判据/阈值/退码口径。
+// 预估字节数：约 12.4 KB（13264 字节）
 // undef-import-audit：漏 import / 模块局部量漏传常驻审计（2026-12-25 isHorseUnit 雷立项）。
 //   原理：全仓收集「模块导出名」+「模块级 `_` 私有声明」→ 每个文件词法去注释/字符串后单遍扫标识符 →
 //         裸引用了别的模块才有的名字、本文件又没 import/声明 → 红。
@@ -10,10 +12,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { maskLexicalCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/undef-import-audit.mjs V2.1.0';
+export const VER = 'tests/undef-import-audit.mjs V2.2.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIRS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player', 'tests/_lib'];
+const DIRS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player', 'tests/_lib', 'tests/lib'];
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const KEYWORDS = new Set(['break','case','catch','class','const','continue','debugger','default','delete','do','else','export','extends','finally','for','function','if','import','in','instanceof','let','new','return','super','switch','this','throw','try','typeof','var','void','while','with','yield','async','await','from','as','of','static','get','set','true','false','null','undefined','NaN','Infinity','arguments']);
 const BUILTINS = new Set(['document','window','console','JSON','Math','Object','Array','Set','Map','WeakMap','WeakSet','Promise','String','Number','Boolean','Date','Error','TypeError','RangeError','SyntaxError','isNaN','parseInt','parseFloat','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame','performance','crypto','structuredClone','URL','URLSearchParams','fetch','globalThis','self','localStorage','sessionStorage','navigator','AudioContext','webkitAudioContext','CSS','location','Blob','Event','CustomEvent','HTMLElement','HTMLCanvasElement','HTMLDivElement','Image','FileReader','File','FormData','DOMParser','Node','getComputedStyle','matchMedia','history','postMessage','queueMicrotask','Uint8Array','Uint16Array','Uint32Array','Int8Array','Int16Array','Int32Array','Float32Array','Float64Array','ArrayBuffer','DataView','AbortController','AbortSignal','Intl','encodeURIComponent','decodeURIComponent','alert','confirm','prompt','screen','innerWidth','innerHeight','devicePixelRatio','name','styles','requestIdleCallback','cancelIdleCallback','OffscreenCanvas','Path2D','ImageData','DOMMatrix','ResizeObserver','MutationObserver','PointerEvent','MouseEvent','KeyboardEvent','TouchEvent','WheelEvent','DragEvent','SVGElement','CanvasRenderingContext2D','MediaQueryList','BroadcastChannel','TextDecoder','TextEncoder','atob','btoa','Audio','WebSocket','Worker','EventTarget','MessageChannel','MessagePort','IntersectionObserver','DOMRect']);
@@ -24,7 +26,7 @@ function walk(rel, out) {
     for (const ent of fs.readdirSync(dp, { withFileTypes: true })) {
         const childRel = path.join(rel, ent.name).replace(/\\/g, '/');
         if (ent.isDirectory()) walk(childRel, out);
-        else if (ent.name.endsWith('.js')) out.push(childRel);
+        else if (ent.name.endsWith('.js') || ent.name.endsWith('.mjs')) out.push(childRel);
     }
 }
 
@@ -124,10 +126,14 @@ function auditSources(records) {
     return { reds, fileCount: prepared.length, exportCount: exportsMap.size, localCount: localDeclMap.size };
 }
 
-function loadRepoRecords() {
+function collectRepoFiles() {
     const files = [];
     for (const d of DIRS) walk(d, files);
-    return files.map(file => ({ file, raw: fs.readFileSync(path.join(ROOT, file), 'utf8') }));
+    return files;
+}
+
+function loadRepoRecords() {
+    return collectRepoFiles().map(file => ({ file, raw: fs.readFileSync(path.join(ROOT, file), 'utf8') }));
 }
 
 function selfcheck() {
@@ -153,6 +159,11 @@ function selfcheck() {
         { file: 'a.js', raw: 'export function helperFn() { return 1; }\n' },
         { file: 'b.js', raw: "import { helperFn } from './a.js';\nconst o = { helperFn: 2 };\nconsole.log(helperFn(), o.helperFn);\n" }
     ]);
+    // #421 合成牙：.mjs 文件与 .js 同口径（walk 收 .mjs 后真树公共库才有牙）
+    expectRed('.mjs 文件跨模块导出漏 import 命中', [
+        { file: 'a.mjs', raw: 'export function mjsHelper() { return 1; }\\n' },
+        { file: 'b.mjs', raw: 'console.log(mjsHelper());\\n' }
+    ], '[export:mjsHelper]');
     expectGreen('本文件已声明 / 注释字符串提及不误报', [
         { file: 'a.js', raw: 'export const tokenX = 1;\n' },
         { file: 'b.js', raw: "// tokenX\nconst tokenX = 2;\nconst s = 'tokenX';\nconsole.log(tokenX, s);\n" }
@@ -172,7 +183,9 @@ function selfcheck() {
     console.log(`✅ undef-import-audit --selfcheck：${cases.length}/${cases.length} PASS（${VER}）`);
 }
 
-if (process.argv.includes('--selfcheck')) {
+if (process.argv.includes('--list-files')) {
+    for (const f of collectRepoFiles()) console.log(f);
+} else if (process.argv.includes('--selfcheck')) {
     selfcheck();
 } else {
     const t0 = Date.now();
