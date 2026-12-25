@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "note": "角色语音台词表唯一真源：文字与语音文件映射；modules/362 只保留触发规则与播放逻辑",
   "base": "assets/voice/",
   "corePreloadNames": [
@@ -488,6 +488,14 @@
         [
           "吼！",
           "lion_f_kill_1.wav"
+        ]
+      ]
+    },
+    "木桩弟子": {
+      "kill": [
+        [
+          "过不去吧？",
+          "mz_kill_1.wav"
         ]
       ]
     }

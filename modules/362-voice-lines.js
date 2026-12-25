@@ -1,11 +1,11 @@
 // modules/362-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 台词同步：实际起播时通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡；609 已弹过同句时跳过避免双气泡
+// 台词同步：选句即通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡（不依赖语音静音/缓存/播放成功）；fx/601 做同单位短窗去重/替换，609 已弹同句不会双气泡
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
-// 预估字节数：约 20 KB
-export const VER = 'modules/362-voice-lines.js V1.9.0';
+// 预估字节数：约 23.1 KB（23667 字节）
+export const VER = 'modules/362-voice-lines.js V1.10.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
@@ -121,7 +121,9 @@ function resolveLiveUnit(unit) {
         if (byUid) return byUid;
     }
     if (unit.name) {
-        const byName = units.find(u => u && u.name === unit.name && u.pos != null && u.camp != null);
+        const named = units.filter(u => u && u.name === unit.name && u.pos != null && u.camp != null);
+        // 同名多实例（雄狮/狮子等）优先找存活的那只；全灭时退回第一只，尽量保证气泡有落点
+        const byName = named.find(u => u.alive !== false) || named[0];
         if (byName) return byName;
     }
     return (unit.pos != null && unit.camp != null) ? unit : null;
@@ -129,7 +131,7 @@ function resolveLiveUnit(unit) {
 
 function emitVoiceBubble(unit, text, opts) {
     if (!text || !unit || (opts && opts.skipBubble)) return false;
-    const u = resolveLiveUnit(unit);
+    const u = resolveLiveUnit(unit) || unit;
     if (!u || u.pos == null || u.camp == null) return false;
     try {
         eventBus.emit(FX_SIGNALS.DANMAKU, { unit: u, text });
@@ -154,23 +156,20 @@ function notifyVoicePlayed(line, unit) {
     } catch (e) {}
 }
 
-// 播放一条台词：已缓存同步起播；首次触发按需加载，加载完成时若没被更新的句子顶掉则自动补播
-// 实际起播（或懒加载补播成功）时才弹同句台词气泡，保证“听到哪句、画面就显示哪句”
+// 播放一条台词：选句即弹同句字幕（静音/缓存失败/播放失败也有字幕）；已缓存同步起播，首次触发按需加载，加载完成时若没被更新的句子顶掉则自动补播
+// 去重交给 fx/601 showDanmaku：同单位同句短窗只留一个气泡，不同句则替换，保证「说到哪句、画面就显示哪句」
 function playLine(line, unit, opts) {
     const token = ++_playToken;
+    const subtitleShown = emitVoiceBubble(unit, line.text, opts);
     if (isVoiceLoaded(line.key)) {
         const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-        if (played) {
-            emitVoiceBubble(unit, line.text, opts);
-            notifyVoicePlayed(line, unit);
-        }
-        return played;
+        if (played) notifyVoicePlayed(line, unit);
+        return played || subtitleShown;   // 字幕已出也按“已占一档”处理，静音时不至于每击都刷气泡
     }
-    if (!isVoiceOutputEnabled()) return false;
+    if (!isVoiceOutputEnabled()) return subtitleShown;
     ensureVoiceLoaded(line.key).then(ok => {
         if (ok && token === _playToken) {
             const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-            emitVoiceBubble(unit, line.text, opts);
             if (played) notifyVoicePlayed(line, unit);
         }
     });
@@ -210,7 +209,7 @@ function flushPending() {
         return;
     }
     _pending = null;
-    const played = playLine(p.line, p.unit, { skipBubble: p.skipBubble });
+    const played = playLine(p.line, p.unit);
     if (played) {
         _lastAnyAt = now;
         _lastUnitAt.set(p.name, now);
@@ -231,10 +230,8 @@ export function voiceOnTaunt(unit, kind, text) {
     const name = unit && unit.name;
     const bank = VOICE_LINES[name];
     let pool = bank && bank[kind];
-    let commonFallback = false;
     if ((!pool || pool.length === 0) && kind === 'kill' && isCommonMobUnit(unit)) {
         pool = COMMON_KILL_LINES;
-        commonFallback = true;
     }
     if (!pool || pool.length === 0) return false;
     let line = pool.find(l => l.text === text);
@@ -246,11 +243,10 @@ export function voiceOnTaunt(unit, kind, text) {
     }
     const now = Date.now();
     const speed = getSpeedMs();
-    // 609 已弹过同句气泡则跳过；杂兵共享短吼沿用职业击杀气泡，也不重复弹
-    const skipBubble = commonFallback || (!!text && text === line.text);
+    // 字幕统一由 playLine 在选句时出；609 先弹的弹幕由 fx/601 同单位去重/替换兜底，不再靠 skipBubble 猜测
     if (kind === 'kill') {
         _pending = null;
-        const played = playLine(line, unit, { skipBubble });
+        const played = playLine(line, unit);
         if (played) _lastAnyAt = now;
         log({ t: now, name, kind, text, line: line.text, played, why: played ? 'ok' : 'not-ready-or-muted' });
         return played;
@@ -267,7 +263,7 @@ export function voiceOnTaunt(unit, kind, text) {
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (!busy && gapLeft <= 0) {
         _pending = null;
-        const played = playLine(line, unit, { skipBubble });
+        const played = playLine(line, unit);
         if (played) {
             _lastAnyAt = now;
             _lastUnitAt.set(name, now);
@@ -283,7 +279,7 @@ export function voiceOnTaunt(unit, kind, text) {
         log({ t: now, name, kind, text, line: line.text, played: false, why: 'event-queued' });
         return false;
     }
-    _pending = { name, kind, text, line, at: now, unit, skipBubble };
+    _pending = { name, kind, text, line, at: now, unit };
     log({ t: now, name, kind, text, line: line.text, played: false, why: 'queued' });
     scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
     return false;

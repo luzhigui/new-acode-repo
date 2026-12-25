@@ -1,6 +1,6 @@
 //   闪避气泡读 bubbleLife，均按当前 speed 档位取（core/223perf-params）
-// 预估字节数：约 40.5 KB（41521 字节）
-export const VER = 'fx/601-fx-common-5v5-test.js V6.3.24';
+// 预估字节数：约 42.3 KB（43299 字节）
+export const VER = 'fx/601-fx-common-5v5-test.js V6.3.25';
 
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { snapshotUnitCell, snapshotUnitCellRobust, snapshotCellByPos } from './611-fx-ref-manager.js';
@@ -46,10 +46,16 @@ function releaseToPool(type, el) { if (!POOL[type]) return; let pool = POOL[type
 
 function createDanmakuEl() { let b = document.createElement('div'); b.className = 'danmaku-bubble'; return b; }
 initPool('danmaku', createDanmakuEl);
+// 同单位字幕去重：609 弹幕与 362 语音字幕同时到达时只留一个气泡；同单位异句用新句替换旧气泡
+const _danmakuSeen = new Map();
+function danmakuUnitKey(unit) {
+    return unit && unit.uid != null ? 'u:' + unit.uid : 'p:' + (unit && unit.camp) + ':' + (unit && unit.pos);
+}
 // 弹幕池重置：战斗重置时必须调用，清空池内引用并重建 DOM
 export function resetDanmakuPool() {
     const pool = POOL['danmaku'];
     if (!pool) return;
+    _danmakuSeen.clear();
     [...pool.available, ...pool.active].forEach(el => {
         if (el.parentNode) el.parentNode.removeChild(el);
     });
@@ -64,10 +70,23 @@ export function resetDanmakuPool() {
 export function showDanmaku(unit, text, opts) {
     const rect = snapshotUnitCell(unit);
     if (!rect) return;
+    const dkKey = danmakuUnitKey(unit);
+    const now = Date.now();
+    const seen = _danmakuSeen.get(dkKey);
+    if (seen && seen.text === text && now - seen.at < 450) return;   // 同单位同句短窗去重（609 气泡 + 语音字幕）
+    // 同单位异句：先释放旧气泡再出新句，避免叠在同一格上；以最后选中的台词为准
+    const dkPool = POOL['danmaku'];
+    if (dkPool) {
+        for (let i = dkPool.active.length - 1; i >= 0; i--) {
+            const old = dkPool.active[i];
+            if (old && old._dkKey === dkKey) releaseToPool('danmaku', old);
+        }
+    }
     // 存活时长读参数表（bubbleLife），按当前 speed 档位；取不到回落 3500
     const speedKey = GlobalStore.get('speed') || 300;
     const life = getPerfParam('bubbleLife', speedKey) || 3500;
     acquireFromPool('danmaku', (bubble) => {
+        bubble._dkKey = dkKey;
         bubble.textContent = text;
         bubble.className = 'danmaku-bubble';
         bubble.classList.add(unit.camp===CAMP_TYPES.ALLY?'ally':'enemy');
@@ -78,6 +97,7 @@ export function showDanmaku(unit, text, opts) {
         bubble.style.top=(rect.top+rect.height*0.35)+'px';
         bubble.style.transform='translate(-100%, -50%)';
     }, life);
+    _danmakuSeen.set(dkKey, { text, at: now });
 }
 
 function createDmgFloatEl() { let d = document.createElement('div'); d.className = 'dmg-float'; return d; }
