@@ -1,6 +1,6 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
 // 预估字节数：约 19.5 KB（19987 字节）
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.3.3';
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.4.0';
 import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
@@ -66,16 +66,26 @@ export function createXieXunComponent() {
             });
 
             // ② 召唤：每回合开始 prob 概率，在随机空位召唤 1 只幼狮（落点随机 → 成长方向随机；无空位则不召）
+            //    2026-12-25 老板拍板：当回合未成功召唤（概率未中或无空位）→ 下回合概率 +probStep（逐回合累计、上限 100%），
+            //    成功召唤后重置；每召唤一只幼狮，谢逊生命上限永久 +summonMaxHpBonus。
             eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON, (data) => {
                 if (!xiexun.alive) return;
                 const rng = getBattleRng();
-                if (rng.next() >= summon.prob) return;
+                const missCount = xiexun.state._xieSummonMiss || 0;
+                const probStep = summon.probStep != null ? summon.probStep : 0.2;
+                const hpBonus = summon.summonMaxHpBonus != null ? summon.summonMaxHpBonus : 10;
+                const curProb = Math.min(1, summon.prob + missCount * probStep);
+                if (rng.next() >= curProb) { xiexun.state._xieSummonMiss = missCount + 1; return; }
                 const pos = pickFreePos(myTeam, rng);
-                if (pos == null) return;
+                if (pos == null) { xiexun.state._xieSummonMiss = missCount + 1; return; }
                 const cub = spawnUnit(myTeam, summon.cub.name, summon.cub.m, summon.cub.role, pos,
                     { atk: summon.cub.atk, def: summon.cub.def, maxHp: summon.cub.maxHp, skipRoleBonus: summon.cub.skipRoleBonus },
                     xiexun.camp);
                 cub.state._lionOwnerUid = xiexun.uid;   // 狮子归属标记：成长/振奋/随动按此认主
+                xiexun.state._xieSummonMiss = 0;
+                addMod(xiexun, 'maxHp', { source: '召唤狮子', value: hpBonus, ttl: 'permanent', group: 'xieXunSummonHp', op: 'add', kind: 'passive' });
+                refreshMaxHp(xiexun, null, '召唤狮子');
+                emitHpChange(xiexun);
                 if (data && data.log) {
                     data.log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: cub.name, summonUid: cub.uid, pos, byName: xiexun.name, byUid: xiexun.uid } });
                 }
