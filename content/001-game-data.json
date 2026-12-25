@@ -1,5 +1,5 @@
 {
-  "version": "5.21.9",
+  "version": "5.21.10",
   "updated": "2026-12-25",
 
   "config": {
@@ -16,7 +16,7 @@
       "_note": "能量条 + 自动奥义（modules/373 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；满 max 立即放并清零；generic = 无专属奥义角色的职业奥义",
       "attackGain": 10, "hitMin": 3, "hitMax": 6, "max": 100,
       "generic": { "defenderHealPct": 0.20, "flyerMissChance": 0.30, "flyerCharges": 3 },
-      "zhang": { "atk": 3, "def": 3, "maxHp": 30, "healPct": 0.12 },
+      "zhang": { "atk": 3, "def": 3, "maxHp": 30, "healPct": 0.16 },
       "wei": { "dodge": 0.05, "dodgeCap": 0.75 },
       "kongzhi": { "atk": 1, "def": 1, "maxHp": 2.5, "healPct": 0.025, "dodge": 0.01, "hit": 1, "dodgeCap": 0.75 },
       "mei": { "penetrationRatio": 0.5, "extraDmgMap": [0, 5, 10, 15, 30] }

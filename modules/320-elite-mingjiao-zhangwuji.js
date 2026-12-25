@@ -3,7 +3,8 @@
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.1';
+// V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.2';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
@@ -243,7 +244,7 @@ export function createZhangWujiComponent() {
             //     · 战士加成（恒在池）：攻+3/防+3/血+30，无上限
             //     · 80% 连击（恒在池）：中则追加一次攻击；追加攻击命中同样可再抽奇才（2026-12-23 老板拍板：
             //       「追加也抽一下，这样比较有意思」；连击→连击按 80%×池占比自然收敛，不设次数上限）
-            //     · 额外九阳回血（恒在池）：回 12% 最大生命，溢出转九阳护盾
+            //     · 额外九阳回血（恒在池）：回 16% 最大生命，溢出转九阳护盾
             //   融会层攒满后：「融会渐悟」退出随机池，且每击自动追加融会伤害——
             //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
             //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
@@ -334,7 +335,7 @@ export function createZhangWujiComponent() {
                     //   旧版当场 applyStatChange 会抢在九阳声明结算前把血回满，导致正常九阳/嗜血全变 +0、
                     //   溢出只剩 1 点转盾。改为 push 声明后，结算顺序自动排在九阳之后，溢出由 core/217 按实回算。
                     if (!data.declarations) data.declarations = [];
-                    const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.12);
+                    const rawHeal = Math.floor(getStat(zhang, 'maxHp') * 0.16);
                     data.declarations.push({
                         type: EFFECT_TYPES.HEAL, value: rawHeal, source: zhang,
                         factType: FACT_TYPES.HEAL, auditGroup: 'zhangProdigyJiuyang', auditSource: '武学奇才·额外九阳',
