@@ -1,7 +1,7 @@
 {
- "ver": "4bf98b1b7c300e16a956de25442ae0f35089782781c2e1968d5d5ef85abe1039",
+ "ver": "7d0b80eb9e035c8011abd9d66e79af413d2ebf339070b1bcc899f91a81f62e3f",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 249,
+ "count": 250,
  "files": [
   [
    "content/001-game-data.json",
@@ -161,11 +161,11 @@
   ],
   [
    "core/236-stat-mods.js",
-   "e4bda259a2a0d40638b86738a1e1e7112a5c8c98ff41d93de258bfeafec58de0"
+   "2241b8f254ca6b6f6d5329fefa1e43a93d3d20463a5adb7b14526843dd5b99f7"
   ],
   [
    "core/237-battle-state-ops.js",
-   "95f31ee5cdb9618f0880ef0223dd37ff63f1828e3988706d9142d2a32889dd21"
+   "344a191c278d49bca76c4f101f75a65ad9a500ead76c4de00253904416969825"
   ],
   [
    "core/238-position-ops.js",
@@ -957,7 +957,7 @@
   ],
   [
    "ui/730-error-capture.js",
-   "76fe866e8f14f8702b052822e342c30cddbb4976ff03a231a414e865a9296e7c"
+   "06f46b42a389de760e4d7a38aac7ca119a04de7dc7b5c99b222bdb6fa63fc498"
   ],
   [
    "ui/731-perf-preview.js",
@@ -973,7 +973,7 @@
   ],
   [
    "ui/734-lineup-controls.js",
-   "a8974eb7a77cdaf5178176aa244b04a16f0ff5a66ddab5a248badc5e83967cf8"
+   "fa433d634c75949c753d5d5b72dea9c034d123eb8d769afba2e2e06f1f30e608"
   ],
   [
    "ui/736-battle-report.js",
@@ -998,6 +998,10 @@
   [
    "ui/741-perf-preview-demos.js",
    "45dcb1c94dae7b2cb9a6d684563a68986cc945bdf6f2aa77e2607dd98af7a280"
+  ],
+  [
+   "ui/742-bug-saved-list.js",
+   "1767a3a6319da3789d2ca32c595eaf5d3d3c5822eebe5ec261ad52c1c67535d2"
   ]
  ]
 }

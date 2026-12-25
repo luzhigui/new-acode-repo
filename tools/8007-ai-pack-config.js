@@ -250,7 +250,7 @@ export const ALL_PROJECT_FILES = [
     // modules（通用系统 + 精英角色组件）
     // 2026-10-02 补登记 00reg-mechanics：机制装配统一入口（ui/702-main-5v5-test 唯一 import 点，307~328、331 经它装载）
     '../modules/301-reg-mechanics.js',
-    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../ui/739-bug-record-format.js', '../modules/304-audio-manager.js',
+    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js', '../modules/304-audio-manager.js',
     // 2026-10-21 补登记 23：精英通用助手（26/27 组件共用）
     '../modules/305-elite-helpers.js',
     '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../modules/330-battle-init.js', '../modules/306-battle-store.js',
@@ -680,7 +680,7 @@ export const ENGINE_LOW_FREQ = new Set([
     '../dev-index.html',                              // 开发入口（正式入口是 index.html）
     '../modules/315-elite-sixsects-tangwenliang.js',  // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
     '../modules/319-elite-mingjiao-hanlisa.js',       // 26.9 KB 寒离飒蓄力轰拳（配套 ui/720、fx/615 已在 UI 低频）
-    '../ui/730-error-capture.js', '../ui/739-bug-record-format.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
+    '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
     '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（ui/730 的从属件，同属纯调试工具）
                                                       //   被 ui/702 顶层 import，从主包拆走后包内会出现「import 指向缺失文件」，
                                                       //   与 ARCHIVE_FILES 同一性质，属预期不是 bug）
@@ -691,7 +691,7 @@ export const ENGINE_LOW_FREQ = new Set([
 ]);
 
 export const UI_LOW_FREQ = new Set([
-    '../ui/730-error-capture.js', '../ui/739-bug-record-format.js',        // 52 KB 错误捕获面板（纯调试 UI，从 modules/303 迁入）
+    '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js',        // 52 KB 错误捕获面板（纯调试 UI，从 modules/303 迁入）
     '../ui/720-hanlisa-aim.js',         // 24 KB 寒离飒蓄力瞄准弹窗入口
     '../ui/726-hanlisa-aim-sfx.js',
     '../ui/727-hanlisa-aim-geom.js',
