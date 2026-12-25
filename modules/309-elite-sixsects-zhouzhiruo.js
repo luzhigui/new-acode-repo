@@ -1,7 +1,7 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：组件工厂（空壳，由灭绝师太召唤入场）
 // 预估字节数：约 5.7 KB（5826 字节）
 export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V7.0.2';
-import { isHorseUnit } from '../core/232-unit-kind.js';
+import { isHorseUnit, isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -33,7 +33,7 @@ export function createZhouZhiruoComponent() {
                     const roll = getBattleRng().nextInt(1, 100);
                     if (roll > Math.round(chance * 100)) return;   // 未中 80%：放行斩杀，原样杀死
                     const target = data.target;
-                    if (!target || !target.alive || target.isSummon || isHorseUnit(target)) return;   // 拒马/召唤物不策反
+                    if (!target || !target.alive || isSummonUnit(target) || isHorseUnit(target)) return;   // 拒马/召唤物不策反
                     // —— 策反事务：camp 翻转 + side 数组挪动同步做（判负/圣火认数组，猎杀认 camp）——
                     const fromSide = resolveTargetRelation(target, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
                     const toSide = resolveTargetRelation(src, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
@@ -43,7 +43,7 @@ export function createZhouZhiruoComponent() {
                     target.state._betrayedBy = src.uid;   // 策反施加者：关系按施加者算（resolveTargetRelation）
                     target.camp = src.camp;
                     target.state._puppetRounds = rounds;
-                    target.isSummon = true;   // 硬约束：圣火不熄(204:760)/护驾判「真角色」会排除它，不占名额
+                    markSummon(target);   // 硬约束：圣火不熄(204:760)/护驾判「真角色」会排除它，不占名额
                     // 拦下斩杀：目标活着变傀儡
                     data.cancelled = true;
                     data.reason = '🪆 掌门傀儡：' + target.name + ' 被策反为傀儡（' + rounds + ' 回合后消散）';

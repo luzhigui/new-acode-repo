@@ -4,6 +4,7 @@
 export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.0.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
+import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp } from '../core/214-battle-shared.js';
@@ -80,7 +81,7 @@ export const demonXiexunHandler = {
             if (!self.alive) return;
             const aSide = ((data && data.A) || A) || [];
             const bSide = ((data && data.B) || B) || [];
-            const pool = [...aSide, ...bSide].filter(u => u && u.alive && !u.isSummon && u.uid !== self.uid);
+            const pool = [...aSide, ...bSide].filter(u => u && u.alive && !isSummonUnit(u) && u.uid !== self.uid);
             if (pool.length === 0) return;
             const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
             // 自家人：改判回血，不回血判闪避

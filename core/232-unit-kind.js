@@ -2,7 +2,7 @@
 // 预估字节数：约 2.5 KB（2590 字节）
 // V1.1.0 | 2026-12-24 收编 isSisterHexEnhanced（原 core/214 的姐强化判定，源码未变）
 // V1.0.0 | 2026-12-24 形态判定收口到 helper；isHorse/isLionCub/isXiaoZhaoBrother 旧字段保持可枚举写入，golden 快照不变
-export const VER = 'core/232-unit-kind.js V1.1.0';
+export const VER = 'core/232-unit-kind.js V1.2.0';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 
 export const UNIT_KINDS = Object.freeze({
@@ -23,6 +23,8 @@ export function getUnitKind(unit) {
 export function isHorseUnit(unit) { return !!(unit && unit.isHorse); }
 export function isLionCubUnit(unit) { return !!(unit && unit.isLionCub); }
 export function isXiaoZhaoBrotherUnit(unit) { return !!(unit && unit.isXiaoZhaoBrother); }
+export function isSummonUnit(unit) { return !!(unit && unit.isSummon); }
+export function markSummon(unit, on = true) { if (unit) unit.isSummon = on !== false; return unit; }
 export function setUnitKind(unit, kind) {
     if (!unit) return unit;
     unit.isHorse = kind === UNIT_KINDS.HORSE;

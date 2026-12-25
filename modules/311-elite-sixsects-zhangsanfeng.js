@@ -1,7 +1,7 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
 export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.13';
-import { isHorseUnit } from '../core/232-unit-kind.js';
+import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
@@ -248,7 +248,7 @@ export function createZhangSanfengComponent() {
                 const buff = buffs.find(b => b.key === BUFF_TYPES.TAIJI_UNITY);
                 if (!buff || buff._taijiShared) return;
                 buff._taijiShared = true;
-                const all = [...(data.A || []), ...(data.B || [])].filter(u => u && u.alive && !isHorseUnit(u) && !u.isSummon);
+                const all = [...(data.A || []), ...(data.B || [])].filter(u => u && u.alive && !isHorseUnit(u) && !isSummonUnit(u));
                 if (!all.length) return;
                 const avg = all.reduce((sum, u) => sum + u.hp, 0) / all.length;
                 for (const u of all) {

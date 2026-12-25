@@ -1,7 +1,7 @@
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
 // 预估字节数：约 7.8 KB（7978 字节）
 export const VER = 'core/213-battle-attack-edge.js V1.0.6';
-import { isHorseUnit } from './232-unit-kind.js';
+import { isHorseUnit, isSummonUnit } from './232-unit-kind.js';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { getDodgeRules } from './221-registry-dodge.js';
@@ -158,7 +158,7 @@ export function resolveDeaths(allySide, enemySide, log) {
                 reason: '死亡结算', hpBefore, hpAfter: u.hp
             } });
             // 召唤物阵亡显式事实：此前只能从 ATTACK 的 dmgResult.dead 反推，被 DOT / 替死 / 非攻击来源打到归零时看不见
-            if (u.isSummon) {
+            if (isSummonUnit(u)) {
                 pushFact(log, FACT_TYPES.SUMMON_DEAD, {
                     summonUid: u.uid, summonName: u.name, camp: u.camp, pos: u.pos,
                     cause: '死亡结算', hpBefore, hpAfter: u.hp

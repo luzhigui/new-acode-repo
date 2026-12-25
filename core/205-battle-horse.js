@@ -1,7 +1,7 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // 预估字节数：约 7.6 KB（7823 字节）
 export const VER = 'core/205-battle-horse.js V6.3.8';
-import { isHorseUnit, setUnitKind, UNIT_KINDS } from './232-unit-kind.js';
+import { isHorseUnit, setUnitKind, UNIT_KINDS, isSummonUnit, markSummon } from './232-unit-kind.js';
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff } from './203-battle-utils.js';
@@ -91,7 +91,7 @@ export function spawnUnit(allyTeam, name, m, role, pos, stats = null, camp = nul
     if (stats && role === ROLE_TYPES.DEFENDER) unit.state._hpDmgRatio = getHpDmgRatio(1);
     unit.pos = pos;
     unit.state._originalPos = pos;
-    unit.isSummon = true;
+    markSummon(unit);
     allyTeam.push(unit);
     // 防化弟子光环：回合开始后才召唤的单位（幼狮/蹦蹦/雄鹰…）也要继承免毒标记，
     //   否则同回合内会被下毒（2026-12-02 修）。光环标记由 modules/340 挂免疫时写到队伍数组上。

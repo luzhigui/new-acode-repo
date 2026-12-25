@@ -1,7 +1,7 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
-import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
+import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
@@ -22,7 +22,7 @@ function findBrotherBody(A) {
         const cached = A.find(u => u && u.uid === A._brotherBodyUid && u.alive);
         if (cached) return cached;
     }
-    const body = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !u.isSummon);
+    const body = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !isSummonUnit(u));
     if (body) A._brotherBodyUid = body.uid;
     return body;
 }

@@ -4,6 +4,7 @@
 export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.0.0';
 
 import { registerSettlementHook } from '../infra/101-event-bus.js';
+import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { applyStatChange, getBattleRng } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
@@ -28,7 +29,7 @@ export const blazeLionKingHandler = {
         //   但炎爆是独立伤害事件，必须强制自成一组，所以单独抬一个 separatorForce 放行。
         function fireBurst(dmg, data, title, forceSeparator) {
             if (!self.alive) return;
-            const pool = (((data && data.A) || A) || []).filter(u => u && u.alive && u.camp === CAMP_TYPES.ALLY && !u.isSummon);
+            const pool = (((data && data.A) || A) || []).filter(u => u && u.alive && u.camp === CAMP_TYPES.ALLY && !isSummonUnit(u));
             if (pool.length === 0) return;
             const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
             // 可被闪避：只判闪避率（规则型 + buff 闪避），不走进攻链 resolveAttackHit，

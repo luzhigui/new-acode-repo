@@ -2,7 +2,7 @@
 // 预估字节数：约 19.0 KB（19456 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
 export const VER = 'modules/355-team-hex-bonuses.js V1.0.0';
-import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
+import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
@@ -90,7 +90,7 @@ export function preparePermanentSoulDrain(casterSide, targetSide, ctx) {
         throw new Error('002-hex-enhance.json 缺 brother.soulDrain.pointChance/pointRounds');
     }
     if (ctx.rng.next() >= enh.pointChance) return;
-    const pool = targetSide.filter(u => isEffectivelyAlive(u) && !isHorseUnit(u) && !u.isSummon);
+    const pool = targetSide.filter(u => isEffectivelyAlive(u) && !isHorseUnit(u) && !isSummonUnit(u));
     if (!pool.length) return;
     const pick = pool[ctx.rng.nextInt(0, pool.length - 1)];
     pick.state._soulDrainRounds = enh.pointRounds;
