@@ -1,3 +1,4 @@
+// V1.80.9 | 2026-12-25 看板 #392：挂「加成词条来源闭环(静态)」tests/mod-source-closure.mjs → OBSERVES + hard:true（纯静态 0.1s，实跑 EXIT=0：177 文件 / addMod 167 处全齐备）；不改 CHECKS 分母/退码口径，判据/阈值/基线零改。
 // V1.80.8 | 2026-12-24 #387：补回 06c6bbe0 误删的 386 case OBSERVES 挂载（读数随 main 树重录）；不改 CHECKS 分母/退码，判据/阈值/基线零改。
 // V1.80.6 | 2026-12-22：工具对账自检扩到 8028+8029（登记表/抽卡池两类），entry 改名，不改 CHECKS 分母/退码。
 // V1.80.5 | 2026-12-22：挂「抽卡池对账工具自检」tests/pool-reconcile-check.mjs（每轮跑 tools/8029 并断言 11/11）→ OBSERVES + hard:true；不改 CHECKS 分母/退码口径。
@@ -345,7 +346,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.80.8';
+export const VER = 'tests/run-all.mjs V1.80.9';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -824,7 +825,11 @@ const OBSERVES = [
     // V1.80.3 | 2026-12-22 看板 #330：元数据四方逐导出对账（121 RULE_MODULES+allRules / 123 SCAN_FILES /
     //   124 RULE_META / rule-domains）常驻观察桶。旧版只能手动跑、漏挂会让四方逐导出漂移无人盯；
     //   纯静态只读、确定性 ⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径（是否升 CHECKS 待拍板）。
-    { name: '元数据四方逐导出对账', script: 'tests/health-meta-reconcile.mjs', args: [], hard: true }
+    { name: '元数据四方逐导出对账', script: 'tests/health-meta-reconcile.mjs', args: [], hard: true },
+    // V1.80.9 | 2026-12-25 看板 #392：加成词条来源闭环(静态)——每个 addMod 调用点当场交代 ttl/group/source/op。
+    //   原既未挂 run-all、也未登 8007（mount-decision-census 报的 4 个疑似漏挂之一，逐条归类后判真漏挂）；
+    //   纯静态只读 0.1s、确定性（现 EXIT=0）⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
+    { name: '加成词条来源闭环(静态)', script: 'tests/mod-source-closure.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

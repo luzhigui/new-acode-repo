@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-// tests/mount-decision-census.mjs | V1.0.0 | 2026-12-15（看板 #194）
+// tests/mount-decision-census.mjs | V1.1.0 | 2026-12-25（看板 #392）
+// V1.1.0（2026-12-25 看板 #392）：①「公共件」识别面补扫 tests/lib/*.mjs 的被调引用（coverage-ledger.mjs
+//   由 tests/lib/coverage-ledger-run.mjs 统一 spawn，旧版只扫 tests/ 顶层互引故误报漏挂）；
+//   ② 新增显式豁免登记 EXEMPT（mechanism-coverage.mjs / rng-discipline-check.mjs 逐条写理由），输出单列豁免行；
+//   ③ 自证补 2 条（豁免命中不落 leak / 豁免不吞取证命名）。只报不判红、判据/退码口径未动。
 // 咬什么：tests/ 顶层的体检脚本越堆越多，但「跑不跑」只靠 run-all 的挂载清单说话。
 //   没被 run-all 点名的脚本，除非有人记得手动敲，否则永远不跑——「没跑冒充绿」的温床。
 //   但也不能一刀切判红：其中不少是公共件（被别的脚本 import）、独立入口（HTML/工具在调）、
@@ -23,17 +27,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VER = 'tests/mount-decision-census.mjs V1.0.0';
+export const VER = 'tests/mount-decision-census.mjs V1.1.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 const PROBE_RE = /case|probe|census|audit|guard|scan|sweep|selftest|selfcheck/i;
 
-// 纯函数：单条归类。ctx = { mounted:Set, imported:Set, altText:string }
+// 显式豁免登记（2026-12-25 看板 #392）：既非公共件/入口文本引用、文件名又不像取证，
+// 但确属「有意不挂 run-all」的件，逐条写清理由，不再落 leak 误报。
+const EXEMPT = {
+    'mechanism-coverage.mjs': {
+        bucket: 'alt',
+        reason: '重型引擎跑批普查工具（--verify/--sample/--full，单跑≈35s）；按需手动跑，不进日常跑批',
+    },
+    'rng-discipline-check.mjs': {
+        bucket: 'alt',
+        reason: '抽签纪律守卫（回放式，单跑≈6s）；运行期基线漂移待拍板（看板 #202 blocked），现跑 EXIT=1，挂 run-all 会常亮红，故不挂、由孤儿自检普查盯守（看板 #391）',
+    },
+};
+
+// 纯函数：单条归类。ctx = { mounted:Set, imported:Set, altText:string, exempt?:object }
 export function classify(name, ctx) {
     if (ctx.mounted.has(name)) return { bucket: 'mounted', reason: 'run-all 挂载' };
     if (ctx.imported.has(name)) return { bucket: 'lib', reason: '被其他体检脚本 import/require（公共件）' };
     if (String(ctx.altText || '').includes(name)) return { bucket: 'alt', reason: '被 HTML/工具入口按名引用（独立入口）' };
+    const ex = ctx.exempt && ctx.exempt[name];
+    if (ex) return { bucket: ex.bucket || 'alt', reason: '豁免登记：' + ex.reason };
     if (PROBE_RE.test(name)) return { bucket: 'probe', reason: '文件名即一次性取证/定向用例' };
     return { bucket: 'leak', reason: '非公共件、非入口、非取证命名，且未挂 run-all' };
 }
@@ -68,6 +87,14 @@ function selfCheck() {
     const ctx2 = { mounted: new Set(), imported: new Set(), altText: '' };
     add('⑥ 咬牙：删掉被引用关系必降级', classify('b-lib.mjs', ctx2).bucket === 'leak', '仍判 lib 说明归类恒真');
 
+    // 2026-12-25 #392：豁免登记命中不落 leak、理由带「豁免登记」前缀；且豁免优先 probe 命名但不吞已挂/公共件
+    const ctx3 = {
+        mounted: new Set(['a-check.mjs']), imported: new Set(), altText: '',
+        exempt: { 'g-exempt.mjs': { bucket: 'alt', reason: '人工豁免样例' } },
+    };
+    add('⑦ 豁免登记命中', classify('g-exempt.mjs', ctx3).bucket === 'alt' && classify('g-exempt.mjs', ctx3).reason.includes('豁免登记'), '');
+    add('⑧ 豁免不吞已挂/取证命名', classify('a-check.mjs', ctx3).bucket === 'mounted' && classify('h-probe.mjs', ctx3).bucket === 'probe', '');
+
     const bad = rows.filter(x => !x.ok);
     if (bad.length) {
         console.error('❌ mount-decision-census 自证失败：' + bad.map(x => x.label + ' ' + x.detail).join('；'));
@@ -85,8 +112,16 @@ function main() {
     const runAll = fs.readFileSync(path.join(testsDir, 'run-all.mjs'), 'utf8');
     const mounted = new Set([...runAll.matchAll(/script: 'tests\/([^']+)'/g)].map(m => m[1]));
 
-    // 被其他顶层脚本 import/require（去掉扩展名匹配更稳）
+    // 被其他顶层脚本 import/require（去掉扩展名匹配更稳）；2026-12-25 #392 补扫 tests/lib/*.mjs：
+    //   共享调用器（如 coverage-ledger-run.mjs）按文件名 spawn 顶层脚本，旧扫描面看不见 ⇒ 误报漏挂
     const imported = new Set();
+    const libSrc = [];
+    try {
+        const libDir = path.join(testsDir, 'lib');
+        for (const f of fs.readdirSync(libDir)) {
+            if (/\.(mjs|js)$/.test(f)) libSrc.push(fs.readFileSync(path.join(libDir, f), 'utf8'));
+        }
+    } catch (e) {}
     for (const f of scripts) {
         const base = f.replace(/\.(mjs|js)$/, '');
         for (const g of scripts) {
@@ -95,6 +130,7 @@ function main() {
             if (s.includes("'./" + base + "'") || s.includes('"./' + base + '"')
                 || s.includes("'./" + f + "'") || s.includes('"./' + f + '"')) { imported.add(f); break; }
         }
+        if (!imported.has(f) && libSrc.some(s => s.includes("'" + f + "'") || s.includes('"' + f + '"'))) imported.add(f);
     }
 
     // 独立入口：HTML / tools / package.json 里按名引用
@@ -109,17 +145,22 @@ function main() {
         }
     } catch (e) {}
 
-    const { rows, by, total } = census(scripts, { mounted, imported, altText: altParts.join('\n') });
+    const { rows, by, total } = census(scripts, { mounted, imported, altText: altParts.join('\n'), exempt: EXEMPT });
     const withSelftest = rows.filter(r => r.bucket !== 'mounted'
         && /--selftest|--selfcheck/.test(src[r.name] || ''));
 
-    console.log('=== 顶层体检脚本「挂载决策」普查 V1.0.0 ===');
+    console.log('=== 顶层体检脚本「挂载决策」普查 V1.1.0 ===');
     console.log(`顶层脚本 ${total} 个｜已挂 ${by.mounted.length}｜公共件 ${by.lib.length}｜独立入口 ${by.alt.length}｜一次性取证 ${by.probe.length}｜疑似漏挂 ${by.leak.length}`);
     if (by.leak.length) {
         console.log('❗ 疑似漏挂（既非公共件/入口，也不像取证脚本）：');
         for (const n of by.leak) console.log('  · ' + n);
     } else {
         console.log('✅ 未挂的都归了类，没有疑似漏挂');
+    }
+    const exemptRows = rows.filter(r => r.reason.startsWith('豁免登记：'));
+    if (exemptRows.length) {
+        console.log(`📝 显式豁免登记 ${exemptRows.length} 条（有意不挂 run-all，逐条理由）：`);
+        for (const r of exemptRows) console.log(`  · ${r.name}（${r.bucket}）—— ${r.reason.replace(/^豁免登记：/, '')}`);
     }
     if (withSelftest.length) {
         console.log(`⚠ 有自测开关却未挂 run-all 的 ${withSelftest.length} 条（自测能力闲置，可考虑挂 OBSERVES）：`);
