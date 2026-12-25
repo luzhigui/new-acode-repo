@@ -1,7 +1,7 @@
 {
- "ver": "17a437fb2c2d68f16d6ecd581761cae865b2df8044840b50e0c358728637c0c7",
+ "ver": "02c040dc2395c1970ffe919e7c2906cb549b8b719393b55dfeb8fb2762ae1011",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 234,
+ "count": 236,
  "files": [
   [
    "content/001-game-data.json",
@@ -325,7 +325,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "293470039f70f58c0b56315bd06dd0186e168d80b269d11c96078ad215476c2e"
+   "4a024387b6b06ff026f78b8a0a73381e10ebd24ca4eab8dde3cd3233ed3eed32"
   ],
   [
    "infra/102-core-utils.js",
@@ -385,7 +385,7 @@
   ],
   [
    "infra/116-enums-signals.js",
-   "265d7cefc6f1ab1ab2b67868a6fcfa68b7174fc0697c409975fd5b4ee8fef07c"
+   "ab21e7ad66ca300fcad4a9a0ef5a9180c50c45e1e186006e560bee646c904e7b"
   ],
   [
    "modules/301-reg-mechanics.js",
@@ -933,11 +933,19 @@
   ],
   [
    "ui/730-error-capture.js",
-   "15395f55fd8836132be811fca83e93b3876f615329b9fdec6c75de73c4c19e81"
+   "f5c01cc7ec3879a4a15f0151c6a74e263f55d4462ba10cbf0cb72bc935b5b159"
   ],
   [
    "ui/731-perf-preview.js",
    "da4dfd74a22ba0b0336615010e0da164320e90ecdacc4a216e0bb84ee8857f45"
+  ],
+  [
+   "ui/732-bug-panel-kit.js",
+   "120a0fa0e466be506da395bb59a8f806243158ae791fd88f55291eece5b6c25a"
+  ],
+  [
+   "ui/733-log-anchor-controller.js",
+   "01f975895e09e1b9be6839b79575afcdf296b2188a625a3739c0dafba234196a"
   ]
  ]
 }

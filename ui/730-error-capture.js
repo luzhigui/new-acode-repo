@@ -1,7 +1,9 @@
 // ui/730-error-capture.js — 全局报错捕获挂载与 Bug 面板 UI（数据/切片逻辑在 modules/361）
-// 预估字节数：约 52 KB
+// 预估字节数：约 44.0 KB（45012 字节）
 // V1.0.0 | 2026-12-24 从 modules/303 迁入 ui 层：DOM 面板归 UI，不再混在模块机制层
-export const VER = 'ui/730-error-capture.js V1.0.0';
+// V1.1.0 | 2026-12-25 复制/下载/轻提示与弹层/按钮零件拆至 ui/732-bug-panel-kit.js，本文件只保留捕获流程与记录面板业务
+// V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
+export const VER = 'ui/730-error-capture.js V1.2.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import {
@@ -9,8 +11,13 @@ import {
     nowIso, safeJson, fmtTime, fmtClock, summarizeError, loadSaved, persistSaved, captureLogTail,
     buildLogContext, enforceSliceBudget, collectBugContext, buildBugReport, formatArgs
 } from '../modules/361-error-capture-data.js';
+import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn } from './732-bug-panel-kit.js';
+import { createLogAnchorController } from './733-log-anchor-controller.js';
 
 (function initErrorCapture() {
+    const logAnchor = createLogAnchorController({ logCtxBefore: LOG_CTX_BEFORE, logCtxAfter: LOG_CTX_AFTER, showToast });
+    const { setLogPickMode, clearLogAnchor, getLogAnchorInfo, readDomAnchor, setLogAnchor, isPickMode } = logAnchor;
+    function makeTitle(box, text) { return makeTitleKit(box, text, closePanels); }
     function writeSaved(arr) {
         return persistSaved(arr, () => showToast('本地存储写入失败（空间可能已满）'));
     }
@@ -27,143 +34,9 @@ import {
         return p;
     })();
 
-    // ---------- 日志行点选：用户手指指定锚点（不靠猜） ----------
-    // 点选态只加「可点光标 + 选中高亮」：行高／行距／字体与常态逐像素一致，不撑高。
-    const LOG_PICK_CLASS = 'dsh-log-pick';
-    let pickedLogEl = null;                     // 当前高亮的日志行 DOM；null = 未点选
-    let anchorPickedHook = null;                // 面板开着时的回调：日志里点中一行 → 填锚点并弹回面板
-    (function injectLogPickStyle() {
-        if (document.getElementById('dshBugAnchorStyle')) return;
-        const st = document.createElement('style');
-        st.id = 'dshBugAnchorStyle';
-        st.textContent =
-            /* 只改光标与颜色，不碰 min-height / padding / line-height */
-            'body.dsh-log-pick #log > div{cursor:pointer;}' +
-            /* 高亮：金色左边条 + 背景，只作用在被点中的那一行（box-shadow 不占布局） */
-            'body.dsh-log-pick #log > div.dsh-log-anchor{background:rgba(255,215,0,.22)!important;box-shadow:inset 3px 0 0 #ffd700;}' +
-            'body.dsh-log-pick #log > div.dsh-log-anchor,body.dsh-log-pick #log > div.dsh-log-anchor *{color:#ffe9a8!important;}';
-        document.head.appendChild(st);
-    })();
-    function setLogPickMode(on) {
-        // 只切点选态的样式作用域；锚点数据保留（退出点选态只是不显示高亮，保存时仍以它为准）
-        document.body.classList.toggle(LOG_PICK_CLASS, !!on);
-    }
-    function clearLogAnchor() {
-        if (pickedLogEl) pickedLogEl.classList.remove('dsh-log-anchor');
-        pickedLogEl = null;
-    }
-    function logLineEls() {
-        const logEl = document.getElementById('log');
-        if (!logEl) return { logEl: null, kids: [] };
-        return { logEl: logEl, kids: Array.from(logEl.children).filter(el => String(el.textContent || '').trim()) };
-    }
-    function getLogAnchorInfo() {
-        if (!pickedLogEl || !pickedLogEl.isConnected) return null;
-        const { logEl, kids } = logLineEls();
-        if (!logEl || pickedLogEl.parentElement !== logEl) return null;
-        const i = kids.indexOf(pickedLogEl);
-        if (i < 0) return null;
-        return { el: pickedLogEl, lineNo: i + 1, index: i, total: kids.length };
-    }
-    function readDomAnchor() {
-        const info = getLogAnchorInfo();
-        if (!info) return null;
-        const { kids } = logLineEls();
-        const start = Math.max(0, info.index - LOG_CTX_BEFORE);
-        const end = Math.min(kids.length - 1, info.index + LOG_CTX_AFTER);
-        const lines = [];
-        const nos = [];
-        for (let k = start; k <= end; k++) {
-            lines.push(String(kids[k].textContent || '').replace(/\s+/g, ' ').trim());
-            nos.push(k);                        // 0 基，展示时 +1 = 日志区第 N 行
-        }
-        return { total: kids.length, from: start, anchor: info.index - start, nos: nos, lines: lines };
-    }
-    function setLogAnchor(el) {
-        if (pickedLogEl === el) {               // 再点同一行 = 取消锚点
-            clearLogAnchor();
-            showToast('已取消锚点（记录时回到自动推测）');
-            return;
-        }
-        clearLogAnchor();
-        pickedLogEl = el;
-        el.classList.add('dsh-log-anchor');
-        const info = getLogAnchorInfo();
-        showToast('已选锚点：日志第 ' + (info ? info.lineNo : '?') + ' 行（记 Bug 时以此行为中心）');
-        if (anchorPickedHook) { try { anchorPickedHook(); } catch (e) { /* 面板已关则忽略 */ } }
-    }
-    // 捕获阶段拦点击：只有点选态（记 Bug 面板开着）才接管日志区点击；链接/按钮等交互元素不抢
-    document.addEventListener('click', (e) => {
-        if (!document.body.classList.contains(LOG_PICK_CLASS)) return;
-        const logEl = document.getElementById('log');
-        if (!logEl || !logEl.contains(e.target)) return;
-        if (e.target.closest && e.target.closest('a,button,input,textarea,select')) return;
-        let line = e.target;
-        while (line && line.parentElement !== logEl) line = line.parentElement;
-        if (!line || line === logEl) return;
-        if (!String(line.textContent || '').trim()) return;
-        if (e.stopPropagation) e.stopPropagation();
-        setLogAnchor(line);
-    }, true);
-
-    function copyText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-        }
-        fallbackCopy(text);
-        return Promise.resolve();
-    }
-    function fallbackCopy(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta);
-    }
-    // 复制→成功提示→剪贴板不可用降级下载：单条复制与一键复制全部共用这一套
-    function copyOrDownload(text, okMsg, fileName) {
-        return copyText(text)
-            .then(() => showToast(okMsg))
-            .catch(() => {
-                downloadText(text, fileName);
-                showToast('剪贴板不可用，已下载 .txt');
-            });
-    }
-
-    function downloadText(text, name) {
-        const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = href; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(href), 10000);
-    }
-
-    // ---------- 轻提示 ----------
-    function showToast(msg) {
-        let el = document.getElementById('dshBugToast');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'dshBugToast';
-            el.style.cssText =
-                'position:fixed;left:50%;bottom:14vh;transform:translateX(-50%);z-index:100080;' +
-                'background:rgba(30,20,10,.95);border:1px solid #ffd700;border-radius:10px;' +
-                'color:#ffd700;font-size:13px;padding:8px 14px;max-width:80vw;text-align:center;' +
-                'display:none;box-shadow:0 4px 16px rgba(0,0,0,.5);';
-            document.body.appendChild(el);
-        }
-        el.textContent = msg;
-        el.style.display = 'block';
-        try {
-            if (window.__dshBugToastTimer) clearTimeout(window.__dshBugToastTimer);
-            window.__dshBugToastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
-        } catch (e) {}
-    }
-
     // ---------- 弹层壳（复用 index.html 的 .modal-overlay 皮肤）----------
     function closePanels() {
-        anchorPickedHook = null;
+        logAnchor.setAnchorPickedHook(null);
         setLogPickMode(false);                  // 关面板即退出点选态（点选态不是 overlay，是 body class）：日志行样式立刻还原
         clearLogAnchor();                       // 面板关了，锚点数据一并清掉（下次重来）
         // 两个 overlay：记录面板 / 已记录列表；点选态在上两行已单独收
@@ -178,78 +51,6 @@ import {
         // 关面板 = 退出「在日志区翻找」的状态：日志滚回底部、0.5 倍速自动还原。
         //   否则点完锚点/保存后，日志还停在半路，必须手动点右下角下拉箭头才能恢复速度。
         try { const fn = GlobalStore.getUIHandler('scrollLogToBottom'); if (fn) fn(); } catch (e) {}
-    }
-    function makeOverlay(id) {
-        const overlay = document.createElement('div');
-        overlay.id = id;
-        overlay.className = 'modal-overlay';
-        overlay.style.cssText =
-            'position:fixed;top:0;left:0;width:100%;height:100%;box-sizing:border-box;' +
-            'display:flex;justify-content:center;align-items:flex-start;' +
-            'background:rgba(0,0,0,.72);padding:6vh 8px 12px;z-index:100060;';
-        const box = document.createElement('div');
-        box.style.cssText =
-            'background:#1d140c;border:2px solid #ffd700;border-radius:14px;color:#f2e6c9;' +
-            'width:min(94vw,430px);max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;' +
-            'padding:14px;box-sizing:border-box;text-align:left;font-size:14px;line-height:1.5;' +
-            'box-shadow:0 8px 28px rgba(0,0,0,.7);position:relative;';
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
-        document.body.classList.add('dsh-bug-open');
-        // 手机软键盘弹出时 layout viewport 不变、只有 visualViewport 变矮：
-        //   不跟着收缩，底部「保存」就被键盘盖住，必须先下滑才能点到。
-        const vv = window.visualViewport;
-        if (vv) {
-            const sync = () => {
-                const shrunk = vv.height < window.innerHeight - 120;
-                overlay.style.height = vv.height + 'px';
-                overlay.style.top = vv.offsetTop + 'px';
-                overlay.style.paddingTop = shrunk ? '8px' : '6vh';
-                box.style.maxHeight = Math.max(220, vv.height - (shrunk ? 20 : 40)) + 'px';
-            };
-            vv.addEventListener('resize', sync);
-            vv.addEventListener('scroll', sync);
-            overlay.__vvCleanup = () => {
-                vv.removeEventListener('resize', sync);
-                vv.removeEventListener('scroll', sync);
-            };
-            sync();
-        }
-        return { overlay, box };
-    }
-    function makeTitle(box, text) {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;';
-        const h = document.createElement('div');
-        h.textContent = text;
-        h.style.cssText = 'font-size:16px;font-weight:bold;color:#ffd700;';
-        const close = document.createElement('button');
-        close.textContent = '✕';
-        close.title = '关闭';
-        close.style.cssText =
-            'width:36px;height:36px;border-radius:50%;border:1px solid #7a5c2e;' +
-            'background:#2a1d10;color:#d8c08a;font-size:16px;line-height:1;cursor:pointer;';
-        close.onclick = closePanels;
-        row.appendChild(h); row.appendChild(close);
-        box.appendChild(row);
-    }
-    function makeBtn(text, primary) {
-        const b = document.createElement('button');
-        b.textContent = text;
-        b.style.cssText =
-            'min-height:38px;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:bold;' +
-            'cursor:pointer;' + (primary
-                ? 'background:linear-gradient(135deg,#ffd700,#e3a21a);color:#3a2508;border:1px solid #ffd700;'
-                : 'background:#2a1d10;color:#e8d9b5;border:1px solid #7a5c2e;');
-        return b;
-    }
-    function makeSmallBtn(text) {
-        const b = document.createElement('button');
-        b.textContent = text;
-        b.style.cssText =
-            'padding:2px 8px;border-radius:6px;font-size:11px;cursor:pointer;' +
-            'background:#2a1d10;color:#cbb98f;border:1px solid #5a4630;';
-        return b;
     }
 
     // ---------- 记录面板：挑错误 + 写备注 + 保存 ----------
@@ -427,9 +228,9 @@ import {
         anchorSec.onclick = () => { if (!mini) setMini(true); };
         box.appendChild(anchorSec);
         // 日志里点中一行 → 锚点写进面板 + 面板自动弹回原高度
-        anchorPickedHook = () => {
+        logAnchor.setAnchorPickedHook(() => {
             if (mini) setMini(false); else updateAnchorTip();
-        };
+        });
         function updateAnchorTip() {
             const info = getLogAnchorInfo();
             anchorTip.textContent = info
@@ -917,7 +718,7 @@ import {
         try { paused = !!GlobalStore.get('isPaused'); } catch (e) { paused = false; }
         bugQuickBtn.style.display = paused ? 'block' : 'none';
         // 继续游戏就退出点选态，日志立刻恢复正常行距
-        if (!paused && document.body.classList.contains(LOG_PICK_CLASS)) setLogPickMode(false);
+        if (!paused && isPickMode()) setLogPickMode(false);
     }
 
     // 跟 GlobalStore.isPaused 联动（含面板暂停：719 的 syncPauseState 会把它一起置位）
