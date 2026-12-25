@@ -6,6 +6,7 @@
 // 范围：allUnits / findByName / isNum / isPos / namesOf / normCamp / pairGroups / sisterCfg / squadsOfStage / srcOf
 import { CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { C } from './js-lex-core.js';
 export const VER = 'tests/_lib/health-rule-helpers.mjs V1.2.0';
 
 export function allUnits(a, b, c, d) {

@@ -11,6 +11,7 @@ import {
     ensureVoiceLoaded, preloadVoice, playVoiceBuffer, stopVoice, isVoicePlaying
 } from './370-audio-voice.js';
 import { initSfx, playSfxFile } from './371-audio-sfx.js';
+const _isHttp = true;   // 371 拆出时漏搬（lint no-undef ×8）：与 371 同款恒真，<audio> 兼容分支保持不命中
 
 // 原 modules/304 的语音公开 API 保持从本文件可导入（modules/362 等旧引用无需改动）
 export {
