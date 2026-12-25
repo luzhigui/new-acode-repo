@@ -1,7 +1,8 @@
 // ui/702-main-5v5-test.js — 主入口总装配（开场流程 / 战斗启动 / 关卡推进 / 返回封面）
-// 预估字节数：约 36.6 KB（37428 字节）
+// 预估字节数：约 34.0 KB（34800 字节）
+// V6.15.0 | 2026-12-25 全局动作（任意按钮点击/日志自动滚动/阵容换位）拆至 ui/746-main-global-actions.js
 // V6.14.13 | 2026-12-25 Bug 现场切片逻辑拆至 ui/737-bug-context.js
-export const VER = 'ui/702-main-5v5-test.js V6.14.13';
+export const VER = 'ui/702-main-5v5-test.js V6.15.0';
 
 import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -27,6 +28,7 @@ import { showModal, showAlert, updateCoverVersion, copyLogToClipboard, initDevFl
 import { BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import './724-zhang-target-picker.js';
 import './725-yangxiao-token-picker.js';
+import { createMainGlobalActions } from './746-main-global-actions.js';
 
 // 拆分模块
 import { getPlayerContext, getState, setState } from '../ui/704-main-state.js';
@@ -137,29 +139,8 @@ const TRASH_TALK_ENEMY = ['魔教余孽，今日必灭！','少林武当，放�
 
 // 去重：实现唯一留在 infra/104，此处直接用 playerContext 版本，不再维护第二份
 const updateScoreBadge = () => { const ctx = getPlayerContext(); if (ctx && ctx.updateScoreBadge) ctx.updateScoreBadge(); };
-export function onAnyButtonClick() { if (!gameStarted) return; if (AudioManager && AudioManager.enabled && parseFloat(localStorage.getItem('ming_bgm_volume') || '0.5') > 0.3) lowerBGM(); }
-function autoScrollLog() { if (userScrolled) return; let logDiv = document.getElementById('log'); if (logDiv) logDiv.scrollTop = logDiv.scrollHeight; }
-
-function swapAllyPositions(posA, posB) {
-    const currentUI = getState.UI();
-    let unitA = currentUI.allyTeam.find(u => u.pos === posA); let unitB = currentUI.allyTeam.find(u => u.pos === posB);
-    if (unitA && unitA.fixed) return; if (unitB && unitB.fixed) return;
-    let zhang = currentUI.allyTeam.find(u => u.isZhang);
-    if (zhang && zhang.pos === 5) {
-        let tempMap = {}; currentUI.allyTeam.forEach(u => { if (u.alive || u.state._isDead) tempMap[u.pos] = u; });
-        if (unitA) tempMap[posB] = unitA; if (unitB) tempMap[posA] = unitB;
-        if (unitA && !unitB) delete tempMap[posA]; if (!unitA && unitB) delete tempMap[posB];
-        if (!tempMap[2] || !tempMap[2].alive) {
-            let zhangUnit = currentUI.allyTeam.find(u => u.isZhang && u.pos === 5);
-            if (zhangUnit) { let zhangCell = document.querySelector(`#allyGrid .cell[data-pos="5"]`); if (zhangCell) { zhangCell.classList.add('cell-protected'); setTimeout(() => zhangCell.classList.remove('cell-protected'), 600); } eventBus.emit(FX_SIGNALS.DANMAKU, { unit: zhangUnit, text: '前方不可无人！' }); }
-            return;
-        }
-    }
-    if (unitA) { unitA.pos = posB; }
-    if (unitB) { unitB.pos = posA; }
-    updateUI();
-}
-GlobalStore.setUIHandler('swapAllyPositions', swapAllyPositions);
+const { onAnyButtonClick, autoScrollLog } = createMainGlobalActions({ getState, updateUI, eventBus, FX_SIGNALS, GlobalStore, AudioManager, lowerBGM, getGameStarted: () => gameStarted });
+export { onAnyButtonClick };
 
 window.ALL_VERS = {
     config: CFG_VER,

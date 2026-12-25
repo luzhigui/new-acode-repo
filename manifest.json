@@ -1,7 +1,7 @@
 {
- "ver": "7d16408aa4ef91b8b676513b3e2c8aa023cc222b84b71d6a9956b41b0b0fcc98",
+ "ver": "fa6bbdaa76169d079fa29e8a24afc669a7d7beb9be28c01c9f5ff8c42ddcfe27",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 263,
+ "count": 264,
  "files": [
   [
    "content/001-game-data.json",
@@ -893,7 +893,7 @@
   ],
   [
    "ui/702-main-5v5-test.js",
-   "c81913c53d6ffa6c571568321010283776a4127ed8359a656edd33ac1659ba0c"
+   "61837edecd0386209a6119a4f13989167bec9c541580d8793968c42e69f44ebb"
   ],
   [
    "ui/703-ui-render-5v5-test.js",
@@ -1054,6 +1054,10 @@
   [
    "ui/745-bug-error-list.js",
    "9f23255ab642702e9590b32f5a61d48acbdfe42706a414ebe877eab7ad6dec47"
+  ],
+  [
+   "ui/746-main-global-actions.js",
+   "89e98747d64b26ed952b7ebb6b633ac9116d4f34b57e1a3dad132ac9cc0b6a06"
   ]
  ]
 }
