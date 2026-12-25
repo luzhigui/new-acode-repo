@@ -1,8 +1,9 @@
-// core/250-attack-group.js — 攻击链步骤5：构建攻击事实组（从 core/212 拆出）
-// 预估字节数：约 7.4 KB（7536 字节）
+// core/259-attack-group.js — 攻击链步骤5：构建攻击事实组（从 core/212 拆出）
+// 预估字节数：约 7.5 KB（7673 字节）
+// V1.0.1 | 2026-12-25 #428 编号重复收口：由 core/250-attack-group.js 重命名为 core/259-attack-group.js
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/250-attack-group.js V1.0.0';
+export const VER = 'core/259-attack-group.js V1.0.1';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';

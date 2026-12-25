@@ -1,9 +1,10 @@
-// core/248-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
-// 预估字节数：约 9.3 KB（9542 字节）
-// V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
+// core/258-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
+// 预估字节数：约 9.4 KB（9654 字节）
+// V1.0.2 | 2026-12-25 #428 编号重复收口：由 core/248-attack-hit.js 重命名为 core/258-attack-hit.js
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
+// V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/248-attack-hit.js V1.0.1';
+export const VER = 'core/258-attack-hit.js V1.0.2';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';

@@ -1,8 +1,9 @@
-// core/247-attack-select-target.js — 攻击链步骤1：选择攻击目标（从 core/212 拆出）
-// 预估字节数：约 6.0 KB（6132 字节）
+// core/257-attack-select-target.js — 攻击链步骤1：选择攻击目标（从 core/212 拆出）
+// 预估字节数：约 6.1 KB（6285 字节）
+// V1.0.1 | 2026-12-25 #428 编号重复收口：由 core/247-attack-select-target.js 重命名为 core/257-attack-select-target.js
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/247-attack-select-target.js V1.0.0';
+export const VER = 'core/257-attack-select-target.js V1.0.1';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';

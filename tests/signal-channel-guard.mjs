@@ -1,11 +1,12 @@
+// V1.2.0 | 2026-12-25 看板 #429：结构拆分后锚点回源 core/227-battle-round-prep.js（clearAll）/ core/247-attack-select-target.js（BEFORE_SELECT_TARGET 发射）/ core/259-attack-group.js（phantomFact 挂点），判据/阈值不变
 // V1.1.0 | 2026-10-31 夜间第 164 轮（③ 名单由 4 个扩到全量 14 个 + kind 分类 + 反向棘轮）：node 侧信号通道守门 —— 防「探针自己没接上，却下定论的通道不通」
 //   由来：第 162 轮 phantom-confuse-brother-case 的段三在 import 阶段注册了一次 BEFORE_SELECT_TARGET
 //   探针，读出「零触发」，据此推断「node 侧回放通道根本不发该信号」，并把「所有走该信号的分支在
 //   node 侧都无法取证、⑤b 那几条非样本缺口的结论都要重估」交人工拍板。
 //   ★ 本轮查证：这个结论是假的。引擎在 installRoundMechanics 里**每回合 eventBus.clearAll()**
-//   （core/210-battle-round.js:142，且 core/206-battle-runner.js 顶部注释白纸黑字写了「页面级监听器
+//   （core/227-battle-round-prep.js:149，且 core/206-battle-runner.js 顶部注释白纸黑字写了「页面级监听器
 //   活不过第一回合」）。探针只在开头注册一次 ⇒ 它在第一次攻击之前就被清掉了，计数**恒为 0**。
-//   而 BEFORE_SELECT_TARGET 本身在 core/212-battle-attack-chain.js:29 无条件发射，且有 6 处真实订阅方
+//   而 BEFORE_SELECT_TARGET 本身在 core/247-attack-select-target.js:52 无条件发射，且有 6 处真实订阅方
 //   （胖笨拙 / 胖嘲讽 / 幻影清除 / 伪装 / 反贼 / 兄永久惑心）—— 它们天天在跑，信号不可能不发。
 //
 //   本件守两件事：
@@ -15,7 +16,7 @@
 //   ★ 这条红线是「测量方法」的红线，不是产品红线：它防的是**拿测量错误当产品缺陷**，
 //     与本轮是否放行任何核销建议无关——它决定的是「我们有没有资格下结论」。
 //   口径：只取证不放宽 —— 本件不改任何判据、不改任何基线、不替任何核销建议站台。
-export const VER = 'tests/signal-channel-guard.mjs V1.1.0';
+export const VER = 'tests/signal-channel-guard.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,7 +103,7 @@ async function main() {
     for (const r of contract.reasons) { problems.push('⓪ ' + r); console.log('  ❌ ' + r); }
 
     const signals = [
-        { name: 'BEFORE_SELECT_TARGET', src: 'core/212-battle-attack-chain.js' },
+        { name: 'BEFORE_SELECT_TARGET', src: 'core/247-attack-select-target.js' },
         { name: 'AFTER_SELECT_TARGET', src: null },
         { name: 'BEFORE_DAMAGE_CALC', src: null }
     ];
@@ -116,10 +117,10 @@ async function main() {
         if (emitters === 0) problems.push('⓪ 信号 ' + s.name + ' 在主代码里已经没有任何引用（发射点被删）⇒ 相关定向用例的前提已作废');
         else console.log('  ✅ 信号 ' + s.name + ' 在 ' + emitters + ' 个文件里出现（含发射与订阅）');
     }
-    if (fs.existsSync(path.join(root, 'core/212-battle-attack-chain.js'))) {
-        const t = fs.readFileSync(path.join(root, 'core/212-battle-attack-chain.js'), 'utf8');
+    if (fs.existsSync(path.join(root, 'core/247-attack-select-target.js'))) {
+        const t = fs.readFileSync(path.join(root, 'core/247-attack-select-target.js'), 'utf8');
         const ok = /eventBus\.emit\(SIGNAL_TYPES\.BEFORE_SELECT_TARGET/.test(t);
-        console.log('  ' + (ok ? '✅' : '❌') + ' BEFORE_SELECT_TARGET 发射点仍在 core/212-battle-attack-chain.js（selectAttackTarget 内无条件发射）');
+        console.log('  ' + (ok ? '✅' : '❌') + ' BEFORE_SELECT_TARGET 发射点仍在 core/247-attack-select-target.js（selectAttackTarget 内无条件发射）');
         if (!ok) problems.push('⓪ BEFORE_SELECT_TARGET 发射点消失 ⇒ 第 162 轮那条「通道不通」由假变态真，须立刻重估所有走该信号的分支');
     }
 
@@ -213,12 +214,12 @@ async function main() {
     //   与 data.entries **并列**、不在 entries 里 ⇒ 全仓库扫 Fact 的脚本一条都没看见过。
     //   这里把「藏匿点还在」与「扫描脚本都认这一层」做成闸门，防它改回来。
     console.log('--- ③ fact 藏匿点（phantomFact 是否还在各位扫描器的视野里）---');
-    const CHAIN_SRC = path.join(root, 'core/212-battle-attack-chain.js');
+    const CHAIN_SRC = path.join(root, 'core/259-attack-group.js');
     if (fs.existsSync(CHAIN_SRC)) {
         const t = fs.readFileSync(CHAIN_SRC, 'utf8');
         const ok = /data:\s*\{[\s\S]{0,400}?phantomFact,/.test(t) || /phantomFact,\s*\n\s*entries:/.test(t);
         console.log('  ' + (ok ? '✅' : '❌') + ' attackFact.data 里仍有 phantomFact 字段（与 entries 并列）');
-        if (!ok) problems.push('③ core/12 buildAttackGroup 里找不到 attackFact.data.phantomFact ⇒ 幻影 fact 换了挂点，全仓库扫描口径须同步改');
+        if (!ok) problems.push('③ core/259-attack-group.js buildAttackGroup 里找不到 attackFact.data.phantomFact ⇒ 幻影 fact 换了挂点，全仓库扫描口径须同步改');
         else notes.push('③ phantomFact 挂点仍未移位');
     }
     // ★ 第 164 轮：名单由 4 个扩到全量。第 163 轮只修了四个 fact 扫描器，tests/ 下还有一批
