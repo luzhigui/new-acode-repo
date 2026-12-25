@@ -1,7 +1,7 @@
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
-// 预估字节数：约 16.4 KB（16837 字节）
+// 预估字节数：约 16.6 KB（17001 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
-export const VER = 'core/230-battle-role-hooks.js V1.0.0';
+export const VER = 'core/230-battle-role-hooks.js V1.0.1';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -128,7 +128,7 @@ function submitWarriorExecuteDeclaration(data) {
             source: unit,
             threshold: threshold,
             factType: FACT_TYPES.WARRIOR_EXECUTE,
-            factData: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid }
+            factData: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid, voiceCue: unit.name === '周芷若' ? { name: '周芷若', event: 'execute' } : null }
         });
     }
 }
@@ -231,7 +231,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             //   体检 146 只能靠「banner 之后第一条 attack-group 的攻击者」反推触发者 ——
             //   母狮随动链、其他单位自己的回合插在 banner 之后时必然误报（seed=10 stage=2 实测）。
             //   失败分支本就带 unitName，这里补齐对称，判据即可直接读单位、不再推断。
-            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name } });
+            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, voiceCue: unit.name === '渡劫' ? { name: '渡劫', event: 'combo' } : null } });
             if (!data.extraRequests) data.extraRequests = [];
             // 混乱改目标（女装/幻影伪装/蝶舞迷心）把这一击拐去打攻击方自己的队友：
             //   第二下仍要打这个队友（女装），不能因为队友不在敌方阵营被当成「锁定目标已阵亡」白跳。

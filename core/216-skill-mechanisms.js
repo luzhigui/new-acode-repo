@@ -1,7 +1,7 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 25.5 KB（26120 字节）
+// 预估字节数：约 26.3 KB（26906 字节）
 // V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
-export const VER = 'core/216-skill-mechanisms.js V6.11.0';
+export const VER = 'core/216-skill-mechanisms.js V6.11.1';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -335,7 +335,7 @@ function submitOnHitEffects(data, onHitDecls) {
                 // maxHpGain：本次应抬的上限增量（=本次实回 heal）。handler 优先按它累加，
                 //   不再用「目标绝对上限 - 当前上限」相减——同帧第二击的 maxHp 是在第一击之前算的，
                 //   相减得到 0，第二击吸血就不抬上限了。
-                data.declarations.push({ type: EFFECT_TYPES.LEECH, value: rawHeal, source: unit, maxHp: newMaxHp, maxHpGain: heal, factType: FACT_TYPES.WEI_LEECH, factData: { unitName: unit.name, heal, newMaxHp: Math.floor(newMaxHp), unitUid: unit.uid } });
+                data.declarations.push({ type: EFFECT_TYPES.LEECH, value: rawHeal, source: unit, maxHp: newMaxHp, maxHpGain: heal, factType: FACT_TYPES.WEI_LEECH, factData: { unitName: unit.name, heal, newMaxHp: Math.floor(newMaxHp), unitUid: unit.uid, voiceCue: unit.name === '韦一笑' ? { name: '韦一笑', event: 'leech' } : null } });
             } else if (eff.type === MECHANIC_EFFECT_TYPES.ON_HIT.HEAL_MAX_HP_PCT) {
                 // 满血转护盾（与寒离飒左拳·九阳同口径）：rawOnly 拿打折后应发额度，
                 //   应发 − 实回 = 溢出，进永久护盾 _permShield（截脉/寒毒都算在 nominal 里）
@@ -370,7 +370,7 @@ function submitOnHitEffects(data, onHitDecls) {
                 const stackDecision = canStackWith(STACK_RULES.STACK, prev);
                 const stacks = stackDecision.stacks;
                 Object.assign(target.state, { _xuanmingPoison: { remaining: eff.duration, dotPercents: [...eff.dotPercents], stacks } });
-                const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: eff.dotPercents, stacks } };
+                const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: eff.dotPercents, stacks, voiceCue: unit.name === '鹿杖客' ? { name: '鹿杖客', event: 'poison' } : null } };
                 if (data.log) {
                     const group = data.group;
                     if (group) {

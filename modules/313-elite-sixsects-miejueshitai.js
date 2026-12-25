@@ -1,7 +1,7 @@
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 21.8 KB（22346 字节）
+// 预估字节数：约 22.1 KB（22605 字节）
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.10';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.11';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
@@ -49,7 +49,7 @@ function flushZhouSummon(miejue, team, log) {
     const zhou = spawnUnit(team, '周芷若', summon.m, ROLE_TYPES.WARRIOR, landPos, null, miejue.camp);
     miejue.state._summonedZhou = true;
     if (log) {
-        log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: zhou.name, summonUid: zhou.uid, pos: landPos, byName: '灭绝师太', byUid: miejue.uid } });
+        log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: zhou.name, summonUid: zhou.uid, pos: landPos, byName: '灭绝师太', byUid: miejue.uid, voiceCue: { name: '灭绝师太', event: 'summon' } } });
     }
 }
 

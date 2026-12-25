@@ -1,12 +1,12 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
-// 预估字节数：约 12 KB
+// 预估字节数：约 11.2 KB（11442 字节）
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 pengYingYu.doubleFace + 效果卡实例 doubleFaceDisguise。
 //   · 技能卡只负责「持有者（彭莹玉 / 当回合偷到的空智）每回合开始掷骰：新起女装 / 续期 / 褪装」；
 //   · 女装本身是落在单位身上的效果卡实例（rounds / rolled）：倒数、褪装、增伤、改打队友都由效果行为驱动，
 //     不依赖当前技能持有者（空智偷学到期后女装照常走完剩余回合，不再额外掷骰）。
 //   · 不再使用 A._doubleFaceFx / _crossdressRounds / _crossdressRolled 私有登记表；
 //     外部读「是否女装中」统一走 hasDisguiseEffect(unit)（core/210 徽标、render/403 名称牌已同步）。
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.0';
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.1';
 
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -197,7 +197,8 @@ registerEffectBehavior(KIND, {
                     factType: FACT_TYPES.PHANTOM_CONFUSE,
                     data: {
                         unitName: data.unit.name, deceiver: disguised.name, targetName: victim.name, sourceSkill: '双面观音',
-                        deceiverUid: disguised.uid, deceiverCamp: disguised.camp, deceiverPos: disguised.pos
+                        deceiverUid: disguised.uid, deceiverCamp: disguised.camp, deceiverPos: disguised.pos,
+                        voiceCue: disguised.name === '成昆' ? { name: '成昆', event: 'confuse' } : null
                     }
                 };
             }

@@ -1,6 +1,6 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
-// 预估字节数：约 29.9 KB（30600 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.12';
+// 预估字节数：约 30.0 KB（30733 字节）
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.13';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
@@ -333,7 +333,8 @@ export function createZhangSanfengComponent() {
                 }
                 pushFact(data.log, FACT_TYPES.BUFF_SUMMARY, {
                     buff: { key: BUFF_TYPES.FORTIFY, name: '严阵以待', remaining: Infinity },
-                    allyTeamUids: [zhang.uid]
+                    allyTeamUids: [zhang.uid],
+                    voiceCue: { name: '张三丰', event: 'round3' }
                 });
             });
 

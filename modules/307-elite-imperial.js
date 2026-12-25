@@ -1,6 +1,6 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 16.4 KB（16761 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.6';
+// 预估字节数：约 16.6 KB（16994 字节）
+export const VER = 'modules/307-elite-imperial.js V6.2.7';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
@@ -118,7 +118,7 @@ function submitLinkAttack(data, decl) {
         // 同名多实例：搭档有几只存活就各自补一击
         const partners = allySide.filter(u => u && u.name === partnerName && u.alive);
         for (const partner of partners) {
-            log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name } });
+            log.push({ factType: FACT_TYPES.XUAN_MING_LINK_ATTACK, data: { partnerName: partner.name, unitName: unit.name, voiceCue: unit.name === '鹤笔翁' ? { name: '鹤笔翁', event: 'hit' } : null } });
             if (!data.extraRequests) data.extraRequests = [];
             // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打自家人时，搭档补击要按同一口径带 friendlyFallback：
             //   女装「不忍下手」→ 'sameSide' 继续打队友；幻影伪装/蛛舞迷心模仿体没了 → 'enemy' 回到正常选敌。
@@ -267,7 +267,7 @@ function submitPhantomDisguiseTarget(data, decl) {
         if (phantomTarget) {
             declaration.targetResult = phantomTarget;
             if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算
-            declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装' } };
+            declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装', voiceCue: chengkun.name === '成昆' ? { name: '成昆', event: 'confuse' } : null } };
             return;
         }
     }

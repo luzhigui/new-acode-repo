@@ -1,7 +1,7 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 16.7 KB（17111 字节）
+// 预估字节数：约 16.9 KB（17271 字节）
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.0';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -141,7 +141,7 @@ export const monkFixedBuffHandler = {
                         source: target,
                         target: unit,
                         factType: FACT_TYPES.FORTIFY_REBOUND,
-                        factData: { reboundDmg: value, unitName: unit.name, attackerUid: unit.uid, unitUid: target.uid }
+                        factData: { reboundDmg: value, unitName: unit.name, attackerUid: unit.uid, unitUid: target.uid, voiceCue: target.name === '渡厄' ? { name: '渡厄', event: 'rebound' } : null }
                     });
                 }
             });
@@ -165,7 +165,7 @@ export const monkFixedBuffHandler = {
                 if (getBattleRng().nextInt(1, 100) > DOUBLE_RATE * 100) return;
                 const fact = {
                     factType: FACT_TYPES.DOUBLE_STRIKE,
-                    data: { success: true, unitName: self.name }
+                    data: { success: true, unitName: self.name, voiceCue: self.name === '渡劫' ? { name: '渡劫', event: 'combo' } : null }
                 };
                 if (Array.isArray(data.deferredFacts)) data.deferredFacts.push(fact);
                 else if (Array.isArray(data.log)) data.log.push(fact);

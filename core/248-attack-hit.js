@@ -1,8 +1,8 @@
 // core/248-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
-// 预估字节数：约 9.0 KB（9248 字节）
+// 预估字节数：约 9.2 KB（9441 字节）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/248-attack-hit.js V1.0.0';
+export const VER = 'core/248-attack-hit.js V1.0.1';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
@@ -141,6 +141,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                     attackerAtk: Math.floor(getStat(unit, 'atk')),
                     dodgerDef: Math.floor(getStat(target, 'def')),
                     dodgerHp: target.hp,
+                    voiceCue: target.name === '韦一笑' ? { name: '韦一笑', event: 'dodge' } : (target.name === '渡难' ? { name: '渡难', event: 'dodge' } : null),
                     // 是否真被眩晕（_ctrlImmune 单位会是 false），渲染层据此写文案
                     stunned: dodgeEffectResult.stunned,
                     weiHeal: dodgeDeclarations.find(d => d.type === EFFECT_TYPES.WEI_HEAL)?.data || null,
