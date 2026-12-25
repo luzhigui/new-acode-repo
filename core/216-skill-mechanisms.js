@@ -1,6 +1,7 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 24.3 KB（24923 字节）
-export const VER = 'core/216-skill-mechanisms.js V6.10.4';
+// 预估字节数：约 25.5 KB（26120 字节）
+// V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
+export const VER = 'core/216-skill-mechanisms.js V6.11.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -13,6 +14,7 @@ import { pickTargetByRule } from './207-target-strategies.js';
 import { canStackWith, teamOfDecl } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
+import { getAbilityCardByMechanicType, withLegacyAbilityScope } from './247-ability-context.js';
 
 /**
  * mechanics 条目声明形状（content/001 characters.*.mechanics[] / 拍平后带 name 的声明）。
@@ -188,7 +190,22 @@ export function installDeclaredSkills(eventBus, A, B, log, declarations) {
         if (!hasMechanicHandler(decl.type)) {
             throw new Error(`[core/216] 未知机制 type "${decl.type}"（角色 ${decl.name}）：未在 core/219 注册`);
         }
-        installMechanicByType(eventBus, decl.type, A, B, log, decl);
+        // 第 3 期存量搬家（core/247）：还没改成技能卡的旧机制统一套「存量出招单」作用域安装，
+        //   旧 handler 一行不改，它挂的钩子触发经写入窗口真改状态后自动广播 ABILITY_EXECUTED。
+        //   已归技能卡接管的（庄铮/冷谦…）由卡自己开单；偷学嫁接（有 stolenFrom 或已在外层作用域）沿用外层偷学单，不重复包。
+        const legacyWrap = !getAbilityCardByMechanicType(decl.type) && !decl.stolenFrom
+            && !(eventBus && typeof eventBus.inTriggerScope === 'function' && eventBus.inTriggerScope());
+        const holder = legacyWrap
+            ? ([...(A || []), ...(B || [])].find(u => u && u.alive && (u.name === decl.name || (u.state && u.state._originName === decl.name)))
+               || [...(A || []), ...(B || [])].find(u => u && (u.name === decl.name || (u.state && u.state._originName === decl.name))))
+            : null;
+        if (holder) {
+            withLegacyAbilityScope({ owner: decl.name, type: decl.type, label: decl.type, holder, A, B, log }, () => {
+                installMechanicByType(eventBus, decl.type, A, B, log, decl);
+            });
+        } else {
+            installMechanicByType(eventBus, decl.type, A, B, log, decl);
+        }
     }
 }
 

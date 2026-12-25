@@ -1,7 +1,9 @@
 // core/247-ability-context.js — 统一技能卡注册表 + 出招账本（谁在放哪张卡、这次发动真正改变了什么）
-// 预估字节数：约 12 KB
-// V1.0.0 | 2026-12-25 技能交互骨架第 1 期：技能卡统一注册/安装；出招单栈自动记录状态变更；结算广播 ABILITY_EXECUTED
-export const VER = 'core/247-ability-context.js V1.0.0';
+// 预估字节数：约 14 KB
+// V1.1.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：core/216 安装的存量旧机制统一套「存量出招单」作用域，
+//   钩子触发经写入窗口真改状态后自动广播 ABILITY_EXECUTED（冷谦能咬存量技能、空智偷来的存量机制也记账）；
+//   回合开始/结束/选敌这类自动结算信号视为被动（不广播）；旧 handler 数值公式与 RNG 顺序零改动。
+export const VER = 'core/247-ability-context.js V1.1.0';
 //
 // 设计要点（取代「给每个技能贴能偷/能被咬标签」+「每个技能手动喊一声信号」）：
 //   1. 所有技能都登记成同一本名册里的「技能卡」：唯一英文 id + 原主 owner + 中文显示 label + 触发钩子列表。
@@ -287,7 +289,48 @@ export function withInstallScope(inst, fn) {
     try { return fn(); } finally { eventBus.popTriggerScope(); }
 }
 
+// ═══════════════════════════════════════════════════════════
+// 六、存量机制（第 3 期「存量搬家」）：还没改成技能卡的旧机制统一套本作用域
+//   · 身份用「legacy:角色.机制type」合成卡，不改旧 handler 一行代码；
+//   · 旧 handler 用 registerSettlementHook / eventBus.on 挂的钩子自动包出招单；
+//     回调里经 addMod / applyStatChange / grantTimedShield 真改了场上状态 → 关单广播 ABILITY_EXECUTED；
+//   · 回合开始/结束/选敌这类自动结算信号视为被动（不广播），避免常驻光环每回合被当成一次出招；
+//   · 持有者阵亡也照常跑（allowDead），保持旧机制原行为（反伤、遗言、持续光环等）。
+// ═══════════════════════════════════════════════════════════
+export const LEGACY_PASSIVE_SIGNALS = Object.freeze([
+    SIGNAL_TYPES.ON_ROUND_START,
+    SIGNAL_TYPES.ON_ROUND_END,
+    SIGNAL_TYPES.ROUND_SETTLED,
+    SIGNAL_TYPES.BEFORE_ACTION_SELECT,
+    SIGNAL_TYPES.BEFORE_SELECT_TARGET,
+    SIGNAL_TYPES.AFTER_SELECT_TARGET
+]);
+
+/**
+ * 存量机制安装作用域：把旧 handler 在 install 期注册的钩子全部包进「存量出招单」。
+ * @param {{owner:string, type:string, label?:string, holder:Object, A:Object[], B:Object[], log:Object}} meta
+ * @param {() => any} fn
+ */
+export function withLegacyAbilityScope(meta, fn) {
+    const type = meta.type || 'mech';
+    const cardId = `legacy:${meta.owner}.${type}`;
+    const inst = {
+        cardId,
+        card: { id: cardId, owner: meta.owner, label: meta.label || type, allowDead: true },
+        owner: meta.owner,
+        holder: meta.holder || null,
+        stolen: false,
+        instId: `${cardId}@${meta.holder && meta.holder.uid}`,
+        A: meta.A, B: meta.B, log: meta.log
+    };
+    eventBus.pushTriggerScope({ inst, trigger: { reactive: false }, passiveSignals: LEGACY_PASSIVE_SIGNALS });
+    try { return fn(); } finally { eventBus.popTriggerScope(); }
+}
+
 // 账本接管 eventBus 的钩子包装：安装作用域里注册的回调 = runAbilityTrigger(inst, ...)
-eventBus.setTriggerWrapper((scope, callback) => (data) => {
-    return runAbilityTrigger(scope.inst, scope.trigger || {}, data, (frame, d) => callback(d));
+eventBus.setTriggerWrapper((scope, callback, signal) => (data) => {
+    const base = scope.trigger || {};
+    const passive = !!(signal && scope.passiveSignals && scope.passiveSignals.indexOf(signal) >= 0);
+    const tr = passive ? Object.assign({}, base, { reactive: true }) : base;
+    return runAbilityTrigger(scope.inst, tr, data, (frame, d) => callback(d));
 });

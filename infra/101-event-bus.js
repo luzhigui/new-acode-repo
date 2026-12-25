@@ -1,7 +1,8 @@
+// V6.9.19 | 2026-12-25 触发作用域包装多传 signal（供 core/247 判被动信号）+ 新增 inTriggerScope()（core/216 存量搬家避免重复包偷学单）
 // V6.9.18 | 2026-12-23 补版本日志行（VER 早已抬到 6.9.18，日志只到 6.9.17，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V6.9.17 | 2026-12-15 新增 BEFORE_DAMAGE_CALC.LION_VOW_SHARE(23)：谢逊·群狮血誓让三狮按 ×0.5 承伤
-// 预估字节数：约 17.8 KB（18264 字节）
-export const VER = 'infra/101-event-bus.js V6.9.18';
+// 预估字节数：约 17.9 KB（18320 字节）
+export const VER = 'infra/101-event-bus.js V6.9.19';
 
 
 
@@ -25,6 +26,7 @@ class EventBus {
     setTriggerWrapper(fn) { this._triggerWrap = typeof fn === 'function' ? fn : null; }
     pushTriggerScope(scope) { this._triggerScopes.push(scope); }
     popTriggerScope() { this._triggerScopes.pop(); }
+    inTriggerScope() { return this._triggerScopes.length > 0; }
 
     // key（可选）：钩子身份键。逐条声明注册的钩子（同一安装器 + 同优先级）闭包源码完全同形，
     //   只比 toString() 会把第 2 条起全部误判重复静默丢弃（V6.9.7 修：玄冥联动 鹤笔翁→鹿杖客 方向失效之根因）。
@@ -45,7 +47,7 @@ class EventBus {
         if (isDup) return;
         // 安装作用域（core/247 账本）：偷学技能安装期间注册的钩子自动套上出招单，回调里发生的状态变更都记到账上
         const scopes = this._triggerScopes;
-        const wrapped = (scopes.length && this._triggerWrap) ? this._triggerWrap(scopes[scopes.length - 1], callback) : callback;
+        const wrapped = (scopes.length && this._triggerWrap) ? this._triggerWrap(scopes[scopes.length - 1], callback, signal) : callback;
         this._listeners[signal].push({ priority, callback: wrapped, raw: callback, key });
         this._listeners[signal].sort((a, b) => a.priority - b.priority);
     }
