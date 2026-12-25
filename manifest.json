@@ -1,7 +1,7 @@
 {
- "ver": "6c3901cca1fbe3c059f8e86e561f5681cc60c7726fff001b54619ad9b0cc390f",
+ "ver": "17a437fb2c2d68f16d6ecd581761cae865b2df8044840b50e0c358728637c0c7",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 230,
+ "count": 234,
  "files": [
   [
    "content/001-game-data.json",
@@ -181,7 +181,7 @@
   ],
   [
    "core/241-effect-handlers-impl.js",
-   "fff2909606d34be8338bfb4557fec974f3c285e6cd1283c5773aef367bbf29a4"
+   "bec9283cf8ffcfc360e28ab359ec5a4dc9f961809166ba1cf42b778094e654bf"
   ],
   [
    "core/242-skill-desc.js",
@@ -218,6 +218,22 @@
   [
    "core/250-attack-group.js",
    "a50c60a707d4d7b9d9dcb21a3d5ffac102f2dcc7579e431eaa473ca6e57e46d2"
+  ],
+  [
+   "core/251-effect-calc-modifiers.js",
+   "ca8fd4fa13a6c289ea51b4da9e42f922524f2476086aa6dbb2dd26dda6956490"
+  ],
+  [
+   "core/252-effect-heal-handlers.js",
+   "a3daa8ebcf423fcc3b7a7df4ff72d58b980fb31c50cb95ccffed92ff4de28b38"
+  ],
+  [
+   "core/253-effect-combat-handlers.js",
+   "bc6242270f99a514ad532d4253299cc80c3e9f36aa45ce85dd61721784694b67"
+  ],
+  [
+   "core/254-effect-round-handlers.js",
+   "a5d5810b72e03ec104a3a4bda4879206f2ba8904a3747493d84c44abfbded08b"
   ],
   [
    "fx/601-fx-common-5v5-test.js",

@@ -1,6 +1,6 @@
 {
-  "_comment": "T0 常驻包（65 个）：网页端主笔默认必带。唯一真源：tools/8007-ai-pack-config.js 的 ENGINE_HIGH_FREQ；本文件 t0 由 tests/pack-t0-sync-check.mjs 校验同步。",
-  "_version": "V1.1.7",
+  "_comment": "T0 常驻包（69 个）：网页端主笔默认必带。唯一真源：tools/8007-ai-pack-config.js 的 ENGINE_HIGH_FREQ；本文件 t0 由 tests/pack-t0-sync-check.mjs 校验同步。",
+  "_version": "V1.1.8",
   "_date": "2026-12-25",
   "t0": [
     "infra/101-event-bus.js",
@@ -67,7 +67,11 @@
     "core/247-attack-select-target.js",
     "core/248-attack-hit.js",
     "core/249-attack-apply-result.js",
-    "core/250-attack-group.js"
+    "core/250-attack-group.js",
+    "core/251-effect-calc-modifiers.js",
+    "core/252-effect-heal-handlers.js",
+    "core/253-effect-combat-handlers.js",
+    "core/254-effect-round-handlers.js"
   ],
   "t1_hint": [
     "modules/307~345 角色组件：改谁发谁",
