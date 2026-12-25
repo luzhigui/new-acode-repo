@@ -1,14 +1,13 @@
 // core/212-battle-attack-chain.js — 攻击流程主干（选敌 → 命中/闪避 → 伤害 → 应用 → 构建攻击组 + 闪避效果）
-// 预估字节数：约 30.4 KB（31146 字节）
+// 预估字节数：约 29.8 KB（30519 字节）
+// V1.1.0 | 2026-12-25 圣火令掉落修饰改走 core/208 tokenDropModifiers 钩子（holyTokenLuck/武学奇才必掉由 modules/320 注册），core 不再点名角色/buff
 // V1.0.36 | 2026-12-24 纯数值段 calcFinalDamage / resolveDodgeEffects 拆至 core/231-attack-damage.js（本文件保留兼容导出）
-export const VER = 'core/212-battle-attack-chain.js V1.0.36';
+export const VER = 'core/212-battle-attack-chain.js V1.1.0';
 import { isHorseUnit } from './232-unit-kind.js';
 
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 
-import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
-// 小昭运行时改名为「小昭·姊/妹」，查任何以角色名为键的数据表都要退回主名（否则圣火令气运永不生效）
-import { baseHeroName } from './202-unit.js';
+import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbDamageViaHooks, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
@@ -24,6 +23,7 @@ import { hasBrotherPermanent } from './203-battle-utils.js';
 // 状态语义（受控/免控）：core/218 标签表是单一真源
 import { isControlled, isCCImmune } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
+import { getTokenDropModifiers } from './208-registry-elite.js';
 
 const C = CONFIG;
 
@@ -301,24 +301,23 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
 
     if (dead && target.camp === CAMP_TYPES.ENEMY && unit.camp === CAMP_TYPES.ALLY && !target.state._tokenDropped) {
         const stage = getBattleState('currentStage') || 1;
-        // 圣火令·气运：击杀者带 holyTokenLuck 时掉率按倍率放大（数据驱动，张无忌 4 倍无条件；
-        // 按名字查表而非认 isZhang——core 不硬编码精英身份，与 _canAlwaysDodge 同一约定）
-        // 小昭条目带 requiresHolyFlame 门控（老板拍板）：妹永久账本里有圣火令才生效——
-        //   _permanentBuffs「本局不过期」语义天然满足「拥有圣火令后、这一局内」
-        let luck = getSkillParams(baseHeroName(unit.name), 'holyTokenLuck');
-        if (luck && luck.requiresHolyFlame &&
-            !isBrotherHerselfWithPermanent(unit, BUFF_TYPES.HOLY_FLAME)) luck = null;
-        const dropRate = Math.min(1, (C.TOKEN_DROP_RATES[stage] || 0) / 100 * (luck && luck.multiplier ? luck.multiplier : 1));
-        // 张无忌专属·武学奇才（2026-11-13）：期间击杀必定掉落圣火令。
-        //   rng.next() 无条件消耗一次（保证同种子 RNG 序与旧版一致），判定改成「必掉 OR 随机率」。
-        const zhangProdigyBuffs = (teamOf(unit, ctx.A, ctx.B)._activeBuffs) || [];
-        const guaranteedToken = zhangProdigyBuffs.some(b => b.key === BUFF_TYPES.ZHANG_PRODIGY);
-        // 2026-11-17 老板拍板：holyTokenLuck.firstKillToken——该英雄每局首次击杀必掉一枚（张无忌）。
-        //   数据驱动不硬编码精英身份；首杀标记记在击杀者 unit.state（战斗级，重开局自动清）
-        const firstKillToken = !!(luck && luck.firstKillToken) && !unit.state._firstTokenDone;
+        const baseRate = (C.TOKEN_DROP_RATES[stage] || 0) / 100;
+        let dropRate = Math.min(1, baseRate);
+        let guaranteedToken = false;
+        let firstKillKey = null;
+        // 圣火令掉率修饰由 modules 注册（core/208）：角色专属气运/必掉判定不再写死在 core
+        for (const fn of getTokenDropModifiers()) {
+            const mod = fn({ unit, target, stage, baseRate, A: ctx.A, B: ctx.B });
+            if (!mod) continue;
+            if (typeof mod.multiplier === 'number') dropRate = Math.min(1, dropRate * mod.multiplier);
+            if (mod.guaranteed) guaranteedToken = true;
+            if (mod.firstKillKey && !unit.state[mod.firstKillKey]) firstKillKey = mod.firstKillKey;
+        }
+        const firstKillToken = !!firstKillKey;
+        // rng.next() 无条件消耗一次（保证同种子 RNG 序与旧版一致），判定是「必掉 OR 随机率」。
         const roll = rng.next();
         if (guaranteedToken || firstKillToken || roll < dropRate) {
-            if (firstKillToken) unit.state._firstTokenDone = true;
+            if (firstKillToken) unit.state[firstKillKey] = true;
             target.state._tokenDropped = true;
             const currentToken = getBattleState('holyToken') || 0;
             setBattleState('holyToken', currentToken + 1);

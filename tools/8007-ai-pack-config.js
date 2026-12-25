@@ -85,7 +85,7 @@
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
-export const VER = 'tools/8007-ai-pack-config.js V6.2.10';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.11';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -193,7 +193,7 @@ export const ALL_PROJECT_FILES = [
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
     '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js',
     // 2026-12-24 结构优化二拆分件：角色结算钩子 / 攻击纯数值段 / 单位形态 helper
-    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/216-skill-mechanisms.js',
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/243-config-validate.js', '../core/244-hero-pools.js', '../core/245-battle-targeting.js', '../core/246-battle-relations.js', '../core/216-skill-mechanisms.js',
     '../core/217-effect-handlers.js', '../core/218-state-keys.js', '../core/219-mechanic-registry.js', '../core/220-unit-watch.js',
     // 2026-10-16 注册面归位批：闪避规则表 / 计算修饰器表分别迁入 core/221-registry-dodge、core/222-registry-calc
     '../core/221-registry-dodge.js', '../core/222-registry-calc.js',
@@ -235,7 +235,7 @@ export const ALL_PROJECT_FILES = [
     '../ui/728-hanlisa-aim-stage.js',
     '../ui/729-hanlisa-aim-view.js',
     // 2026-10-25 补登记 80：8x 参数面板（表现参数表 core/223-perf-params 的调参面板；漏登则包内引用断裂）
-    '../ui/721-perf-panel.js',
+    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js',
     // 2026-10-31 补登记 81：buff 提示浮层（漏登则包内 import 断裂）
     '../ui/722-buff-tooltip.js',
     // 2026-11-01 补登记 714：联网从机 / 战报回放共用的会话初始化件（716、717 已 import，漏登则包内断链）
@@ -697,7 +697,7 @@ export const UI_LOW_FREQ = new Set([
     '../ui/727-hanlisa-aim-geom.js',
     '../ui/728-hanlisa-aim-stage.js',
     '../ui/729-hanlisa-aim-view.js',
-    '../ui/721-perf-panel.js',          // 40.7 KB 8x 参数面板
+    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js',          // 40.7 KB 8x 参数面板
     '../ui/722-buff-tooltip.js',        // 11.9 KB buff 槽点击弹窗（纯展示，改战斗逻辑用不到）
     // 2026-11-16 追加：UI 外壳/弹窗，改战斗与工具逻辑用不到
     '../ui/705-main-dialogs.js',        // 26.7 KB 主界面弹窗
@@ -742,7 +742,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
     '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
     '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js',
-    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
+    '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/243-config-validate.js', '../core/244-hero-pools.js', '../core/245-battle-targeting.js', '../core/246-battle-relations.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',

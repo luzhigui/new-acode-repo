@@ -1,6 +1,6 @@
 // 回合钩子注册面四件套（core/210 英雄特判收口，老板批）：
 // 预估字节数：约 4.0 KB（4127 字节）
-export const VER = 'core/208-registry-elite.js V7.6.0';
+export const VER = 'core/208-registry-elite.js V7.7.0';
 
 const eliteRegistry = new Map();
 
@@ -65,3 +65,19 @@ export function registerActionSkipHook(code, fn) {
     actionSkipHooks.get(code).push(fn);
 }
 export function getActionSkipHooks(code) { return actionSkipHooks.get(code) || []; }
+
+// —— ⑧ 闪避附加效果钩子：effectType → fn(decl, ctx) ——
+// core/231 resolveDodgeEffects 处理通用 REBOUND/STUN 后，把其余声明类型交回 modules 注册的实现；
+// 角色专属闪避收益（如韦一笑 WEI_HEAL）住在各自模块，core 不再点名角色或数值字段。
+const dodgeEffectHandlers = new Map();
+export function registerDodgeEffectHandler(type, fn) {
+    if (!type || typeof fn !== 'function') return;
+    dodgeEffectHandlers.set(type, fn);
+}
+export function getDodgeEffectHandler(type) { return dodgeEffectHandlers.get(type) || null; }
+
+// —— ⑨ 击杀圣火令掉落修饰钩子：fn({ unit, target, stage, baseRate, A, B }) → { multiplier?, guaranteed?, firstKillKey? } ——
+// core/212 只负责 RNG 与掉落实落；角色专属掉落参数（如 holyTokenLuck/武学奇才必掉）由 modules 注册，避免 core 点名 buff/角色。
+const tokenDropModifiers = [];
+export function registerTokenDropModifier(fn) { if (typeof fn === 'function') tokenDropModifiers.push(fn); }
+export function getTokenDropModifiers() { return tokenDropModifiers; }

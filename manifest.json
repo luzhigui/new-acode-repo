@@ -1,7 +1,7 @@
 {
- "ver": "c55e9cdc8e5c46da316e7ce3270a01ffc998ce7db39aed18619be9c72178bf49",
+ "ver": "f2f3c4ffde2bbf2e5206e8e5d75a5949651d198e89ac94455611588aabe44b79",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 221,
+ "count": 226,
  "files": [
   [
    "content/001-game-data.json",
@@ -25,7 +25,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "4b30a68e58314de9cd9fda998c1e27eaa37d4c58e7c1d9924228b694aabee8b3"
+   "3c705e7c49ffc44d9eafbcb8e480133e1dcda6b7220165f10d939cb230340241"
   ],
   [
    "core/202-unit.js",
@@ -33,7 +33,7 @@
   ],
   [
    "core/203-battle-utils.js",
-   "86f0e896929d0a36739d9168341bdb9c08bc6826e8852981d52088327d18c286"
+   "f80d91a6b5bd51d83eeeb923ac90146ba3ce9ebb334ef51e8801cbbdc90afd17"
   ],
   [
    "core/204-buff-system.js",
@@ -53,7 +53,7 @@
   ],
   [
    "core/208-registry-elite.js",
-   "d28b2254814e194b3b796945e5312e413b2829c75a03d6debbef8f4bb6a05741"
+   "ce1e5eb4804415f7e3f91caa5dd8fc5726fcd12ec519f0c6b5358ef72bc5b1e6"
   ],
   [
    "core/209-battle-attack.js",
@@ -69,7 +69,7 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "bcb9599ed8b981a8d93ba9d1a650781fcd8b566e201312f2abbed0681413646f"
+   "1e55e6d1f826c92bf0256c7f686450d4a6143d217800c9d8dab8747095d48a9c"
   ],
   [
    "core/213-battle-attack-edge.js",
@@ -141,7 +141,7 @@
   ],
   [
    "core/231-attack-damage.js",
-   "ad66b86cc88cf759574dd68d999b5027f35613b1fe1fad787857e9fe9e925291"
+   "fe587364b05794a138428a790312025b88bcd02aa880cf90116acf81cb4f7bdf"
   ],
   [
    "core/232-unit-kind.js",
@@ -186,6 +186,22 @@
   [
    "core/242-skill-desc.js",
    "b16d50fdb698e18fa333e2dcbc0375354f42e5612e8baceec94a6d117772d885"
+  ],
+  [
+   "core/243-config-validate.js",
+   "bba57d24c05773c14c761b94cc68da04e590c82b688192ae193918f6975b3b66"
+  ],
+  [
+   "core/244-hero-pools.js",
+   "75f3a724b46c9051a842a366b05a5e5cac282383154b382fe4d9902351ab9ef0"
+  ],
+  [
+   "core/245-battle-targeting.js",
+   "e4e5f56b612cc18663d6467ebfc655d93325ed56bca48c9302e309738b0c8291"
+  ],
+  [
+   "core/246-battle-relations.js",
+   "f1d8bc0bdbb6aaf3e0335ed7e66b83397bcd1aa56a0869016646ef86bb7ebfdc"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -249,7 +265,7 @@
   ],
   [
    "fx/616-tangwenliang-dash.js",
-   "fc4ce931c60c615506369565001d11fccdc8888f8e2556addbd94ec63fd7e772"
+   "485a54b5c7b22ca167000030e20c55be51a0367923d1583cdaef0240c26f0e98"
   ],
   [
    "fx/617-immune-shield-break.js",
@@ -413,11 +429,11 @@
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "53fa71c08730cf849f4bf469f2e13412df145a4234b0c6badee7a6c699711816"
+   "f2f28dddb7c2c8e7f8b9e84d0af8667c714876e9d3987952368a8a2e006b19e9"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
-   "415134db661d766d0299066071c9b07fb2ec511fa7ad95bb123eeb3e6081ca7a"
+   "16ae97956bf2577ff578addc7177e5be7f6f98b7ec97e6e98edb92a843954f27"
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
@@ -745,7 +761,7 @@
   ],
   [
    "render/422-actions-shared.js",
-   "802fe773acdedebc93ca755ffeb169bb11054743b0db825072d5cccafc5a062a"
+   "9d13b115fc9bed9c0966b70afa1035cb8db6e73d13bcf261db5e8e7ca260d4f6"
   ],
   [
    "render/423-actions-combat.js",
@@ -761,7 +777,7 @@
   ],
   [
    "render/426-actions-special.js",
-   "f4ad9251428f9b39614c7a18e87d63a784c244166e6a3f624e8a52fd0aff80d0"
+   "18a1b986db737e2a4cf1a036b5b8dbf50f64df01480d8b2d42dd73d97ebe1af9"
   ],
   [
    "render/427-actions-tail.js",
@@ -849,7 +865,7 @@
   ],
   [
    "ui/721-perf-panel.js",
-   "bdbbf9021b848d897bc23b3cc17086141d021f7ef53ba16538ea9a74ca06000c"
+   "28e84e940ef198771ef098f94715bbf1758a7aa0a8f6729b4c43df4e257a7cdb"
   ],
   [
    "ui/722-buff-tooltip.js",
@@ -886,6 +902,10 @@
   [
    "ui/730-error-capture.js",
    "15395f55fd8836132be811fca83e93b3876f615329b9fdec6c75de73c4c19e81"
+  ],
+  [
+   "ui/731-perf-preview.js",
+   "da4dfd74a22ba0b0336615010e0da164320e90ecdacc4a216e0bb84ee8857f45"
   ]
  ]
 }

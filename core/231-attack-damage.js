@@ -1,7 +1,7 @@
 // core/231-attack-damage.js — 攻击结算纯数值段（calcFinalDamage / resolveDodgeEffects），从 core/212 拆出
 // 预估字节数：约 13.9 KB（14185 字节）
-// V1.0.0 | 2026-12-24 从 core/212-battle-attack-chain.js 拆出，212 保留兼容导出
-export const VER = 'core/231-attack-damage.js V1.0.0';
+// V1.1.0 | 2026-12-25 resolveDodgeEffects 的 WEI_HEAL 特判迁至 modules/321，经 core/208 通用闪避效果钩子注册；core 不再点名角色/专属结算
+export const VER = 'core/231-attack-damage.js V1.1.0';
 
 import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
 import { baseHeroName } from './202-unit.js';
@@ -18,6 +18,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { isControlled, isCCImmune } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
+import { getDodgeEffectHandler } from './208-registry-elite.js';
 
 const C = CONFIG;
 
@@ -181,38 +182,9 @@ export function resolveDodgeEffects(declarations, unit, target, log) {
             result.stunned = true;
             emitEvent(unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: unit.hp, maxHp: unit.maxHp, alive: unit.alive, atk: getStat(unit, 'atk'), def: getStat(unit, 'def'), _stunned: true });
             emitStateChange(unit, STATE_CHANGE_TYPES.STUNNED, {}, log);
-        } else if (decl.type === EFFECT_TYPES.WEI_HEAL) {
-            const { heal, newMaxHp } = decl.data;
-            // 词条化：27 传的 newMaxHp 已是"当前 maxHp+heal"的绝对值（不封顶），这里只算增量
-            // 不再 Math.floor 基准：floor 把上限的小数尾巴抹掉，delta 会比 heal 多出零点几（体检 164 判「+2 但
-            //   delta=2.325」）。newMaxHp = 当前上限 + heal（modules/321 声明），减实数基准即严格等于 heal。
-            const oldMaxHp = getStat(target, 'maxHp');
-            const delta = Math.max(0, newMaxHp - oldMaxHp);
-            // 体检对照增量字段：decl.data 随后按引用挂到 dodgeFact.weiHeal（见上方闪避 fact 组装）
-            decl.data.maxHpDelta = delta;
-            decl.data.oldMaxHp = oldMaxHp;
-            // 独立数值声明 fact（演出仍走 dodgeFact.weiHeal：34 日志行 + 39 飘字，此 fact 不进画面）
-            log.push({ factType: FACT_TYPES.WEI_DODGE_LEECH, data: { unitName: target.name, unitUid: target.uid, heal, newMaxHp, maxHpDelta: delta } });
-            if (delta > 0) {
-                addMod(target, 'maxHp', { source: '韦一笑吸血', value: delta, ttl: 'permanent', group: 'weiLeech', op: 'add', kind: 'growth' });
-                refreshMaxHp(target, null, '韦一笑吸血上限提升');
-                // 审计账本：hp 抬升与 refreshMaxHp 同源（delta），记进 unit._audit.hp，零行为副作用
-                recordHpAudit(target, 'weiDodgeHeal', delta, '韦一笑吸血');
-            }
-            // 与命中吸血同口径：先抬上限、再按新缺口回血（内容表「等量提升生命上限和当前血量」）；
-            //   旧实现只抬上限不回血，满血时战报写「吸血+2」但血条不动（2026-12-03 老板点名）。
-            const hpBefore = target.hp;
-            const gap = Math.max(0, getStat(target, 'maxHp') - target.hp);
-            const hpHeal = Math.min(heal, gap);
-            if (hpHeal > 0) {
-                applyStatChange(target, 'hp', hpHeal, null, '韦一笑吸血');
-                emitHpChange(target);
-            }
-            decl.data.healActual = Math.max(0, Math.round(target.hp - hpBefore));
-            decl.data.newMaxHp = getStat(target, 'maxHp');
-            recordCombatStat(target, target, 'leech', {
-                actualAmount: decl.data.healActual
-            });
+        } else {
+            const handler = getDodgeEffectHandler(decl.type);
+            if (handler) handler(decl, { unit, target, log, result });
         }
     }
     return result;

@@ -1,12 +1,50 @@
 // modules/321-elite-mingjiao-weiyixiao.js — 明教精英「韦一笑」：组件工厂（青翼蝠王·吸血/轻功）
 // 预估字节数：约 4.4 KB（4550 字节）
-export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.1.2';
+// V1.2.0 | 2026-12-25 WEI_HEAL 闪避吸血结算从 core/231 迁回本模块，经 core/208 registerDodgeEffectHandler 注册
+export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.0';
 import { getMechanicField } from '../core/201-config-5v5-test.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { selfOrFindAlive } from './305-elite-helpers.js';
 import { setAllDamageLeechHook } from '../core/217-effect-handlers.js';
-import { applyStatChange, emitHpChange, previewHeal } from '../core/214-battle-shared.js';
+import { applyStatChange, emitHpChange, previewHeal, addMod, refreshMaxHp, recordHpAudit, getStat, recordCombatStat } from '../core/214-battle-shared.js';
+import { registerDodgeEffectHandler } from '../core/208-registry-elite.js';
+
+// 闪避反击吸血结算：韦一笑专属声明 WEI_HEAL 的实现住本模块，经 core/208 通用钩子接入 core/231。
+// 原逻辑在 core/231 resolveDodgeEffects 内硬编码，2026-12-25 去角色化迁回。
+registerDodgeEffectHandler(EFFECT_TYPES.WEI_HEAL, (decl, { target, log }) => {
+    const { heal, newMaxHp } = decl.data;
+    // 词条化：27 传的 newMaxHp 已是"当前 maxHp+heal"的绝对值（不封顶），这里只算增量
+    // 不再 Math.floor 基准：floor 把上限的小数尾巴抹掉，delta 会比 heal 多出零点几（体检 164 判「+2 但
+    //   delta=2.325」）。newMaxHp = 当前上限 + heal（modules/321 声明），减实数基准即严格等于 heal。
+    const oldMaxHp = getStat(target, 'maxHp');
+    const delta = Math.max(0, newMaxHp - oldMaxHp);
+    // 体检对照增量字段：decl.data 随后按引用挂到 dodgeFact.weiHeal（见上方闪避 fact 组装）
+    decl.data.maxHpDelta = delta;
+    decl.data.oldMaxHp = oldMaxHp;
+    // 独立数值声明 fact（演出仍走 dodgeFact.weiHeal：34 日志行 + 39 飘字，此 fact 不进画面）
+    log.push({ factType: FACT_TYPES.WEI_DODGE_LEECH, data: { unitName: target.name, unitUid: target.uid, heal, newMaxHp, maxHpDelta: delta } });
+    if (delta > 0) {
+        addMod(target, 'maxHp', { source: '韦一笑吸血', value: delta, ttl: 'permanent', group: 'weiLeech', op: 'add', kind: 'growth' });
+        refreshMaxHp(target, null, '韦一笑吸血上限提升');
+        // 审计账本：hp 抬升与 refreshMaxHp 同源（delta），记进 unit._audit.hp，零行为副作用
+        recordHpAudit(target, 'weiDodgeHeal', delta, '韦一笑吸血');
+    }
+    // 与命中吸血同口径：先抬上限、再按新缺口回血（内容表「等量提升生命上限和当前血量」）；
+    //   旧实现只抬上限不回血，满血时战报写「吸血+2」但血条不动（2026-12-03 老板点名）。
+    const hpBefore = target.hp;
+    const gap = Math.max(0, getStat(target, 'maxHp') - target.hp);
+    const hpHeal = Math.min(heal, gap);
+    if (hpHeal > 0) {
+        applyStatChange(target, 'hp', hpHeal, null, '韦一笑吸血');
+        emitHpChange(target);
+    }
+    decl.data.healActual = Math.max(0, Math.round(target.hp - hpBefore));
+    decl.data.newMaxHp = getStat(target, 'maxHp');
+    recordCombatStat(target, target, 'leech', {
+        actualAmount: decl.data.healActual
+    });
+});
 export function createWeiYixiaoComponent() {
     return {
         name: '韦一笑',

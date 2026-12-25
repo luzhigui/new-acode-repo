@@ -1,21 +1,39 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
 // 预估字节数：约 25.7 KB（26270 字节）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.6.6';
+// V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.0';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
-import { getRoleBonus } from '../core/202-unit.js';
+import { getRoleBonus, baseHeroName } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange, getBattleRng } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { StateMachine } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { hasBuff } from '../core/203-battle-utils.js';
+import { hasBuff, teamOf, isBrotherHerselfWithPermanent } from '../core/203-battle-utils.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit } from '../core/220-unit-watch.js';
+import { registerTokenDropModifier } from '../core/208-registry-elite.js';
+
+// 圣火令掉落修饰：holyTokenLuck（气运倍率/首杀必掉/圣火令门控）与武学奇才必掉均由本模块提供，
+// core/212 只按 core/208 钩子契约汇总倍数/必掉/首杀标记，不再在 core 里点名角色与 buff。
+registerTokenDropModifier(({ unit, stage, baseRate, A, B }) => {
+    let luck = getSkillParams(baseHeroName(unit.name), 'holyTokenLuck');
+    if (luck && luck.requiresHolyFlame &&
+        !isBrotherHerselfWithPermanent(unit, BUFF_TYPES.HOLY_FLAME)) luck = null;
+    const activeBuffs = (teamOf(unit, A, B)._activeBuffs) || [];
+    const guaranteed = activeBuffs.some(b => b.key === BUFF_TYPES.ZHANG_PRODIGY);
+    if (!luck && !guaranteed) return null;
+    return {
+        multiplier: luck && luck.multiplier ? luck.multiplier : 1,
+        guaranteed,
+        firstKillKey: luck && luck.firstKillToken ? '_firstTokenDone' : null
+    };
+});
 // 融会贯通真伤公式（唯一出口，2026-11-19 改差值口径）：
 //   extra = |目标攻 − 目标防| × CONFIG.ZHANG_RONGHUI_RATIO。
 //   取差值不取和：攻防被拉平（张三丰「太极归一」）时差值 = 0，太极化去乾坤。
