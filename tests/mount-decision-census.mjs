@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-// tests/mount-decision-census.mjs | V1.1.0 | 2026-12-25（看板 #392）
+// tests/mount-decision-census.mjs | V1.2.0 | 2026-12-25（看板 #397）
+// V1.2.0（2026-12-25 看板 #397）：新增「已挂 run-all 未登 8007 打包清单」只读对账桶——解析 run-all 的
+//   `script: 'tests/...'` 挂载集与 tools/8007-ai-pack-config.js 的 `../tests/...` 条目做差集，输出未登清单
+//   （只报不判红、不改退码）；纯函数 parsePackTests/packMissing + 自证 4 条（漏登命中/齐全 0 命中/咬牙）。
+//   背景：#392 挂 run-all 的 mod-source-closure.mjs 一度漏登 8007（已在 8007 V6.2.8 补登，现差集 0）。
 // V1.1.0（2026-12-25 看板 #392）：①「公共件」识别面补扫 tests/lib/*.mjs 的被调引用（coverage-ledger.mjs
 //   由 tests/lib/coverage-ledger-run.mjs 统一 spawn，旧版只扫 tests/ 顶层互引故误报漏挂）；
 //   ② 新增显式豁免登记 EXEMPT（mechanism-coverage.mjs / rng-discipline-check.mjs 逐条写理由），输出单列豁免行；
@@ -27,7 +31,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VER = 'tests/mount-decision-census.mjs V1.1.0';
+export const VER = 'tests/mount-decision-census.mjs V1.2.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
@@ -55,6 +59,19 @@ export function classify(name, ctx) {
     if (ex) return { bucket: ex.bucket || 'alt', reason: '豁免登记：' + ex.reason };
     if (PROBE_RE.test(name)) return { bucket: 'probe', reason: '文件名即一次性取证/定向用例' };
     return { bucket: 'leak', reason: '非公共件、非入口、非取证命名，且未挂 run-all' };
+}
+
+// 2026-12-25 看板 #397：纯函数——解析 8007 打包清单里的 `../tests/...` 条目（相对 tests/ 的路径）
+export function parsePackTests(packText) {
+    const set = new Set();
+    for (const m of String(packText || '').matchAll(/\.\.\/tests\/([^']+)'/g)) set.add(m[1]);
+    return set;
+}
+
+// 2026-12-25 看板 #397：纯函数——已挂 run-all 的 tests 脚本里，未登 8007 打包清单的差集（只读对账，不判红）
+export function packMissing(mounted, packPaths) {
+    const pack = packPaths instanceof Set ? packPaths : new Set(packPaths);
+    return [...new Set(mounted)].filter(n => !pack.has(n)).sort();
 }
 
 // 纯函数：批量归类 + 汇总
@@ -94,6 +111,13 @@ function selfCheck() {
     };
     add('⑦ 豁免登记命中', classify('g-exempt.mjs', ctx3).bucket === 'alt' && classify('g-exempt.mjs', ctx3).reason.includes('豁免登记'), '');
     add('⑧ 豁免不吞已挂/取证命名', classify('a-check.mjs', ctx3).bucket === 'mounted' && classify('h-probe.mjs', ctx3).bucket === 'probe', '');
+
+    // 2026-12-25 #397：已挂未登 8007 对账桶自证（纯函数夹具：漏登命中 / 齐全 0 命中 / 咬牙）
+    const pp = parsePackTests("'../tests/a-check.mjs', '../tests/_lib/x.mjs'");
+    add('⑨ 8007 条目解析', pp.has('a-check.mjs') && pp.has('_lib/x.mjs') && pp.size === 2, JSON.stringify([...pp]));
+    add('⑩ 漏登命中', packMissing(['a-check.mjs', 'b-lib.mjs'], pp).join(',') === 'b-lib.mjs', '');
+    add('⑪ 齐全 0 命中', packMissing(['a-check.mjs'], pp).length === 0, '');
+    add('⑫ 咬牙：补登后不复现', packMissing(['a-check.mjs', 'b-lib.mjs'], new Set([...pp, 'b-lib.mjs'])).length === 0, '');
 
     const bad = rows.filter(x => !x.ok);
     if (bad.length) {
@@ -149,7 +173,12 @@ function main() {
     const withSelftest = rows.filter(r => r.bucket !== 'mounted'
         && /--selftest|--selfcheck/.test(src[r.name] || ''));
 
-    console.log('=== 顶层体检脚本「挂载决策」普查 V1.1.0 ===');
+    // 2026-12-25 看板 #397：只读对账桶——已挂 run-all 的 tests 脚本是否登记进 8007 打包清单
+    let packSet = new Set();
+    try { packSet = parsePackTests(fs.readFileSync(path.join(ROOT, 'tools/8007-ai-pack-config.js'), 'utf8')); } catch (e) {}
+    const packMiss = packMissing(mounted, packSet);
+
+    console.log('=== 顶层体检脚本「挂载决策」普查 V1.2.0 ===');
     console.log(`顶层脚本 ${total} 个｜已挂 ${by.mounted.length}｜公共件 ${by.lib.length}｜独立入口 ${by.alt.length}｜一次性取证 ${by.probe.length}｜疑似漏挂 ${by.leak.length}`);
     if (by.leak.length) {
         console.log('❗ 疑似漏挂（既非公共件/入口，也不像取证脚本）：');
@@ -165,6 +194,13 @@ function main() {
     if (withSelftest.length) {
         console.log(`⚠ 有自测开关却未挂 run-all 的 ${withSelftest.length} 条（自测能力闲置，可考虑挂 OBSERVES）：`);
         for (const r of withSelftest) console.log(`  · ${r.name}（${r.bucket}）`);
+    }
+    console.log(`【已挂未登 8007 打包清单（只读对账）】已挂 run-all ${mounted.size} 项｜8007 tests 条目 ${packSet.size} 项｜未登 ${packMiss.length} 项`);
+    if (packMiss.length) {
+        console.log('❗ 已挂 run-all 却未登 8007（只报不判红；漏登则 AI 复制包内 run-all 找不到该文件）：');
+        for (const n of packMiss) console.log('  · tests/' + n);
+    } else {
+        console.log('✅ 已挂 run-all 的脚本都已登记 8007 打包清单');
     }
     console.log('本件只归类不判红：挂不挂由人决定，不进 --enforce、不改退码/判据。');
 }
