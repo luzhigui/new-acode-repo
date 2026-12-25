@@ -1,3 +1,4 @@
+// V1.82.0 | 2026-12-25 看板 #399：OBSERVES 增挂「写死读数断言普查(只读)」tests/snapshot-readout-census.mjs V1.0.0（#211 写死读数普查仪，扫 tests/*-case.mjs 写死读数断言行 32 条，只读不判红；--selftest 6/6、主跑 0.1s ⇒ 挂 OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.81.1 | 2026-12-25 看板 #396：挂「未定义标识符/漏import审计(静态)」tests/undef-import-audit.mjs V2.0.0 → OBSERVES + hard:true（词法掩码单遍扫 214 文件 0.48s，实跑 EXIT=0：跨模块漏 import + 模块级 `_` 局部量跨文件漏传 0 处；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.81.0 | 2026-12-25 看板 #393：挂「B2 窗口归属只读归类(静态)」tests/fact-triage-b2-window-owner-393-case.mjs → OBSERVES + hard:true（纯静态只读 8s，实跑 EXIT=0：7 条牙通过，真树 B2 21 条逐条分桶；不打 --enforce、不改 B 计数/阈值/基线/退码口径）。
 // V1.80.9 | 2026-12-25 看板 #392：挂「加成词条来源闭环(静态)」tests/mod-source-closure.mjs → OBSERVES + hard:true（纯静态 0.1s，实跑 EXIT=0：177 文件 / addMod 167 处全齐备）；不改 CHECKS 分母/退码口径，判据/阈值/基线零改。
@@ -348,7 +349,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.81.1';
+export const VER = 'tests/run-all.mjs V1.82.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -839,7 +840,9 @@ const OBSERVES = [
     // V1.81.1 | 2026-12-25 看板 #396：未定义标识符/漏import审计(静态)——跨模块导出漏 import + 模块级 `_` 局部量跨文件漏传。
     //   词法掩码后单遍 token 扫（214 文件 0.48s，旧版逐行×全导出名现编 RegExp 单跑 >120s）；实跑 EXIT=0 ⇒ 挂 OBSERVES + hard:true，
     //   不改 CHECKS 分母/退码口径；排红即提交当场/CI 硬门禁拦下，不再靠自动播放运气才现形。
-    { name: '未定义标识符/漏import审计(静态)', script: 'tests/undef-import-audit.mjs', args: [], hard: true }
+    { name: '未定义标识符/漏import审计(静态)', script: 'tests/undef-import-audit.mjs', args: [], hard: true },
+    // V1.82.0 | 2026-12-25 看板 #399：#211 写死读数断言普查仪（只读不判红，扫 tests/*-case.mjs 写死读数断言行 32 条；--selftest 6/6、主跑 0.1s）⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
+    { name: '写死读数断言普查(只读)', script: 'tests/snapshot-readout-census.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

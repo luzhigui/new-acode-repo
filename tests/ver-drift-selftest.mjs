@@ -1,3 +1,4 @@
+// V1.5.41 | 2026-12-25 看板 #400：⑬ EXPECT_NO_LOG 259 → 255（按 main 实测重校：并行会话连续给文件补版本日志行，无日志桶 259 → 255，双向棘轮按实测改小；判据/断言逻辑/阈值/退码一字未动）；断言② core/235 日志领先属主代码历史注释残留 // V6.4.8 | 行，贴转交块不改主代码。
 // V1.5.40 | 2026-12-25 看板 #390：⑩ 删 7 条腐烂白名单（tests/health-rules/9080、9110~9115 现已带 VER 常量，按双向棘轮删登记）；
 //   ⑬ EXPECT_NO_LOG 210 → 259（按 main 实测重校：并行重构新增文件无标准版本日志行，等式闸两侧同步，判据/断言逻辑/退码一字未动）。
 // V1.5.12 | 2026-11-12 白天合入夜间 209–213：⑬ 按**主线实测**重校 EXPECT_NO_LOG 207 → 196。
@@ -115,7 +116,7 @@
 //   每条都做过验牙（见体检迭代日志第 135 / 136 / 137 轮），验牙时均转红、还原后回绿。
 //
 // 用法：node tests/ver-drift-selftest.mjs
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.40';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.41';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -184,7 +185,7 @@ const MIN_LOG_PARSED = 60;
 // V1.5.36 | 2026-12-08 第336轮：⑬ EXPECT_NO_LOG 226 → 213（main 实测：并行会话大批补版本日志行，无日志桶缩 13，双向棘轮报警，腐烂登记不许挂着骗人）；⑩ fact-render-audit/params-audit 两个新增体检脚本补 VER 纳管，孤儿清零。判定逻辑/阈值/退码一字未改。
 // V1.5.39 | 2026-12-12 第N轮：⑬ EXPECT_NO_LOG 211 → 210（并行会话给 1 个文件补了标准版本日志行，
 //   ⑬ 双向棘轮按 main 实测报警；照「腐烂的登记不许挂着骗人」改小。判定逻辑/阈值/退码一字未改）。
-const EXPECT_NO_LOG = 259;
+const EXPECT_NO_LOG = 255;
 
 // 刻意 hold 白名单：key = 相对仓库根的路径，value = 理由（不得为空）。
 const HOLD_WHITELIST = {
