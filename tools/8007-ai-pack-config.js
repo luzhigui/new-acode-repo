@@ -1,3 +1,4 @@
+// V6.2.14 | 2026-12-25 看板 #417：补登 tests/registry-audit.mjs（注册面 6 条硬判据自测，已挂 run-all OBSERVES+hard）
 // V6.2.10 | 2026-12-25 看板 #399：补登 tests/snapshot-readout-census.mjs（#211 写死读数断言普查仪，已挂 run-all OBSERVES+hard）
 // V6.2.9 | 2026-12-25 看板 #396：补登 tests/undef-import-audit.mjs（漏 import + 模块级 `_` 局部量漏传静态审计，已挂 run-all OBSERVES+hard / CI / pre-commit）
 // V6.2.8 | 2026-12-25 主代码结构优化五：补登 core/240~242、render/428（core/201 文案解析 / core/217 契约与实现 / render/416 翻译器拆分）
@@ -87,7 +88,7 @@
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
 // V6.2.12 | 2026-12-25 自动补全 7 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.13';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.14';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -417,6 +418,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/undef-import-audit.mjs',
     // 2026-12-25 补登 #399 tests/snapshot-readout-census.mjs（#211 写死读数断言普查仪，只读不判红；已挂 run-all OBSERVES+hard）
     '../tests/snapshot-readout-census.mjs',
+    // 2026-12-25 补登 #417 tests/registry-audit.mjs（注册面 6 条硬判据 --selftest，已挂 run-all OBSERVES+hard）
+    '../tests/registry-audit.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
     '../tests/lex-census-guard.mjs',
     // 2026-12-23 补登 #369 取证 tests/lex-clean-equiv-case.mjs（两份并存公共 clean 口径等价性对拍，只读取证）

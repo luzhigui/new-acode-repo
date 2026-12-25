@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-// tests/mount-decision-census.mjs | V1.2.0 | 2026-12-25（看板 #397）
+// tests/mount-decision-census.mjs | V1.3.0 | 2026-12-25（看板 #417）
+// V1.3.0（2026-12-25 看板 #417）：① 显式豁免登记权级提到自动 lib/alt 之前（否则「公共件/入口」被自动归类吃掉、豁免理由永不显形）；
+//   ② 补 9005rule-recipes.js（公共件无 CLI 入口）与 run-all.mjs（编排器自身不可自挂）两条豁免理由；
+//   ③ 新增纯函数 cliSelfTestFlag 区分「真 CLI --selftest 入口」与「仅源码字样提及」，把自测闲置桶分成可挂/已豁免两列。
+//   只报不判红、判据/退码/CHECKS 分母未动，自证 12→14 条。
+// V1.2.0 | 2026-12-25（看板 #397）
 // V1.2.0（2026-12-25 看板 #397）：新增「已挂 run-all 未登 8007 打包清单」只读对账桶——解析 run-all 的
 //   `script: 'tests/...'` 挂载集与 tools/8007-ai-pack-config.js 的 `../tests/...` 条目做差集，输出未登清单
 //   （只报不判红、不改退码）；纯函数 parsePackTests/packMissing + 自证 4 条（漏登命中/齐全 0 命中/咬牙）。
@@ -31,7 +36,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VER = 'tests/mount-decision-census.mjs V1.2.0';
+export const VER = 'tests/mount-decision-census.mjs V1.3.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
@@ -48,15 +53,29 @@ const EXEMPT = {
         bucket: 'alt',
         reason: '抽签纪律守卫（回放式，单跑≈6s）；运行期基线漂移待拍板（看板 #202 blocked），现跑 EXIT=1，挂 run-all 会常亮红，故不挂、由孤儿自检普查盯守（看板 #391）',
     },
+    // #417：显式豁免须能压过自动 lib/alt 归类，理由才会在普查输出里显形
+    '9005rule-recipes.js': {
+        bucket: 'lib',
+        reason: '规则配方公共件（被 9004static-scan.js 等 import），无 CLI 自测入口；--selftest 字样仅出现在导出函数 selftestRecipeForce 注释/命名里，故不挂 run-all',
+    },
+    'run-all.mjs': {
+        bucket: 'alt',
+        reason: '体检编排器自身入口，自挂会递归；--selftest 字样仅出现在 OBSERVES 脚本名/注释里，无自身 CLI 自测开关，故不挂',
+    },
 };
+
+// #417：真 CLI 自测入口识别——必须在 process.argv 上判断，不能靠源码里出现 --selftest 字样
+export function cliSelfTestFlag(src) {
+    return /process\.argv\.includes\(\s*['"]--selftest['"]\s*\)|process\.argv\.includes\(\s*['"]--selfcheck['"]\s*\)/.test(String(src || ''));
+}
 
 // 纯函数：单条归类。ctx = { mounted:Set, imported:Set, altText:string, exempt?:object }
 export function classify(name, ctx) {
     if (ctx.mounted.has(name)) return { bucket: 'mounted', reason: 'run-all 挂载' };
-    if (ctx.imported.has(name)) return { bucket: 'lib', reason: '被其他体检脚本 import/require（公共件）' };
-    if (String(ctx.altText || '').includes(name)) return { bucket: 'alt', reason: '被 HTML/工具入口按名引用（独立入口）' };
     const ex = ctx.exempt && ctx.exempt[name];
     if (ex) return { bucket: ex.bucket || 'alt', reason: '豁免登记：' + ex.reason };
+    if (ctx.imported.has(name)) return { bucket: 'lib', reason: '被其他体检脚本 import/require（公共件）' };
+    if (String(ctx.altText || '').includes(name)) return { bucket: 'alt', reason: '被 HTML/工具入口按名引用（独立入口）' };
     if (PROBE_RE.test(name)) return { bucket: 'probe', reason: '文件名即一次性取证/定向用例' };
     return { bucket: 'leak', reason: '非公共件、非入口、非取证命名，且未挂 run-all' };
 }
@@ -119,6 +138,15 @@ function selfCheck() {
     add('⑪ 齐全 0 命中', packMissing(['a-check.mjs'], pp).length === 0, '');
     add('⑫ 咬牙：补登后不复现', packMissing(['a-check.mjs', 'b-lib.mjs'], new Set([...pp, 'b-lib.mjs'])).length === 0, '');
 
+    // 2026-12-25 #417：真 CLI 自测开关 vs 仅源码字样；豁免优先于自动 lib/alt 归类
+    add('⑬ 真 CLI 自测开关识别', cliSelfTestFlag("if (process.argv.includes('--selftest')) process.exit(1);")
+        && !cliSelfTestFlag('export function selftestRecipeForce() {} // --selftest'), '');
+    const ctx4 = {
+        mounted: new Set(), imported: new Set(['b-lib.mjs']), altText: 'd-entry.js',
+        exempt: { 'b-lib.mjs': { bucket: 'lib', reason: '公共件豁免样例' } },
+    };
+    add('⑭ 显式豁免压过自动 lib 归类', classify('b-lib.mjs', ctx4).reason.startsWith('豁免登记：'), '');
+
     const bad = rows.filter(x => !x.ok);
     if (bad.length) {
         console.error('❌ mount-decision-census 自证失败：' + bad.map(x => x.label + ' ' + x.detail).join('；'));
@@ -172,13 +200,15 @@ function main() {
     const { rows, by, total } = census(scripts, { mounted, imported, altText: altParts.join('\n'), exempt: EXEMPT });
     const withSelftest = rows.filter(r => r.bucket !== 'mounted'
         && /--selftest|--selfcheck/.test(src[r.name] || ''));
+    const cliSelftest = withSelftest.filter(r => cliSelfTestFlag(src[r.name]));
+    const textOnlySelftest = withSelftest.filter(r => !cliSelfTestFlag(src[r.name]));
 
     // 2026-12-25 看板 #397：只读对账桶——已挂 run-all 的 tests 脚本是否登记进 8007 打包清单
     let packSet = new Set();
     try { packSet = parsePackTests(fs.readFileSync(path.join(ROOT, 'tools/8007-ai-pack-config.js'), 'utf8')); } catch (e) {}
     const packMiss = packMissing(mounted, packSet);
 
-    console.log('=== 顶层体检脚本「挂载决策」普查 V1.2.0 ===');
+    console.log('=== 顶层体检脚本「挂载决策」普查 V1.3.0 ===');
     console.log(`顶层脚本 ${total} 个｜已挂 ${by.mounted.length}｜公共件 ${by.lib.length}｜独立入口 ${by.alt.length}｜一次性取证 ${by.probe.length}｜疑似漏挂 ${by.leak.length}`);
     if (by.leak.length) {
         console.log('❗ 疑似漏挂（既非公共件/入口，也不像取证脚本）：');
@@ -192,8 +222,10 @@ function main() {
         for (const r of exemptRows) console.log(`  · ${r.name}（${r.bucket}）—— ${r.reason.replace(/^豁免登记：/, '')}`);
     }
     if (withSelftest.length) {
-        console.log(`⚠ 有自测开关却未挂 run-all 的 ${withSelftest.length} 条（自测能力闲置，可考虑挂 OBSERVES）：`);
-        for (const r of withSelftest) console.log(`  · ${r.name}（${r.bucket}）`);
+        console.log(`⚠ 有自测开关却未挂 run-all 的 ${withSelftest.length} 条（真 CLI 入口 ${cliSelftest.length} / 仅源码字样 ${textOnlySelftest.length}）：`);
+        for (const r of withSelftest) {
+            console.log(`  · ${r.name}（${r.bucket}｜${cliSelfTestFlag(src[r.name]) ? '真 CLI 自测入口，可考虑挂 OBSERVES' : '仅源码字样，非可跑开关'}）`);
+        }
     }
     console.log(`【已挂未登 8007 打包清单（只读对账）】已挂 run-all ${mounted.size} 项｜8007 tests 条目 ${packSet.size} 项｜未登 ${packMiss.length} 项`);
     if (packMiss.length) {

@@ -4,10 +4,12 @@
 // 用法：
 //   node tests/registry-audit.mjs              # 跑基线，有硬违规 exit 1
 //   node tests/registry-audit.mjs --selftest   # 基线 + 6 条硬判据逐一内存造红，全过 exit 0
-// 版本：V1.0.1 | 2026-12-07 第331轮：删本地 stripComments 第二份，改用公共件唯一来源
+// 版本：V1.0.2 | 2026-12-25 看板 #417：R03 契约真源 CALC_REL 由兼容转口 core/217 回源 core/240-effect-registry.js，
+//   R08/R03 两条 --selftest 造红锚点迁到 core/253 / core/251；修复 R03 恒真空转，6/6 造红全过、基线 0 硬违规
+// V1.0.1 | 2026-12-07 第331轮：删本地 stripComments 第二份，改用公共件唯一来源
 //   （两份实现在 160 个主源码上「注册面判据正则匹配集合」对拍零差异，判据结论不变）
 // 预估字节数：约 13 KB
-export const VER = 'tests/registry-audit.mjs V1.0.1';
+export const VER = 'tests/registry-audit.mjs V1.0.2';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +26,7 @@ const RULE_MAP = new Map(RULES.rules.map(r => [r.id, r]));
 const CONTENT_REL = 'content/001-game-data.json';
 const ENUMS_101_REL = 'infra/101-event-bus.js';
 const ENUMS_106_REL = 'infra/106-battle-enums.js';
-const CALC_REL = 'core/217-effect-handlers.js';
+const CALC_REL = 'core/240-effect-registry.js';
 const FACTS_REL = 'infra/107-fact-contract.js';
 
 // ── 文件读取（支持内存覆盖，自测用；永不写盘）──
@@ -314,8 +316,8 @@ const MUTATIONS = [
     { rule: 'R07', rel: 'modules/347-elite-sixsects-m97.js', needle: 'registerMechanicHandler(MECHANIC_TYPES.TAIJI_PUSH, taijiPushHandler);', expect: 'taijiPush' },
     { rule: 'R17', rel: 'modules/302-elite-skills.js', needle: "registerQuery('damageModifiers', applyDamageModifiers);", expect: 'damageModifiers' },
     { rule: 'R02', rel: 'render/410-facts-heal.js', needle: 'registerFactRenderer(FACT_TYPES.CLAW_HEAL, renderClawHealFact);', expect: 'CLAW_HEAL' },
-    { rule: 'R08', rel: 'core/217-effect-handlers.js', needle: 'registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {', expect: 'clawChain' },
-    { rule: 'R03', rel: 'core/217-effect-handlers.js', needle: 'registerCalcModifier(EFFECT_TYPES.DMG_REDUCTION, (ctx) => {', expect: 'dmgReduction' },
+    { rule: 'R08', rel: 'core/253-effect-combat-handlers.js', needle: 'registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {', expect: 'clawChain' },
+    { rule: 'R03', rel: 'core/251-effect-calc-modifiers.js', needle: 'registerCalcModifier(EFFECT_TYPES.DMG_REDUCTION, (ctx) => {', expect: 'dmgReduction' },
     { rule: 'R10', rel: 'modules/307-elite-imperial.js', needle: "registerElite('成昆', createChengKunComponent);", expect: '成昆' }
 ];
 

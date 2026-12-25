@@ -1,3 +1,4 @@
+// V1.83.0 | 2026-12-25 看板 #417：OBSERVES 增挂「注册面6条硬判据自测(静态)」tests/registry-audit.mjs --selftest（修 R03 契约真源与 R08/R03 锚点后 6/6 造红全过、1.4s、基线 0 硬违规 ⇒ OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.82.0 | 2026-12-25 看板 #399：OBSERVES 增挂「写死读数断言普查(只读)」tests/snapshot-readout-census.mjs V1.0.0（#211 写死读数普查仪，扫 tests/*-case.mjs 写死读数断言行 32 条，只读不判红；--selftest 6/6、主跑 0.1s ⇒ 挂 OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.81.1 | 2026-12-25 看板 #396：挂「未定义标识符/漏import审计(静态)」tests/undef-import-audit.mjs V2.0.0 → OBSERVES + hard:true（词法掩码单遍扫 214 文件 0.48s，实跑 EXIT=0：跨模块漏 import + 模块级 `_` 局部量跨文件漏传 0 处；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.81.0 | 2026-12-25 看板 #393：挂「B2 窗口归属只读归类(静态)」tests/fact-triage-b2-window-owner-393-case.mjs → OBSERVES + hard:true（纯静态只读 8s，实跑 EXIT=0：7 条牙通过，真树 B2 21 条逐条分桶；不打 --enforce、不改 B 计数/阈值/基线/退码口径）。
@@ -349,7 +350,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.82.0';
+export const VER = 'tests/run-all.mjs V1.83.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -842,7 +843,10 @@ const OBSERVES = [
     //   不改 CHECKS 分母/退码口径；排红即提交当场/CI 硬门禁拦下，不再靠自动播放运气才现形。
     { name: '未定义标识符/漏import审计(静态)', script: 'tests/undef-import-audit.mjs', args: [], hard: true },
     // V1.82.0 | 2026-12-25 看板 #399：#211 写死读数断言普查仪（只读不判红，扫 tests/*-case.mjs 写死读数断言行 32 条；--selftest 6/6、主跑 0.1s）⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
-    { name: '写死读数断言普查(只读)', script: 'tests/snapshot-readout-census.mjs', args: [], hard: true }
+    { name: '写死读数断言普查(只读)', script: 'tests/snapshot-readout-census.mjs', args: [], hard: true },
+    // V1.83.0 | 2026-12-25 看板 #417：注册面 6 条硬判据逐一内存造红自测（R03 契约真源回源 core/240 后 6/6 PASS、1.4s、基线 0 硬违规）；
+    //   纯静态只读不写盘 ⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
+    { name: '注册面6条硬判据自测(静态)', script: 'tests/registry-audit.mjs', args: ['--selftest'], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
