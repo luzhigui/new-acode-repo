@@ -1,0 +1,90 @@
+{
+  "ver": "tests/_registry/orphan-red-triage.json V1.0.0",
+  "purpose": "孤儿自检红项只读归因覆盖层（#391）：只给每条红项附「定性/根因/证据/下一步」，绝不改红名单、退码、阈值、基线或 CHECKS 分母。",
+  "kinds": ["环境红", "测试库/夹具陈旧", "文档引用陈旧", "白名单/设计态未登记", "基线待拍板"],
+  "created": "2026-12-25",
+  "source": "node tests/orphan-selftest-sweep.mjs @9e2bf0ab（RESULT: 13 个孤儿自检正在红）；逐条单跑 stdout 与 #232 历史定性复核",
+  "items": {
+    "tests/buff-rules-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "双因：tests/_lib/health-rule-helpers.mjs normCamp 缺 CAMP_TYPES import（#375 e5f44b18 引入）+ 9079 holyFlame 夹具旧值",
+      "evidence": "ReferenceError: CAMP_TYPES is not defined at normCamp (health-rule-helpers.mjs:32)；另 ❌ 227 剩余 1 仍在下一回合 → holyFlame 初值 1 与配置时长 4/5 不符（共 2 条）",
+      "next": "公共件补 import { CAMP_TYPES } from '../../infra/106-battle-enums.js'；夹具按真配置重校（会改结论口径，须拍板）"
+    },
+    "tests/d14-affix-set-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "9166 常量 FLYER_ATK_GROW=CONFIG.FLY_BLOOD_AURA_ATK（现 3）与 modules/302 账本/战报 +2 不同源；#232 已定性夹具 makeUnits 未挂 maxHp 面",
+      "evidence": "✗ 323 正向应 pass：飞行·猎杀 飞行单位 攻击 10→12（+2），每次击杀应 +3；uid=u3 账本 atk 单条=2，应 3",
+      "next": "规则 owner 对齐配置源与夹具（改判据/结论口径须拍板）"
+    },
+    "tests/d9-enhance-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "与 buff-rules-case 同根：tests/_lib/health-rule-helpers.mjs normCamp 缺 CAMP_TYPES import",
+      "evidence": "3 条正向（277×2、279×1）抛错 CAMP_TYPES is not defined；负向因期望 fail 被抛错掩盖成「通过」",
+      "next": "同 buff-rules-case 补 import 后复跑，负向样本须重新验真红而非抛错红"
+    },
+    "tests/doc-ref-guard.mjs": {
+      "kind": "文档引用陈旧",
+      "root": "3 条文档「文件:行号」引用随主代码重构行号收缩而越界",
+      "evidence": "HEALTH_BOARD.md:256→modules/330-battle-init.js:844（最大 52）；HEALTH_BOARD.md:517→core/209-battle-attack.js:955（最大 794）；tests/体检覆盖上限说明.md:137→modules/330-battle-init.js:181（最大 52）",
+      "next": "文档 owner 更新行号或改锚文本引用；不动守卫口径"
+    },
+    "tests/fact-render-audit.mjs": {
+      "kind": "环境红",
+      "root": "本机 PATH 无 rg；rg() 吞异常返回空串，emit=0/reg=0 触发 V1.0.2 取样面非空下限（按设计拒判绿）",
+      "evidence": "❌ 取样面塌方：发射类型 0 个 / 渲染注册 0 个（rg 是否可用？）—— 结论作废，不判绿；bash which rg → command not found",
+      "next": "装 rg 或补 PATH 后复跑；判据/阈值/退码一字不动"
+    },
+    "tests/hit-confirmed-probe.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "core/216-skill-mechanisms.js:295 明写「阶段四（2026-12-21）：HIT_CONFIRMED 顶层旧 data.dmg 退场，改读统一结算事实」；core/209:626 新 payload 已无顶层 dmg，探针仍读 seq[i].payload.dmg",
+      "evidence": "RESULT: FAIL（P1,P2）；66 次打中样本 dmg 全为 undefined，absorbed 与 followedByADA 正常",
+      "next": "探针改读 payload.settlement（属改判据/结论口径，须拍板）"
+    },
+    "tests/hp-death-exit-guard.mjs": {
+      "kind": "白名单/设计态未登记",
+      "root": "core/209-battle-attack.js:246 裸写 unit.state._pendingDeath=true，注释明示「只挂 _pendingDeath，交 resolveDeaths 统一结算（与 core/212 主伤害路径同口径）」，非绕过判死出口；#232 同类已定性",
+      "evidence": "❌ 判死唯一出口守卫发现 1 处违规：core/209-battle-attack.js:246 [raw-pending-death]",
+      "next": "守卫出口白名单按设计态登记（改判据口径须拍板）；本轮不改判据"
+    },
+    "tests/rewind-gate-park-probe-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "ui/8002-rewind-core.js 已迁 tools/839-rewind/8002-rewind-core.js（62db3ec4），探针仍引旧路径；#232 已定性",
+      "evidence": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../ui/8002-rewind-core.js' imported from tests/rewind-probe-sandbox-case.mjs",
+      "next": "测试引用改新路径（改判据/结论口径须拍板）"
+    },
+    "tests/rewind-guard-prereq-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "子进程 import 旧号段 health-rules/315-rewind-gate-park-runtime.js 与 316-...，已改号 9158/9159（6ba406cf）；#232 已定性",
+      "evidence": "RESULT: FAIL (6/8 条断言失败)，① 子进程 res=null、② 变异体未被加载",
+      "next": "测试引用改新号段（改判据/结论口径须拍板）"
+    },
+    "tests/rewind-snapshot-restore-probe-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "与 rewind-gate-park-probe-case 同根：ui/8002-rewind-core.js 已迁 tools/839-rewind/8002-rewind-core.js（62db3ec4）",
+      "evidence": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../ui/8002-rewind-core.js' imported from tests/rewind-probe-sandbox-case.mjs",
+      "next": "测试引用改新路径（改判据/结论口径须拍板）"
+    },
+    "tests/rewind-write-probe-case.mjs": {
+      "kind": "测试库/夹具陈旧",
+      "root": "与 rewind-gate-park-probe-case 同根：ui/8002-rewind-core.js 已迁 tools/839-rewind/8002-rewind-core.js（62db3ec4）",
+      "evidence": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../ui/8002-rewind-core.js' imported from tests/rewind-write-probe-case.mjs",
+      "next": "测试引用改新路径（改判据/结论口径须拍板）"
+    },
+    "tests/rng-discipline-check.mjs": {
+      "kind": "基线待拍板",
+      "root": "运行期抽签次数基线漂移（1 项），脚本自报 REGEN_DRAW=1；基线铁律禁擅自重录",
+      "evidence": "RESULT: FAIL（1 项）；处理提示含「REGEN_DRAW=1 node tests/rng-discipline-check.mjs 重录运行期基线」",
+      "next": "用户明确拍板 / 固定窗口统一重录，本轮不碰 baselines/*.json 与 rng-draw-runtime-baseline.json"
+    },
+    "tests/stat-source-audit.mjs": {
+      "kind": "白名单/设计态未登记",
+      "root": "BARE_ASSIGN_ALLOW 仅 7 个基线文件，未含 modules/353、359、368 三处初始化/构造期直写",
+      "evidence": "RESULT=FAIL stat-source（问题 5）：modules/353:95/96/98 召唤下限初始化、modules/359:49 fixedStats 锁死、modules/368:37 self._allowStatWrite=true 构造期合法直写",
+      "next": "owner 复核是否属初始化期设计态并登记白名单（改判据口径须拍板）；本轮不改判据"
+    }
+  },
+  "slowItems": {
+    "tests/undef-import-audit.mjs": "被 180s 闸门杀（180.2s），按口径属「尺子太短」非红；另见 #396"
+  }
+}

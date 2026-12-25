@@ -71,7 +71,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAnchorSites, stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/orphan-selftest-sweep.mjs V1.7.0';
+// V1.8.0 | 2026-12-25 #391：新增红孤儿「只读归因覆盖层」（tests/_registry/orphan-red-triage.json）。
+//   逐条给「定性/根因/证据/下一步」，让 13 条红孤儿从「红了没人盯」变成「红了有人认领」；
+//   ★ 纯叠加：不读进 reds 判定、不豁免任何一条、不改退码/阈值/基线/分母；新红自动落「未定性（新红）」。
+export const VER = 'tests/orphan-selftest-sweep.mjs V1.8.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -79,6 +82,7 @@ const node = process.execPath;
 
 const RUN_ALL = 'tests/run-all.mjs';
 const SELF = 'tests/orphan-selftest-sweep.mjs';
+const TRIAGE = 'tests/_registry/orphan-red-triage.json';
 
 // 抠清单的锚点：run-all 里两种清单（CHECKS / OBSERVES）都是 { name: ..., script: '...' } 形式。
 // 用同一条锚点一次抠全 —— 只抠 CHECKS 会让所有观察项被误判成孤儿。
@@ -449,6 +453,24 @@ async function main() {
         console.log('RESULT: ' + reds.length + ' 个孤儿自检正在红，且不在 run-all 的 24 项清单里 ⇒ 红了没人盯');
         for (const r of reds) console.log('    ✗ ' + r.rel + ' exit=' + r.code + '  ' + r.key);
         console.log('  ★ 处置须拍板：纳入 CHECKS 会让体检分母变大（属改既有结论）；本件只负责让它被看见。');
+        const triage = loadTriage();
+        const annotated = annotateReds(reds, triage);
+        const unknown = annotated.filter((x) => x.kind === '未定性（新红）').length;
+        const summary = Object.entries(annotated.reduce((acc, x) => {
+            acc[x.kind] = (acc[x.kind] || 0) + 1;
+            return acc;
+        }, {})).map(([k, n]) => k + ' ' + n).join(' / ');
+        console.log('· 红孤儿归因覆盖层（只读；' + summary + '）：');
+        for (const a of annotated) {
+            console.log('    [' + a.kind + '] ' + a.rel);
+            if (a.kind !== '未定性（新红）') {
+                console.log('        根因：' + a.root);
+                console.log('        证据：' + a.evidence);
+                console.log('        下一步：' + a.next);
+            }
+        }
+        console.log('  ★ 覆盖层只解释不豁免：红名单仍是 ' + reds.length + ' 条，未定性新红 ' + unknown
+            + ' 条；任何处置（改判据/纳清单/重录基线）均须另行拍板。');
     }
     if (selfBad.length) {
         console.log('  ✗ 公共件自证未过（' + selfBad.length + ' 条）—— 上述全部结论不可信');
@@ -467,7 +489,76 @@ async function main() {
     console.log('· 超时分箱自证（' + (tout.length - toutBad.length) + '/' + tout.length + '）：');
     for (const x of tout) console.log('    ' + (x.ok ? '✅' : '❌') + ' ' + x.line);
     if (toutBad.length) console.log('  ✗ 超时分箱自证未过（' + toutBad.length + ' 条）—— 上述「红/慢」分箱结论不可信');
-    process.exit(reds.length || clsBad.length || toutBad.length ? 1 : 0);
+    // ⑥ 归因覆盖层自证（V1.8.0）：覆盖层不得改红名单/退码，且新红必须落「未定性」。
+    const triage = loadTriage();
+    const ov = triageOverlaySelfCheck(triage);
+    const ovBad = ov.filter((x) => !x.ok);
+    console.log('· 归因覆盖层自证（' + (ov.length - ovBad.length) + '/' + ov.length + '）：');
+    for (const x of ov) console.log('    ' + (x.ok ? '✅' : '❌') + ' ' + x.line);
+    if (ovBad.length) console.log('  ✗ 归因覆盖层自证未过（' + ovBad.length + ' 条）—— 归因不可信');
+    process.exit(reds.length || clsBad.length || toutBad.length || ovBad.length ? 1 : 0);
+}
+
+// ---------------------------------------------------------------------------
+// ⑥ 红孤儿只读归因覆盖层（V1.8.0 · #391）
+// ---------------------------------------------------------------------------
+// 单一真相在 tests/_registry/orphan-red-triage.json；本处只做「读、标注、自证」，
+// 绝不把 kind 回写进 reds / 绝不按 kind 过滤 / 绝不据此改 exit code。
+function loadTriage() {
+    try {
+        const raw = JSON.parse(fs.readFileSync(path.join(root, TRIAGE), 'utf8'));
+        return {
+            ver: String(raw.ver || ''),
+            kinds: Array.isArray(raw.kinds) ? raw.kinds : [],
+            items: raw.items && typeof raw.items === 'object' ? raw.items : {},
+            ok: true,
+        };
+    } catch (e) {
+        return { ver: '', kinds: [], items: {}, ok: false, err: String(e && e.message) };
+    }
+}
+
+function annotateReds(reds, triage) {
+    return reds.map((r) => {
+        const it = triage.items && triage.items[r.rel];
+        if (!it) return Object.assign({}, r, { kind: '未定性（新红）', root: '', evidence: '', next: '' });
+        return Object.assign({}, r, {
+            kind: String(it.kind || '未定性（新红）'),
+            root: String(it.root || ''),
+            evidence: String(it.evidence || ''),
+            next: String(it.next || ''),
+        });
+    });
+}
+
+function triageOverlaySelfCheck(triage) {
+    const out = [];
+    const entries = Object.entries(triage.items || {});
+    out.push({
+        ok: triage.ok && entries.length > 0,
+        line: '归因档案 ' + TRIAGE + ' 可读且非空（' + entries.length + ' 条）' + (triage.ok ? '' : ' · ' + triage.err),
+    });
+    const badFields = entries.filter(([, it]) => !triage.kinds.includes(it.kind)
+        || !it.root || !it.evidence || !it.next);
+    out.push({
+        ok: badFields.length === 0,
+        line: '档案字段完整且定性在枚举内（' + (entries.length - badFields.length) + '/' + entries.length
+            + '）· 非法 ' + badFields.length + ' 条',
+    });
+    // 纯函数咬牙：无论档案写了什么，annotateReds 都不得增删/改写任何一条红项。
+    const sample = [
+        { rel: 'tests/buff-rules-case.mjs', code: 1, key: 'k1' },
+        { rel: 'tests/zz-new-unknown-red.mjs', code: 1, key: 'k2' },
+    ];
+    const anno = annotateReds(sample, triage);
+    const preserved = anno.length === sample.length
+        && sample.every((r, i) => anno[i].rel === r.rel && anno[i].code === r.code && anno[i].key === r.key);
+    out.push({ ok: preserved, line: '覆盖层零副作用：红名单条数/退码/结论行逐字保留（2/2）· 不豁免不洗绿' });
+    out.push({
+        ok: anno[1].kind === '未定性（新红）',
+        line: '未在册的新红自动落「未定性（新红）」· 禁止靠旧档案静默盖住新红',
+    });
+    return out;
 }
 
 // ---------------------------------------------------------------------------
