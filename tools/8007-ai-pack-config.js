@@ -188,7 +188,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-31 补登记 62：特效门控（订阅链改造产物，fx 层统一入口判定；漏登则包内 import 断裂）
     '../infra/111-fx-gate.js',
     '../core/208-registry-elite.js',
-    '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
+    '../core/209-battle-attack.js', '../core/256-attack-target-prep.js', '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
     '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js',
@@ -739,7 +739,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../infra/111-fx-gate.js', '../infra/112-store-schema.js', '../infra/113-report-scope.js',
     '../core/201-config-5v5-test.js', '../core/202-unit.js', '../core/203-battle-utils.js',
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
-    '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
+    '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js', '../core/256-attack-target-prep.js',
     '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
     '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js',
     '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/243-config-validate.js', '../core/244-hero-pools.js', '../core/245-battle-targeting.js', '../core/246-battle-relations.js', '../core/247-attack-select-target.js', '../core/248-attack-hit.js', '../core/249-attack-apply-result.js', '../core/250-attack-group.js', '../core/251-effect-calc-modifiers.js', '../core/252-effect-heal-handlers.js', '../core/253-effect-combat-handlers.js', '../core/254-effect-round-handlers.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',

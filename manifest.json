@@ -1,7 +1,7 @@
 {
- "ver": "3e94b302c7fd60094392513b26dd44e69386266503bb1ff0f4e4f341bf95e9fe",
+ "ver": "9052a245c290367001c675951a7c134e2e01293b52f960a39e63fecd9933ea1a",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 247,
+ "count": 248,
  "files": [
   [
    "content/001-game-data.json",
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "37cad1dd73b4df1293b3846be3ca88ad40018871ac628e0e76e1eb2fcc194a2c"
+   "f7569d408fe4f0a314cf400d5edd396dc939d04de6cd1509a3f44eb61c226582"
   ],
   [
    "core/210-battle-round.js",
@@ -246,6 +246,10 @@
   [
    "core/255-round-end.js",
    "bfad3f3532c48d32ac81348e09cfd9d2b33f1e06e163daf1fab94d5626326852"
+  ],
+  [
+   "core/256-attack-target-prep.js",
+   "c4ac16b7a795f81eb6e284e58a0fb3e0b1ca887978dc1edb445e80ab6da3accf"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
