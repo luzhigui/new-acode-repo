@@ -1,11 +1,11 @@
 {
- "ver": "52e06c429b3a67b812f7c72ad5bd4348d769b3c6704945e0becaa931b87a64ae",
+ "ver": "4aa6dfabf2ca45523f90f0301373f1c48b6b51aab3dae1ac876568ea2e2f56a9",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 266,
  "files": [
   [
    "content/001-game-data.json",
-   "d8ebab3b3b346c0b278071aa772067951785ceff263b73f48ec700fa673f5857"
+   "bbe671a3df3f18abca6161ae5166005f4ba077ff48c0b419e9bab4bd93c5f6bd"
   ],
   [
    "content/002-hex-enhance.json",
@@ -21,7 +21,7 @@
   ],
   [
    "content/005-mechanic-meta.json",
-   "fca77e78a182f00dfdd20dcec5920a1c27c8e90e36c7d1aeba5ac25aa8f424a8"
+   "e1b8f02a500cfde77bff83fcc6d2d53159db54097317a9d9b92e18d5f6561c85"
   ],
   [
    "core/201-config-5v5-test.js",
@@ -417,7 +417,7 @@
   ],
   [
    "modules/304-audio-manager.js",
-   "ef254cee98af575dcb1490e8c574023b2d97b20ac21ebf4b545fafcfa6aa56c3"
+   "ece15869c99658fda16a424d08e24c67dcebe6894f264f02e1b79cf3e2b8eeee"
   ],
   [
    "modules/305-elite-helpers.js",
@@ -481,7 +481,7 @@
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "c028ad9f83f838dde5dde060be3b5feb384a9a4150cb5f5660c224cee7239faa"
+   "16fab9fbc21c2fb66a3229cf4242a333adf7701f1c6b36c050c19850855880c3"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
@@ -505,7 +505,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "fbcf06723fb4973ed8e902baaa8ce8f17f87653c5bee69fa1d64ba7b4c64d1fa"
+   "d34bd351d969621f130925fa09911b1c438e6743c82e56dc410e8e6abe03d654"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -693,7 +693,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "047075bef89939b061a3d527673ee704acfe66026111482a1b3a1a39b3cdb123"
+   "d20bd04b9617d245c64dc26e2c125eb788dfe768287e90daf9d09d463fd78fcf"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -777,7 +777,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "66eaac2a70299bf84e906d397d7a97af6a30a3bc4abd42f873768f07fc0dcea8"
+   "b18dd4b1f22243f9c7a55d6c52b96680db31cb16a0e792457a96f4cf1702bf7b"
   ],
   [
    "render/404-grid-badges.js",
@@ -1001,15 +1001,15 @@
   ],
   [
    "ui/730-error-capture.js",
-   "abf4605aead5ee910807acc2625a7d4efd0afaaf223581ddcda2ed00c54d19ba"
+   "122a17e5043e01668a1c0ea3d88ff55dabd55a02e28b5b230be64db50dda10ff"
   ],
   [
    "ui/731-perf-preview.js",
-   "797c31217261bdea29c6f3476b84df2fe646e9b9ede4a6e4e3078269936cdb7c"
+   "11729ff2ee88e5da99fb335f25e3572d9f86e077a7922e40fb07ea6359feb8ab"
   ],
   [
    "ui/732-bug-panel-kit.js",
-   "120a0fa0e466be506da395bb59a8f806243158ae791fd88f55291eece5b6c25a"
+   "cc0844111d403a84a00faea39b4e259f36b758124f467ea545bc2d8cd97e2b9a"
   ],
   [
    "ui/733-log-anchor-controller.js",
@@ -1037,11 +1037,11 @@
   ],
   [
    "ui/740-perf-preview-kit.js",
-   "2e258b9d33f2783678061a1c6bbafca08504f3009687dbe3677eaf529cbfc6c5"
+   "45b51b825ecbbd55a12a694d65c47aa54ea1b2fc0fdcffddbe8196192ee752f4"
   ],
   [
    "ui/741-perf-preview-demos.js",
-   "45dcb1c94dae7b2cb9a6d684563a68986cc945bdf6f2aa77e2607dd98af7a280"
+   "1745bd24ca5c19b0de10d6f00a6fff3fe3feb70f77911c894d1036835fcf3083"
   ],
   [
    "ui/742-bug-saved-list.js",
