@@ -1,5 +1,5 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 17 KB
+// 预估字节数：约 15.6 KB（15905 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -8,11 +8,12 @@
 // V1.2.0 | 2026-12-25 对齐云顶口径：① 攻击被闪避仍算出手，出手者照常 +10（ON_DODGE）；
 //   ② 受击回能只认「真的掉血」，且不分来源：非攻击伤害（技能直伤/反伤/闪避反击/毒等）走 HP_LOSS_APPLIED 按敌方来源回能，
 //   普攻主伤害仍走 AFTER_DAMAGE_APPLIED（全被盾挡成 0 不回）；造成非普攻伤害的出手方不回能（只有完整出手才 +10）。
-export const VER = 'modules/373-energy-ult.js V1.2.0';
-
+// V1.3.0 | 2026-12-25 #420：enemiesOf 兜底不再按 unit.camp 选边，统一走 core/203 resolveTargetRelation（修「拿阵营选边」守门）
+export const VER = 'modules/373-energy-ult.js V1.3.0';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { resolveTargetRelation } from '../core/203-battle-utils.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { getBattleRng, applyStatChange, emitHpChange, addMod, refreshMaxHp, getStat } from '../core/214-battle-shared.js';
@@ -74,7 +75,7 @@ function allUnitsOf(ctx) {
 function enemiesOf(unit, ctx) {
     if (Array.isArray(ctx.allySide) && ctx.allySide.includes(unit)) return ctx.enemySide || [];
     if (Array.isArray(ctx.enemySide) && ctx.enemySide.includes(unit)) return ctx.allySide || [];
-    return unit.camp === CAMP_TYPES.ALLY ? (ctx.B || []) : (ctx.A || []);
+    return resolveTargetRelation(unit, ctx.A) === 'enemy' ? (ctx.A || []) : (ctx.B || []);
 }
 
 function announce(ctx, unit, key, note, extra) {

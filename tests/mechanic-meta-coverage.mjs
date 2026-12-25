@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
-// 版本：V1.13.5（2026-12-25：修前提失效 + 新注册形态取样，判据/阈值/退码不变）
+// 版本：V1.13.6（2026-12-25：#420 补 JSON 外置后的取样适配：angles 值写法归一化 + 能力档案 110 条从 content/005 还原；判据/阈值/退码不变）
 //   ① MECHANIC_META 已外置 content/005-mechanic-meta.json（115 为 Object.freeze(__META_DATA) 加载器）⇒ 枚举源码里解析不到时从 content/005 的 meta 段还原合成声明接在末尾；
 //   ② PASSIVE_ATTACK_POLICY 随 core/209 拆分迁 core/234-attack-extra-requests.js ⇒ 新路径优先、209 兜底；
 //   ③ 技能交互第3期新写法 registerAbilityCard({mechanicType, triggers:[…]}) 与效果卡 ctx.register/ctx.on 纳入 hook 多重集（same when/priority 口径不变）。
-// 预估字节数：约 131 KB（134165 字节）
+// 预估字节数：约 133 KB（136296 字节）
 //
 // 判据（第 6 组：angles ↔ 8 角度信号支撑，2026-12-14 新增）
 //   MECHANIC_META 每条必须有 angles（非空数组），每个值必须在 infra/106 的 ANGLE_TYPES 里；
@@ -85,7 +85,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.5';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.6';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -361,7 +361,15 @@ export function checkAngles(entries, angleDef, angleSignals, signalDef) {
             rows.push(row);
             continue;
         }
-        const keys = (Array.isArray(raw) ? raw : [raw]).map(t => String(t).replace(/^ANGLE_TYPES\./, ''));
+        const keys = (Array.isArray(raw) ? raw : [raw]).map(t => {
+            const s = String(t).replace(/^ANGLE_TYPES\./, '');
+            if (angleDef && Object.prototype.hasOwnProperty.call(angleDef, s)) return s;
+            if (angleDef) {
+                const hit = Object.keys(angleDef).find(k => angleDef[k] === s);
+                if (hit) return hit;
+            }
+            return s;
+        });
         row.angles = keys;
         if (keys.length === 0) {
             problems.push({ key: e.key, label, why: 'angles 为空数组' });
@@ -1465,7 +1473,8 @@ function selfCheck() {
         { key: 'ANG_EMPTY', body: "label: '空', trigger: 'afterDamageApplied', angles: []," },
         { key: 'ANG_PEND', body: "label: '核', trigger: 'afterDamageApplied', angles: [ANGLE_TYPES.SHIELD], anglePending: 'shield 缺信号'," },
         { key: 'ANG_ALWAYS_OK', body: "label: '常驻', trigger: 'always', angles: [ANGLE_TYPES.SHIELD]," },
-        { key: 'ANG_NONE', body: "label: '缺', trigger: 'afterDamageApplied'," }
+        { key: 'ANG_NONE', body: "label: '缺', trigger: 'afterDamageApplied'," },
+        { key: 'ANG_JSON', body: "label: '值写法', trigger: 'afterDamageApplied', angles: ['hit']" }
     ];
     const rAng = checkAngles(angEntries, angDef, angSig, angSigDef);
     const angHit = k => rAng.problems.some(p => p.key === k);
@@ -1476,6 +1485,7 @@ function selfCheck() {
     assert('angles·anglePending 跳过对齐且单列不判红', !angHit('ANG_PEND') && rAng.pending.some(p => p.key === 'ANG_PEND'), JSON.stringify(rAng.pending));
     assert('angles·always 无钩子跳过对齐', !angHit('ANG_ALWAYS_OK'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_ALWAYS_OK')));
     assert('angles·坏样本总数=3', rAng.problems.length === 3, `实际 ${rAng.problems.length}：` + rAng.problems.map(p => p.key).join('、'));
+    assert('angles·JSON 外置值写法（值 hit）归一化→绿', !angHit('ANG_JSON'), JSON.stringify(rAng.problems.filter(p => p.key === 'ANG_JSON')));
 
     const allowN = RAW_PRIORITY_ALLOW.size;
     console.log(allowN === 0
@@ -1526,6 +1536,25 @@ function synthesizeMetaDeclFromJson(root, enumsSrc) {
     return '\nexport const MECHANIC_META = Object.freeze({\n' + rows.join('\n') + '\n});\n';
 }
 
+/** #420：能力档案随 content/005 外置后的取样适配——把 meta 里带点号键（角色.技能/组件）还原成 ['键']: { ... } 字面量，
+ *  供 capSrc 上既有的 kind / targetRelation / tags / targetRule / stacking 五组守门继续扫到（只换来源，不改判据）。 */
+function synthesizeCapabilityDeclFromJson(root) {
+    const metaFile = path.join(root, 'content', '005-mechanic-meta.json');
+    if (!fs.existsSync(metaFile)) return '';
+    let raw;
+    try { raw = JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch (e) { return ''; }
+    const meta = raw && raw.meta;
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return '';
+    const jsLit = (v) => {
+        if (Array.isArray(v)) return '[' + v.map(jsLit).join(', ') + ']';
+        if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(k => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)) + ': ' + jsLit(v[k])).join(', ') + ' }';
+        if (typeof v === 'string') return "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+        return String(v);
+    };
+    const rows = Object.keys(meta).filter(k => k.includes('.')).map(k => `    ['${k}']: ${jsLit(meta[k])},`);
+    if (rows.length === 0) return '';
+    return '\nexport const ABILITY_CAPABILITIES = Object.freeze({\n' + rows.join('\n') + '\n});\n';
+}
 function main() {
     if (process.argv.includes('--selfcheck')) return selfCheck() ? 0 : 1;
 
@@ -1915,7 +1944,8 @@ function main() {
     const capProblems = [];
     let capSkill = 0, capComp = 0, capPending = 0;
     let cm;
-    const capSrc = readEnumsSource(ROOT);
+    let capSrc = readEnumsSource(ROOT);
+    if (!enumArg && !/\[\s*'[^']+\.[^']+'\s*\]\s*:/.test(capSrc)) capSrc += synthesizeCapabilityDeclFromJson(ROOT);
     while ((cm = capRe.exec(capSrc))) {
         const key = cm[1];
         const body = cm[2];

@@ -672,18 +672,21 @@
       "trigger": [
         "onRoundStart",
         "beforeDamageCalc",
-        "afterSelectTarget"
+        "afterSelectTarget",
+        "onRoundStart"
       ],
       "priority": [
         17,
         27,
-        20
+        20,
+        17
       ],
       "damageType": "na",
       "signalKeys": [
         "ON_ROUND_START",
         "BEFORE_DAMAGE_CALC",
-        "AFTER_SELECT_TARGET"
+        "AFTER_SELECT_TARGET",
+        "ON_ROUND_START"
       ],
       "stacking": "refresh",
       "consumeAction": "no",
@@ -1087,11 +1090,11 @@
       "angles": [
         "attack"
       ],
-      "trigger": "skillActivated",
-      "priority": 60,
+      "trigger": "abilityExecuted",
+      "priority": 10,
       "damageType": "formula",
       "signalKeys": [
-        "SKILL_ACTIVATED"
+        "ABILITY_EXECUTED"
       ],
       "stacking": "na",
       "consumeAction": "no",
