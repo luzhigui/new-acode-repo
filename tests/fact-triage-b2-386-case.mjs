@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/fact-triage-b2-386-case.mjs | V1.0.2 | 2026-12-24 主树读数随 main 重录（§6.9，209 作用域修复后二次复录）
+// tests/fact-triage-b2-386-case.mjs | V1.0.3 | 2026-12-25 #394 树现状观测读数随 main 重录（heal.floatText 14→13 写法；判据/阈值/断言/退码一字未动）
 // 咬什么：夜间第 386 轮做了「死字段 triage B2 逐条人工复核只读推进」（按 385 §6 下轮优先②）：真树跑
 //   fact-dead-field-scan.mjs --triage + --json，按同源口径逐条复算 B2 候选的写法集 / 注释份 / 干净口径写法数 /
 //   样本值字面量命中，按 B2-H（写法数 ≥3）/ B2-L（=2）分档。
@@ -8,7 +8,7 @@
 //   只读观察件：B2 一条不降级、不删候选、不改判据、不进 --enforce。
 //
 // 牙（每条能独立变红）：
-//   K386a 真树 triage + --json：A/B/C=13/64/0、B2 21 条（B1 43）、写法数分布 2:12 / 3:4 / 4:3 / 5:1 / 14:1
+//   K386a 真树 triage + --json：A/B/C=13/64/0、B2 21 条（B1 43）、写法数分布 2:12 / 3:4 / 4:3 / 5:1 / 13:1
 //   K386b 逐条同源复算：21/21 条 rawForms 与 triage 报告写法数一致（读真值不是提名字）
 //   K386c 逐条分档 B2-H（≥3 写法）9 条 + B2-L（=2 写法）12 条 = 21（无第三类），点名 9 条高风险
 //   K386d 注释污染 3 条（unityApply.op / lastStandApply.op / stunSkip.lurking）+ 干净口径差异 2 条未切换
@@ -27,7 +27,7 @@ import { codeMask } from './_lib/static-truth-slice.mjs';
 import { readEnumsSource } from './_lib/enums-source.mjs';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/fact-triage-b2-386-case.mjs V1.0.2';
+export const VER = 'tests/fact-triage-b2-386-case.mjs V1.0.3';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -151,10 +151,10 @@ const noCollision = /跨枚举同值冲突为 0 条/.test(triOut);
 const misrouted0 = /候选的常量名全部落在 FACT_TYPES 名下/.test(triOut);
 
 // ---------- K386a / K386b / K386c ----------
-check('K386a 真树 triage + --json：A/B/C=13/64/0、B2 21 条（B1 43）、写法数分布 2:12 / 3:4 / 4:3 / 5:1 / 14:1、json 77',
+check('K386a 真树 triage + --json：A/B/C=13/64/0、B2 21 条（B1 43）、写法数分布 2:12 / 3:4 / 4:3 / 5:1 / 13:1、json 77',
   bucketA === 13 && bucketB === 64 && bucketC === 0 && bItems.length === 64
   && b2Items.length === 21 && b1Items.length === 43 && valueMap.size === 77
-  && distStr === '2:12 / 3:4 / 4:3 / 5:1 / 14:1',
+  && distStr === '2:12 / 3:4 / 4:3 / 5:1 / 13:1',
   `A/B/C=${bucketA}/${bucketB}/${bucketC} B2=${b2Items.length} B1=${b1Items.length} json=${valueMap.size} dist=${distStr}`);
 check('K386b 逐条同源复算：21/21 条 rawForms 与 triage 报告写法数一致（读真值不是提名字）',
   rows.length === 21 && rows.every((r) => r.rawForms === r.reported && r.rawForms >= 2),
