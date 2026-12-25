@@ -1,7 +1,7 @@
 {
- "ver": "f009a7ea2c4d5335cbe80d1453fe59b55ec45ab84c78ff298fbad9415ab1ca98",
+ "ver": "c55e9cdc8e5c46da316e7ce3270a01ffc998ce7db39aed18619be9c72178bf49",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 217,
+ "count": 221,
  "files": [
   [
    "content/001-game-data.json",
@@ -25,7 +25,7 @@
   ],
   [
    "core/201-config-5v5-test.js",
-   "86f687d4a2f5bd8a6ec2e4c063f4cff0189126df3d907f89f84e4d01888e4a3f"
+   "4b30a68e58314de9cd9fda998c1e27eaa37d4c58e7c1d9924228b694aabee8b3"
   ],
   [
    "core/202-unit.js",
@@ -85,7 +85,7 @@
   ],
   [
    "core/217-effect-handlers.js",
-   "6d2661b0e1b131edfa4d0d466eb4bb8393abf7e035091b79f15e7487c2820241"
+   "6965c8f6d728a7e4bd6ad3e204d77e24b3b40deab8dbd79de402b4a35afa3086"
   ],
   [
    "core/218-state-keys.js",
@@ -174,6 +174,18 @@
   [
    "core/239-battle-runtime-context.js",
    "f2f43c5ababa4c2799e0986b1240e1cd11021e7fc28c0f8c61c8b30704be445f"
+  ],
+  [
+   "core/240-effect-registry.js",
+   "0f5104d3a2f406aeef982b8cb5c69f559e3f8ce399470eec288510745f23057d"
+  ],
+  [
+   "core/241-effect-handlers-impl.js",
+   "fff2909606d34be8338bfb4557fec974f3c285e6cd1283c5773aef367bbf29a4"
+  ],
+  [
+   "core/242-skill-desc.js",
+   "b16d50fdb698e18fa333e2dcbc0375354f42e5612e8baceec94a6d117772d885"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
@@ -709,7 +721,7 @@
   ],
   [
    "render/416-actions-translate-attack.js",
-   "17905e6dfce37f27fb2ad704141da1876f77bbd6985bce9c33cceadbe3e1fe40"
+   "656d24af366494da40fe7e0a0166b3215b3af90f4cc6ce9d34d3ea800b937cf7"
   ],
   [
    "render/417-actions-translate-control.js",
@@ -754,6 +766,10 @@
   [
    "render/427-actions-tail.js",
    "7805e9f99140ddb15dc9ca1d3f4de5054c7d30b0b4fff3d9a359399346f6dcd7"
+  ],
+  [
+   "render/428-attack-translator-impl.js",
+   "d3bd2aae7cd9311d921e556d6d23331e827c8831210cbcfa76f7933d87a2c496"
   ],
   [
    "tsconfig.json",
