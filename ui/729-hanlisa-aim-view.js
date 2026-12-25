@@ -32,4 +32,22 @@ function tierName(l) {
     return '极 限';
 }
 
+function cardHtml(u) {
+    const p = u.hp / u.max;
+    // 2026-11-07 修手机窄屏挤爆，两处：
+    //   ① 原先直接印原始浮点（132.40000000000003），改用显示层统一取整入口 fmtNum/fmtHp
+    //      （只影响显示，不回写任何战斗数值）；
+    //   ② 原先「攻/23/防/43/血/xxx」拆成多个 span = 多个 flex 子项，最小宽度按整排相加，
+    //      把 grid 的 1fr 列顶宽、整块棋盘溢出手机屏。改成与主页面同款的整句写法，
+    //      最小宽度只算最长的一个词，窄屏下自然换行。
+    return '<div class="cu"><span class="cell-icon">' + u.icon + '</span><div class="cell-info">' +
+        '<span class="cell-name ' + (u.tier || '') + '">' + u.name + '</span>' +
+        '<span class="cell-stats">攻' + fmtNum(fmtAtk(u.atk)) + ' 防' + fmtNum(u.def) + ' <span class="' + hpCls(p) + '">血' + fmtHpText(u.hp) + '</span></span></div>' +
+        '<div class="hp-bar-wrap"><div class="hp-bar-inner" style="height:' + Math.round(p * 100) + '%;background:' + hpBar(p) + ';"></div></div></div>';
+}
+
+function hpCls(p) { return p > 0.5 ? 'hp-text-green' : (p > 0.2 ? 'hp-text-orange' : 'hp-text-red'); }
+
+function hpBar(p) { return p > 0.5 ? '#2e7d32' : (p > 0.2 ? '#daa520' : '#c0392b'); }
+
 export { hpCls, hpBar, cardHtml, liveLook, liveOrder, tierName };
