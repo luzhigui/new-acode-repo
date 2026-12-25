@@ -1,11 +1,11 @@
 {
- "ver": "f2f3c4ffde2bbf2e5206e8e5d75a5949651d198e89ac94455611588aabe44b79",
+ "ver": "6c3901cca1fbe3c059f8e86e561f5681cc60c7726fff001b54619ad9b0cc390f",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 226,
+ "count": 230,
  "files": [
   [
    "content/001-game-data.json",
-   "3c5f0f56511b5318c4a71e73485295abbc84cbffda4c1bbe3c663a9e5f9d816e"
+   "fc7e9d4cb41b517229e0fe7d3f2861962e88015a6792f4226610072300e989ff"
   ],
   [
    "content/002-hex-enhance.json",
@@ -69,7 +69,7 @@
   ],
   [
    "core/212-battle-attack-chain.js",
-   "1e55e6d1f826c92bf0256c7f686450d4a6143d217800c9d8dab8747095d48a9c"
+   "f75110542b7e23469e0ea4435847f4ebb3eb029b68901739e78e0944a5af9e0d"
   ],
   [
    "core/213-battle-attack-edge.js",
@@ -202,6 +202,22 @@
   [
    "core/246-battle-relations.js",
    "f1d8bc0bdbb6aaf3e0335ed7e66b83397bcd1aa56a0869016646ef86bb7ebfdc"
+  ],
+  [
+   "core/247-attack-select-target.js",
+   "deeb16d6a68ec37e829614f004ecd4bf96f1e3bf8bdf4e86418519bfd73b1420"
+  ],
+  [
+   "core/248-attack-hit.js",
+   "2d98541283833638fc4e6c08138bdd95a55929d9f9cec8da3d0cde10772c8cb6"
+  ],
+  [
+   "core/249-attack-apply-result.js",
+   "f9a0176899c47f66307234af1498ca385d33cce7fbd4534acbae9b467704cc1b"
+  ],
+  [
+   "core/250-attack-group.js",
+   "a50c60a707d4d7b9d9dcb21a3d5ffac102f2dcc7579e431eaa473ca6e57e46d2"
   ],
   [
    "fx/601-fx-common-5v5-test.js",
