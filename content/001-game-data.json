@@ -1,5 +1,5 @@
 {
-  "version": "5.21.7",
+  "version": "5.21.8",
   "updated": "2026-12-25",
 
   "config": {
@@ -13,8 +13,9 @@
     "zhangRonghuiRatio": 0.8,
     "masteryFullBonusLayers": 2,
     "energyUlt": {
-      "_note": "能量条 + 自动奥义（modules/369 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；满 max 立即放并清零",
+      "_note": "能量条 + 自动奥义（modules/373 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；满 max 立即放并清零；generic = 无专属奥义角色的职业奥义",
       "attackGain": 10, "hitMin": 3, "hitMax": 6, "max": 100,
+      "generic": { "defenderHealPct": 0.20, "flyerMissChance": 0.30, "flyerCharges": 3 },
       "zhang": { "atk": 3, "def": 3, "maxHp": 30, "healPct": 0.12 },
       "wei": { "dodge": 0.05, "dodgeCap": 0.75 },
       "kongzhi": { "atk": 1, "def": 1, "maxHp": 2.5, "healPct": 0.025, "dodge": 0.01, "hit": 1, "dodgeCap": 0.75 },
@@ -1247,11 +1248,11 @@
         "wuChi": {
           "name": "武痴",
           "desc": "场上任何单位攻防单次变化达到 2 点时，必定顿悟一种（8 种随机）：攻击+1 / 防御+1 / 生命上限+{hpGain} / 回复 {healPct}% 最大生命 / 恢复行动力 / 闪避+1% / 命中+1% / 走火入魔（自身眩晕且本回合武痴失效）。",
-          "params": { "triggerDelta": 2, "gain": 1, "hpGain": 2.5, "healPct": 0.025, "dodgePer": 0.01, "dodgeCap": 0.75, "hitPer": 1 }
+          "params": { "triggerDelta": 2, "gain": 1, "hpGain": 2.5, "healPct": 0.05, "dodgePer": 0.01, "dodgeCap": 0.75, "hitPer": 1 }
         },
         "stealSkill": {
           "name": "十一门绝技·偷学",
-          "desc": "每回合开始从敌方机制池随机偷学一种敌人绝技并立刻装上，持续到本回合结束；不会偷同类偷学/武痴，防套娃。"
+          "desc": "每回合开始从敌方机制池随机偷学一种敌人绝技，并从己方队友机制池随机偷学一种同门绝技，均立刻装上，持续到本回合结束；不会偷同类偷学/武痴，防套娃。"
         }
       },
       "mechanics": [

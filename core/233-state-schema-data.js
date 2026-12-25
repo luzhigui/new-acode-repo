@@ -381,10 +381,12 @@ export const BATTLE_STATE_SCHEMA = {
     _wuChiDodgeBonus:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 武痴（空智）：顿悟累计命中加成（百分点，跨回合累计；modules/341 写、core/203 未命中率抵扣）
     _wuChiHitBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
-    // 能量条（2026-12-25）：出手 +10 / 受击随机 3~6，满 100 自动放奥义并清零；modules/369 写、render/403 读
+    // 能量条（2026-12-25）：出手 +10 / 受击随机 3~6，满 100 自动放奥义并清零；modules/373 写、render/403 读
     _energy:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    // 韦一笑奥义·青翼幻影：永久闪避加成（0~1 比例；modules/369 写、221 闪避规则表读）
+    // 韦一笑奥义·青翼幻影：永久闪避加成（0~1 比例；modules/373 写、221 闪避规则表读）
     _energyDodge:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    // 飞行通用奥义·凌空：剩余「被攻击时敌方未命中 +30%」的次数（modules/373 写、221 闪避规则表读）
+    _energyFlyerLeft:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
     _emeiSwordDodge:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 同门同心（M97 弟子共用）：开局是否已结算 / 结算到的层数（modules/347 写，clone 需登记）

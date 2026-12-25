@@ -31,6 +31,7 @@ const PASSIVE_ATTACK_POLICY = {
     miejueGuardCounter: { label: '峨眉守望反击', policy: '引擎防' },   // 队友被打触发的灭绝反击（专属海克斯，防连锁）
     liangYiLink:        { label: '两仪联动',     policy: '引擎防' },   // 何太冲↔两仪搭档（专属海克斯，防互反）
     lickerCounter:      { label: '舔狗护主',     policy: '引擎防' },   // 宋青书护周芷若（专属海克斯，不限每回合次数）
+    energyUltVolley:    { label: '奥义·追击',   policy: '引擎防' },   // 远程通用奥义（modules/373）：随机再攻击一次
 
     // ── 允许链式：概率触发，靠概率收敛，设计上允许自己触发自己 ──
     chaseAttack:        { label: '灭绝追击',     policy: '允许链式' }, // 10% 概率，链式概率指数衰减

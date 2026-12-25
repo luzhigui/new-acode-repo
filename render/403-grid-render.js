@@ -253,14 +253,13 @@ export function renderGrid(id, camp) {
         // HP 条动画状态更新（目标 pct / 首帧直落 / 需要时启动 tick），返回本帧展示 pct —— 与原先内联段等价
         const displayPct = updateHpDisplay(unit, hpPct);
 
-        // 能量条（2026-12-25）：仅持有奥义的角色显示（张无忌/韦一笑/小昭·姊/小昭·妹/空智）；
+        // 能量条（2026-12-25）：全员都有奥义（5 人专属 + 其余按职业通用，modules/373）→ 存活单位都显示；
         //   与血条并排的 5px 竖条（青绿渐变、不加粗），满 100 变金色脉冲 + 格子金边（参数真源 CONFIG.ENERGY_ULT）
         const ENERGY_MAX = (CONFIG.ENERGY_ULT && CONFIG.ENERGY_ULT.max) || 100;
-        const hasEnergyUlt = !!(unit.isZhang || unit.isWei || unit.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(unit) || unit.isKongZhi);
         const energyVal = Math.max(0, Math.min(ENERGY_MAX, (latestUnit.state && latestUnit.state._energy) || 0));
         const energyPct = Math.round((energyVal / ENERGY_MAX) * 100);
-        const energyReady = hasEnergyUlt && unit.alive && !isDead && energyVal >= ENERGY_MAX;
-        const energyHtml = (hasEnergyUlt && unit.alive && !isDead)
+        const energyReady = unit.alive && !isDead && energyVal >= ENERGY_MAX;
+        const energyHtml = (unit.alive && !isDead)
             ? `<div class="energy-bar-wrap${energyReady ? ' energy-ready' : ''}"><div class="energy-bar-inner" style="height:${energyPct}%;"></div></div>`
             : '';
 

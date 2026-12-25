@@ -1,11 +1,11 @@
 {
- "ver": "87855d2fa34e3a55a791dfc348d6f493fe7054a572c4558473f9dd49d1c236cb",
+ "ver": "17269e723f9e9e961b1a2656799d72b6d745df50d3cba6adabd2be930007e491",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 260,
+ "count": 261,
  "files": [
   [
    "content/001-game-data.json",
-   "164928c9440120c2b2f58bddc478abd1d9bc7de0c90566652052ed8bfbfbe749"
+   "9cd01571ba94ac1439705df2b0226a7bc36c999bf9d8e830d65251c013886e2a"
   ],
   [
    "content/002-hex-enhance.json",
@@ -149,11 +149,11 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "688e830cd3d1b073a0c11efd6c716a96d00bfc7e3876af01cc65938479d66ed9"
+   "243f1ec5a1fddee579f8b4d4fe30d65d626d71e3126302e72498827f6f138c21"
   ],
   [
    "core/234-attack-extra-requests.js",
-   "7590b818329d6c33cbbc22f633976e172504df297b11f1140232de3c40c67d4b"
+   "3abeda3bfbf1434627bfb7088dd85acd3fb39f406f25f8504d7a6e94d80d910e"
   ],
   [
    "core/235-combat-stats.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "b70633fd826a08bde70f79c3a4a68897fa95a292bcb21b52ee88ea2c5d7a3ab1"
+   "64dc387a84855b09ce68dbd49210c3558b1ce8995beff4d6ee8f5ae4121fc14c"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
@@ -649,7 +649,7 @@
   ],
   [
    "modules/363-six-sects-team-builder.js",
-   "7c9888d72d63344ce473e57725ede9e307ffacd46813f289593567c9224b4cdb"
+   "d8e979af6330cb5967eeab13475f967de28dd4e93bcf565fdf5c7eb2892abb12"
   ],
   [
    "modules/364-ming-team-builder.js",
@@ -689,7 +689,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "ccbffe9a6908aa1c0f09fda5cd27bf8bc0907098323b047ea45383372590b2b8"
+   "a356c9c2714828fa1c472202f6ef97c221a4f5244013a8ae16d76dfcd089d76b"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -702,6 +702,10 @@
   [
    "modules/376-hanlisa-burst.js",
    "a4d9cedd4f9c3ce6588f9adc19f2ddc53d8d3348f073a68fa227907445c88694"
+  ],
+  [
+   "modules/377-six-sects-position.js",
+   "2cbcd4099a887236f6c680034e91dde98e252f62b5bbb0917c4fb5954a0b6d6e"
   ],
   [
    "player/501-player-text.js",
@@ -769,7 +773,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "908691732444c8bd12244f4162fa35bc61e1959b6bc64d96c0d12a86d2819c86"
+   "66eaac2a70299bf84e906d397d7a97af6a30a3bc4abd42f873768f07fc0dcea8"
   ],
   [
    "render/404-grid-badges.js",
