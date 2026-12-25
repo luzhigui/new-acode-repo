@@ -1,6 +1,6 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（叛逆突袭 / 苦练 / 新婚 / 性奋 / 白骨爪连锁）
-// 预估字节数：约 32.2 KB（33023 字节）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.9';
+// 预估字节数：约 32.1 KB（32874 字节）
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.29.10';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -318,7 +318,7 @@ export const chainClawHandler = {
                         const execHeal = Math.min(Math.round(simulatedTargetHp), song.maxHp - simulatedSongHp);
                         if (execHeal > 0) { totalHeal += execHeal; simulatedSongHp += execHeal; }
                     }
-                    executeInfo = { factType: FACT_TYPES.CLAW_EXECUTE, data: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid }, isClawHit: true, clawAttackerUid: unit.uid, clawTargetUid: target.uid, isExecute: true };
+                    executeInfo = { factType: FACT_TYPES.CLAW_EXECUTE, data: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid, voiceCue: unit.name === '周芷若' ? { name: '周芷若', event: 'execute' } : null }, isClawHit: true, clawAttackerUid: unit.uid, clawTargetUid: target.uid, isExecute: true };
                     break;
                 }
                 depth++;
@@ -376,7 +376,7 @@ export const kuLianHandler = {
                 refreshMaxHp(u, null, '苦练');
                 kuLianTargets.push({ unitName: u.name, atkDelta, defDelta, maxHpDelta });
             }
-            data.log.push({ factType: FACT_TYPES.KU_LIAN_PRIORITY, data: { unitName: kuLianSong.name } });
+            data.log.push({ factType: FACT_TYPES.KU_LIAN_PRIORITY, data: { unitName: kuLianSong.name, voiceCue: kuLianSong.name === '宋青书' ? { name: '宋青书', event: 'strike' } : null } });
             // 数值声明 fact：原字段（unitName/atkBonus/defBonus/hpBonus）保留给渲染不动画面；
             // 新增 targets 名单——每人实际已乘 mult 的增量，供体检对照器按 group='kuLian' 逐人比对。
             // 坑点：原来只发未乘 mult 的原始值，本人那一份（×2）会被对照器判成翻倍，故必须走 targets。
@@ -441,7 +441,7 @@ function xingFenExtraAttack(data, decl) {
     if (!unit || unit.name !== decl.name || !unit.isSongQingshu || !unit.alive || unit.state._xingFenExtraAttacking) return;
     if (!canXingFenTrigger(unit)) return;
     consumeXingFen(unit);
-    log.push({ factType: FACT_TYPES.XING_FEN_EXTRA_ATTACK, data: { unitName: unit.name } });
+    log.push({ factType: FACT_TYPES.XING_FEN_EXTRA_ATTACK, data: { unitName: unit.name, voiceCue: unit.name === '宋青书' ? { name: '宋青书', event: 'combo' } : null } });
     unit.state._xingFenExtraAttacking = true;
     processUnitAttack(unit, allySide, enemySide, log, data.A, data.B, data.state, null, null);
     unit.state._xingFenExtraAttacking = false;

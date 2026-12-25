@@ -5,12 +5,11 @@
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
 // 战报回放：进入回放时 setVoiceReplayMode(true) 静默实时触发，由 voiceOnReplayStep 按步消费录制的 voiceLines（字幕+语音）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
-// 预估字节数：约 21.7 KB（22188 字节）
-export const VER = 'modules/362-voice-lines.js V1.11.0';
+// 预估字节数：约 19.2 KB（19629 字节）
+export const VER = 'modules/362-voice-lines.js V1.11.1';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
-import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 
@@ -398,7 +397,7 @@ function fireCue(cue) {
 }
 
 // 供 player/504 在播放每条原始战报前调用：扫描 fact 树并触发对应特殊事件台词
-// resolveName(uid) 可选：把单位 uid 解析为名字（用于 FORTIFY_REBOUND 这类只带 uid 的事实）
+// 结构化 voiceCue 是唯一事件音触发源（源头挂在 fact.data.voiceCue 上，文案/角色名怎么改都不影响语音）
 export function voiceOnFact(entry, resolveName) {
     if (_replayMode) return;
     if (!entry || typeof entry !== 'object') return;
@@ -412,53 +411,5 @@ export function voiceOnFact(entry, resolveName) {
     if (fireCue(d.voiceCue)) return;
     if (Array.isArray(d.entries)) {
         for (const child of d.entries) voiceOnFact(child, resolveName);
-    }
-    const ft = entry.factType;
-    if (!ft) return;
-    switch (ft) {
-        case FACT_TYPES.WEI_LEECH:
-            if (d.unitName === '韦一笑') fireEvent('韦一笑', 'leech');
-            break;
-        case FACT_TYPES.DODGE: {
-            const dn = (d.dodger && d.dodger.name) || d.dodgerName || '';
-            if (dn === '韦一笑') fireEvent('韦一笑', 'dodge');
-            else if (dn === '渡难') fireEvent('渡难', 'dodge');
-            break;
-        }
-        case FACT_TYPES.SUMMON_UNIT:
-            if (d.byName === '灭绝师太') fireEvent('灭绝师太', 'summon');
-            break;
-        case FACT_TYPES.WARRIOR_EXECUTE:
-        case FACT_TYPES.CLAW_EXECUTE:
-            if (d.unitName === '周芷若') fireEvent('周芷若', 'execute');
-            break;
-        case FACT_TYPES.XING_FEN_EXTRA_ATTACK:
-            if (d.unitName === '宋青书') fireEvent('宋青书', 'combo');
-            break;
-        case FACT_TYPES.KU_LIAN_PRIORITY:
-            if (d.unitName === '宋青书') fireEvent('宋青书', 'strike');
-            break;
-        case FACT_TYPES.PHANTOM_CONFUSE:
-            if (d.deceiver === '成昆' && !d.deceiverIsSpider) fireEvent('成昆', 'confuse');
-            break;
-        case FACT_TYPES.XUAN_MING_POISONED:
-            if (d.attackerName === '鹿杖客') fireEvent('鹿杖客', 'poison');
-            break;
-        case FACT_TYPES.XUAN_MING_LINK_ATTACK:
-            if (d.unitName === '鹤笔翁') fireEvent('鹤笔翁', 'hit');
-            break;
-        case FACT_TYPES.DOUBLE_STRIKE:
-            if (d.unitName === '渡劫') fireEvent('渡劫', 'combo');
-            break;
-        case FACT_TYPES.FORTIFY_REBOUND: {
-            const dn = typeof resolveName === 'function' ? resolveName(d.unitUid) : '';
-            if (dn === '渡厄') fireEvent('渡厄', 'rebound');
-            break;
-        }
-        case FACT_TYPES.BUFF_SUMMARY:
-            if (d.buff && d.buff.name === '严阵以待') fireEvent('张三丰', 'round3');
-            break;
-        default:
-            break;
     }
 }

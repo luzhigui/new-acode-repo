@@ -10,10 +10,10 @@
 // 用法：node tests/stat-source-audit.mjs
 // 退出码：0 = 两条全过；1 = 有违规（逐条列文件:行）
 //
-// 版本 V1.1.0（2026-12-16）｜预估 5.3 KB（5382 字节）｜新增 kind 分档校验
+// 版本 V1.2.0（2026-12-25）｜预估 6.2 KB（6250 字节）｜白名单回源登记 core/237、modules/353/359/368 初始化/刷新/构造期直写
 
 // tests/stat-source-audit.mjs | V1.1.0 | 2026-12-16 属性修饰来源审计（addMod 契约/禁裸改属性）
-export const VER = 'tests/stat-source-audit.mjs V1.1.0';
+export const VER = 'tests/stat-source-audit.mjs V1.2.0';
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,11 @@ const BARE_ASSIGN_ALLOW = new Set([
     'core/210-battle-round.js',
     'core/214-battle-shared.js',
     'modules/330-battle-init.js',
-    'modules/342-elite-sixsects-san-du.js'
+    'modules/342-elite-sixsects-san-du.js',
+    'core/237-battle-state-ops.js',          // refreshMaxHp 上限同步 / rebasePanel 面板换底（受 _allowStatWrite 包住）
+    'modules/353-team-hex-summons.js',      // recruit 攻防血下限兜底（构造期）
+    'modules/359-battle-init-finalize.js',  // fixedStats 锁定攻/防/血（建队初始化）
+    'modules/368-elite-sixsects-demon-xiexun.js' // 魔化谢逊构造期 atk=0（不普攻，受 _allowStatWrite 包住）
 ]);
 
 function listJs(dir) {

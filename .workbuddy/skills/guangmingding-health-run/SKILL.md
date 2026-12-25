@@ -117,6 +117,11 @@ description: 光明顶 5v5 共享体检跑法。多人/多会话并行跑体检�
 - **★ 增补（#242/#248）：rules-replay 输出共享缓存**：`tests/lib/rules-replay-run.mjs`（V1.0.1）导出 `runRulesReplay({ statsOut, msgsOut })`；同一棵树只真跑一次 `tests/rules-replay.mjs`，一次落盘 `RULE_STATS_OUT` + `RULE_MSGS_OUT`，后续调用直接回写要求的临时文件并保留 `{ status, stdout, stderr }`。**缓存键**：`tests/rules-replay.mjs` + `core/modules/render/ui/infra/player/fx/content/tools` 与 `tests/health-rules`、`tests/_lib`、`tests/_registry` 下的 `*.js/*.mjs/*.json`，再 + `tests/9003health-utils.js`、`tests/9005rule-recipes.js` 与 `tests` 根层 `*.js/*.mjs/*.json/*.md`（含 `known-transfers.md`、`run-all.mjs`）内容哈希；改任何被回放读取的文件 → 键变 → 自动真跑。**缓存路径**：`os.tmpdir()/gmtd-rules-replay/<key>.json`，只落系统临时目录、不进仓库，不改判据/阈值/基线/退码。**排查开关**：`GMDT_RULES_REPLAY_CACHE=0`（或 `$env:GMDT_RULES_REPLAY_CACHE=0`）强制真跑。**已接入（2 个）**：`tests/rule-idle-selftest.mjs`（V1.5.3）、`tests/rule-branch-idle-selftest.mjs`（V1.4.4）；命中/未命中输出与退码零改。
 - **★ 增补（#250/#257）：元数据四方对账**：`tests/health-meta-reconcile.mjs`（V1.0.0，纯函数 `checkFourWay`）逐文件核对规则元数据四处登记是否一致：`tests/9005rule-recipes.js` 的 `RULE_MODULES`+`allRules` / `tests/9003health-utils.js` 的 `SCAN_FILES` / `RULE_META` / `tests/_registry/rule-domains.json`；3 个 `*-guard.js` 按既有口径仅核 123+域（豁免 121/124）。自带 1 正样本 + 5 反例自证。用法：`node tests/health-meta-reconcile.mjs`（#250 当时实测 `✅ 元数据四方对账一致：121 RULE_MODULES+allRules 172 · 123 SCAN_FILES 175 · 124 RULE_META 172 · rule-domains 175` EXIT=0；数量随规则新增变化，以实跑为准）。典型案例：`9053-ally-anchor-pos.js` 的「明教固定站位锚点(回归)」`RULE_META` 漏登，旧 `registration-check` 因取数组首项「张无忌」子串误绿，本脚本首次抓出；新增/改名规则后先跑它对账，再跑 `registration-check.mjs`。
 
+### 6.16 fact-render-audit 依赖 PATH 中的 rg（2026-12-25）
+- **前置检查**：`fact-render-audit.mjs` 取样依赖外部 `rg`（ripgrep）；跑前先执行 `rg --version`（或 `which rg`）确认 PATH 可见。无 `rg` 时脚本按 V1.0.2「非空下限」拒判绿，现象为：`❌ 取样面塌方：发射类型 0 个 / 渲染注册 0 个（rg 是否可用？）—— 结论作废，不判绿`（EXIT=1）。
+- **性质与处置**：这是环境红，不是判据缺陷、也不是业务红；**禁止改判据或放宽非空下限洗绿**。安装 ripgrep 并把可执行文件所在目录补进 PATH 后复跑 `node tests/fact-render-audit.mjs`，取样面非空且 EXIT=0 才可下结论；暂时装不了就在报告里标「环境红（缺 rg）」，不计入业务红。
+- **同类排查口径**：凡依赖外部命令（`rg` / `git` / `python` 等）的体检件，先验工具可用且 PATH 可见；若输出出现取样 0 / 塌方 / 结论作废，先按环境红处置（装工具/补 PATH 后原命令复跑），不得当业务红改代码，也不得改判据/阈值/基线洗绿。
+
 > **跨软件通用入口**：本 skill 是深度跑法手册。若你是别的软件/别的会话的 Agent、且想一句话拿到"怎么认领任务 + 怎么跑"，先读仓库根 `AGENTS.md`——那里有一份可整段复制粘贴到任意聊天的自包含提示词（中英双语），读完无需上下文即可独立干活。
 
 ## 0. 为什么有这个 skill
