@@ -3,7 +3,7 @@
 // V6.16.0 | 2026-12-25 开始战斗启动流程拆至 ui/747-main-start-battle.js
 // V6.15.0 | 2026-12-25 全局动作（任意按钮点击/日志自动滚动/阵容换位）拆至 ui/746-main-global-actions.js
 // V6.14.13 | 2026-12-25 Bug 现场切片逻辑拆至 ui/737-bug-context.js
-export const VER = 'ui/702-main-5v5-test.js V6.16.0';
+export const VER = 'ui/702-main-5v5-test.js V6.17.0';
 
 import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -31,6 +31,7 @@ import './724-zhang-target-picker.js';
 import './725-yangxiao-token-picker.js';
 import { createMainGlobalActions } from './746-main-global-actions.js';
 import { createStartBattle } from './747-main-start-battle.js';
+import { installMainDomInit } from './748-main-dom-init.js';
 
 // 拆分模块
 import { getPlayerContext, getState, setState } from '../ui/704-main-state.js';
@@ -166,302 +167,19 @@ startApp();
 //   原 else 分支引用的旧名 initBugAndXiaoZhaoModes 已在 60main-utils→701 改名时漏改，且该分支不可达，删除。
 initDevFlags();
 
-document.addEventListener('DOMContentLoaded', async function() {
-    const controls = document.querySelector('.controls');
-    if (controls) controls.style.zIndex = '100';
-
-    if (!getState.UI().allyTeam.length) {
-        setState.UI({ allyTeam: [], enemyTeam: [], currentResult: null, round: 0 });
-        setState.snapshot({ ally: [], enemy: [] });
-    }
-
-    // 倍速按钮初始化
-    initSpeedButtons();
-
-    // 任意按钮点击钩子注册到 UIHandler 通道（ui/709 的 6 个按钮经此调用）
-    GlobalStore.setUIHandler('onAnyButtonClick', onAnyButtonClick);
-    import('./719-button-state.js').then(m => GlobalStore.setUIHandler('syncPauseState', m.syncPauseState));
-
-    // 按钮事件绑定 → 709-ui-controls.js
-    // 开场流程：首次未看过 → 开场CG（72）→ 精英图鉴选人 → 新手分步引导（71）；已看过CG → 图鉴 → 引导
-    const coverStartFlow = () => {
-        netSession.exitNetIdentity();
-        const toGuide = () => showEliteGallery(() => stepAdjustStart());
-        if (isOpeningCgDone()) { toGuide(); return; }
-        showOpeningCg(() => toGuide());
-    };
-    // 普通开始：显式清 enemyAutoHex，防上一局新模式残留
-    bindCoverStart(coverRef, updateSpeedButtons, () => {
-        GlobalStore.set('enemyAutoHex', false);
-        coverStartFlow();
-    });
-    // 六大派海克斯模式：同一套启动流程，只多一个标志位
-    bindCoverStart(coverRef, updateSpeedButtons, () => {
-        GlobalStore.set('enemyAutoHex', true);
-        coverStartFlow();
-    }, 'btnGameEnemyHex');
-    bindPauseButton(getState, setState, updateButtons);
-    // 联网对战：封面建房/加入房间（仅点击时才下载 mqtt.js 并连 broker，单机玩法全程离线）
-    // 阶段3：连接成功 → 双方进摆位态（房主下发阵容）；收到 lineup / buffAsk / start 各走各的分支
-    // 联网对战：封面建房/加入房间（仅点击时才下载 mqtt.js 并连 broker，单机玩法全程离线）
-    // 阶段3：连接成功 → 双方进摆位态（房主下发阵容）；收到 lineup / buffAsk / start 各走各的分支。
-    //   消息分发本体已拆去 ui/716-net-session.js（installNetSession 返回的回调）
-    bindNetPvp(net, netSession.onNetMessage, netSession.onNetAccept);
-    bindNextButton(setState, updateButtons, enableAllButtons, updateSpeedButtons);
-    bindDebugButton(setState, updateSpeedButtons, updateDebugUI, updateUI);
-    bindBGButton(showMusicPanel);
-    bindDodgeButton(toggleFxPanel);
-    bindSettleButton(() => getState.currentStage(), { val: isBattleStarting }, getState, setState, updateBuffSlots, updateUI, updateButtons, enableAllButtons, updateSpeedButtons, updateScoreBadge, doInitBattle, abortAll, clearAllEffects, clearLogExceptFirst, setRenderStore, renderGrid);
-    bindStageSelectButton(() => getState.currentStage(), getState, setState, updateBuffSlots, updateUI, updateButtons, enableAllButtons, updateScoreBadge, abortAll, clearLogExceptFirst, clearAllEffects, doInitBattle, showModal);
-    bindLineupButtons();
-    bindVoteFloat();
-    bindXiaoZhaoSwitchButton();   // 小昭姊/妹摆位切换悬浮按钮（只在摆位阶段显示）
-    bindDiscipleSwitchButton();   // 机制弟子四选一（四宫格弹窗，只在摆位阶段显示）
-    bindGridClick(getState, setState, updateUI);
-    bindCopyLogButton(showModal, copyLogToClipboard);
-    // 2026-11-10 下线存档：原 initTutorial(cb) 的作用是给头部「❓」按钮绑点击——
-    //   战斗中弹「⚔️ 规则一览」，战斗外重播分步引导。引导已搬 archive/712-tutorial.js，
-    //   那个「❓」按钮（index.html 的 #btnTutorial）也一并从页面删除，故这里不再需要任何绑定。
-    //   恢复时：把按钮 HTML 贴回 index.html 头部（见 archive/README.md 表格），并把下面这段换回 initTutorial(...)。
-
-    document.getElementById('btnMain').addEventListener('click', async function(){
-        onAnyButtonClick();
-
-        // 联网从机摆位态：点「准备」→ 回传六大派站位，等房主开战
-        if (GlobalStore.get('netRole') === 'guest' && getState.adjustMode()) {
-            const UI = getState.UI();
-            net.sendLineupReady((UI.enemyTeam || []).map(u => ({ uid: u.uid, pos: u.pos })));
-            GlobalStore.set('netGuestReady', true);
-            updateButtons();
-            return;
-        }
-
-        // 全自动/手动共用战斗启动流程
-        const startBattle = createStartBattle({
-            GlobalStore, getState, setState, clearLogExceptFirst, fadeBGMTo, logTeamInfo, stepCountdown,
-            showCountdown, TRASH_TALK_ALLY, TRASH_TALK_ENEMY, _randLocal, autoScrollLog, SeededRNG, setBattleRng,
-            handlePvpBuffSelection, getPlayerContext, CAMP_TYPES, handleEnemyAutoBuffSelection, stepBuff,
-            recordXiaoZhaoPermanentBuff, updateBuffSlots, S, updateButtons, playBattle, stepBattleStart, updateUI,
-            get battleResultForInfo() { return battleResultForInfo; },
-            getHasLoggedTeam: () => hasLoggedTeam,
-            setHasLoggedTeam: (v) => { hasLoggedTeam = v; },
-            setAbortController: (v) => { abortController = v; }
-        });
-        // GAMEOVER：下一关 / 重新开始；PVP 下房主可连续打下一关（从机由房主下发的 lineup 带回摆位态）
-        if(getState.gs()===S.GAMEOVER){
-            if(GlobalStore.get('pvpMode')){
-                // 从机没有关卡权威：打完只能等房主下发新阵容，或自己退出
-                if(GlobalStore.get('netRole') !== 'host'){ goBackToCover(); return; }
-                resetBattleRuntime();
-                clearLogExceptFirst(); clearAllEffects(); hasLoggedTeam=false;
-
-                // 关卡推进
-                const curStagePvp = GlobalStore.get('currentStage');
-                if(curStagePvp >= 7){
-                    setStage(1);
-                    GlobalStore.set('_hasPlayedFair', false);
-                } else {
-                    setStage(curStagePvp + 1);
-                }
-
-                // 重置状态并生成新阵容
-                currentDoubleStrikeUid = null;
-                const pvpUI = getState.UI();
-                const pvpSnap = getState.snapshot();
-                setState.snapshot({ ally: [], enemy: [] });
-                setState.activeBuffs([]);
-                doInitBattle(getState.currentStage(), pvpUI, pvpSnap, getState.activeBuffs(), -1, null, true);
-                setState.UI(pvpUI);
-                setState.snapshot(pvpSnap);
-                updateUI();
-                updateScoreBadge();
-                renderGrid('allyGrid', CAMP_TYPES.ALLY);
-                renderGrid('enemyGrid', CAMP_TYPES.ENEMY);
-                setState.adjustMode(true);
-                setState.selectedAdjustPos(null);
-                setState.gs(S.IDLE);
-                setState.isPaused(false);
-                isBattleStarting = false;
-                updateButtons();
-                enableAllButtons();
-                updateSpeedButtons();
-                // 重发阵容：从机收到后回到摆位态；房主按钮变「⏳ 等待对手」，等回传后才能开战
-                sendNetLineup();
-                return;
-            }
-            resetBattleRuntime();
-            clearLogExceptFirst(); clearAllEffects(); hasLoggedTeam=false;
-
-            // 关卡推进
-            const curStage = GlobalStore.get('currentStage');
-            if(curStage >= 7){
-                setStage(1);
-                GlobalStore.set('_hasPlayedFair', false);
-            } else {
-                setStage(curStage + 1);
-            }
-
-            // 重置状态并生成新阵容
-            let currentUI = getState.UI();
-            let currentSnapshot = getState.snapshot();
-            setState.snapshot({ ally: [], enemy: [] });
-            setState.activeBuffs([]);
-            doInitBattle(getState.currentStage(), currentUI, currentSnapshot, getState.activeBuffs(), -1, currentDoubleStrikeUid, true);
-            setState.UI(currentUI);
-            setState.snapshot(currentSnapshot);
-            updateUI();
-            updateScoreBadge();
-            renderGrid('allyGrid', CAMP_TYPES.ALLY);
-            renderGrid('enemyGrid', CAMP_TYPES.ENEMY);
-            // 全自动模式直接进入调整状态，让接下来的自动点击能直接开始战斗
-            setState.adjustMode(getState.autoLevel() === 'full-auto');
-            setState.gs(S.IDLE);
-            setState.isPaused(false);
-            isBattleStarting = false;
-            updateButtons();
-            enableAllButtons();
-            updateSpeedButtons();
-            // 全自动模式：自动触发第二次点击，从 IDLE 进入战斗
-            if (getState.autoLevel() === 'full-auto' && !GlobalStore.get('pvpMode')) {
-                setTimeout(() => {
-                    document.getElementById('btnMain').click();
-                }, 800);
-            }
-            return;
-        }
-
-        if(getState.gs()===S.IDLE&&!isBattleStarting){
-            if(!getState.adjustMode()){
-                if(getState.autoLevel() === 'full-auto') {
-                    // 全自动：跳过调整，直接进入战斗
-                    setState.adjustMode(false); setState.selectedAdjustPos(null); isBattleStarting=true; updateButtons(); updateUI();
-                    startBattle('明教');
-                    return;
-                }
-                setState.adjustMode(true); setState.selectedAdjustPos(null); updateButtons(); updateUI();
-                stepAdjustMove();
-            } else {
-                setState.adjustMode(false); setState.selectedAdjustPos(null); isBattleStarting=true; updateButtons(); updateUI();
-                if (getState.autoLevel() === 'full-auto') {
-                    startBattle('明教');
-                } else {
-                    stepVoteOpen();
-                    showVoteDialog(startBattle, GlobalStore.get('battleHasZhang'));
-                }
-            }
-        }
-    });
-
-    function switchToStageInternal(stage){
-    if (stage === getState.currentStage()) { forceStopGame(); setState.gs(S.IDLE); updateButtons(); enableAllButtons(); updateUI(); return; }
-        onAnyButtonClick();
-        let result = abortAll(abortController, getState.UI(), getState.waitingForNextRound(), isBattleStarting, getState.adjustMode(), getState.selectedAdjustPos(), getState.activeBuffs(), -1, currentDoubleStrikeUid, () => updateBuffSlots(getState.activeBuffs()));
-        abortController = result.abortController; setState.waitingForNextRound(result.waitingForNextRound); isBattleStarting = result.isBattleStarting; setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); currentDoubleStrikeUid = result.currentDoubleStrikeUid;
-        clearLogExceptFirst(); clearAllEffects(); hasLoggedTeam=false;
-        setStage(stage);
-        doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, currentDoubleStrikeUid, true);
-        setState.UI(getState.UI());
-        setState.snapshot(getState.snapshot());
-        updateUI(); setState.gs(S.IDLE); updateButtons(); enableAllButtons(); updateScoreBadge();
-    }
-
-    function forceStopGame(){
-        const currentUI = getState.UI();
-        if(!currentUI || !currentUI.allyTeam.length) return;
-        let result = abortAll(abortController, currentUI, getState.waitingForNextRound(), isBattleStarting, getState.adjustMode(), getState.selectedAdjustPos(), getState.activeBuffs(), -1, currentDoubleStrikeUid, () => updateBuffSlots(getState.activeBuffs()));
-        abortController = result.abortController; setState.waitingForNextRound(result.waitingForNextRound); isBattleStarting = result.isBattleStarting; setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); currentDoubleStrikeUid = result.currentDoubleStrikeUid;
-        setState.gs(S.IDLE);setState.isPaused(false);setState.waitingForNextRound(false);isBattleStarting=false;
-        try { updateUI(); } catch(e){}
-        updateButtons();enableAllButtons();updateSpeedButtons();   // 清死重：连调两次删其一
-    }
-
-    function doManualReset(){
-        setState.activeBuffs([]); setState.snapshot({ally:[],enemy:[]}); currentDoubleStrikeUid=null;
-        forceStopGame();
-        doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, currentDoubleStrikeUid);
-        setState.UI(getState.UI());
-        setState.snapshot(getState.snapshot());
-        updateUI();
-        setState.gs(S.IDLE);updateButtons();enableAllButtons();
-    }
-
-    // PVP 战斗结束：退出 PVP 并回到封面，复位到普通模式初始状态
-    // opts.keepNet：保留 MQTT 连接（只回封面，不拆房间）——掉线收口时用，等对手重新「加入」
-    function goBackToCover(opts){
-        const keepNet = !!(opts && opts.keepNet);
-        // 从机主循环必须先掐掉：不 abort 的话旧循环会接着跑完 finishBattle，在封面上画出胜负
-        const curCtx = getPlayerContext();
-        if (curCtx && curCtx.abortController && !curCtx.abortController.signal.aborted) curCtx.abortController.abort();
-        // 联网从机：只回封面、不断连——房主点「下一关」会重发 lineup，从机靠这条被拉回摆位态；
-        // 断连的话房主那边等于打单机，下一关永远同步不过来。
-        // 房主主动退出 / 单机路径：拆掉房间并擦角标，把左侧标题让回来
-        const asGuest = GlobalStore.get('netRole') === 'guest';
-        if (!asGuest && !keepNet) {
-            // 残留 netRole 会让单机网格不可点（render/403 按 netRole 限权），必须一起清
-            net.closeNetPvp();
-            GlobalStore.set('netRole', null);
-            clearNetBadge();
-        } else if (keepNet) {
-            // 连接留着等对手重连，但身份要清：不清的话按钮还会按主/从分支走，语义错乱
-            GlobalStore.set('netRole', null);
-        }
-        GlobalStore.set('netGuestReady', false);
-        GlobalStore.set('netPeerReady', false);
-        GlobalStore.set('netGuestDone', false);
-        GlobalStore.set('fastForwardActive', false);
-        resetBattleRuntime();
-        forceStopGame();
-        GlobalStore.set('pvpMode', false);
-        currentDoubleStrikeUid = null;
-        isBattleStarting = false; hasLoggedTeam = false;
-        setStage(1); GlobalStore.set('_hasPlayedFair', false);
-        doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, null, true);
-        setState.UI(getState.UI());
-        setState.snapshot(getState.snapshot());
-        updateUI(); renderGrid('allyGrid', CAMP_TYPES.ALLY); renderGrid('enemyGrid', CAMP_TYPES.ENEMY);
-        updateScoreBadge();
-        const logDiv = document.getElementById('log');
-        if (logDiv) logDiv.innerHTML = '<div class="separator">' + LOG_LINE1 + '</div>';
-        gameStarted = false; coverRef.val = false;
-        document.getElementById('coverOverlay').style.display = 'flex';
-        updateButtons(); enableAllButtons(); updateSpeedButtons();
-    }
-
-    // 709-ui-controls.js 的 GAMEOVER 分支（原班再战/随机重开）需要重置局部变量
-    GlobalStore.setUIHandler('resetIsBattleStarting', () => { isBattleStarting = false; });
-    // 68 的「返回封面」按钮（联网 GAMEOVER 时挂到 btnNext 上）需要回到封面流程
-    GlobalStore.setUIHandler('goBackToCover', goBackToCover);
-    // 房主掉线收口：回封面但保留房间——对手重新「加入」时 onGuestJoin 会走 hostEnterAdjust 把房主拉回摆位态
-    GlobalStore.setUIHandler('hostWaitReconnect', () => goBackToCover({ keepNet: true }));
-
-    // window 桥接统一收口：仅保留体检/测试跑器真正调用的一项（原 selectStage / forceStopGame /
-    // doManualReset / getGameState 四个挂载点全库无引用，已删）。生产代码一律走 import 或 UIHandler。
-    window.__DSH_TEST_API__ = {
-        selectStage: (stage) => { if (stage === getState.currentStage()) return; forceStopGame(); switchToStageInternal(stage); },
-        // 补挂：体检改 autoLevel 后同步右下角模式按钮。121 原调 w.updateAutoModeButton
-        // 是无效应（该函数从未挂 window，try/catch 静默吞），按钮一直显示旧模式文案
-        syncAutoModeButton: () => updateAutoModeButton()
-    };
-
-    const bugCtx = createBugContext({ getState, VER, CFG_VER, stripTags });
-    // 手动记录的角色选择：把场上十人（名字/阵营/站位）发给 303 面板
-    window.__BUG_UNITS__ = () => bugCtx.getUnits();
-    // Bug 快照：303 错误捕获面板的「🐞」会调用它。
-    window.__BUG_CONTEXT__ = (opts) => bugCtx.getContext(opts);
-
-    try {
-        updateButtons(); updateSpeedButtons(); updateDebugUI();
-        setTimeout(() => updateCoverVersion(), 500);
-        await Promise.all([loadGameData(), loadHexEnhanceData()]);
-        doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, currentDoubleStrikeUid);
-        setState.UI(getState.UI());
-        setState.snapshot(getState.snapshot());
-        updateUI(); updateScoreBadge();
-        document.getElementById('log').innerHTML = '<div class="separator">' + LOG_LINE1 + '</div>';
-        updateAutoModeButton();
-        syncFxButton();   // 按钮文案跟着「是否有任意特效开着」走（派生 dodgeEffectEnabled）
-        // 虚影/飞走按钮已并入选关弹窗，此处不再刷新其文案
-    } catch(e) {
-        console.error('[光明顶5v5测试版] 初始化错误：', e.stack || e.message || e);
-    }
+installMainDomInit({
+    setStage, onAnyButtonClick, autoScrollLog, showEliteGallery, stepAdjustStart, stepAdjustMove, stepVoteOpen, stepCountdown, stepBuff, stepBattleStart, isOpeningCgDone, showOpeningCg, _randLocal, LOG_LINE1, TRASH_TALK_ALLY, TRASH_TALK_ENEMY, netSession, updateScoreBadge,
+    getState, setState, GlobalStore, net, coverRef, _randLocal,
+    getGameStarted: () => gameStarted,
+    setGameStarted: (v) => { gameStarted = v; },
+    getHasLoggedTeam: () => hasLoggedTeam,
+    setHasLoggedTeam: (v) => { hasLoggedTeam = v; },
+    getIsBattleStarting: () => isBattleStarting,
+    setIsBattleStarting: (v) => { isBattleStarting = v; },
+    getCurrentDoubleStrikeUid: () => currentDoubleStrikeUid,
+    setCurrentDoubleStrikeUid: (v) => { currentDoubleStrikeUid = v; },
+    getAbortController: () => abortController,
+    setAbortController: (v) => { abortController = v; },
+    getBattleResultForInfo: () => battleResultForInfo,
+    S, CAMP_TYPES, VER, CFG_VER
 });

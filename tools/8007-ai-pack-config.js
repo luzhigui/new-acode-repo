@@ -589,6 +589,7 @@ export const ALL_PROJECT_FILES = [
     '../ui/744-bug-unit-chips.js', '../ui/745-bug-error-list.js',
     '../ui/746-main-global-actions.js',
     '../ui/747-main-start-battle.js',
+    '../ui/748-main-dom-init.js',
     '../modules/375-tangwenliang-position.js', '../modules/376-hanlisa-burst.js',
     '../modules/377-six-sects-position.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错

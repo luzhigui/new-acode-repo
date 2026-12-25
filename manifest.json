@@ -1,11 +1,11 @@
 {
- "ver": "efb6910181d6a29eea4f1c8b43c058460049182e66b663b5a7aad384e864246a",
+ "ver": "61ccff0749ebba3b5f81a2071c03300edd23f43908b0c1841e2919cc8ebde23b",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 266,
+ "count": 267,
  "files": [
   [
    "content/001-game-data.json",
-   "f2064ee8085ce3973a8dfb3123e1e532e9560452b1c36c36a09262177f0ea081"
+   "a14ac7d4a76ae88be37997facb8222c4535c8974ae7422e465e404782d44cea1"
   ],
   [
    "content/002-hex-enhance.json",
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "9f3a977e34233161a1550b95e9f71cb4298224a2efe156ab5bd6ce042ab3fb4d"
+   "91287081cba32c53b36849791e7c86f9952415c46d3971da8a3f4731e8c314d2"
   ],
   [
    "core/210-battle-round.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "bc80fbc6d9f8a4cbfa016d056ddc46e6250a80f66431287f1d104e500c135d00"
+   "d8e7a59cea4cb496f2f46d0b923e4ba1b1258ff84fa48f39c7f1d0012fe009c9"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -229,7 +229,7 @@
   ],
   [
    "core/253-effect-combat-handlers.js",
-   "bc6242270f99a514ad532d4253299cc80c3e9f36aa45ce85dd61721784694b67"
+   "764ee9dd27ce57f92607c99cfb774039d4710aa933a2fff241df1c60ebe6d8e4"
   ],
   [
    "core/254-effect-round-handlers.js",
@@ -709,7 +709,7 @@
   ],
   [
    "modules/377-six-sects-position.js",
-   "b86a90e0feb8889a2ee2e801e06a21409fbe62042a8e619c218468b5240bce67"
+   "978f38bb2dfa46857ef5249f0e2def2101aaf9723a9ce65285cd4ea27d4d62a1"
   ],
   [
    "player/501-player-text.js",
@@ -897,7 +897,7 @@
   ],
   [
    "ui/702-main-5v5-test.js",
-   "7358efa43c6f2b3b46c0edd2b806b33b97ecc9007cdef9f1f32b2095d2fdd93d"
+   "46140fdc30ce5b6521d153dbd442e3d885042b7b83484231d260c0dfc3f5551a"
   ],
   [
    "ui/703-ui-render-5v5-test.js",
@@ -1066,6 +1066,10 @@
   [
    "ui/747-main-start-battle.js",
    "e109bb51e43529de842b25e36841ea5e80dbcec27714a60b80272ac5af4e8016"
+  ],
+  [
+   "ui/748-main-dom-init.js",
+   "e0db5c0eee0cabe7434d487dfe4d2fe9cc9d58a9fa1980acc17c1983608f1f57"
   ]
  ]
 }

@@ -2,7 +2,7 @@
 // 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
-export const VER = 'core/209-battle-attack.js V6.9.0';
+export const VER = 'core/209-battle-attack.js V6.10.0';
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5-test.js';
@@ -588,8 +588,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                     }
                     // 本爪触发的小昭·姊乾坤衍生条目：紧跟该爪条目落组（core/217 逐爪广播回填；减伤已由 core/217 落地到爪伤）。
                     //   clawFast 标记经 projectFactEntry 透传进播放 entry：player/509 按随爪快节奏播（350ms+60ms），不再拖整场节奏
-                    if (hit._derivedEntries && hit._derivedEntries.length > 0 && group && group.data.entries) {
-                        for (const de of hit._derivedEntries) group.data.entries.push({ ...de, clawFast: true });
+                    if (hit.followEntries && hit.followEntries.length > 0 && group && group.data.entries) {
+                        for (const de of hit.followEntries) group.data.entries.push({ ...de });
                     }
                 }
             }
@@ -600,8 +600,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
                 if (decl.execute.isClawHit) { e.isClawHit = true; e.clawAttackerUid = decl.execute.clawAttackerUid; e.clawTargetUid = decl.execute.clawTargetUid; e.isExecute = true; }
                 group.data.entries.push(e);
                 // 斩杀那一刀照杀不减，但仍触发乾坤衍生（治疗+加攻）：条目紧跟斩杀行落组（同 clawFast 快节奏）
-                if (decl.execute._derivedEntries && decl.execute._derivedEntries.length > 0) {
-                    for (const de of decl.execute._derivedEntries) group.data.entries.push({ ...de, clawFast: true });
+                if (decl.execute.followEntries && decl.execute.followEntries.length > 0) {
+                    for (const de of decl.execute.followEntries) group.data.entries.push({ ...de });
                 }
             }
         }

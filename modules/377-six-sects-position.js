@@ -28,7 +28,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         // 张三丰固定1号位：普通兵排位之前先锁，其他单位不许占
         //   识别范围必须是 allUnits 而非 eliteUnits：eliteUnits 只收「本关固定池」的精英，
         //   张三丰按 M107 混入第 3~7 关时不在池里，旧版就此当普通兵走模板/随机位（实证 seed7 s7 落 9 号位）。
-        const zhangSanfeng = allUnits.find(u => u.name === '张三丰');
+        const zhangSanfeng = allUnits.find(u => u.isZhangSanfeng);
         if (zhangSanfeng && !enemyPosSet.has(1)) {
             zhangSanfeng.pos = 1;
             zhangSanfeng.state._originalPos = 1;
@@ -70,7 +70,8 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             // V7.5.24 老板口径「456789 随机」：旧版恒抢 4 号（优先表第一顺位），把宋青书挤到 3 号挨集火
             //   （评测实证第3关宋青书行唐文亮 Δ+4.2 = 帮明教杀宋青书的假增益）。改每局 4~9 洗牌随机（_rng 种子化，评测可复现），
             //   全占才走原优先表 1~3 兜底
-            const twOrder = [4, 5, 6, 7, 8, 9];
+            const twOrder = (C.ENEMY_ELITE_POS_FLAGS_MAP.isTangWenLiang || []).slice(0, 6);
+            if (twOrder.length !== 6) throw new Error('[modules/377] 缺 roster.enemyElitePos.isTangWenLiang 前 6 位');
             for (let i = twOrder.length - 1; i > 0; i--) {
                 const j = _rng.nextInt(0, i);
                 const tmp = twOrder[i]; twOrder[i] = twOrder[j]; twOrder[j] = tmp;
@@ -87,10 +88,11 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         const zhou = eliteUnits.find(u => u.isZhouZhiruo);
         const song = eliteUnits.find(u => u.isSongQingshu);
         if (zhou && zhou.pos == null) {
-            const zhouPriority = [2, 3, 4, 5, 6, 7, 8, 9];
+            const zhouPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isZhouZhiruo;
+            if (!Array.isArray(zhouPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos.isZhouZhiruo');
             let placed = false;
             for (const p of zhouPriority) { if (!enemyPosSet.has(p)) { zhou.pos = p; zhou.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
-            if (!placed) { let displaced = normalUnits.find(u => u.pos === 2); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } zhou.pos = 2; zhou.state._originalPos = 2; enemyPosSet.add(2); }
+            if (!placed) { const fallbackPos = zhouPriority[0]; let displaced = normalUnits.find(u => u.pos === fallbackPos); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } zhou.pos = fallbackPos; zhou.state._originalPos = fallbackPos; enemyPosSet.add(fallbackPos); }
         }
         if (song && song.pos == null) {
             // V7.5.25 宋青书落位修复（老板报「唐文亮一上宋青书就被挤前排暴毙」，探针实证：锁定唐文亮臂
@@ -98,12 +100,14 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             //   他是飞行职业（m107），周芷若不在时却按「从 1 号找第一个空位」落前排——唐文亮占掉一个后排位就被顶到 2 号挨集火。
             //   改为无周芷若时从 4 号（中后排）找起，全占才回落 1~3；有周芷若（第4关）保持原「顺延在周芷若之后」不动
             const zhouPos = zhou ? zhou.pos : 0;
+            const songPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isSongQingshu;
+            if (!Array.isArray(songPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos.isSongQingshu');
+            const songOrder = zhouPriority && zhou ? songPriority.filter(p => p > zhouPos).concat(songPriority.filter(p => p <= zhouPos)) : songPriority;
             let placed = false;
-            for (let p = (zhou ? zhouPos + 1 : 4); p <= 9; p++) { if (!enemyPosSet.has(p)) { song.pos = p; song.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
-            if (!placed) { for (let p = 1; p <= 9; p++) { if (!enemyPosSet.has(p)) { song.pos = p; song.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } } }
+            for (const p of songOrder) { if (!enemyPosSet.has(p)) { song.pos = p; song.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
             if (!placed) { let backPos = zhouPos + 1; if (backPos <= 9) { let displaced = normalUnits.find(u => u.pos === backPos); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } song.pos = backPos; song.state._originalPos = backPos; enemyPosSet.add(backPos); } }
         }
-        const otherElites = eliteUnits.filter(u => u !== zhou && u !== song && u.pos == null);
+        const otherElites = eliteUnits.filter(u => u !== zhou && u !== song && u !== zhangSanfeng && u.pos == null);
         // 身份优先表见 content.roster.enemyElitePos（未命中回落默认 1→9）
         for (let u of otherElites) {
             let priority;

@@ -2,7 +2,7 @@
 // 预估字节数：约 18.1 KB（18510 字节）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/253-effect-combat-handlers.js V1.0.0';
+export const VER = 'core/253-effect-combat-handlers.js V1.1.0';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -170,7 +170,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             //   衍生条目随 payload 回传，挂到本爪上，由 core/209 随爪击条目逐条落进攻击组 entries（战报/飘字与爪同序）。
             const clawPayload = { unit: chainSource, target: chainTarget, dmg: hit.dmg, derivedEntries: [] };
             eventBus.emit(SIGNAL_TYPES.CLAW_HIT_APPLIED, clawPayload);
-            if (clawPayload.derivedEntries.length > 0) hit._derivedEntries = clawPayload.derivedEntries;
+            if (clawPayload.derivedEntries.length > 0) hit.followEntries = clawPayload.derivedEntries.map(e => ({ ...e, clawFast: true }));
             // 落地值源头收敛到 1 位小数：设计值 hit.dmg 已是 1 位小数（modules/310 floor(×10)/10）、
             //   reduce 是整数，但二进制浮点相减会出尾巴（2.8−2=0.7999999999999998）——
             //   必须在源头收敛，只在显示出口洗会让 fact / 规则读到尾巴值。
@@ -244,7 +244,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             // 斩杀那一刀也广播：照杀不减（noReduce），只触发乾坤衍生的治疗+加攻；条目挂 execute 随斩杀行落组
             const execPayload = { unit: chainSource, target: chainTarget, dmg: Math.round(chainTarget.hp), noReduce: true, derivedEntries: [] };
             eventBus.emit(SIGNAL_TYPES.CLAW_HIT_APPLIED, execPayload);
-            if (execPayload.derivedEntries.length > 0) decl.execute._derivedEntries = execPayload.derivedEntries;
+            if (execPayload.derivedEntries.length > 0) decl.execute.followEntries = execPayload.derivedEntries.map(e => ({ ...e, clawFast: true }));
             // 斩杀伤害取广播后的血量（衍生治疗可能落在被爪者身上），保证 fact 数字 = 实际扣掉的量
             const execLoss = Math.round(chainTarget.hp);
             if (decl.execute.data) decl.execute.data.dmg = execLoss;
