@@ -582,6 +582,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/370-audio-voice.js', '../modules/371-audio-sfx.js', '../render/430-grid-cell-labels.js',
     '../modules/372-voice-catalog.js', '../modules/374-songqingshu-handlers.js', '../ui/743-hanlisa-aim-art.js',
     '../modules/375-tangwenliang-position.js', '../modules/376-hanlisa-burst.js',
+    '../modules/377-six-sects-position.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../modules/373-energy-ult.js',
     // tools（开发工具箱）

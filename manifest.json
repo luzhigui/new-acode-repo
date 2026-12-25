@@ -1,11 +1,11 @@
 {
- "ver": "17269e723f9e9e961b1a2656799d72b6d745df50d3cba6adabd2be930007e491",
+ "ver": "58184df5f994b4a1ba74db2462b682d8ec54cfe1c7ec2e1e2fa97a2ac825a1f2",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 261,
  "files": [
   [
    "content/001-game-data.json",
-   "9cd01571ba94ac1439705df2b0226a7bc36c999bf9d8e830d65251c013886e2a"
+   "d8ebab3b3b346c0b278071aa772067951785ceff263b73f48ec700fa673f5857"
   ],
   [
    "content/002-hex-enhance.json",
@@ -705,7 +705,7 @@
   ],
   [
    "modules/377-six-sects-position.js",
-   "2cbcd4099a887236f6c680034e91dde98e252f62b5bbb0917c4fb5954a0b6d6e"
+   "0089aaca79afa10f4f16b5df06b71d59aed5dfa786b031cbca2da6ee0fc8ce09"
   ],
   [
    "player/501-player-text.js",
