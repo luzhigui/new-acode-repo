@@ -1,7 +1,7 @@
 {
- "ver": "35272e60f0c01a13e3d3719041fe4088e598ab5c1730b3d165988b3382e5a5a9",
+ "ver": "77d4f9a2f08d57a3fbb7a52e3ef460c97ab035f6d741e6575ec538e61e904ead",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 269,
+ "count": 270,
  "files": [
   [
    "content/001-game-data.json",
@@ -333,7 +333,7 @@
   ],
   [
    "fx/620-dodge-bullet-art.js",
-   "c495cf5730641ec735a0f2424a12a854658aea4c38bb3c96f88fe50b7f3f8ff2"
+   "43ab64576e60209e282d11474d3f31fcd8052d5183876a53fe856967fbae495e"
   ],
   [
    "fx/620-sword-rain.js",
@@ -497,7 +497,7 @@
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
-   "5f68fff10b40d7da004d1fde66204b9af4b38dfc6695507c77ccb6e4602dce8f"
+   "baf95b9a8cadb416b69442bac76024bb350e9d0484b736e5f1d475d29d08915d"
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
@@ -718,6 +718,10 @@
   [
    "modules/377-six-sects-position.js",
    "978f38bb2dfa46857ef5249f0e2def2101aaf9723a9ce65285cd4ea27d4d62a1"
+  ],
+  [
+   "modules/378-xiaozhao-qiankun-derived.js",
+   "c5486cc431a8e2d352b5ff16c3f1817d88d1e035db4ee6252a3a2bd43a97974e"
   ],
   [
    "player/501-player-text.js",

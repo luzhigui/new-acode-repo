@@ -264,6 +264,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/318-elite-mingjiao-eagle.js', '../modules/319-elite-mingjiao-hanlisa.js',
     '../modules/320-elite-mingjiao-zhangwuji.js', '../modules/321-elite-mingjiao-weiyixiao.js',
     '../modules/322-elite-mingjiao-xiaozhao-sister.js', '../modules/323-elite-mingjiao-xiaozhao-brother.js',
+    '../modules/378-xiaozhao-qiankun-derived.js',
     // 2026-10-31 补登记：妹永久背水专属组件（301-reg-mechanics.js 已 import，漏登则包内装配断链）
     '../modules/324-elite-mingjiao-brother-laststand.js',
     // 2026-10-31 补登记说不得：明教精英（26/27 同批落地，漏登则包内 import 断裂）
@@ -592,6 +593,7 @@ export const ALL_PROJECT_FILES = [
     '../ui/748-main-dom-init.js',
     '../modules/375-tangwenliang-position.js', '../modules/376-hanlisa-burst.js',
     '../modules/377-six-sects-position.js',
+    '../modules/378-xiaozhao-qiankun-derived.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../modules/373-energy-ult.js',
     // tools（开发工具箱）
