@@ -1,7 +1,8 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
-// 预估字节数：约 45.3 KB（46422 字节）
+// 预估字节数：约 45.4 KB（46500 字节）
+// V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.0';
+export const VER = 'core/233-state-schema-data.js V1.0.1';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -452,6 +453,8 @@ export const BATTLE_STATE_SCHEMA = {
     _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX]
+    // 金毛狮王谢逊（modules/326）：连续未召唤成功次数（每回合概率 +probStep 累加，成功召唤后归零）
+    _xieSummonMiss:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 木桩代受（modules/340 选目标过滤器写「被替队友名」字符串，core/212 命中木桩时消费并清空）
     _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散）
