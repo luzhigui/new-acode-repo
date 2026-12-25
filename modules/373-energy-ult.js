@@ -18,7 +18,9 @@
 //   ③ P4 专属奥义注册表化：新增 registerEnergyUlt({key,name,match,priority,cast}) 与 getEnergyUltKit()，
 //      五个角色专属奥义迁回各自角色模块自注册（320/321/322/323/341），本文件只留通用规则 + 4 个职业通用奥义。
 //   ④ 回放真值：_energy 进 core/210 makeStep.frozenValues / player/506 FROZEN_DISPLAY_FIELDS，render/403 优先读冻结值。
-export const VER = 'modules/373-energy-ult.js V2.0.0';
+// V2.0.1 | 2026-12-25 无头模拟自查修：HP_LOSS_APPLIED 回能满时 gainEnergy/retryFull 禁止无 log 直接 executeCast
+//   （此前会静默放掉奥义——战报/飘字全丢、能量已清零）；一律先挂队，步末 drain 带 log 统一释放。
+export const VER = 'modules/373-energy-ult.js V2.0.1';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -235,18 +237,21 @@ function gainEnergy(unit, amount, raw) {
     queueGainFloat(unit, gained);
     if (after >= cfg.max) {
         queueFullLine(unit);
-        // 有 log 的正常战斗时机（出手/受击/闪避）当场放；无 log 的 HP_LOSS_APPLIED 先挂起，步末 drain 统一放
-        if (!tryCastUlt(unit, raw)) queuePendingCast(unit);
+        // 有 log 的正常战斗时机（出手/受击/闪避）当场放；无 log 的 HP_LOSS_APPLIED 一律挂起，步末 drain 统一带 log 放
+        if (raw && raw.log) {
+            if (!tryCastUlt(unit, raw)) queuePendingCast(unit);
+        } else {
+            queuePendingCast(unit);
+        }
     }
 }
 
-// 满能重试：任意带 ctx 的时机都试一次，把 drain 放不了的（远程/妹/姊未附身）补放掉
+// 满能重试：任意带 log 的时机都试一次，把 drain 放不了的（远程/妹/姊未附身）补放掉；无 log 不试（防静默放）
 function retryFull(unit, raw) {
     if (!unit || !unit.alive) return;
+    if (!(raw && raw.log)) return;
     if (getEnergy(unit) < EU().max) return;
-    if (!tryCastUlt(unit, raw)) {
-        if (raw && raw.log) queuePendingCast(unit);
-    }
+    if (!tryCastUlt(unit, raw)) queuePendingCast(unit);
 }
 
 // 出手（命中/未命中都算）：出手者 +10；若出手者是「被小昭·姊附身的宿主」，附身中的姊同步 +10

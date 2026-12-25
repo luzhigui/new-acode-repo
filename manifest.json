@@ -1,5 +1,5 @@
 {
- "ver": "e5319fd7c475c3cf27418b3f42af24e987edfe68f6e2efec96a03a645882c173",
+ "ver": "a669d41d88ce58bbe3cf9d157744cbc7cef875362efd0c8e582f892e9e3ae004",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 270,
  "files": [
@@ -349,7 +349,7 @@
   ],
   [
    "index.html",
-   "95adaa90c13780d7adb79382d90cadd1e657d7fb7c2f5d834e10600e60844115"
+   "752ee21ff0650eed1b926b9c43e176de63f346cff638a94e839b34216869c6fa"
   ],
   [
    "infra/101-event-bus.js",
@@ -701,7 +701,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "bc91d9cd8f2ccb7d4400a180cdc3931f39de349046e1bc31934dfe4cbba9b6ba"
+   "c1f22cf4ba14a6a6acfde501060d03a6125fca4f3d4cae00dfe2e0af35120ead"
   ],
   [
    "modules/374-songqingshu-handlers.js",

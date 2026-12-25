@@ -210,7 +210,7 @@
         /* 高度不做 CSS 过渡：平滑已由 render/405 tickHpAnim 逐帧插值完成，
            两者叠加会与 renderGrid 的整格重建抢写 height，掉血后血条先跳高再追低=上下抖一下 */
         .hp-bar-inner { position: absolute; bottom: 0; width: 100%; border-radius: 3px; transition: background 0.6s ease; }
-        /* 能量条（2026-12-25，modules/369）：与血条并排的 5px 竖条，青绿渐变、不加粗；满 100 变金色脉冲 + 格子金边 */
+        /* 能量条（2026-12-25，modules/373）：与血条并排的 5px 竖条，青绿渐变、不加粗；满 100 变金色脉冲 + 格子金边 */
         .energy-bar-wrap { width: 5px; height: 100%; background: #d5e6e4; border-radius: 3px; flex-shrink: 0; align-self: stretch; position: relative; overflow: hidden; }
         .energy-bar-inner { position: absolute; bottom: 0; left: 0; width: 100%; border-radius: 3px; background: linear-gradient(to top, #0f8f8a, #3fd0c0); }
         .energy-bar-wrap.energy-ready { background: #f7e7b0; box-shadow: 0 0 4px rgba(255, 200, 60, 0.9); animation: energyPulse 1s ease-in-out infinite; }
