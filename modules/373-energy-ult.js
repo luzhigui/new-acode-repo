@@ -1,11 +1,14 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 15 KB
+// 预估字节数：约 17 KB
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
 //   防战·固守（回 20% 最大生命）/ 战士·职业精进（一次本职业加成）/ 远程·追击（随机再攻击一次）/
 //   飞行·凌空（接下来 3 次被攻击，敌方未命中概率 +30%）。参数唯一真源：content/001-game-data.json config.energyUlt。
-export const VER = 'modules/373-energy-ult.js V1.1.0';
+// V1.2.0 | 2026-12-25 对齐云顶口径：① 攻击被闪避仍算出手，出手者照常 +10（ON_DODGE）；
+//   ② 受击回能只认「真的掉血」，且不分来源：非攻击伤害（技能直伤/反伤/闪避反击/毒等）走 HP_LOSS_APPLIED 按敌方来源回能，
+//   普攻主伤害仍走 AFTER_DAMAGE_APPLIED（全被盾挡成 0 不回）；造成非普攻伤害的出手方不回能（只有完整出手才 +10）。
+export const VER = 'modules/373-energy-ult.js V1.2.0';
 
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -236,13 +239,20 @@ function onAttackAction(attacker, ctx) {
     }
 }
 
-// 受击（命中落地的主目标）：先扣飞行·凌空的被攻击次数，再随机 +hitMin~hitMax
-function onDamaged(target, ctx) {
-    if (!target || !target.alive) return;
-    if (target.state && target.state._energyFlyerLeft > 0) target.state._energyFlyerLeft--;
+// 受击回能（统一入口）：存活且本击真的掉血（hp>0）才随机 +hitMin~hitMax
+function addHitEnergy(target, ctx) {
+    if (!target || !target.alive || target.hp <= 0) return;
     const cfg = EU();
     const gain = getBattleRng().nextInt(cfg.hitMin, cfg.hitMax);
     gainEnergy(target, gain, ctx);
+}
+
+// 攻击流程命中落地（AFTER_DAMAGE_APPLIED）：先扣飞行·凌空次数；掉血才回能（全被护盾/免疫挡成 0 不回）
+function onDamaged(target, ctx) {
+    if (!target || !target.alive) return;
+    if (target.state && target.state._energyFlyerLeft > 0) target.state._energyFlyerLeft--;
+    if (!(ctx && ctx.hpLossApplied > 0)) return;
+    addHitEnergy(target, ctx);
 }
 
 function installEnergyUltHooks() {
@@ -271,10 +281,28 @@ function installEnergyUltHooks() {
         onDamaged(data.target, data);
     });
 
-    // 飞行·凌空：被打时（未命中/被闪避分支走 ON_DODGE）消耗一层被攻击次数
+    // 闪避分支（core/248）：云顶口径「普攻发出去就算出手」→ 被闪避照样给出手者 +10（含附身中姊同步 +10）
+    //   ON_DODGE 的 data 带 log/A/B/extraRequests，可直接作为出手 ctx；闪避本身不给闪避方回能
     eventBus.on(SIGNAL_TYPES.ON_DODGE, 33, (data) => {
-        const dodger = data && data.target;
+        if (!data) return;
+        const dodger = data.target;
+        // 飞行·凌空：被闪避也算一次被攻击，消耗一层
         if (dodger && dodger.state && dodger.state._energyFlyerLeft > 0) dodger.state._energyFlyerLeft--;
+        if (data.unit && data.unit.alive) onAttackAction(data.unit, data);
+    });
+
+    // 受击回能·非攻击来源（core/237 掉血唯一咽喉 HP_LOSS_APPLIED）：
+    //   云顶口径「敌方造成的伤害落身上掉血就回能，不分来源」→ 技能直伤/反伤/闪避反击/中毒等都在这里算；
+    //   普攻主伤害 reason==='攻击伤害' 由 AFTER_DAMAGE_APPLIED 那口统一加，这里跳过防双计。
+    //   此载荷无 log / A / B：不依赖 ctx 的奥义当场放（无战报行）；依赖阵营或额外攻击通道的（妹/姊/远程）保持满能量待下次出手或受击时释放。
+    eventBus.on(SIGNAL_TYPES.HP_LOSS_APPLIED, 33, (data) => {
+        if (!data || !data.target) return;
+        const t = data.target;
+        if (data.reason === '攻击伤害') return;
+        if (!(data.dmg > 0) || !t.alive || t.hp <= 0) return;
+        const src = data.source;
+        if (!src || src.uid === t.uid || !src.camp || !t.camp || src.camp === t.camp) return;
+        addHitEnergy(t, { log: null, A: null, B: null });
     });
 }
 
