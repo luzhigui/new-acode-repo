@@ -1,9 +1,10 @@
 // ui/730-error-capture.js — 全局报错捕获挂载与 Bug 面板 UI（数据/切片逻辑在 modules/361）
-// 预估字节数：约 44.0 KB（45012 字节）
+// 预估字节数：约 41.1 KB（42093 字节）
 // V1.0.0 | 2026-12-24 从 modules/303 迁入 ui 层：DOM 面板归 UI，不再混在模块机制层
 // V1.1.0 | 2026-12-25 复制/下载/轻提示与弹层/按钮零件拆至 ui/732-bug-panel-kit.js，本文件只保留捕获流程与记录面板业务
 // V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
-export const VER = 'ui/730-error-capture.js V1.2.0';
+// V1.3.0 | 2026-12-25 记录文本格式函数拆至 ui/739-bug-record-format.js
+export const VER = 'ui/730-error-capture.js V1.3.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../modules/361-error-capture-data.js';
 import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn } from './732-bug-panel-kit.js';
 import { createLogAnchorController } from './733-log-anchor-controller.js';
+import { recordLines, buildSavedCopyText, buildSingleRecordText } from './739-bug-record-format.js';
 
 (function initErrorCapture() {
     const logAnchor = createLogAnchorController({ logCtxBefore: LOG_CTX_BEFORE, logCtxAfter: LOG_CTX_AFTER, showToast });
@@ -401,63 +403,6 @@ import { createLogAnchorController } from './733-log-anchor-controller.js';
     // ---------- 已记录列表 ----------
     // 单条记录展开成文本行（整段复制 / 单条下载共用这一套格式，避免两处口径漂移）。
     //   logBudget 是本条可用的日志原文预算，返回本次实际消耗，由调用方扣减。
-    function recordLines(r, idx, logBudget) {
-        const lines = [];
-        const t = fmtTime(r.createdAt);
-        const manual = r.mode === 'manual';
-        const sums = (r.entries || []).map(e => e.summary).filter(Boolean).join('；');
-        if (manual) {
-            lines.push((idx + 1) + '. ' + t + ' ｜ [手动] ' + (r.note || '（无描述）'));
-            if ((r.units || []).length) lines.push('   角色：' + r.units.join('、'));
-            if (sums) lines.push('   同时选中报错：' + sums);
-        } else {
-            lines.push((idx + 1) + '. ' + t + ' ｜ [自动] ' + (sums || r.note || '（无摘要）'));
-            if (sums && r.note) lines.push('   备注：' + r.note);
-        }
-        // 日志原文：报错点前后逐字带出（▶ 为锚点行）
-        const lc = r.detail && r.detail.logCtx;
-        if (lc && Array.isArray(lc.log) && lc.log.length) {
-            const block = [];
-            const noAt = (k) => (Array.isArray(lc.nos) && typeof lc.nos[k] === 'number') ? lc.nos[k] + 1 : lc.from + k + 1;
-            block.push('   ── 战斗日志原文（' + (lc.src === 'manual' ? '手动记录' : '自动抓取') +
-                ' · 锚点来源：' + (lc.anchorSrc === 'user' ? '用户点选' : '自动推测（未点选）') +
-                ' · 第 ' + noAt(0) + '~' + noAt(lc.log.length - 1) + ' 行 / 共 ' + lc.total +
-                ' 行 · 出事单位：' + (lc.unit || '未识别') +
-                ((lc.names || []).length > 1 ? ' · 出现：' + lc.names.join('、') : '') + '）');
-            lc.log.forEach((txt, k) => {
-                block.push('   ' + noAt(k) + ' │ ' + (k === lc.anchor ? '▶ ' : '  ') + txt);
-            });
-            const cost = block.join('\n').length;
-            if (cost <= logBudget) { lines.push(...block); return { lines, cost }; }
-            lines.push('   （本条日志原文见列表「详情」）');
-        }
-        return { lines, cost: 0 };
-    }
-
-    function buildSavedCopyText(list) {
-        const lines = ['【Bug 记录】共 ' + list.length + ' 条', ''];
-        let logBudget = 16000;                       // 复制档总量封顶，避免几十条把剪贴板撑爆
-        list.forEach((r, i) => {
-            const res = recordLines(r, i, logBudget);
-            lines.push(...res.lines);
-            logBudget -= res.cost;
-        });
-        return lines.join('\n');
-    }
-
-    // 单条复制/下载：这一条（标题行 + 角色 + 锚点 + 日志原文 + 现场切片 JSON，与列表详情框同源）
-    function buildSingleRecordText(r) {
-        const res = recordLines(r, 0, 16000);
-        const lines = ['【Bug 记录】1 条', ''].concat(res.lines);
-        if (r.hasDetail && r.detail) {
-            lines.push('');
-            lines.push('── 现场切片' + (r.detailBytes ? '（' + (r.detailBytes / 1024).toFixed(1) + 'KB）' : ''));
-            try { lines.push(JSON.stringify(r.detail, null, 2)); }
-            catch (e) { lines.push(String(r.detail)); }
-        }
-        return lines.join('\n');
-    }
-
     // 删除单条后要重建整个列表（closePanels + makeOverlay），旧 DOM 一拆 scrollTop 就归零。
     //   把重建前的滚动位置暂存这里，重建完再还原——否则删除一条就跳回顶部，几十条时根本找不回原位置。
     let _savedListScroll = null;

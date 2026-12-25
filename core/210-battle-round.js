@@ -1,8 +1,9 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 33.7 KB（34496 字节）
+// 预估字节数：约 30.5 KB（31185 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
-export const VER = 'core/210-battle-round.js V6.9.3';
+// V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
+export const VER = 'core/210-battle-round.js V6.10.0';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -20,6 +21,7 @@ import { resolveDeaths } from './211-battle-attack-steps.js';
 import { consumeHexActions } from './224-hex-actions.js';
 import { teamAliveOrPending, guardStatWrite, resetStatGuardWarnings, clearRoundEntries, spawnHorsesAndPickDoubleStrike, prepareRoundSpawns, installRoundMechanics, prepareSoulDrain, applyTeamRoundBuffs } from './227-battle-round-prep.js';
 import { hasEffectInstance } from './248-effect-instances.js';
+import { judgeWinner, finalizeRoundEnd } from './255-round-end.js';
 
 
 
@@ -489,76 +491,4 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
 
     const { winner, done, endEvents } = finalizeRoundEnd(A, B, { log, round });
     yield makeStep(log, endEvents, winner, done);
-}
-
-// 胜负判定唯一出口：团灭 / 不争 / 平局。
-// 两个开关是为了让两个调用点的行为逐字不变（不是兜底，是两处语义本来就不同）：
-//   checkNoContend：步末 true（不争 = 明教胜）；回合末 false（不争只在步末判，回合末不重复判）
-//   checkMaxRound ：步末 false（平局只在整回合走完后判）；回合末 true
-function judgeWinner(A, B, round, { checkNoContend = true, checkMaxRound = false } = {}) {
-    const aAlive = teamAliveOrPending(A);
-    const bAlive = teamAliveOrPending(B);
-    if (!aAlive) return { winner: '六大派', done: true, noContendNames: null };
-    if (!bAlive) return { winner: '明教', done: true, noContendNames: null };
-    if (checkNoContend) {
-        const bAliveUnits = B.filter(u => u.alive);
-        if (bAliveUnits.length > 0 && bAliveUnits.every(u => u.noContend)) {
-            // 名字去重，防止日志里出现「张三丰、张三丰」的滑稽画面
-            const names = [...new Set(bAliveUnits.map(u => u.name))].join('、');
-            return { winner: '明教', done: true, noContendNames: names };
-        }
-    }
-    if (checkMaxRound && round >= C.MAX_ROUND) return { winner: '平局', done: true, noContendNames: null };
-    return { winner: null, done: false, noContendNames: null };
-}
-
-function finalizeRoundEnd(A, B, ctx) {
-    [A, B].forEach(team => {
-        for (let i = team.length - 1; i >= 0; i--) {
-            const u = team[i];
-            u.state._resting = false;
-        }
-    });
-
-    destroyHorse(A, ctx.log); destroyHorse(B, ctx.log);
-
-    // 胜负判定唯一出口（团灭 / 平局）；不争只在步末判，回合末不重复判
-    // 回合最后一手阵亡时 pending 复活者不算团灭，让流程进入下一回合由 flushHolyFireRoundStart 兜底复活后再定胜负
-    const verdict = judgeWinner(A, B, ctx.round, { checkNoContend: false, checkMaxRound: true });
-    const winner = verdict.winner;
-    const done = verdict.done;
-
-    eventBus.emit(SIGNAL_TYPES.ON_ROUND_END, { A, B, log: ctx.log, forced: true });
-
-    if (winner) {
-        // 平局不清场：原写法 `winner === '明教' ? B : A` 把「平局」归进了 else 分支，
-        //   平局时整队明教被 killUnit 标死 → 格子上挂出一片死亡特效（老板 2026-11-23 报）。
-        //   平局双方都没输，谁都不该演死亡。
-        const losers = winner === '明教' ? B : (winner === '六大派' ? A : []);
-        losers.forEach(u => {
-            // 终局清场也要留死亡事实（字段与 resolveDeaths 完全一致：uid/name/camp/reason/hpBefore/hpAfter）。
-            //   只对清场时仍活着的单位记账：已阵亡者早在 resolveDeaths 落过 UNIT_DEATH，重复记会多出死亡。
-            const wasAlive = u.alive;
-            const hpBefore = u.hp;
-            // 死亡收口统一走 killUnit（内部 ignoreCap=true：这是状态收口而非受伤，不能被 _dmgCap 截断，否则死者 hp>0）
-            killUnit(u, null, '战斗结束');
-            u.alive = false;
-            u.state._isDead = true;
-            emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: 0, maxHp: u.maxHp, alive: false, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _isDead: true });
-            if (wasAlive) {
-                pushFact(ctx.log, FACT_TYPES.UNIT_DEATH, {
-                    uid: u.uid, name: u.name, camp: u.camp,
-                    reason: '终局清场', hpBefore, hpAfter: u.hp
-                });
-            }
-        });
-    }
-
-    pushFact(ctx.log, FACT_TYPES.ROUND_END, { round: ctx.round });
-
-    const endEvents = flushBattleEvents();
-
-    finalizeDeaths(A);
-    finalizeDeaths(B);
-    return { winner, done, endEvents };
 }

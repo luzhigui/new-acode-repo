@@ -188,7 +188,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-31 补登记 62：特效门控（订阅链改造产物，fx 层统一入口判定；漏登则包内 import 断裂）
     '../infra/111-fx-gate.js',
     '../core/208-registry-elite.js',
-    '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
+    '../core/209-battle-attack.js', '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js',
     // 2026-10-21 补登记 12 拆分件：攻击链/攻击边（211-battle-attack-steps 的同批产物，包内引用）
     '../core/212-battle-attack-chain.js', '../core/213-battle-attack-edge.js',
     '../core/214-battle-shared.js', '../core/228-battle-attack-helpers.js', '../core/229-battle-shield-ops.js',
@@ -235,7 +235,7 @@ export const ALL_PROJECT_FILES = [
     '../ui/728-hanlisa-aim-stage.js',
     '../ui/729-hanlisa-aim-view.js',
     // 2026-10-25 补登记 80：8x 参数面板（表现参数表 core/223-perf-params 的调参面板；漏登则包内引用断裂）
-    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js', '../ui/732-bug-panel-kit.js', '../ui/733-log-anchor-controller.js',
+    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js', '../ui/738-perf-preview-style.js', '../ui/732-bug-panel-kit.js', '../ui/733-log-anchor-controller.js',
     // 2026-10-31 补登记 81：buff 提示浮层（漏登则包内 import 断裂）
     '../ui/722-buff-tooltip.js',
     // 2026-11-01 补登记 714：联网从机 / 战报回放共用的会话初始化件（716、717 已 import，漏登则包内断链）
@@ -250,7 +250,7 @@ export const ALL_PROJECT_FILES = [
     // modules（通用系统 + 精英角色组件）
     // 2026-10-02 补登记 00reg-mechanics：机制装配统一入口（ui/702-main-5v5-test 唯一 import 点，307~328、331 经它装载）
     '../modules/301-reg-mechanics.js',
-    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../modules/304-audio-manager.js',
+    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../ui/739-bug-record-format.js', '../modules/304-audio-manager.js',
     // 2026-10-21 补登记 23：精英通用助手（26/27 组件共用）
     '../modules/305-elite-helpers.js',
     '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../modules/330-battle-init.js', '../modules/306-battle-store.js',
@@ -296,7 +296,7 @@ export const ALL_PROJECT_FILES = [
     '../render/416-actions-translate-attack.js', '../render/418-actions-translate-heal.js',
     '../render/417-actions-translate-control.js', '../render/419-actions-translate-stat.js',
     '../render/420-actions-defs.js', '../render/421-action-character-fx.js',
-    '../render/422-actions-shared.js', '../render/423-actions-combat.js', '../render/424-actions-position.js', '../render/425-actions-status.js', '../render/426-actions-special.js', '../render/427-actions-tail.js', '../render/428-attack-translator-impl.js',
+    '../render/422-actions-shared.js', '../render/423-actions-combat.js', '../render/424-actions-position.js', '../render/425-actions-status.js', '../render/426-actions-special.js', '../render/427-actions-tail.js', '../render/428-attack-translator-impl.js', '../render/429-attack-entry-effects.js',
     // content（游戏内容数据）
     '../content/001-game-data.json',
     '../content/004-voice-lines.json',
@@ -680,24 +680,24 @@ export const ENGINE_LOW_FREQ = new Set([
     '../dev-index.html',                              // 开发入口（正式入口是 index.html）
     '../modules/315-elite-sixsects-tangwenliang.js',  // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
     '../modules/319-elite-mingjiao-hanlisa.js',       // 26.9 KB 寒离飒蓄力轰拳（配套 ui/720、fx/615 已在 UI 低频）
-    '../ui/730-error-capture.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
+    '../ui/730-error-capture.js', '../ui/739-bug-record-format.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
     '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（ui/730 的从属件，同属纯调试工具）
                                                       //   被 ui/702 顶层 import，从主包拆走后包内会出现「import 指向缺失文件」，
                                                       //   与 ARCHIVE_FILES 同一性质，属预期不是 bug）
     // 2026-11-16 追加：纯呈现/纯翻译层，改战斗逻辑时用不到
     '../render/403-grid-render.js',                   // 34.8 KB 网格渲染
-    '../render/416-actions-translate-attack.js', '../render/428-attack-translator-impl.js',      // 416 兼容口 + 428 攻击动作文案翻译实现 攻击动作文案翻译
+    '../render/416-actions-translate-attack.js', '../render/428-attack-translator-impl.js', '../render/429-attack-entry-effects.js',      // 416 兼容口 + 428 攻击动作文案翻译实现 攻击动作文案翻译
     '../render/407-facts-attack.js'                   // 24.2 KB facts 攻击呈现
 ]);
 
 export const UI_LOW_FREQ = new Set([
-    '../ui/730-error-capture.js',        // 52 KB 错误捕获面板（纯调试 UI，从 modules/303 迁入）
+    '../ui/730-error-capture.js', '../ui/739-bug-record-format.js',        // 52 KB 错误捕获面板（纯调试 UI，从 modules/303 迁入）
     '../ui/720-hanlisa-aim.js',         // 24 KB 寒离飒蓄力瞄准弹窗入口
     '../ui/726-hanlisa-aim-sfx.js',
     '../ui/727-hanlisa-aim-geom.js',
     '../ui/728-hanlisa-aim-stage.js',
     '../ui/729-hanlisa-aim-view.js',
-    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js', '../ui/732-bug-panel-kit.js', '../ui/733-log-anchor-controller.js',          // 40.7 KB 8x 参数面板
+    '../ui/721-perf-panel.js', '../ui/731-perf-preview.js', '../ui/738-perf-preview-style.js', '../ui/732-bug-panel-kit.js', '../ui/733-log-anchor-controller.js',          // 40.7 KB 8x 参数面板
     '../ui/722-buff-tooltip.js',        // 11.9 KB buff 槽点击弹窗（纯展示，改战斗逻辑用不到）
     // 2026-11-16 追加：UI 外壳/弹窗，改战斗与工具逻辑用不到
     '../ui/705-main-dialogs.js', '../ui/736-battle-report.js',        // 26.7 KB 主界面弹窗
@@ -740,7 +740,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/201-config-5v5-test.js', '../core/202-unit.js', '../core/203-battle-utils.js',
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js',
-    '../core/210-battle-round.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
+    '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',
     '../core/213-battle-attack-edge.js', '../core/214-battle-shared.js', '../core/229-battle-shield-ops.js',
     '../core/230-battle-role-hooks.js', '../core/231-attack-damage.js', '../core/232-unit-kind.js', '../core/233-state-schema-data.js', '../core/234-attack-extra-requests.js', '../core/235-combat-stats.js', '../core/236-stat-mods.js', '../core/237-battle-state-ops.js', '../core/238-position-ops.js', '../core/239-battle-runtime-context.js', '../core/240-effect-registry.js', '../core/241-effect-handlers-impl.js', '../core/242-skill-desc.js', '../core/243-config-validate.js', '../core/244-hero-pools.js', '../core/245-battle-targeting.js', '../core/246-battle-relations.js', '../core/247-attack-select-target.js', '../core/248-attack-hit.js', '../core/249-attack-apply-result.js', '../core/250-attack-group.js', '../core/251-effect-calc-modifiers.js', '../core/252-effect-heal-handlers.js', '../core/253-effect-combat-handlers.js', '../core/254-effect-round-handlers.js', '../core/216-skill-mechanisms.js', '../core/217-effect-handlers.js', '../core/218-state-keys.js',
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',

@@ -1,7 +1,7 @@
 {
- "ver": "10593ced7103e108f2f9e4ae75254937168622b44709e5276e601b8b26ab226e",
+ "ver": "e61d73942d06684873303c3d79b01b7239922e240c176191ece019e1b3d3fd2f",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 241,
+ "count": 245,
  "files": [
   [
    "content/001-game-data.json",
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "f6b9d7c560e067c5b49551b3131ae96403ce7826be803069d65f1a4901f6e653"
+   "3a3e15ef700736624ac2517d92f690518db17212761b8744663355218439c4e9"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -244,6 +244,10 @@
    "a5d5810b72e03ec104a3a4bda4879206f2ba8904a3747493d84c44abfbded08b"
   ],
   [
+   "core/255-round-end.js",
+   "bfad3f3532c48d32ac81348e09cfd9d2b33f1e06e163daf1fab94d5626326852"
+  ],
+  [
    "fx/601-fx-common-5v5-test.js",
    "dadce414d0d728c2c8a28986064c6d1de9491c9e58e105e705170a00d6010612"
   ],
@@ -277,7 +281,7 @@
   ],
   [
    "fx/609-fx-trigger.js",
-   "7e14ff441c54bc33f42cd9bf605c149ba8149bacd449c43f81946340790b76bd"
+   "3144386db853541b9a2fdce9e2928bbd16ca0b4e83d531316bc62c69f14d7c98"
   ],
   [
    "fx/610-fx-subscriber.js",
@@ -405,7 +409,7 @@
   ],
   [
    "modules/304-audio-manager.js",
-   "d6188e66c1dadd69d48ef7ec4fb42dc8711d218f01d1f8ff3a8b686386496a89"
+   "6376789ed9c940f667033a0ca130dbe56ed2310e5b31874ccc472389725fabd1"
   ],
   [
    "modules/305-elite-helpers.js",
@@ -469,7 +473,7 @@
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "f2f28dddb7c2c8e7f8b9e84d0af8667c714876e9d3987952368a8a2e006b19e9"
+   "c028ad9f83f838dde5dde060be3b5feb384a9a4150cb5f5660c224cee7239faa"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
@@ -637,7 +641,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "9b4d15d5b4fd23af41b490973806ee6716b0233c38d668ac47f652fb921d8257"
+   "d04ea58a5a5caf8d82a1ff3ffbb2b3f0f50e3f4017c5bc85513a0e227935a195"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -673,7 +677,7 @@
   ],
   [
    "player/503-player-core.js",
-   "4e932c224acb0b4fa9c5f988e2c5fee54df62de37a3f4a794b67c6a171655f37"
+   "8c20c5a1dc758f745e2c6a8215ce52aa8ae347d384127d994df97796febdefd3"
   ],
   [
    "player/504-player-play-step.js",
@@ -713,7 +717,7 @@
   ],
   [
    "player/513-battle-export.js",
-   "c6ef7fd2c0a2b92b2af256f9232919d61650241327685b9d8466427942bea8ac"
+   "c3c713125794afa84b72196937af4f0929ad8f32c237d77a8e8200d2ed0c038b"
   ],
   [
    "render/401-fact-renderer.js",
@@ -825,7 +829,11 @@
   ],
   [
    "render/428-attack-translator-impl.js",
-   "d3bd2aae7cd9311d921e556d6d23331e827c8831210cbcfa76f7933d87a2c496"
+   "2cbca5385d7792a9ca9064ac755ab1d93ad8c94a244b24d89f7fc6d3c02d5fb7"
+  ],
+  [
+   "render/429-attack-entry-effects.js",
+   "1c2daf89b5529fe25f9e00f3d83e129ddd96f4f180dcfe07cfbf81ccaab633da"
   ],
   [
    "tsconfig.json",
@@ -941,11 +949,11 @@
   ],
   [
    "ui/730-error-capture.js",
-   "f5c01cc7ec3879a4a15f0151c6a74e263f55d4462ba10cbf0cb72bc935b5b159"
+   "76fe866e8f14f8702b052822e342c30cddbb4976ff03a231a414e865a9296e7c"
   ],
   [
    "ui/731-perf-preview.js",
-   "da4dfd74a22ba0b0336615010e0da164320e90ecdacc4a216e0bb84ee8857f45"
+   "812b07e03cc101411e9b1e458c33c495563f226e3346189856b749d192049438"
   ],
   [
    "ui/732-bug-panel-kit.js",
@@ -966,6 +974,14 @@
   [
    "ui/737-bug-context.js",
    "9cf7f33f02619ffbcf82dd030337c35a5902524d9475bb260ad774798f914e2a"
+  ],
+  [
+   "ui/738-perf-preview-style.js",
+   "da501cd3af647807d24939afff1462b705c1a5509331df7f4d854f9b271c46de"
+  ],
+  [
+   "ui/739-bug-record-format.js",
+   "388eeb90fa873c67cb05610321fa4a4fe383d164cf806b4022c0cbb375ad6fe5"
   ]
  ]
 }
