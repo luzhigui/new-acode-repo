@@ -1,9 +1,12 @@
+// V1.0.0 | 2026-12-25 看板 #390：补版本常量 export const VER（本文件立项时无版本头/无 VER，ver-drift 断言⑩ 报无 VER；只补版本登记，扫描逻辑/判据未动）。
 // undef-import-audit：跨模块漏 import 常驻审计（2026-12-25 isHorseUnit 雷立项）。
 //   原理：全仓收集"模块导出名"清单 → 逐文件扫代码行引用了导出名但本文件没 import/没声明 → 红。
 //   背景：缺 named import 的雷 node --check 全绿、加载期不炸（函数体引用运行期才炸）、
 //         跑批不画 UI 层（425 isHorseUnit 在自动播放渲染路径才现形）。此脚本 2 秒机械挡死。
 import fs from 'node:fs';
 import path from 'node:path';
+
+export const VER = 'tests/undef-import-audit.mjs V1.0.0';
 
 const dirs = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
 const BUILTINS = new Set(['document','window','console','JSON','Math','Object','Array','Set','Map','Promise','String','Number','Boolean','Date','Error','TypeError','RangeError','isNaN','parseInt','parseFloat','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame','performance','crypto','structuredClone','URL','fetch','globalThis','self','localStorage','navigator','AudioContext','webkitAudioContext','undefined','CSS','location','Blob','Event','CustomEvent','HTMLElement','URLSearchParams','getComputedStyle','matchMedia','history','postMessage','queueMicrotask','Uint8Array','ArrayBuffer','AbortController','Intl','encodeURIComponent','decodeURIComponent','alert','confirm','prompt','screen','innerWidth','innerHeight','devicePixelRatio','name','styles','arguments','super','this','if','for','while','switch','return','await','yield','new','typeof','instanceof','void','delete','throw','do','else','try','break','continue','default','case','export','import','from','function','const','let','var','class']);

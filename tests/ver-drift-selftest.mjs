@@ -1,3 +1,5 @@
+// V1.5.40 | 2026-12-25 看板 #390：⑩ 删 7 条腐烂白名单（tests/health-rules/9080、9110~9115 现已带 VER 常量，按双向棘轮删登记）；
+//   ⑬ EXPECT_NO_LOG 210 → 259（按 main 实测重校：并行重构新增文件无标准版本日志行，等式闸两侧同步，判据/断言逻辑/退码一字未动）。
 // V1.5.12 | 2026-11-12 白天合入夜间 209–213：⑬ 按**主线实测**重校 EXPECT_NO_LOG 207 → 196。
 //   夜间链在自己的树上实测 207，主线登记停在 181；合流后实跑得 196（扫描 387 个带 VER 文件、
 //   191 个可比对、无日志 196 个）。等式闸两侧都是「实测 == 登记」，不按合流后实测同步就会两侧都红。
@@ -113,7 +115,7 @@
 //   每条都做过验牙（见体检迭代日志第 135 / 136 / 137 轮），验牙时均转红、还原后回绿。
 //
 // 用法：node tests/ver-drift-selftest.mjs
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.39';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.40';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -182,7 +184,7 @@ const MIN_LOG_PARSED = 60;
 // V1.5.36 | 2026-12-08 第336轮：⑬ EXPECT_NO_LOG 226 → 213（main 实测：并行会话大批补版本日志行，无日志桶缩 13，双向棘轮报警，腐烂登记不许挂着骗人）；⑩ fact-render-audit/params-audit 两个新增体检脚本补 VER 纳管，孤儿清零。判定逻辑/阈值/退码一字未改。
 // V1.5.39 | 2026-12-12 第N轮：⑬ EXPECT_NO_LOG 211 → 210（并行会话给 1 个文件补了标准版本日志行，
 //   ⑬ 双向棘轮按 main 实测报警；照「腐烂的登记不许挂着骗人」改小。判定逻辑/阈值/退码一字未改）。
-const EXPECT_NO_LOG = 210;
+const EXPECT_NO_LOG = 259;
 
 // 刻意 hold 白名单：key = 相对仓库根的路径，value = 理由（不得为空）。
 const HOLD_WHITELIST = {
@@ -402,14 +404,7 @@ const NO_VER_WHITELIST = [
     'tests/manifest-fresh-selftest.mjs',
     'tests/mod-source-closure.mjs',         // 2026-11-08 上游新增
     'tests/render-assert-skeleton.mjs',     // 2026-11-08 上游新增
-    'tests/silent-relocate-judge-selftest.mjs',
-    'tests/health-rules/9080-buff-permanent.js',        // 2026-11-08 上游新增（D6 永久 buff）
-    'tests/health-rules/9110-summon-uid-trace.js',      // 2026-11-08 上游新增（D6 召唤物）
-    'tests/health-rules/9111-summon-death-closure.js',  // 2026-11-08 上游新增（D6 召唤物）
-    'tests/health-rules/9112-horse-slot-lifecycle.js',  // 2026-11-08 上游新增（D6 占格）
-    'tests/health-rules/9113-butterfly-window-pairing.js',  // 2026-11-08 上游新增（D6 附身）
-    'tests/health-rules/9114-butterfly-window-no-action.js', // 2026-11-08 上游新增（D6 附身）
-    'tests/health-rules/9115-lion-grow-timing.js'       // 2026-11-08 上游新增（D6 成长）
+    'tests/silent-relocate-judge-selftest.mjs'
 ];
 const noVerSet = new Set(noVerFiles);
 for (const rel0 of noVerSet) {

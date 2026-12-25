@@ -12,7 +12,8 @@
 //   ${} 内部 masked 仍按字符串段全掩、owners=S、clean 保原文，不改任何调用方判定面。
 // 导出：CORE_VER / OWNER_LABEL / lexScanCore(src, { withOwner, withClean }) / maskLexicalCore / maskLexicalWithOwnerCore /
 //   lexCleanCore / selfCheckCore（自证：node tests/_lib/js-lex-core.js）
-export const CORE_VER = 'tests/_lib/js-lex-core.js V1.0.0';
+export const VER = 'tests/_lib/js-lex-core.js V1.0.0';
+export const CORE_VER = VER;
 export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
 
 const REGEX_PUNCT = '(,=:[!&|?{};+-*%^<>~';
