@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/xiaozhao-brother-leech-case.mjs | V1.4.0 | 2026-11-19 第30轮：引擎信号处理抛错必须判红——
+// tests/xiaozhao-brother-leech-case.mjs | V1.4.1 | 2026-11-19 第30轮：引擎信号处理抛错必须判红——
 //   挂 _lib/eventbus-error-guard 陷阱；实测本用例在 core/216:271 `ReferenceError: A is not defined` 时仍判 ✅，
 //   属「机制静默没跑、断言自然不响」的假绿（第30轮 run-all 实证）。断言①②③⑤⑥ 与 MIN_HITS 一字未动。
 // V1.3.0 | 2026-11-12 夜间第 213 轮：给 core/204 嗜血路径补带倍率锚（上一轮 ⑤ 只锚了 324 一条路径）
@@ -78,7 +78,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/xiaozhao-brother-leech-case.mjs V1.4.0';
+export const VER = 'tests/xiaozhao-brother-leech-case.mjs V1.4.1';
 
 const SCAN_ONLY = process.argv.includes('--scan');
 // 默认 20 seeds × 7 stages = 140 场（run-all 每次跑的量）。实测命中率 ≈18.6%，
@@ -201,9 +201,15 @@ async function main() {
                         //   （妹永久、团队已过期）用的倍率不同（主分支可吃姊强化 1.6），断言⑥按此收窄候选倍率。
                         //   取不到就当「不在场」处理（只允许基础倍率）——这是更严的方向，误判会报红不会放行。
                         teamBuff: teamHasBloodthirst(battleState.activeBuffs),
-                        // 第 213 轮：主分支可吃姊强化 1.6（core/204 L425 `hasSister && !MING_ABLATION.noSisterHex`）。
-                        //   按同一条件收窄候选倍率，别把「0.8 与 1.6 都接受」当成宽松后门（×2 打桩正好等于 1.6）。
-                        sisterAlive: (step.ally || []).some(u => u.isXiaoZhaoSister && u.alive),
+                        // 第 213 轮：主分支可吃姊强化 1.6。2026-12-25 修正：按 core/232 isSisterHexEnhanced 同口径判定——
+                        //   存活蝴蝶角色，或存活妹 + 队伍 _activeBuffs 带 sisterShadow（强制妹模式走第二条，旧判据只看 isXiaoZhaoSister 漏判）。
+                        sisterAlive: (() => {
+                            const team = step.ally || [];
+                            if (!Array.isArray(team)) return false;
+                            if (team.some(u => u && u.alive && u.role === '蝴蝶')) return true;
+                            return team.some(u => u && u.alive && u.isXiaoZhaoBrother)
+                                && (team._activeBuffs || []).some(b => b && b.key === 'sisterShadow');
+                        })(),
                         noSisterHex: !!(globalThis.MING_ABLATION && globalThis.MING_ABLATION.noSisterHex),
                         // 第 213 轮：**声明原值**。core/209 L525 给 LEECH/HEAL entry 补 `healAmount = decl.value`，
                         //   而 core/204 L431/L445 与 modules/324 L163 的 decl.value 都是 rawLeech（未过 previewHeal）。
@@ -292,7 +298,8 @@ async function main() {
                 // 断言②（第 211 轮换口径）：渲染必须走蝶血分支，且**数值对落地值**。
                 //   旧口径拿 leechVal（声明期 previewHeal 预演值）比，满血夹取/同帧前序回血/截脉寒毒打折时必错；
                 //   render/413 healDisplay 有 healActual 时显示的是实落值 ⇒ 改为与 h.actual 比。
-                if (h.text.indexOf('🕷️ 蝶血') === -1) problems.push('渲染未走蝶血分支: ' + h.text.slice(0, 60));
+                // 2026-12-25 文案跟随：render/410 已于体检 #368 把妹分支文案改为「🕷️ 蛛血」，断言 token 同步；分支判定口径不变。
+                if (h.text.indexOf('🕷️ 蛛血') === -1) problems.push('渲染未走蛛血/蝶血分支: ' + h.text.slice(0, 60));
                 if (h.text.indexOf('吸血+' + h.actual) === -1) {
                     problems.push('渲染数值与落地值不一致: 渲染=' + (/吸血\+([0-9.]+)/.exec(h.text) || [])[1]
                         + ' 落地=' + h.actual + ' 预演=' + h.leechVal);

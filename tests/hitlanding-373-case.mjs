@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/hitlanding-373-case.mjs | V1.3.1 | 2026-12-21 快照随 main 重录（破防首落点 29→69 / stat-decl 280→284；幼狮 stat-decl 698→702）
+// tests/hitlanding-373-case.mjs | V1.3.2 | 2026-12-25 快照随 main 重录：359 §3e 无出口键 5→2 项（_baiGuHanDu 已有出口）
 // V1.3.0 | 2026-12-16 夜间第 373 轮 · 2026-12-17 第205轮坐标漂移重录（9016 规则首落点 22→29）
 // V1.1.0 | 2026-12-16 第195轮（看板 #204）：3 个「专属文件」零命中项已归位——庄铮/张中/回合推进 的 scan 词只写在
 //   模块文件**注释**里（去注释后不命中），各自补一个**只在该模块文件代码里出现**的代码级词：
@@ -33,7 +33,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/hitlanding-373-case.mjs V1.3.1';
+export const VER = 'tests/hitlanding-373-case.mjs V1.3.2';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -128,8 +128,9 @@ const ruleLandingsOf = (files, kws) => {
     check('K373h 357 命中落点旧行仍原样输出（9 项，含破防与结算通用/飘字 fx/永久 buff）',
         /：9 项：/.test(c357) && c357.includes('破防与结算通用(规则·契约)')
         && c357.includes('飘字 fx(规则)') && c357.includes('永久 buff / 跨局状态(规则)'), c357.slice(0, 220));
-    check('K373h §3e 旧行 main 实测：5 项（main 树无出口键增加到 5）',
-        /：5 项：/.test(c3e) && c3e.includes('_baiGuHanDu') && c3e.includes('_xuanmingPoison'), c3e.slice(0, 220));
+    // 快照随 main 重录（§6.9，2026-12-25）：§3e 无出口键实测 2 项（鹿杖客/鹤笔翁 _xuanmingPoison），_baiGuHanDu 已有出口不再列。
+    check('K373h §3e 旧行 main 实测：2 项（main 树无出口键仅剩鹿杖客/鹤笔翁）',
+        /：2 项：/.test(c3e) && c3e.includes('_xuanmingPoison') && !c3e.includes('_baiGuHanDu'), c3e.slice(0, 220));
 
     const enf = runLedger({ enforce: true });
     check('K373i 新复核行不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1）',

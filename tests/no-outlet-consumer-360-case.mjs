@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/no-outlet-consumer-360-case.mjs | V1.2.0 | 2026-12-13 夜间第 360 轮 · 2026-12-17 第212轮快照重录
+// tests/no-outlet-consumer-360-case.mjs | V1.2.1 | 2026-12-13 夜间第 360 轮 · 2026-12-17 第212轮快照重录 · 2026-12-25 无出口分档按 main 重录（2 项 · L2 2）
 // 咬什么：360 只给 359 的「无出口状态键」4 项补一列「谁在读」（coverage-ledger V1.7.0 §3f，观察桶）。
 //   由头是 359 §7 下轮优先②：「三条真候选逐条量该不该有 fact 出口」。
 //   量的第一件事：359 的「无出口」说的是「没结算成 fact」，不是「没人读」。359 只扫了规则与 stat-decl 两条断言链，
@@ -17,7 +17,7 @@
 //   K360e 只有写入模块自读 ⇒ L3
 //   K360f 唯一形态是赋值左值（`st._hcStacks = next`）⇒ 不算读 ⇒ L1 ★反向（赋值不是消费）
 //   K360g 复制形态（`st._jinMai = { ...st._jinMai }`）⇒ 右值算读 ⇒ 不是 L1 ★反向
-//   K360h 真树(main树重录)：5 项、L1 0 / L2 3 / L3 2，名单与档位固定；359 原行逐字仍在（口径不破）
+//   K360h 真树(2026-12-25 按 main 重录)：2 项、L1 0 / L2 2 / L3 0，名单与档位固定；359 原行逐字仍在（口径不破）
 //   K360i 报告行真接上、不进 --enforce
 //   K360j 落地：两处版本一致 ≥ V1.7.0、留了 360 说明
 //
@@ -29,7 +29,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/no-outlet-consumer-360-case.mjs V1.2.0';
+export const VER = 'tests/no-outlet-consumer-360-case.mjs V1.2.1';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
@@ -106,23 +106,20 @@ let realOut = '';
     check('K360h 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
         /口径：full 17 \/ partial 24 \/ none 1（共 42 项）/.test(realOut),
         (realOut.match(/口径：full.*/) || ['(无)'])[0].slice(0, 60));
-    check('K360h 359 原行仍在、仍是 5 项（main树重录；旧口径不破）',
-        /无出口状态键（第 359 轮新增[^\n]*：5 项/.test(realOut),
+    check('K360h 359 原行仍在、仍是 2 项（main树重录；旧口径不破）',
+        /无出口状态键（第 359 轮新增[^\n]*：2 项/.test(realOut),
         (realOut.match(/无出口状态键（第 359[^\n]*/) || ['(无)'])[0].slice(0, 100));
     const line360 = (realOut.match(/无出口键消费点分档.*/) || [''])[0];
-    // 快照随 main 树重录（§6.9）：杨逍·_jinMai 与彭莹玉·_crossdressRounds 经状态查询收编转 L2 引擎旁路 ⇒ L2 3→4、L3 2→1，判据口径不动。
-    check('K360h 真树 5 项且 L1 0 / L2 4 / L3 1（main树重录）',
-        /：5 项/.test(line360) && /L1 真盲区 0/.test(line360) && /L2 引擎旁路 4/.test(line360) && /L3 模块侧 1/.test(line360),
+    // 快照随 main 树重录（§6.9，2026-12-25）：宋青书/杨逍/彭莹玉三键已补出口，只剩玄冥二老 2 项且都落 L2 → L2 4→2、L3 1→0；判据口径不动。
+    check('K360h 真树 2 项且 L1 0 / L2 2 / L3 0（main树重录）',
+        /：2 项/.test(line360) && /L1 真盲区 0/.test(line360) && /L2 引擎旁路 2/.test(line360) && /L3 模块侧 0/.test(line360),
         line360.slice(0, 160));
-    check('K360h 鹿杖客/鹤笔翁 _xuanmingPoison 落 L2 @core/214，杨逍 _jinMai 落 L2 @core/207（main树重录）',
-        /鹿杖客·_xuanmingPoison\[L2引擎旁路 @core\/214-battle-shared\.js:\d+\]/.test(line360)
-        && /鹤笔翁·_xuanmingPoison\[L2引擎旁路 @core\/214-battle-shared\.js:\d+\]/.test(line360)
-        && /杨逍·_jinMai\[L2引擎旁路 @core\/207-target-strategies\.js:\d+\]/.test(line360),
+    check('K360h 鹿杖客/鹤笔翁 _xuanmingPoison 落 L2 @core/216-skill-mechanisms（main树重录）',
+        /鹿杖客·_xuanmingPoison\[L2引擎旁路 @core\/216-skill-mechanisms\.js:\d+\]/.test(line360)
+        && /鹤笔翁·_xuanmingPoison\[L2引擎旁路 @core\/216-skill-mechanisms\.js:\d+\]/.test(line360),
         line360.slice(0, 220));
-    // 快照随 main 树重录（§6.9）：_crossdressRounds 由 L3U 界面展示转 L2 引擎旁路（@core/210-battle-round.js:485），宋青书 _baiGuHanDu 仍 L3U；判据口径不动。
-    check('K360h 宋青书 _baiGuHanDu 落 L3U / 彭莹玉 _crossdressRounds 转 L2 引擎旁路（main树重录）',
-        /宋青书·_baiGuHanDu\[L3U模块自用\+界面 @render\/403-grid-render\.js:\d+\]/.test(line360)
-        && /_crossdressRounds\[L2引擎旁路 @core\/210-battle-round\.js:\d+\]/.test(line360),
+    check('K360h 已补出口的宋青书/杨逍/彭莹玉三键不再出现在无出口分档行（main树重录）',
+        !/宋青书|杨逍|彭莹玉/.test(line360),
         line360.slice(0, 260));
     check('K360h 真树里声明表没有被当成消费点（core/218-state-keys.js 不出现在取数点里）',
         !/@core\/218-state-keys\.js/.test(line360));

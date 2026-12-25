@@ -1,4 +1,6 @@
-// tests/coverage-ledger.mjs — 体检覆盖总账 V1.13.0
+// tests/coverage-ledger.mjs — 体检覆盖总账 V1.14.0
+// 2026-12-25：修复 §3j 登记表取键路径（schema 已从 core/218 拆到 core/233，原指 218 导致键表 0 条、四档全 0/复核全 0）；
+//   声明表扫描排除同时排除 218/233，§3j 行键数改动态读数。观察桶读数口径未动。
 // 第 373 轮：给 357 §6 挂账三的 12 项「本模块零命中」逐项量坐标性质与关键词真实落点（观察桶、不进 --enforce）。
 //   ★ 由头（357 §6 挂账三）：「12 项命中落点，其中 6 项的 module 坐标指向聚合型文件（core/209、fx/ 等），
 //     本模块零命中可能只是坐标粒度问题，不一定是覆盖来源错。等白天判断该重定坐标还是该换 scan 词。」
@@ -453,16 +455,18 @@ for (const r of mechRows) {
 //   量的第一件事：「无出口」说的是「没结算成 fact」，不等于「没人读」。359 只扫了两条断言链（规则 + stat-decl），
 //   没扫引擎目录；而 _jinMai 的取数点就在 core/214 的治疗打折里。先把「谁在读」量出来，才谈得上「该不该补出口」。
 const CONSUMER_DIRS = ['core', 'modules', 'render', 'ui', 'infra'];
-// ★ 声明表不是消费点：core/218-state-keys.js 只登记 type/default（`_jinMai: { type: OBJECT, default: null }`），
-//   它出现在那里只证明「字段登记过」，不证明有人读值。不排除会把 4 项全推成 L2 —— 这就是「按名字认形态」。
-const STATE_DECL_FILE = 'core/218-state-keys.js';
+// ★ 声明表不是消费点：core/233-state-schema-data.js 只登记 type/default（`_jinMai: { type: OBJECT, default: null }`），
+//   core/218-state-keys.js 现仅兼容 re-export 与查询 API；两者都不排除会把登记表本身算成消费点。
+//   2026-12-25 修复：schema 纯数据已从 218 拆到 233，扫描排除与 §3j 取键路径同步指向 233（原指 218 导致取键 0 条、四档全 0）。
+const STATE_DECL_FILES = ['core/218-state-keys.js', 'core/233-state-schema-data.js'];
+const STATE_DECL_FILE = 'core/233-state-schema-data.js';
 const consumerFiles = [];
 for (const d of CONSUMER_DIRS) {
   const dir = path.join(ROOT, d);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
   for (const f of listFiles(dir, '.js')) {
     const rel = path.relative(ROOT, f).split(path.sep).join('/');
-    if (rel === STATE_DECL_FILE) continue;
+    if (STATE_DECL_FILES.includes(rel)) continue;
     try { consumerFiles.push({ rel, code: stripComments(read(f)) }); } catch { /* 读不到跳过，与 3c 口径一致 */ }
   }
 }
@@ -475,7 +479,7 @@ for (const d of CONSUMER_EXTRA_DIRS) {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
   for (const f of listFiles(dir, '.js')) {
     const rel = path.relative(ROOT, f).split(path.sep).join('/');
-    if (rel === STATE_DECL_FILE) continue;
+    if (STATE_DECL_FILES.includes(rel)) continue;
     try { consumerExtraFiles.push({ rel, code: stripComments(read(f)) }); } catch { /* 读不到跳过 */ }
   }
 }
@@ -881,7 +885,7 @@ const loadRegKeyFiles = (dirs) => {
     if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
     for (const f of listFiles(dir, '.js')) {
       const rel = path.relative(ROOT, f).split(path.sep).join('/');
-      if (rel === STATE_DECL_FILE) continue;
+      if (STATE_DECL_FILES.includes(rel)) continue;
       try { files.push({ rel, code: stripComments(read(f)) }); } catch { /* 读不到跳过，与 3c 口径一致 */ }
     }
   }
@@ -1059,7 +1063,7 @@ const structurallyExemptGroups = [...groupNames]
 
 // ---------- 5. 输出 ----------
 const line = (s = '') => console.log(s);
-line('=== 体检覆盖总账 V1.13.0 ===');
+line('=== 体检覆盖总账 V1.14.0 ===');
 line(`规则 ${rules.length} 条 / 契约 ${contractIds.length} 条 / 机制 ${mechanisms.length} 项 / 引擎记账 group ${groupNames.size} 个`);
 const legacyCount = rules.filter((r) => r.num < CLAIM_FROM).length;
 const claimed = rules.filter((r) => r.num >= CLAIM_FROM).map((r) => r.num).sort((a, b) => a - b);
@@ -1139,7 +1143,7 @@ line(`  写点字面量清单（第 367 轮新增，观察桶；W3 单写同文�
 line(`  W4 组内零读 3 组逐组拆（第 368 轮新增，观察桶；★ 361 旧称「无写点」实为「单写但组内零读」，3 组都有写点；用 §3f 同一把尺找组外读点）：` +
      `全仓零读 ${w4KindCount('write-only')} · 组外有读 ${w4ExtCount}（核心 ${w4KindCount('ext-core')} / 组外模块 ${w4KindCount('ext-module')} / 界面 ${w4KindCount('ext-ui')}）` +
      (w4ReaderItems.length ? '：' + w4ReaderItems.map((x) => `${x.key}[${x.kind}${W4_READ_KIND_NAME[x.kind]}·写 ${x.writes} / 组内读 ${x.selfReads} / 组外读 ${x.extReads}${x.external.length ? ' @' + x.external.map((e) => e.at).join('+') : ''}]`).join('、') : ''));
-line(`  登记表 154 键读/写分档（第 369 轮新增，第 370 轮补扫描面与访问形态，观察桶；core/218 两个 schema 全部登记键逐键量 读点 / 写点 / 字面量出现，读点含点式/方括号/解构/in 四形态，回应 368 §6「_spiderTriggeredThisRound 零读候选」）：` +
+line(`  登记表 ${regKeyItems.length} 键读/写分档（第 369 轮新增，第 370 轮补扫描面与访问形态，观察桶；core/233 两个 schema 全部登记键逐键量 读点 / 写点 / 字面量出现，读点含点式/方括号/解构/in 四形态，回应 368 §6「_spiderTriggeredThisRound 零读候选」）：` +
      `A 有读 ${regKindCount('A')} · B 仅写 ${regKindCount('B')} · C 仅字面量 ${regKindCount('C')} · D 零出现 ${regKindCount('D')}` +
      (regKeyItems.length ? '：' + regKeyItems.filter((x) => x.kind !== 'A').map((x) => `${x.key}[${x.kind}${REGKEYS_READ_TIER_NAME[x.kind]}·读 ${x.reads} / 写 ${x.writes} / 字面量 ${x.litHits}]`).join('、') : ''));
 line(`  登记表扫描面与访问形态复核（第 370 轮新增，观察桶；369 版 §3j 标称「全仓」实只扫 core/modules/render/ui/infra 五目录，本轮补 player/fx/tools 三目录并把访问形态由仅点式补到 点式/方括号/解构/in）：` +

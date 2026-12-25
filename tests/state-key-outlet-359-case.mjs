@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tests/state-key-outlet-359-case.mjs | V1.2.1 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）
+// tests/state-key-outlet-359-case.mjs | V1.2.2 | 2026-12-13 夜间第 359 轮 · 2026-12-17 第205轮取样面收窄（反证只看无出口名单行）· 2026-12-25 无出口名单按 main 重录（5→2 项）
 // 咬什么：359 轮只加一个读数 —— **无出口状态键**（coverage-ledger V1.6.0 §3e）。
 //   由头是 358 §7 下轮优先②：「表面命中 9 项逐项量判据到底在哪个文件」。
 //   量的第一步先纠口径：358 在 module 里找「断言行」，可 module 是引擎 —— 逐节点扫过 25 个读过 value 字段的 module，
@@ -17,8 +17,9 @@
 //   K359d `state._acted = true` 这类布尔标记 ⇒ 不进桶 ★反向（第一版就是这样印出 26 项 206 键的）
 //   K359e 键名在 content 里有 stateKey 声明 ⇒ 不进桶（dotTick 范式也是出口）
 //   K359f 带数值载荷但键名一字不差地出现在记账 group 里 ⇒ 不进桶（整键匹配也要能中）
-//   K359g 真树端到端：口径 17/24/1 逐字未动、无出口 5 项且名单固定、进报告、不进 --enforce
-//     （第360轮 main 实测 5 项，夜间树原为 4 项；名单随树重录，判据「数值载荷 + 无记账 + 无 stateKey + 规则未点名」不变）
+//   K359g 真树端到端：口径 17/24/1 逐字未动、无出口 2 项且名单固定、进报告、不进 --enforce
+//     （2026-12-25 按 main 现状重录：宋青书 _baiGuHanDu / 杨逍 _jinMai / 彭莹玉 _crossdressRounds 已有出口，余玄冥二老 2 项；
+//       第360轮 main 实测曾为 5 项；名单随树重录，判据「数值载荷 + 无记账 + 无 stateKey + 规则未点名」不变）
 //   K359h 落地证据：两处版本一致且 ≥ V1.6.0、新读数真接进报告、文件里留了 359 说明
 //
 
@@ -123,14 +124,12 @@ let realOut = '';
         /口径：full 17 \/ partial 24 \/ none 1（共 42 项）/.test(realOut),
         (realOut.match(/口径：full.*/) || ['(无)'])[0].slice(0, 60));
     const m2 = realOut.match(/无出口状态键（第 359 轮新增[^\n]*：(\d+) 项/);
-    // 主线融合（第360轮）：真树快照按 main 现状重录——夜间树的 4 项名单与其 module 现状绑定；
-    //   main 树实测 5 项：宋青书 _baiGuHanDu / 鹿杖客·鹤笔翁 _xuanmingPoison / 杨逍 _jinMai / 彭莹玉 _crossdressRounds。
-    //   名单是「树现状」观测值；判据（数值载荷 + 无记账 + 无 stateKey + 规则未点名）一字未动。
-    check('K359g 真树无出口状态键 5 项（名单按所在树重录：宋青书 _baiGuHanDu / 玄冥二老 _xuanmingPoison / 杨逍 _jinMai / 彭莹玉 _crossdressRounds）',
-        m2 && Number(m2[1]) === 5
-        && /宋青书\([^)]*_baiGuHanDu/.test(realOut) && /鹿杖客\([^)]*_xuanmingPoison/.test(realOut)
-        && /鹤笔翁\([^)]*_xuanmingPoison/.test(realOut) && /杨逍\([^)]*_jinMai/.test(realOut)
-        && /彭莹玉[^)]*_crossdressRounds/.test(realOut),
+    // 2026-12-25 快照随 main 树重录（§6.9）：宋青书 / 杨逍 / 彭莹玉 三键已补出口，真树只剩玄冥二老 2 项：
+    //   鹿杖客·鹤笔翁 _xuanmingPoison（@modules/307-elite-imperial.js）。名单是「树现状」观测值，判据一字未动。
+    check('K359g 真树无出口状态键 2 项（名单按所在树重录：鹿杖客/鹤笔翁 _xuanmingPoison）',
+        m2 && Number(m2[1]) === 2
+        && /鹿杖客\([^)]*_xuanmingPoison/.test(realOut)
+        && /鹤笔翁\([^)]*_xuanmingPoison/.test(realOut),
         (realOut.match(/无出口状态键.*/) || ['(无)'])[0].slice(0, 120));
     // 第205轮：原断言扫整个 realOut，361 新增「写读角色」行里的 _acted[ 会误伤；改为只看无出口状态键那一行（判据口径不变）。
     const outletLine = (realOut.match(/无出口状态键（第 359 轮新增.*/) || [''])[0];
