@@ -215,7 +215,7 @@ export const ALL_PROJECT_FILES = [
     //   按老板要求归「📦 存档」组、不随包 —— 见 ARCHIVE_FILES，不在此处登记
     '../player/513-battle-export.js',
     // ui（UI 主控）
-    '../ui/701-main-utils.js', '../ui/702-main-5v5-test.js', '../ui/703-ui-render-5v5-test.js',
+    '../ui/701-main-utils.js', '../ui/702-main-5v5-test.js', '../ui/737-bug-context.js', '../ui/703-ui-render-5v5-test.js',
     '../ui/704-main-state.js', '../ui/705-main-dialogs.js', '../ui/736-battle-report.js', '../ui/706-main-battle.js',
     '../ui/707-audio-control.js', '../ui/708-fx-trigger.js', '../ui/709-ui-controls.js', '../ui/734-lineup-controls.js',
     // 2026-10-04 补登记 69-role-cards：角色名片表（ui/703-ui-render-5v5-test、ui/706-main-battle、render/403-grid-render 已 import）
