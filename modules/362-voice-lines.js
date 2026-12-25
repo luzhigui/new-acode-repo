@@ -5,13 +5,12 @@
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
 // 战报回放：进入回放时 setVoiceReplayMode(true) 静默实时触发，由 voiceOnReplayStep 按步消费录制的 voiceLines（字幕+语音）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
-// 预估字节数：约 18 KB（18400 字节）
-// V1.12.0 | 2026-12-25 结构优化二十：台词表加载/VOICE_LINES 展开/地址登记/核心预热拆至 modules/372-voice-catalog.js，本文件只留触发/播放/回放/事实映射规则
-export const VER = 'modules/362-voice-lines.js V1.12.0';
+// 预估字节数：约 16.4 KB（16758 字节）
+// V1.12.1 | 2026-12-25 voiceOnFact 删除旧 factType 分支（事件音统一走源头 voiceCue）
+export const VER = 'modules/362-voice-lines.js V1.12.1';
 
 import { ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './370-audio-voice.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
-import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { VOICE_LINES, COMMON_KILL_LINES, CORE_PRELOAD_NAMES, preloadCoreVoices } from './372-voice-catalog.js';
