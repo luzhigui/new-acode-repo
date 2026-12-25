@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// V1.0.2 | 2026-12-25 看板 #427：K365g 真树快照按 main 更新（_neverMiss 已无字面量 false 出口，只要求候选含 _acted；新增 K365g2 钉住 _neverMiss 真来源≥2 且 false 出口=0）
 // V1.0.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // tests/shared-flag-revoke-guard.mjs | V1.0.0 | 2026-12-14 第365轮
 // 咬什么：把夜间 362/363/364 三轮一次性探针反复量的「共享布尔标志位被多机制共写、撤销出口一刀切清零」
@@ -24,7 +25,8 @@
 //   K365e 动态写 `state._x = flag` 不算字面量（正则只认 true/false，反向）
 //   K365f 同一文件多行 true 只算 1 个来源（按文件集合去重）
 //   K365f2 Object.assign 单行内联形态算写点
-//   K365g 真树候选 ≥ 5 且含 _neverMiss 与 _acted（真树快照，判据真接上）
+//   K365g 真树候选 ≥ 5 且含 _acted（真树快照，判据真接上；_neverMiss 已在 main 改动态派生，另由 K365g2 钉住无字面量 false 出口）
+//   K365g2 _neverMiss 真来源 ≥ 2 且无字面量 false 出口（main 333 为动态 = has，防回潮）
 //   K365h 每候选报出 true来源数 / false出口数 / 文件名单（可复核）
 //   K365i 不进 --enforce（观察桶不判红）
 //
@@ -37,7 +39,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 
-export const VER = 'tests/shared-flag-revoke-guard.mjs V1.0.1';
+export const VER = 'tests/shared-flag-revoke-guard.mjs V1.0.2';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -146,9 +148,13 @@ function main() {
     const { fails, oks, check } = runSelfChecks();
     const { sources, flags, candidates } = scanTree();
     const candKeys = new Set(candidates.map((c) => c.key));
-    check('K365g 真树候选≥5且含_neverMiss与_acted',
-        candidates.length >= 5 && candKeys.has('_neverMiss') && candKeys.has('_acted'),
+    check('K365g 真树候选≥5且含_acted',
+        candidates.length >= 5 && candKeys.has('_acted'),
         `候选数=${candidates.length} keys=${[...candKeys].join(',')}`);
+    const neverMiss = flags.find((f) => f.key === '_neverMiss');
+    check('K365g2 _neverMiss真来源≥2且无字面量false出口',
+        !!neverMiss && neverMiss.trueSources.length >= 2 && neverMiss.falseOutlets.length === 0,
+        neverMiss ? `trueSources=${neverMiss.trueSources.join(',')} falseOutlets=${neverMiss.falseOutlets.join(',') || '无'}` : '缺少 _neverMiss');
     check('K365h 每候选报出来源数/出口数/名单',
         candidates.every((c) => c.trueSources.length >= 2 && c.falseOutlets.length >= 1 &&
             c.trueSources.every((f) => typeof f === 'string') && c.falseOutlets.every((f) => typeof f === 'string')));
