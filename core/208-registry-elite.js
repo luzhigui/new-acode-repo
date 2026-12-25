@@ -1,6 +1,6 @@
 // 回合钩子注册面四件套（core/210 英雄特判收口，老板批）：
-// 预估字节数：约 3.4 KB（3530 字节）
-export const VER = 'core/208-registry-elite.js V7.5.14';
+// 预估字节数：约 4.0 KB（4127 字节）
+export const VER = 'core/208-registry-elite.js V7.6.0';
 
 const eliteRegistry = new Map();
 
@@ -55,3 +55,13 @@ export function getStateTransitionSpec(declType) { return stateTransitionSpecs.g
 const roundHooks = [];
 export function registerRoundHook(fn) { roundHooks.push(fn); }
 export function getRoundHooks() { return roundHooks; }
+
+// —— ⑦ 行动门禁跳过钩子：gateCode → fn(unit, ctx) ——
+// core/209 等核心流程遇到门禁跳过时调用，角色成长/播报规则由 modules 侧注册，避免 core 点名角色。
+const actionSkipHooks = new Map();
+export function registerActionSkipHook(code, fn) {
+    if (!code || typeof fn !== 'function') return;
+    if (!actionSkipHooks.has(code)) actionSkipHooks.set(code, []);
+    actionSkipHooks.get(code).push(fn);
+}
+export function getActionSkipHooks(code) { return actionSkipHooks.get(code) || []; }

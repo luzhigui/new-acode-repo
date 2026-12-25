@@ -1,9 +1,10 @@
-// 预估字节数：约 37 KB
+// 预估字节数：约 35.6 KB（36497 字节）
+// V6.10.0 | 2026-12-24 删除 PCT_PARAM_KEYS 手工白名单，百分数单位改由技能说明模板是否紧跟 % 自描述；顺带修正宗维侠·起势 healPct=20 被放大成 2000% 的显示错
 // V6.9.36 | 2026-12-24 DESC_TRUTH 角色/技能条目迁入 content/001-game-data.json，core 只留通用解析
 // V6.9.37 | 2026-12-24 角色/关卡专属 7 项常量迁入 content.config，CONFIG 改 getter 直读
 // V6.9.38 | 2026-12-24 PANG_CLUMSY_FORMULA 迁 content.config；删除废弃 ZHANG_EXCLUSIVE_CHANCE
 // 预估字节数：约 36 KB
-export const VER = 'core/201-config-5v5-test.js V6.9.38';
+export const VER = 'core/201-config-5v5-test.js V6.10.0';
 
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
@@ -263,21 +264,8 @@ function resolveDescValue(characterName, skillKey, key) {
     return formatDescValue(raw, spec.scale);
 }
 
-// 技能说明里的百分数占位符：这些字段的模板自己带 %，params 一律按「1 = 100%」存储，
-//   下落分支按 ×100 输出人话（0.1 → 10）。与 DESC_TRUTH 的 scale:100 同一口径。
-//   V6.5.0：登记口径从「字段名里含 ratio 就换算」的猜测，改为**显式白名单**——
-//   猜测分支把倍率字段 dmgRatio（0.6）误当成百分数，面板显示成「伤害×60」。现只认本表：
-//     · 带 % 的百分数占位符 → 登记在此（未登记的新字段请补进来，否则会显示 0.xx%）
-//     · 倍率/点数/回合数一类 → 不登记，原样输出（如 dmgRatio 0.6 → 「伤害×0.6」）
-//     · 需要显示 mechanics 真值的 → 走上面的 DESC_TRUTH，与本表无关
-const PCT_PARAM_KEYS = new Set(['reducePct', 'reboundPct', 'selfDmgPct', 'leechMin', 'leechMax',
-    'procChance', 'healPct', 'prob',
-    'atkRatioRight', 'defRatioLeft', 'hpRatio',           // 小昭·蝶变附身三项
-    'landHealRatio', 'landHealRatioDeath', 'eggHatchHpRatio',   // 小昭·飞天落地回血档位比（70/40 1% / 致死 5%）+ 孵化保留血量比 30%
-    'lostHpRatio', 'maxHpRatio', 'executeThreshold',
-    'openChance', 'hitChance', 'disguiseChance', 'openingChance',   // 周芷若九阴白骨爪（强化档走 paramsJealous 回落，模板自带 %）；本轮圆真/彭莹玉的触发概率
-    'triggerChance', 'protectBranchChance', 'redHpThreshold', 'captureMaxHpPct', 'protectMaxHpPct']);   // 说不得·布袋（content/001 skills.bagTrap.params）
-
+// 技能说明里的百分数占位符：由模板自描述决定单位——占位符紧跟 % 且参数为小数（|值|≤1）时按「1 = 100%」换算；
+//   已直接写成 20/70 这类整数百分数的字段原样输出；倍率/点数/回合数不跟 % 原样输出，不再维护手工白名单。
 function getSkillDesc(characterName, skillKey, jealous) {
     const ch = gameData?.characters?.[characterName];
     const skill = ch?.skills?.[skillKey];
@@ -290,7 +278,7 @@ function getSkillDesc(characterName, skillKey, jealous) {
         : tier === 1 ? (skill.paramsJealous || skill.params) : (skill.params || {});
     // 替换 {key} 占位符：key 支持点路径（如 grow.prob），逐段下钻 params。
     //   非强化档一律「真值优先」——命中 DESC_TRUTH 走 mechanics，未命中回落 params
-    return template.replace(/\{([\w.]+)\}/g, (_, key) => {
+    return template.replace(/\{([\w.]+)\}/g, (match, key, offset) => {
         if (tier === 0) {
             const truth = resolveDescValue(characterName, skillKey, key);
             if (truth !== undefined) return truth;
@@ -299,10 +287,10 @@ function getSkillDesc(characterName, skillKey, jealous) {
         let val = params;
         for (const seg of key.split('.')) { val = val == null ? undefined : val[seg]; }
         if (val === undefined || val === null) return `{${key}}`;
-        // 单位口径按末段字段名判断（父级点路径不影响）：数组 → 逐项换算拼 %；白名单 → ×100；其余原样
-        const lastKey = key.includes('.') ? key.slice(key.lastIndexOf('.') + 1) : key;
+        // 单位口径由模板自描述：数组 → 逐项换算拼 %；占位符紧跟 % 且为小数 → ×100；其余原样
         if (Array.isArray(val)) return val.map(v => (typeof v === 'number' && v < 1 ? Math.round(v * 1000) / 10 : v) + '%').join('→');
-        if (PCT_PARAM_KEYS.has(lastKey)) return typeof val === 'number' ? String(Math.round(val * 1000) / 10) : val;
+        const followedByPct = template.charAt(offset + match.length) === '%';
+        if (followedByPct && typeof val === 'number' && Math.abs(val) <= 1) return String(Math.round(val * 1000) / 10);
         return val;
     });
 }

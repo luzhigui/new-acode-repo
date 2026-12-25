@@ -1,9 +1,9 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 50.6 KB（51795 字节）
-// V6.7.0 | 2026-12-24 额外攻击执行器与被动出手意图表拆至 core/234-attack-extra-requests.js（本文件注入 processUnitAttack 回调）
-export const VER = 'core/209-battle-attack.js V6.7.0';
+// 预估字节数：约 50.3 KB（51552 字节）
+// V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
+export const VER = 'core/209-battle-attack.js V6.8.0';
 
-import { CONFIG, getSkillParams } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
@@ -21,7 +21,8 @@ import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { flushBattleEvents, fmtHp, fmtNum, fmtHpText, pushFact } from '../infra/102-core-utils.js';
 import { resolveRoundStatGrants } from './217-effect-handlers.js';
 
-import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng, addMod, emitHpChange } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng } from './214-battle-shared.js';
+import { getActionSkipHooks } from './208-registry-elite.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { hasLoggedHealForUid, findUnitByUid, insertSilentHealEntry, tryAdvanceJavelin, pickFriendlyVictim } from './228-battle-attack-helpers.js';
 import { runExtraAttackRequests } from './234-attack-extra-requests.js';
@@ -55,14 +56,10 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.LURKING) {
-            // 范遥·毁容潜伏：潜伏期不出手，播「潜伏中」而非「被眩晕」
+            // 行动门禁跳过（如潜伏）：只播统一 SKIP 事实，角色成长/专属逻辑由 modules 侧钩子注册
             log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name, lurking: true, needsSeparator: true } });
-            // 每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24）。
-            // 只认行动权尚未消费的正常轮转，避免额外出手被潜伏门禁挡下时重复加攻。
-            const lurkGain = (getSkillParams('范遥', 'huiRongQianFu') || {}).lurkAtkPerSkip || 0;
-            if (lurkGain > 0 && !unit.state._acted) {
-                addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });
-                emitHpChange(unit);
+            for (const fn of getActionSkipHooks(ACTION_GATE_CODES.LURKING)) {
+                try { fn(unit, { log, state, gate }); } catch (e) { /* 机制异常不打断攻击流程 */ }
             }
             unit.state._acted = true;
             return { done: true, result: false };

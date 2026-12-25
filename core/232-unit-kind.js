@@ -1,7 +1,9 @@
 // core/232-unit-kind.js — 单位形态标记统一访问层（拒马/幼狮/小昭·妹），兼容旧序列化字段
-// 预估字节数：约 1.4 KB（1395 字节）
+// 预估字节数：约 2.5 KB（2590 字节）
+// V1.1.0 | 2026-12-24 收编 isSisterHexEnhanced（原 core/214 的姐强化判定，源码未变）
 // V1.0.0 | 2026-12-24 形态判定收口到 helper；isHorse/isLionCub/isXiaoZhaoBrother 旧字段保持可枚举写入，golden 快照不变
-export const VER = 'core/232-unit-kind.js V1.0.0';
+export const VER = 'core/232-unit-kind.js V1.1.0';
+import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 
 export const UNIT_KINDS = Object.freeze({
     NORMAL: 'normal',
@@ -27,4 +29,19 @@ export function setUnitKind(unit, kind) {
     unit.isLionCub = kind === UNIT_KINDS.LION_CUB;
     unit.isXiaoZhaoBrother = kind === UNIT_KINDS.XIAO_ZHAO_BROTHER;
     return unit;
+}
+
+// 「姐姐强化」判定统一入口（2026-12-04）：
+//   语义 = 这支队伍当前享有小昭·姊级强化。两种来源：
+//     ① 队伍里有存活的小昭·姊；
+//     ② 队伍里有存活的小昭·妹，且该队的 _activeBuffs 里有姊影（她自己靠 buff 到期/阵亡自动失效）。
+//   ablation 放在入口内部：任何消费点走它即自动继承降级语义。
+//   必须按队伍判定，不能全局判断，否则跨阵营串味。
+//   注意：team 必须是 A/B 原数组（带 _activeBuffs）；filter 副本在妹妹分支会恒 false。
+export function isSisterHexEnhanced(team) {
+    if (globalThis.MING_ABLATION?.noSisterHex) return false;
+    if (!Array.isArray(team)) return false;
+    if (team.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY)) return true;
+    if (!team.some(u => u && u.alive && isXiaoZhaoBrotherUnit(u))) return false;
+    return (/** @type {any} */ (team)._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.SISTER_SHADOW);
 }

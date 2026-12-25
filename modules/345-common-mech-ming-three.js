@@ -1,10 +1,13 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 17.2 KB
-export const VER = 'modules/345-common-mech-ming-three.js V1.3.0';
+// 预估字节数：约 17.7 KB（18124 字节）
+export const VER = 'modules/345-common-mech-ming-three.js V1.4.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { registerActionSkipHook } from '../core/208-registry-elite.js';
+import { ACTION_GATE_CODES } from '../core/203-battle-utils.js';
+import { getSkillParams } from '../core/201-config-5v5-test.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_SOURCES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -302,3 +305,12 @@ export const huQingNiuFieldHandler = {
 registerMechanicHandler(MECHANIC_TYPES.FAN_YAO_LURK, fanYaoLurkHandler);
 registerMechanicHandler(MECHANIC_TYPES.LENG_QIAN_REBOUND, lengQianReboundHandler);
 registerMechanicHandler(MECHANIC_TYPES.HU_QING_NIU_FIELD, huQingNiuFieldHandler);
+
+// 范遥·毁容潜伏：每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24 口径；core/209 只发通用跳过钩子）
+registerActionSkipHook(ACTION_GATE_CODES.LURKING, (unit) => {
+    if (!unit || !unit.alive || !unit.state || unit.state._acted) return;
+    const lurkGain = (getSkillParams('范遥', 'huiRongQianFu') || {}).lurkAtkPerSkip || 0;
+    if (!(lurkGain > 0)) return;
+    addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });
+    emitHpChange(unit);
+});
