@@ -1,10 +1,12 @@
 // modules/304-audio-manager.js — 音频总控（BGM 播放/切换/淡入淡出 + 音量状态；语音/音效/合成音已拆子模块，本文件保留原导出兼容）
-// 预估字节数：约 17 KB（17400 字节）
+// 预估字节数：约 17.2 KB（约 17500 字节）
+// V8.1.0 | 2026-12-25 阶段 4.1：装配时向 infra/117 表现层音频端口注入 AudioManager.playSfx，render 不再直连本模块
 // V8.0.0 | 2026-12-25 结构优化十七：语音通道拆 modules/370-audio-voice.js、音效预热播放拆 modules/371-audio-sfx.js、WebAudio 上下文与合成音拆 modules/369-audio-synth.js；本文件仅留 BGM 与 AudioManager 门面并再导出原语音 API
-export const VER = 'modules/304-audio-manager.js V8.0.0';
+export const VER = 'modules/304-audio-manager.js V8.1.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { setPresentationAudioSink } from '../infra/117-presentation-audio.js';
 import { getAudioCtx, playLionRoar } from './369-audio-synth.js';
 import {
     bindVoiceHost, ensureBgmDuckGain, registerVoice, isVoiceLoaded, isVoiceOutputEnabled,
@@ -339,4 +341,5 @@ export const AudioManager = {
     }
 };
 bindVoiceHost(AudioManager);
+setPresentationAudioSink((role, opts) => AudioManager.playSfx(role, opts));
 window.AudioManager = AudioManager;

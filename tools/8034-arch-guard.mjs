@@ -2,7 +2,7 @@
 // 预估字节数：约 2.8 KB
 // 规则来源：文件汇总20260730/主代码架构现状与演进路线-20261225.md 阶段 0.2
 //   ① core/*.js 禁止新增按角色中文名做身份判断（.name === '中文'）
-//   ② render/*.js 禁止新增直连 ../modules/（存量 423~427 音频直连挂基线，只拦新增文件）
+//   ② render/*.js 禁止直连 ../modules/（全部经 infra 表现端口注入，当前存量 0）
 //   ③ state._xxx 字段必须在 core/233-state-schema-data.js 有登记（3 个非 Unit 局部对象键挂白名单）
 //   ④ modules 内做注册调用的文件必须能被 modules/301-reg-mechanics.js 直接/间接 import 到（装载闭环）
 //   ⑤ _allowStatWrite 只允许 core/227（守卫读取）与 core/236（withStatWrite 唯一开关）出现，禁止业务文件手工开关
@@ -13,13 +13,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const MAIN_DIRS = ['infra', 'core', 'modules', 'player', 'render', 'ui', 'fx'];
 const CORE_NAME_RE = /\.name\s*(===|!==)\s*['"][^'"]*[\u4e00-\u9fff]/;
-const ALLOW_RENDER_TO_MODULES = new Set([
-    'render/423-actions-combat.js',
-    'render/424-actions-position.js',
-    'render/425-actions-status.js',
-    'render/426-actions-special.js',
-    'render/427-actions-tail.js'
-]);
+const ALLOW_RENDER_TO_MODULES = new Set();
 const ALLOW_STATE_KEYS = new Set(['firstSide', 'rng', 'mods']);
 const ALLOW_STAT_WRITE_FILES = new Set(['core/227-battle-round-prep.js', 'core/236-stat-mods.js']);
 const REG_CALL_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;

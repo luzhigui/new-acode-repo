@@ -1,7 +1,8 @@
 // render/426-actions-special.js — 舞台动作定义分片 SPECIAL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 21.5 KB（21932 字节）
+// 预估字节数：约 21.5 KB（约 21900 字节）
+// V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
-export const VER = 'render/426-actions-special.js V1.0.1';
+export const VER = 'render/426-actions-special.js V1.1.0';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -10,7 +11,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { AudioManager } from '../modules/304-audio-manager.js';
+import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
@@ -68,7 +69,7 @@ export const SPECIAL_ACTION_DEFS = {
                             //   超过 4 发的沿用最后一级（不回落、不循环）；间隔仍是 100ms，音源/音量不动
                             const RATE_STEPS = [1.0, 1.06, 1.12, 1.18];
                             const rate = RATE_STEPS[Math.min(i, RATE_STEPS.length - 1)];
-                            clock.wait(i * 100).then(() => AudioManager.playSfx(attacker.role || ROLE_TYPES.RANGED, { playbackRate: rate }));
+                            clock.wait(i * 100).then(() => playSfx(attacker.role || ROLE_TYPES.RANGED, { playbackRate: rate }));
                             // 溅射掉血飘字：落账已在命中帧完成，这里只按落点错层 80ms 出数（不再额外晚 600ms）
                             if (st.alive) clock.wait(i * 80).then(() => {
                                 if (isFxSkipped()) return;

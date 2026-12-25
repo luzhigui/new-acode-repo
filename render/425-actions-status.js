@@ -1,7 +1,8 @@
 // render/425-actions-status.js — 舞台动作定义分片 STATUS_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 14.8 KB（15124 字节）
+// 预估字节数：约 14.8 KB（约 15100 字节）
+// V1.0.1 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
-export const VER = 'render/425-actions-status.js V1.0.0';
+export const VER = 'render/425-actions-status.js V1.0.1';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -10,7 +11,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { AudioManager } from '../modules/304-audio-manager.js';
+import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
@@ -123,7 +124,7 @@ export const STATUS_ACTION_DEFS = {
                 const isRanged = attacker.role === ROLE_TYPES.RANGED
                     || attacker.role === ROLE_TYPES.JAVELIN
                     || attacker.role === ROLE_TYPES.BUTTERFLY;
-                const onContact = () => AudioManager.playSfx(attacker.role);
+                const onContact = () => playSfx(attacker.role);
                 if (isRanged) await arrows.showRangedArrow(attacker, target, false, onContact);
                 else await crash.showMeleeCrash(attacker, target, onContact);
                 return;
@@ -138,7 +139,7 @@ export const STATUS_ACTION_DEFS = {
                     import('../fx/617-immune-shield-break.js').then((m) => {
                         // 音效：溅射破罩也放攻击者职业音效——此前整个免疫分支完全静音，读起来像卡帧
                         const atk = findUnitByUidLocal(c, action.actorUid);
-                        if (atk) AudioManager.playSfx(atk.role);
+                        if (atk) playSfx(atk.role);
                         m.showImmuneShieldBreak(target);
                         markGridShake(target.uid, 160);
                     }).catch(() => {});
@@ -153,7 +154,7 @@ export const STATUS_ACTION_DEFS = {
                     const onHit = () => {
                         // 音效：撞上罩子碎裂那一刻放攻击者职业音效（近战碰撞声/箭矢声）。
                         //   此前 IMMUNE 分支只播动画不发声——金刚不坏挡下攻击时全程静音。
-                        AudioManager.playSfx(attacker.role);
+                        playSfx(attacker.role);
                         shield.showImmuneShieldBreak(target);
                         markGridShake(target.uid, 160);
                     };
@@ -173,7 +174,7 @@ export const STATUS_ACTION_DEFS = {
                     import('../fx/603-fx-crash-5v5-test.js'),
                     import('../fx/602-fx-arrows-5v5-test.js')
                 ]).then(([crash, arrows]) => {
-                    const onContact = () => AudioManager.playSfx(attacker.role);
+                    const onContact = () => playSfx(attacker.role);
                     const isRanged = attacker.role === ROLE_TYPES.RANGED
                         || attacker.role === ROLE_TYPES.JAVELIN
                         || attacker.role === ROLE_TYPES.BUTTERFLY;

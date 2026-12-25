@@ -188,7 +188,7 @@ export const ALL_PROJECT_FILES = [
     '../core/203-battle-utils.js', '../core/204-buff-system.js', '../core/205-battle-horse.js',
     '../infra/102-core-utils.js', '../infra/103-clock.js', '../infra/106-battle-enums.js',
     // 2026-12-17 补登记 3：枚举按层拆分件（106 只做聚合出口；漏登则包内 106 的 export * 断裂）
-    '../infra/114-enums-core-types.js', '../infra/115-enums-mechanic-meta.js', '../infra/116-enums-signals.js', '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/109-net-pvp.js', '../infra/110-view-sheet.js',
+    '../infra/114-enums-core-types.js', '../infra/115-enums-mechanic-meta.js', '../infra/116-enums-signals.js', '../infra/117-presentation-audio.js', '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/109-net-pvp.js', '../infra/110-view-sheet.js',
     // 2026-10-31 补登记 62：特效门控（订阅链改造产物，fx 层统一入口判定；漏登则包内 import 断裂）
     '../infra/111-fx-gate.js',
     '../core/208-registry-elite.js',

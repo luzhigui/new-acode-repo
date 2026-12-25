@@ -1,7 +1,8 @@
 // render/427-actions-tail.js — 舞台动作定义分片 TAIL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 5.0 KB（5170 字节）
+// 预估字节数：约 5.0 KB（约 5000 字节）
+// V1.0.1 | 2026-12-25 阶段 4.1：移除未使用的 modules/304 直连导入
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
-export const VER = 'render/427-actions-tail.js V1.0.0';
+export const VER = 'render/427-actions-tail.js V1.0.1';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -10,7 +11,6 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { AudioManager } from '../modules/304-audio-manager.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
