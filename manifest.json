@@ -1,7 +1,7 @@
 {
- "ver": "d323df0cabc61e19bf79df8947fa5cf5a0774918aea90d80093b60b77711f073",
+ "ver": "87855d2fa34e3a55a791dfc348d6f493fe7054a572c4558473f9dd49d1c236cb",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 258,
+ "count": 260,
  "files": [
   [
    "content/001-game-data.json",
@@ -81,7 +81,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "bc737986b8103e6d8eded450128c701797a637b3e80fb9966160efd64febcba5"
+   "3993100b31859163ff907f6ba7af450c3f334f376039e098bfdbae37c1ed3d6a"
   ],
   [
    "core/217-effect-handlers.js",
@@ -137,7 +137,7 @@
   ],
   [
    "core/230-battle-role-hooks.js",
-   "88c042a1f36c1cb8da5b54f0b2656d7e60c727a06c77e6890f650df82b17e74e"
+   "870c9e17627226f44519a9088339b619438a51c01fd5196ef099d0a79c972697"
   ],
   [
    "core/231-attack-damage.js",
@@ -213,7 +213,7 @@
   ],
   [
    "core/248-attack-hit.js",
-   "8c449c6290b50ac7561a15da9e9190b4e860070101dec1956e5487c8e8e78322"
+   "94d23a2f00a586bb60e2e932a9fe9974041b01cd803c7027207a2443dc100421"
   ],
   [
    "core/248-effect-instances.js",
@@ -221,7 +221,7 @@
   ],
   [
    "core/249-attack-apply-result.js",
-   "be727f191384d8dcd680accdf6ce87bc90286b638001844956f845b9b2236c4b"
+   "68af75d61df147c61e328b34f21b3ced232c2f5fc2fafe103d375976767436b0"
   ],
   [
    "core/250-attack-group.js",
@@ -437,7 +437,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "4e393fdc4eb3481b1cec2b700e179169b2011b4f01fcbdda70671410e3474d83"
+   "82a946ea2b57a4d52f2d8ac3110d7cf1100260f0dd86c653f77430e30958c69b"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -449,7 +449,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "13e7c446a5637c5dd3c225468be07b27aa59a2a11cd10f8114953f5b01062e2f"
+   "c7c57adf0cec8848f6ff1a95352cab2e0231d5d0ff803faf2762794ed19823f9"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -457,7 +457,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "534b888327563d3ae724acbb1770ed8501cc06eb2c01617ac49cb7270edb0751"
+   "9a851bc4ce8875a59c38c752d66cdc7a977e56d27e8225c971639412149dec17"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -473,7 +473,7 @@
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
-   "18cd42d1e893407260cd67718101244a4c7725c00a51c78dad17831be78daaa2"
+   "d1078857d5bc63b31b06bd6db52ca27577ffdc677ec844a2c5464759784d498b"
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
@@ -549,7 +549,7 @@
   ],
   [
    "modules/338-elite-mingjiao-pengyingyu.js",
-   "ba612e50842d9427fa19085f2402fe285c3524d321f3fc5791773c337249ba2a"
+   "b66da830bc03e69bfdf0e5a4d70234f4b6943c9baac3924472182fbcedaf2dc3"
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
@@ -565,7 +565,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "9aeb0d800937fdb9365fb7acafe0780aa690eb44309d8abe4d21d07e35cb02fa"
+   "3a2978ddcb5f43921a64d8d999d5d3ee19ad2cafd8e4e9e4501c8c7cf9deae64"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -645,7 +645,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "b7c7c9b664f73b97e6c4efde422152a2b15d9cc3ed6a0bba853687b0e3627331"
+   "c45a7c70737cf8076933adca59ff4f14f6b16630e02a9bd65470028954ab7643"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -692,8 +692,16 @@
    "ccbffe9a6908aa1c0f09fda5cd27bf8bc0907098323b047ea45383372590b2b8"
   ],
   [
-   "modules/373-songqingshu-handlers.js",
-   "afefa59097a5bc68697b0da9346e823b828a64e335a274f3b01662e9e2e6c4a8"
+   "modules/374-songqingshu-handlers.js",
+   "cbf6d3f9fd3375b496de552caff4a4648db0360da4d175ec59688d1a848452dd"
+  ],
+  [
+   "modules/375-tangwenliang-position.js",
+   "1633beb209651195467e7ab0b7047edd916731c692d6b35040f795f2769f67e6"
+  ],
+  [
+   "modules/376-hanlisa-burst.js",
+   "a4d9cedd4f9c3ce6588f9adc19f2ddc53d8d3348f073a68fa227907445c88694"
   ],
   [
    "player/501-player-text.js",
@@ -869,7 +877,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "8e3ebf7a66f2198bc452f8880df58629e04edf67cbaceeb6da751ce37a3cf1ad"
+   "71713b83a1d9ca1f836ecb84e52a413d7da593f48e2eb08a18e0166b99303c99"
   ],
   [
    "tsconfig.json",

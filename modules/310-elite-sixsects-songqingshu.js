@@ -1,6 +1,6 @@
-// modules/310-elite-sixsects-songqingshu.js — 宋青书（专属海克斯/舔狗组件；四项机制处理器已拆 modules/373-songqingshu-handlers.js）
+// modules/310-elite-sixsects-songqingshu.js — 宋青书（专属海克斯/舔狗组件；四项机制处理器已拆 modules/374-songqingshu-handlers.js）
 // 预估字节数：约 5.7 KB（5800 字节）
-// V6.30.0 | 2026-12-25 结构优化二十一：白骨爪连锁/苦练/新婚/性奋四个 handler 及辅助函数拆至 modules/373-songqingshu-handlers.js，本文件保留兼容再导出
+// V6.30.0 | 2026-12-25 结构优化二十一：白骨爪连锁/苦练/新婚/性奋四个 handler 及辅助函数拆至 modules/374-songqingshu-handlers.js，本文件保留兼容再导出
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.30.0';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
@@ -155,4 +155,4 @@ export function createSongQingshuComponent() {
     };
 }
 
-export { chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './373-songqingshu-handlers.js';
+export { chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './374-songqingshu-handlers.js';

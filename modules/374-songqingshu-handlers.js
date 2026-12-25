@@ -1,7 +1,7 @@
-// modules/373-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
+// modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
 // 预估字节数：约 15 KB（15400 字节）
 // V1.0.0 | 2026-12-25 结构优化二十一：从 modules/310-elite-sixsects-songqingshu.js 拆出 registerMechanicHandler 注册对象与其辅助函数，310 只留组件与舔狗转换
-export const VER = 'modules/373-songqingshu-handlers.js V1.0.0';
+export const VER = 'modules/374-songqingshu-handlers.js V1.0.0';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';

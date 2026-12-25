@@ -86,7 +86,8 @@
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
 // V6.2.12 | 2026-12-25 自动补全 7 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.12';
+// V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.13';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -579,7 +580,10 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../core/247-ability-context.js', '../core/248-effect-instances.js', '../modules/369-audio-synth.js', '../modules/369-energy-ult.js',
     '../modules/370-audio-voice.js', '../modules/371-audio-sfx.js', '../render/430-grid-cell-labels.js',
-    '../modules/372-voice-catalog.js', '../modules/373-songqingshu-handlers.js', '../ui/743-hanlisa-aim-art.js',
+    '../modules/372-voice-catalog.js', '../modules/374-songqingshu-handlers.js', '../ui/743-hanlisa-aim-art.js',
+    '../modules/375-tangwenliang-position.js', '../modules/376-hanlisa-burst.js',
+    // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../modules/373-energy-ult.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
