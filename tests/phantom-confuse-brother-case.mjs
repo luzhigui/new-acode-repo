@@ -1,3 +1,4 @@
+// V1.2.0 | 2026-12-25 看板 #431：注释回源——每回合 eventBus.clearAll() 已迁至 core/227-battle-round-prep.js installRoundMechanics（原 core/210:142 过期）；判据/断言不变
 // V1.0.0 | 2026-10-31 夜间第 162 轮：PHANTOM_CONFUSE 的「小昭·兄」分支定向取证（新增观察项）
 //   承接第 161 轮【最高·下轮】：⑤b-2「非样本缺口」那 5 条要逐个配定向用例，phantomReveal /
 //   phantomConfuse 优先（两条都被记成「要成昆在队，而 29battle-init 无 forceChengKun」）。
@@ -31,7 +32,7 @@
 //
 // V1.1.0 | 2026-10-31 夜间第 163 轮：★ 段三重写 —— 上轮的「疑点乙」是**测量口径错误**，本轮证伪。
 //   上轮段三在 import 阶段 eventBus.on 注册一次，读出 BEFORE_SELECT_TARGET 零触发。
-//   但引擎 installRoundMechanics 每回合 eventBus.clearAll()（core/210-battle-round.js:142；core/206-battle-runner.js
+//   但引擎 installRoundMechanics 每回合 eventBus.clearAll()（core/227-battle-round-prep.js:149 installRoundMechanics；core/206-battle-runner.js
 //   顶部注释明写「页面级 eventBus 监听器活不过第一回合」）⇒ 探针在**第一次攻击之前**就被清掉，计数恒为 0。
 //   换成 tests/_lib/signal-probe.mjs 的跨回合存活探针（每 step ensure 重登，on 自带去重）后：
 //   42 场实测该信号**发 3443 次**（均 82 次/场），探针被重登 566 次 —— 信号一直在发，被清掉的是探针自己。
@@ -40,7 +41,7 @@
 //   全前置就绪 N 次而期望命中 ≈ 0.2N 次却恒 0 ⇒ 这是「该发没发」，不是「结构不可达」，
 //   **结论方向反转**：由「可提核销（当死代码删）」改为「疑似隐匿失效（疑点甲）」，
 //   删掉一条还在服役的发射点比留着它危险得多，故本件在这个最容易被误判的档位上选择把它**按住不核销**。
-export const VER = 'tests/phantom-confuse-brother-case.mjs V1.1.0';
+export const VER = 'tests/phantom-confuse-brother-case.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -130,7 +131,7 @@ const MAX_ROUND = CONFIG.MAX_ROUND || 35;
 
 // 段三探针 —— 第 163 轮用 tests/_lib/signal-probe.mjs 重写（★ 第 162 轮这一段的写法是错的）：
 //   ★ 老写法在开头 eventBus.on 一次。但引擎 installRoundMechanics 里每回合 eventBus.clearAll()
-//     （core/210-battle-round.js:142，且 core/206-battle-runner.js 顶部注释明写「页面级监听器活不过第一回合」）
+//     （core/227-battle-round-prep.js:149 installRoundMechanics，且 core/206-battle-runner.js 顶部注释明写「页面级监听器活不过第一回合」）
 //     ⇒ 探针在第一次攻击之前就被清掉，计数**恒为 0**，于是读出「BEFORE_SELECT_TARGET 零触发」
 //     并推断「node 侧回放通道根本不发该信号」（第 162 轮疑点乙）。本轮已在 signal-channel-guard 里证伪：同一写法换成
 //     「每 step 重登」后实测 42 场发 3443 次（均 82 次/场）——信号一直在发，被清掉的是探针自己。

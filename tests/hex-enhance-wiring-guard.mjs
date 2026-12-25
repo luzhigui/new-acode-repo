@@ -1,3 +1,4 @@
+// V1.3.0 | 2026-12-25 看板 #430：自证夹具回源——2b/2c/2d 的 ?mut= 新实例补 loadGameData（共享 core/244 注入会被新实例重绑），2e 姊夹具补 role=蝴蝶（core/232 按职业判定）；不改判据
 // V1.2.0 | 2026-11-11：改走唯一装配入口 helper.loadMechanic（不再手抄 import 302）；修 2f 护栏表
 //   305 路径缺 modules/ 前缀导致「护栏文件缺失」假红、该项从未真正检查过。
 // V1.1.0 | 2026-11-08：海克斯强化「配置 ↔ 消费方 ↔ 运行期」三段对账守门（新增）
@@ -12,12 +13,13 @@
 // V1.1.0 | 2026-11-08：② 缺子键从"文字推断"升级为**实测归三档**（2g-2 摘掉内存里的
 //   sister.holyFlame.atkBonus 再调 215）。当前主代码已补显式 throw ⇒ 实测走「显式抛错」档；
 //   若哪天退回静默回落普通版，本件会当场点名。2f 的 needle 同步改指 305 requireSkillParams。
-export const VER = 'tests/hex-enhance-wiring-guard.mjs V1.2.0';
+export const VER = 'tests/hex-enhance-wiring-guard.mjs V1.3.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanHexKeyRefs } from './_lib/hex-key-refs.mjs';
+import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -103,6 +105,7 @@ try {
 MUTATE = 'no-sister';
 try {
     const cfg2 = await import('../core/201-config-5v5-test.js?mut=no-sister');
+    await cfg2.loadGameData();
     await cfg2.loadHexEnhanceData();
     let threw = false, msg = '';
     try { cfg2.getSkillParams('小昭', 'hexEnhance'); } catch (e) { threw = true; msg = e.message; }
@@ -117,6 +120,7 @@ try {
 MUTATE = 'no-brother';
 try {
     const cfg3 = await import('../core/201-config-5v5-test.js?mut=no-brother');
+    await cfg3.loadGameData();
     await cfg3.loadHexEnhanceData();
     let threw = false;
     try { cfg3.getSkillParams('小昭', 'hexEnhance'); } catch (e) { threw = true; }
@@ -131,6 +135,7 @@ try {
 MUTATE = 'no-holyFlame';
 try {
     const cfg4 = await import('../core/201-config-5v5-test.js?mut=no-holyFlame');
+    await cfg4.loadGameData();
     await cfg4.loadHexEnhanceData();
     const s4 = cfg4.getSkillParams('小昭', 'hexEnhance');
     if (s4 && s4.holyFlame === undefined) {
@@ -149,7 +154,8 @@ try {
 try {
     const { loadMechanic } = await import('./_lib/install-mechanics.mjs');
     const m302 = await loadMechanic('302-elite-skills');
-    const withSister = [{ isXiaoZhaoSister: true, alive: true }];
+    // core/232 isSisterHexEnhanced 按存活且 role=BUTTERFLY 判姊强化，夹具补真实职业避免整段误判为未生效
+    const withSister = [{ isXiaoZhaoSister: true, alive: true, role: ROLE_TYPES.BUTTERFLY }];
     baseKeys.forEach(k => {
         let got = null;
         try { got = m302.getXiaoZhaoHexEnhance(withSister, [{ key: k }], k); }
@@ -157,7 +163,7 @@ try {
         if (!hex.sister[k]) { notes.push('⚠ 002 缺 sister.' + k + '，姊强化对该海克斯不生效（返回 null）'); return; }
         if (!same(got, hex.sister[k])) problems.push('② 姊在场+海克斯生效时，' + k + ' 取到的强化段与 002 不一致');
     });
-    const noSister = m302.getXiaoZhaoHexEnhance([{ isXiaoZhaoSister: false, alive: true }], [{ key: 'hotBlood' }], 'hotBlood');
+    const noSister = m302.getXiaoZhaoHexEnhance([{ isXiaoZhaoSister: false, alive: true, role: ROLE_TYPES.WARRIOR }], [{ key: 'hotBlood' }], 'hotBlood');
     if (noSister !== null) problems.push('② 姊不在场时 getXiaoZhaoHexEnhance 仍返回强化段（强化会无条件生效）');
     if (baseKeys.length && baseKeys.every(k => refs.sister[k] || !hex.sister[k])) {
         notes.push('② 姊强化派发实证：' + Object.keys(hex.sister).length + ' 个海克斯逐键取到、无姊时返回 null');
