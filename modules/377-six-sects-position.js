@@ -1,11 +1,12 @@
 // modules/377-six-sects-position.js — 六大派站位编排（从 modules/363 buildSixSectsTeam 拆出）：
 //   三渡锁位 / 张三丰 1 号位 / 模板凑职业与排位 / 唐文亮标枪位 / 周芷若宋青书落位 / 其余精英与随机补位。
-// 预估字节数：约 9.5 KB（9740 字节）
-export const VER = 'modules/377-six-sects-position.js V1.0.0';
+// 预估字节数：约 9.7 KB（9950 字节）
+// V1.0.1 | 2026-12-25 #419 附带修复：恢复调用方传入 template/currentStage，去掉与形参冲突的重复 let template 声明（结构优化二十五漏搬）
+export const VER = 'modules/377-six-sects-position.js V1.0.1';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { baseHeroName } from '../core/202-unit.js';
 
-export function placeSixSectsUnits({ allUnits, template, enemyPosSet, sanDuLayout, C, _rng, _rand, getGameData }) {
+export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosSet, sanDuLayout, C, _rng, _rand, getGameData }) {
     const enemyElitePosMap = Object.entries(C.ENEMY_ELITE_POS_FLAGS_MAP);
         // 三渡正三角锁位：2/7/9 号位 + 炎魔狮王 5 号位（先占位，模板排位与随机补齐自动跳过）
         //   枯禅轮回阵（倒三角）：三渡锁 1/3/8，魔化谢逊锁 5 号位（同先占位口径）
@@ -20,8 +21,7 @@ export function placeSixSectsUnits({ allUnits, template, enemyPosSet, sanDuLayou
             const demonXiexun = allUnits.find(u => u.name === '魔化谢逊');
             if (demonXiexun) { demonXiexun.pos = 5; demonXiexun.state._originalPos = 5; enemyPosSet.add(5); }
         }
-        let template = variantPosTemplate || (C.ENEMY_POS_TEMPLATES && C.ENEMY_POS_TEMPLATES[currentStage] ? C.ENEMY_POS_TEMPLATES[currentStage] : null);
-        // 空对象模板归一成 null：{} 是 truthy，会让下面「模板分支」再跑一次 init/applyBonus（三渡阵就吃过这个）
+        // template 由调用方 modules/363 算好传入（结构优化二十五漏搬计算式，此处不再重复声明）
         if (template && Object.keys(template).length === 0) template = null;
         let eliteUnits = allUnits.filter(u => C.ELITE_POOL && C.ELITE_POOL[currentStage] && C.ELITE_POOL[currentStage].some(e => e.name === u.name));
         let normalUnits = allUnits.filter(u => !eliteUnits.includes(u));

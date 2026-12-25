@@ -1,8 +1,9 @@
 // modules/363-six-sects-team-builder.js — 六大派侧阵容生成（关卡变体/精英混入/三渡/站位），从 modules/330 拆出
-// 预估字节数：约 28.5 KB（29200 字节）
+// 预估字节数：约 23.9 KB（24520 字节）
+// V1.1.1 | 2026-12-25 #419 附带修复：L21 `function export function` 语法残笔改回 export function + 补回传给 377 的 template 计算式（结构优化二十五漏搬致 ReferenceError）
 // V1.1.0 | 2026-12-25 结构优化二十五：站位编排段拆至 modules/377-six-sects-position.js（RNG 消耗顺序不变）
 // V1.0.0 | 2026-12-23 从 modules/330 initBattleTeams 拆出六大派段（RNG 消耗顺序与原地逐字一致）
-export const VER = 'modules/363-six-sects-team-builder.js V1.1.0';
+export const VER = 'modules/363-six-sects-team-builder.js V1.1.1';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
 import { Unit, baseHeroName } from '../core/202-unit.js';
@@ -18,7 +19,7 @@ export function getSixSectsWeakElitePools() {
     return { M107: p.M107, M104: p.M104, M100: p.M100 };
 }
 
-function export function buildSixSectsTeam({ _rng, currentStage, forceWeakElite }) {
+export function buildSixSectsTeam({ _rng, currentStage, forceWeakElite }) {
     const ENEMY_M = CONFIG.ENEMY_M;
     const ENEMY_POOL_TIER = CONFIG.ENEMY_POOL_TIER;
     const _rand = (min, max) => _rng.nextInt(min, max);
@@ -355,7 +356,9 @@ function export function buildSixSectsTeam({ _rng, currentStage, forceWeakElite 
             }
         }
         let allUnits = [...enemyUnits];
-        placeSixSectsUnits({ allUnits, template, enemyPosSet, sanDuLayout, C, _rng, _rand, getGameData });
+        // 站位模板：变体自带优先，否则回落关卡级模板（结构优化二十五拆出 377 时漏留此计算式）
+        const template = variantPosTemplate || (C.ENEMY_POS_TEMPLATES && C.ENEMY_POS_TEMPLATES[currentStage] ? C.ENEMY_POS_TEMPLATES[currentStage] : null);
+        placeSixSectsUnits({ allUnits, template, currentStage, enemyPosSet, sanDuLayout, C, _rng, _rand, getGameData });
         enemyTeam = allUnits;
     }
 
