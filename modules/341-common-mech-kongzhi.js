@@ -5,7 +5,9 @@
 //          技能只借一回合、已生效效果（女装/癫/断锤/潜伏等）跨回合延续，不再在 341 硬清状态
 // V1.7.0 | 2026-12-25 技能交互骨架第 2 期：偷学池 = 敌方技能卡 + 未归卡的 mechanics；偷到的卡走 grantAbilityCard 由 core/247 安装；
 //          legacy 机制安装套 withInstallScope（mod.fromAbility 打 @stolen 戳）；删除 _stealSources 中文名白名单与 SKILL_ACTIVATED 手动喊话
-export const VER = 'modules/341-common-mech-kongzhi.js V1.7.0';
+// V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
+//          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
+export const VER = 'modules/341-common-mech-kongzhi.js V1.8.0';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, getMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -220,6 +222,7 @@ export const stealSkillHandler = {
         if (!hasEffectInstance(self, 'duanChuiForm')) self.state._immuneExecute = false;
         if (!self.alive) return;
         const enemy = teamOf({ A, B }, self.camp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY);
+        const ally = teamOf({ A, B }, self.camp);
         const gd = getGameData();
         const DECLARATIVE_KEYS = ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules', 'targetRule'];
         const isInstallable = (m) => {
@@ -232,25 +235,38 @@ export const stealSkillHandler = {
             }
             return DECLARATIVE_KEYS.some(k => k === 'targetRule' ? !!m[k] : (Array.isArray(m[k]) && m[k].length > 0));
         };
-        const pool = [];
-        enemy.forEach(u => {
-            if (!u || !u.alive) return;
-            // ① 敌方原生技能卡
-            for (const card of getAbilityCardsByOwner(u.name)) {
-                if (STEAL_CARD_SELF_EXCLUDE.indexOf(card.id) >= 0) continue;
-                pool.push({ kind: 'card', name: u.name, card, label: card.label });
-            }
-            // ② 敌方还没被卡接管的 mechanics 条目
-            const cfg = gd && gd.characters && gd.characters[u.name];
-            if (!cfg || !Array.isArray(cfg.mechanics)) return;
-            cfg.mechanics.forEach((m, index) => {
-                if (!isInstallable(m)) return;
-                pool.push({ kind: 'mech', name: u.name, index, entry: JSON.parse(JSON.stringify(m)) });
+        // 建偷学池：某方存活单位持有的技能卡 + 未被卡接管的 mechanics 条目；skipSelfUid 用于队友池排除空智自己
+        const buildPool = (units, skipSelfUid) => {
+            const pool = [];
+            units.forEach(u => {
+                if (!u || !u.alive) return;
+                if (skipSelfUid && u.uid === skipSelfUid) return;
+                // ① 原生技能卡
+                for (const card of getAbilityCardsByOwner(u.name)) {
+                    if (STEAL_CARD_SELF_EXCLUDE.indexOf(card.id) >= 0) continue;
+                    pool.push({ kind: 'card', name: u.name, card, label: card.label, key: 'card:' + card.id });
+                }
+                // ② 还没被卡接管的 mechanics 条目
+                const cfg = gd && gd.characters && gd.characters[u.name];
+                if (!cfg || !Array.isArray(cfg.mechanics)) return;
+                cfg.mechanics.forEach((m, index) => {
+                    if (!isInstallable(m)) return;
+                    pool.push({ kind: 'mech', name: u.name, index, entry: JSON.parse(JSON.stringify(m)), key: 'mech:' + u.name + ':' + (m.type || index) });
+                });
             });
-        });
-        if (pool.length === 0) return;
-        const picked = pool[getBattleRng().nextInt(0, pool.length - 1)];
+            return pool;
+        };
+        // 2026-12-25 老板拍板：每回合偷两个 —— 敌方池随机 1 个 + 己方队友池随机 1 个（先敌方、后队友，各掷一次 rng）
+        const enemyPool = buildPool(enemy, null);
+        const allyPool = buildPool(ally, self.uid);
+        const pickedEnemy = enemyPool.length ? enemyPool[getBattleRng().nextInt(0, enemyPool.length - 1)] : null;
+        const usedKeys = new Set(pickedEnemy ? [pickedEnemy.key] : []);
+        const allyCandidates = allyPool.filter(p => !usedKeys.has(p.key));   // 镜像同名阵容时防偷到同一个
+        const pickedAlly = allyCandidates.length ? allyCandidates[getBattleRng().nextInt(0, allyCandidates.length - 1)] : null;
+        if (!pickedEnemy && !pickedAlly) return;
         const frameMeta = { abilityId: 'kongZhi.stealSkill', owner: '空智', label: '11门绝技', holder: self, log, instId: `kongZhi.stealSkill@${self.uid}` };
+        // 装一次偷学结果（卡走 grantAbilityCard；旧机制嫁接 + withInstallScope），返回战报用的中文技能名
+        const stealOne = (picked) => {
         let skillLabel = picked.label || '';
         if (picked.kind === 'card') {
             // 技能卡偷学：只记一张「本回合授予」的卡，触发器和 onInstall 由 247 统一安装
@@ -327,8 +343,13 @@ export const stealSkillHandler = {
                 }
             });
         }
-        // 战报必须写中文已在上方求好（skillLabel），此处只负责播报
-        pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了敌人的【${skillLabel}】！`, { floatText: '📖', floatUid: self.uid });
+        return skillLabel;
+        };
+        // 战报中文名由 stealOne 返回；两个都偷到就并列播一条
+        const parts = [];
+        if (pickedEnemy) parts.push(`敌人的【${stealOne(pickedEnemy)}】`);
+        if (pickedAlly) parts.push(`同门的【${stealOne(pickedAlly)}】`);
+        pushSkillAnnounce(log, self, '11门绝技', `📖 空智顿悟，偷学了${parts.join('与')}！`, { floatText: '📖', floatUid: self.uid });
     }
 };
 
