@@ -13,6 +13,7 @@
 // 版本 V1.2.0（2026-12-25）｜预估 6.2 KB（6250 字节）｜白名单回源登记 core/237、modules/353/359/368 初始化/刷新/构造期直写
 
 // tests/stat-source-audit.mjs | V1.1.0 | 2026-12-16 属性修饰来源审计（addMod 契约/禁裸改属性）
+// V1.2.0 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 export const VER = 'tests/stat-source-audit.mjs V1.2.0';
 
 import { readdirSync, readFileSync } from 'node:fs';

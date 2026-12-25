@@ -1,6 +1,7 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 16.9 KB（17271 字节）
+// 预估字节数：约 17.0 KB（17372 字节）
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
+// V2.8.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';

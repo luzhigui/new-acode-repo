@@ -1,6 +1,7 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 26.3 KB（26906 字节）
+// 预估字节数：约 26.4 KB（27009 字节）
 // V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
+// V6.11.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 export const VER = 'core/216-skill-mechanisms.js V6.11.1';
 
 import { readAttackSettlement } from './225-damage-settlement.js';

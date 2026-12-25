@@ -1,6 +1,7 @@
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
-// 预估字节数：约 16.6 KB（17001 字节）
+// 预估字节数：约 17.1 KB（17102 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
+// V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 export const VER = 'core/230-battle-role-hooks.js V1.0.1';
 
 import { readAttackSettlement } from './225-damage-settlement.js';

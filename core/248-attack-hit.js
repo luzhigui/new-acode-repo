@@ -1,6 +1,7 @@
 // core/248-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
-// 预估字节数：约 9.2 KB（9441 字节）
+// 预估字节数：约 9.3 KB（9542 字节）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
+// V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 
 export const VER = 'core/248-attack-hit.js V1.0.1';
 import { isHorseUnit } from './232-unit-kind.js';

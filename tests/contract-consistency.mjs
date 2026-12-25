@@ -1,9 +1,13 @@
+// V1.0.1 | 2026-12-25 #412：翻译器文本抽取自动跟随一步 `export {...} from './...'` 兼容转口——
+//   主代码把攻击族实现迁 render/428-attack-translator-impl.js 后，416 只剩同名转口，
+//   旧版只扫 416 源码文本 ⇒ 漏看 428 里 [XING_FEN_GRANT]: () => null 的空转登记，误报「方向B 漏登记」。
+//   判据/门槛/断言一字未动，只补源码抽取落点（多文件轮询同源方法）。
 // tests/contract-consistency.mjs — 静态一致性契约网：①门槛一致性 ②翻译器契约
 //     函数本体原文求值**（直接调被测函数，不复刻门槛实现——「规则不许复制产品旧实现」），
 //     C. 58 登记 → 表内条目不许是 `() => null` 恒空形态（登记说产、表里恒空）。
 //     一律硬红——「解析失效 = 空跑出绿」不许有。
 // 退出码：任一硬红 exit 1。用法：node tests/contract-consistency.mjs
-export const VER = 'tests/contract-consistency.mjs V1.0.0';
+export const VER = 'tests/contract-consistency.mjs V1.0.1';
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -147,15 +151,26 @@ async function main() {
     // ② 翻译器契约
     const translators = new Set([...Object.keys(ATTACK_TRANSLATORS), ...Object.keys(HEAL_TRANSLATORS),
         ...Object.keys(CONTROL_TRANSLATORS), ...Object.keys(STAT_TRANSLATORS)]);
+    // 兼容转口跟随：入口若是 `export {...} from './impl.js'`，把实现文件原文一并纳入抽取面
+    //   （#412：416 已转口到 428，只扫 416 文本会漏看空转登记，产生方向B 假红）
+    const sourceWithReExports = (rel) => {
+        const src = read(rel);
+        const parts = [src];
+        for (const m of src.matchAll(/export\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"]/g)) {
+            try { parts.push(readFileSync(fileURLToPath(new URL(m[1], new URL(rel, import.meta.url))), 'utf8')); }
+            catch (e) { /* 转口目标缺失交给模块 import 自身报错，不在这里掩盖 */ }
+        }
+        return parts.join('\n');
+    };
     const famSrc = ['416-actions-translate-attack', '418-actions-translate-heal',
         '417-actions-translate-control', '419-actions-translate-stat', '415-actions-translate']
-        .map(f => read('../render/' + f + '.js')).join('\n');
+        .map(f => sourceWithReExports('../render/' + f + '.js')).join('\n');
     // 38 入口的回合族三条是内联 [FACT_TYPES.X]: 键，文本提取补进合成表；恒空条目同源识别
     const stubKeys = new Set();
     for (const m of famSrc.matchAll(/\[FACT_TYPES\.(\w+)\]:\s*\(\s*\)\s*=>\s*null/g)) {
         stubKeys.add(FACT_TYPES[m[1]]);
     }
-    for (const m of read('../render/415-actions-translate.js').matchAll(/\[FACT_TYPES\.(\w+)\]:/g)) {
+    for (const m of sourceWithReExports('../render/415-actions-translate.js').matchAll(/\[FACT_TYPES\.(\w+)\]:/g)) {
         translators.add(FACT_TYPES[m[1]]);
     }
     const r2 = checkTranslators(FACT_SPECS, translators, stubKeys);

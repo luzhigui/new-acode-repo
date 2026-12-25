@@ -1,6 +1,7 @@
 // core/249-attack-apply-result.js — 攻击链步骤3/4：伤害计算后的目标承伤、护盾、回血与结果落账（从 core/212 拆出）
-// 预估字节数：约 13.4 KB（13710 字节）
+// 预估字节数：约 13.5 KB（13811 字节）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
+// V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 
 export const VER = 'core/249-attack-apply-result.js V1.0.1';
 import { isHorseUnit } from './232-unit-kind.js';
