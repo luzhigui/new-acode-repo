@@ -1,8 +1,9 @@
 // modules/377-six-sects-position.js — 六大派站位编排（从 modules/363 buildSixSectsTeam 拆出）：
 //   三渡锁位 / 张三丰 1 号位 / 模板凑职业与排位 / 唐文亮标枪位 / 周芷若宋青书落位 / 其余精英与随机补位。
-// 预估字节数：约 9.7 KB（9950 字节）
+// 预估字节数：约 10.0 KB（10240 字节）
 // V1.0.1 | 2026-12-25 #419 附带修复：恢复调用方传入 template/currentStage，去掉与形参冲突的重复 let template 声明（结构优化二十五漏搬）
-export const VER = 'modules/377-six-sects-position.js V1.0.1';
+// V1.0.2 | 2026-12-25 修 zhouPriority 块作用域泄漏（ReferenceError: zhouPriority is not defined）：提到 if 外层
+export const VER = 'modules/377-six-sects-position.js V1.0.2';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { baseHeroName } from '../core/202-unit.js';
 
@@ -87,8 +88,10 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         }
         const zhou = eliteUnits.find(u => u.isZhouZhiruo);
         const song = eliteUnits.find(u => u.isSongQingshu);
+        // V1.0.2：zhouPriority 提到外层——原先声明在 if(zhou && pos==null) 块内，周芷若已占位/不在场时
+        //   宋青书落位段读到未定义变量抛 ReferenceError（xiaozhao 两用例崩在 buildSixSectsTeam）。
+        const zhouPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isZhouZhiruo;
         if (zhou && zhou.pos == null) {
-            const zhouPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isZhouZhiruo;
             if (!Array.isArray(zhouPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos.isZhouZhiruo');
             let placed = false;
             for (const p of zhouPriority) { if (!enemyPosSet.has(p)) { zhou.pos = p; zhou.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
