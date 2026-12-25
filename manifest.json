@@ -1,7 +1,7 @@
 {
- "ver": "9052a245c290367001c675951a7c134e2e01293b52f960a39e63fecd9933ea1a",
+ "ver": "4bf98b1b7c300e16a956de25442ae0f35089782781c2e1968d5d5ef85abe1039",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 248,
+ "count": 249,
  "files": [
   [
    "content/001-game-data.json",
@@ -133,7 +133,7 @@
   ],
   [
    "core/229-battle-shield-ops.js",
-   "0b4d9f06c19377fe25b68032759a7bbfeced1bedd3536a0d1e684a3ab8fa6e5b"
+   "8184c369280d73d29d0a28ec8651dc2b32b9824ac86654112314ee0dbe335c1d"
   ],
   [
    "core/230-battle-role-hooks.js",
@@ -161,11 +161,11 @@
   ],
   [
    "core/236-stat-mods.js",
-   "4cbfa66211b14f5c029d7303c14ae4adf5e715a9187b80cdcc861ef99ab2e75e"
+   "e4bda259a2a0d40638b86738a1e1e7112a5c8c98ff41d93de258bfeafec58de0"
   ],
   [
    "core/237-battle-state-ops.js",
-   "9e76a7829cb85b1320f36e977d042c707fee02d530a1e3f78cd17d06b44ba3e0"
+   "95f31ee5cdb9618f0880ef0223dd37ff63f1828e3988706d9142d2a32889dd21"
   ],
   [
    "core/238-position-ops.js",
@@ -205,7 +205,7 @@
   ],
   [
    "core/247-ability-context.js",
-   "45ee54ab6991b3d2727c41841b1493dfdd9bae3ea52978ff5fa093495e54fbb4"
+   "006ca6934af584f4c391f07af2d24de1c0f97831b726c2b11490f39e131c63bb"
   ],
   [
    "core/247-attack-select-target.js",
@@ -217,7 +217,7 @@
   ],
   [
    "core/248-effect-instances.js",
-   "44edf1a936a84510b77bbff039d90871a447105bd1089043238b822872139bb7"
+   "0912c77c1d10587aa874c5e56bdbc590898abdcb248eacda09e80ab28ed94e63"
   ],
   [
    "core/249-attack-apply-result.js",
@@ -721,7 +721,11 @@
   ],
   [
    "player/513-battle-export.js",
-   "c3c713125794afa84b72196937af4f0929ad8f32c237d77a8e8200d2ed0c038b"
+   "f93ace7aabc4366dd033b2ce394085950601fea0cbc4acdbac37684965d4eeeb"
+  ],
+  [
+   "player/514-battle-report-codec.js",
+   "7c7d28f7605186239d7314a95d9b3755b1d3c89593b7cd3066b0ad1145418304"
   ],
   [
    "render/401-fact-renderer.js",
@@ -969,7 +973,7 @@
   ],
   [
    "ui/734-lineup-controls.js",
-   "1b62298db6f69cee1495c7e6ce2cb541e5f4f0abbd464db941ee6070bc1abd5b"
+   "a8974eb7a77cdaf5178176aa244b04a16f0ff5a66ddab5a248badc5e83967cf8"
   ],
   [
    "ui/736-battle-report.js",

@@ -213,7 +213,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-08 补登记 50：玩家层战报导出（42/61/64/68 已 import）
     // 2026-11-11 51（战报日志分析）已从 player 迁入工具箱 tools/8040-battle-log-analyze.js，
     //   按老板要求归「📦 存档」组、不随包 —— 见 ARCHIVE_FILES，不在此处登记
-    '../player/513-battle-export.js',
+    '../player/513-battle-export.js', '../player/514-battle-report-codec.js',
     // ui（UI 主控）
     '../ui/701-main-utils.js', '../ui/702-main-5v5-test.js', '../ui/737-bug-context.js', '../ui/703-ui-render-5v5-test.js',
     '../ui/704-main-state.js', '../ui/705-main-dialogs.js', '../ui/736-battle-report.js', '../ui/706-main-battle.js',
@@ -715,7 +715,7 @@ export const UI_LOW_FREQ = new Set([
 // 2026-11-16 新增：播放器低频（整组约 127 KB，切出「不看也能改战斗逻辑」的边角，省 ~4.6 万字节）
 //   核心循环（503/504/506/508/509/512）留高频：那是每一帧都在跑的东西。
 export const PLAYER_LOW_FREQ = new Set([
-    '../player/513-battle-export.js',       // 22.4 KB 战斗导出/日志落盘
+    '../player/513-battle-export.js', '../player/514-battle-report-codec.js',       // 22.4 KB 战斗导出/日志落盘
     '../player/510-renderer.js',            // 7.6 KB 渲染器壳
     '../player/511-battle-report.js',       // 6.9 KB 战报文案
     '../player/502-player-buff-ui.js',      // 4.0 KB buff 面板
