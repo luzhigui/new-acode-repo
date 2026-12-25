@@ -5,7 +5,7 @@
 // V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
 // V1.3.0 | 2026-12-25 记录文本格式函数拆至 ui/739-bug-record-format.js
 // V1.4.0 | 2026-12-25 已记录列表弹层拆至 ui/742-bug-saved-list.js
-export const VER = 'ui/730-error-capture.js V1.4.0';
+export const VER = 'ui/730-error-capture.js V1.5.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import {
@@ -17,6 +17,8 @@ import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTit
 import { createLogAnchorController } from './733-log-anchor-controller.js';
 import { recordLines, buildSavedCopyText, buildSingleRecordText } from './739-bug-record-format.js';
 import { createBugSavedList } from './742-bug-saved-list.js';
+import { renderUnitChips } from './744-bug-unit-chips.js';
+import { createErrorList } from './745-bug-error-list.js';
 
 (function initErrorCapture() {
     const logAnchor = createLogAnchorController({ logCtxBefore: LOG_CTX_BEFORE, logCtxAfter: LOG_CTX_AFTER, showToast });
@@ -260,38 +262,7 @@ import { createBugSavedList } from './742-bug-saved-list.js';
         unitBar.appendChild(unitLabel); unitBar.appendChild(chipWrap);
         box.appendChild(unitBar);
 
-        const buildUnitChips = () => {
-            chipWrap.innerHTML = '';
-            chips.clear();
-            let list = [];
-            try { list = (typeof window.__BUG_UNITS__ === 'function' ? window.__BUG_UNITS__() : []) || []; }
-            catch (e) { list = []; }
-            if (!list.length) {
-                const none = document.createElement('div');
-                none.textContent = '当前没有可点的角色（没开打也能直接写描述保存）';
-                none.style.cssText = 'font-size:11px;color:#8d7d5f;';
-                chipWrap.appendChild(none);
-                return;
-            }
-            list.forEach(u => {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.textContent = u.name;
-                b.style.cssText =
-                    'min-height:32px;padding:4px 10px;border-radius:16px;font-size:12px;cursor:pointer;' +
-                    'background:#2a1d10;color:#e8d9b5;border:1px solid #7a5c2e;';
-                b.onclick = () => {
-                    const on = b.dataset.on === '1';
-                    b.dataset.on = on ? '0' : '1';
-                    b.style.background = on ? '#2a1d10' : '#6b4a12';
-                    b.style.borderColor = on ? '#7a5c2e' : '#ffd700';
-                    b.style.color = on ? '#e8d9b5' : '#ffe9a8';
-                };
-                b.title = (u.camp === 'ally' ? '明教' : '六大派') + ' · 站位 ' + (u.pos || '?');
-                chipWrap.appendChild(b);
-                chips.set(u.uid, { btn: b, name: u.name });
-            });
-        };
+        const buildUnitChips = () => renderUnitChips({ chipWrap, chips });
 
         // 0 报错时就是纯手动记录：顺手把「关联单位」候选露出来（有报错时不占高度）
         if (!candidates.length) {
@@ -490,95 +461,8 @@ import { createBugSavedList } from './742-bug-saved-list.js';
         window.__dshBugBtnTimer = setInterval(syncBugBtn, 1000);
     } catch (e) { setInterval(syncBugBtn, 1000); }
 
-    // ---------- 添加一行错误到面板 ----------
-    function addLine(text, type) {
-        const line = document.createElement('div');
-        line.style.marginBottom = '4px';
-        line.style.padding = '4px';
-        line.style.borderRadius = '4px';
-        line.style.position = 'relative';
-
-        // 颜色和背景
-        if (type === 'error') {
-            line.style.color = '#f55';
-            line.style.background = 'rgba(255,50,50,0.15)';
-            line.style.borderLeft = '3px solid #f55';
-        } else if (type === 'warn') {
-            line.style.color = '#fa0';
-            line.style.background = 'rgba(255,170,0,0.1)';
-            line.style.borderLeft = '3px solid #fa0';
-        } else {
-            line.style.color = '#ccc';
-            line.style.background = 'rgba(255,255,255,0.05)';
-            line.style.borderLeft = '3px solid #888';
-        }
-
-        const pre = document.createElement('pre');
-        pre.textContent = text;
-        pre.style.margin = '0';
-        pre.style.whiteSpace = 'pre-wrap';
-        pre.style.wordBreak = 'break-all';
-        pre.style.fontSize = '10px';
-        line.appendChild(pre);
-
-        // 单条复制按钮
-        const copyBtn = document.createElement('button');
-        copyBtn.textContent = '复制';
-        copyBtn.style.cssText =
-            'position:absolute;top:4px;right:4px;font-size:9px;padding:0 4px;' +
-            'background:#333;color:#ccc;border:1px solid #555;border-radius:2px;cursor:pointer;';
-        copyBtn.onclick = (e) => {
-            e.stopPropagation();
-            navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-        };
-        line.appendChild(copyBtn);
-
-        // logTail：报错当场的日志末尾快照（只在内存里，跟着这条错误走）。
-        //   记录时日志往往已经跑远几十步，只用「保存那一刻」的日志会丢现场。
-        bugRecords.push({
-            time: nowIso(), type: type || 'info', text,
-            summary: summarizeError(text, type),
-            logTail: captureLogTail(LOG_TAIL_LIMIT)
-        });
-        if (bugRecords.length > 200) bugRecords.shift();
-        errorPanel.appendChild(line);
-        errorPanel.style.display = 'block';
-        btnBar.style.display = 'block';
-        errorPanel.scrollTop = errorPanel.scrollHeight;
-    }
-
-    // ---------- 全局错误 ----------
-window.addEventListener('error', function(e) {
-    const loc = e.filename ? `${e.filename}:${e.lineno}` : '';
-    const msg = e.error && e.error.stack
-        ? loc + '\n' + e.error.stack
-        : (e.message ? loc + ' ' + e.message : loc);
-    addLine(msg, 'error');
-});
-    // ---------- Promise 拒绝 ----------
-    window.addEventListener('unhandledrejection', function(e) {
-        const reason = e.reason;
-        const msg = reason && reason.stack
-            ? reason.stack
-            : (reason ? (reason.message || JSON.stringify(reason)) : '未处理的 Promise 拒绝');
-        addLine(msg, 'error');
+    const { addLine, installCaptureHooks } = createErrorList({
+        errorPanel, getBtnBar: () => btnBar, bugRecords, fallbackCopy, nowIso, summarizeError, captureLogTail, formatArgs, LOG_TAIL_LIMIT
     });
-
-    // ---------- 增强 console.error ----------
-    const origError = console.error;
-    console.error = function(...args) {
-        const msg = formatArgs(args);
-        addLine(msg, 'error');
-        origError.apply(console, args);
-    };
-
-    // ---------- 增强 console.warn ----------
-    const origWarn = console.warn;
-    console.warn = function(...args) {
-        const msg = formatArgs(args);
-        addLine(msg, 'warn');
-        origWarn.apply(console, args);
-    };
-
-    // 注意：不拦截 console.log，保持原生性能
+    installCaptureHooks();
 })();

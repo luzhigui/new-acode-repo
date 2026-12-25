@@ -1,7 +1,7 @@
 {
- "ver": "58184df5f994b4a1ba74db2462b682d8ec54cfe1c7ec2e1e2fa97a2ac825a1f2",
+ "ver": "7d16408aa4ef91b8b676513b3e2c8aa023cc222b84b71d6a9956b41b0b0fcc98",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 261,
+ "count": 263,
  "files": [
   [
    "content/001-game-data.json",
@@ -125,7 +125,7 @@
   ],
   [
    "core/227-battle-round-prep.js",
-   "b2b0c078e82eb83ac227e8af0f70ce6b65a5a8e17d9352749020db2e3a4e9fa5"
+   "0f6755f2e53a377a6462c5104f020479a7b1ccb5193db1df5bb45a0b9d978804"
   ],
   [
    "core/228-battle-attack-helpers.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "243f1ec5a1fddee579f8b4d4fe30d65d626d71e3126302e72498827f6f138c21"
+   "bc80fbc6d9f8a4cbfa016d056ddc46e6250a80f66431287f1d104e500c135d00"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -265,7 +265,7 @@
   ],
   [
    "fx/604-fx-position-swap.js",
-   "88366650d0f197ad8d6222e3669d73aa5390332c9a6b374d0052c1cd3d8c9e45"
+   "9f37cc250d55d849094ccf426685394cf054b469780ebb4f6044214888857aba"
   ],
   [
    "fx/605-fx-push-back.js",
@@ -341,7 +341,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "5e3fff4e2c3f1d1aa0a835d1f2f93e6fab8b33eedec726fcd33eadaef5dbff4f"
+   "be0d661245373dfa1bfafdf2c6d8c77fbe0c65d723e642c224deb20ffced1854"
   ],
   [
    "infra/102-core-utils.js",
@@ -393,7 +393,7 @@
   ],
   [
    "infra/114-enums-core-types.js",
-   "bf9c81da6926cff7bd58382ee0cdbbbafcab6a802cdd662bfaad5a32ce6a6059"
+   "096e852fb5475778da06d883836edb80360dd904e78dc6d01320244ada953a4a"
   ],
   [
    "infra/115-enums-mechanic-meta.js",
@@ -489,7 +489,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "6f536d79e10d4034832a818c0b48ae7d6e3f997fcd63f4605381787b31d21257"
+   "2d32bfa6618b3b671c7d9772e5f1829278a02c32d9f3d796ff88720f1195cd79"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -629,7 +629,7 @@
   ],
   [
    "modules/358-hex-effect-impls.js",
-   "e4c889a8a63e6d34e02d0d7cb819c209f8ca1add8b4b572ed29c70e3b9630556"
+   "ce5514e8edb4bcfcfbba11ba6475740bef750183d71c223364486dec372e3443"
   ],
   [
    "modules/359-battle-init-finalize.js",
@@ -641,7 +641,7 @@
   ],
   [
    "modules/361-error-capture-data.js",
-   "fe4a0e68d55b15dfb551f41a01bf18fc87eb395d5fb262986ea282e875b0bc22"
+   "889f596978b4dee4e732bf6604b0839954f657e10ac2b4702367b075e71182bb"
   ],
   [
    "modules/362-voice-lines.js",
@@ -661,7 +661,7 @@
   ],
   [
    "modules/366-sixsects-san-du-shared.js",
-   "2f33484d0362d3b8c6b0581935f57c20bd8f5807452106ba62c25611dbe8397f"
+   "25a64b888e06b89abfb4049310ba3114cd22c130c9c4191cf780af1009d53911"
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
@@ -693,7 +693,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "cbf6d3f9fd3375b496de552caff4a4648db0360da4d175ec59688d1a848452dd"
+   "bba1ca51f32c03a7ea8be58d5af9c2cc8708f2e4a2f11b5e4bac813e45c842b7"
   ],
   [
    "modules/375-tangwenliang-position.js",
@@ -797,7 +797,7 @@
   ],
   [
    "render/409-facts-control.js",
-   "7fb623b2120b3337f74852367c590a089ab54e3e5f3a99ffeca097a4fa703eae"
+   "0f442dd7722e5e76574c8b00cbea4be0811f86a365acab15b967ca752ccfbc16"
   ],
   [
    "render/410-facts-heal.js",
@@ -829,7 +829,7 @@
   ],
   [
    "render/417-actions-translate-control.js",
-   "9c0b2719f479e4f6652a445e7fe88f22d4f27d7d7c3b925e6276d869c4c1a695"
+   "3018c3eb7f749b9497818913e1f0f3be9e59377c99ff8ae7e6e50d7606047fde"
   ],
   [
    "render/418-actions-translate-heal.js",
@@ -881,7 +881,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "71713b83a1d9ca1f836ecb84e52a413d7da593f48e2eb08a18e0166b99303c99"
+   "5165d9a815af3d385d351cee5f3faefe582e836d28e2337f4c8c37c21725d5ff"
   ],
   [
    "tsconfig.json",
@@ -997,7 +997,7 @@
   ],
   [
    "ui/730-error-capture.js",
-   "06f46b42a389de760e4d7a38aac7ca119a04de7dc7b5c99b222bdb6fa63fc498"
+   "abf4605aead5ee910807acc2625a7d4efd0afaaf223581ddcda2ed00c54d19ba"
   ],
   [
    "ui/731-perf-preview.js",
@@ -1046,6 +1046,14 @@
   [
    "ui/743-hanlisa-aim-art.js",
    "1f21b3f74c56937140de282f5d1a038051a44e50d9c48e8a0cc9575f613d686d"
+  ],
+  [
+   "ui/744-bug-unit-chips.js",
+   "340dc9cf4e477d6fe686249b2c22a9c28fe1d14dc16168f21ca12cebfa9c488a"
+  ],
+  [
+   "ui/745-bug-error-list.js",
+   "9f23255ab642702e9590b32f5a61d48acbdfe42706a414ebe877eab7ad6dec47"
   ]
  ]
 }
