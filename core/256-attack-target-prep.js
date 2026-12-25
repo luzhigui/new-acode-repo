@@ -139,3 +139,4 @@ export function prepareAttackTarget(env) {
     }
     return { done: false, target, phantomFact, healLogFrom, healEvtCursor, healTrace, preFrameDead };
 
+}

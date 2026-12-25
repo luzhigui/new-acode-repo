@@ -1,5 +1,5 @@
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
-// 预估字节数：约 44.1 KB（45143 字节）
+// 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 export const VER = 'core/209-battle-attack.js V6.9.0';
@@ -45,15 +45,6 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     let auditSilentHeals = null;
     let healTrace = new Map();
     let preFrameDead = new Set();
-
-    const prep = prepareAttackTarget({ unit, allySide, enemySide, log, A, B, state, lockedTargetUid, lockCtx });
-    if (prep.done) return prep.result;
-    target = prep.target;
-    phantomFact = prep.phantomFact;
-    healLogFrom = prep.healLogFrom;
-    healEvtCursor = prep.healEvtCursor;
-    healTrace = prep.healTrace;
-    preFrameDead = prep.preFrameDead;
 
     function resolveAttackStrikeAndDamage() {
     unitActiveBuffs = teamOf(unit, A, B)._activeBuffs;
@@ -668,8 +659,14 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     return true;
     }
 
-    const prepared = prepareAttackTarget();
+    const prepared = prepareAttackTarget({ unit, allySide, enemySide, log, A, B, state, lockedTargetUid, lockCtx });
     if (prepared.done) return prepared.result;
+    target = prepared.target;
+    phantomFact = prepared.phantomFact;
+    healLogFrom = prepared.healLogFrom;
+    healEvtCursor = prepared.healEvtCursor;
+    healTrace = prepared.healTrace;
+    preFrameDead = prepared.preFrameDead;
     const strike = resolveAttackStrikeAndDamage();
     if (strike.done) return strike.result;
     applyHitAndBroadcast();
