@@ -1,21 +1,12 @@
+// V1.0.1 | 2026-12-25 看板 #441：stripComments 改为共享词法内核 lexCleanCore 的薄别名（消除第二份剥注释实现），接口与判据不变。
 // V1.0.0 | 2026-12-25 看板 #437：防假绿公共断言底座（零 node 依赖，Node/浏览器规则共用）——词法剥注释、非空下限、相等且非空、空列表判定、反向咬牙样板；不改任何既有判据/阈值/基线。
-// 预估字节数：5268 字节
-export const VER = 'tests/_lib/health-assert-base.js V1.0.0';
+// 预估字节数：__BYTES__ 字节
+export const VER = 'tests/_lib/health-assert-base.js V1.0.1';
 
-import { lexScanCore } from './js-lex-core.js';
+import { lexCleanCore } from './js-lex-core.js';
 
-// 词法剥注释：复用 js-lex-core 的 owner 归属，仅把注释字符替换为空格，保留等长、换行、字符串与正则字面量。
-export function stripComments(src) {
-    const text = String(src ?? '');
-    const { owners } = lexScanCore(text, { withOwner: true });
-    let out = '';
-    for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        if (owners[i] === 'M' && ch !== '\n') out += ' ';
-        else out += ch;
-    }
-    return out;
-}
+// 词法剥注释：复用共享 js-lex-core 的 clean 视图（唯一实现，保字符串/正则与换行）。
+export const stripComments = (src) => lexCleanCore(String(src ?? ''));
 
 export function isEmptyList(value) {
     return value == null || value.length === 0;

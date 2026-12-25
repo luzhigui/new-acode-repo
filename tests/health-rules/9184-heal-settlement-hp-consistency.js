@@ -25,9 +25,11 @@
 //   - 无三端点的事实一律跳过，不硬套恒等式。
 // 返回契约：{ fail:true, msg } = 失败；'skip' / { fail:false, msg } = 通过。
 // V1.0.0 | 2026-12-21 #254 新增：治疗/吸血结算后 HP 与实落 heal 对账；121/123/124 + rule-domains + 8007 登记。
-export const VER = 'tests/health-rules/9184-heal-settlement-hp-consistency.js V1.0.0';
+// V1.0.1 | 2026-12-25 看板 #442：空列表现象接入公共断言底座 isEmptyList；判据/阈值/输出不变。
+export const VER = 'tests/health-rules/9184-heal-settlement-hp-consistency.js V1.0.1';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
+import { isEmptyList } from '../_lib/health-assert-base.js';
 
 const HEAL_FAMILY = new Set([
     FACT_TYPES.HEAL, FACT_TYPES.KUAI_LE_HEAL, FACT_TYPES.ENDLESS_BREATH,
@@ -43,7 +45,7 @@ const TOL = 1.05;
  */
 export function auditHealSettlementFacts(facts) {
     const fs = facts || [];
-    if (!fs.length) return 'skip';
+    if (isEmptyList(fs)) return 'skip';
 
     const errs = [];
     let judged = 0;

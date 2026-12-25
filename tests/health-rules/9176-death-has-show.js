@@ -1,6 +1,6 @@
 // tests/health-rules/9176-death-has-show.js | 2026-12-06（第 334 轮·存活胜负与结算链域）
 // 体检规则：死亡必有演出（UNIT_DEATH 必须与同 step 的受击/演出事实配对；阵亡必有死亡登记）
-// 预估字节数：约 5.8 KB
+// 预估字节数：6532 字节
 //
 // 背景：core/213 resolveDeaths 是唯一真实死亡出口（killUnit + UNIT_DEATH fact），core/210 V6.5.0 在
 //   每个 phase 收尾补调它，保证死亡事实与造成死亡的动作同一步。本规则守两个方向：
@@ -13,8 +13,10 @@
 //   · 帧边界沿用 285：ATTACK / ROUND_START / ROUND_END 开启新 step，其余 fact 归入当前 step。
 //   · 数据全部取自 facts / afterA / afterE，不读运行时私有状态，与 233/283/284/285 同口径。
 // 基线口径：先量再立规 —— 默认样本 0 反例才保持硬判。
-export const VER = 'tests/health-rules/9176-death-has-show.js V1.1.0';
+// V1.1.1 | 2026-12-25 看板 #442：空列表守卫接入公共断言底座 isEmptyList；判据/阈值/输出不变。
+export const VER = 'tests/health-rules/9176-death-has-show.js V1.1.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
+import { isEmptyList } from '../_lib/health-assert-base.js';
 
 const FRAME_BOUNDARY = new Set([
     FACT_TYPES.ATTACK,
@@ -55,7 +57,7 @@ export const rule334 = {
     name: '死亡必有演出(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         const fs = (facts && facts.length) ? facts : ((ctx && ctx.facts) || []);
-        if (!fs.length) return 'skip';
+        if (isEmptyList(fs)) return 'skip';
         if (!Array.isArray(afterA) || !Array.isArray(afterE)) return 'skip';
 
         const deathUids = new Set();       // 全流 UNIT_DEATH 登记过的 uid

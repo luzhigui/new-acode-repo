@@ -1,5 +1,6 @@
+// V1.4.0 | 2026-12-25 看板 #441：从「硬编码旧文件路径 + 注释文本尾锚」改为「按导出符号定位模块 + 代码声明尾锚」，修复 modules/319 拆出后抽取失败假红；补 --selftest 活牙；判据/阈值/基线零改。
 // tests/hit-shapes-consistency.mjs — 寒离飒「蓄意轰拳」数值口径对账（静态检查，非运行时体检）
-// V1.1.0 | 2026-10-25 第 134 轮：上游把 ui/79 的九位九形**收口为唯一数据源**——删掉本地抄写的
+// V1.1.0 | 2026-10-25 第 134 轮：上游把 UI 模块 的九位九形**收口为唯一数据源**——删掉本地抄写的
 //        —— 直接求值引擎侧真实源码里的分档/伤害函数，不复刻实现（规则不许复制产品旧实现）。
 //   零触发守卫：真值/引擎源码任一读取失败、或对账格子数为 0 → 硬红（解析失效 = 空跑出绿，不许有）。
 // V1.3.2 | 2026-12-07 第331轮：真值参考跟上 content 的 rowAtkRatio 分档化
@@ -7,9 +8,10 @@
 //    本脚本真值侧还按标量 floor(atk*ratio) 算 → NaN 假红 9 条，且被公共件自证失败掩盖。
 //    真值侧改按 isFront 取 front/back，与另两侧同口径；判据/阈值/基线/退码未动。）
 // 用法：node tests/hit-shapes-consistency.mjs
-export const VER = 'tests/hit-shapes-consistency.mjs V1.3.2';
+export const VER = 'tests/hit-shapes-consistency.mjs V1.4.0';
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { auditAnchorSites, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
@@ -43,15 +45,26 @@ export function extractFunctionSource(src, name) {
     return null;
 }
 
-// ---- 从 modules/27 的结算块里抽「取格分档」原文并求值 ----
-// modules/27 的分档逻辑是一段内联块（tierOf + shapes/tierDen/eightDen + 按排 rowDen 组 cells），不是独立函数。
+// ---- 从 结算模块 的结算块里抽「取格分档」原文并求值 ----
+// 结算模块 的分档逻辑是一段内联块（tierOf + shapes/tierDen/eightDen + 按排 rowDen 组 cells），不是独立函数。
 // 抽取策略：按锚点切出该块原文，包成函数体后求值——求值的是引擎源码本身，不是本检查复刻的版本。
 // V1.3.0 | 2026-11-20 第32轮：引擎两次改口径（11-17 按列穿深 → 11-18 按排两档+半攻击力），
 //   旧 flatMap 整行锚点已不存在。新结构 = tierOf 定义 + if(有形状)/else(按排) 两个 cells 赋值分支；
 //   抽取范围 = 「tierOf 起点 → 真伤声明注释之前」，仍抽引擎源码本体求值，不复刻实现。
+// 符号锚定：不再硬编码旧 modules/319 路径；按导出符号 resolveHanLiSaBurst 扫 modules/ 定位归属模块。
+export function locateModuleBySymbol(pattern = /export\s+function\s+resolveHanLiSaBurst\s*\(/) {
+    const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../modules');
+    for (const f of readdirSync(dir).filter(n => n.endsWith('.js')).sort()) {
+        const src = readFileSync(path.join(dir, f), 'utf8');
+        if (pattern.test(src)) return { rel: 'modules/' + f, src };
+    }
+    return null;
+}
+
+// 按代码声明锚点抽取 tierOf→cells 结算块；尾锚从注释文本改为真实代码声明（不再怕注释被清）。
 export function extractSettlementBlock(src) {
     const startAnchor = 'const tierOf = (a, p) => {';
-    const endAnchor = '// —— 真伤声明';
+    const endAnchor = 'const lines = [], hits = [], bounces = [];';
     const s = src.indexOf(startAnchor);
     const e = s < 0 ? -1 : src.indexOf(endAnchor, s);
     if (s < 0 || e < 0 || e <= s) return null;
@@ -88,14 +101,14 @@ function settlementCells(blockSrc, xl) {
     return byAim;
 }
 
-// ---- 引擎 UI 侧：求值 ui/79 的 dmgMapFor + 取格表 ----
-// V1.1.0 | 2026-10-25 第 134 轮：上游把 ui/79 的九位九形**收口为唯一数据源**——
+// ---- 引擎 UI 侧：求值 UI 模块 的 dmgMapFor + 取格表 ----
+// V1.1.0 | 2026-10-25 第 134 轮：上游把 UI 模块 的九位九形**收口为唯一数据源**——
 //   删除了本地抄写的 `const HIT_MAP = {...}`，改为 `function hitShapeOf(aim)` 直读
-//   content 寒离飒.xuLi.hitShapes（与 modules/27 同一张表，0/未指定 = UI 侧全屏兜底）。
+//   content 寒离飒.xuLi.hitShapes（与 结算模块 同一张表，0/未指定 = UI 侧全屏兜底）。
 //   这是正确的收口（两份数据要同步维护，改一处另一处不跟就会错位），但本检查的抽取器
 //   只认 `const HIT_MAP` ⇒ 抽取返回 null ⇒ 报「抽取或求值失败」并退出码 1。
 //   ★ 这个红是**自检失效**，不是发现了数值漂移：它根本没做比对。更坏的是它一旦长期红着，
-//     以后真出现数值漂移也看不出来（红得没有信息量）⇒ 等于 ui/79 侧口径**彻底失去监控**。
+//     以后真出现数值漂移也看不出来（红得没有信息量）⇒ 等于 UI 模块 侧口径**彻底失去监控**。
 //     这正是第 128 轮立的通规「自检自身也会腐烂」的又一实例，且成因与第 133 轮的牙口腐烂同源：
 //     主代码/上游把被监控对象换了写法，而监控口径没跟。
 //   修法（收紧，不是放宽）：按新写法求值引擎本体的 hitShapeOf（注入 content 真值，不复刻实现），
@@ -111,7 +124,7 @@ export function extractHitMap(src) {
     }
 }
 
-// 新版取格：求值 ui/79 的 hitShapeOf 本体，逐瞄位（含 0）还原成取格表。
+// 新版取格：求值 UI 模块 的 hitShapeOf 本体，逐瞄位（含 0）还原成取格表。
 // hitShapeOf 内部调 getSkillParams('寒离飒', 'xuLi') —— 注入 content 真值，跑的是引擎源码而非复刻。
 export function evalHitShapeOf(src, xl) {
     const shapeSrc = extractFunctionSource(src, 'hitShapeOf');
@@ -194,7 +207,7 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
 
     // 零触发守卫
     if (!truth || !truth.params) problems.push('真值读取失败（content 里找不到 寒离飒.skills.xuLi.params）');
-    if (!settleBlock) problems.push('modules/27 结算块抽取失败（tierOf/取格分档 锚点变了或代码被重构）');
+    if (!settleBlock) problems.push('结算模块 结算块抽取失败（tierOf/取格分档 锚点变了或代码被重构）');
     if (!uiSrc) problems.push('ui/720-hanlisa-aim.js 读取失败');
     if (problems.length) return { problems, stats };
 
@@ -218,11 +231,11 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     try {
         cellsByAim = settlementCells(settleBlock, xl);
     } catch (e) {
-        problems.push('modules/27 结算块求值抛错：' + (e && e.message || e));
+        problems.push('结算模块 结算块求值抛错：' + (e && e.message || e));
         return { problems, stats };
     }
     // ---- 检查⑥：取格表唯一数据源收口（V1.1.0 | 第 134 轮新增）----
-    // 上游已把九位九形收口为 content 唯一数据源：ui/79 删掉本地抄写的 HIT_MAP，改 hitShapeOf 直读 content。
+    // 上游已把九位九形收口为 content 唯一数据源：UI 模块 删掉本地抄写的 HIT_MAP，改 hitShapeOf 直读 content。
     // 收口是对的，但**收口了就得守住**，两条：
     //   ① 不得又抄一份本地表 —— 两份数据要同步维护，改一处另一处不跟就会错位，且错位时 UI 显示
     //      与引擎结算脱钩还不报错（与 132 预览页整份参数快照过期是同一类事故）。
@@ -233,21 +246,21 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     //   （第 134 轮验牙 2 实测抓出：改名 hitShapeOf 后只报「抽取失败」而不报本条，正是被提前 return
     //    短路了。第 133 轮立的通规「新增断言必须先问它有可能报吗」在此第二次应验，且是同一类坑。）
     if (/const\s+HIT_MAP\s*=\s*\{/.test(uiSrc)) {
-        problems.push('ui/79 又抄了一份本地取格表 const HIT_MAP = {...} —— 取格表唯一数据源是 content 寒离飒.xuLi.hitShapes，本地第二份迟早与引擎错位，收口成果不许回退');
+        problems.push('UI 模块 又抄了一份本地取格表 const HIT_MAP = {...} —— 取格表唯一数据源是 content 寒离飒.xuLi.hitShapes，本地第二份迟早与引擎错位，收口成果不许回退');
     }
     if (!extractFunctionSource(uiSrc, 'hitShapeOf')) {
-        problems.push('ui/79 找不到 hitShapeOf（取格表已改为从 content 唯一数据源读取）—— UI 侧抽取已降级或失效，不许静默出绿');
+        problems.push('UI 模块 找不到 hitShapeOf（取格表已改为从 content 唯一数据源读取）—— UI 侧抽取已降级或失效，不许静默出绿');
     }
 
     // ---- ② 引擎 UI 侧求值 ----
     const ui = evalDmgMapFor(uiSrc, xl);
     if (!ui) {
-        problems.push('ui/79 的 取格表 / tierOf / dmgMapFor 抽取或求值失败');
+        problems.push('UI 模块 的 取格表 / tierOf / dmgMapFor 抽取或求值失败');
         return { problems, stats };
     }
 
-    // ---- 检查①：九位九形形状对账（真值 content ↔ 引擎结算 modules/27）----
-    // 注：UI 侧旧对照的 HIT_MAP 已在 713d0ddb 移除——ui/79 现直接读 content 真值(hitShapeOf)，
+    // ---- 检查①：九位九形形状对账（真值 content ↔ 引擎结算 结算模块）----
+    // 注：UI 侧旧对照的 HIT_MAP 已在 713d0ddb 移除——UI 模块 现直接读 content 真值(hitShapeOf)，
     // 与真值同源、结构上不可能脱节，故不再单独比对 UI 侧（避免真值自己比自己）；UI 的伤害口径由检查②覆盖。
     const shapeMismatch = [];
     for (let aim = 1; aim <= 9; aim++) {
@@ -316,8 +329,8 @@ export function checkConsistency({ truth, settleBlock, uiSrc, settleSrc }) {
     const derivedFallbacks = derivedFallbackPatterns(truth.params);
     const settleFallbacks = scanFallbacks(settleSrc, derivedFallbacks);
     const uiFallbacks = scanFallbacks(uiSrc, derivedFallbacks);
-    if (settleFallbacks.length) problems.push(`modules/27 仍有字面量兜底：${settleFallbacks.join('、')} —— 缺参数应报错，不该静默按旧口径算`);
-    if (uiFallbacks.length) problems.push(`ui/79 仍有字面量兜底：${uiFallbacks.join('、')} —— 缺参数应报错，不该静默按旧口径算`);
+    if (settleFallbacks.length) problems.push(`结算模块 仍有字面量兜底：${settleFallbacks.join('、')} —— 缺参数应报错，不该静默按旧口径算`);
+    if (uiFallbacks.length) problems.push(`UI 模块 仍有字面量兜底：${uiFallbacks.join('、')} —— 缺参数应报错，不该静默按旧口径算`);
 
     // ---- 检查⑦（V1.2.0 新增）：抽取锚点的取样面口径审计 ----
     // 本检查的全部证据都是"在源文件里正则抠锚点"得来的：HIT_MAP / hitShapeOf / dmgMapFor /
@@ -364,7 +377,7 @@ export function auditExtractionAnchors(settleSrc, uiSrc) {
         { id: 'flatMap 收尾锚点', re: /\.flatMap\(\(\[a, b, c, d, t\]\) => \[a, b, c\]\.map/g },
     ];
     const problems = [];
-    for (const [label, src] of [['modules/27', settleSrc], ['ui/79', uiSrc]]) {
+    for (const [label, src] of [['结算模块', settleSrc], ['UI 模块', uiSrc]]) {
         const a = auditAnchorSites({ src, anchors: ANCHORS });
         for (const r of a.rows) {
             const ghost = r.phantomLine + r.phantomTail;
@@ -465,6 +478,24 @@ function tierOfRef(aim, pos) {
     return d <= 0 ? 'direct' : (d === 1 ? 'near' : 'far');
 }
 
+// ---- 活牙自证：正常源码必须绿；把结算侧 tierOf 改坏必须红（证明对账不是空跑）----
+export function selftest() {
+    const truth = loadTruth();
+    const mod = locateModuleBySymbol();
+    if (!mod) throw new Error('定位失败：modules/ 下找不到导出符号 resolveHanLiSaBurst');
+    const settleBlock = extractSettlementBlock(mod.src);
+    if (!settleBlock) throw new Error('抽取失败：代码声明锚点未命中');
+    const uiSrc = read('../ui/720-hanlisa-aim.js');
+    const good = checkConsistency({ truth, settleBlock, uiSrc, settleSrc: mod.src });
+    if (good.problems.length !== 0) throw new Error('正常源码应为绿，实际：' + good.problems.join(' | '));
+    const broken = settleBlock.replace('const d = Math.abs(r1 - r2) + Math.abs(c1 - c2);', 'const d = 99;');
+    if (broken === settleBlock) throw new Error('活牙未生效：未找到 tierOf 距离公式');
+    const bad = checkConsistency({ truth, settleBlock: broken, uiSrc, settleSrc: mod.src });
+    if (bad.problems.length === 0) throw new Error('活牙失败：改坏 tierOf 公式后仍绿');
+    console.log(`✅ 活牙自证通过：正常 0 问题；改坏 tierOf 距离后 ${bad.problems.length} 项红；定位模块 ${mod.rel}`);
+    return 0;
+}
+
 // ---- 组装 ----
 function main() {
     console.log('=== 寒离飒·蓄意轰拳 数值口径对账（静态检查）===');
@@ -476,14 +507,19 @@ function main() {
         process.exit(1);
     }
 
-    const settleSrc = read('../modules/319-elite-mingjiao-hanlisa.js');
+    const settleMod = locateModuleBySymbol();
+    if (!settleMod) {
+        console.error('✗ 定位失败：modules/ 下找不到导出符号 resolveHanLiSaBurst');
+        process.exit(1);
+    }
+    const settleSrc = settleMod.src;
     const uiSrc = read('../ui/720-hanlisa-aim.js');
     const settleBlock = extractSettlementBlock(settleSrc);
 
     const { problems, stats } = checkConsistency({ truth, settleBlock, uiSrc, settleSrc });
 
     if (!problems.length) {
-        console.log(`✅ 三方一致：真值(content) ↔ 结算(modules/27) ↔ 引擎UI(ui/79)；且与技能说明口径交叉验证通过`);
+        console.log(`✅ 三方一致：真值(content) ↔ 结算(结算模块) ↔ 引擎UI(UI 模块)；且与技能说明口径交叉验证通过`);
         console.log(`   九位九形 ${stats.shapes} 形 · 逐格伤害对账 ${stats.dmgCells} 格 · 全屏兜底 ${stats.fullCells} 格`);
         console.log(`   分档口径 tierDen=${stats.tierDen} · 8号特例除数=${stats.eightDen} · 字面量兜底 ${stats.settleFallbacks + stats.uiFallbacks} 处`);
         process.exit(0);
@@ -493,4 +529,7 @@ function main() {
     process.exit(1);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    if (process.argv.includes('--selftest')) selftest();
+    else main();
+}

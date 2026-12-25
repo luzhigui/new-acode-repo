@@ -16,9 +16,11 @@
 //   无任何可判 ATTACK fact 返回 'skip'。
 // 返回契约：{ fail:true, msg } = 失败；'skip' / { fail:false, msg } = 通过。
 // V1.0.0 | 2026-12-21 #265 新增：伤害结算 hpLossApplied 与血量链/死亡边界对账；121/123/124 + rule-domains + 8007 登记。
-export const VER = 'tests/health-rules/9185-hp-loss-settlement-consistency.js V1.0.0';
+// V1.0.1 | 2026-12-25 看板 #442：空列表守卫接入公共断言底座 isEmptyList；判据/阈值/输出不变。
+export const VER = 'tests/health-rules/9185-hp-loss-settlement-consistency.js V1.0.1';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
+import { isEmptyList } from '../_lib/health-assert-base.js';
 
 const TOL = 0.11;
 const EPS_DEAD = 1e-6;
@@ -30,7 +32,7 @@ function num(x) { return typeof x === 'number' && isFinite(x); }
  */
 export function auditHpLossSettlementFacts(facts) {
     const fs = facts || [];
-    if (!fs.length) return 'skip';
+    if (isEmptyList(fs)) return 'skip';
     const errs = [];
     let judged = 0;
     for (const f of fs) {

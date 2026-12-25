@@ -1,10 +1,12 @@
+// V1.0.1 | 2026-12-25 看板 #441：剥注释改为复用 _lib/static-truth-slice.mjs 唯一来源（消除第二份实现）；只读普查口径不变。
 // V1.0.0 | 2026-12-25 看板 #435：体检守门「源码文本锚点」只读普查——扫描 tests/ 下 .js/.mjs 对主代码文件:行号、旧文件编号、易变源码文本 needle 的依赖，按风险分档排序；主跑恒 EXIT=0、只读不判红、不改既有判据/阈值/基线。
-// 预估字节数：8983 字节
-export const VER = 'tests/source-anchor-census.mjs V1.0.0';
+// 预估字节数：8059 字节
+export const VER = 'tests/source-anchor-census.mjs V1.0.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from './_lib/static-truth-slice.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -38,41 +40,6 @@ function walkTests(dir, out = []) {
         } else if (ent.isFile() && /\.(?:js|mjs)$/.test(ent.name)) {
             out.push(full);
         }
-    }
-    return out;
-}
-
-// 仅剥注释、保留字符串内容与换行；避免把注释里的历史编号算成运行期锚点风险。
-function stripComments(src) {
-    let out = '';
-    let i = 0;
-    let quote = null;
-    while (i < src.length) {
-        const ch = src[i];
-        const nx = src[i + 1];
-        if (quote) {
-            out += ch;
-            if (ch === '\\' && i + 1 < src.length) { out += src[i + 1]; i += 2; continue; }
-            if (ch === quote) quote = null;
-            i++;
-            continue;
-        }
-        if (ch === '"' || ch === "'" || ch === '`') { quote = ch; out += ch; i++; continue; }
-        if (ch === '/' && nx === '/') {
-            while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
-            continue;
-        }
-        if (ch === '/' && nx === '*') {
-            out += '  '; i += 2;
-            while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-                out += src[i] === '\n' ? '\n' : ' ';
-                i++;
-            }
-            if (i < src.length) { out += '  '; i += 2; }
-            continue;
-        }
-        out += ch;
-        i++;
     }
     return out;
 }
