@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// tests/d14-affix-set-case.mjs | V1.0.0 | 2026-11-08
+// tests/d14-affix-set-case.mjs | V1.1.0 | 2026-12-25
 // D14「词条装备与套装」定向用例：给 319-323 五条规则喂**构造账本+事实**，
 // 正向（应 pass/skip）与负向（应 fail）各跑一遍，证明五条规则都有牙、不是恒绿。
 // 依赖 content/001 + 002 已加载（规则从 CONFIG/002 取真值），用例里不硬编码任何配置数值。
 // 用法：node tests/d14-affix-set-case.mjs    全绿 exit 0；任一条判错 exit 1
-export const VER = 'tests/d14-affix-set-case.mjs V1.0.0';
+export const VER = 'tests/d14-affix-set-case.mjs V1.1.0';
 
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -49,6 +49,7 @@ async function main() {
     const HF = CONFIG.BUFFS.holyFlame;
     const LS = CONFIG.BUFFS.lastStand;
     const W = getRoleBonus(ROLE_TYPES.WARRIOR);
+    const FG = CONFIG.FLY_BLOOD_AURA_ATK;
     const mod = (stat, o) => (Object.assign({ stat: stat }, o));
 
     function makeUnits() {
@@ -76,7 +77,7 @@ async function main() {
             ]
         } };
         const u3 = { uid: 'u3', name: '飞行单位', camp: 'ally', alive: true, _mods: {
-            atk: [mod('atk', { source: '飞行·猎杀', value: 2, ttl: 'permanent', op: 'add', group: 'flyerKill' })]
+            atk: [mod('atk', { source: '飞行·猎杀', value: FG, ttl: 'permanent', op: 'add', group: 'flyerKill' })]
         } };
         return { u1, u2, u3 };
     }
@@ -85,8 +86,8 @@ async function main() {
     const HFA = (uid, field, ratio) => ({ factType: FACT_TYPES.HOLY_FLAME_APPLY, data: { unitUid: uid, unitName: uid, camp: 'ally', field, op: 'mul', ratio } });
     const FLY = (o) => ({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: Object.assign({
         unitUid: 'u3', unitName: '飞行单位', camp: 'ally', skillName: '飞行·猎杀',
-        atkBefore: 10, atkAfter: 12, missChance: 0, missDelta: 0, neverMiss: true,
-        note: '🦇 飞行单位 飞行·猎杀（击杀 敌A）：攻击 10 → 12，未命中免疫（不叠加）'
+        atkBefore: 10, atkAfter: 10 + FG, missChance: 0, missDelta: 0, neverMiss: true,
+        note: `🦇 飞行单位 飞行·猎杀（击杀 敌A）：攻击 10 → ${10 + FG}，未命中免疫（不叠加）`
     }, o) });
 
     const factsOK = [
@@ -153,17 +154,17 @@ async function main() {
     check('322 反向（成长写成一次总和）应 fail：' + summary(r322c), isFail(r322c));
 
     // ── 负向：323 战报与实落不同源 ───────────────────────
-    const factsDelta = factsOK.concat([FLY({ atkBefore: 10, atkAfter: 13, note: '攻击 10 → 13' })]);
-    const uI = makeUnits(); uI.u3._mods.atk.push(mod('atk', { source: '飞行·猎杀', value: 2, ttl: 'permanent', op: 'add', group: 'flyerKill' }));
+    const factsDelta = factsOK.concat([FLY({ atkBefore: 10 + FG, atkAfter: 10 + 2 * FG, note: `🦇 飞行单位 飞行·猎杀（击杀 敌B）：攻击 ${10 + FG} → ${10 + 2 * FG}，未命中免疫（不叠加）` })]);
+    const uI = makeUnits(); uI.u3._mods.atk.push(mod('atk', { source: '飞行·猎杀', value: FG + 1, ttl: 'permanent', op: 'add', group: 'flyerKill' }));
     const r323a = run(rule323, uI, factsDelta);
-    check('323 反向（每次 +3）应 fail：' + summary(r323a), isFail(r323a));
+    check('323 反向（账本单条词条值≠配置）应 fail：' + summary(r323a), isFail(r323a));
 
-    const factsTwo = factsOK.concat([FLY({ atkBefore: 12, atkAfter: 14, note: '🦇 飞行单位 飞行·猎杀（击杀 敌B）：攻击 12 → 14，未命中免疫（不叠加）' })]);
+    const factsTwo = factsOK.concat([FLY({ atkBefore: 10 + FG, atkAfter: 10 + 2 * FG, note: `🦇 飞行单位 飞行·猎杀（击杀 敌B）：攻击 ${10 + FG} → ${10 + 2 * FG}，未命中免疫（不叠加）` })]);
     const uJ = makeUnits();
     const r323b = run(rule323, uJ, factsTwo);
     check('323 反向（战报 2 次但账本仅 1 条）应 fail：' + summary(r323b), isFail(r323b));
 
-    const factsText = [FLY({ note: '🦇 飞行单位 飞行·猎杀：攻击 10 → 14，未命中免疫' })];
+    const factsText = [FLY({ note: `🦇 飞行单位 飞行·猎杀：攻击 10 → ${10 + FG + 1}，未命中免疫` })];
     const r323c = run(rule323, makeUnits(), factsText);
     check('323 反向（战报数字与实落脱节）应 fail：' + summary(r323c), isFail(r323c));
 

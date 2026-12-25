@@ -10,12 +10,13 @@
 // 用法：node tests/hit-confirmed-probe.mjs
 // 退出码：0 = 两条断言全过；1 = 有失败
 //
+// V1.2.0（2026-12-25）｜预估 5.8 KB｜P1/P2 改读统一结算事实 payload.settlement（core/225 readAttackSettlement），旧顶层 payload.dmg 已退场；P3 发动源改读 ABILITY_EXECUTED 出招账本（旧 [发] 插桩仅剩 316 单源，无法覆盖多技能卡）
 // 版本 V1.1.0（2026-12-16）｜预估 5.6 KB｜P3 改口径：只拿「冷谦存活期」发动做恒等式（B-1 定案：阵亡后不再装钩、
 //   死后发动不咬属预期，不再算失败）；诊断行同步改「死后 N 次发动不咬（预期，不计入账）」
 // V1.0.0（2026-12-13）｜预估 5.3 KB
 
 // tests/hit-confirmed-probe.mjs | V1.1.0 | 2026-12-16 阶段 A 定点探针：护罩挡下 vs 常规命中
-export const VER = 'tests/hit-confirmed-probe.mjs V1.1.0';
+export const VER = 'tests/hit-confirmed-probe.mjs V1.2.0';
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -97,16 +98,21 @@ const { Unit } = await import('../core/202-unit.js');
 const { SeededRNG } = await import('../infra/102-core-utils.js');
 const { createRoundStepper } = await import('../core/210-battle-round.js');
 await import('../tests/_lib/install-mechanics.mjs');
+const { readAttackSettlement } = await import('../core/225-damage-settlement.js');
 
 const C = cfgMod.CONFIG;
 const game = await cfgMod.loadGameData();
 
 // —— 记录信号序列（只包 emit，不改行为）——
 const seq = [];
+const abilityFa = [];
 let curRound = 1;
 const rawEmit = eventBus.emit.bind(eventBus);
 eventBus.emit = (signal, payload) => {
     seq.push({ signal, payload, r: curRound });
+    if (signal === SIGNAL_TYPES.ABILITY_EXECUTED && payload && payload.unit && payload.unit.camp === CAMP_TYPES.ENEMY) {
+        abilityFa.push({ key: String(payload.skillKey || payload.abilityId || '?'), alive: !!(lqLive && lqLive.alive), r: curRound });
+    }
     return rawEmit(signal, payload);
 };
 
@@ -158,10 +164,11 @@ const hits = [];
 for (let i = 0; i < seq.length; i++) {
     if (seq[i].signal !== SIGNAL_TYPES.HIT_CONFIRMED) continue;
     const next = seq.slice(i + 1, i + 4).map(s => s.signal);
+    const hitSt = readAttackSettlement(seq[i].payload, 'hit-confirmed-probe');
     hits.push({
-        dmg: seq[i].payload.dmg,
-        hpLossApplied: seq[i].payload.hpLossApplied,
-        shieldAbsorbed: seq[i].payload.shieldAbsorbed,
+        dmg: hitSt.dmg,
+        hpLossApplied: hitSt.hpLossApplied,
+        shieldAbsorbed: hitSt.shieldAbsorbed,
         immune: seq[i].payload.immune,
         followedByADA: next.includes(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED),
         unit: seq[i].payload.unit && seq[i].payload.unit.name,
@@ -200,7 +207,7 @@ if (p2) {
 //   死后的发动不比对：冷谦阵亡 → handler 的 `if (!self.alive) return` 必然不咬，属预期。
 const aliveFa = {};
 const deadFa = {};
-for (const e of faLog) {
+for (const e of abilityFa) {
     const tgt = e.alive ? aliveFa : deadFa;
     tgt[e.key] = (tgt[e.key] || 0) + 1;
 }
