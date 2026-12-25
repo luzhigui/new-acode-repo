@@ -1,5 +1,5 @@
 // core/235-combat-stats.js — 战斗统计记账与单位数值广播，从 core/214 拆出
-// 预估字节数：约 4.7 KB（4829 字节）
+// 预估字节数：约 4.7 KB（4854 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出（recordCombatStat/emitFullUnitState/emitCoreEvent/emitHpChange）
 export const VER = 'core/235-combat-stats.js V1.0.0';
 
@@ -99,7 +99,7 @@ export function emitCoreEvent(unit, eventType, payload) {
     pushBattleEvent({ unitUid: unit.uid, eventType, payload });
 }
 
-// V6.4.8 | 2026-11-08 新增 emitHpChange —— 血量/攻防广播唯一出口，从 modules/305 下移而来：原实作
+// 自 V6.4.8 | 2026-11-08 新增 emitHpChange —— 血量/攻防广播唯一出口，从 modules/305 下移而来：原实作
 //          置于 modules 层，core 自身那 22 处永远够不到入口（core→modules 属反向依赖），规则形同虚设。
 //          305 改为转口，对外签名与 payload 逐字节不变。守卫见 tests/entry-path-guard.mjs。
 // 广播单位数值变化（UI 重画攻防血）：固定 5 字段，extra 追加或覆盖。
