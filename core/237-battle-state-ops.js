@@ -1,5 +1,6 @@
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
-// 预估字节数：约 19.2 KB（19655 字节）
+// 预估字节数：约 19.7 KB（20139 字节）
+// V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 export const VER = 'core/237-battle-state-ops.js V1.1.0';
 import { CONFIG } from './201-config-5v5-test.js';

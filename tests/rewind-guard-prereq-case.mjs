@@ -1,5 +1,5 @@
-// tests/rewind-guard-prereq-case.mjs — 倒针运行时守卫的「前提失效」自证（315/316 的异常处理配套）
-// 为什么需要这条：315/316 用 execFileSync 起探针子进程。同一环境实测过 spawnSync git EPERM、
+// tests/rewind-guard-prereq-case.mjs — 倒针运行时守卫的「前提失效」自证（9158/9159 的异常处理配套）
+// 为什么需要这条：9158/9159 用 execFileSync 起探针子进程。同一环境实测过 spawnSync git EPERM、
 //   health-rules-syntax-sweep 子进程 EPERM ⇒ 沙箱禁子进程时，若把「环境起不来」一律当成
 //   「探针报红」，就会把**环境问题误报成「主代码倒针坏了」**——这是最坏的一种假红：
 //   它指着主代码，而主代码一点问题都没有。
@@ -31,9 +31,9 @@ function check(name, cond, detail) {
 // ── 子进程模式：被父进程拉起来，直接调规则、把结果吐出来 ──
 const CHILD = process.env.HC_PREREQ_CHILD || '';
 if (CHILD) {
-    const which = CHILD.split('-')[0];               // '315' / '316'
+    const which = CHILD.split('-')[0];               // '9158' / '9159'
     const mod = await import('./health-rules/' + which + '-rewind-' +
-        (which === '315' ? 'gate-park-runtime.js' : 'snapshot-restore-runtime.js'));
+        (which === '9158' ? 'gate-park-runtime.js' : 'snapshot-restore-runtime.js'));
     const key = Object.keys(mod).find(k => k.startsWith('rule'));
     let res = null, err = null;
     try { res = mod[key].test({}, () => { }); } catch (e) { err = String((e && e.message) || e); }
@@ -44,7 +44,7 @@ if (CHILD) {
 // ── 父进程模式：两条反向样本 ──
 // ① 环境起不来：把解释器指到仓库里一个不存在的路径 ⇒ 模拟「沙箱禁子进程」
 const BOGUS_EXE = path.join(ROOT, '__no_such_node_binary__');
-for (const which of ['315', '316']) {
+for (const which of ['9158', '9159']) {
     const child = runChildWithEnv(SELF, { HC_PREREQ_CHILD: which + '-spawnfail', HC_PROBE_EXE: BOGUS_EXE });
     const out = child.out || '';
     const m = /PREREQ_RESULT\s+(\{.*\})/.exec(out);
@@ -59,8 +59,8 @@ for (const which of ['315', '316']) {
 }
 
 // ② 改坏 ui/727 真源码 ⇒ 规则仍必须报红（不许把加严做成放宽）
-const MUT_FOR = { '315': 'no-gate', '316': 'steps-live' };
-for (const which of ['315', '316']) {
+const MUT_FOR = { '9158': 'no-gate', '9159': 'steps-live' };
+for (const which of ['9158', '9159']) {
     const child = runChildWithEnv(SELF, { HC_PREREQ_CHILD: which + '-mut', HC_PROBE_MUT: MUT_FOR[which] });
     const out = child.out || '';
     const m = /PREREQ_RESULT\s+(\{.*\})/.exec(out);
