@@ -1,3 +1,4 @@
+// V2.1.0 | 2026-12-25 看板 #407：扫描面补 tests/_lib（公共 helper 库）——#401 CAMP_TYPES 与 #407 getSisterHexEnhance 两处漏 import 都被 try/catch 吞成静默降级，旧扫描面只扫主代码 7 目录故漏抓；补「try/catch 吞漏 import 仍静态命中」合成牙；判定规则/阈值/退码未放宽。
 // V2.0.0 | 2026-12-25 看板 #396：逐行×全导出名现编 RegExp 改为词法掩码后单遍 token 扫（约 0.4s，<15s 验收）；判定面保持跨模块漏 import，并补抓「模块级 `_` 局部量跨文件裸引用」（_burnToken/_store 两处真实雷）；新增 --selfcheck 合成牙；不改既有判据/阈值/退码口径。
 // undef-import-audit：漏 import / 模块局部量漏传常驻审计（2026-12-25 isHorseUnit 雷立项）。
 //   原理：全仓收集「模块导出名」+「模块级 `_` 私有声明」→ 每个文件词法去注释/字符串后单遍扫标识符 →
@@ -9,10 +10,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { maskLexicalCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/undef-import-audit.mjs V2.0.0';
+export const VER = 'tests/undef-import-audit.mjs V2.1.0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIRS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
+const DIRS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player', 'tests/_lib'];
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const KEYWORDS = new Set(['break','case','catch','class','const','continue','debugger','default','delete','do','else','export','extends','finally','for','function','if','import','in','instanceof','let','new','return','super','switch','this','throw','try','typeof','var','void','while','with','yield','async','await','from','as','of','static','get','set','true','false','null','undefined','NaN','Infinity','arguments']);
 const BUILTINS = new Set(['document','window','console','JSON','Math','Object','Array','Set','Map','WeakMap','WeakSet','Promise','String','Number','Boolean','Date','Error','TypeError','RangeError','SyntaxError','isNaN','parseInt','parseFloat','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame','performance','crypto','structuredClone','URL','URLSearchParams','fetch','globalThis','self','localStorage','sessionStorage','navigator','AudioContext','webkitAudioContext','CSS','location','Blob','Event','CustomEvent','HTMLElement','HTMLCanvasElement','HTMLDivElement','Image','FileReader','File','FormData','DOMParser','Node','getComputedStyle','matchMedia','history','postMessage','queueMicrotask','Uint8Array','Uint16Array','Uint32Array','Int8Array','Int16Array','Int32Array','Float32Array','Float64Array','ArrayBuffer','DataView','AbortController','AbortSignal','Intl','encodeURIComponent','decodeURIComponent','alert','confirm','prompt','screen','innerWidth','innerHeight','devicePixelRatio','name','styles','requestIdleCallback','cancelIdleCallback','OffscreenCanvas','Path2D','ImageData','DOMMatrix','ResizeObserver','MutationObserver','PointerEvent','MouseEvent','KeyboardEvent','TouchEvent','WheelEvent','DragEvent','SVGElement','CanvasRenderingContext2D','MediaQueryList','BroadcastChannel','TextDecoder','TextEncoder','atob','btoa','Audio','WebSocket','Worker','EventTarget','MessageChannel','MessagePort','IntersectionObserver','DOMRect']);
@@ -156,6 +157,12 @@ function selfcheck() {
         { file: 'a.js', raw: 'export const tokenX = 1;\n' },
         { file: 'b.js', raw: "// tokenX\nconst tokenX = 2;\nconst s = 'tokenX';\nconsole.log(tokenX, s);\n" }
     ]);
+    // #407 合成牙：try/catch 吞掉 ReferenceError 是假绿温床（sisterCfg 漏 import 恒返回 null），
+    //   静态审计必须照样报红，不许因为「运行期被 catch 了」就放过。
+    expectRed('try/catch 吞漏 import 仍静态命中', [
+        { file: 'core/201.js', raw: 'export function getSisterHexEnhance() { return null; }\n' },
+        { file: 'tests/_lib/h.mjs', raw: 'export function sisterCfg(key) { try { return getSisterHexEnhance(key); } catch (e) { return null; } }\n' }
+    ], '[export:getSisterHexEnhance]');
     const bad = cases.filter(c => !c.ok);
     for (const c of cases) console.log(`${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? '：' + c.detail : ''}`);
     if (bad.length) {

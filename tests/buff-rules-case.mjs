@@ -24,7 +24,8 @@ const { rule228 } = await import('./health-rules/9079-buff-effect-decl.js');
 const R = (n) => ({ factType: FACT_TYPES.ROUND_START, data: { round: n } });
 const S = (key, camp, rem) => ({ factType: FACT_TYPES.BUFF_SUMMARY, data: { buff: { key: key, remaining: rem, target: camp } } });
 const AP = (type, uid, camp, field, ratio) => ({ factType: type, data: { unitUid: uid, unitName: uid, camp: camp, field: field, op: 'mul', ratio: ratio } });
-const sisterTeam = [{ name: '小昭·姊', isXiaoZhaoSister: true, alive: true }];
+// 9079 hasSister 只认带 uid 的存活姊（与回放/121 的 allyTeamUids 判据同口径），夹具必须给 uid。
+const sisterTeam = [{ uid: 's1', name: '小昭·姊', isXiaoZhaoSister: true, alive: true }];
 
 let bad = 0;
 // 规则返回契约：{fail:true,msg} = 失败；'skip' / 'pass' = 通过（字符串失败会被 121/回放器算 pass）
@@ -53,7 +54,9 @@ function expectFail(name, got, mustContain) {
     expectFail('227 一回合扣多回合', rule227.test({ facts: facts }), '跳减');
 }
 {
-    const facts = [R(1), S('holyFlame', 'ally', 1), R(2), S('holyFlame', 'ally', 1)];
+    // 首现须是配置合法初值 4/5，再按 4→3→2→1 递减；第 5 回合仍挂 1 才命中「到期未清理」
+    const facts = [R(1), S('holyFlame', 'ally', 4), R(2), S('holyFlame', 'ally', 3),
+        R(3), S('holyFlame', 'ally', 2), R(4), S('holyFlame', 'ally', 1), R(5), S('holyFlame', 'ally', 1)];
     expectFail('227 剩余 1 仍在下一回合', rule227.test({ facts: facts }), '到期未清理');
 }
 {
@@ -80,15 +83,15 @@ function expectFail(name, got, mustContain) {
 }
 
 // ---------- 228 加成声明 ----------
-// 全合法：姊在场 + 圣火令团队版（0.25）、众志成城 5 人档（0.1/0.2）、摄魂基础降防（第1回合 -0.1）、背水一战 0.1
+// 全合法：姊在场 + 圣火令团队版（0.25）、众志成城 5 人档（0.05/0.15）、摄魂基础降防（第1回合 -0.1）、背水一战 0.1
 {
     const facts = [
         R(1),
         S('holyFlame', 'ally', 4),
         AP(FACT_TYPES.HOLY_FLAME_APPLY, 'u1', 'ally', 'atk', 0.25),
         S('unity', 'ally', 3),
-        AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'atk', 0.1),
-        AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'def', 0.2),
+        AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'atk', 0.05),
+        AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'def', 0.15),
         S('soulDrain', 'enemy', 4),
         AP(FACT_TYPES.SOUL_DRAIN_APPLY, 'u1', 'ally', 'atk', -0.3),
         AP(FACT_TYPES.SOUL_DRAIN_APPLY, 'u1', 'ally', 'def', -0.1),
@@ -104,8 +107,8 @@ function expectFail(name, got, mustContain) {
     expectFail('228 姊强化被吞（圣火令仍 0.30）', rule228.test({ facts: facts, beforeA: sisterTeam, beforeE: [] }), '姊强化应为 0.25');
 }
 {
-    // 众志成城攻防跨档：atk 0.2（6 人档）配 def 0.2（5 人档）
-    const facts = [R(1), S('unity', 'ally', 3), AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'atk', 0.2), AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'def', 0.2)];
+    // 众志成城攻防跨档：atk 0.15（6 人档）配 def 0.35（7 人档）
+    const facts = [R(1), S('unity', 'ally', 3), AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'atk', 0.15), AP(FACT_TYPES.UNITY_APPLY, 'u1', 'ally', 'def', 0.35)];
     expectFail('228 众志成城攻防不同档', rule228.test({ facts: facts }), '不同档');
 }
 {
@@ -121,8 +124,8 @@ function expectFail(name, got, mustContain) {
     expectFail('228 摄魂姊强化步长错（-0.35）', rule228.test({ facts: badFacts, beforeA: [], beforeE: sisterTeam }), '配置栅格');
 }
 {
-    // 同回合同单位同属性两条施加 = 重复施加（属性会翻倍）
-    const facts = [R(1), S('holyFlame', 'ally', 4), AP(FACT_TYPES.HOLY_FLAME_APPLY, 'u1', 'ally', 'atk', 0.3), AP(FACT_TYPES.HOLY_FLAME_APPLY, 'u1', 'ally', 'atk', 0.3)];
+    // 同回合同单位同属性两条施加 = 重复施加（属性会翻倍）；用合法基础值 0.25 隔离配置真值报错
+    const facts = [R(1), S('holyFlame', 'ally', 4), AP(FACT_TYPES.HOLY_FLAME_APPLY, 'u1', 'ally', 'atk', 0.25), AP(FACT_TYPES.HOLY_FLAME_APPLY, 'u1', 'ally', 'atk', 0.25)];
     expectFail('228 同回合重复施加', rule228.test({ facts: facts, beforeA: [], beforeE: [] }), '重复施加');
 }
 {

@@ -1,3 +1,6 @@
+// V3.1 | 2026-12-25 #408：主代码拆分后白名单路径迁移（core/214→237、core/210→255、core/212→249、
+//   player/513→514；core/209 闪避致死挂 _pendingDeath）——只允许同一批既有函数在新路径下继续放行，
+//   旧路径保留防回潮；新增「新路径非白名单函数仍判红」合成自检，杜绝文件级放行。
 // 静态守卫：判死唯一出口 + 演出层不得提前写死单位。
 // 为什么需要（本块体检的盲区）：
 //   「谁把单位判死」在引擎里只有两个合法出口 —— core/213 的 resolveDeaths（步末/回合末统一结算，
@@ -38,11 +41,14 @@ const SCAN_DIRS = mainSourceDirs;
 // 出口白名单：file → 允许写死状态的函数名（顺序无关；新出口必须在此登记）
 const DEATH_WRITE_ALLOW = {
     'core/213-battle-attack-edge.js': ['resolveDeaths'],  // 主出口：步末/回合末统一结算（发 ON_BEFORE_DEATH 后收口）
-    'core/214-battle-shared.js': ['finalizeDeaths', 'killUnit'], // 补漏收口 + killUnit（只归零血/置 pending，不写 alive）
-    'core/210-battle-round.js': ['prepareRoundStart', 'finalizeRoundEnd'], // allAllies 同步 + 战斗结束强制清场（内部已走 killUnit）
+    'core/214-battle-shared.js': ['finalizeDeaths', 'killUnit'], // 补漏收口 + killUnit（只归零血/置 pending，不写 alive；拆分前路径，保留防回潮）
+    'core/237-battle-state-ops.js': ['finalizeDeaths'],          // 拆分后 finalizeDeaths 落点（先 killUnit 再写 alive/_isDead，同既有出口）
+    'core/210-battle-round.js': ['prepareRoundStart', 'finalizeRoundEnd'], // allAllies 同步 + 战斗结束强制清场（拆分前路径，保留防回潮）
+    'core/255-round-end.js': ['finalizeRoundEnd'],              // 拆分后 finalizeRoundEnd 落点（先 killUnit 再收口，同既有出口）
     'modules/357-holy-fire-revive.js': ['reviveHolyFireUnit'],    // 圣火不熄复活：仅写 alive=true
     'modules/309-elite-sixsects-zhouzhiruo.js': ['register'],     // 掌门傀儡时效消散：设计明确不演死亡、不走死亡结算（只清格+移除）
-    'player/513-battle-export.js': ['rehydrateReport'],           // 战报增量还原：把已消散拒马标死，属离线数据重建，非战斗运行期
+    'player/513-battle-export.js': ['rehydrateReport'],           // 战报增量还原：离线重建（拆分前路径，保留防回潮）
+    'player/514-battle-report-codec.js': ['rehydrateReport'],     // 拆分后 rehydrateReport 落点：horseDestroy 离线标死，非战斗运行期
     'core/202-unit.js': ['constructor'],                  // 单位构造默认 alive=true
     'player/503-player-core.js': ['playBattle'],          // 开战复位（alive=true）
     'ui/715-reset-runtime.js': ['resetBattleRuntime'],    // 运行时复位（alive=true）
@@ -60,10 +66,12 @@ const HP_ARITH = /\.hp\s*(?:[+\-]=)(?![=])/;          // .hp += / .hp -=
 const HP_ZERO_ASSIGN = /\.hp\s*=\s*(?:0\b|-[0-9])/;    // .hp = 0 / .hp = -1
 const DEATH_FACT_LITERAL = /factType\s*:\s*FACT_TYPES\.UNIT_DEATH|log\.push[^;]*FACT_TYPES\.UNIT_DEATH/;
 const PENDING_TRUE_ALLOW = {
-    'core/214-battle-shared.js': ['applyStatChange', 'killUnit', 'finalizeDeaths'],
+    'core/214-battle-shared.js': ['applyStatChange', 'killUnit', 'finalizeDeaths'], // 拆分前路径，保留防回潮
+    'core/237-battle-state-ops.js': ['applyStatChange', 'killUnit', 'finalizeDeaths'], // 拆分后落点（同既有收口链）
     'core/213-battle-attack-edge.js': ['resolveDeaths'],
-    'core/209-battle-attack.js': ['processUnitAttack'],
-    'core/212-battle-attack-chain.js': ['applyAttackResult']
+    'core/209-battle-attack.js': ['processUnitAttack', 'resolveAttackStrikeAndDamage'], // 闪避致死只挂 pending、交 resolveDeaths 统一结算
+    'core/212-battle-attack-chain.js': ['applyAttackResult'], // 拆分前路径，保留防回潮
+    'core/249-attack-apply-result.js': ['applyAttackResult']  // 拆分后落点（注释明示不直接设 alive=false）
 };
 const HP_DIRECT_ALLOW = {
     'core/202-unit.js': ['constructor', 'setStats', 'reset'],   // 单位构造/面板重算/复位
@@ -179,7 +187,13 @@ function selfTest() {
         ['modules/999-env.js', 'function envDamage(u, log) {\n    log.push({ factType: FACT_TYPES.UNIT_DEATH, data: { uid: u.uid } });\n}', 1, '环境伤害自己发死亡事实必须抓'],
         ['core/214-battle-shared.js', 'function applyStatChange(u, stat, delta, cap) {\n    if (u.hp <= 0) u.state._pendingDeath = true;\n}', 0, 'applyStatChange 置待死合法'],
         ['core/213-battle-attack-edge.js', 'function resolveDeaths(team, log) {\n    log.push({ factType: FACT_TYPES.UNIT_DEATH, data: { uid: u.uid } });\n}', 0, '死亡事实唯一出口合法'],
-        ['core/205-horse-system.js', 'function createHorse(team) {\n    const h = new Unit({ hp: 0 });\n    h.hp = 0;\n}', 0, '坐骑初始化写 hp=0 合法']
+        ['core/205-horse-system.js', 'function createHorse(team) {\n    const h = new Unit({ hp: 0 });\n    h.hp = 0;\n}', 0, '坐骑初始化写 hp=0 合法'],
+        // #408 路径迁移咬牙：新路径只放行同批既有函数，同文件其它函数仍必须判红（杜绝文件级放行）
+        ['core/237-battle-state-ops.js', 'function finalizeDeaths(t) {\n    u.alive = false;\n    u.state._isDead = true;\n}', 0, '迁移后 finalizeDeaths 新路径合法'],
+        ['core/237-battle-state-ops.js', 'function strays(t) {\n    u.alive = false;\n}', 1, '迁移后同文件非白名单函数仍判红'],
+        ['core/255-round-end.js', 'function finalizeRoundEnd(ctx) {\n    u.alive = false;\n}', 0, '迁移后 finalizeRoundEnd 新路径合法'],
+        ['core/209-battle-attack.js', 'function resolveAttackStrikeAndDamage(u) {\n    u.state._pendingDeath = true;\n}', 0, '闪避致死挂 pending 合法'],
+        ['core/209-battle-attack.js', 'function strays(u) {\n    u.state._pendingDeath = true;\n}', 1, '209 同文件非白名单函数仍判红']
     ];
     let bad = 0;
     for (const [file, text, expect, label] of cases) {
