@@ -1,6 +1,7 @@
 // player/509-attack-group.js — 攻击组播放（文本逐行 + 格子闪示 + 血条/死亡态）
-// 预估字节数：约 16.8 KB（17240 字节）
-export const VER = 'player/509-attack-group.js V6.3.3';
+// 预估字节数：约 17.0 KB（17400 字节）
+// V6.3.4 | 2026-12-25 伤害/逐行快照同步补 _shieldExtra + _shieldTotal → HP_CHANGE 即时刷新 _frozen.shield 护盾条
+export const VER = 'player/509-attack-group.js V6.3.4';
 
 // 本组涉及的溅射目标 uid（buff-splash 条目在 core/209 上挂着 splashUids）
 // V6.3.3 | 2026-11-24 修溅射剧透复发：504 传给 handleAttackGroup 的是 render/407 的**渲染组对象**，
@@ -129,6 +130,8 @@ export async function handleAttackGroup(c, entry, roundResult, abortSig, isFirst
                 if (su) triggerHpAnim(hitTargetUid, Math.floor((entry2.hpAfter / su.maxHp) * 100));
                 const payload = { hp: Math.max(0, entry2.hpAfter) };
                 if (entry2._shield !== undefined) payload._shield = entry2._shield;
+                if (entry2._shieldExtra !== undefined) payload._shieldExtra = entry2._shieldExtra;
+                if (entry2._shieldTotal !== undefined) payload.shield = entry2._shieldTotal;
                 if (entry2._permShield !== undefined) payload._permShield = entry2._permShield;
                 c.store.dispatch({
                     type: STORE_ACTION_TYPES.HP_CHANGE,
@@ -228,7 +231,7 @@ export async function handleAttackGroup(c, entry, roundResult, abortSig, isFirst
                     c.store.dispatch({
                         type: STORE_ACTION_TYPES.HP_CHANGE,
                         unitUid: f.uid,
-                        payload: { atk: f.atk, def: f.def, maxHp: f.maxHp, hp: f.hp, alive: f.alive }
+                        payload: { atk: f.atk, def: f.def, maxHp: f.maxHp, hp: f.hp, alive: f.alive, shield: f.shield }
                     });
                 }
             }

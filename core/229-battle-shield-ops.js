@@ -1,8 +1,9 @@
 // core/229-battle-shield-ops.js — 限时护盾账本 + 通用承伤代挡钩子派发（原 core/214 护盾段拆出）
 // 预估字节数：约 3.0 KB
+// V1.2.0 | 2026-12-25 新增 getUnitShieldTotal：四池合计（蓄力 _shield + 强化独立池 _shieldExtra + 九阳永久 _permShield + 限时盾）统一口径，供 UI 实时刷盾/斩杀有效血/快照共用
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect 记账
 // V1.0.0 | 2026-12-24 从 core/214 拆出：护盾/承伤代挡独立成文件，214 保留 re-export 兼容调用方
-export const VER = 'core/229-battle-shield-ops.js V1.1.0';
+export const VER = 'core/229-battle-shield-ops.js V1.2.0';
 
 import { getDamageAbsorbHooks } from './219-mechanic-registry.js';
 import { noteEffect } from './247-ability-context.js';
@@ -67,4 +68,11 @@ export function getTimedShieldTotal(unit) {
     const q = unit && unit.state && unit.state._timedShieldQueue;
     if (!Array.isArray(q)) return 0;
     return q.reduce((s, e) => s + (e && e.amount > 0 ? e.amount : 0), 0);
+}
+
+// 单位当前全部护盾合计（四池同口径）：蓄力临时盾 + 强化独立池 + 九阳永久盾 + 限时盾。
+//   UI 白条、斩杀有效血量、战报快照、伤害步即时刷新全部走这里，避免各算各的漏 _shieldExtra。
+export function getUnitShieldTotal(unit) {
+    const st = (unit && unit.state) || {};
+    return (st._shield || 0) + (st._shieldExtra || 0) + (st._permShield || 0) + getTimedShieldTotal(unit);
 }

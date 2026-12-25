@@ -1,8 +1,9 @@
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.1.1 | 2026-12-25 HP_CHANGE 事件补传 _shieldExtra，四池护盾变更状态账完整
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
-export const VER = 'core/237-battle-state-ops.js V1.1.0';
+export const VER = 'core/237-battle-state-ops.js V1.1.1';
 import { CONFIG } from './201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
@@ -215,7 +216,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         leechDone: target.leechDone, dodgeCount: target.dodgeCount,
         critCount: target.critCount, survivedRounds: target.survivedRounds,
         _baseAtk: target.state._baseAtk, _baseDef: target.state._baseDef, _baseMaxHp: target.state._baseMaxHp,
-        _shield: target.state._shield || 0, _permShield: target.state._permShield || 0
+        _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0
     });
     return target.state._pendingDeath || false;
 }

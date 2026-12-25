@@ -5,13 +5,14 @@ import { makeFXSnapshot, fmtHp, fmtHpText, fmt1, fmtNum, fmtAtk } from '../infra
 import { getStat } from '../core/214-battle-shared.js';
 import { FACT_TYPES, CAMP_TYPES, DROP_TYPES } from '../infra/106-battle-enums.js';
 import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } from './406-fact-registry.js';
+// V1.5.24 | 2026-12-25 伤害条目补 _shieldExtra / _shieldTotal：播放到伤害行时 store 立刻把四池护盾合计写进 _frozen.shield，护盾条不再等下一步
 // V1.5.23 | 2026-12-21 展示伤害改读 core/225 displayDamage，渲染层不再反推结算
 // V1.5.21 | 2026-12-06 pushGroupTailAnnounce 结果类播报带 tailEntry → 不提到组首，留在组尾
 // V1.5.20 | 2026-12-05 乘数明细格式化：×1.6900000000000002 → ×1.69（七伤拳满层叠乘浮点尾巴）
 // V1.5.18 | 2026-11-25 伤害条目渲染新增 hpLossApplied/shieldAbsorb/cappedLoss 字段（T-D303-1）
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
 // V1.5.22 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
-export const VER = 'render/407-facts-attack.js V1.5.23';
+export const VER = 'render/407-facts-attack.js V1.5.24';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -231,6 +232,8 @@ export function renderAttackFact(fact) {
         hpBefore: dmgResult.hpBefore,
         hpAfterReal: snap.targetHpAfterReal !== undefined ? snap.targetHpAfterReal : targetHpAfter,
         _shield: dmgResult._shield,
+        _shieldExtra: dmgResult._shieldExtra,
+        _shieldTotal: dmgResult._shieldTotal,
         // 体检 T-D303-1：把这次结算的三个数带进伤害条目，供 303 用恒等式对账
         //   （扣血 hpLossApplied + 护盾吸收 shieldAbsorb + 上限截断 cappedLoss = 预算伤害）
         hpLossApplied: dmgResult.hpLossApplied,

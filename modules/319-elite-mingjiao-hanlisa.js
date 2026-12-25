@@ -1,10 +1,11 @@
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 24.4 KB（24950 字节）
+// V2.6.2 | 2026-12-25 寒离飒每次刷盾/护盾溢出后回填当条 _entryFrozen.shield，护盾条与播报同帧刷新（不再等下一步）
 // V2.6.1 | 2026-12-25 修复寒离飒强化战报「获得 0 点护盾」与「30% 盾已刷新」旧文案：改用 content 真值 shieldPct/extraShieldPct 播报 25%+20% 两段护盾
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.1';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.2';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf } from '../core/203-battle-utils.js';
@@ -17,7 +18,7 @@ import { resolveRoundStatGrants } from '../core/217-effect-handlers.js';
 import { resolveDeaths } from '../core/211-battle-attack-steps.js';
 import { stealShieldHalf } from './343-common-shield-steal.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
 
@@ -50,9 +51,9 @@ export function createHanLiSaComponent() {
             if (xl.recentRounds == null) throw new Error('缺技能参数: 寒离飒.xuLi.recentRounds');
 
             const announce = (ctx, note) => {
-                if (!ctx || !Array.isArray(ctx.log)) return;
+                if (!ctx || !Array.isArray(ctx.log)) return null;
                 // 蓄力是独立的一步（不攻击），必须自带分隔符自成一组，否则接在上一家攻击组屁股后面
-                pushSkillAnnounce(ctx.log, hls, '蓄力', note, { needsSeparator: true, voiceCue: { name: '寒离飒', event: 'charge' } });
+                return pushSkillAnnounce(ctx.log, hls, '蓄力', note, { needsSeparator: true, voiceCue: { name: '寒离飒', event: 'charge' } });
             };
             // 头顶弹幕（「技能1/技能2 出手说明」）：复用灭绝反击/何太冲的
             //   SKILL_ANNOUNCE + floatText/floatUid 通道（render/419 → SKILL_FLOAT → fx/601 头顶放大上浮）；
@@ -87,11 +88,12 @@ export function createHanLiSaComponent() {
                 const powerShield = hls.maxHp * powerShieldPct;
                 const powerExtraShield = hls.maxHp * powerExtraPct;
                 // 动作播报优先：先落「强化起蓄」，再刷盾——否则 343 智取在刷盾瞬间 push，会排在动作播报前面
-                pushSkillAnnounce(data.log, hls, '寒离飒强化',
+                const powerEntry = pushSkillAnnounce(data.log, hls, '寒离飒强化',
                     `🌀 寒离飒强化：立刻起蓄，获得 ${fmtNum(powerShield)} 点护盾（${Math.round(powerShieldPct * 100)}%）与 ${fmtNum(powerExtraShield)} 点独立护盾（${Math.round(powerExtraPct * 100)}%）；嘲讽全场敌人本回合只攻击他（实际掉血全额计入轰拳）`,
                     { floatText: '🌀强化', floatUid: hls.uid });
                 hls.state._shield = stealShieldHalf(hls, powerShield, A, B, { log: data.log });
                 hls.state._shieldExtra = stealShieldHalf(hls, powerExtraShield, A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
+                patchEntryFrozenShield(powerEntry, hls);
             });
 
             // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/209 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
@@ -136,10 +138,11 @@ export function createHanLiSaComponent() {
                     // 动作播报优先：先落「左拳·九阳」，再抢溢出转盾——智取须排在九阳之后
                     const healText = heal > 0 ? `回复 ${fmtNum(heal)} 点生命` : '满血';
                     const shieldText = shieldGain > 0 ? `，${heal > 0 ? '溢出' : ''}转化为 ${fmtNum(shieldGain)} 点护盾` : '';
-                    pushInfo(data, `<span class="gold">☀️ 寒离飒左拳·九阳：${healText}${shieldText}</span>`);
+                    const jiuYangEntry = pushInfo(data, `<span class="gold">☀️ 寒离飒左拳·九阳：${healText}${shieldText}</span>`);
                     announceFloat(data, '左拳·九阳', `☀️ 左拳·九阳${heal > 0 ? ' +' + fmtNum(heal) : ''}${shieldGain > 0 ? ` 🛡+${fmtNum(shieldGain)}` : ''}`);
                     if (shieldGain > 0) {
                         hls.state._permShield = (hls.state._permShield || 0) + stealShieldHalf(hls, shieldGain, A, B, { log: data.log });
+                        patchEntryFrozenShield(jiuYangEntry, hls);
                     }
                 // ② 右拳·寒冰：另 50% —— 给被打目标挂寒毒
                 } else {
@@ -171,8 +174,9 @@ export function createHanLiSaComponent() {
                     const shield = hls.maxHp * xl.shieldPct;
                     // 护盾改成「重置为上限值」而非累加：起手 / 蓄力回合 / 被雄鹰恢复 三处都刷到
                     //   maxHp×shieldPct，不会叠成 60%/90%。
-                    pushInfo(data, `<span class="gold">🌀 寒离飒起手蓄力：获得 ${fmtNum(shield)} 点护盾（下回合凝聚）</span>`);
+                    const chargeEntry = pushInfo(data, `<span class="gold">🌀 寒离飒起手蓄力：获得 ${fmtNum(shield)} 点护盾（下回合凝聚）</span>`);
                     Object.assign(hls.state, { _hlsCharging: 1, _shield: stealShieldHalf(hls, shield, A, B, { log: data.log }) });
+                    patchEntryFrozenShield(chargeEntry, hls);
                 }
             });
 
@@ -244,24 +248,27 @@ export function createHanLiSaComponent() {
                     const powerShieldPct = requireBuffField('hlsPower1', 'shieldPct');
                     const powerShield = hls.maxHp * powerShieldPct;
                     // 动作播报优先：先落「强化蓄力中」，再刷盾——智取须排在蓄力播报之后
-                    announce({ log: data.log }, `🌀 ${hls.name} 强化蓄力中（本回合不行动，攻击力记入轰拳基数，回合末爆发，护盾刷新为 ${fmtNum(powerShield)} 点）`);
+                    const chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 强化蓄力中（本回合不行动，攻击力记入轰拳基数，回合末爆发，护盾刷新为 ${fmtNum(powerShield)} 点）`);
                     // 轮到行动刷新 25% 盾（与普通蓄力同「重置为上限」语义）；20% 独立池不刷新
                     hls.state._shield = stealShieldHalf(hls, powerShield, A, B, { log: data.log });
+                    patchEntryFrozenShield(chargeEntry, hls);
                     addAtkEntry();
                     hls.state._hlsCharging = 3;
                     return;
                 }
+                let chargeEntry = null;
                 if (charging === 1) {
                     hls.state._hlsCharging = 3;
                     addAtkEntry();
-                    announce({ log: data.log }, `🌀 ${hls.name} 蓄力中（本回合不行动，攻击力记入轰拳基数，护盾刷新）`);
+                    chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 蓄力中（本回合不行动，攻击力记入轰拳基数，护盾刷新）`);
                 } else {
                     const atkBonus = Math.floor(getStat(hls, 'atk'));
                     hls.state._hlsExtraBonus = (hls.state._hlsExtraBonus || 0) + atkBonus;
-                    announce({ log: data.log }, `🌀 ${hls.name} 被恢复行动力，继续蓄力：攻击力 +${fmtNum(atkBonus)} 计入轰拳基数，护盾刷新`);
+                    chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 被恢复行动力，继续蓄力：攻击力 +${fmtNum(atkBonus)} 计入轰拳基数，护盾刷新`);
                 }
-                // 动作播报已落地，最后才刷盾（343 智取在刷盾时 push，天然排在本动作之后）
+                // 动作播报已落地，最后才刷盾（343 智取在刷盾时 push，天然排在本动作之后）；刷完回填快照让护盾条同帧刷新
                 hls.state._shield = stealShieldHalf(hls, hls.maxHp * xl.shieldPct, A, B, { log: data.log });
+                patchEntryFrozenShield(chargeEntry, hls);
             });
 
             // —— 回合开始：寒毒 tick + 承伤桶滚动（蓄意轰拳结算已迁 ON_ROUND_END·forced:true，V2.1）——

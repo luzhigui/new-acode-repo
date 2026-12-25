@@ -5,8 +5,9 @@
 // V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
 //   原先读快照 state，图标/胶囊同样晚一步
 // V7.1.26 | 2026-12-23 补版本日志行（VER 早已抬到 7.1.26，日志只到 7.1.25，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
+// V7.2.1 | 2026-12-25 护盾条兜底改走 getUnitShieldTotal 四池合计（补 _shieldExtra 独立池），快照里 shield 缺失也不漏盾
 // V7.2.0 | 2026-12-25 结构优化十八：单位身份/别名/名字色档/状态图标/海克斯图标裁剪拆至 render/430-grid-cell-labels.js
-export const VER = 'render/403-grid-render.js V7.2.0';
+export const VER = 'render/403-grid-render.js V7.2.1';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance } from '../core/248-effect-instances.js';
 
@@ -18,7 +19,7 @@ import { baseHeroName } from '../core/202-unit.js';
 import { GlobalStore, getPlayerContext, getSideUnits } from '../infra/104-global-store.js';
 import { FLASH_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
-import { getStat, getTimedShieldTotal } from '../core/214-battle-shared.js';
+import { getStat, getUnitShieldTotal } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { clock } from '../infra/103-clock.js';
 import { getView, setView } from '../infra/110-view-sheet.js';
@@ -241,7 +242,7 @@ export function renderGrid(id, camp) {
         //   寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上（老板实测「护盾刷新慢一步」）
         const shieldVal = latestUnit._frozen?.shield !== undefined
             ? latestUnit._frozen.shield
-            : (unit.state._shield || 0) + (unit.state._permShield || 0) + getTimedShieldTotal(unit);
+            : getUnitShieldTotal(unit);
         const shieldPct = unit.alive && shieldVal > 0 ? Math.min(100, Math.round((shieldVal / unit.maxHp) * 100)) : 0;
         const shieldHtml = shieldPct > 0 ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${shieldPct}%;background:rgba(255,255,255,0.55);border-top:1px solid rgba(255,255,255,0.85);pointer-events:none;"></div>` : '';
         // 血量文本走 fmtHpText（存活下限 1）；hpPct 仍用引擎原始 hp，宽度不被夹

@@ -1,12 +1,13 @@
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
 // 预估字节数：约 17.1 KB（17102 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
+// V1.0.2 | 2026-12-25 斩杀有效血量改四池合计 getUnitShieldTotal（补强化 20% 独立池 _shieldExtra）
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
-export const VER = 'core/230-battle-role-hooks.js V1.0.1';
+export const VER = 'core/230-battle-role-hooks.js V1.0.2';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
-import { addMod, query, getBattleRng, getStat, getTimedShieldTotal } from './214-battle-shared.js';
+import { addMod, query, getBattleRng, getStat, getUnitShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
 import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
@@ -107,8 +108,8 @@ function submitWarriorExecuteDeclaration(data) {
         ? declarations.find(d => d && d.type === EFFECT_TYPES.BONUS_DMG && d.target === target)
         : null;
     // 护盾算进有效血量：只比 hp 会让 17 血 + 43 盾的单位被一刀处决，盾完全白给。
-    //   临时（蓄力 _shield）+ 永久（九阳溢出 _permShield）+ 限时（胡青牛见死不救）三个池都算。
-    const shieldHp = (target.state._shield || 0) + (target.state._permShield || 0) + getTimedShieldTotal(target);
+    //   四池都算：蓄力 _shield + 强化独立池 _shieldExtra + 九阳永久 _permShield + 胡青牛限时
+    const shieldHp = getUnitShieldTotal(target);
     const effHp = target.hp + shieldHp - (ronghuiDecl ? ronghuiDecl.value : 0);
     if (effHp <= target.maxHp * threshold) {
         // 免疫斩杀拦截（只在真正进入斩杀线时才报，避免满血也弹免疫斩杀）

@@ -1,6 +1,7 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
-// 预估字节数：约 18.4 KB（18844 字节）
-export const VER = 'player/504-player-play-step.js V1.1.5';
+// 预估字节数：约 18.5 KB（18900 字节）
+// V1.1.6 | 2026-12-25 逐行快照同步补 shield（_frozen.shield 当帧刷新护盾条）
+export const VER = 'player/504-player-play-step.js V1.1.6';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -315,7 +316,7 @@ export async function playSingleLogEntry(c, entry, step, isFirstAttackRef, factI
             c.store.dispatch({
                 type: STORE_ACTION_TYPES.HP_CHANGE,
                 unitUid: f.uid,
-                payload: { atk: f.atk, def: f.def, maxHp: f.maxHp, hp: f.hp, alive: f.alive }
+                payload: { atk: f.atk, def: f.def, maxHp: f.maxHp, hp: f.hp, alive: f.alive, shield: f.shield }
             });
         }
     }

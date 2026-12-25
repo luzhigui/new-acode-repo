@@ -1,6 +1,7 @@
 // modules/306-battle-store.js — 战斗 Store（reducer + 单位事件应用）
-// 预估字节数：约 6.8 KB（6996 字节）
-export const VER = 'modules/306-battle-store.js V6.1.0';
+// 预估字节数：约 7.1 KB（7300 字节）
+// V6.2.0 | 2026-12-25 HP_CHANGE 支持 _frozen 即时补丁（atk/def/maxHp/hp/shield）：战报逐行快照可当帧刷新护盾条与攻防，不被本步起始 _frozen 旧值盖住
+export const VER = 'modules/306-battle-store.js V6.2.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { STORE_ACTION_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
@@ -140,6 +141,15 @@ export function battleReducer(state, action) {
             if (!next[idx].state) next[idx].state = {};
             for (const key of ALL_STATE_KEYS) {
                 if (p[key] !== undefined) next[idx].state[key] = p[key];
+            }
+            // 战报逐行快照即时落显示真值：render/403 等显示层优先读 _frozen.*，
+            //   只改顶层 hp/atk 不够（护盾条就是因此要等下一步 syncStoreFromStep 才刷新）。
+            const frozenPatch = {};
+            for (const key of ['atk', 'def', 'maxHp', 'hp', 'shield']) {
+                if (p[key] !== undefined) frozenPatch[key] = p[key];
+            }
+            if (Object.keys(frozenPatch).length > 0) {
+                next[idx] = { ...next[idx], _frozen: { ...(next[idx]._frozen || {}), ...frozenPatch } };
             }
             return { ...state, units: next };
         }

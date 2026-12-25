@@ -1,8 +1,9 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 14.9 KB（15212 字节）
+// 预估字节数：约 15.4 KB（15800 字节）
+// V2.2.0 | 2026-12-25 战报时刻快照补 shield（四池合计 getUnitShieldTotal）；pushInfo/pushSkillAnnounce/pushGroupTailAnnounce 返回条目；新增 patchEntryFrozenShield 供「先播报后刷盾」即时回填，护盾条当行刷新不再等下一步
 import { getRoleBonus } from '../core/202-unit.js';
 import { getSkillParams } from '../core/201-config-5v5-test.js';
-import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
+import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit, getUnitShieldTotal } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：回春术战报要写「回复 N（点穴截脉（回复-33%），原 M）」
 import { healModReasons } from '../core/217-effect-handlers.js';
 // pushFact 实作已下移 infra/102（V6.1.6）：core 层也要推 fact，放 modules 层底层够不到。
@@ -19,7 +20,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.1.7';
+export const VER = 'modules/305-elite-helpers.js V2.2.0';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -60,13 +61,15 @@ export function pushInfo(data, text, extra) {
             snap.push({
                 uid: u.uid,
                 atk: getStat(u, 'atk'), def: getStat(u, 'def'),
-                maxHp: getStat(u, 'maxHp'), hp: u.hp, alive: u.alive
+                maxHp: getStat(u, 'maxHp'), hp: u.hp, alive: u.alive,
+                shield: getUnitShieldTotal(u)
             });
         };
         trySnap(data.unit);
         if (data.target && (!data.unit || data.target.uid !== data.unit.uid)) trySnap(data.target);
         if (snap.length > 0) entry._entryFrozen = snap;
         data.group.data.entries.push(entry);
+        return entry;
     }
 }
 
@@ -152,7 +155,7 @@ const SKILL_LABELS = {
 };
 
 export function pushSkillAnnounce(log, unit, skillName, note, extra) {
-    if (!log || !unit) return;
+    if (!log || !unit) return null;
     const extraCopy = extra ? { ...extra } : null;
     const voiceCue = extraCopy && extraCopy.voiceCue;
     if (extraCopy) delete extraCopy.voiceCue;
@@ -180,10 +183,12 @@ export function pushSkillAnnounce(log, unit, skillName, note, extra) {
         item._entryFrozen = [{
             uid: unit.uid,
             atk: getStat(unit, 'atk'), def: getStat(unit, 'def'),
-            maxHp: getStat(unit, 'maxHp'), hp: unit.hp, alive: unit.alive
+            maxHp: getStat(unit, 'maxHp'), hp: unit.hp, alive: unit.alive,
+            shield: getUnitShieldTotal(unit)
         }];
     }
     log.push(item);
+    return item;
 }
 
 // 把「结果类」技能播报追加到本次动作的攻击组末尾。
@@ -214,18 +219,29 @@ export function pushGroupTailAnnounce(group, unit, skillName, note, extra = {}, 
         if (voiceCue) {
             try { Object.defineProperty(item, 'voiceCue', { value: voiceCue, enumerable: false }); } catch (e) {}
         }
-        // 与 pushSkillAnnounce 同口径：挂时刻快照，UI 播到本行即时同步攻防血
+        // 与 pushSkillAnnounce 同口径：挂时刻快照，UI 播到本行即时同步攻防血盾
         if (unit.uid) {
             item._entryFrozen = [{
                 uid: unit.uid,
                 atk: getStat(unit, 'atk'), def: getStat(unit, 'def'),
-                maxHp: getStat(unit, 'maxHp'), hp: unit.hp, alive: unit.alive
+                maxHp: getStat(unit, 'maxHp'), hp: unit.hp, alive: unit.alive,
+                shield: getUnitShieldTotal(unit)
             }];
         }
         group.data.entries.push(item);
-        return;
+        return item;
     }
-    pushSkillAnnounce(log, unit, skillName, note, extra);
+    return pushSkillAnnounce(log, unit, skillName, note, extra);
+}
+
+// 先播报、后刷盾的路径（寒离飒蓄力/强化/九阳溢出）用：盾落账后把该条快照的 shield 回填为最新四池合计，
+//   播放层播到这一行时顺手把 _frozen.shield 刷进 store，护盾条与战报同帧更新（不再等下一步 syncStoreFromStep）。
+export function patchEntryFrozenShield(entry, unit) {
+    if (!entry || !unit || !unit.uid || !Array.isArray(entry._entryFrozen)) return;
+    const total = getUnitShieldTotal(unit);
+    for (const f of entry._entryFrozen) {
+        if (f && f.uid === unit.uid) f.shield = total;
+    }
 }
 
 // ---------- 回春术（唐文亮 / 崆峒弟子共用一套，禁止各写一份） ----------

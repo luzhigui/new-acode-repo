@@ -2,8 +2,9 @@
 // 预估字节数：约 30.5 KB（31185 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
+// V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
-export const VER = 'core/210-battle-round.js V6.10.0';
+export const VER = 'core/210-battle-round.js V6.10.1';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -13,7 +14,7 @@ import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getTimedShieldTotal } from './214-battle-shared.js';
+import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -105,9 +106,9 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 def: getStat(u, 'def'),
                 maxHp: getStat(u, 'maxHp'),
                 hp: u.hp,
-                // 护盾三池合计（蓄力临时 + 九阳永久 + 胡青牛限时）：与攻防同源冻结，
+                // 护盾四池合计（蓄力临时 + 强化独立池 + 九阳永久 + 胡青牛限时）：与攻防同源冻结，
                 //   否则界面只能读上一步快照，表现为「刷盾慢一步」（寒离飒蓄力实测）
-                shield: (u.state?._shield || 0) + (u.state?._permShield || 0) + getTimedShieldTotal(u),
+                shield: getUnitShieldTotal(u),
                 // 徽章/状态图标同源冻结（2026-12-16）：计数胶囊（3击/七伤/融会）与 🦠毒 / 🌿回春 / 👗女装
                 //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
                 badge: {
