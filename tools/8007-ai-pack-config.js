@@ -581,7 +581,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/eventbus-error-guard.mjs', '../tests/_lib/fact-collect.mjs', '../tests/_lib/forced-case-normalize.mjs', '../tests/_lib/health-report-parse.mjs',
     '../tests/_lib/hex-key-refs.mjs', '../tests/_lib/read-if-abs.mjs', '../tests/_lib/rule-internal-filter.mjs', '../tests/_lib/stderr-evidence.mjs',
     '../tests/_lib/worktree-guard.mjs', '../tests/health-rules/_mech-handler-bundle.mjs', '../tests/lib/coverage-ledger-run.mjs', '../tests/lib/rules-replay-run.mjs',
-    '../tools/8030-manifest-gen.mjs', '../tools/839-rewind/8002-rewind-core.js',
+    '../tools/8030-manifest-gen.mjs', '../tools/8034-arch-guard.mjs', '../tools/839-rewind/8002-rewind-core.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../core/247-ability-context.js', '../core/248-effect-instances.js',
     '../core/250-attack-settle.js', '../modules/369-audio-synth.js', '../modules/369-energy-ult.js',

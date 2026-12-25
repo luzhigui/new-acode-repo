@@ -3,10 +3,11 @@
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
 // V1.0.2 | 2026-12-25 斩杀有效血量改四池合计 getUnitShieldTotal（补强化 20% 独立池 _shieldExtra）
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
-export const VER = 'core/230-battle-role-hooks.js V1.0.2';
+export const VER = 'core/230-battle-role-hooks.js V1.0.3';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
+import { getVoiceCue } from './202-unit.js';
 import { addMod, query, getBattleRng, getStat, getUnitShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
 import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
@@ -130,7 +131,7 @@ function submitWarriorExecuteDeclaration(data) {
             source: unit,
             threshold: threshold,
             factType: FACT_TYPES.WARRIOR_EXECUTE,
-            factData: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid, voiceCue: unit.name === '周芷若' ? { name: '周芷若', event: 'execute' } : null }
+            factData: { unitName: unit.name, targetName: target.name, unitUid: unit.uid, targetUid: target.uid, voiceCue: getVoiceCue(unit, 'execute') }
         });
     }
 }
@@ -233,7 +234,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             //   体检 146 只能靠「banner 之后第一条 attack-group 的攻击者」反推触发者 ——
             //   母狮随动链、其他单位自己的回合插在 banner 之后时必然误报（seed=10 stage=2 实测）。
             //   失败分支本就带 unitName，这里补齐对称，判据即可直接读单位、不再推断。
-            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, voiceCue: unit.name === '渡劫' ? { name: '渡劫', event: 'combo' } : null } });
+            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, voiceCue: getVoiceCue(unit, 'combo') } });
             if (!data.extraRequests) data.extraRequests = [];
             // 混乱改目标（女装/幻影伪装/蝶舞迷心）把这一击拐去打攻击方自己的队友：
             //   第二下仍要打这个队友（女装），不能因为队友不在敌方阵营被当成「锁定目标已阵亡」白跳。

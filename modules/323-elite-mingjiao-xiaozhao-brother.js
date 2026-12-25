@@ -1,6 +1,6 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.4';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.5';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
@@ -11,7 +11,7 @@ import { spiderTransform, spiderReturn } from '../modules/302-elite-skills.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { StateMachine, fmtNum } from '../infra/102-core-utils.js';
-import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 // 本体定位（只服务团队机制：蛛变/永久海克斯/死亡计数/惑心）：众志成城/永久众志补员会召出同名同旗的复制体
@@ -219,7 +219,7 @@ export function createXiaoZhaoBrotherComponent() {
                     if (!u || !u.alive || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderFlying) continue;
                     if (!u._fsm || !u._fsm.is('flying')) continue;
                     if (!data.declarations) data.declarations = [];
-                    data.declarations.push({ type: 'spiderDescend', unit: u, A, B, log: data.log });
+                    data.declarations.push({ type: STATE_TRANSITION_TYPES.SPIDER_DESCEND, unit: u, A, B, log: data.log });
                 }
             }
             // 蛛变：每回合随机变职业并结算永久海克斯（蜘蛛卵期间冻结：不蛛变不召唤）

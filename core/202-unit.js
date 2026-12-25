@@ -1,6 +1,6 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
 // 预估字节数：约 12.8 KB（13078 字节）
-export const VER = 'core/202-unit.js V6.4.2';
+export const VER = 'core/202-unit.js V6.5.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -35,6 +35,16 @@ export const HERO_FLAGS = new Proxy({}, {
 });
 
 /** 取「小昭·姊」→「小昭」这类基础名（去 · 后缀） */
+// 角色语音线索：从 content characters[基础名].tool.voiceCues 声明读取，避免 core 按中文名硬编码
+//   event 例：dodge / leech / poison；未声明返回 null。
+export function getVoiceCue(unit, event) {
+    if (!unit || !event) return null;
+    const name = baseHeroName(unit.name);
+    const list = getGameData()?.characters?.[name]?.tool?.voiceCues;
+    if (Array.isArray(list) && list.includes(event)) return { name, event };
+    return null;
+}
+
 export function baseHeroName(name) {
     if (typeof name !== 'string') return name;
     const i = name.indexOf('·');

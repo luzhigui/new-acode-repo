@@ -1,7 +1,7 @@
 // infra/114-enums-core-types.js — 枚举基础层：fact/buff/阶段动作/日志/技能提示/buff效果/飞行形态/机制类型/观察角度
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
 // 预估字节数：约 22.2 KB（22781 字节）
-export const VER = 'infra/114-enums-core-types.js V1.0.0';
+export const VER = 'infra/114-enums-core-types.js V1.1.0';
 
 /** 只读字符串枚举表（key → 值）；全部枚举表共用此类型 */
 /** @typedef {Readonly<Record<string, string>>} StringEnum */
@@ -253,6 +253,15 @@ export const BUFF_EFFECT_TYPES = Object.freeze({
 
 /** 飞行形态子类型：FLY_MODE stageAction 的 originalFactType 唯一来源 */
 /** @type {StringEnum} */
+/** 状态迁移声明类型（core/210 stateTransitions 分发键，core/208 registerStateTransition 注册校验） */
+/** @type {StringEnum} */
+export const STATE_TRANSITION_TYPES = Object.freeze({
+    BUTTERFLY_ATTACH: 'butterflyAttach',
+    BUTTERFLY_RETURN: 'butterflyReturn',
+    SPIDER_FLY: 'spiderFly',
+    SPIDER_DESCEND: 'spiderDescend'
+});
+
 export const FLY_MODE_TYPES = Object.freeze({
     BUTTERFLY_ATTACH: 'butterflyAttach',
     BUTTERFLY_RETURN: 'butterflyReturn',

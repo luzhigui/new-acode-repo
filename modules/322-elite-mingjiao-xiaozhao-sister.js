@@ -1,6 +1,6 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.1';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.2';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -8,7 +8,7 @@ import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { StateMachine } from '../infra/102-core-utils.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
@@ -94,7 +94,7 @@ export function createXiaoZhaoSisterComponent() {
                 const sis = findAlive(A, 'isXiaoZhaoSister', u => u.state._butterflyHost);
                 if (!sis || !fsm.is('attached')) return;
                 if (!data.declarations) data.declarations = [];
-                data.declarations.push({ type: 'butterflyReturn', sister: sis, A, log: data.log });
+                data.declarations.push({ type: STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, sister: sis, A, log: data.log });
             }
             eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
                 submitButterflySkipDeclaration(data);

@@ -1,6 +1,7 @@
 // 回合钩子注册面四件套（core/210 英雄特判收口，老板批）：
 // 预估字节数：约 4.0 KB（4127 字节）
-export const VER = 'core/208-registry-elite.js V7.7.0';
+export const VER = 'core/208-registry-elite.js V7.8.0';
+import { STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 
 const eliteRegistry = new Map();
 
@@ -47,7 +48,11 @@ export function isHolyFlameEnhanced(A) { return holyFlameEnhancers.some(fn => fn
 // 即时的当场执行。dispatch 闭包住在对应英雄的模块里（组件方法签名各异，闭包负责适配）。
 // 原 butterflyAttach/Return、spiderFly/Descend 的 sisterComp/brotherComp if-else 链泛化。
 const stateTransitionSpecs = new Map();
-export function registerStateTransition(declType, spec) { stateTransitionSpecs.set(declType, spec); }
+const VALID_STATE_TRANSITIONS = new Set(Object.values(STATE_TRANSITION_TYPES));
+export function registerStateTransition(declType, spec) {
+    if (!VALID_STATE_TRANSITIONS.has(declType)) throw new Error(`[core/208] 未登记的状态迁移类型 "${declType}"（须在 infra/114 STATE_TRANSITION_TYPES 声明）`);
+    stateTransitionSpecs.set(declType, spec);
+}
 export function getStateTransitionSpec(declType) { return stateTransitionSpecs.get(declType) || null; }
 
 // —— ⑥ 每回合重挂钩子：模块顶层注册 fn，core/210 每回合 eventBus.clearAll() 后逐个调用一次 ——

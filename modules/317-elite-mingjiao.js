@@ -1,11 +1,11 @@
 // modules/317-elite-mingjiao.js — 明教精英注册入口（barrel；组件实现在 27elite-mingjiao-*.js）
 // 预估字节数：约 5.6 KB（5709 字节）
-export const VER = 'modules/317-elite-mingjiao.js V7.4.0';
+export const VER = 'modules/317-elite-mingjiao.js V7.5.0';
 
 import { registerElite, registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
 import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 
-import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES } from '../infra/106-battle-enums.js';
+import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { createEagleComponent } from './318-elite-mingjiao-eagle.js';
 import { createZhangWujiComponent } from './320-elite-mingjiao-zhangwuji.js';
 import { createWeiYixiaoComponent } from './321-elite-mingjiao-weiyixiao.js';
@@ -69,7 +69,7 @@ registerBuffRoundTransformer(BUFF_TYPES.HOLY_FLAME, (buff, rng, A, B) => {
 
 // 状态迁移声明的通用分发（原 core/11 的 sisterComp/brotherComp if-else 链；
 // dispatch 闭包适配各方法签名，deferred=攒到下回合/回合末）
-registerStateTransition('butterflyAttach', { deferred: false, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeAttach === 'function') { c.executeAttach(A, log); return; } } });
-registerStateTransition('butterflyReturn', { deferred: true, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeReturn === 'function') { c.executeReturn(decl.sister, A, log); return; } } });
-registerStateTransition('spiderFly', { deferred: false, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeFly === 'function') { c.executeFly(decl.unit, decl.incomingDmg, A, log); return; } } });
-registerStateTransition('spiderDescend', { deferred: true, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeDescend === 'function') { c.executeDescend(decl.unit, A, B, log); return; } } });
+registerStateTransition(STATE_TRANSITION_TYPES.BUTTERFLY_ATTACH, { deferred: false, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeAttach === 'function') { c.executeAttach(A, log); return; } } });
+registerStateTransition(STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, { deferred: true, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeReturn === 'function') { c.executeReturn(decl.sister, A, log); return; } } });
+registerStateTransition(STATE_TRANSITION_TYPES.SPIDER_FLY, { deferred: false, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeFly === 'function') { c.executeFly(decl.unit, decl.incomingDmg, A, log); return; } } });
+registerStateTransition(STATE_TRANSITION_TYPES.SPIDER_DESCEND, { deferred: true, dispatch(comps, decl, A, B, log) { for (const c of comps) if (typeof c.executeDescend === 'function') { c.executeDescend(decl.unit, A, B, log); return; } } });

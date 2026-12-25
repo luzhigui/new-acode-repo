@@ -1,7 +1,7 @@
 // core/244-hero-pools.js — 角色池推导（明教/六大派池、精英配置、召唤池；从 core/201 拆出）
 // 预估字节数：约 5.9 KB（6031 字节）
 // V1.0.0 | 2026-12-25 从 core/201-config-5v5-test.js 拆出 getHeroPools 派生缓存；201 通过 bindHeroPoolsGameData 注入数据源
-export const VER = 'core/244-hero-pools.js V1.0.0';
+export const VER = 'core/244-hero-pools.js V1.1.0';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 // ── 角色池推导：characters 是唯一真源（B 方案，2026-11-07）──
@@ -50,7 +50,7 @@ export function getHeroPools() {
         const skills = h.skills || {};
         const realSkill = Object.keys(skills).some(k => {
             const s = skills[k];
-            return !!(s && s.name && s.name !== '基础挥砍' && s.name !== '基础攻击');
+            return !!(s && s.name && s.basic !== true);
         });
         return realSkill || (Array.isArray(h.mechanics) && h.mechanics.length > 0);
     };

@@ -4,8 +4,9 @@
 // V1.0.2 | 2026-12-25 承伤结果补 _shieldTotal（四池即时合计），供播放到伤害/护盾行时立刻刷格子护盾条
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 
-export const VER = 'core/249-attack-apply-result.js V1.0.2';
+export const VER = 'core/249-attack-apply-result.js V1.0.3';
 import { isHorseUnit } from './232-unit-kind.js';
+import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -188,7 +189,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
                 target: unit,
                 hasSister,
                 factType: FACT_TYPES.FORTIFY_REBOUND,
-                factData: { reboundDmg, unitName: unit.name, hasSister, attackerUid: unit.uid, unitUid: target.uid, voiceCue: target.name === '渡厄' ? { name: '渡厄', event: 'rebound' } : null }
+                factData: { reboundDmg, unitName: unit.name, hasSister, attackerUid: unit.uid, unitUid: target.uid, voiceCue: getVoiceCue(target, 'rebound') }
             }];
             // 姊强化：严阵反弹时防战回复反弹伤害的 1/3（开关 = sister.fortify.healOnRebound）
             if (fortifySisterCfg && fortifySisterCfg.healOnRebound) {

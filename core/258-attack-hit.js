@@ -4,8 +4,9 @@
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/258-attack-hit.js V1.0.2';
+export const VER = 'core/258-attack-hit.js V1.0.3';
 import { isHorseUnit } from './232-unit-kind.js';
+import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -143,7 +144,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                     attackerAtk: Math.floor(getStat(unit, 'atk')),
                     dodgerDef: Math.floor(getStat(target, 'def')),
                     dodgerHp: target.hp,
-                    voiceCue: target.name === '韦一笑' ? { name: '韦一笑', event: 'dodge' } : (target.name === '渡难' ? { name: '渡难', event: 'dodge' } : null),
+                    voiceCue: getVoiceCue(target, 'dodge'),
                     // 是否真被眩晕（_ctrlImmune 单位会是 false），渲染层据此写文案
                     stunned: dodgeEffectResult.stunned,
                     weiHeal: dodgeDeclarations.find(d => d.type === EFFECT_TYPES.WEI_HEAL)?.data || null,
