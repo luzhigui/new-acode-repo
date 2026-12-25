@@ -1,8 +1,10 @@
 // core/245-battle-targeting.js — 战场站位/行动门禁/标签/叠加/可选目标/受益池（从 core/203 拆出）
-// 预估字节数：约 14.5 KB（14858 字节）
+// 预估字节数：约 14.5 KB（约 14650 字节）
+// V1.0.1 | 2026-12-25 阶段 1.3：状态机判据改经 core/202 isUnitInFsmState，不再直读 unit._fsm
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出选敌与行动判据；203 保留兼容转口
-export const VER = 'core/245-battle-targeting.js V1.0.0';
+export const VER = 'core/245-battle-targeting.js V1.0.1';
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
+import { isUnitInFsmState } from './202-unit.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { getBattleRng, getStat } from './214-battle-shared.js';
 import { STATE_TAGS, hasStateTag, isControlled } from './218-state-keys.js';
@@ -31,7 +33,7 @@ export function isAirborne(unit) {
     if (st._flyMode === 'butterfly' || st._flyMode === 'spider') return true;
     if (st._spiderFlying) return true;
     if (st._butterflyHost) return true;
-    if (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying'))) return true;
+    if (isUnitInFsmState(unit, 'attached', 'flying')) return true;
     return false;
 }
 
@@ -121,7 +123,7 @@ export function getActionBlock(unit, opts = {}) {
         if (isControlled(unit)) return { code: ACTION_GATE_CODES.CONTROLLED, label: '眩晕' };
         if (phase === 'attack') {
             // 蛛飞/附身（209 原 FLY_SKIP 口径：只判蛛飞天 + 蛛 flyMode + FSM flying；蝶附身由 210 拦）
-            if (st._spiderFlying || st._flyMode === 'spider' || (unit._fsm && unit._fsm.is('flying'))) {
+            if (st._spiderFlying || st._flyMode === 'spider' || isUnitInFsmState(unit, 'flying')) {
                 return { code: ACTION_GATE_CODES.SPIDER_AIRBORNE, label: '飞天/附身' };
             }
         }
@@ -176,7 +178,7 @@ export function getUnitStateTags(unit) {
         if (hasStateTag(unit, tag)) tags.push(tag);
     }
     if (st._flyMode === 'butterfly' || st._flyMode === 'spider' || st._spiderFlying
-        || (unit._fsm && (unit._fsm.is('attached') || unit._fsm.is('flying')))) {
+        || isUnitInFsmState(unit, 'attached', 'flying')) {
         tags.push(UNIT_STATE_TAGS.AIRBORNE);
     }
     return tags;

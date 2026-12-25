@@ -1,6 +1,8 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
-// 预估字节数：约 12.8 KB（13078 字节）
-export const VER = 'core/202-unit.js V6.5.0';
+// 预估字节数：约 12.9 KB（约 12900 字节）
+// V6.6.0 | 2026-12-25 阶段 1.3：新增 getUnitFsmState/isUnitInFsmState，收口单位状态机外部直读
+// V6.5.0 | 2026-12-25 阶段 2.1：新增 getVoiceCue（语音线索读 content tool.voiceCues，去 core 中文名硬编码）
+export const VER = 'core/202-unit.js V6.6.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -49,6 +51,16 @@ export function baseHeroName(name) {
     if (typeof name !== 'string') return name;
     const i = name.indexOf('·');
     return i >= 0 ? name.slice(0, i) : name;
+}
+
+// 单位状态机只读查询：外部文件不得直接摸 unit._fsm 实例
+export function getUnitFsmState(unit) {
+    return unit && unit._fsm && unit._fsm.current ? unit._fsm.current : null;
+}
+
+export function isUnitInFsmState(unit, ...states) {
+    const cur = getUnitFsmState(unit);
+    return cur !== null && states.includes(cur);
 }
 
 /**
