@@ -1,10 +1,24 @@
-// core/236-stat-mods.js — 属性词条系统（addMod/getStat/statMulFactor/清理/hp 审计），从 core/214 拆出
-// 预估字节数：约 6.6 KB（6778 字节）
+// core/236-stat-mods.js — 属性词条系统（addMod/getStat/statMulFactor/清理/hp 审计/直写放行），从 core/214 拆出
+// 预估字节数：约 7.0 KB（约 7150 字节）
+// V1.2.0 | 2026-12-25 阶段 1.1：新增 withStatWrite，收口战斗期属性直写时手工开关 _allowStatWrite
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect / getCurrentAbilityFrame
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；属性只算不存，getStat 现算口径不变
-export const VER = 'core/236-stat-mods.js V1.1.0';
+export const VER = 'core/236-stat-mods.js V1.2.0';
 
 import { noteEffect, getCurrentAbilityFrame } from './247-ability-context.js';
+
+// 战斗期属性合法直写唯一入口：临时打开 stat-guard 放行开关（core/227），try/finally 保证还原。
+// 仅用于构造/换底/状态迁移等引擎内部同步点，技能侧仍须走 addMod / applyStatChange。
+export function withStatWrite(unit, fn) {
+    if (!unit) return fn();
+    const was = unit._allowStatWrite;
+    unit._allowStatWrite = true;
+    try {
+        return fn();
+    } finally {
+        unit._allowStatWrite = was;
+    }
+}
 
 // ========== 属性词条系统 ==========
 // 属性只算不存：所有加成登记为词条，getStat 现算。

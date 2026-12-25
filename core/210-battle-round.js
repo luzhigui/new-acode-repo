@@ -2,9 +2,10 @@
 // 预估字节数：约 30.5 KB（31185 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
+// V6.11.0 | 2026-12-25 阶段 1.1：全量记忆体同步改走 withStatWrite，去掉手工开关 _allowStatWrite
 // V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
-export const VER = 'core/210-battle-round.js V6.10.1';
+export const VER = 'core/210-battle-round.js V6.11.0';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5-test.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -14,7 +15,7 @@ import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal } from './214-battle-shared.js';
+import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -76,11 +77,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         state.allAllies.forEach(full => {
             const cur = allyById.get(full.uid);
             if (cur) {
-                const _wasAllow4 = full._allowStatWrite;
-                full._allowStatWrite = true;
-                full.hp = cur.hp; full.maxHp = cur.maxHp; full.alive = cur.alive;
-                full.atk = cur.atk; full.def = cur.def;
-                full._allowStatWrite = _wasAllow4;
+                withStatWrite(full, () => {
+                    full.hp = cur.hp; full.maxHp = cur.maxHp; full.alive = cur.alive;
+                    full.atk = cur.atk; full.def = cur.def;
+                });
                 if (cur.state._isDead !== undefined) full.state._isDead = cur.state._isDead;
             } else {
                 full.alive = false; full.state._isDead = true;

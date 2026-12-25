@@ -5,6 +5,7 @@
 //   ② render/*.js 禁止新增直连 ../modules/（存量 423~427 音频直连挂基线，只拦新增文件）
 //   ③ state._xxx 字段必须在 core/233-state-schema-data.js 有登记（3 个非 Unit 局部对象键挂白名单）
 //   ④ modules 内做注册调用的文件必须能被 modules/301-reg-mechanics.js 直接/间接 import 到（装载闭环）
+//   ⑤ _allowStatWrite 只允许 core/227（守卫读取）与 core/236（withStatWrite 唯一开关）出现，禁止业务文件手工开关
 // 用法：node tools/8034-arch-guard.mjs（违规 exit 1；全绿 exit 0）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,10 +21,11 @@ const ALLOW_RENDER_TO_MODULES = new Set([
     'render/427-actions-tail.js'
 ]);
 const ALLOW_STATE_KEYS = new Set(['firstSide', 'rng', 'mods']);
+const ALLOW_STAT_WRITE_FILES = new Set(['core/227-battle-round-prep.js', 'core/236-stat-mods.js']);
 const REG_CALL_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;
 
 const errors = [];
-const stats = { coreName: 0, renderToModules: 0, stateKeys: 0, regModules: 0 };
+const stats = { coreName: 0, renderToModules: 0, stateKeys: 0, regModules: 0, statWrite: 0 };
 
 function relFiles(dir) {
     return fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.js')).map(f => `${dir}/${f}`);
@@ -102,9 +104,24 @@ for (const rel of relFiles('modules')) {
     }
 }
 
+// ⑤ _allowStatWrite 只准在守卫与 withStatWrite 所在文件出现（排除注释行）
+for (const dir of MAIN_DIRS) {
+    for (const rel of relFiles(dir)) {
+        if (ALLOW_STAT_WRITE_FILES.has(rel)) continue;
+        const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/);
+        lines.forEach((line, i) => {
+            if (/^\s*(\/\/|\*)/.test(line)) return;
+            if (line.includes('_allowStatWrite')) {
+                stats.statWrite++;
+                errors.push(`[架构守门⑤] ${rel}:${i + 1} 禁止手工开关 _allowStatWrite，请改用 core/236 的 withStatWrite`);
+            }
+        });
+    }
+}
+
 if (errors.length > 0) {
     for (const e of errors) console.error(e);
     console.error(`❌ 架构守门不通过：${errors.length} 条违规`);
     process.exit(1);
 }
-console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 存量 ${stats.renderToModules} 条挂基线 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达`);
+console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 存量 ${stats.renderToModules} 条挂基线 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达 · 业务文件手工开关属性 0`);

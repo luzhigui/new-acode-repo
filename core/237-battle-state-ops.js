@@ -1,14 +1,15 @@
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）
 // V1.1.1 | 2026-12-25 HP_CHANGE 事件补传 _shieldExtra，四池护盾变更状态账完整
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
-export const VER = 'core/237-battle-state-ops.js V1.1.1';
+export const VER = 'core/237-battle-state-ops.js V1.2.0';
 import { CONFIG } from './201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
-import { getStat, addMod, recordHpAudit } from './236-stat-mods.js';
+import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
 
 const C = CONFIG;
@@ -156,11 +157,10 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     const oldVal = target[field];
     // 实数累加：内部不再截到 0.1 格（面板只显示取整值，见 infra/102 fmtNum）
     const stepped = target[field] + applied;
-    const _wasAllow1 = target._allowStatWrite;
-    target._allowStatWrite = true;
-    target[field] = field === 'hp' ? Math.min(target.maxHp, Math.max(0, stepped)) : stepped;
-    if (field === 'hp' || field === 'maxHp') target[field] = Math.max(0, target[field]);
-    target._allowStatWrite = _wasAllow1;
+    withStatWrite(target, () => {
+        target[field] = field === 'hp' ? Math.min(target.maxHp, Math.max(0, stepped)) : stepped;
+        if (field === 'hp' || field === 'maxHp') target[field] = Math.max(0, target[field]);
+    });
     // 技能卡账本（2026-12-25）：血量真的变了就自动记一笔（技能无需自己喊一声）
     if (field === 'hp' && target.hp !== oldVal) {
         noteEffect('hp', { targetUid: target.uid, targetName: target.name, delta: target.hp - oldVal, source: source && source.name });
@@ -253,10 +253,7 @@ export function refreshMaxHp(target, source, reason, opts = {}) {
     const newMaxHp = Math.max(1, getStat(target, 'maxHp'));
     if (newMaxHp === oldMaxHp) return;
     const oldHp = target.hp;
-    const _wasAllow2 = target._allowStatWrite;
-    target._allowStatWrite = true;
-    target.maxHp = newMaxHp;
-    target._allowStatWrite = _wasAllow2;
+    withStatWrite(target, () => { target.maxHp = newMaxHp; });
     let newHp;
     // 等比缩放保留实数；oldMaxHp>0 已由上方守卫，不会除零
     if (newMaxHp > oldMaxHp) {
@@ -291,12 +288,11 @@ export function rebasePanel(target, tpl, ratio, reason) {
     target.state._initAtk = tpl.state._initAtk;
     target.state._initDef = tpl.state._initDef;
     target.state._initMaxHp = tpl.state._initMaxHp;
-    const _wasAllow3 = target._allowStatWrite;
-    target._allowStatWrite = true;
-    target.atk = tpl.state._baseAtk;
-    target.def = tpl.state._baseDef;
-    target.maxHp = getStat(target, 'maxHp');
-    target._allowStatWrite = _wasAllow3;
+    withStatWrite(target, () => {
+        target.atk = tpl.state._baseAtk;
+        target.def = tpl.state._baseDef;
+        target.maxHp = getStat(target, 'maxHp');
+    });
     target.hp = Math.max(1, Math.round(ratio * target.maxHp * 10) / 10);
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive, role: target.role,

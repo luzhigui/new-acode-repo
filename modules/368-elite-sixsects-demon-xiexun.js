@@ -1,13 +1,14 @@
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
-// 预估字节数：约 15.9 KB（16275 字节）
+// 预估字节数：约 16.0 KB（约 16360 字节）
+// V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
-export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.0.0';
+export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
-import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp } from '../core/214-battle-shared.js';
+import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp, withStatWrite } from '../core/214-battle-shared.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
@@ -34,9 +35,7 @@ export const demonXiexunHandler = {
         const pShieldPct = P.shieldPct != null ? P.shieldPct : DEMON_SHIELD_PCT;
         const pShots = P.shotsPerVolley != null ? P.shotsPerVolley : DEMON_SHOTS_PER_VOLLEY;
         self.state._ctrlImmune = true;   // 免疫控制（同炎魔）
-        self._allowStatWrite = true;     // 合法直写：三渡不普攻，构造期规范值
-        self.atk = 0;                    // 不普攻：攻 0（含基础值），输出全走收尾真伤
-        self._allowStatWrite = false;
+        withStatWrite(self, () => { self.atk = 0; }); // 不普攻：攻 0（含基础值），输出全走收尾真伤
         self.state._baseAtk = 0;
         self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
