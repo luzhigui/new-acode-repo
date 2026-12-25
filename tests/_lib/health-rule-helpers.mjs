@@ -1,8 +1,10 @@
+// tests/_lib/health-rule-helpers.mjs | V1.1.0 | 2026-12-25 #401 补 import CAMP_TYPES（normCamp 用了 CAMP_TYPES.ALLY/ENEMY 却漏 import，致 9079 buff-rules-case / d9-enhance-case ReferenceError；只补 import，逻辑零动）
 // tests/_lib/health-rule-helpers.mjs | V1.0.0 | 2026-12-23 #375
 // 干什么：health-rules 多条规则里逐字重复的局部小函数收口为唯一来源。
 // 为什么：second-source-scan ⑦「逐字重复 · 铁证如山的第二份」点名——各规则原先各写一份，函数体一字未改地搬到这里，调用方改为 import（保留原名同义）。
 // 范围：allUnits / findByName / isNum / isPos / namesOf / normCamp / pairGroups / sisterCfg / squadsOfStage / srcOf
-export const VER = 'tests/_lib/health-rule-helpers.mjs V1.0.0';
+import { CAMP_TYPES } from '../../infra/106-battle-enums.js';
+export const VER = 'tests/_lib/health-rule-helpers.mjs V1.1.0';
 
 export function allUnits(a, b, c, d) {
   return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
