@@ -4,7 +4,7 @@
 // 用法：
 //   node tests/registry-audit.mjs              # 跑基线，有硬违规 exit 1
 //   node tests/registry-audit.mjs --selftest   # 基线 + 6 条硬判据逐一内存造红，全过 exit 0
-// 版本：V1.0.2 | 2026-12-25 看板 #417：R03 契约真源 CALC_REL 由兼容转口 core/217 回源 core/240-effect-registry.js，
+// V1.0.2 | 2026-12-25 看板 #417：R03 契约真源 CALC_REL 由兼容转口 core/217 回源 core/240-effect-registry.js，
 //   R08/R03 两条 --selftest 造红锚点迁到 core/253 / core/251；修复 R03 恒真空转，6/6 造红全过、基线 0 硬违规
 // V1.0.1 | 2026-12-07 第331轮：删本地 stripComments 第二份，改用公共件唯一来源
 //   （两份实现在 160 个主源码上「注册面判据正则匹配集合」对拍零差异，判据结论不变）
