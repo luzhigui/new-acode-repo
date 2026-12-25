@@ -1,7 +1,7 @@
 {
- "ver": "129d5363e921d3d5af023e5df66682283408ad05f3f616de8f0cf1e05a83cb05",
+ "ver": "ff2bd34aba296922878febcf803aaa3367061fc94c42b93c3839956924574809",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 264,
+ "count": 265,
  "files": [
   [
    "content/001-game-data.json",
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "85e9317877809bfaf0f11ca732fd1a03b1fabf6c9dfb4d3963024d4b4a1fd887"
+   "9f3a977e34233161a1550b95e9f71cb4298224a2efe156ab5bd6ce042ab3fb4d"
   ],
   [
    "core/210-battle-round.js",
@@ -226,6 +226,10 @@
   [
    "core/250-attack-group.js",
    "a50c60a707d4d7b9d9dcb21a3d5ffac102f2dcc7579e431eaa473ca6e57e46d2"
+  ],
+  [
+   "core/250-attack-settle.js",
+   "c55c675e1558d795ef248db6a8c114f121584c7c0d11b3dc0acf3f71b7e110fe"
   ],
   [
    "core/251-effect-calc-modifiers.js",
@@ -673,7 +677,7 @@
   ],
   [
    "modules/369-audio-synth.js",
-   "b4aab15900a82c85a09e72b27dd56aeeb2c6b93bbd227b77c7ce232900202fa1"
+   "89365408ff02f6d3cdb7d283fe7903068b73e67f99b58bd91a427a626446f7d2"
   ],
   [
    "modules/370-audio-voice.js",

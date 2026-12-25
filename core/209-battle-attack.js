@@ -3,6 +3,7 @@
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 export const VER = 'core/209-battle-attack.js V6.9.0';
+// V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5-test.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -28,6 +29,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROL
 import { hasLoggedHealForUid, findUnitByUid, insertSilentHealEntry, tryAdvanceJavelin, pickFriendlyVictim } from './228-battle-attack-helpers.js';
 import { runExtraAttackRequests } from './234-attack-extra-requests.js';
 import { prepareAttackTarget } from './256-attack-target-prep.js';
+import { settleAndRecordAttack } from './250-attack-settle.js';
 
 const C = CONFIG;
 
@@ -616,47 +618,10 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     }
 
     function settleAndRecord() {
-    // 打完后的连锁（双击、玄冥联动、跟随攻击）：双击判遮挡；forceUnact 保留旧账——请求者出手前先清行动权
-    runExtraAttackRequests(extraRequests, { log, A, B, state, allySide, enemySide, target, group, checkBlock: true, forceUnact: true }, processUnitAttack);
-    // 反击最后执行（2026-12-06 方案A）：主攻击 + 白骨爪连击 + AFTER_ATTACK 额外攻击全部落地之后才轮到反击。
-    //   执行器开头照旧用 _pendingDeath/hp<=0 守卫——被连击打死的人不会再有反击组、也不会有反击提示行。
-    if (deferredCounterRequests.length > 0) {
-        runExtraAttackRequests(deferredCounterRequests, { log, A, B, state, allySide, enemySide, target, group }, processUnitAttack);
-    }
-
-    // 死亡登记：毒/反伤/自伤/斩杀致死时，死亡发生在「补刀/自伤/反伤」之后而非这一刀命中时，
-    //   只靠 dmgResult.dead 会漏账。结算前把「本帧是否已经归零/待死」记进 attack fact，供死亡登记通道统一认领；
-    //   只加审计字段，不动 alive 渲染口径。
-    const attackerDeadAtSettle = !isEffectivelyAlive(unit);
-    const targetDeadAtSettle = !isEffectivelyAlive(target);
-    // 本帧所有「结算前已归零/待死」的 uid（含毒 DOT、反伤、自伤、斩杀打死的非本组对手）：
-    //   统一死亡通道按 uid 认领，体检 184 不再只看这一刀打死的目标。
-    const deadBeforeSettle = [];
-    for (const u of [...(A || []), ...(B || [])]) {
-        if (!u || u.uid == null || preFrameDead.has(u.uid)) continue;
-        if (!isEffectivelyAlive(u)) deadBeforeSettle.push({ uid: u.uid, name: u.name, camp: u.camp });
-    }
-
-    // 死亡结算恒传固定阵营 A/B：allySide/enemySide 是「出手者视角」，敌方出手时两侧被对调，
-    //   ON_UNIT_DEATH 的 data.allySide 会变成敌方队伍（圣火记账等钩子按阵营认领会取错人）。
-    resolveDeaths(A, B, log);
-    // 本帧死亡结算后立刻把事件缓冲收进本组（谁打死的，死亡事件跟谁走）：
-    //   留在全局缓冲会被上层攻击帧的 flush 捞走，播放层逐组 APPLY_EVENTS 就会演成死→活→死三段剧透。
-    group._events = (group._events || []).concat(flushBattleEvents());
-    // ② 死亡/复活段后再补一次：复活抬血、结算前后被动回血都归到本组。
-    auditSilentHeals();
-
-    if (group.data) {
-        if (group.data.snap) {
-            group.data.snap.attackerDeadAtSettle = attackerDeadAtSettle;
-            group.data.snap.targetDeadAtSettle = targetDeadAtSettle;
-        }
-        const dr = group.data.dmgResult || dmgResult;
-        if (dr) dr.attackerDead = attackerDeadAtSettle;
-        group.data.deaths = deadBeforeSettle;
-    }
-
-    return true;
+        return settleAndRecordAttack({
+            unit, target, group, dmgResult, extraRequests, deferredCounterRequests, preFrameDead,
+            auditSilentHeals, A, B, log, state, allySide, enemySide, processUnitAttack
+        });
     }
 
     const prepared = prepareAttackTarget({ unit, allySide, enemySide, log, A, B, state, lockedTargetUid, lockCtx });
