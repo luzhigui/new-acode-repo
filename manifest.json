@@ -1,7 +1,7 @@
 {
- "ver": "61ccff0749ebba3b5f81a2071c03300edd23f43908b0c1841e2919cc8ebde23b",
+ "ver": "35272e60f0c01a13e3d3719041fe4088e598ab5c1730b3d165988b3382e5a5a9",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 267,
+ "count": 269,
  "files": [
   [
    "content/001-game-data.json",
@@ -277,7 +277,7 @@
   ],
   [
    "fx/606-fx-dodge-bullet.js",
-   "dadab334a516c94d669a108b3ca8b3e6b1d3e9a29e7020dbde64ba51affe6830"
+   "5b0faee171544e22f6c5a8e5a62c4a4fb9ff80e08d673963e446e23628570999"
   ],
   [
    "fx/607-fx-butterfly-spider.js",
@@ -317,7 +317,7 @@
   ],
   [
    "fx/616-tangwenliang-dash.js",
-   "485a54b5c7b22ca167000030e20c55be51a0367923d1583cdaef0240c26f0e98"
+   "befd6a372e5da806b1baa388516b2a5cc23074a1bbe0fcd25d40871bb5b18f0e"
   ],
   [
    "fx/617-immune-shield-break.js",
@@ -332,12 +332,20 @@
    "212a93e4c4613ef5ca78d21171271599701b147d95f1f2f1becae307669eeebf"
   ],
   [
+   "fx/620-dodge-bullet-art.js",
+   "c495cf5730641ec735a0f2424a12a854658aea4c38bb3c96f88fe50b7f3f8ff2"
+  ],
+  [
    "fx/620-sword-rain.js",
    "56a200b727b905c4842a2411e855d7f7797e3d5908cf64f43f629b23be1c3e73"
   ],
   [
    "fx/621-bagua-unity.js",
    "e713aa2ccadf3716bb7dc4c75a8e8a1a2af16d639f7adadb955c5ad26fb299b8"
+  ],
+  [
+   "fx/621-dash-art.js",
+   "682b3d743898a8164493c3bc8d5dd583fb3cb79c20c155e0e94c494abfa3164c"
   ],
   [
    "index.html",

@@ -246,9 +246,9 @@ export const ALL_PROJECT_FILES = [
     '../ui/714-session-common.js',
     // fx（特效）
     '../fx/601-fx-common-5v5-test.js', '../fx/602-fx-arrows-5v5-test.js', '../fx/603-fx-crash-5v5-test.js',
-    '../fx/604-fx-position-swap.js', '../fx/605-fx-push-back.js', '../fx/606-fx-dodge-bullet.js',
+    '../fx/604-fx-position-swap.js', '../fx/605-fx-push-back.js', '../fx/606-fx-dodge-bullet.js', '../fx/620-dodge-bullet-art.js',
     '../fx/607-fx-butterfly-spider.js', '../fx/608-fx-manager.js', '../fx/609-fx-trigger.js', '../fx/610-fx-subscriber.js',
-    '../fx/611-fx-ref-manager.js', '../fx/612-hanlisa-charge.js', '../fx/613-fx-lion-roar.js', '../fx/614-fx-pang-antics.js', '../fx/615-fx-hanlisa-burst.js', '../fx/616-tangwenliang-dash.js',
+    '../fx/611-fx-ref-manager.js', '../fx/612-hanlisa-charge.js', '../fx/613-fx-lion-roar.js', '../fx/614-fx-pang-antics.js', '../fx/615-fx-hanlisa-burst.js', '../fx/616-tangwenliang-dash.js', '../fx/621-dash-art.js',
     // 2026-10-24 补登记：render/420-actions-defs 动态 import 的空见护罩碎裂特效
     '../fx/617-immune-shield-break.js',
     // modules（通用系统 + 精英角色组件）
@@ -722,9 +722,11 @@ export const UI_LOW_FREQ = new Set([
     '../ui/705-main-dialogs.js', '../ui/736-battle-report.js',        // 26.7 KB 主界面弹窗
     '../ui/709-ui-controls.js', '../ui/734-lineup-controls.js',         // 24.3 KB 控件外壳
     // fx 专用演出（大件、功能专一，改对应机制才读）
-    '../fx/606-fx-dodge-bullet.js',     // 24.7 KB 闪避子弹时间
+    '../fx/606-fx-dodge-bullet.js',     // 闪避子弹时间
+    '../fx/620-dodge-bullet-art.js',    // 闪避子弹时间 DOM 构件
     '../fx/615-fx-hanlisa-burst.js',    // 19.0 KB 轰拳爆发视觉
-    '../fx/616-tangwenliang-dash.js',   // 43.2 KB 唐文亮冲刺多人推挤
+    '../fx/616-tangwenliang-dash.js',   // 唐文亮冲刺多人推挤
+    '../fx/621-dash-art.js',            // 唐文亮冲刺 DOM/克隆/血条构件
     '../fx/607-fx-butterfly-spider.js', // 12.2 KB 蝶变/蛛变全套
     '../fx/604-fx-position-swap.js',    // 14.8 KB 换位/惑心换位/两仪互换
     '../fx/605-fx-push-back.js',        // 5.9 KB 击退/推挤
