@@ -1,5 +1,5 @@
-// modules/358-hex-effect-impls.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位），从 core/215 迁出
-// 预估字节数：约 17.8 KB（18264 字节）
+// modules/358-hex-effect-impls.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位），从 core 层旧海克斯实现迁出
+// 预估字节数：约 18.1 KB（18538 字节）
 // V1.0.0 | 2026-12-23 具体海克斯实现从 core 层迁回 modules 层；姊参数改走 getSisterHexEnhance
 export const VER = 'modules/358-hex-effect-impls.js V1.0.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';

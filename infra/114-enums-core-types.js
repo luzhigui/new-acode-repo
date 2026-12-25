@@ -1,6 +1,6 @@
 // infra/114-enums-core-types.js — 枚举基础层：fact/buff/阶段动作/日志/技能提示/buff效果/飞行形态/机制类型/观察角度
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 21.3 KB（21785 字节）
+// 预估字节数：约 22.2 KB（22781 字节）
 export const VER = 'infra/114-enums-core-types.js V1.0.0';
 
 /** 只读字符串枚举表（key → 值）；全部枚举表共用此类型 */
@@ -50,7 +50,7 @@ export const FACT_TYPES = Object.freeze({
     STAT_CHANGE_APPLY: 'statChangeApply',
     // 空列/残血光环（core/210 每回合 addMod group=aura）：每存活单位每回合 1 条，两值为 0 也发，供体检对照
     AURA_APPLY: 'auraApply',
-    // 圣火令（core/215 命中列加攻/命中行加防，op:mul 乘法词条）：每次 addMod 1 条，发乘率不发增量（共享乘区）
+    // 圣火令（modules/358 命中列加攻/命中行加防，op:mul 乘法词条）：每次 addMod 1 条，发乘率不发增量（共享乘区）
     HOLY_FLAME_APPLY: 'holyFlameApply',
     // 摄魂（core/204 applySoulDrain，op:mul 削弱型海克斯）：每回合每存活单位 1 条，发乘率（-0.30 为负，体检契约 allowNeg）
     SOUL_DRAIN_APPLY: 'soulDrainApply',

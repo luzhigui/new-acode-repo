@@ -1,6 +1,6 @@
-// modules/361-error-capture-data.js — 报错捕获数据层（错误记录/切片/报告生成/格式化），从 modules/303 拆出
+// modules/361-error-capture-data.js — 报错捕获数据层（错误记录/切片/报告生成/格式化），从旧报错捕获文件拆出（现 ui/730）
 // 预估字节数：约 18 KB
-// V1.0.0 | 2026-12-23 从 modules/303-error-capture.js 拆出纯数据与切片逻辑，303 只保留 DOM 面板与捕获挂载
+// V1.0.0 | 2026-12-23 从报错捕获旧址拆出纯数据与切片逻辑，DOM 面板与捕获挂载后迁至 ui/730
 export const VER = 'modules/361-error-capture-data.js V1.0.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';

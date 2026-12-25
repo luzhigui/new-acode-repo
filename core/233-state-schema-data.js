@@ -1,5 +1,5 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
-// 预估字节数：约 43.7 KB（44742 字节）
+// 预估字节数：约 45.3 KB（46422 字节）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
 export const VER = 'core/233-state-schema-data.js V1.0.0';
 
@@ -118,7 +118,7 @@ export const BATTLE_STATE_SCHEMA = {
     _permanentBuffs:         { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 妹永久carry死亡计数桶 {cur,r1,r2}（modules/323 计数钩子累 cur、回合初蛛变滚动；层数=1+2×r1+r2）
     _xiaoCarryDeaths:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    // 妹永久圣火令每回合行列表 {cols,rows}（回合初蛛变掷骰，core/215 按妹落位命中判攻防加成）
+    // 妹永久圣火令每回合行列表 {cols,rows}（回合初蛛变掷骰，modules/358 按妹落位命中判攻防加成）
     _xiaoHolyFlame:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 殷天正·老当益壮：反击命中累计的反击概率成长（本局累计，叠加在鹰爪功基础概率上）
     _counterProbBonus:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
@@ -312,7 +312,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 小昭·妹专属复活名额：妹永久 holyFire 的独立名额，与团队 _holyFire 名额叠加、互不占用
     _holyFireSelf:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 圣火不熄复活账（体检转交）：每次圣火复活逐条记录 {uid,name,camp,slot,tier,ratio,heal,raw,maxHp,hpBefore,hpAfter}
-    //   （core/215 applyHolyFireRevive 写入，写在阵亡者本人，跨回合存活）；
+    //   （modules/357 applyHolyFireRevive 写入，写在阵亡者本人，跨回合存活）；
     //   摘要随团队圣火 buff 全量下发，体检按 uid 逐条归账。必须 battle 级——队伍数组每回合重建，挂数组过不了回合边界
     _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 杨逍·点穴冷却：同一目标 cdRounds 回合内最多被点一次（回合开始递减，>0 即免疫本次点穴判定）
@@ -359,7 +359,7 @@ export const BATTLE_STATE_SCHEMA = {
     _killerUid:              { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 本次致命伤害是否算「击杀」（毒死/反伤死/自损死不记击杀，但 _killerUid 照写供追溯）
     _killCredit:             { type: STATE_FIELD_TYPES.BOOLEAN, default: true },   // [FLAG]
-    // 寒离飒·控制免疫标记（core/215 惑心换位 / core/212 攻击链 / core/214 控制判定读取；持久化与现状一致放 battle 级）
+    // 寒离飒·控制免疫标记（modules/358 惑心换位 / core/212 攻击链 / core/214 控制判定读取；持久化与现状一致放 battle 级）
     _ctrlImmune:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.CC_IMMUNE] },   // [FLAG]
     // 庄铮·断锤形态免疫标记（modules/337 触发时挂；_immuneExecute 由 modules/310 白骨爪斩杀读取，挂毒入口读 _immunePoison）
     _immunePoison:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_POISON] },   // [FLAG]

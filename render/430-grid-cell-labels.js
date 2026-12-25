@@ -1,5 +1,5 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
-// 预估字节数：约 12.5 KB（12800 字节）
+// 预估字节数：约 15.4 KB（15757 字节）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
 export const VER = 'render/430-grid-cell-labels.js V1.0.0';
 
@@ -83,7 +83,7 @@ export function buildGridCellNameHtml({
             let ok;
             if (pk === BUFF_TYPES.CARRY || pk === BUFF_TYPES.DOUBLE_STRIKE) ok = true;
             else if (pk === BUFF_TYPES.HOLY_FLAME) {
-                // 永久圣火令改命中制（core/215），账本里的旧 cols/rows 不作数，读每回合重画的 _xiaoHolyFlame
+                // 永久圣火令改命中制（modules/358），账本里的旧 cols/rows 不作数，读每回合重画的 _xiaoHolyFlame
                 const hfDraw = unit.state._xiaoHolyFlame;
                 ok = !!hfDraw && ((hfDraw.rows || []).includes(getUnitRow(unit.pos))
                     || (hfDraw.cols || []).includes(getUnitCol(unit.pos)));

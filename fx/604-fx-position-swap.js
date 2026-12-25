@@ -306,7 +306,7 @@ export async function animatePosCycle(swaps, camp, c, options = {}) {
 // ========== 惑心换位·三格原地闪换 ==========
 // 与两格 animatePositionSwap 的关键区别：不做任何滑行动画，三个格子的内容原地反复闪换，
 //   凝固片刻后一次性落到引擎算好的最终排列。
-//   引擎（core/215 shuffleThreeSlots）已经给出 swaps 载荷 [{uid, fromPos, toPos}]；
+//   引擎（modules/358 shuffleThreeSlots）已经给出 swaps 载荷 [{uid, fromPos, toPos}]；
 //   本函数只负责视觉，落定后 dispatch POS_CHANGE 让 store 变到终态，
 //   后续 syncStoreFromStep 用引擎权威值重绘时，手动改过的 innerHTML 自然被覆盖掉。
 export async function animateMindSwap(swaps, camp, c, allPositions) {

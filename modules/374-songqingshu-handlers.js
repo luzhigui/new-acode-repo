@@ -1,5 +1,5 @@
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
-// 预估字节数：约 15 KB（15400 字节）
+// 预估字节数：约 23.6 KB（24176 字节）
 // V1.0.0 | 2026-12-25 结构优化二十一：从 modules/310-elite-sixsects-songqingshu.js 拆出 registerMechanicHandler 注册对象与其辅助函数，310 只留组件与舔狗转换
 export const VER = 'modules/374-songqingshu-handlers.js V1.0.0';
 
@@ -16,7 +16,7 @@ import { hasBuff } from '../core/203-battle-utils.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
-// ========== 宋青书机制（从 core/15 搬出，走 registerMechanicHandler 注册） ==========
+// ========== 宋青书机制（从 modules/310-elite-sixsects-songqingshu.js 拆出，走 registerMechanicHandler 注册） ==========
 
 // 苦练前置：场上无周芷若时，宋青书成为受益者
 function checkKuLian(allyTeam) {

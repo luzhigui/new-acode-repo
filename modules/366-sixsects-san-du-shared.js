@@ -1,5 +1,5 @@
 // modules/366-sixsects-san-du-shared.js — 三渡/炎魔/魔化谢逊共享判据与常量，从 modules/342 拆出
-// 预估字节数：约 3.1 KB（3216 字节）
+// 预估字节数：约 3.1 KB（3218 字节）
 // V1.0.0 | 2026-12-24 共享 findSelf / 严阵以待数值同步 / 三渡名单 / 枯禅与谢逊常量
 export const VER = 'modules/366-sixsects-san-du-shared.js V1.0.0';
 
@@ -13,7 +13,7 @@ export function findSelf(A, B, decl) {
 }
 
 // 三渡数值唯一来源（老板 2026-11-27 拍板：首当其冲与严阵以待共用同一组数值，不写死两处）
-// 严阵以待只有一份定义（content/buffs.fortify，core/215 落地）：三渡/首当其冲都读它，不另写数值
+// 严阵以待只有一份定义（content/buffs.fortify，modules/358 落地）：三渡/首当其冲都读它，不另写数值
 export let SAN_DU_DEF_BONUS = 0;          // 防御 +20%
 export let SAN_DU_HP_BONUS = 0;            // 最大生命 +20%
 export let SAN_DU_FORTIFY_REBOUND = 0;

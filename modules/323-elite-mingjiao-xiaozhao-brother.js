@@ -1,5 +1,5 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
-// 预估字节数：约 29.1 KB（29775 字节）
+// 预估字节数：约 28.8 KB（29502 字节）
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.3';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
@@ -227,7 +227,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const bro = findBrotherBody(A);
                 if (!bro) return;
                 // 结茧冻结也要滚动/掷骰（回合对齐不断档）：死亡桶 r2←r1←cur←0；
-                //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（core/215 _Brother 读此命中判）
+                //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（modules/358 _Brother 读此命中判）
                 const dd = bro.state._xiaoCarryDeaths || { cur: 0, r1: 0, r2: 0 };
                 Object.assign(bro.state, { _xiaoCarryDeaths: { cur: 0, r1: dd.cur, r2: dd.r1 } });
                 if (bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HOLY_FLAME)) {

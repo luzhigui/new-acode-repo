@@ -1,5 +1,5 @@
 ﻿// render/409-facts-control.js — 效果域·控制位移族 fact 渲染器
-// 预估字节数：约 11.4 KB（11667 字节）
+// 预估字节数：约 11.6 KB（11837 字节）
 export const VER = 'render/409-facts-control.js V1.0.7';
 
 import { registerFactRenderer } from './406-fact-registry.js';
@@ -105,7 +105,7 @@ export function renderMindControlSwapFact(fact) {
 export function renderMindControlFailFact(fact) {
     const sideLabel = fact.side === CAMP_TYPES.ENEMY ? '敌方' : '己方';
     const text = `🌀 惑人心智${sideLabel}：换位失败（${fact.reason}）`;
-    // 「无变化」只剩引擎保留分支（全灭/全免疫/九格全占）才会发；core/215 已改成保证有效，
+    // 「无变化」只剩引擎保留分支（全灭/全免疫/九格全占）才会发；modules/358 已改成保证有效，
     //   正常路径必定有单位换位。真走到保留分支时也别刷屏（体检 166 靠条目做配对，照发）：
     //   标记 quiet，player/504 不把它落进战斗日志。
     if (fact.reason === '无变化') return { type:'info', text:`<span class="gray">${text}</span>`, quiet:true };

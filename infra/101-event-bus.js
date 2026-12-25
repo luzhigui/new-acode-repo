@@ -1,7 +1,7 @@
 // V6.9.19 | 2026-12-25 触发作用域包装多传 signal（供 core/247 判被动信号）+ 新增 inTriggerScope()（core/216 存量搬家避免重复包偷学单）
 // V6.9.18 | 2026-12-23 补版本日志行（VER 早已抬到 6.9.18，日志只到 6.9.17，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V6.9.17 | 2026-12-15 新增 BEFORE_DAMAGE_CALC.LION_VOW_SHARE(23)：谢逊·群狮血誓让三狮按 ×0.5 承伤
-// 预估字节数：约 17.9 KB（18320 字节）
+// 预估字节数：约 19.8 KB（20248 字节）
 export const VER = 'infra/101-event-bus.js V6.9.19';
 
 
@@ -13,7 +13,7 @@ import { beginSignalScope, endSignalScope } from './113-report-scope.js';
 class EventBus {
     constructor() {
         this._listeners = {};
-        // 运行时监听器错误追踪（DOM 无关）：页面端有 modules/303 劫持 console.error 的错误面板，
+        // 运行时监听器错误追踪（DOM 无关）：页面端有 ui/730 劫持 console.error 的错误面板，
         // 但 worker 跑批无 DOM、那条链路整段断掉。这里另维护可读计数，体检/批量工具每局读取、重置。
         this._errorCount = 0;
         this._lastError = null;

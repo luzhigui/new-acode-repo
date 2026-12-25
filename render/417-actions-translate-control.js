@@ -39,7 +39,7 @@ export const CONTROL_TRANSLATORS = {
         if (swaps.length === 0) return null;
         // 三格原地闪换：不再冒泡拆成两两 POS_SWAP（那样视觉上会连做两次两格互换，
         //   每次都带「闪 3 下 → 瞬移来回 → 红锁」，与惑心三格语义对不上）。
-        //   引擎（core/215 shuffleThreeSlots）已经算好最终排列，原样交给 fx 做视觉：
+        //   引擎（modules/358 shuffleThreeSlots）已经算好最终排列，原样交给 fx 做视觉：
         //   高亮 → 闪换 N 次 → 红锁凝固 → 落定终态 → dispatch POS_CHANGE。
         //   camp 从 data.side 取（applyMindControlCore 里就是按 side 归阵营的）。
         const acts = [{

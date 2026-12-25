@@ -1,5 +1,5 @@
 // core/227-battle-round-prep.js — 回合前期子函数（阶段1~6：清理/召唤/安装/摄魂/团队加成），从 core/210 拆出
-// 预估字节数：约 15.4 KB（15720 字节）
+// 预估字节数：约 16.7 KB（17058 字节）
 // V1.1.1 | 2026-12-24 角色结算钩子注册改从 core/230 引入
 export const VER = 'core/227-battle-round-prep.js V1.1.1';
 
@@ -131,7 +131,7 @@ export function spawnHorsesAndPickDoubleStrike(A, B, state, ctx) {
 
 // 阶段3：圣火令 buff 变换器重算 → 召雄鹰 → 众志成城补员。
 export function prepareRoundSpawns(A, B, state, ctx) {
-    // 圣火令增强迁 modules/27：回合开始 buff 变换器注册面，同位置同条件画 rng（序不变，基线二分保障）；
+    // 圣火令增强迁 modules/317：回合开始 buff 变换器注册面，同位置同条件画 rng（序不变，基线二分保障）；
     //   无增强者在变换器内部走默认行列重画
     for (const [buffKey, transformBuff] of getBuffRoundTransformers()) {
         state.activeBuffs = state.activeBuffs.map(b => (b.key === buffKey ? transformBuff(b, ctx.rng, A, B) : b));
