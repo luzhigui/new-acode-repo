@@ -1,6 +1,7 @@
 // ui/709-ui-controls.js — 按钮事件绑定层（倍速在 77、按钮状态/buff 槽在 78、日志工具在 64）
 // 预估字节数：约 37.2 KB（38132 字节）
 // `export {...} from` 只转出、不产生本模块局部绑定：本文件要用的符号必须显式 import（否则 ReferenceError）。
+// V7.12.3 | 2026-12-23 补版本日志行（VER 早已抬到 7.12.3，日志只到 7.12.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 export const VER = 'ui/709-ui-controls.js V7.12.3';
 
 // 打断 63↔68 循环依赖：getState/setState 直接取自 infra/104（63 只做转发）

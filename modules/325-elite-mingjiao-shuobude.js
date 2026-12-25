@@ -2,6 +2,7 @@
 // 预估字节数：约 13.0 KB（13294 字节）
 // 触发：说不得每次攻击命中后按 triggerChance 触发布袋（连击/反击等额外出手独立触发）。
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
+// V1.3.1 | 2026-12-23 补版本日志行（VER 早已抬到 1.3.1，日志只到 1.3.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
 export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';

@@ -4,6 +4,7 @@
 //   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
 // V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
 //   原先读快照 state，图标/胶囊同样晚一步
+// V7.1.26 | 2026-12-23 补版本日志行（VER 早已抬到 7.1.26，日志只到 7.1.25，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 export const VER = 'render/403-grid-render.js V7.1.26';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 

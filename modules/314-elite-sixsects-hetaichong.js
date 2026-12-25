@@ -1,5 +1,6 @@
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
 // 预估字节数：约 20.2 KB（20688 字节）
+// V6.27.13 | 2026-12-24 补版本日志行（VER 早已抬到 6.27.13，日志只到 6.27.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.13';
 import { isHorseUnit } from '../core/232-unit-kind.js';
