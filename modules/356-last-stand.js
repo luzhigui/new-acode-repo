@@ -16,7 +16,7 @@ import { findFreePos } from '../core/205-battle-horse.js';
 const C = CONFIG;
 import { applyLastStandBonus } from './355-team-hex-bonuses.js';
 // 背水一战·实时触发：受伤扣血后，若跌破阈值立即原地触发（回合开始逻辑保留作为初始/毒发兜底）
-//   V6.9.7（2026-11-19 老板拍板）：改挂 applyStatChange 的掉血即时钩子——旧版只挂 AFTER_DAMAGE_APPLIED，
+//   自 V6.9.7（2026-11-19 老板拍板）：改挂 applyStatChange 的掉血即时钩子——旧版只挂 AFTER_DAMAGE_APPLIED，
 //   反击/白骨爪/寒毒/圣火令/反弹这些窄通道不发那条信号，跌破阈值只能拖到下一回合开始才触发。
 //   fact 先进内存队列，由回合侧（210）按步 drain 收口，保证战报可见。
 let _standTeams = { A: null, B: null };
