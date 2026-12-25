@@ -1,3 +1,4 @@
+// V1.83.1 | 2026-12-25 看板 #432：注释回源——core/210:142 旧行号改指当前 `core/227-battle-round-prep.js:149` 的 `eventBus.clearAll()`（V1.3.3 协议锚点纪律）；不改检查项/阈值/断言。
 // V1.83.0 | 2026-12-25 看板 #417：OBSERVES 增挂「注册面6条硬判据自测(静态)」tests/registry-audit.mjs --selftest（修 R03 契约真源与 R08/R03 锚点后 6/6 造红全过、1.4s、基线 0 硬违规 ⇒ OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.82.0 | 2026-12-25 看板 #399：OBSERVES 增挂「写死读数断言普查(只读)」tests/snapshot-readout-census.mjs V1.0.0（#211 写死读数普查仪，扫 tests/*-case.mjs 写死读数断言行 32 条，只读不判红；--selftest 6/6、主跑 0.1s ⇒ 挂 OBSERVES + hard:true；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
 // V1.81.1 | 2026-12-25 看板 #396：挂「未定义标识符/漏import审计(静态)」tests/undef-import-audit.mjs V2.0.0 → OBSERVES + hard:true（词法掩码单遍扫 214 文件 0.48s，实跑 EXIT=0：跨模块漏 import + 模块级 `_` 局部量跨文件漏传 0 处；不改 CHECKS 分母/退码口径，判据/阈值/基线零改）。
@@ -350,7 +351,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.83.0';
+export const VER = 'tests/run-all.mjs V1.83.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -620,7 +621,7 @@ const OBSERVES = [
     // V1.25.0 | 2026-10-31 夜间第 163 轮：node 侧信号通道守门 + fact 藏匿点体检（新增）。
     //   ★ 本轮连挖两个「测量口径错误」，两个都差点变成「按死代码核销」的依据：
     //     (1) 信号探针：上一次版在开头 eventBus.on 一次，而引擎每回合 eventBus.clearAll()
-    //         （core/210-battle-round.js:142 + core/206-battle-runner.js 顶部注释）⇒ 计数恒 0，
+    //         （core/227-battle-round-prep.js:149 eventBus.clearAll() + core/206-battle-runner.js 顶部注释）⇒ 计数恒 0，
     //         上轮据此推断「node 回放通道不发 BEFORE_SELECT_TARGET」（疑点乙）。本轮换成
     //         tests/_lib/signal-probe.mjs 的跨回合存活探针后实测 42 场发 3443 次 ⇒ 疑点乙证伪、撤回。
     //     (2) fact 藏匿点：幻影 fact 挂在 attackFact.data.phantomFact，与 data.entries 并列、

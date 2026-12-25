@@ -1,9 +1,9 @@
 // 回归规则：概率连击（doubleStrike）— 覆盖此前完全没有体检项盯的一条团队 Buff 机制。
 // 机制源：core/210-battle-round.js prepareRoundStart（每回合为持 Buff 方挑**两名**存活单位登记
 //   doubleStrikeUnitUid，明教/六大派各 2 人 —— 本轮已由 1 人扩到 2 人，渲染把同侧两人拼成「A、B」）
-//   + core/03 registerDoubleStrike（80% 概率再打一次），
-//   渲染侧见 render/30 renderDoubleStrikeSummaryFact（回合开始宣告）与 renderDoubleStrikeFact
-//   （成功 banner / 失败文案）。content/001-game-data.json buffs.doubleStrike.prob = 0.8。
+//   + core/230-battle-role-hooks.js registerDoubleStrike（80% 概率再打一次），
+//   渲染侧见 render/412-facts-stat.js renderDoubleStrikeFact（成功 banner / 失败文案）
+//   与 render/411-facts-misc.js 的 buff-summary 文案（回合开始宣告）。content/001-game-data.json buffs.doubleStrike.prob = 0.8。
 // 为什么值得盯：连击是「额外攻击次数」，一旦被重复登记（同回合同人触发两次）或越界作用到
 //   未被宣告的单位，攻击次数会静默膨胀，战报上看不出来，只有把「回合开始宣告名单」与
 //   「实际触发者」对齐才能发现。
@@ -14,7 +14,7 @@
 //   3) 「触发失败」文案里的单位同样必须是本回合宣告过的那一个
 // 误报规避：
 //   - 只有本场真的出现连击宣告/触发才校验，否则 skip
-//   - **宣告条目是同侧 2 人拼串**：render/411-facts-misc.js renderDoubleStrikeSummaryFact 把该侧
+//   - **宣告条目是同侧 2 人拼串**：render/411-facts-misc.js 的 buff-summary 文案把该侧
 //     被挑中的 2 人用「、」拼成一条「概率连击：A、B 80%概率额外攻击一次」。必须按「、」拆成独立名字
 //     入册，否则整串成为一个键，renames 查不到 ⇒ 蝶变宿主转移、幼狮成长两条别名通道同时失效。
 //     （2026-11-05 实测：关卡3 两条 + 关卡7 一条假阳性，全因旧实现未拆分）
@@ -23,16 +23,17 @@
 //     「banner 之后第一条 attack-group 的攻击者」旧推断。解析不到就跳过那条（不猜）
 //   - 本回合没有任何宣告（如 Buff 已过期但残留登记）时不做事后比对，只统计重复触发
 //   - **单位会被原地改名**：幼狮成长是同一 unit 对象改 `cub.name`（modules/317-elite-mingjiao.js:665），
-//     uid / 位置都不变，而连击登记按 uid（core/11:61 `chosen.uid` → core/03:371 `unit.uid !==
-//     doubleStrikeUnitUid`），所以「回合开始宣告[幼狮] → 成长 → 触发者[雄狮]」是**同一单位**，不是越界。
+//     uid / 位置都不变，而连击登记按 uid（core/230-battle-role-hooks.js registerDoubleStrike 的
+//     `doubleStrikeUnitUids.includes(unit.uid)`），所以「回合开始宣告[幼狮] → 成长 → 触发者[雄狮]」是**同一单位**，不是越界。
 //     本规则消费的是渲染后条目（只有 type + text，无 uid），只能按"本回合的『X成长为Y』"条目登记
 //     别名后再比对；不做这层就会把谢逊狮群的正常回合误报成连击越界（2026-09-24 实测 2 条红全是这个形态）。
+// V6.1.21 | 2026-12-25 看板 #434：头部注释回源——registerDoubleStrike 改指 core/230-battle-role-hooks.js，概率连击渲染改指 render/412-facts-stat.js + render/411-facts-misc.js（删除不存在的 renderDoubleStrikeSummaryFact 引用）；判据/断言/阈值零改。
 // V6.1.20 | 2026-11-29 第61轮：补版本日志行（VER 已抬 V6.1.20，此前日志停 V6.1.19；ver-drift 断言②补登）。
 // V6.1.19 | 2026-11-11 夜间第 209 轮：三条病因出口的 msg 收敛为固定短前缀，分流标签改走码点。
 //   病由：V1.1.2 的 msg 把 `pOver.join(' | ')` 整条拼进去，模板里唯一插值是一整句带单位名的报文，
 //   抽取器据此切出「连击越界：本回合宣告[」这类主代码永不存在的整句键 ⇒ 规则绑定键漂移判真·假绿 2 项。
 //   判据（三层比对、别名独立生效、上限 2、四条复发信号的条件与顺序）**一字未动**，只改「怎么报」与「怎么分流」。
-export const VER = 'tests/health-rules/9027-double-strike.js V6.1.20';
+export const VER = 'tests/health-rules/9027-double-strike.js V6.1.21';
 import { plain } from '../9003health-utils.js';
 
 // content buffs.doubleStrike.prob = 0.8；小昭·姊在场时 render/411 读 002 sister.doubleStrike.chance = 1.0。

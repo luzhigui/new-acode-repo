@@ -1,3 +1,4 @@
+// V1.3.1 | 2026-12-25 看板 #433：注释/报告文案回源——圣火令效果实现由旧编号 215 改指 `modules/358-hex-effect-impls.js`（applyHolyFlame_Normal/Sister）；同步 ③ 档位采样锚点回源 ui/702 → ui/748-main-dom-init.js（主代码已拆分按钮初始化）；不改判据/断言/阈值
 // V1.3.0 | 2026-12-25 看板 #430：自证夹具回源——2b/2c/2d 的 ?mut= 新实例补 loadGameData（共享 core/244 注入会被新实例重绑），2e 姊夹具补 role=蝴蝶（core/232 按职业判定）；不改判据
 // V1.2.0 | 2026-11-11：改走唯一装配入口 helper.loadMechanic（不再手抄 import 302）；修 2f 护栏表
 //   305 路径缺 modules/ 前缀导致「护栏文件缺失」假红、该项从未真正检查过。
@@ -11,9 +12,9 @@
 //     ③ 档位：双海克斯体检默认（121）与主游戏按钮（702）/跑批入口（206）的接线是否还在。
 //   铁律：只读文件 + 只调用导出函数，绝不改主代码；有问题只点名，不自动修。
 // V1.1.0 | 2026-11-08：② 缺子键从"文字推断"升级为**实测归三档**（2g-2 摘掉内存里的
-//   sister.holyFlame.atkBonus 再调 215）。当前主代码已补显式 throw ⇒ 实测走「显式抛错」档；
+//   sister.holyFlame.atkBonus 再调 modules/358 的 applyHolyFlame_Normal/Sister）。当前主代码已补显式 throw ⇒ 实测走「显式抛错」档；
 //   若哪天退回静默回落普通版，本件会当场点名。2f 的 needle 同步改指 305 requireSkillParams。
-export const VER = 'tests/hex-enhance-wiring-guard.mjs V1.3.0';
+export const VER = 'tests/hex-enhance-wiring-guard.mjs V1.3.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -139,7 +140,7 @@ try {
     await cfg4.loadHexEnhanceData();
     const s4 = cfg4.getSkillParams('小昭', 'hexEnhance');
     if (s4 && s4.holyFlame === undefined) {
-        notes.push('⚠ 缺子键语义：整段 sister.holyFlame 缺失时 201 不抛、返回 undefined；215 传给 applyHolyFlame_Normal 后读 bonuses.atkBonus 直接 TypeError（非显式报错）');
+        notes.push('⚠ 缺子键语义：整段 sister.holyFlame 缺失时 201 不抛、返回 undefined；modules/358 的 applyHolyFlame_Normal 传入后读 bonuses.atkBonus 直接 TypeError（非显式报错）');
     } else {
         problems.push('② 缺子键场景与预期不符（holyFlame 仍存在）');
     }
@@ -199,7 +200,7 @@ try {
     problems.push('② 效果层调用失败：' + e.message);
 }
 
-// 2g-2 缺子键实测（不是文字推断）：把 live 配置对象里的 sister.holyFlame.atkBonus 摘掉再调 215，
+// 2g-2 缺子键实测（不是文字推断）：把 live 配置对象里的 sister.holyFlame.atkBonus 摘掉再调 modules/358，
 //   看走哪条路 —— 显式 throw / 静默回落普通版 / TypeError。静默回落是最危险的一种：
 //   「配置漏一个键 → 战局按普通版 0.3 算」，既不崩也不告警，只能靠体检点名。
 try {
@@ -221,7 +222,7 @@ try {
         finally { live.holyFlame.atkBonus = saved; }  // 立即还原，避免污染后续断言
         const normalVal = game.buffs.holyFlame.atkBonus;
         if (threw) {
-            notes.push('② 缺子键实测：sister.holyFlame.atkBonus 缺失 → 215 显式抛错（「缺哪键报哪键」达标）');
+            notes.push('② 缺子键实测：sister.holyFlame.atkBonus 缺失 → modules/358 显式抛错（「缺哪键报哪键」达标）');
         } else if (same(applied, normalVal)) {
             notes.push('⚠ 缺子键实测：sister.holyFlame.atkBonus 缺失 → **静默回落普通版 ' + normalVal
                 + '**（不抛错、不告警，实战会把姊强化当普通版算）—— 建议补显式 throw');
@@ -252,8 +253,8 @@ for (const [rel, needle, label] of guardFiles) {
 const tier = [
     ['tests/9002health-monitor.js', "let hexModeResolved = 'dual'", '体检默认双海克斯'],
     ['tests/9002health-monitor.js', "hexMode=single", '保留 ?hexMode=single 单档入口'],
-    ['ui/702-main-5v5-test.js', 'btnGameEnemyHex', '主游戏双海克斯按钮'],
-    ['ui/702-main-5v5-test.js', "enemyAutoHex', true", '按钮置 enemyAutoHex=true'],
+    ['ui/748-main-dom-init.js', 'btnGameEnemyHex', '主游戏双海克斯按钮'],
+    ['ui/748-main-dom-init.js', "enemyAutoHex', true", '按钮置 enemyAutoHex=true'],
     ['core/206-battle-runner.js', 'enemyHexPicker', '跑批双海克斯入口'],
     ['player/503-player-core.js', 'enemyAutoHex', '主流程读 enemyAutoHex']
 ];
