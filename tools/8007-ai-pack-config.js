@@ -216,8 +216,8 @@ export const ALL_PROJECT_FILES = [
     '../player/513-battle-export.js',
     // ui（UI 主控）
     '../ui/701-main-utils.js', '../ui/702-main-5v5-test.js', '../ui/703-ui-render-5v5-test.js',
-    '../ui/704-main-state.js', '../ui/705-main-dialogs.js', '../ui/706-main-battle.js',
-    '../ui/707-audio-control.js', '../ui/708-fx-trigger.js', '../ui/709-ui-controls.js',
+    '../ui/704-main-state.js', '../ui/705-main-dialogs.js', '../ui/736-battle-report.js', '../ui/706-main-battle.js',
+    '../ui/707-audio-control.js', '../ui/708-fx-trigger.js', '../ui/709-ui-controls.js', '../ui/734-lineup-controls.js',
     // 2026-10-04 补登记 69-role-cards：角色名片表（ui/703-ui-render-5v5-test、ui/706-main-battle、render/403-grid-render 已 import）
     '../ui/710-role-cards.js',
     '../ui/715-reset-runtime.js', '../ui/711-buff-dialog.js',
@@ -700,8 +700,8 @@ export const UI_LOW_FREQ = new Set([
     '../ui/721-perf-panel.js', '../ui/731-perf-preview.js', '../ui/732-bug-panel-kit.js', '../ui/733-log-anchor-controller.js',          // 40.7 KB 8x 参数面板
     '../ui/722-buff-tooltip.js',        // 11.9 KB buff 槽点击弹窗（纯展示，改战斗逻辑用不到）
     // 2026-11-16 追加：UI 外壳/弹窗，改战斗与工具逻辑用不到
-    '../ui/705-main-dialogs.js',        // 26.7 KB 主界面弹窗
-    '../ui/709-ui-controls.js',         // 24.3 KB 控件外壳
+    '../ui/705-main-dialogs.js', '../ui/736-battle-report.js',        // 26.7 KB 主界面弹窗
+    '../ui/709-ui-controls.js', '../ui/734-lineup-controls.js',         // 24.3 KB 控件外壳
     // fx 专用演出（大件、功能专一，改对应机制才读）
     '../fx/606-fx-dodge-bullet.js',     // 24.7 KB 闪避子弹时间
     '../fx/615-fx-hanlisa-burst.js',    // 19.0 KB 轰拳爆发视觉
