@@ -1,6 +1,6 @@
 ﻿// player/503-player-core.js — 战斗播放入口（单机/从机/回放）+ clock 桥接 + 收尾结算
-// 预估字节数：约 30.1 KB（30829 字节）
-export const VER = 'player/503-player-core.js V7.0.13';
+// 预估字节数：约 31.1 KB（31797 字节）
+export const VER = 'player/503-player-core.js V7.0.14';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { recordXiaoZhaoPermanentBuff } from '../modules/329-buff-tools.js';
@@ -27,7 +27,7 @@ import { summarizeRoundStep, buildCareerRecord, appendCareerRecord } from '../mo
 
 import { readRound, setupDeathTimers, flushCorpseDue } from './506-player-step-sync.js';
 import { playStepInterleaved } from './504-player-play-step.js';
-import { preloadCoreVoices, setVoicePlayHook } from '../modules/362-voice-lines.js';
+import { preloadCoreVoices, setVoicePlayHook, voiceOnReplayStep, setVoiceReplayMode } from '../modules/362-voice-lines.js';
 try { setVoicePlayHook(recordVoiceLine); } catch (e) {}
 import { getStageHoldMs } from './505-player-stage-actions.js';
 
@@ -483,48 +483,60 @@ export async function playBattleReplay(report) {
         return;
     }
 
-    c._removedUids = new Set();
+    // 战报带 voiceLines 时：静默实时语音触发，按步重放录制台词（字幕+语音不重复）；
+    // 老战报没有 voiceLines 则保持原样走实时触发，避免整场无声
+    const hasRecordedVoice = report.steps.some(s => s && Array.isArray(s.voiceLines) && s.voiceLines.length > 0);
+    if (hasRecordedVoice) setVoiceReplayMode(true);
+    try {
+        c._removedUids = new Set();
 
-    // 时间层与从机一致：本地控制演出节奏（installClockBridge 收口，靠 effect 已自动执行）
-    installClockBridge(c);
+        // 时间层与从机一致：本地控制演出节奏（installClockBridge 收口，靠 effect 已自动执行）
+        installClockBridge(c);
 
-    // 演出 RNG：与从机同款，只管台词等表现层不崩
-    setBattleRng(new SeededRNG(Date.now() % 1000000));
-    setPresentationRng(new SeededRNG(Date.now() % 1000000 + 1));
+        // 演出 RNG：与从机同款，只管台词等表现层不崩
+        setBattleRng(new SeededRNG(Date.now() % 1000000));
+        setPresentationRng(new SeededRNG(Date.now() % 1000000 + 1));
 
-    // 阵亡清除：没有这段，格子上尸体会永远赖着（与从机同款）
-    setupDeathTimers(c);
+        // 阵亡清除：没有这段，格子上尸体会永远赖着（与从机同款）
+        setupDeathTimers(c);
 
-    initRenderer(c);
-    updateRoundDisplay('📜 日志（第1回合·回放）');
-    initLogScrollControls(c);
+        initRenderer(c);
+        updateRoundDisplay('📜 日志（第1回合·回放）');
+        initLogScrollControls(c);
 
-    const isFirstAttackRef = { value: true };
-    let finalWinner = null, finalStep = null, firstStep = true;
+        const isFirstAttackRef = { value: true };
+        let finalWinner = null, finalStep = null, firstStep = true;
 
-    for (const step of report.steps) {
-        const abortSig = c.abortController ? c.abortController.signal : null;
-        if (abortSig && abortSig.aborted) return;
-        if (firstStep) {
-            // 与从机同款：战报要用的开局快照从首步取（回合开始态）
-            firstStep = false;
-            c.snapshot = { ally: step.ally, enemy: step.enemy };
+        for (const step of report.steps) {
+            const abortSig = c.abortController ? c.abortController.signal : null;
+            if (abortSig && abortSig.aborted) return;
+            if (firstStep) {
+                // 与从机同款：战报要用的开局快照从首步取（回合开始态）
+                firstStep = false;
+                c.snapshot = { ally: step.ally, enemy: step.enemy };
+            }
+            finalStep = step;
+            if (step.activeBuffs) {
+                c.activeBuffs = step.activeBuffs;
+                if (c.updateBuffSlots) c.updateBuffSlots();
+            }
+            if (step.speed && step.speed !== getState.speed()) setState.speed(step.speed);
+            if (!!step.ff !== !!GlobalStore.get('fastForwardActive')) GlobalStore.set('fastForwardActive', !!step.ff);
+            if ((step.log || []).some(e => e && e.factType === 'roundStart')) isFirstAttackRef.value = true;
+            // 回放消费本步录制的 voiceLines：在画面开演前弹字幕/起播语音，与实时触发互斥
+            if (hasRecordedVoice && Array.isArray(step.voiceLines) && step.voiceLines.length > 0) {
+                try { voiceOnReplayStep(step.voiceLines); } catch (e) {}
+            }
+            c._stepPlaying = true;
+            await playStepInterleaved(c, step, isFirstAttackRef);
+            await clock.wait(stepHoldMs(step));
+            c._stepPlaying = false;
+            flushCorpseDue(c);
+            if (step.winner) { finalWinner = step.winner; break; }
         }
-        finalStep = step;
-        if (step.activeBuffs) {
-            c.activeBuffs = step.activeBuffs;
-            if (c.updateBuffSlots) c.updateBuffSlots();
-        }
-        if (step.speed && step.speed !== getState.speed()) setState.speed(step.speed);
-        if (!!step.ff !== !!GlobalStore.get('fastForwardActive')) GlobalStore.set('fastForwardActive', !!step.ff);
-        if ((step.log || []).some(e => e && e.factType === 'roundStart')) isFirstAttackRef.value = true;
-        c._stepPlaying = true;
-        await playStepInterleaved(c, step, isFirstAttackRef);
-        await clock.wait(stepHoldMs(step));
-        c._stepPlaying = false;
-        flushCorpseDue(c);
-        if (step.winner) { finalWinner = step.winner; break; }
+
+        await finishBattle(c, finalStep, finalWinner, []);
+    } finally {
+        if (hasRecordedVoice) setVoiceReplayMode(false);
     }
-
-    await finishBattle(c, finalStep, finalWinner, []);
 }

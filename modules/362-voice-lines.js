@@ -3,9 +3,10 @@
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
 // 台词同步：选句即通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡（不依赖语音静音/缓存/播放成功）；fx/601 做同单位短窗去重/替换，609 已弹同句不会双气泡
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
+// 战报回放：进入回放时 setVoiceReplayMode(true) 静默实时触发，由 voiceOnReplayStep 按步消费录制的 voiceLines（字幕+语音）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
-// 预估字节数：约 23.1 KB（23667 字节）
-export const VER = 'modules/362-voice-lines.js V1.10.0';
+// 预估字节数：约 21.7 KB（22188 字节）
+export const VER = 'modules/362-voice-lines.js V1.11.0';
 
 import { registerVoice, ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './304-audio-manager.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
@@ -107,6 +108,7 @@ const _cursor = new Map();
 let _pending = null;        // 最多 1 条待播句（后来的覆盖旧的；事件句优先于攻击句）
 let _flushTimer = null;
 let _playToken = 0;         // 懒加载回调判新旧：新句起播后旧的回调作废
+let _replayMode = false;    // 战报回放模式：静默实时触发，只播 voiceLines 录制轨
 
 function getSpeedMs() {
     try { return Number(GlobalStore.get('speed')) || 300; } catch (e) { return 300; }
@@ -147,12 +149,17 @@ export function setVoicePlayHook(fn) {
 function notifyVoicePlayed(line, unit) {
     if (!_voicePlayHook || !line) return;
     try {
-        _voicePlayHook({
-            name: (unit && unit.name) || line.name || '',
+        const u = resolveLiveUnit(unit) || unit;
+        const entry = {
+            name: (u && u.name) || line.name || '',
             kind: line.kind || '',
             text: line.text || '',
             at: Date.now()
-        });
+        };
+        if (u && u.uid != null) entry.uid = u.uid;
+        if (u && u.camp != null) entry.camp = u.camp;
+        if (u && u.pos != null) entry.pos = u.pos;
+        _voicePlayHook(entry);
     } catch (e) {}
 }
 
@@ -160,17 +167,18 @@ function notifyVoicePlayed(line, unit) {
 // 去重交给 fx/601 showDanmaku：同单位同句短窗只留一个气泡，不同句则替换，保证「说到哪句、画面就显示哪句」
 function playLine(line, unit, opts) {
     const token = ++_playToken;
+    const noRecord = !!(opts && opts.noRecord);
     const subtitleShown = emitVoiceBubble(unit, line.text, opts);
     if (isVoiceLoaded(line.key)) {
         const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-        if (played) notifyVoicePlayed(line, unit);
+        if (played && !noRecord) notifyVoicePlayed(line, unit);
         return played || subtitleShown;   // 字幕已出也按“已占一档”处理，静音时不至于每击都刷气泡
     }
     if (!isVoiceOutputEnabled()) return subtitleShown;
     ensureVoiceLoaded(line.key).then(ok => {
         if (ok && token === _playToken) {
             const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-            if (played) notifyVoicePlayed(line, unit);
+            if (played && !noRecord) notifyVoicePlayed(line, unit);
         }
     });
     return true; // 按已起播处理：避免同一句未加载完时被连续触发堆积
@@ -224,9 +232,51 @@ function isCommonMobUnit(unit) {
     return !(bank && bank.kill && bank.kill.length > 0);
 }
 
+// 战报回放模式开关：打开后实时语音触发（voiceOnTaunt / voiceOnEvent / voiceOnFact）全部静默，
+//   由 player/503 按步调用 voiceOnReplayStep 精确重放录制的 voiceLines；关闭时清掉遗留待播队列
+export function setVoiceReplayMode(on) {
+    _replayMode = !!on;
+    if (_flushTimer) { clearTimeout(_flushTimer); _flushTimer = null; }
+    _pending = null;
+    _playToken++;
+}
+export function isVoiceReplayMode() { return _replayMode; }
+
+// 消费战报某一步录制的 voiceLines：[{ name, kind, text, at, uid?, camp?, pos? }]
+//   回放不走冷却/速度规则，按录制时真正起播的句逐条重放（有缓存立即播，未缓存懒加载；静音时只弹字幕）
+function findReplayLine(entry) {
+    const name = entry.name || '';
+    const kind = entry.kind || '';
+    const bank = VOICE_LINES[name];
+    let pool = [];
+    if (kind.startsWith('event:')) {
+        const eventId = kind.slice(6);
+        pool = (bank && bank.events && bank.events[eventId]) || [];
+    } else if (kind === 'attack' || kind === 'kill') {
+        pool = (bank && bank[kind]) || [];
+        if (pool.length === 0 && kind === 'kill') pool = COMMON_KILL_LINES;
+    }
+    return pool.find(l => l && l.text === entry.text) || null;
+}
+
+export function voiceOnReplayStep(entries) {
+    if (!Array.isArray(entries) || entries.length === 0) return 0;
+    let count = 0;
+    for (const entry of entries) {
+        if (!entry || !entry.text) continue;
+        const line = findReplayLine(entry);
+        const unit = { name: entry.name || '', uid: entry.uid, camp: entry.camp, pos: entry.pos };
+        if (line) playLine(line, unit, { noRecord: true });
+        else emitVoiceBubble(unit, entry.text);
+        count++;
+    }
+    return count;
+}
+
 // 战斗台词事件入口：kind = 'attack' | 'kill'，text = 气泡上显示的台词原文
 // 规则：击杀句立即打断（304 内 45ms 淡出）并取消待播；攻击句按速度/通道/间隔/冷却决定立即播、排队或丢弃
 export function voiceOnTaunt(unit, kind, text) {
+    if (_replayMode) return false;
     const name = unit && unit.name;
     const bank = VOICE_LINES[name];
     let pool = bank && bank[kind];
@@ -288,6 +338,7 @@ export function voiceOnTaunt(unit, kind, text) {
 // 特殊事件台词入口：unit = 角色对象（只需 name），eventId 对应 EVENT_RAW 的键
 // 事件句有自己的冷却（EVENT_COOLDOWNS），且排队时优先于攻击句
 export function voiceOnEvent(unit, eventId, opts) {
+    if (_replayMode) return false;
     const name = unit && unit.name;
     const bank = VOICE_LINES[name] && VOICE_LINES[name].events;
     const pool = bank && bank[eventId];
@@ -346,108 +397,10 @@ function fireCue(cue) {
     return true;
 }
 
-function handleAnnounce(d) {
-    const skill = d.skillName || '';
-    const note = d.note || '';
-    const who = d.unitName || '';
-    switch (skill) {
-        case '破障':
-            if (who === '张无忌' || note.includes('张无忌')) fireEvent('张无忌', 'pozhang');
-            break;
-        case '弹指神通':
-            if (note.includes('点中') && !note.includes('未点中') && !note.includes('霸体')) fireEvent('杨逍', 'dianxue');
-            break;
-        case '先机':
-            if (note.includes('抢先出手')) fireEvent('杨逍', 'xianji');
-            break;
-        case '鹰王威压':
-            fireEvent('殷天正', 'counter');
-            break;
-        case '蓄力':
-            if (who === '寒离飒') fireEvent('寒离飒', 'charge');
-            break;
-        case '蓄意轰拳':
-            if (who === '寒离飒') fireEvent('寒离飒', 'burst');
-            break;
-        case '群狮血誓':
-            if (note.includes('召唤')) fireEvent('金毛狮王谢逊', 'summon');
-            break;
-        case '雄狮振奋':
-            fireEvent('金毛狮王谢逊', 'inspire');
-            break;
-        case '毁容潜伏':
-            fireEvent('范遥', 'reveal');
-            break;
-        case '断锤三式':
-            if (note.includes('屹立不倒') || note.includes('锤裂人未倒')) fireEvent('庄铮', 'undying');
-            break;
-        case '布袋':
-            if (note.includes('保护：')) fireEvent('说不得', 'bagAlly');
-            else if (note.includes('装袋：')) fireEvent('说不得', 'bagEnemy');
-            break;
-        case '正义国字脸':
-            fireEvent('胖远桥', 'face');
-            break;
-        case '年轻气盛':
-            fireEvent('胖远桥', 'young');
-            break;
-        case '金刚不坏':
-            if (note.includes('加持护罩')) fireEvent('空见', 'shield');
-            break;
-        case '逗你玩':
-            fireEvent('空见', 'trick');
-            break;
-        case '两仪互换':
-            fireEvent('何太冲', 'swap');
-            break;
-        case '箭靶标记':
-            fireEvent('何太冲', 'mark');
-            break;
-        case '八卦阵':
-            fireEvent('张三丰', 'bagua');
-            break;
-        case '业火轮回':
-            if (note.includes('业火引爆')) fireEvent('空闻', 'yehuo');
-            break;
-        case '业火·九重':
-        case '业火·二十重':
-            fireEvent('空闻', 'awaken');
-            break;
-        case '妒心奇毒':
-            if (note.includes('下了无解奇毒')) fireEvent('班淑娴', 'poison');
-            break;
-        case '丧夫狂怒':
-            fireEvent('班淑娴', 'rage');
-            break;
-        case '炎爆':
-            fireEvent('炎魔狮王', 'burst');
-            break;
-        case '魔化':
-            if (note.includes('发狂') && note.includes('造成')) fireEvent('魔化谢逊', 'blast');
-            break;
-        case '冲刺·七伤齐发':
-            fireEvent('唐文亮', 'dash');
-            break;
-        case '同归于尽':
-            if (who === '唐文亮' || note.includes('唐文亮')) fireEvent('唐文亮', 'death');
-            break;
-        case '毒爆':
-            fireEvent('鹿杖客', 'burst');
-            break;
-        case '喂毒':
-            fireEvent('鹤笔翁', 'hit');
-            break;
-        case '圣火不熄':
-            if (who === '渡厄') fireEvent('渡厄', 'revive');
-            break;
-        default:
-            break;
-    }
-}
-
 // 供 player/504 在播放每条原始战报前调用：扫描 fact 树并触发对应特殊事件台词
 // resolveName(uid) 可选：把单位 uid 解析为名字（用于 FORTIFY_REBOUND 这类只带 uid 的事实）
 export function voiceOnFact(entry, resolveName) {
+    if (_replayMode) return;
     if (!entry || typeof entry !== 'object') return;
     if (_seenFacts.has(entry)) return;
     _seenFacts.add(entry);
@@ -462,14 +415,7 @@ export function voiceOnFact(entry, resolveName) {
     }
     const ft = entry.factType;
     if (!ft) return;
-    if (ft === FACT_TYPES.SKILL_ANNOUNCE) {
-        handleAnnounce(d);
-        return;
-    }
     switch (ft) {
-        case FACT_TYPES.ZHANG_TAUNT:
-            if (d.unitName === '张无忌' && String(d.taunt || '').includes('全忘光')) fireEvent('张无忌', 'ronghui');
-            break;
         case FACT_TYPES.WEI_LEECH:
             if (d.unitName === '韦一笑') fireEvent('韦一笑', 'leech');
             break;

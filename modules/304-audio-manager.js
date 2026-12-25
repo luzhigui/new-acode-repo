@@ -1,6 +1,6 @@
 // modules/304-audio-manager.js — 音频总控（全环境统一 Web Audio，<audio> 路径仅保留不再命中）
-// 预估字节数：约 24.3 KB（24866 字节）
-export const VER = 'modules/304-audio-manager.js V7.4.0';
+// 预估字节数：约 25.7 KB（26330 字节）
+export const VER = 'modules/304-audio-manager.js V7.5.0';
 
 import { CONFIG } from '../core/201-config-5v5-test.js';
 
@@ -102,6 +102,33 @@ const _voiceLoading = new Map();    // key -> Promise<boolean>（并发去重）
 let _voiceNode = null;              // 当前正在播的语音源（新句可打断旧句）
 let _voiceGain = null;              // 语音总音量 gain，首播时建、ctx 终身复用
 let _voiceClipGain = null;          // 当前语音的独立包络 gain：被打断时单独淡出，不拖累下一句
+// BGM 自动避让（ducking）：语音起播时把 BGM 经独立 duckGain 压到 35%，语音结束/被停掉后淡回 100%；
+//   不改 _bgmGain，避免与用户音量滑杆/切歌淡入淡出互相覆盖
+let _bgmDuckGain = null;
+let _bgmDuckTarget = 1;
+const BGM_DUCK_LEVEL = 0.35;
+const BGM_DUCK_FADE_IN = 0.08;
+const BGM_DUCK_FADE_OUT = 0.25;
+
+function setBgmDuck(ducked) {
+    const target = ducked ? BGM_DUCK_LEVEL : 1;
+    if (Math.abs(_bgmDuckTarget - target) < 0.001) return;
+    _bgmDuckTarget = target;
+    if (_bgmDuckGain) {
+        try {
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            const g = _bgmDuckGain.gain;
+            g.cancelScheduledValues(now);
+            g.setValueAtTime(g.value, now);
+            g.linearRampToValueAtTime(target, now + (ducked ? BGM_DUCK_FADE_IN : BGM_DUCK_FADE_OUT));
+        } catch (e) {
+            try { _bgmDuckGain.gain.value = target; } catch (e2) {}
+        }
+    } else if (!_isHttp && _bgmAudio) {
+        try { _bgmAudio.volume = Math.min(1, AudioManager._userVol() * target); } catch (e) {}
+    }
+}
 
 // 登记语音地址但不发起请求（启动零开销；首次触发时由 ensureVoiceLoaded 按需 fetch+decode）
 export function registerVoice(key, url) {
@@ -189,18 +216,20 @@ export function playVoiceBuffer(key, volume) {
         src.connect(clip);
         clip.connect(_voiceGain);
         src.onended = () => {
-            if (_voiceNode === src) { _voiceNode = null; _voiceClipGain = null; }
+            if (_voiceNode === src) { _voiceNode = null; _voiceClipGain = null; setBgmDuck(false); }
             try { clip.disconnect(); } catch (e) {}
         };
         src.start();
         _voiceNode = src;
         _voiceClipGain = clip;
+        setBgmDuck(true);   // 语音起播：BGM 快速压低，句毕自动淡回
         return true;
-    } catch (e) { return false; }
+    } catch (e) { setBgmDuck(false); return false; }
 }
 
 export function stopVoice() {
     if (_voiceNode) { try { _voiceNode.onended = null; _voiceNode.stop(); } catch (e) {} _voiceNode = null; _voiceClipGain = null; }
+    setBgmDuck(false);
 }
 
 export function isVoicePlaying() { return !!_voiceNode; }
@@ -476,9 +505,12 @@ export const AudioManager = {
             const buf = _bgmBuffers.get(this.currentBgmId);
             if (!buf) return;                    // 还没加载完，等 _mountBgmWebAudio 的 fetch 回调再 play
             if (_bgmNode) return;                // 已在播
-            if (!_bgmGain) {
-                _bgmGain = ctx.createGain();
-                _bgmGain.connect(ctx.destination);
+            if (!_bgmGain) _bgmGain = ctx.createGain();
+            if (!_bgmDuckGain) {
+                _bgmDuckGain = ctx.createGain();
+                _bgmDuckGain.gain.value = _bgmDuckTarget;
+                _bgmGain.connect(_bgmDuckGain);
+                _bgmDuckGain.connect(ctx.destination);
             }
             _bgmGain.gain.setValueAtTime(Math.min(1, this._userVol() * this._currentBoost()), ctx.currentTime);
             const src = ctx.createBufferSource();

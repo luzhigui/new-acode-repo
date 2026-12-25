@@ -1,8 +1,9 @@
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 25.7 KB（26270 字节）
+// 预估字节数：约 27.0 KB（27693 字节）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.0';
+// V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.1';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
@@ -159,7 +160,7 @@ export function createZhangWujiComponent() {
                     onEnter() {
                         zhang.ronghui = true;
                         const zt = getZhangNearTaunt(3);
-                        if (zt) log.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: zhang.name, taunt: zt } });
+                        if (zt) log.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: zhang.name, taunt: zt, voiceCue: { name: '张无忌', event: 'ronghui' } } });
                     },
                     onExit() {}
                 }
