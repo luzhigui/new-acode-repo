@@ -1,6 +1,6 @@
 // fx/616-tangwenliang-dash.js — 唐文亮「冲刺·七伤齐发」多人推挤演出
-// 预估字节数：约 46.8 KB（47968 字节）
-export const VER = 'fx/616-tangwenliang-dash.js V3.0.8';
+// 预估字节数：约 47.0 KB（48040 字节）
+export const VER = 'fx/616-tangwenliang-dash.js V3.0.9';
 
 // ── 冲刺演出诊断钩子（2026-11-20 老板要求：卡住时自动反馈，不用手敲命令）──
 //   演出每推进一步就记一笔；超过 8 秒没推进 → 自动把播放器状态写进 window.__DASH_DIAG__.stuck
@@ -43,7 +43,7 @@ function ensureDashWatchdog() {
 //   快进：入口直接 return。
 import { clock } from '../infra/103-clock.js';
 import { getCellByPos } from './611-fx-ref-manager.js';
-import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
+import { GlobalStore, getBattleUnits, getBattleStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { getRoleIcon, getNameColorTier } from '../render/414-role-cards.js';
 import { isNamedCharacter, hasSkills } from '../core/201-config-5v5-test.js';
@@ -477,9 +477,11 @@ async function _dashSlowImpl(dash) {
         if (_hasUnits && ghostUids.size > 0) {
             requestAnimationFrame(() => {
                 if (slowFinished || activeGhosts !== ghosts) return;
+                const store = getBattleStore();
+                if (!store) return;
                 for (const m of moves) {
                     if (!ghostUids.has(m.uid)) continue;
-                    _store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: m.uid, _renderFlyMode: 'fly' });
+                    store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: m.uid, _renderFlyMode: 'fly' });
                 }
             });
         }
@@ -780,9 +782,11 @@ export async function showTangWenLiangDash(dash, opts) {
         if (_hasUnits && ghostUids.size > 0) {
             requestAnimationFrame(() => {
                 if (fxFinished || activeGhosts !== ghosts) return;
+                const store = getBattleStore();
+                if (!store) return;
                 for (const m of moves) {
                     if (!ghostUids.has(m.uid)) continue;
-                    _store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: m.uid, _renderFlyMode: 'fly' });
+                    store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: m.uid, _renderFlyMode: 'fly' });
                 }
             });
         }

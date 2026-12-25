@@ -1,129 +1,182 @@
-// V1.0.0 | 2026-12-25 看板 #390：补版本常量 export const VER（本文件立项时无版本头/无 VER，ver-drift 断言⑩ 报无 VER；只补版本登记，扫描逻辑/判据未动）。
-// undef-import-audit：跨模块漏 import 常驻审计（2026-12-25 isHorseUnit 雷立项）。
-//   原理：全仓收集"模块导出名"清单 → 逐文件扫代码行引用了导出名但本文件没 import/没声明 → 红。
+// V2.0.0 | 2026-12-25 看板 #396：逐行×全导出名现编 RegExp 改为词法掩码后单遍 token 扫（约 0.4s，<15s 验收）；判定面保持跨模块漏 import，并补抓「模块级 `_` 局部量跨文件裸引用」（_burnToken/_store 两处真实雷）；新增 --selfcheck 合成牙；不改既有判据/阈值/退码口径。
+// undef-import-audit：漏 import / 模块局部量漏传常驻审计（2026-12-25 isHorseUnit 雷立项）。
+//   原理：全仓收集「模块导出名」+「模块级 `_` 私有声明」→ 每个文件词法去注释/字符串后单遍扫标识符 →
+//         裸引用了别的模块才有的名字、本文件又没 import/声明 → 红。
 //   背景：缺 named import 的雷 node --check 全绿、加载期不炸（函数体引用运行期才炸）、
-//         跑批不画 UI 层（425 isHorseUnit 在自动播放渲染路径才现形）。此脚本 2 秒机械挡死。
+//         跑批不画 UI/fx 层（425 isHorseUnit、426 _burnToken、616 _store 都在自动播放/演出路径才现形）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { maskLexicalCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/undef-import-audit.mjs V1.0.0';
+export const VER = 'tests/undef-import-audit.mjs V2.0.0';
 
-const dirs = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
-const BUILTINS = new Set(['document','window','console','JSON','Math','Object','Array','Set','Map','Promise','String','Number','Boolean','Date','Error','TypeError','RangeError','isNaN','parseInt','parseFloat','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame','performance','crypto','structuredClone','URL','fetch','globalThis','self','localStorage','navigator','AudioContext','webkitAudioContext','undefined','CSS','location','Blob','Event','CustomEvent','HTMLElement','URLSearchParams','getComputedStyle','matchMedia','history','postMessage','queueMicrotask','Uint8Array','ArrayBuffer','AbortController','Intl','encodeURIComponent','decodeURIComponent','alert','confirm','prompt','screen','innerWidth','innerHeight','devicePixelRatio','name','styles','arguments','super','this','if','for','while','switch','return','await','yield','new','typeof','instanceof','void','delete','throw','do','else','try','break','continue','default','case','export','import','from','function','const','let','var','class']);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIRS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const KEYWORDS = new Set(['break','case','catch','class','const','continue','debugger','default','delete','do','else','export','extends','finally','for','function','if','import','in','instanceof','let','new','return','super','switch','this','throw','try','typeof','var','void','while','with','yield','async','await','from','as','of','static','get','set','true','false','null','undefined','NaN','Infinity','arguments']);
+const BUILTINS = new Set(['document','window','console','JSON','Math','Object','Array','Set','Map','WeakMap','WeakSet','Promise','String','Number','Boolean','Date','Error','TypeError','RangeError','SyntaxError','isNaN','parseInt','parseFloat','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame','performance','crypto','structuredClone','URL','URLSearchParams','fetch','globalThis','self','localStorage','sessionStorage','navigator','AudioContext','webkitAudioContext','CSS','location','Blob','Event','CustomEvent','HTMLElement','HTMLCanvasElement','HTMLDivElement','Image','FileReader','File','FormData','DOMParser','Node','getComputedStyle','matchMedia','history','postMessage','queueMicrotask','Uint8Array','Uint16Array','Uint32Array','Int8Array','Int16Array','Int32Array','Float32Array','Float64Array','ArrayBuffer','DataView','AbortController','AbortSignal','Intl','encodeURIComponent','decodeURIComponent','alert','confirm','prompt','screen','innerWidth','innerHeight','devicePixelRatio','name','styles','requestIdleCallback','cancelIdleCallback','OffscreenCanvas','Path2D','ImageData','DOMMatrix','ResizeObserver','MutationObserver','PointerEvent','MouseEvent','KeyboardEvent','TouchEvent','WheelEvent','DragEvent','SVGElement','CanvasRenderingContext2D','MediaQueryList','BroadcastChannel','TextDecoder','TextEncoder','atob','btoa','Audio','WebSocket','Worker','EventTarget','MessageChannel','MessagePort','IntersectionObserver','DOMRect']);
 
-function collect() {
-  const exportsMap = new Map();   // name -> Set(files)
-  const files = [];
-  for (const d of dirs) {
-    const dp = path.resolve(d);
-    if (!fs.existsSync(dp)) continue;
-    for (const f of fs.readdirSync(dp)) {
-      if (!f.endsWith('.js')) continue;
-      files.push(path.join(dp, f));
+function walk(rel, out) {
+    const dp = path.join(ROOT, rel);
+    if (!fs.existsSync(dp)) return;
+    for (const ent of fs.readdirSync(dp, { withFileTypes: true })) {
+        const childRel = path.join(rel, ent.name).replace(/\\/g, '/');
+        if (ent.isDirectory()) walk(childRel, out);
+        else if (ent.name.endsWith('.js')) out.push(childRel);
     }
-  }
-  for (const f of files) {
-    const src = fs.readFileSync(f, 'utf8');
-    for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) {
-      for (let item of m[1].split(',')) {
-        const parts = item.trim().split(/\s+as\s+/);
-        const nm = (parts[parts.length - 1] || '').trim();
-        if (/^[A-Za-z_$][\w$]*$/.test(nm)) exportsMap.set(nm, (exportsMap.get(nm) || new Set()).add(f));
-      }
-    }
-    for (const m of src.matchAll(/export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g)) {
-      exportsMap.set(m[1], (exportsMap.get(m[1]) || new Set()).add(f));
-    }
-  }
-  return { files, exportsMap };
 }
 
-function stripStrings(l) {
-  return l.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, '');
+function collectLocals(masked) {
+    const loc = new Set();
+    const add = (nm) => {
+        nm = String(nm || '').trim().replace(/^\.\.\./, '').split('=')[0].split(':').pop().trim();
+        if (IDENT.test(nm)) loc.add(nm);
+    };
+    const addPattern = (re, pick) => {
+        for (const m of masked.matchAll(re)) { const nm = pick(m); if (nm) add(nm); }
+    };
+    // import 具名（原名 + as 后本地名都算已声明，import 行与正文都不误报）
+    addPattern(/import\s*\{([^}]*)\}\s*from/g, m => {
+        for (const item of m[1].split(',')) {
+            const parts = item.trim().split(/\s+as\s+/);
+            add(parts[0]); add(parts[parts.length - 1]);
+        }
+        return '';
+    });
+    addPattern(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)/g, m => m[1]);
+    addPattern(/import\s+([A-Za-z_$][\w$]*)\s*(?:,|\s+from)/g, m => m[1]);
+    addPattern(/\b(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g, m => m[1]);
+    addPattern(/export\s*\{([^}]*)\}/g, m => {
+        for (const item of m[1].split(',')) {
+            const parts = item.trim().split(/\s+as\s+/);
+            add(parts[0]); add(parts[parts.length - 1]);
+        }
+        return '';
+    });
+    // 函数/箭头函数参数（粗，含默认值与简单解构）
+    addPattern(/\(([^()]{0,600})\)\s*(?:=>|\{)/g, m => {
+        for (let nm of m[1].replace(/[{}[\]]/g, '').split(',')) add(nm.split(':').pop());
+        return '';
+    });
+    addPattern(/\b([A-Za-z_$][\w$]*)\s*=>/g, m => m[1]);
+    addPattern(/catch\s*\(([^)]*)\)/g, m => { for (const nm of m[1].split(',')) add(nm); return ''; });
+    addPattern(/([A-Za-z_$][\w$]*)\s*\([^()]{0,600}\)\s*\{/g, m => m[1]);
+    addPattern(/\b(?:get|set)\s+([A-Za-z_$][\w$]*)/g, m => m[1]);
+    // 解构声明 const { a: b, c } = / const [x, y] =
+    addPattern(/(?:const|let|var)\s*\{([^}]+)\}\s*=/g, m => { for (const nm of m[1].split(',')) add(nm); return ''; });
+    addPattern(/(?:const|let|var)\s*\[([^\]]+)\]\s*=/g, m => { for (const nm of m[1].split(',')) add(nm.replace(/^\[|\]$/g, '')); return ''; });
+    addPattern(/for\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g, m => m[1]);
+    addPattern(/([A-Za-z_$][\w$]*)\s*:\s*(?:function|\([^)]*\)\s*=>)/g, m => m[1]);
+    return loc;
 }
 
-function fileLocals(src) {
-  const loc = new Set();
-  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from/g)) {
-    for (let item of m[1].split(',')) {
-      const parts = item.trim().split(/\s+as\s+/);
-      const nm = (parts[parts.length - 1] || '').trim();
-      if (nm) loc.add(nm);
+function collectExports(masked, file, exportsMap) {
+    const put = (nm) => { if (IDENT.test(nm)) (exportsMap.get(nm) || exportsMap.set(nm, new Set()).get(nm)).add(file); };
+    for (const m of masked.matchAll(/export\s*\{([^}]*)\}/g)) {
+        for (const item of m[1].split(',')) {
+            const parts = item.trim().split(/\s+as\s+/);
+            put((parts[parts.length - 1] || '').trim());
+        }
     }
-  }
-  for (const m of src.matchAll(/\b(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g)) loc.add(m[1]);
-  for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) {
-    for (let item of m[1].split(',')) {
-      const parts = item.trim().split(/\s+as\s+/);
-      const nm = (parts[parts.length - 1] || '').trim();
-      if (nm) loc.add(nm);
-    }
-  }
-  // 参数名（粗）
-  for (const m of src.matchAll(/\(([^()]{0,400})\)\s*(?:=>|\{)/g)) {
-    for (let nm of m[1].replace(/[{}]/g, '').split(',')) {
-      nm = nm.trim().replace(/^\.\.\./, '').split('=')[0].trim();
-      if (/^[A-Za-z_$][\w$]*$/.test(nm)) loc.add(nm);
-    }
-  }
-  for (const m of src.matchAll(/catch\s*\((\w+)\)/g)) loc.add(m[1]);
-  for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*\([^()]{0,400}\)\s*\{/g)) loc.add(m[1]);
-  for (const m of src.matchAll(/\bget\s+([A-Za-z_$][\w$]*)/g)) loc.add(m[1]);
-  for (const m of src.matchAll(/\bset\s+([A-Za-z_$][\w$]*)/g)) loc.add(m[1]);
-  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from/g)) {
-    for (let item of m[1].split(',')) {
-      const p0 = item.trim().split(/\s+as\s+/)[0].trim();
-      if (/^[A-Za-z_$][\w$]*$/.test(p0)) loc.add(p0);   // as 原名也当已声明（import 行不判）
-    }
-  }
-  for (const m of src.matchAll(/(?:const|let|var)\s*\{([^}]+)\}\s*=/g)) {
-    for (let nm of m[1].split(',')) {
-      nm = nm.trim().split(':')[0].trim();
-      if (/^[A-Za-z_$][\w$]*$/.test(nm)) loc.add(nm);
-    }
-  }
-  for (const m of src.matchAll(/(?:const|let|var)\s*\[([^\]]+)\]\s*=/g)) {
-    for (let nm of m[1].split(',')) {
-      nm = nm.trim().replace(/^\[/, '').replace(/\]$/, '').trim();
-      if (/^[A-Za-z_$][\w$]*$/.test(nm)) loc.add(nm);
-    }
-  }
-  return loc;
+    for (const m of masked.matchAll(/export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g)) put(m[1]);
 }
 
-const { files, exportsMap } = collect();
-const reds = [];
-for (const f of files) {
-  const src = fs.readFileSync(f, 'utf8');
-  const loc = fileLocals(src);
-  const lines = src.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const code = stripStrings(raw);
-    // 去注释：// 之后全去；块注释行按行首 * 粗筛
-    let l = code.split('//')[0];
-    if (l.trim().startsWith('*') || l.trim().startsWith('/*')) continue;
-    for (const [nm, defFiles] of exportsMap) {
-      if (!nm || nm.length < 2) continue;
-      if (defFiles.has(f)) continue;               // 自己导出的
-      if (loc.has(nm) || BUILTINS.has(nm)) continue;
-      // 属性访问排除：.nm / 'nm'
-      // 对象键/对象方法/getter 定义行跳过
-      if (new RegExp('(^|[\\s{,])' + nm + '\\s*:').test(l)) continue;
-      if (new RegExp('\\b(get|set)\\s+' + nm + '\\s*\\(').test(l)) continue;
-      // 函数参数/形参声明跳过（nm 出现在括号内且后随 ), => 或 ,）
-      if (new RegExp('\\((?:[^()]*)\\b' + nm + '\\b(?:[^()]*)\\)\\s*(?:=>|\\{)').test(l) && !new RegExp('\\b' + nm + '\\(').test(l)) continue;
-      const re = new RegExp('(?<![\\w$.])(?<!as\\s)' + nm + '\\b');
-      if (re.test(l)) {
-        reds.push(`${f}:L${i + 1} [${JSON.stringify(nm)}] ${l.trim().slice(0, 110)}`);
-      }
+function auditSources(records) {
+    const exportsMap = new Map();     // 导出名 -> Set(定义文件)
+    const localDeclMap = new Map();   // 模块级 `_` 私有声明名 -> Set(定义文件)
+    const prepared = [];
+    for (const { file, raw } of records) {
+        const masked = maskLexicalCore(raw);
+        prepared.push({ file, masked });
+        collectExports(masked, file, exportsMap);
+        for (const m of masked.matchAll(/^(?:export\s+)?(?:const|let|var|function|class)\s+(_[A-Za-z0-9_$]+)/gm)) {
+            (localDeclMap.get(m[1]) || localDeclMap.set(m[1], new Set()).get(m[1])).add(file);
+        }
     }
-  }
+    const reds = [];
+    for (const { file, masked } of prepared) {
+        const loc = collectLocals(masked);
+        const lines = masked.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const re = /[A-Za-z_$][\w$]*/g;
+            let m;
+            while ((m = re.exec(line))) {
+                const nm = m[0];
+                if (nm.length < 2 || KEYWORDS.has(nm) || BUILTINS.has(nm) || loc.has(nm)) continue;
+                const idx = m.index;
+                if (idx > 0 && (line[idx - 1] === '.' || line[idx - 1] === '$')) continue;
+                let defFiles = exportsMap.get(nm);
+                let kind = 'export';
+                if (!defFiles) { defFiles = localDeclMap.get(nm); kind = 'local'; }
+                if (!defFiles || defFiles.has(file)) continue;
+                const before = line.slice(0, idx);
+                const after = line.slice(idx + nm.length);
+                if (/\bas\s+$/.test(before)) continue;              // export { a as nm } / import 别名
+                if (/^\s*:/.test(after)) continue;                  // 对象键 / 解构属性名（旧版口径）
+                if (/\b(?:get|set)\s+$/.test(before)) continue;     // getter/setter 定义名
+                reds.push(`${file}:L${i + 1} [${kind}:${nm}] ${line.trim().slice(0, 110)}`);
+            }
+        }
+    }
+    return { reds, fileCount: prepared.length, exportCount: exportsMap.size, localCount: localDeclMap.size };
 }
-if (reds.length) {
-  console.error(`❌ undef-import-audit：${reds.length} 处疑似漏 import`);
-  for (const r of reds.slice(0, 30)) console.error('  ' + r);
-  process.exit(1);
+
+function loadRepoRecords() {
+    const files = [];
+    for (const d of DIRS) walk(d, files);
+    return files.map(file => ({ file, raw: fs.readFileSync(path.join(ROOT, file), 'utf8') }));
+}
+
+function selfcheck() {
+    const cases = [];
+    const expectRed = (name, records, needle) => {
+        const { reds } = auditSources(records);
+        const ok = reds.some(r => r.includes(needle));
+        cases.push({ name, ok, detail: ok ? '' : `期望命中 ${needle}，实得 ${reds.length} 条：${reds.slice(0, 3).join(' | ')}` });
+    };
+    const expectGreen = (name, records) => {
+        const { reds } = auditSources(records);
+        cases.push({ name, ok: reds.length === 0, detail: reds.length ? reds.slice(0, 3).join(' | ') : '' });
+    };
+    expectRed('跨模块导出漏 import 命中', [
+        { file: 'a.js', raw: 'export function helperFn() { return 1; }\n' },
+        { file: 'b.js', raw: 'console.log(helperFn());\n' }
+    ], '[export:helperFn]');
+    expectRed('模块级 _ 局部量跨文件裸引用命中', [
+        { file: 'a.js', raw: 'let _token = 0;\n' },
+        { file: 'b.js', raw: '_token++;\n' }
+    ], '[local:_token]');
+    expectGreen('正常 import / 属性访问 / 对象键不误报', [
+        { file: 'a.js', raw: 'export function helperFn() { return 1; }\n' },
+        { file: 'b.js', raw: "import { helperFn } from './a.js';\nconst o = { helperFn: 2 };\nconsole.log(helperFn(), o.helperFn);\n" }
+    ]);
+    expectGreen('本文件已声明 / 注释字符串提及不误报', [
+        { file: 'a.js', raw: 'export const tokenX = 1;\n' },
+        { file: 'b.js', raw: "// tokenX\nconst tokenX = 2;\nconst s = 'tokenX';\nconsole.log(tokenX, s);\n" }
+    ]);
+    const bad = cases.filter(c => !c.ok);
+    for (const c of cases) console.log(`${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? '：' + c.detail : ''}`);
+    if (bad.length) {
+        console.error(`❌ undef-import-audit --selfcheck：${bad.length}/${cases.length} 失败`);
+        process.exit(1);
+    }
+    console.log(`✅ undef-import-audit --selfcheck：${cases.length}/${cases.length} PASS（${VER}）`);
+}
+
+if (process.argv.includes('--selfcheck')) {
+    selfcheck();
 } else {
-  console.log('✅ undef-import-audit：全仓 0 处漏 import');
+    const t0 = Date.now();
+    const result = auditSources(loadRepoRecords());
+    const ms = Date.now() - t0;
+    if (result.reds.length) {
+        console.error(`❌ undef-import-audit：${result.reds.length} 处疑似漏 import`);
+        for (const r of result.reds.slice(0, 30)) console.error('  ' + r);
+        process.exit(1);
+    } else {
+        console.log('✅ undef-import-audit：全仓 0 处漏 import');
+        console.log(`   扫描 ${result.fileCount} 文件 · 导出名 ${result.exportCount} · 模块级 _ 私有量 ${result.localCount} · ${ms}ms`);
+    }
 }

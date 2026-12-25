@@ -62,6 +62,11 @@ jobs:
           node tests/transfer-block-guard.mjs
           node tests/board-state-count-guard.mjs
 
+      # 2026-12-25 看板 #396：漏 import / 模块级 `_` 局部量跨文件漏传静态审计（node-only，<1s，硬门禁）。
+      #   425 isHorseUnit / 426 _burnToken / 616 _store 三连漏都在 UI/fx 运行期才炸；本步不依赖 npm，push 当场拦。
+      - name: 漏 import / 未定义标识符静态审计（硬门禁）
+        run: node tests/undef-import-audit.mjs
+
       # 2026-11-26 第193轮：全套 node 红线搬上 push，但先"只报不拦"。
       #   现状 12/28 通过·16 红（既有红 + 无 node_modules 环境红），直接拦会每笔必红变噪声，
       #   跟 ESLint 一样又变成"红了没人看"。红项清到 0 后：删掉 continue-on-error 即变硬门禁；

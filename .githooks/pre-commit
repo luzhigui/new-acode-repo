@@ -1,0 +1,16 @@
+#!/bin/sh
+# 光明顶本地提交门禁（2026-12-25 看板 #396 立）
+# 任何提交先跑漏 import / 模块级 `_` 局部量跨文件漏传静态审计（node-only，<1s，不依赖 npm）。
+# 红了拒绝提交；禁止用 `git commit --no-verify` 绕过——先修代码再提交。
+if ! command -v node >/dev/null 2>&1; then
+    echo "❌ pre-commit：未找到 node，无法执行漏 import 审计，拒绝提交。" >&2
+    exit 1
+fi
+OUT="$(node tests/undef-import-audit.mjs 2>&1)"
+STATUS=$?
+if [ "$STATUS" -ne 0 ]; then
+    echo "$OUT" >&2
+    echo "❌ pre-commit 拦截：漏 import / 未定义标识符审计未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
+    exit 1
+fi
+exit 0

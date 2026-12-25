@@ -1,7 +1,7 @@
 // render/422-actions-shared.js — 舞台动作定义的公共常量与查找 helper，从 render/420 拆出
-// 预估字节数：约 2.2 KB（2250 字节）
-// V1.0.0 | 2026-12-24 公共徽章文案 / 业火浮层 / 单位查找
-export const VER = 'render/422-actions-shared.js V1.0.0';
+// 预估字节数：约 2.2 KB（2222 字节）
+// V1.0.1 | 2026-12-25 移除 _burnToken（仅 426 BURN_FIELD 使用，已收归 426 私有）
+export const VER = 'render/422-actions-shared.js V1.0.1';
 
 
 // 被动出手徽章文案（ATTACK/MISS/DODGE 三处出手帧共用）。reason 由 core/209 runExtraAttackRequests
@@ -13,7 +13,6 @@ export const LINK_FX_TEXT = {
 };
 
 // 业火浮层：挂在 #battlefield 上的绝对定位层，格子每帧重绘（resetCell 清 className）也碰不到它
-let _burnToken = 0;
 export function ensureBurnLayer() {
     const bf = document.getElementById('battlefield');
     if (!bf) return null;

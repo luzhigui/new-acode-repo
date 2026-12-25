@@ -1,3 +1,4 @@
+// V6.2.9 | 2026-12-25 看板 #396：补登 tests/undef-import-audit.mjs（漏 import + 模块级 `_` 局部量漏传静态审计，已挂 run-all OBSERVES+hard / CI / pre-commit）
 // V6.2.8 | 2026-12-25 主代码结构优化五：补登 core/240~242、render/428（core/201 文案解析 / core/217 契约与实现 / render/416 翻译器拆分）
 // V6.2.6 | 2026-12-25 #391：补登 tests/_registry/orphan-red-triage.json（orphan-selftest-sweep V1.8.0 只读归因覆盖层唯一真相，漏登则包内归因层降级为「全未定性」）
 // V6.2.5 | 2026-12-24 主代码结构优化三：补登 content/005、core/233/234、render/422~427；115 元数据表外置、218/209/420 分片
@@ -83,7 +84,7 @@
 // V6.1.9 | 2026-12-23 #377：自动补全 18 项传递依赖漏登（相对 import 闭包期望集抓出；逐项核过磁盘存在 + 被已登记文件 import）
 // V6.2.1 | 2026-12-23 #375：打包清单补登 tests/_lib/health-rule-helpers.mjs（health-rules 10 组逐字重复局部函数收口唯一来源）
 // V6.2.2 | 2026-12-24 #380：打包清单补登 tests/_lib/health-scan-dirs.mjs（主代码 7 目录清单唯一来源，9 个扫描脚本 import 它）
-export const VER = 'tools/8007-ai-pack-config.js V6.2.8';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.9';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -409,6 +410,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/fact-triage-b2-window-owner-393-case.mjs',
     // 2026-12-25 补登 #392 遗留 tests/mod-source-closure.mjs（加成词条来源闭环静态守门，挂 run-all OBSERVES）
     '../tests/mod-source-closure.mjs',
+    // 2026-12-25 补登 #396 tests/undef-import-audit.mjs（漏 import + 模块级 `_` 局部量漏传静态审计，挂 run-all OBSERVES / CI / pre-commit）
+    '../tests/undef-import-audit.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
     '../tests/lex-census-guard.mjs',
     // 2026-12-23 补登 #369 取证 tests/lex-clean-equiv-case.mjs（两份并存公共 clean 口径等价性对拍，只读取证）
