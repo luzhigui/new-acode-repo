@@ -14,7 +14,7 @@
 //   finalizeRoundEnd 合法地判胜并落 roundEnd（core/210 L677-694），硬判必误报。
 export const VER = 'tests/health-rules/9084-battle-end-state.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 const MAX_ROUND = () => (typeof CONFIG.MAX_ROUND === 'number' ? CONFIG.MAX_ROUND : 35);
 

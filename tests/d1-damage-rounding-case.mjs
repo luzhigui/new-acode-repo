@@ -17,7 +17,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-import { loadGameData, getGameData } from '../core/201-config-5v5-test.js';
+import { loadGameData, getGameData } from '../core/201-config-5v5.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { rule301 } from './health-rules/9148-disciple-rebound-account.js';
 import { rule303 } from './health-rules/9150-damage-printed-vs-hp.js';

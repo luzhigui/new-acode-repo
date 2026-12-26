@@ -9,7 +9,7 @@
 export const VER = 'tests/health-rules/9179-wei-dodge-cloud.js V6.1.3';
 
 import { getDodgeBreakdown } from '../../render/403-grid-render.js';
-import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5-test.js';
+import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5.js';
 
 export const rule87 = {
     group: '面板数据回归',

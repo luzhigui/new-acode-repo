@@ -15,7 +15,7 @@
 // 误报规避：本场无「回春术」HEAL fact → skip；展示血量取整，允许 ±1。
 export const VER = 'tests/health-rules/9073-tangwenliang-huichun.js V1.0.0';
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { getRoleBonus } from '../../core/202-unit.js';
 
 function num(v) {

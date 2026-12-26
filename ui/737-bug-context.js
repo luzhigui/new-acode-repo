@@ -4,7 +4,7 @@
 export const VER = 'ui/737-bug-context.js V1.0.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 
 export function createBugContext({ getState, VER, CFG_VER, stripTags }) {
     // Bug 现场切片（对症精简，目标 1~2KB）：

@@ -20,7 +20,7 @@
 // 返回契约：{ fail:true, msg } = 失败；'skip' / 'pass' = 通过。字符串会被 121/回放器算 pass（假绿根因）。
 export const VER = 'tests/health-rules/9078-buff-lifecycle.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 // 配置现读（CONFIG.BUFFS 是 getter，数据未就绪会抛，故包一层；与 147/148/149 同款处理）
 function buffCfg(key) {

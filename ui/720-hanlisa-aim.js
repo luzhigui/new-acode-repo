@@ -4,7 +4,7 @@
 export const VER = 'ui/720-hanlisa-aim.js V3.6.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { getStat } from '../core/214-battle-shared.js';
 import { chargeSfxStart, chargeSfxStop, setChargeSfxLevel, boomSfx } from './726-hanlisa-aim-sfx.js';
 import { clamp, TAU } from './727-hanlisa-aim-geom.js';

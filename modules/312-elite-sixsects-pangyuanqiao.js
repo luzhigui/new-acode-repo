@@ -1,8 +1,8 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // 预估字节数：约 19.7 KB（20153 字节）
 export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.21';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
+import { getGameData } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { canBeTargeted, teamOf } from '../core/203-battle-utils.js';
@@ -37,7 +37,7 @@ export function createPangYuanQiaoComponent() {
             };
             // 不写死阵营：core/210 固定传（A=明教 / B=六大派），这里按身份标记在两侧找，
             // 胖远桥将来换边也照样生效
-            const pang = findAlive([A, B], 'isPangYuanQiao');
+            const pang = findAlive([A, B], u => !!u.isPangYuanQiao);
             if (!pang) return;
 
             const rage = requireSkillParams('胖远桥', 'rageOnHit');

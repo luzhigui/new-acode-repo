@@ -47,7 +47,7 @@ if (typeof globalThis.localStorage === 'undefined') {
 }
 
 const HERE = new URL('.', import.meta.url);
-const { CONFIG, loadGameData, loadHexEnhanceData } = await import('../core/201-config-5v5-test.js');
+const { CONFIG, loadGameData, loadHexEnhanceData } = await import('../core/201-config-5v5.js');
 const { SeededRNG, onBattleEvents, flushBattleEvents } = await import('../infra/102-core-utils.js');
 const { runBattle } = await import('../core/206-battle-runner.js');
 const { initBattleTeams } = await import('../modules/330-battle-init.js');

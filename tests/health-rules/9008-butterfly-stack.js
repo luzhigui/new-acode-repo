@@ -6,7 +6,7 @@
 //   「引擎一律实数，0.5 比例配奇数面板不再丢 0.5，取整只在显示层」——转移值就是 `_baseDef * 0.5` 的实数。
 //   旧版按显示文案解析「防+13/防+14」再 floor 比对，判据过期（奇数面板 13.5 显示取整成 14 → 必假红）。
 //   现改为直接读 BUTTERFLY_ATTACH fact 里的实数 atkTransfer/defTransfer，与实数份额比对，容差 1e-6（浮点误差）。
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const VER = 'tests/health-rules/9008-butterfly-stack.js V6.1.13';

@@ -29,7 +29,7 @@ globalThis.fetch = async (url) => {
 };
 
 import { rule106 } from './health-rules/9040-wei-bloodsiphon.js';
-import { loadGameData } from '../core/201-config-5v5-test.js';
+import { loadGameData } from '../core/201-config-5v5.js';
 
 // 比例上限判据（A4）依赖 gameData 里的韦一笑 mechanics.leech.maxRatio：
 //   独立进程若不先加载游戏数据，getMechanicField 返回 undefined，A4 会被静默跳过（不是判据坏，是数据没就位）。

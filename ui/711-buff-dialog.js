@@ -2,7 +2,7 @@
 // 预估字节数：约 10.3 KB（10520 字节）
 export const VER = 'ui/711-buff-dialog.js V6.6.0';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { addPermanentBuff } from '../modules/302-elite-skills.js';
 import { createBuffObject, buffsOfCamp, filterAvailableBuffs, recordUsedBuffKey, pickBuffChoices, familyOf } from '../modules/329-buff-tools.js';

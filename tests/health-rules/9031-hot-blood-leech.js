@@ -49,7 +49,7 @@ export const VER = 'tests/health-rules/9031-hot-blood-leech.js V6.1.18';
 //   判据2/3/4/5 一字未改，「回血越过上限 / 同攻击重复登记 / 量级膨胀 / 摘要比例漂移」仍全保留。
 import { collectNodes, maxHpOf, plain } from '../9003health-utils.js';
 
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 // 配置现读（CONFIG.BUFFS 是 getter，游戏数据未就绪时会抛，故必须包一层 —— 与 147/148/149 同款处理）
 function hotBloodCfg() {

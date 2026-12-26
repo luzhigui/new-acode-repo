@@ -1,8 +1,9 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
 // 预估字节数：约 15.4 KB（15800 字节）
+// V1.1.0 | 2026-12-26 阶段 2.3：findAlive/selfOrFindAlive 支持谓词 matcher，旧字符串字段名兼容过渡
 // V2.2.0 | 2026-12-25 战报时刻快照补 shield（四池合计 getUnitShieldTotal）；pushInfo/pushSkillAnnounce/pushGroupTailAnnounce 返回条目；新增 patchEntryFrozenShield 供「先播报后刷盾」即时回填，护盾条当行刷新不再等下一步
 import { getRoleBonus } from '../core/202-unit.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit, getUnitShieldTotal } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：回春术战报要写「回复 N（点穴截脉（回复-33%），原 M）」
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -20,7 +21,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.2.0';
+export const VER = 'modules/305-elite-helpers.js V1.1.0';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -96,15 +97,17 @@ export function switchRoleOnly(unit, role, label, outLog) {
 
 // ---------- 骨架：通用动作 ----------
 
-// 找队伍里带某角色标记的活人。teams 可传单队（数组）或多队（[A, B]）。
-//   predicate 可选，叠加额外条件（如 !u.state._stunned）；不传即「活着 + 带该标记」。
+// 找队伍里满足条件的活人。teams 可传单队（数组）或多队（[A, B]）。
+//   matcher 推荐传谓词 u => !!u.isX / hasUnitFlag(u, ...)；仍兼容旧字符串字段名（过渡期）。
+//   predicate 可选，叠加额外条件（如 !u.state._stunned）；不传即「活着 + 命中 matcher」。
 //   传空队 / null 返回 null，不抛错（与原 .find 行为一致）。
-export function findAlive(teams, flag, predicate) {
+export function findAlive(teams, matcher, predicate) {
     if (!teams) return null;
     const lists = Array.isArray(teams[0]) ? teams : [teams];
+    const hitFn = typeof matcher === 'function' ? matcher : (u => !!(u && u[matcher]));
     for (const list of lists) {
         if (!list) continue;
-        const hit = list.find(u => u && u[flag] && u.alive && (!predicate || predicate(u)));
+        const hit = list.find(u => u && hitFn(u) && u.alive && (!predicate || predicate(u)));
         if (hit) return hit;
     }
     return null;
@@ -112,9 +115,9 @@ export function findAlive(teams, flag, predicate) {
 
 // 出手者本人优先；本人不在/已阵亡才按标记找。
 //   与原手写 `(self && self.alive) ? self : ...` 完全等价。
-export function selfOrFindAlive(self, teams, flag, predicate) {
+export function selfOrFindAlive(self, teams, matcher, predicate) {
     if (self && self.alive) return self;
-    return findAlive(teams, flag, predicate);
+    return findAlive(teams, matcher, predicate);
 }
 
 // 读技能参数并强制存在：缺键直接炸。

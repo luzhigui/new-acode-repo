@@ -2,7 +2,7 @@
 // 预估字节数：约 3.6 KB（3718 字节）
 // V7.1.0 | 2026-12-23 computeBuffStats 改走 219 buffStatHook 注册面，流云身法闪避逻辑迁 modules/331，204 不含任何具体海克斯
 export const VER = 'core/204-buff-system.js V7.1.0';
-import { getGameData } from './201-config-5v5-test.js';
+import { getGameData } from './201-config-5v5.js';
 import { hasBuff } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
 //   这里补一个 re-export，避免“does not provide an export named 'hasBuff'”整页白屏

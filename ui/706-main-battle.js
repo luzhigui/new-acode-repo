@@ -2,7 +2,7 @@
 // 预估字节数：约 22.3 KB（22866 字节）
 export const VER = 'ui/706-main-battle.js V6.2.6';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { SeededRNG, fmtHpText, fmtAtk, fmtNum } from '../infra/102-core-utils.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { addPermanentBuff } from '../modules/302-elite-skills.js';

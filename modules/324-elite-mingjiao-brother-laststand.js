@@ -1,10 +1,11 @@
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
+import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.5';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
-import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, applyStatChange, emitEvent } from '../core/214-battle-shared.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -15,7 +16,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, pushInfo, findAlive, emitHpChange } from './305-elite-helpers.js';
 
 function findBrother(A) {
-    return findAlive(A || [], 'isXiaoZhaoBrother');
+    return findAlive(A || [], u => !!u.isXiaoZhaoBrother);
 }
 
 function triggerBrotherLastStand(brother, A, B, log) {
@@ -143,10 +144,10 @@ function onDamageLeech(data) {
         data.extraRequests.push({
             unit,
             // 同 323 双击口径：原目标死了/待死/是队友（惑心误伤等）→ null 走正常选敌重挑
-            targetUid: (data.target && data.target.alive && !data.target.state._pendingDeath && data.target.camp !== unit.camp) ? data.target.uid : null,
+            targetUid: (data.target && data.target.alive && !isPendingDeath(data.target) && data.target.camp !== unit.camp) ? data.target.uid : null,
             reason: 'brotherLastStrike',
             actedMode: 'restore',
-            actedSnapshot: unit.state._acted,
+            actedSnapshot: isActed(unit),
             priority: 30
         });
         pushInfo(data, `<span class="gold">⚡ 妹背水连击！${unit.name} 追加一刀</span>`);

@@ -1,5 +1,6 @@
 // render/405-grid-cells.js — 格子 DOM 节点复用 + HP 条动画 + 抖动 + 拒马入场
 // 预估字节数：约 8.7 KB（8867 字节）
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'render/405-grid-cells.js V1.1.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -189,7 +190,7 @@ export function getShakeRemain(uid) {
 
 // 拒马入场：每只 uid 一次性放大脉冲（原 renderGrid 内联段等价）。
 export function tryHorseSpawnAnim(div, unit) {
-    if (isHorseUnit(unit) && unit.alive && !(unit.state && unit.state._isDead) && !_horseSpawnedUids.has(unit.uid)) {
+    if (isHorseUnit(unit) && unit.alive && !(unit.state && isDeadFlag(unit)) && !_horseSpawnedUids.has(unit.uid)) {
         _horseSpawnedUids.add(unit.uid);
         requestAnimationFrame(() => createHorseSpawnAnim(div));
     }

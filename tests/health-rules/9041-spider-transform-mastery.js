@@ -16,7 +16,7 @@
 // 误报规避：本场无 SPIDER_TRANSFORM fact 直接 skip；getRoleBonus / getSkillParams 取不到配置就跳过对应判据。
 export const VER = 'tests/health-rules/9041-spider-transform-mastery.js V1.0.0';
 import { getRoleBonus } from '../../core/202-unit.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 export const rule107 = {

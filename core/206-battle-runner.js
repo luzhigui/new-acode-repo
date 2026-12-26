@@ -5,7 +5,7 @@
 export const VER = 'core/206-battle-runner.js V1.4.0';
 
 import { createRoundStepper } from './210-battle-round.js';
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 
 // factType 递归采集：ATTACK 组的结算 fact（回血/吸血/溅射……）挂在 data.entries 嵌套层，

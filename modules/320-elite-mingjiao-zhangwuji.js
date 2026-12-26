@@ -4,11 +4,12 @@
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
+import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.3';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { isSkillAblated } from '../infra/102-core-utils.js';
 import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus, baseHeroName } from '../core/202-unit.js';
@@ -312,7 +313,7 @@ export function createZhangWujiComponent() {
                             unit: zhang,
                             // 目标已阵亡/待死/是队友 → null，交给 core/209 正常重新选敌；
                             //   否则首击斩杀对面后仍锁旧 uid，会被判「锁定目标已阵亡，跳过行动」白丢连击（2026-12-23 修）
-                            targetUid: (target && target.alive && !target.state._pendingDeath && target.camp !== zhang.camp) ? target.uid : null,
+                            targetUid: (target && target.alive && !isPendingDeath(target) && target.camp !== zhang.camp) ? target.uid : null,
                             reason: 'zhangProdigyStrike',
                             priority: 50
                         });

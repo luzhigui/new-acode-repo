@@ -16,7 +16,7 @@
 //   ② 静态：同一关的多套变体，其具名精英集合不能完全相同（完全相同 ⇒ 按名反推必然打架）；
 //   ③ 运行时（本关有变体配置时）：开场敌方阵容必须命中某一套变体的具名集合（变体没成套下发就报）。
 export const VER = 'tests/health-rules/9056-stage3-variant.js V1.1.1';
-import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 
 loadGameData().catch(() => { });
 

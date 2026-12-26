@@ -1,6 +1,7 @@
 // core/234-attack-extra-requests.js — 额外攻击统一执行器与被动出手防连锁意图表，从 core/209 拆出
 // 预估字节数：约 9.2 KB（9370 字节）
 // V1.0.0 | 2026-12-24 从 core/209-battle-attack.js 拆出；执行回调由 209 注入，避免 core 循环依赖
+import { isActed, setActed, isPendingDeath } from './218-state-keys.js';
 export const VER = 'core/234-attack-extra-requests.js V1.0.0';
 
 import { isEffectivelyAlive, isBlocked, teamOf, enemyTeamOf } from './203-battle-utils.js';
@@ -13,7 +14,7 @@ import { isEffectivelyAlive, isBlocked, teamOf, enemyTeamOf } from './203-battle
 // 新机制挂被动出手：监听上面三个信号，往 data.extraRequests push 一条
 //   { unit, targetUid, reason, priority, actedMode, actedSnapshot }。
 //   reason 进 LINK_REASONS 的（反击/随动/联动类）：执行期间自动置 _isLinkAttack——不吃行动权 + 不触发同类（防乒乓）；
-//     想让额外出手也不占本回合行动权，配 actedMode:'restore' + actedSnapshot: unit.state._acted。
+//     想让额外出手也不占本回合行动权，配 actedMode:'restore' + actedSnapshot: isActed(unit)。
 //   跨阵营反击自动按出手者阵营换边选目标；一次性不可闪避带 ignoreDodge: true（本次出手内生效，结束即清）。
 // 被动出手「防连锁意图表」：每一种由机制触发出来的出手，都必须在这里登记一行，写明要不要防无限循环。
 //   引擎防   = 引擎自动打「我是被动」标记，这一手不会再触发同类（防 A 反 B、B 反 A 死循环）
@@ -72,8 +73,8 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         if (!isEffectivelyAlive(req.unit)) continue;
         if (checkBlock && req.reason === 'doubleStrike' && !req.ignoreBlock && isBlocked(req.unit, allySide)) continue;
         executedUids.add(req.unit.uid);
-        if (forceUnact) req.unit.state._acted = false;
-        if (req.actedMode === 'allow') req.unit.state._acted = false;
+        if (forceUnact) setActed(req.unit, false);
+        if (req.actedMode === 'allow') setActed(req.unit, false);
         // A2 护栏：被动出手意图查表。
         //   登记过的按登记执行（引擎防 → 打标记；允许链式/自己防 → 不打标记）；
         //   没登记的新机制，第一次出现就报错，提示去 PASSIVE_ATTACK_POLICY 补一行——
@@ -98,7 +99,7 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         if (req.infoText && group && group.data && group.data.entries) group.data.entries.push({ type: 'info', text: req.infoText });
         // 回退判据带 _pendingDeath：原目标同击致死后 alive 仍是 true（死亡结算才清），
         //   只判 alive 会把"待死"的 uid 当活人锁过去，锁定路径用严判据找不到人 → 白跳一次。回退 null 走正常选目标。
-        const extraTargetUid = req.targetUid || (target && target.alive && !target.state._pendingDeath ? target.uid : null);
+        const extraTargetUid = req.targetUid || (target && target.alive && !isPendingDeath(target) ? target.uid : null);
         // 跨阵营额外攻击（如灭绝反击）：allySide/enemySide 是「原行动者视角」，反击者在对侧，
         //   必须按出手者阵营重算两侧，否则会从自己人里挑目标（同阵营出手者重算结果不变，天然兼容）。
         const reqAllySide = teamOf(req.unit, A, B);
@@ -111,6 +112,6 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         if (req.ignoreDodge) req.unit.state._ignoreDodge = false;
         if (isLinkReq) req.unit.state._isLinkAttack = false;
         req.unit.state._linkReason = null;
-        if (req.actedMode === 'restore') req.unit.state._acted = req.actedSnapshot;
+        if (req.actedMode === 'restore') setActed(req.unit, req.actedSnapshot);
     }
 }

@@ -1,9 +1,10 @@
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：组件工厂（狮吼/狂暴）
 // 预估字节数：约 19.5 KB（19987 字节）
+import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.4.0';
 import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { getBenefitTargets, teamOf } from '../core/203-battle-utils.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
@@ -20,7 +21,7 @@ export function createXieXunComponent() {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find。
             //   双谢逊各管各的狮子：召唤时给幼狮打 state._lionOwnerUid=自己 uid，成长/振奋/随动只认自己召的，
             //   防双实例重复成长（RNG 双消耗）、双倍振奋、双份随动请求
-            const xiexun = selfOrFindAlive(self, [...A, ...B], 'isXieXun');
+            const xiexun = selfOrFindAlive(self, [...A, ...B], u => !!u.isXieXun);
             if (!xiexun) return;
             const myTeam = teamOf(xiexun, A, B);
 
@@ -142,7 +143,7 @@ export function createXieXunComponent() {
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const target = data.target;
-                if (!target || !target.alive || target.state._pendingDeath) return;
+                if (!target || !target.alive || isPendingDeath(target)) return;
                 // 顺序改按站位：原来直接沿用队伍数组顺序（建队/召唤先后），
                 //   谢逊在建队时就入队，于是永远第一个随动、狮子按召出先后排；现改 pos 升序，位置靠前的先出手。
                 const mates = myTeam.filter(u => u.alive && u.uid !== lioness.uid && !isLionCubUnit(u) && (u.isLionMale || u.isLioness || u.isXieXun))
@@ -155,7 +156,7 @@ export function createXieXunComponent() {
                         targetUid: target.uid,
                         reason: 'lionFollow',
                         actedMode: 'restore',
-                        actedSnapshot: m.state._acted,
+                        actedSnapshot: isActed(m),
                         priority: 44
                     });
                 }

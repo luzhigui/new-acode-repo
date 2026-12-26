@@ -10,7 +10,7 @@ import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';

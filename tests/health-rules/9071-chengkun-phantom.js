@@ -15,7 +15,7 @@
 // 误报规避：本场无成昆攻击事实直接 skip；快照血量为展示取整值，真伤/治疗公式允许 ±1 与 k 搜索。
 export const VER = 'tests/health-rules/9071-chengkun-phantom.js V1.1.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 
 function chengkunConfig() {
     try {

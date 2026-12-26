@@ -3,7 +3,7 @@
 // V1.0.0 | 2026-12-25 从 modules/304 拆出音效缓存 / 预热 / 播放；保留 <audio> 兼容分支但 _isHttp 恒真不命中
 export const VER = 'modules/371-audio-sfx.js V1.0.0';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { getAudioCtx } from './369-audio-synth.js';
 
 // ─── 环境探测：http(s) 与 file:// 一律走 WebAudio ───

@@ -1,6 +1,7 @@
 // player/509-attack-group.js — 攻击组播放（文本逐行 + 格子闪示 + 血条/死亡态）
 // 预估字节数：约 17.0 KB（17400 字节）
 // V6.3.4 | 2026-12-25 伤害/逐行快照同步补 _shieldExtra + _shieldTotal → HP_CHANGE 即时刷新 _frozen.shield 护盾条
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'player/509-attack-group.js V6.3.4';
 
 // 本组涉及的溅射目标 uid（buff-splash 条目在 core/209 上挂着 splashUids）
@@ -239,13 +240,13 @@ export async function handleAttackGroup(c, entry, roundResult, abortSig, isFirst
     }
 
     await clock.wait(200);
-    if (unitA && !unitA.state._isDead && c.store) {
+    if (unitA && !isDeadFlag(unitA) && c.store) {
         c.store.dispatch({ type: STORE_ACTION_TYPES.CLEAR_UNIT_FLASH, uid: unitA.uid });
         if (!entry.isBlock && !entry.isDodge && !entry.isLinkAttack) {
             c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: unitA.uid, _acted: true });
         }
     }
-    if (unitD && !entry.isMiss && !unitD.state._isDead && c.store) {
+    if (unitD && !entry.isMiss && !isDeadFlag(unitD) && c.store) {
         c.store.dispatch({ type: STORE_ACTION_TYPES.CLEAR_UNIT_FLASH, uid: unitD.uid });
         if (entry.isDead) {
             // 致死攻击：本组文字播完后立刻切死亡态，不让连击的后段卡住视觉。

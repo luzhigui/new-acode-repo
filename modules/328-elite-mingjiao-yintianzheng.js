@@ -3,6 +3,7 @@
 // V1.4.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 yinTianZheng.yingZhuaGong（owner 殷天正）
 //   · 鹰爪功反击掷骰 / 出手 / 鹰王威压 / 老当益壮 全部是这张卡的触发器（各持卡实例按 ctx.holder 守卫）；
 //   · 威压施压与老当益壮成长走 addMod → 账本自动记账（冷谦据此咬）；掷骰未中或未出手 ⇒ 账本为空 ⇒ 不广播。
+import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 import { getBattleRng, addMod, refreshMaxHp } from '../core/214-battle-shared.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES } from '../infra/106-battle-enums.js';
@@ -48,7 +49,7 @@ registerAbilityCard({
             handler(ctx, data) {
                 const yin = ctx.holder;
                 if (!data || data.target !== yin || !yin.alive) return;
-                if (yin.state._pendingDeath) return;                 // 本击已把他打进待死，不再反击
+                if (isPendingDeath(yin)) return;                 // 本击已把他打进待死，不再反击
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === yin) return;
                 const counter = requireSkillParams(ctx.owner, 'yingZhuaGong');
@@ -59,7 +60,7 @@ registerAbilityCard({
                     attackerUid: attacker.uid,
                     attackerName: attacker.name,
                     dmgRatio: counter.dmgRatio,
-                    actedSnapshot: yin.state._acted
+                    actedSnapshot: isActed(yin)
                 };
             }
         },

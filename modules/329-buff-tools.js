@@ -3,7 +3,7 @@
 // V6.5.0 | 2026-12-22 新增 explainBuffPool（海克斯池可解释诊断），过滤判定抽成 buffPoolBlockReason 单点，与 filterAvailableBuffs 共用
 export const VER = 'modules/329-buff-tools.js V6.5.0';
 
-import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5.js';
 import { getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';

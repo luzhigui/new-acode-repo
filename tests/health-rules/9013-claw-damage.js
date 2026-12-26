@@ -31,7 +31,7 @@
 export const VER = 'tests/health-rules/9013-claw-damage.js V6.3.2';
 // 用 as 保留原调用名 collectNodes：调用点（下方遍历）不改，避免"改名漏改调用点"这类回归。
 import { collectNodesGrouped as collectNodes } from '../9003health-utils.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 import { MECHANIC_TYPES, FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 // 设计下限 floor（V6.2.0）：真心值在 content —— 张无忌在场走 jealous.baseDmg、否则 baseDmg

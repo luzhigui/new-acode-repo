@@ -22,7 +22,7 @@
 //   - 顶点 20 人均在栅格内，超出范围不判（避免有限枚举误伤）。
 // 返回契约：{ fail:true, msg } = 失败；'skip' / 'pass' = 通过。
 export const VER = 'tests/health-rules/9162-d10-mod-mul-truth.js V1.0.0';
-import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { sisterCfg } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;

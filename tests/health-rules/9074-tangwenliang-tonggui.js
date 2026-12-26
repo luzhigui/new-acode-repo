@@ -14,7 +14,7 @@
 // 误报规避：唐文亮未出场 / 终局仍存活（被圣火不熄复活）→ skip；打空/被闪避属 desc 明示分支，不判红。
 export const VER = 'tests/health-rules/9074-tangwenliang-tonggui.js V1.0.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { plain } from '../9003health-utils.js';
 import { namesOf } from '../_lib/health-rule-helpers.mjs';
 

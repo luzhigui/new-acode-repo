@@ -26,7 +26,7 @@ export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.8';
 //   core/203 L219 `defReduced = Math.min(defReduced, getStat(target,'def'))` 会把整数档夹成小数
 //   （实测 0.8）——旧正则 `防御 -(\d+)` 把 -0.8 截成 0，再撞整数白名单被判非法（seed=20 stage=1 误报）。
 //   判定改为区间 (0, 4]：0 = reduce 归零、>4 = 越界，两者才是回归信号；夹取产生的任意小数放行。
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 const KONG_WEN_BREAK_CAP = 30;   // content yeHuo.params.breakDef（空闻不再慈悲）
 
 // 主代码 core/203 同款：目标防御 → 破防量上限（表内档位；>最高档按扩展表线性 +1）

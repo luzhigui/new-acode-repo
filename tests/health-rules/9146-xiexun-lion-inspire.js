@@ -11,7 +11,7 @@
 // 误报规避：无 LION_INSPIRE fact → skip；同一雄狮多次命中 → 每次触发各自独立校验。
 export const VER = 'tests/health-rules/9146-xiexun-lion-inspire.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 
 export const rule204 = {
     group: '技能效果回归',

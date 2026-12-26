@@ -15,7 +15,7 @@
 //   一旦 stageAllows 的 firstStage 推导或调用点丢失，就会静默变成「前段关刷后段精英」。
 //   唯一豁免：dev 开关 forceWeakElite 走 330 L457-458 的强制通道，明确不受关卡过滤。
 export const VER = 'tests/health-rules/9054-enemy-stage-roster.js V1.0.0';
-import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
 import { squadsOfStage } from '../_lib/health-rule-helpers.mjs';
 

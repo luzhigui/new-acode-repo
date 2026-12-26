@@ -5,7 +5,7 @@ import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import './730-error-capture.js';
 import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/27/30 顶层副作用注册）
-import { CONFIG, STATE, loadGameData, loadHexEnhanceData, VER as CFG_VER } from '../core/201-config-5v5-test.js';
+import { CONFIG, STATE, loadGameData, loadHexEnhanceData, VER as CFG_VER } from '../core/201-config-5v5.js';
 import { Unit, VER as VER_UNIT } from '../core/202-unit.js';
 import { VER as VER_UTILS } from '../core/203-battle-utils.js';
 import { stripTags, renderGrid, updateUI, setRenderStore, spawnVictoryEffects, clearLogExceptFirst, isUnitBenefitedByBuff, VER as UI_VER } from './703-ui-render-5v5-test.js';

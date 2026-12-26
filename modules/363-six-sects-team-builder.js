@@ -5,7 +5,7 @@
 // V1.0.0 | 2026-12-23 从 modules/330 initBattleTeams 拆出六大派段（RNG 消耗顺序与原地逐字一致）
 export const VER = 'modules/363-six-sects-team-builder.js V1.1.1';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { Unit, baseHeroName } from '../core/202-unit.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';

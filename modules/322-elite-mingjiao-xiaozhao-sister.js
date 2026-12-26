@@ -12,7 +12,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TY
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
-import { isControlled } from '../core/218-state-keys.js';
+import { isControlled, setActed } from '../core/218-state-keys.js';
 import { calcQianKunReduce, submitXiaoZhaoQianKunDerivedDeclaration, submitClawQianKunDerived } from './378-xiaozhao-qiankun-derived.js';
 
 // 宿主死亡观察：sister.uid -> token。宿主一死立刻触发飞回（不必等回合末的 BUTTERFLY_RETURN 声明）
@@ -37,7 +37,7 @@ export function createXiaoZhaoSisterComponent() {
                 },
                 attached: {
                     onEnter() {
-                        sister.state._acted = true;
+                        setActed(sister, true);
                         Object.assign(sister.state, { _untargetable: true });
                     },
                     onExit() {}
@@ -62,7 +62,7 @@ export function createXiaoZhaoSisterComponent() {
             // 从 core/11 迁入：姊在场 → 友方默认飞行方向 left（幂等 ||=；
             //   原版只在 round===1 设、无人中途清空 _flyDirection，每轮重设等价）
             A._flyDirection = A._flyDirection || 'left';
-            const sister = findAlive(A, 'isXiaoZhaoSister', u => !isControlled(u));
+            const sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
             if (!sister) return;
             const fsm = this._buildFsm(sister, A, log);
             sister._fsm = fsm;
@@ -91,7 +91,7 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 蝶变回归：回合结束飞回
             function submitButterflyReturnDeclaration(data) {
-                const sis = findAlive(A, 'isXiaoZhaoSister', u => u.state._butterflyHost);
+                const sis = findAlive(A, u => !!u.isXiaoZhaoSister, u => u.state._butterflyHost);
                 if (!sis || !fsm.is('attached')) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, sister: sis, A, log: data.log });
@@ -264,8 +264,8 @@ export function createXiaoZhaoSisterComponent() {
             emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostUid: host ? host.uid : null }, log);
         },
         executeAttach(A, log) {
-            let sister = findAlive(A, 'isXiaoZhaoSister', u => u.pos === 4 && !isControlled(u));
-            if (!sister) sister = findAlive(A, 'isXiaoZhaoSister', u => !isControlled(u));
+            let sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => u.pos === 4 && !isControlled(u));
+            if (!sister) sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
             if (!sister || sister.state._butterflyHost) return null;
             const fsm = sister._fsm;
             if (fsm && fsm.is('normal') && !globalThis.MING_ABLATION?.noAttach) {
@@ -283,7 +283,7 @@ export function createXiaoZhaoSisterComponent() {
         //   首个友方回合开始时找可附身的姊（未眩晕、未附身）触发附身；
         //   返回 true = 插播了演出（主循环 yield 一步）——与原版「预检通过即 yield」口径一致
         onFirstAllyTurn(A, B, log) {
-            const sisterForAttach = findAlive(A, 'isXiaoZhaoSister', u => !isControlled(u) && !u.state._butterflyHost);
+            const sisterForAttach = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u) && !u.state._butterflyHost);
             if (!sisterForAttach) return false;
             // 只有真能起附身（fsm=normal 且未关附身）才 yield；否则 core/210 的补挂相位会每回合空转一步
             const fsm = sisterForAttach._fsm;

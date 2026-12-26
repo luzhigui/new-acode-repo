@@ -10,7 +10,7 @@
 // 判据：开场敌方每个名字 ∈（本关基础/变体阵 ∪ 普通兵档池 ∪ 已解锁额外混入池 ∪ 第5关玄冥补员档 ∪ 兜底弟子名 ∪ dev 强制名）。
 // 说明：额外混入池里不属于任何关固定池的名字（空见/何太冲/唐文亮/素问/少林圆真）按设计全关可出，不受关卡闸约束。
 export const VER = 'tests/health-rules/9134-stage-name-source.js V1.0.1';
-import { CONFIG as C, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, loadGameData } from '../../core/201-config-5v5.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
 import { getSixSectsWeakElitePools } from '../../modules/330-battle-init.js';
 

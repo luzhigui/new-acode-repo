@@ -24,9 +24,10 @@
 //   成功释放/能量回落清掉，供 render/403 区分「可立即释放」与「满能待发」）；② 奥义公告带 energyUlt:true 并
 //   独立成行，render/407 渲染为金色「⚡ 奥义·xxx · 效果」醒目行；③ addHitEnergy 对 hitMin/hitMax 均为 0
 //   直接早退，支持 tools/8019-cli-bench --no-energy 正评关能量。
-export const VER = 'modules/373-energy-ult.js V2.1.0';
-import { getGameData } from '../core/201-config-5v5-test.js';
-import { eventBus } from '../infra/101-event-bus.js';
+// V2.2.0 | 2026-12-26 阶段 3.3：5 处裸 eventBus.on 迁到 registerSettlementHook（统一结算注册入口）
+export const VER = 'modules/373-energy-ult.js V2.2.0';
+import { getGameData } from '../core/201-config-5v5.js';
+import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { pushFact } from '../infra/102-core-utils.js';
 import { resolveTargetRelation } from '../core/203-battle-utils.js';
@@ -354,6 +355,7 @@ registerEnergyUlt({ key: 'ranged', name: '奥义·追击', priority: 0, match: i
 registerEnergyUlt({ key: 'warrior', name: '奥义·职业精进', priority: -10, match: (u) => !!u, cast: castWarrior });
 
 function installEnergyUltHooks() {
+    const on = (signal, handler) => registerSettlementHook({ when: signal, priority: 33, handler });
     // 每回合 210 clearAll 后由 219 round hook 重挂（顶层直接挂第一回合后失效）
     //   规则表闪避加成：韦一笑·青翼幻影（永久）+ 飞行·凌空（剩余被攻击次数内 +30%）
     registerDodgeRule((unit) => {
@@ -363,25 +365,25 @@ function installEnergyUltHooks() {
         return bonus;
     });
 
-    eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, 33, (data) => {
+    on(SIGNAL_TYPES.AFTER_ATTACK, (data) => {
         if (!data || !data.unit) return;
         onAttackAction(data.unit, data);
     });
 
-    eventBus.on(SIGNAL_TYPES.AFTER_MISS, 33, (data) => {
+    on(SIGNAL_TYPES.AFTER_MISS, (data) => {
         if (!data || !data.unit) return;
         // AFTER_MISS 在 MISS fact 入 log 之前发：声明行先落 deferredFacts，由 core/209 紧跟 MISS 之后并回
         onAttackAction(data.unit, { ...data, log: data.deferredFacts || data.log });
     });
 
-    eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 33, (data) => {
+    on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, (data) => {
         if (!data || !data.target) return;
         onDamaged(data.target, data);
     });
 
     // 闪避分支（core/248）：云顶口径「普攻发出去就算出手」→ 被闪避照样给出手者 +10（含附身中姊同步 +10）
     //   ON_DODGE 的 data 带 log/A/B/extraRequests，可直接作为出手 ctx；闪避本身不给闪避方回能
-    eventBus.on(SIGNAL_TYPES.ON_DODGE, 33, (data) => {
+    on(SIGNAL_TYPES.ON_DODGE, (data) => {
         if (!data) return;
         const dodger = data.target;
         // 飞行·凌空：被闪避也算一次被攻击，消耗一层
@@ -393,7 +395,7 @@ function installEnergyUltHooks() {
     //   云顶口径「敌方造成的伤害落身上掉血就回能，不分来源」→ 技能直伤/反伤/闪避反击/中毒等都在这里算；
     //   普攻主伤害 reason==='攻击伤害' 由 AFTER_DAMAGE_APPLIED 那口统一加，这里跳过防双计。
     //   此载荷无 log / A / B：回能飘字与满能释放先入队列，步末由 drainEnergyUltPending 带完整 log 收口。
-    eventBus.on(SIGNAL_TYPES.HP_LOSS_APPLIED, 33, (data) => {
+    on(SIGNAL_TYPES.HP_LOSS_APPLIED, (data) => {
         if (!data || !data.target) return;
         const t = data.target;
         if (data.reason === '攻击伤害') return;

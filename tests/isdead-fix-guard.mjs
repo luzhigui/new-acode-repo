@@ -36,7 +36,7 @@ globalThis.self = globalThis;
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5-test.js';
+import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { createRoundStepper } from '../core/210-battle-round.js';
 import { initBattleTeams } from '../modules/330-battle-init.js';

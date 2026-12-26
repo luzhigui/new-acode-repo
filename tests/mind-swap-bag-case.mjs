@@ -21,7 +21,7 @@ globalThis.self = globalThis;
 
 async function main() {
     const [{ loadGameData }, { setBattleRng }, { applyMindControl_Normal }, { rule311 }, { FACT_TYPES, CAMP_TYPES }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../core/214-battle-shared.js'),
         import('../modules/358-hex-effect-impls.js'),
         import('./health-rules/9157-mind-swap-bag-exclusion.js'),

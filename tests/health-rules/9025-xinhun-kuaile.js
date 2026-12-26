@@ -25,7 +25,7 @@ export const VER = 'tests/health-rules/9025-xinhun-kuaile.js V6.1.25';
 //   直接跳过信号2（宁漏勿误）；② 触底截断：末笔性奋代价 newMaxHp≤1 说明 core/15 `maxHp>1` 保底已停扣，
 //   其后新婚本就不该再出代价条目，不再判「漏扣」。单实例且未触底时信号2 原Logic不变，真漏扣/重复扣仍捕获。
 import { entryTexts } from '../9003health-utils.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 
 // 当前版本数值（对照 content/001-game-data.json：宋青书 mechanics type=xinHun 的 hpDeduct；
 //   回血档位 healLevels 两侧同名同源，见 tools/120 MECHANICS_HIDDEN_BY_TYPE）

@@ -1,3 +1,4 @@
+import { setActed, setDeadFlag, setStunnedFlag } from '../core/218-state-keys.js';
 export const VER = 'ui/715-reset-runtime.js V7.5.15';
 
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -72,13 +73,13 @@ export function resetBattleRuntime({ restoreSpeed = true } = {}) {
     const UI = GlobalStore.get('UI');
     if (UI && UI.allyTeam && UI.enemyTeam) {
         [...UI.allyTeam, ...UI.enemyTeam].forEach(u => {
-            u.state._acted = false;
+            setActed(u, false);
             u.state._resting = false;
             u.state._blocked = false;
-            u.state._isDead = false;
+            setDeadFlag(u, false);
             u.alive = true;
             u.hp = u.maxHp;
-            u.state._stunned = false;
+            setStunnedFlag(u, false);
         });
     }
 

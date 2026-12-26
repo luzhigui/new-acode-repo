@@ -1,12 +1,13 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 // 预估字节数：约 20.4 KB（20924 字节）
 // V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
+import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/347-elite-sixsects-m97.js V1.10.6';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { getGameData } from '../core/201-config-5v5.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, FACT_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, getBattleRng, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { canStackWith, teamOfDecl } from '../core/203-battle-utils.js';
@@ -33,7 +34,7 @@ export const taijiPushHandler = {
                 const self = data.target;
                 if (!self || !self.alive || self.name !== decl.name) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
-                if (self.state._pendingDeath) return;
+                if (isPendingDeath(self)) return;
                 const attacker = data.unit;
                 if (!attacker || !attacker.alive || attacker === self) return;
                 if (getBattleRng().next() >= prob) return;
@@ -45,7 +46,7 @@ export const taijiPushHandler = {
                     reason: 'counterAttack',
                     dmgRatio,
                     actedMode: 'restore',
-                    actedSnapshot: self.state._acted,
+                    actedSnapshot: isActed(self),
                     priority: 12,
                     infoText: `<span class="gold">☯ 武当弟子太极推手反击 ${attacker.name}！（伤害×${dmgRatio}）</span>`
                 });
@@ -182,7 +183,7 @@ export const kongtongQiShangHandler = {
             handler: (data) => {
                 const self = data && data.unit;
                 if (!self || self.name !== decl.name || !self.alive) return;
-                if (self.state._pendingDeath) return;
+                if (isPendingDeath(self)) return;
                 if (self.state._hcTickedThisTurn) return;
                 if (!Array.isArray(self.state._hcStacks) || self.state._hcStacks.length === 0) return;
                 tickHuiChun(self, hc, data.log || null);

@@ -15,7 +15,7 @@
 //   3) 三击渲染「回复 K 点，生命 H1 → H2」：K==H2-H1（落地值自洽）+ K>=0；leechRatio 公式值(fact声明侧)交由 stat-decl LEECH 契约验
 // 误报规避：本场灭绝未出场（无 SUMMON_UNIT fact 且无相关渲染文案）直接 skip；getSkillParams 取不到跳过对应判据。
 export const VER = 'tests/health-rules/9046-miejue-redesign.js V1.1.0';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { plain } from '../9003health-utils.js';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 

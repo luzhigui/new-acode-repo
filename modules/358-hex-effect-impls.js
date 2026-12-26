@@ -4,13 +4,13 @@
 export const VER = 'modules/358-hex-effect-impls.js V1.0.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5.js';
 import { getUnitRow, getUnitCol, isInBag } from '../core/203-battle-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { getBattleRng, addMod, getStat, applyStatChange, emitEvent, refreshMaxHp } from '../core/214-battle-shared.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
-import { isPendingDeath, isCCImmune } from '../core/218-state-keys.js';   // 待死/免控语义（标签表单一真源）
+import { isPendingDeath, isCCImmune, setStunnedFlag } from '../core/218-state-keys.js';   // 待死/免控语义（标签表单一真源）
 const C = CONFIG;
 
 // 严阵以待：防御 +20%（mul 词条，实际值读 CONFIG.BUFFS.fortify.defBonus，content 001 = 0.2）
@@ -229,7 +229,7 @@ function applyMindControlCore(unit, allySide, enemySide, log, swapChanceEnemy, s
             if (enhance && enhance.stunOnSwap) {
                 for (const s of swaps) {
                     if (s.unit.alive && !isPendingDeath(s.unit)) {
-                        s.unit.state._stunned = true;
+                        setStunnedFlag(s.unit, true);
                         emitEvent(s.unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: s.unit.hp, maxHp: s.unit.maxHp, alive: s.unit.alive, atk: getStat(s.unit, 'atk'), def: getStat(s.unit, 'def'), _stunned: true });
                         emitStateChange(s.unit, STATE_CHANGE_TYPES.STUNNED, {}, log);
                     }

@@ -4,7 +4,7 @@
 export const VER = 'modules/302-elite-skills.js V6.4.14';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
 import { getRoleBonus, getHpDmgRatio } from '../core/202-unit.js';
 import { hasBuff } from '../core/203-battle-utils.js';
@@ -18,7 +18,7 @@ import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
-import { isControlled } from '../core/218-state-keys.js';
+import { isControlled, setActed } from '../core/218-state-keys.js';
 
 // 玄冥二老 — 中毒/鹿角
 
@@ -224,7 +224,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
     const rng = getBattleRng();
 
     Object.assign(unit.state, { _spiderFlying: false, _flyMode: null });
-    unit.state._acted = false;
+    setActed(unit, false);
 
     // 落格规矩（老板定稿）：回原格优先——自己是几号位先落哪，原格被占再按「原格+1 环形顺延」
     //   （7 → 8,9,1,2,3,4,5,6）。一切存活队友都算占格：拒马/狮子/召唤物/天上的蝶/蛛/附身者（旧版

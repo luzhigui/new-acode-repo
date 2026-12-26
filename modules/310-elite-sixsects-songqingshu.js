@@ -3,10 +3,10 @@
 // V6.30.0 | 2026-12-25 结构优化二十一：白骨爪连锁/苦练/新婚/性奋四个 handler 及辅助函数拆至 modules/374-songqingshu-handlers.js，本文件保留兼容再导出
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.30.0';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
-import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
-import { isImmuneTo } from '../core/218-state-keys.js';
+import { isImmuneTo, isActed } from '../core/218-state-keys.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L, registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, STACK_RULES } from '../infra/106-battle-enums.js';
@@ -19,11 +19,11 @@ import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 //   两条路共用：① ON_UNIT_SPAWNED 登场即转；② ON_ROUND_START 兜底扫。返回是否真的发生了转换。
 function upgradeSongQingShuToLicker(team, log) {
     if (!team || !team._activeBuffs) return false;
-    const song = findAlive(team, 'isSongQingshu');
+    const song = findAlive(team, u => !!u.isSongQingshu);
     if (!song) return false;
     const buffs = team._activeBuffs;
     if (!hasBuff(buffs, BUFF_TYPES.SONG_TRAIN)) return false;   // 已转换 / 没苦练
-    const zhou = findAlive(team, 'isZhouZhiruo');
+    const zhou = findAlive(team, u => !!u.isZhouZhiruo);
     if (!zhou) return false;
     const idx = buffs.findIndex(b => b && b.key === BUFF_TYPES.SONG_TRAIN);
     if (idx < 0) return false;
@@ -145,7 +145,7 @@ export function createSongQingshuComponent() {
                     if (!data.extraRequests) data.extraRequests = [];
                     data.extraRequests.push({
                         unit: song, targetUid: attacker.uid, reason: 'lickerCounter',
-                        actedMode: 'restore', actedSnapshot: song.state._acted,
+                        actedMode: 'restore', actedSnapshot: isActed(song),
                         priority: 12,
                         infoText: `🐶 舔狗护主：${zhou.name} 被攻击，${song.name} 立刻反击 ${attacker.name}！`
                     });

@@ -3,7 +3,7 @@
 // 全自动选 buff 的候选门槛必须与 modules/329 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
 export const VER = 'player/512-battle-flow.js V6.5.0';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { getBattleRng, getStat } from '../core/214-battle-shared.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';

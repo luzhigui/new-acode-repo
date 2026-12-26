@@ -19,7 +19,7 @@
 //   真值（params/desc）取不到数 → 整条 skip（不凭硬编码默认值判红）。
 export const VER = 'tests/health-rules/9072-shuobude-bag.js V1.1.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 import { plain } from '../9003health-utils.js';
 import { namesOf } from '../_lib/health-rule-helpers.mjs';
 

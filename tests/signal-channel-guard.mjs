@@ -138,7 +138,7 @@ async function main() {
     console.log('--- ② 运行期实证（跨回合存活探针，' + SEEDS_N + ' seed × 7 stage）---');
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }, { GlobalStore }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

@@ -1,6 +1,6 @@
 // core/242-skill-desc.js — 技能说明占位符解析（真值映射 / 模板单位换算），从 core/201 拆出
 // 预估字节数：约 5.9 KB（6052 字节）
-// V1.0.0 | 2026-12-25 从 core/201-config-5v5-test.js 拆出文案解析；201 只负责加载数据并注入 gameData
+// V1.0.0 | 2026-12-25 从 core/201-config-5v5.js 拆出文案解析；201 只负责加载数据并注入 gameData
 let _gameData = null;
 export function setSkillDescGameData(gd) { _gameData = gd; }
 

@@ -14,7 +14,7 @@
 //   （seed=7 第 7 关）。老板口径是「张三丰固定 1 号位」，与他在哪一关出场无关 —— 本规则把它钉住；
 //   修复属主代码（已登记 tests/known-transfers.md「张三丰恒 1 号位」）。2026-11-08 补登记并顺延空号 294。
 export const VER = 'tests/health-rules/9135-enemy-elite-pos.js V1.1.1';
-import { CONFIG as C } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C } from '../../core/201-config-5v5.js';
 
 const POS_MAP = C.ENEMY_ELITE_POS_FLAGS_MAP || [];
 

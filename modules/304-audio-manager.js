@@ -4,7 +4,7 @@
 // V8.0.0 | 2026-12-25 结构优化十七：语音通道拆 modules/370-audio-voice.js、音效预热播放拆 modules/371-audio-sfx.js、WebAudio 上下文与合成音拆 modules/369-audio-synth.js；本文件仅留 BGM 与 AudioManager 门面并再导出原语音 API
 export const VER = 'modules/304-audio-manager.js V8.1.0';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { setPresentationAudioSink } from '../infra/117-presentation-audio.js';
 import { getAudioCtx, playLionRoar } from './369-audio-synth.js';

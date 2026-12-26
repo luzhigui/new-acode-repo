@@ -1,6 +1,7 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
 // 预估字节数：约 24.7 KB（25278 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
+import { isActed } from '../core/218-state-keys.js';
 export const VER = 'modules/350-single-buff-effects.js V1.1.0';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -9,7 +10,7 @@ import { eventBus, registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } 
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, BUFF_SUBTYPES, ROLE_TYPES, CAMP_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
-import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5.js';
 import { hasBuff, getUnitRow, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './358-hex-effect-impls.js';
 import { applyStatChange, query, getBattleRng, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced, resolvePushOrStun } from '../core/214-battle-shared.js';
@@ -335,7 +336,7 @@ export function registerWeiExclusive(eventBus) {
             targetUid: unit.uid,
             reason: 'counterAttack',
             actedMode: 'restore',
-            actedSnapshot: target.state._acted,
+            actedSnapshot: isActed(target),
             priority: 13,
             infoText: `<span class="gold">🦇 青翼追魂：${target.name} 闪避后追击 ${unit.name}</span>`
         });

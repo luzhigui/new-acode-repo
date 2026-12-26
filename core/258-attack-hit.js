@@ -8,7 +8,7 @@ export const VER = 'core/258-attack-hit.js V1.0.3';
 import { isHorseUnit } from './232-unit-kind.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
-import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
+import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbDamageViaHooks, emitHpChange, isSisterHexEnhanced } from './214-battle-shared.js';
@@ -21,7 +21,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_
 import { emitStateChange } from '../infra/108-state-change.js';
 import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { hasBrotherPermanent } from './203-battle-utils.js';
-import { isControlled, isCCImmune } from './218-state-keys.js';
+import { isControlled, isCCImmune, isActed, setActed } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getTokenDropModifiers } from './208-registry-elite.js';
 
@@ -47,7 +47,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                 fxSnapshot: makeFXSnapshot(unit, target)
             }
         };
-        unit.state._acted = true;
+        setActed(unit, true);
         missData.missFact.events = flushBattleEvents();
 
         if (eventBus) {
@@ -77,7 +77,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || isBrotherHerselfWithPermanent(target, BUFF_TYPES.CLOUD_BODY);
     // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/209 额外攻击循环）
     // _canAlwaysDodge 替代 isWei 硬编码：行动过仍可闪避由组件声明
-    if (!unit.state._ignoreDodge && target.alive && (target.state._canAlwaysDodge || hasCloudBody || !target.state._acted)) {
+    if (!unit.state._ignoreDodge && target.alive && (target.state._canAlwaysDodge || hasCloudBody || !isActed(target))) {
         let dodgeTriggered = false;
         for (const ruleFn of getDodgeRules()) {
             const rate = ruleFn(target, unit) || 0;
@@ -127,7 +127,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
 
             const dodgeEffectResult = resolveDodgeEffects(dodgeDeclarations, unit, target, ctx.log);
 
-            unit.state._acted = true;
+            setActed(unit, true);
             emitEvent(unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: unit.hp, maxHp: unit.maxHp, alive: unit.alive, atk: getStat(unit, 'atk'), def: getStat(unit, 'def'), _stunned: dodgeEffectResult.stunned });
 
             const dodgeData = {

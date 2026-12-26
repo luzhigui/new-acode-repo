@@ -2,7 +2,7 @@
 // 预估字节数：约 14.4 KB（14699 字节）
 export const VER = 'ui/719-button-state.js V1.4.1';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 
 import { getState, GlobalStore, getBattleStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';

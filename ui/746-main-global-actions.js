@@ -1,5 +1,6 @@
 // ui/746-main-global-actions.js — 主入口全局动作（任意按钮点击/日志自动滚动/阵容换位；从 ui/702 拆出）
 // 预估字节数：约 2.4 KB（2450 字节）
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'ui/746-main-global-actions.js V1.0.0';
 
 export function createMainGlobalActions({ getState, updateUI, eventBus, FX_SIGNALS, GlobalStore, AudioManager, lowerBGM, getGameStarted }) {
@@ -20,7 +21,7 @@ export function createMainGlobalActions({ getState, updateUI, eventBus, FX_SIGNA
         if (unitA && unitA.fixed) return; if (unitB && unitB.fixed) return;
         let zhang = currentUI.allyTeam.find(u => u.isZhang);
         if (zhang && zhang.pos === 5) {
-            let tempMap = {}; currentUI.allyTeam.forEach(u => { if (u.alive || u.state._isDead) tempMap[u.pos] = u; });
+            let tempMap = {}; currentUI.allyTeam.forEach(u => { if (u.alive || isDeadFlag(u)) tempMap[u.pos] = u; });
             if (unitA) tempMap[posB] = unitA; if (unitB) tempMap[posA] = unitB;
             if (unitA && !unitB) delete tempMap[posA]; if (!unitA && unitB) delete tempMap[posB];
             if (!tempMap[2] || !tempMap[2].alive) {

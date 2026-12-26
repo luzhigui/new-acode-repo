@@ -29,7 +29,7 @@ export const VER = 'tests/health-rules/9030-holy-flame-cols-rows.js V6.2.1';
 import { plain } from '../9003health-utils.js';
 import { FACT_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
 
-import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5.js';
 
 // 配置现读（CONFIG.BUFFS 是 getter，游戏数据未就绪时会抛，故必须包一层 —— 与 147/148 同款处理）
 //   V6.2.1（2026-11-08）：render/411 改成「本阵营有姊存活 → 读 002 的 sister.holyFlame（25%/25%），

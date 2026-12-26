@@ -10,7 +10,7 @@
 // 为什么值得盯：射程表是「数据驱动」的，改 content 或改行段计算不会报错、只会静默打错人；
 //   这条把「声明射程 vs 实际选中」固定成可对账的硬判据。
 export const VER = 'tests/health-rules/9096-javelin-range-select.js V1.1.0';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 
 var JAVELIN = '标枪';
 

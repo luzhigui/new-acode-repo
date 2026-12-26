@@ -3,7 +3,7 @@
 export const VER = 'ui/722-buff-tooltip.js V1.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { buffsOfCamp } from '../modules/329-buff-tools.js';
 

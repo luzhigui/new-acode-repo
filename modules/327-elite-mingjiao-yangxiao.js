@@ -5,13 +5,13 @@
 //     两骰都没中、或被霸体挡下 ⇒ 账本为空 ⇒ 不广播。
 //   · 同名多实例天然按卡实例各自守卫（data.unit === ctx.holder），不再用 yangxiao.uid 全局回退。
 //   · JIN_MAI 全局递减只由「场上排序第一的存活杨逍」持有实例执行（保持旧 isPrimary 口径）。
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-import { isCCImmune } from '../core/218-state-keys.js';
+import { isCCImmune, isActed, setActed } from '../core/218-state-keys.js';
 import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 
@@ -22,9 +22,9 @@ const CARD_ID = 'yangXiao.tanZhiShenTong';
 // ④ 先机：队友拟出手前（他自己还没出手时）各掷一次 jumpProb
 function rollJump(ctx, data) {
     const u = data && data.unit;
-    if (!u || u !== ctx.holder || !u.alive || u.state._acted) return;
+    if (!u || u !== ctx.holder || !u.alive || isActed(u)) return;
     const xian = getSkillParams(ctx.owner, 'xianJi') || { jumpProb: 0 };
-    const ahead = (data.allySide || []).filter(m => m !== u && m.alive && !m.state._acted && m.pos < u.pos).sort((a, b) => a.pos - b.pos);
+    const ahead = (data.allySide || []).filter(m => m !== u && m.alive && !isActed(m) && m.pos < u.pos).sort((a, b) => a.pos - b.pos);
     if (ahead.length === 0) return;
     if (getBattleRng().next() >= (xian.jumpProb || 0)) return;
     data.declaration.jumpConsume = true;
@@ -79,7 +79,7 @@ function allActedMult(ctx, data) {
     if (!dian.allActedDmgRatio) return;
     const enemySide = resolveTargetRelation(yangxiao, ctx.A) === 'enemy' ? ctx.A : ctx.B;
     const enemies = enemySide.filter(u => u.alive);
-    if (enemies.length === 0 || !enemies.every(u => u.state._acted)) return;
+    if (enemies.length === 0 || !enemies.every(u => isActed(u))) return;
     data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: dian.allActedDmgRatio, source: yangxiao, label: '弹指神通·追击' });
 }
 
@@ -153,7 +153,7 @@ registerAbilityCard({
                 if (!data || data.unit !== yangxiao) return;
                 if (!yangxiao.state._xianJiFreePending) return;
                 yangxiao.state._xianJiFreePending = false;
-                yangxiao.state._acted = false;
+                setActed(yangxiao, false);
                 // 免费出手公告暂存到 state，下次出手由 core/209 unshift 到该击攻击组开头
                 yangxiao.state._pendingAnnounce = {
                     skillName: '先机',

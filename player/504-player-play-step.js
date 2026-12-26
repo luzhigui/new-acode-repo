@@ -1,6 +1,7 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
 // 预估字节数：约 18.5 KB（18900 字节）
 // V1.1.6 | 2026-12-25 逐行快照同步补 shield（_frozen.shield 当帧刷新护盾条）
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'player/504-player-play-step.js V1.1.6';
 
 import { eventBus } from '../infra/101-event-bus.js';
@@ -82,9 +83,9 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
         const stepUnits = [...(step.ally || []), ...(step.enemy || [])];
         let hasRevive = false;
         for (const su of stepUnits) {
-            if (su.alive === true && su.state && !su.state._isDead) {
+            if (su.alive === true && su.state && !isDeadFlag(su)) {
                 const st = storeUnits.find(x => x.uid === su.uid);
-                if (!st || st.alive === false || (st.state && st.state._isDead)) {
+                if (!st || st.alive === false || (st.state && isDeadFlag(st))) {
                     hasRevive = true;
                     break;
                 }
@@ -224,7 +225,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
     if (summonPos.size) {
         for (const su of c.store.getState().units) {
             if (!summonPos.has(su.pos)) continue;
-            if (!(su.alive === false || (su.state && su.state._isDead))) continue;
+            if (!(su.alive === false || (su.state && isDeadFlag(su)))) continue;
             if (c._deathTimers && c._deathTimers[su.uid]) { clearTimeout(c._deathTimers[su.uid]); delete c._deathTimers[su.uid]; }
             if (c._corpseDue) c._corpseDue.delete(su.uid);
             if (c._removedUids) c._removedUids.add(su.uid);
@@ -235,7 +236,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
     for (const uid of pendingDeaths) {
         const du = c.store.getState().units.find(u => u.uid === uid);
         // 复活（圣火不熄）：引擎本步已报活，不再补死亡态
-        if (du && du.alive !== false && !(du.state && du.state._isDead)) {
+        if (du && du.alive !== false && !(du.state && isDeadFlag(du))) {
             c.store.dispatch({ type: STORE_ACTION_TYPES.SET_FLASH, uid: uid, flash: FLASH_TYPES.DEAD });
             c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: uid, _isDead: true });
         }

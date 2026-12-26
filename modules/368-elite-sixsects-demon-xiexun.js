@@ -2,6 +2,7 @@
 // 预估字节数：约 16.0 KB（约 16360 字节）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
+import { setStunnedFlag } from '../core/218-state-keys.js';
 export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.1.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -9,7 +10,7 @@ import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp, withStatWrite } from '../core/214-battle-shared.js';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
@@ -50,7 +51,7 @@ export const demonXiexunHandler = {
             priority: meta.priority[0],
             handler: () => {
                 if (!self.alive) return;
-                self.state._stunned = true;
+                setStunnedFlag(self, true);
                 self.state._demonOpened = false;
                 // 老板 2026-11-26：开局这一发不再挂在 ROUND_START——拒马/幼狮等召唤也发生在 ROUND_START，
                 //   同一步里渲染会直接显示扣完血的结果（拒马 30 → 2，中间的 30 看不到）。

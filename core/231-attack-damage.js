@@ -3,7 +3,7 @@
 // V1.1.0 | 2026-12-25 resolveDodgeEffects 的 WEI_HEAL 特判迁至 modules/321，经 core/208 通用闪避效果钩子注册；core 不再点名角色/专属结算
 export const VER = 'core/231-attack-damage.js V1.1.0';
 
-import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
+import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
@@ -16,7 +16,7 @@ import { runTargetStrategies, runTargetFilters } from './207-target-strategies.j
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, DAMAGE_TYPES, DAMAGE_SOURCES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { snapshotUnitForFact } from './213-battle-attack-edge.js';
-import { isControlled, isCCImmune } from './218-state-keys.js';
+import { isControlled, isCCImmune, setStunnedFlag } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getDodgeEffectHandler } from './208-registry-elite.js';
 
@@ -178,7 +178,7 @@ export function resolveDodgeEffects(declarations, unit, target, log) {
         } else if (decl.type === EFFECT_TYPES.STUN) {
             // 控制位移免疫（寒离飒·开局常驻）：闪避反击的眩晕不生效，反弹伤害照掉
             if (isCCImmune(unit)) continue;
-            unit.state._stunned = true;
+            setStunnedFlag(unit, true);
             result.stunned = true;
             emitEvent(unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: unit.hp, maxHp: unit.maxHp, alive: unit.alive, atk: getStat(unit, 'atk'), def: getStat(unit, 'def'), _stunned: true });
             emitStateChange(unit, STATE_CHANGE_TYPES.STUNNED, {}, log);

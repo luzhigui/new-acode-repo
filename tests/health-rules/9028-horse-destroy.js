@@ -22,7 +22,7 @@
 // 误报规避：本场没有拒马销毁条目直接 skip（拒马只在己方抽到「巨马阵」团队 Buff 时才生成）。
 export const VER = 'tests/health-rules/9028-horse-destroy.js V6.1.16';
 
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 // 销毁概率基值：唯一来源是配置 destroyProb（0.5）× 100。注意必须**在每次 test() 里现读**
 //   （CONFIG.BUFFS 来自 loadGameData() 异步填充，模块加载时可能还没就位），这样才能在

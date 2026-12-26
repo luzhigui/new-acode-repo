@@ -93,7 +93,7 @@ console.error = (...a) => {
         if (m) instr.push[m[1]] = (instr.push[m[1]] || 0) + 1;
     } else origErr(...a);
 };
-const cfgMod = await import('../core/201-config-5v5-test.js');
+const cfgMod = await import('../core/201-config-5v5.js');
 const { Unit } = await import('../core/202-unit.js');
 const { SeededRNG } = await import('../infra/102-core-utils.js');
 const { createRoundStepper } = await import('../core/210-battle-round.js');

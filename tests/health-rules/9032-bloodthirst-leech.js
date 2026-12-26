@@ -67,7 +67,7 @@ export const VER = 'tests/health-rules/9032-bloodthirst-leech.js V6.1.24';
 import { collectNodes, plain } from '../9003health-utils.js';
 
 import { FACT_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5.js';
 
 // 配置现读（CONFIG.BUFFS 是 getter，游戏数据未就绪时会抛，故必须包一层 —— 与 149/150 同款处理）
 //   V6.1.21（2026-11-08）：摘要档位补「小昭·姊强化」分支。core/204 L407-409 在 hasSister 时改读

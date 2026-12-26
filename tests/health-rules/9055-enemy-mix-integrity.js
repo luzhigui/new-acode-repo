@@ -14,7 +14,7 @@
 //   历史缺陷：数值空位抽到唐文亮时给随机职业（L530 注释），玄冥补员路径同款——都被修过，
 //   本规则守住「具名角色顶着错职业出场」不再复发。
 export const VER = 'tests/health-rules/9055-enemy-mix-integrity.js V1.1.0';
-import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 import { ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { squadsOfStage } from '../_lib/health-rule-helpers.mjs';
 

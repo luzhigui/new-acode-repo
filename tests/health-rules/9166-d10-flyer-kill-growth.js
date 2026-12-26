@@ -23,7 +23,7 @@
 export const VER = 'tests/health-rules/9166-d10-flyer-kill-growth.js V1.2.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 const EPS = 1e-9;
 const FLYER_ATK_GROW = CONFIG.FLY_BLOOD_AURA_ATK;       // modules/302 每击杀 atk 成长（现 3）

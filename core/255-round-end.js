@@ -1,9 +1,10 @@
 // core/255-round-end.js — 回合末端胜负判定与收尾结算（从 core/210 拆出）
 // 预估字节数：约 4.5 KB（4560 字节）
 // V1.0.0 | 2026-12-25 从 core/210-battle-round.js 拆出 judgeWinner / finalizeRoundEnd，保持原调用顺序
+import { setDeadFlag } from './218-state-keys.js';
 export const VER = 'core/255-round-end.js V1.0.0';
 
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { finalizeDeaths, emitEvent, killUnit, getStat } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
@@ -65,7 +66,7 @@ export function finalizeRoundEnd(A, B, ctx) {
             // 死亡收口统一走 killUnit（内部 ignoreCap=true：这是状态收口而非受伤，不能被 _dmgCap 截断，否则死者 hp>0）
             killUnit(u, null, '战斗结束');
             u.alive = false;
-            u.state._isDead = true;
+            setDeadFlag(u, true);
             emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: 0, maxHp: u.maxHp, alive: false, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _isDead: true });
             if (wasAlive) {
                 pushFact(ctx.log, FACT_TYPES.UNIT_DEATH, {

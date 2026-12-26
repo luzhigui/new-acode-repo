@@ -10,7 +10,7 @@
 export const VER = 'tests/health-rules/9115-lion-grow-timing.js V1.0.0';
 
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 
 export const rule264 = {
     group: '召唤物生命周期',

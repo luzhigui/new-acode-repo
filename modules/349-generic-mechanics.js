@@ -7,7 +7,7 @@ import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';

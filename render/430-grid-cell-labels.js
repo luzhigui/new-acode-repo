@@ -6,7 +6,7 @@ export const VER = 'render/430-grid-cell-labels.js V1.0.0';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance } from '../core/248-effect-instances.js';
 import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { getSideUnits } from '../infra/104-global-store.js';
 import { getView } from '../infra/110-view-sheet.js';
 import { CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';

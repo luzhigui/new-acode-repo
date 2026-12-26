@@ -1,9 +1,10 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
+import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.5';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
-import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, getBrotherHexEnhance } from '../core/201-config-5v5.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { spawnHorse } from '../core/205-battle-horse.js';
 import { spawnOneUnityRecruit } from './353-team-hex-summons.js';
@@ -23,7 +24,7 @@ function findBrotherBody(A) {
         const cached = A.find(u => u && u.uid === A._brotherBodyUid && u.alive);
         if (cached) return cached;
     }
-    const body = findAlive(A, 'isXiaoZhaoBrother', u => !u.isUnityRecruit && !isSummonUnit(u));
+    const body = findAlive(A, u => !!u.isXiaoZhaoBrother, u => !u.isUnityRecruit && !isSummonUnit(u));
     if (body) A._brotherBodyUid = body.uid;
     return body;
 }
@@ -51,7 +52,7 @@ function eggModValue(unit, stat, targetVal) {
 //   取消死亡，原地变 0 攻 / eggDef 防 / 妹妹最大生命 50% 血的卵（占格、不可行动、可被打碎=真死）。致死档在此落账。
 function toSpiderEgg(u, outLog) {
     const fp = requireSkillParams('小昭', 'spiderFly');
-    u.state._pendingDeath = false;
+    setPendingDeath(u, false);
     Object.assign(u.state, { _spiderEgg: true, _spiderEggRounds: 0, _spiderTriggeredDeath: true });
     // 结茧属性增量先算局部（体检第 88 轮转交：写进 announce fact 供数值对照器 SPIDER_EGG 契约做声明侧）
     const eggAtkDelta = eggModValue(u, 'atk', 0);
@@ -125,7 +126,7 @@ export function createXiaoZhaoBrotherComponent() {
                         const esRemaining = brother.state._spiderRemaining;
                         Object.assign(brother.state, { _spiderRemaining: Math.max(0, (esRemaining ?? flyParams.maxTriggers) - 1) });
                         Object.assign(brother.state, { _spiderFlying: true, _flyMode: 'spider' });
-                        brother.state._acted = true;
+                        setActed(brother, true);
                         emitEvent(brother, UNIT_EVENT_TYPES.HP_CHANGE, { hp:brother.hp, maxHp:brother.maxHp, alive:brother.alive, atk:brother.atk, def:brother.def, _flyMode:'spider', _spiderFlying:true });
                         emitStateChange(brother, STATE_CHANGE_TYPES.FLYING, { reason, incomingDmg }, currentLog);
                         // 飞天事实随 transition data 携带（不落 unit），由免疫声明/log 消费
@@ -133,7 +134,7 @@ export function createXiaoZhaoBrotherComponent() {
                     },
                     onExit() {
                         Object.assign(brother.state, { _spiderFlying: false, _flyMode: null });
-                        brother.state._acted = false;
+                        setActed(brother, false);
                     }
                 },
                 descending: {
@@ -312,7 +313,7 @@ export function createXiaoZhaoBrotherComponent() {
                         // 同 doubleStrike：原目标同击致死后 alive 仍 true，须连 _pendingDeath 一起判，
                         //   否则把待死 uid 锁给第二次攻击 → 白跳；
                         //   另加 camp 检查：目标若是队友（惑心误伤等）不锁，走正常选敌
-                        targetUid: (target && target.alive && !target.state._pendingDeath && target.camp !== unit.camp) ? target.uid : null,
+                        targetUid: (target && target.alive && !isPendingDeath(target) && target.camp !== unit.camp) ? target.uid : null,
                         reason: 'xiaoZhaoDoubleMiss',
                         actedMode: 'allow',
                         priority: 30

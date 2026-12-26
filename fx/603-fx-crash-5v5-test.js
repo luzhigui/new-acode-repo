@@ -1,5 +1,6 @@
 // fx 层不直写账本语义字段 state._acted：起跳/收尾一律写视图表 _renderActed（步末引擎真值覆盖自愈）。
 // 预估字节数：约 16.5 KB（16938 字节）
+import { isActed } from '../core/218-state-keys.js';
 export const VER = 'fx/603-fx-crash-5v5-test.js V6.4.4';
 // V6.4.4 | 2026-12-19 修「追击/连击第二下蓝色无字方块」：同单位旧飞撞没收尾时先强制收尾恢复原格，再克隆
 
@@ -41,7 +42,7 @@ function finishCrash(clone, unitA, rec) {
         //   _renderActed:true → 判灰双路取或（账本 || 镜像）把格子画灰（殷天正鹰爪功反击、灭绝反击实测）。
         //   现查 store（不读旧快照——dispatch 后 unitA 对象已过期）：账本 true 才写 true，否则写 null 清镜像。
         const cur = ctx.store.getState().units.find(u => u.uid === unitA.uid);
-        const actedNow = !!(cur && cur.state && cur.state._acted);
+        const actedNow = !!(cur && cur.state && isActed(cur));
         ctx.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: unitA.uid, _renderFlyMode: null, _renderActed: actedNow ? true : null });
         ctx.store.dispatch({ type: STORE_ACTION_TYPES.CLEAR_UNIT_FLASH, uid: unitA.uid });
     }

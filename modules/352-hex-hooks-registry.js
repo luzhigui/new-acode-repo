@@ -2,6 +2,7 @@
 // 预估字节数：约 12.3 KB（12578 字节）
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
+import { isActed, setActed } from '../core/218-state-keys.js';
 export const VER = 'modules/352-hex-hooks-registry.js V1.0.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -179,7 +180,7 @@ registerPostActionWindowHook('yangxiaoToken', (unit, allySide) => {
             const mate = tid ? side.find(x => x && x.uid === tid && x.alive) : null;
             if (mate) {
                 u.state._tokenCount = Math.max(0, (u.state._tokenCount || 0) - 1);
-                if (mate.state._acted) mate.state._acted = false;
+                if (isActed(mate)) setActed(mate, false);
                 else mate.state._extraActions = (mate.state._extraActions || 0) + 1;
             }
         }

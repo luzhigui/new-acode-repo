@@ -3,7 +3,7 @@
 // V1.2.0 | 2026-12-25 WEI_HEAL 闪避吸血结算从 core/231 迁回本模块，经 core/208 registerDodgeEffectHandler 注册
 export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.1';
 import { registerEnergyUlt } from './373-energy-ult.js';
-import { getMechanicField } from '../core/201-config-5v5-test.js';
+import { getMechanicField } from '../core/201-config-5v5.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_EFFECT_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { selfOrFindAlive } from './305-elite-helpers.js';
@@ -51,7 +51,7 @@ export function createWeiYixiaoComponent() {
         name: '韦一笑',
         register(eventBus, A, B, log, self) {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
-            const wei = selfOrFindAlive(self, A, 'isWei');
+            const wei = selfOrFindAlive(self, A, u => !!u.isWei);
             if (!wei) return;
             wei.state._neverMiss = true;
             // 行动过仍可闪避 + 不参与飞行跳前排选敌：由组件声明，core 不再认 isWei

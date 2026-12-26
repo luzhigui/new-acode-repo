@@ -22,7 +22,7 @@
 //   - 空见阵亡即时 flush pending（selfDead 分支逐个人工 +1 再 checkUpgrade），计数仍严格递增，不影响判据；
 //   - 免伤消费允许 ≤ 加持（单位带罩阵亡则罩永不消费），只抓「消费>加持」的越界。
 export const VER = 'tests/health-rules/9050-kongjian-jingang.js V1.0.0';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { entryTextsDeep, plain } from '../9003health-utils.js';
 
 export const rule172 = {

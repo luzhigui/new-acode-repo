@@ -17,9 +17,9 @@ export function calcQianKunReduce(dmg, defStat, s) {
 export function submitXiaoZhaoQianKunDerivedDeclaration(A, data) {
     const abl = globalThis.MING_ABLATION || {};
     if (abl.noQianKun) return;   // 831 消融实验室：乾坤衍生总闸（三子集全关，831）
-                const xiaoZhao = findAlive(A, 'isXiaoZhaoSister', u => !isControlled(u));
+                const xiaoZhao = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
                 if (!xiaoZhao) return;
-                const zhang = findAlive(A, 'isZhang');
+                const zhang = findAlive(A, u => !!u.isZhang);
                 if (zhang) return;
                 const target = data.target;
                 if (!target || target.camp !== CAMP_TYPES.ALLY) return;
@@ -90,9 +90,9 @@ export function submitXiaoZhaoQianKunDerivedDeclaration(A, data) {
 export function submitClawQianKunDerived(A, data) {
     const abl = globalThis.MING_ABLATION || {};
     if (abl.noQianKun) return;   // 831 消融实验室：乾坤衍生总闸（白骨爪通道）
-                const xiaoZhao = findAlive(A, 'isXiaoZhaoSister', u => !isControlled(u));
+                const xiaoZhao = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
                 if (!xiaoZhao) return;
-                const zhang = findAlive(A, 'isZhang');
+                const zhang = findAlive(A, u => !!u.isZhang);
                 if (zhang) return;
                 const target = data.target;
                 if (!target || target.camp !== CAMP_TYPES.ALLY) return;

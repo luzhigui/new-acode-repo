@@ -42,7 +42,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5-test.js';
+import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { runBattle } from '../core/206-battle-runner.js';
 import { initBattleTeams } from '../modules/330-battle-init.js';

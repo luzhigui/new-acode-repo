@@ -13,7 +13,7 @@
 // 注意：第 2 条是「引擎事实字段缺失」，修它要改主代码（core/212 + render/407），规则先红不住手。
 export const VER = 'tests/health-rules/9070-hebiweng-hornstrike.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 import { entryTextsDeep, plain } from '../9003health-utils.js';
 
 function hornConfig() {

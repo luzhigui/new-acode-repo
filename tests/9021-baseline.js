@@ -58,7 +58,7 @@ async function main() {
     // mock 已就绪，动态加载引擎（顶层 import 会先于 mock 求值，故不能用静态 import）
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
            { CAMP_TYPES, BUFF_TYPES }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

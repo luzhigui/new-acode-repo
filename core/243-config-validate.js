@@ -1,6 +1,6 @@
 // core/243-config-validate.js — content/001 必填字段加载期校验（从 core/201 拆出）
 // 预估字节数：约 3.6 KB（3685 字节）
-// V1.0.0 | 2026-12-25 从 core/201-config-5v5-test.js 拆出 validateGameData（纯数据校验，无外部依赖）
+// V1.0.0 | 2026-12-25 从 core/201-config-5v5.js 拆出 validateGameData（纯数据校验，无外部依赖）
 export const VER = 'core/243-config-validate.js V1.0.0';
 
 export function validateGameData(gd) {

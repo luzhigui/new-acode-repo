@@ -45,7 +45,7 @@ const OPT_FALLBACK = {
 };
 // 消费方读姊段的形态（core/modules 里出现 ⇒ 该键必须有姊版数据，豁免失效）
 const SISTER_CONSUMER_RE = /sister\s*[.[]\s*['"]?(hlsPower1|weiExclusive|zhangDestiny|zhangRescue|zhangProdigy|taijiUnity)/;
-import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5-test.js';
+import { getGameData, getHexEnhanceData } from '../../core/201-config-5v5.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

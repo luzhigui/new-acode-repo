@@ -47,7 +47,7 @@
 export const VER = 'tests/health-rules/9029-carry-bonus.js V6.1.30';
 import { plain } from '../9003health-utils.js';
 
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 import { getStat } from '../../core/214-battle-shared.js';
 
 // 配置现读（CONFIG.BUFFS 是 getter，游戏数据未就绪时会抛，故必须包一层 —— 与 147 同款处理）

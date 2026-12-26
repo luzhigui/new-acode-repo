@@ -11,7 +11,7 @@ import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeMod
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
 import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口（防化弟子 _immunePoison 必须生效）
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
 
 // ── 数值唯一来源（改数值只改这里）──

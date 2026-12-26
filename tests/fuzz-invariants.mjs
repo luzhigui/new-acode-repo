@@ -26,7 +26,7 @@ globalThis.self = globalThis;
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
     { createStore, battleReducer }, { createInitialState }, { GlobalStore },
     { STORE_ACTION_TYPES, CAMP_TYPES, BUFF_TYPES }, { getStat }, { hasCarryTarget }] = await Promise.all([
-    import('../core/201-config-5v5-test.js'),
+    import('../core/201-config-5v5.js'),
     import('../infra/102-core-utils.js'),
     import('../core/210-battle-round.js'),
     import('../modules/330-battle-init.js'),

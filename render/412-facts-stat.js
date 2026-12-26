@@ -5,7 +5,7 @@ export const VER = 'render/412-facts-stat.js V1.0.6';
 import { registerFactRenderer } from './406-fact-registry.js';
 import { FACT_TYPES, BUFF_SUBTYPES } from '../infra/106-battle-enums.js';
 import { fmtNum, fmtAtk } from '../infra/102-core-utils.js';
-import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5.js';
 
 // 增量统一口径：符号写在数值外，数值只出绝对值（避免「+-2.6」「--3」这类双符号）
 const sgn = (v) => `${v >= 0 ? '+' : '-'}${fmtNum(Math.abs(v || 0))}`;

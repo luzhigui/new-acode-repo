@@ -8,7 +8,7 @@
 //   ③ id 对应的那套变体，其**具名（不可替换）成员**必须全员在场 —— 抽签真值与阵容必须一致。
 // 宿主无该字段时（非回放器的旧宿主）返回 skip，不做假绿。
 export const VER = 'tests/health-rules/9133-stage-variant-truth.js V1.0.0';
-import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 
 loadGameData().catch(() => { });
 

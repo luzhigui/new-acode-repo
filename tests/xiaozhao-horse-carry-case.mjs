@@ -122,7 +122,7 @@ const sp = { ok: reasons.length === 0, reasons };
 // ── 段二 定向扫描 ────────────────────────────────────────────────────────
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
     { initBattleTeams }, { GlobalStore }, { FACT_TYPES: FT }, { BUFF_TYPES }] = await Promise.all([
-    import('../core/201-config-5v5-test.js'),
+    import('../core/201-config-5v5.js'),
     import('../infra/102-core-utils.js'),
     import('../core/210-battle-round.js'),
     import('../modules/330-battle-init.js'),

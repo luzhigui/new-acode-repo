@@ -7,7 +7,7 @@ import { isHorseUnit } from '../core/232-unit-kind.js';
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, teamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';

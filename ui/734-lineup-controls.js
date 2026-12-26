@@ -4,7 +4,7 @@
 
 export const VER = 'ui/734-lineup-controls.js V1.0.0';
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
-import { resetBattleTransientState } from '../core/218-state-keys.js';
+import { resetBattleTransientState, isDeadFlag } from '../core/218-state-keys.js';
 import { updateUI, renderGrid, setRenderStore } from './703-ui-render-5v5-test.js';
 import { clearAllEffects } from '../player/503-player-core.js';
 import { resetBattleRuntime } from './715-reset-runtime.js';
@@ -325,7 +325,7 @@ function bindGrid(getState, setState, updateUI, gridId, camp) {
                 const zhang = team.find(u => u.isZhang);
                 if (zhang?.pos === 5) {
                     const tempMap = {};
-                    team.forEach(u => { if (u.alive || u.state._isDead) tempMap[u.pos] = u; });
+                    team.forEach(u => { if (u.alive || isDeadFlag(u)) tempMap[u.pos] = u; });
                     if (unitA) tempMap[posB] = unitA;
                     if (unitB) tempMap[posA] = unitB;
                     if (!unitB) delete tempMap[posA];

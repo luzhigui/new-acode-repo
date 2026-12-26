@@ -13,7 +13,7 @@
 // 无 facts 通道：skip；本局没有反弹事实：skip。
 export const VER = 'tests/health-rules/9127-d9-fortify-enhance.js V1.0.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
-import { getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
+import { getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;

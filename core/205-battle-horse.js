@@ -3,7 +3,7 @@
 export const VER = 'core/205-battle-horse.js V6.3.8';
 import { isHorseUnit, setUnitKind, UNIT_KINDS, isSummonUnit, markSummon } from './232-unit-kind.js';
 
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { hasBuff } from './203-battle-utils.js';
 import { query, getBattleRng, applyStatChange, emitEvent } from './214-battle-shared.js';
 import { Unit, getHpDmgRatio } from './202-unit.js';

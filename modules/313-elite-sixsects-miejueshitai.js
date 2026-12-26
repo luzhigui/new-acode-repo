@@ -2,9 +2,10 @@
 // 预估字节数：约 22.2 KB（22709 字节）
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
+import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.11';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
 import { getBattleRng, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EFFECT_TYPES, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -63,7 +64,7 @@ export function createMieJueShiTaiComponent() {
         register(eventBus, A, B, log, self) {
             // 不写死阵营：按身份标记在两侧找，灭绝换边也照样生效。
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
-            const miejue = selfOrFindAlive(self, [...A, ...B], 'isMieJueShiTai');
+            const miejue = selfOrFindAlive(self, [...A, ...B], u => !!u.isMieJueShiTai);
             if (!miejue) return;
             const myTeam = teamOf(miejue, A, B);
 
@@ -83,7 +84,7 @@ export function createMieJueShiTaiComponent() {
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (data.target !== miejue || !miejue.alive) return;
                 // 这一击已经把她打进「待死」就不该再反击（此时 alive 还是 true，死亡结算在 resolveDeaths）
-                if (miejue.state._pendingDeath) return;
+                if (isPendingDeath(miejue)) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const attacker = data.unit;
@@ -97,7 +98,7 @@ export function createMieJueShiTaiComponent() {
                     reason: 'counterAttack',
                     dmgRatio: counter.dmgRatio,
                     actedMode: 'restore',
-                    actedSnapshot: miejue.state._acted,
+                    actedSnapshot: isActed(miejue),
                     priority: 12,
                     // 谁的日志归谁：反击提示行随反击出手落进「灭绝自己的反击组」（core/209 req.infoText），
                     //   不再插进攻击者的组；入队即死被守卫作废时提示行也不会出现（同殷天正反击口径）
@@ -109,7 +110,7 @@ export function createMieJueShiTaiComponent() {
             //   仅当灭绝所属阵营 _activeBuffs 里有 miejueGuard 时生效；自己挨打仍走上面的 counterAttack，
             //   两者互斥（本处 target !== miejue），不会重复。反击走 extraRequests 过完整伤害管线。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
-                if (!miejue.alive || miejue.state._pendingDeath) return;
+                if (!miejue.alive || isPendingDeath(miejue)) return;
                 const guard = CONFIG.BUFFS[BUFF_TYPES.MIEJUE_GUARD];
                 if (!guard) return;
                 const buffs = myTeam._activeBuffs || [];
@@ -128,7 +129,7 @@ export function createMieJueShiTaiComponent() {
                     reason: 'miejueGuardCounter',
                     dmgRatio: 0.8,
                     actedMode: 'restore',
-                    actedSnapshot: miejue.state._acted,
+                    actedSnapshot: isActed(miejue),
                     priority: 30
                 });
                 pushGroupTailAnnounce(data.group, miejue, '峨眉守望', `⚔️ 峨眉守望：${miejue.name} 反击 ${attacker.name}（伤害×0.8）`, { floatText: '⚔️', floatUid: miejue.uid }, data.log);
@@ -141,11 +142,11 @@ export function createMieJueShiTaiComponent() {
             //   这一手同样走 processUnitAttack → 计入 _attackCount，故「第 3 下恰好是追击」时照吃三击 ×dmgMultiplier。
             eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_CHASE, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
-                if (miejue.state._pendingDeath) return;          // 本击已把她打进待死，不再追击
+                if (isPendingDeath(miejue)) return;          // 本击已把她打进待死，不再追击
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 const t = data.target;
-                if (!t || !t.alive || t.state._pendingDeath) return;   // 目标已倒，不追击（不换目标）
+                if (!t || !t.alive || isPendingDeath(t)) return;   // 目标已倒，不追击（不换目标）
                 if (getBattleRng().next() >= requireField(chase, 'prob', '灭绝师太.chaseAttack')) return;
                 if (!data.extraRequests) data.extraRequests = [];
                 data.extraRequests.push({
@@ -154,7 +155,7 @@ export function createMieJueShiTaiComponent() {
                     reason: 'chaseAttack',
                     dmgRatio: chase.dmgMultiplier,
                     actedMode: 'restore',
-                    actedSnapshot: miejue.state._acted,
+                    actedSnapshot: isActed(miejue),
                     priority: 12
                 });
                 pushInfo(data, `<span class="gold">⚡ 灭绝师太追击 ${t.name}！（伤害×${chase.dmgMultiplier}）</span>`);
@@ -281,7 +282,7 @@ function submitFollowAttack(data, decl) {
             reason: 'followAttack',
             dmgRatio: decl.dmgRatio ?? null,
             actedMode: 'restore',
-            actedSnapshot: follower.state._acted,
+            actedSnapshot: isActed(follower),
             priority: 45
         });
     }

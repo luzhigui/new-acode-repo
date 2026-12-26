@@ -9,7 +9,7 @@
 // 不覆盖（防误报）：dev 强制开关局（forceZhang/forceWei/… 可叠加出超档阵容，非线上形态）——
 //   anyForce() 命中时跳过层级上限，仅保留①②③④这类恒真约束。
 export const VER = 'tests/health-rules/9052-ally-roster.js V1.0.0';
-import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
 
 loadGameData().catch(() => { });

@@ -1,6 +1,6 @@
 // V1.0.0 | 2026-10-31 夜间第 162 轮：海克斯分库「迁出 200 → 201」的启动链守门（新增）
 //   由来：上游把 content/001-game-data.json 里的小昭.hexEnhance 整段迁到新文件 content/002-hex-enhance.json，
-//   并把 core/201-config-5v5-test.js 的 getSkillParams('小昭','hexEnhance') 改成「只认 201、缺段即抛、不允许回落」。
+//   并把 core/201-config-5v5.js 的 getSkillParams('小昭','hexEnhance') 改成「只认 201、缺段即抛、不允许回落」。
 //   但迁出时**没有任何体检脚本（tests/）跟着补 loadHexEnhanceData()** —— 一夜之间 25 项体检里 16 项
 //   以同一个 Error 崩掉（规则回放 / 胜负基线 / 账本对照 / fact 普查 / golden / fuzz …），而红因全都写成
 //   「002-hex-enhance.json 缺 sister 段」，看上去像数据文件丢了，实际是**启动链没跟上迁移**。
@@ -112,7 +112,7 @@ globalThis.fetch = async (url) => {
     const p = fileURLToPath(new URL(url));
     return { ok: true, json: async () => JSON.parse(fs.readFileSync(p, 'utf8')) };
 };
-const cfg = await import('../core/201-config-5v5-test.js');
+const cfg = await import('../core/201-config-5v5.js');
 await cfg.loadGameData();
 await cfg.loadHexEnhanceData();
 try {

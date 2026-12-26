@@ -8,7 +8,7 @@ export const VER = 'core/249-attack-apply-result.js V1.0.3';
 import { isHorseUnit } from './232-unit-kind.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
-import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5-test.js';
+import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { calcDamage, getFangLevel, isMelee, getRandomTaunt, getZhangNearTaunt, makeFXSnapshot, hasBuff, getMissBreakdown, canBeTargeted, getMeleeLegalTargetSet, isMeleeLegalTarget, getFrontsPure, isBrotherHerselfWithPermanent, resolveTargetRelation, teamOf, enemyTeamOf } from './203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, query, getBattleRng, recordCombatStat, getStat, addMod, recordHpAudit, absorbTimedShield, absorbDamageViaHooks, emitHpChange, isSisterHexEnhanced, getUnitShieldTotal } from './214-battle-shared.js';
@@ -21,7 +21,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, DROP_TYPES, CAMP_TYPES, ROLE_
 import { emitStateChange } from '../infra/108-state-change.js';
 import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { hasBrotherPermanent } from './203-battle-utils.js';
-import { isControlled, isCCImmune } from './218-state-keys.js';
+import { isControlled, isCCImmune, isDeadFlag, setPendingDeath } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getTokenDropModifiers } from './208-registry-elite.js';
 
@@ -101,7 +101,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
     if (dead) {
         // 不直接设 alive=false，留给 resolveDeaths 统一处理：否则 (_pendingDeath && alive) 过滤为空
         //   → DEATH 信号不发 → watchUnit 收不到重判 → 张无忌不变身。
-        target.state._pendingDeath = true;
+        setPendingDeath(target, true);
         if (!target.state._deathTime) target.state._deathTime = Date.now();
     }
 
@@ -162,7 +162,7 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         });
     }
 
-    emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: getStat(target, 'atk'), def: getStat(target, 'def'), _isDead: target.state._isDead || false });
+    emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: getStat(target, 'atk'), def: getStat(target, 'def'), _isDead: isDeadFlag(target) || false });
 
     let reboundEntry = null;
     let fortifyDeclarations = null;

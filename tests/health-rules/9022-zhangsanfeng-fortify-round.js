@@ -15,7 +15,7 @@ export const VER = 'tests/health-rules/9022-zhangsanfeng-fortify-round.js V6.1.2
 //   病由（判据误报）：张三丰 summon:true 可被众志成城中途召唤，modules/311 的计数器只在他进场后开始累加，
 //   按绝对回合判会把「进场晚」误报成「机制被撤」。判定强度不变（首现回合仍必须恰等于期望回合）。
 
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { firstActiveRoundOf } from '../9003health-utils.js';
 
 export const rule88 = {
@@ -50,13 +50,13 @@ export const rule88 = {
         // 2.5 期望触发回合 = **张三丰在场起算** tenRoundFortify.round 回合之后。
         //     取不到配置即判定为"无法断言"（modules/26:44 自身也会 throw，属配置缺失，非本规则职责）
         //     ★ 第 185 轮修正（原按绝对回合 = tf.round + 1 判，属**判据误报**）：
-        //       张三丰 content characters 带 `summon: true`（core/201-config-5v5-test.js:295 据此生成
+        //       张三丰 content characters 带 `summon: true`（core/201-config-5v5.js:295 据此生成
         //       「众志成城」召唤池），可在战斗中途进场；modules/311 的 _roundCountForFortify 是**进场后**逐回合计数
         //       （handler 只在 zhang.alive 时自增），故进场晚的局严阵以待本来就晚 —— 关卡3 实测「第 17 回合仍未触发」
         //       即进场回合 + tf.round 尚未到达，并非机制被撤。期望回合必须锚到进场回合。
         var tfRound = null;
         try {
-            // 注意口径（core/201-config-5v5-test.js:24-28）：getSkillParams 返回的**就是** params 对象
+            // 注意口径（core/201-config-5v5.js:24-28）：getSkillParams 返回的**就是** params 对象
             //   本身（`return skill?.params`），不是 `{name,desc,params}` 外层壳 —— 与 modules/26:43-44
             //   的 `tf.round` 同款写法，别再套一层 .params（首版就套错，取不到值 → 全场 skip 空转）
             var tf = getSkillParams('张三丰', 'tenRoundFortify');

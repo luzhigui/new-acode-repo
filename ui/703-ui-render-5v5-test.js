@@ -3,7 +3,7 @@ export const VER = 'ui/703-ui-render-5v5-test.js V6.1.7';
 
 // getSkillDesc 已下沉到 ui/710-role-cards.js（技能说明统一查表），本文件不再直接用
 import { getStat } from '../core/214-battle-shared.js';
-import { getSkillParams, CONFIG } from '../core/201-config-5v5-test.js';
+import { getSkillParams, CONFIG } from '../core/201-config-5v5.js';
 import { getRoleSkills } from './710-role-cards.js';   // 漏 import 补上（详情弹窗技能栏查名片表）
 import { fmtHpText, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getMissBreakdown } from '../core/203-battle-utils.js';

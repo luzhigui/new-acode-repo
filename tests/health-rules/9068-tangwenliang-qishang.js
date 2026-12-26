@@ -13,7 +13,7 @@
 //   出手计数（伤己 i/7）由被击/冲刺路径共同推进，本规则不校验序号，只校验「分母=content cycle」。
 export const VER = 'tests/health-rules/9068-tangwenliang-qishang.js V1.1.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { plain } from '../9003health-utils.js';
 
 function entryText(fact) {

@@ -171,7 +171,7 @@ export function extractSelfCheck() {
         "import { A,",
         "         B } from '../infra/102-core-utils.js';",
         "import Def, { C,",
-        "              D } from '../core/201-config-5v5-test.js';",
+        "              D } from '../core/201-config-5v5.js';",
         "export { E,",
         "         F } from '../render/401-fact-renderer.js';",
         "import * as NS from '../fx/608-fx-manager.js';",
@@ -183,7 +183,7 @@ export function extractSelfCheck() {
     catch (e) { return [`解析器自证抛错：${e.message}`]; }
     const specs = deps.map(d => d.spec);
     const want = [
-        '../infra/102-core-utils.js', '../core/201-config-5v5-test.js',
+        '../infra/102-core-utils.js', '../core/201-config-5v5.js',
         '../render/401-fact-renderer.js', '../fx/608-fx-manager.js',
         '../ui/702-main-5v5-test.js'
     ];

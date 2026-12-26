@@ -19,7 +19,7 @@ globalThis.fetch = async () => new Response(fs.readFileSync(path.join(root, 'con
 // 全机制注册面（战斗入口同款，缺它会批量误报未知type）：必须走离线宿主统一装配入口，
 // 不许自己 import 301 —— 否则多出一条没人守的装配链（tests/mechanics-install-selftest.mjs 判据②b）。
 await import('./_lib/install-mechanics.mjs');
-const { loadGameData, getGameData } = await import('../core/201-config-5v5-test.js');
+const { loadGameData, getGameData } = await import('../core/201-config-5v5.js');
 await loadGameData();
 const gd = getGameData();
 if (!gd || !gd.characters) { console.error('FATAL: 001 加载失败'); process.exit(1); }

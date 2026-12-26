@@ -8,7 +8,7 @@ import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.
 import { pushFact } from '../infra/102-core-utils.js';
 import { hasBuff, resolveTargetRelation } from '../core/203-battle-utils.js';   // hasBuff 真身在 203（204 只 import 不导出）
 import { getBattleRng } from '../core/214-battle-shared.js';
-import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
+import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
 
 export function createZhouZhiruoComponent() {
     return {

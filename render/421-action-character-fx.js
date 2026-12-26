@@ -8,7 +8,7 @@ import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { GlobalStore } from '../infra/104-global-store.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 
 // 苦练蓄力：宋青书每回合出手（命中/闪避/打空都算）先蓄力 1200ms
 export async function playKuLianAttackFx(c, attacker) {

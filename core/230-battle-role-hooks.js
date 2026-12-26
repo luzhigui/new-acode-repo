@@ -6,7 +6,7 @@
 export const VER = 'core/230-battle-role-hooks.js V1.0.3';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
-import { CONFIG, getGameData } from './201-config-5v5-test.js';
+import { CONFIG, getGameData } from './201-config-5v5.js';
 import { getVoiceCue } from './202-unit.js';
 import { addMod, query, getBattleRng, getStat, getUnitShieldTotal } from './214-battle-shared.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -35,7 +35,7 @@ function submitWarriorBreakDefenseDeclaration(data) {
         // 防御 > 表内最高档（80）：一直延伸，每再多 10 点防御 100% 破防量 +1
         // 缺配置当场抛错：内置延伸表=隐性第二真源，改配置却悄悄不生效
         const ext = C.WARRIOR_BREAK_DEF_EXTEND;
-        if (!ext) throw new Error('[core/203] 缺 CONFIG.WARRIOR_BREAK_DEF_EXTEND（core/201-config-5v5-test.js 的 WARRIOR_BREAK_DEF_EXTEND 常量）：防御延伸破防表唯一真源，禁止内置表兜底');
+        if (!ext) throw new Error('[core/203] 缺 CONFIG.WARRIOR_BREAK_DEF_EXTEND（core/201-config-5v5.js 的 WARRIOR_BREAK_DEF_EXTEND 常量）：防御延伸破防表唯一真源，禁止内置表兜底');
         defReduced = ext.baseReduce + Math.ceil((targetDef - ext.fromDef) / ext.stepDef) * ext.stepReduce;
         breakChance = 100;
     }

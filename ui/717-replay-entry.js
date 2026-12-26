@@ -6,7 +6,7 @@ import { renderGrid, updateUI, setRenderStore, clearLogExceptFirst } from './703
 import { clearAllEffects } from '../player/507-battle-player-5v5-test.js';
 import { updateButtons, updateSpeedButtons } from './709-ui-controls.js';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { STATE as S } from '../core/201-config-5v5-test.js';
+import { STATE as S } from '../core/201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { setBattleRng } from '../core/214-battle-shared.js';
 import { createStore, battleReducer } from '../modules/306-battle-store.js';

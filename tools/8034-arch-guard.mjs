@@ -7,6 +7,8 @@
 //   ④ modules 内做注册调用的文件必须能被 modules/301-reg-mechanics.js 直接/间接 import 到（装载闭环）
 //   ⑤ _allowStatWrite 只允许 core/227（守卫读取）与 core/236（withStatWrite 唯一开关）出现，禁止业务文件手工开关
 //   ⑥ _fsm 只允许 core/202（持有/克隆）与 modules/320/322/323（张无忌/小昭状态机主人）出现，其他文件走 isUnitInFsmState
+//   ⑦ 业务代码禁止裸读写 state._acted / state._isDead / state._stunned / state._pendingDeath，必须走 core/218 语义函数
+//   ⑧ 业务代码禁止新增裸 eventBus.on：以 tools/8034-eventbus-baseline.json 存量计数为基线，只减不增
 // 用法：node tools/8034-arch-guard.mjs（违规 exit 1；全绿 exit 0）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +23,8 @@ const ALLOW_FSM_FILES = new Set(['core/202-unit.js', 'modules/320-elite-mingjiao
 const REG_CALL_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;
 
 const errors = [];
-const stats = { coreName: 0, renderToModules: 0, stateKeys: 0, regModules: 0, statWrite: 0 };
+const stats = { coreName: 0, renderToModules: 0, stateKeys: 0, regModules: 0, statWrite: 0, eventBusOn: 0 };
+const EVENTBUS_BASELINE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/8034-eventbus-baseline.json'), 'utf8'));
 
 function relFiles(dir) {
     return fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.js')).map(f => `${dir}/${f}`);
@@ -89,6 +92,17 @@ function walk(rel) {
     }
 }
 walk('modules/301-reg-mechanics.js');
+// 301 改为显式有序清单 + 动态 import：清单中每个模块都算可达起点
+if (reached.has('modules/301-reg-mechanics.js')) {
+    const src301 = fs.readFileSync(path.join(ROOT, 'modules/301-reg-mechanics.js'), 'utf8');
+    const listM = src301.match(/REGISTER_MODULES\s*=\s*\[([\s\S]*?)\]/);
+    if (listM) {
+        for (const m of listM[1].matchAll(/['"](?:\.\/)?([^'"]+)['"]/g)) {
+            const target = 'modules/' + m[1].replace(/^\.\//, '');
+            if (fs.existsSync(path.join(ROOT, target))) walk(target);
+        }
+    }
+}
 for (const rel of relFiles('modules')) {
     if (rel === 'modules/301-reg-mechanics.js') continue;
     const s = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -129,9 +143,37 @@ for (const dir of MAIN_DIRS) {
     }
 }
 
+// ⑦ 裸读写高频状态键（排除注释与 core/218 本体）
+for (const dir of MAIN_DIRS) {
+    for (const rel of relFiles(dir)) {
+        if (rel === 'core/218-state-keys.js') continue;
+        const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/);
+        lines.forEach((line, i) => {
+            if (/^\s*(\/\/|\*)/.test(line)) return;
+            if (/(?:^|[^A-Za-z0-9_$])state\??\.(?:_acted|_isDead|_stunned|_pendingDeath)\b/.test(line)) {
+                errors.push(`[架构守门⑦] ${rel}:${i + 1} 禁止裸读写 state._acted/_isDead/_stunned/_pendingDeath，请走 core/218 语义函数：${line.trim().slice(0, 90)}`);
+            }
+        });
+    }
+}
+
+// ⑧ 裸 eventBus.on 只减不增（按文件计数对比存量基线）
+for (const dir of MAIN_DIRS) {
+    for (const rel of relFiles(dir)) {
+        const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l));
+        const cnt = (lines.join('\n').match(/\beventBus\.on\s*\(/g) || []).length;
+        if (cnt <= 0) continue;
+        stats.eventBusOn += cnt;
+        const base = EVENTBUS_BASELINE[rel] || 0;
+        if (cnt > base) {
+            errors.push(`[架构守门⑧] ${rel} 新增裸 eventBus.on：当前 ${cnt} 处 > 基线 ${base} 处，请改走 registerSettlementHook / core/247 技能卡`);
+        }
+    }
+}
+
 if (errors.length > 0) {
     for (const e of errors) console.error(e);
     console.error(`❌ 架构守门不通过：${errors.length} 条违规`);
     process.exit(1);
 }
-console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 存量 ${stats.renderToModules} 条挂基线 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达 · 业务文件手工开关属性 0`);
+console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 现存 ${stats.renderToModules} 条 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达 · 业务文件手工开关属性 0 · 裸 eventBus.on 存量 ${stats.eventBusOn} 处（只减不增）`);

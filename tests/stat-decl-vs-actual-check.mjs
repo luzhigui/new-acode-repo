@@ -1880,7 +1880,7 @@ async function main() {
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }, { getStat }, { CAMP_TYPES, BUFF_TYPES, FACT_TYPES: FT, ROLE_TYPES },
            { getRoleBonus }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

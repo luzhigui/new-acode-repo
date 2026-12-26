@@ -15,7 +15,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, SKILL_CUE_KIND
 import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
-import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5-test.js';
+import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { registerAbilityCard, isCardHolder } from '../core/247-ability-context.js';
 import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted } from '../core/248-effect-instances.js';

@@ -16,7 +16,7 @@
 export const VER = 'tests/health-rules/9148-disciple-rebound-account.js V1.0.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 import { plain } from '../9003health-utils.js';
 import { isNum, pairGroups } from '../_lib/health-rule-helpers.mjs';
 

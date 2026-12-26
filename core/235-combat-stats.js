@@ -1,6 +1,7 @@
 // core/235-combat-stats.js — 战斗统计记账与单位数值广播，从 core/214 拆出
 // 预估字节数：约 4.7 KB（4854 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出（recordCombatStat/emitFullUnitState/emitCoreEvent/emitHpChange）
+import { isDeadFlag } from './218-state-keys.js';
 export const VER = 'core/235-combat-stats.js V1.0.0';
 
 import { pushBattleEvent } from '../infra/102-core-utils.js';
@@ -63,7 +64,7 @@ export function recordCombatStat(source, target, type, opts = {}) {
     if (source && source.uid !== target.uid && (type === 'damage' || type === 'heal' || type === 'rebound' || type === 'leech')) {
         emitCoreEvent(source, UNIT_EVENT_TYPES.HP_CHANGE, {
             hp: source.hp, maxHp: source.maxHp, alive: source.alive,
-            atk: source.atk, def: source.def, _isDead: source.state?._isDead || false,
+            atk: source.atk, def: source.def, _isDead: isDeadFlag(source) || false,
             dmgDealt: source.dmgDealt, healDone: source.healDone,
             reboundDone: source.reboundDone, leechDone: source.leechDone
         });
@@ -83,7 +84,7 @@ export function emitFullUnitState(unit, eventType) {
         def: unit.def,
         alive: unit.alive,
         isHorse: isHorseUnit(unit) || false,
-        _isDead: unit.state._isDead || false,
+        _isDead: isDeadFlag(unit) || false,
         _baseAtk: unit.state._baseAtk,
         _baseDef: unit.state._baseDef,
         _baseMaxHp: unit.state._baseMaxHp,

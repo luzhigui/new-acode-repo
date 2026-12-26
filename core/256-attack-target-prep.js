@@ -1,6 +1,7 @@
 // core/256-attack-target-prep.js — 攻击主流程阶段一：行动门禁、选敌/锁定/友军误攻、静默回血审计起点（从 core/209 拆出）
 // 预估字节数：约 8.0 KB（8167 字节）
 // V1.0.0 | 2026-12-25 从 core/209-battle-attack.js 拆出 prepareAttackTarget，以显式 env 入参返回共享状态引用
+import { setActed } from './218-state-keys.js';
 export const VER = 'core/256-attack-target-prep.js V1.0.0';
 
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
@@ -24,7 +25,7 @@ export function prepareAttackTarget(env) {
     const gate = getActionBlock(unit, { phase: 'attack' });
     if (gate) {
         if (gate.code === ACTION_GATE_CODES.DEAD) {
-            if (unit && unit.state) unit.state._acted = true;
+            if (unit && unit.state) setActed(unit, true);
             return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.LURKING) {
@@ -33,17 +34,17 @@ export function prepareAttackTarget(env) {
             for (const fn of getActionSkipHooks(ACTION_GATE_CODES.LURKING)) {
                 try { fn(unit, { log, state, gate }); } catch (e) { /* 机制异常不打断攻击流程 */ }
             }
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.CONTROLLED) {
             log.push({ factType: FACT_TYPES.STUN_SKIP, data: { unitName: unit.name } });
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
         if (gate.code === ACTION_GATE_CODES.SPIDER_AIRBORNE) {
             log.push({ factType: FACT_TYPES.FLY_SKIP, data: { unitName: unit.name } });
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
     }
@@ -91,7 +92,7 @@ export function prepareAttackTarget(env) {
             };
             emptyFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
     } else if (friendlyFallback === 'sameSide') {
@@ -107,7 +108,7 @@ export function prepareAttackTarget(env) {
             };
             emptyFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
     } else {
@@ -121,7 +122,7 @@ export function prepareAttackTarget(env) {
         //   消耗行动力、本回合不再攻击（老板口径 2026-10-23：移动算一手，不能白嫖一次攻击）。
         //   前压失败（前排满/被免疫挡住）则落到下面 emptyFact 走「无可选目标」休息分支。
         if (tryAdvanceJavelin(unit, allySide, log)) {
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
     }
@@ -134,7 +135,7 @@ export function prepareAttackTarget(env) {
         };
         emptyFact.events = flushBattleEvents();
         log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
-        unit.state._acted = true;
+        setActed(unit, true);
         return { done: true, result: false };
     }
     return { done: false, target, phantomFact, healLogFrom, healEvtCursor, healTrace, preFrameDead };

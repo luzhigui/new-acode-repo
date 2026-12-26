@@ -13,7 +13,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-const { loadGameData, loadHexEnhanceData, getSkillParams } = await import('../core/201-config-5v5-test.js');
+const { loadGameData, loadHexEnhanceData, getSkillParams } = await import('../core/201-config-5v5.js');
 await loadGameData();
 await loadHexEnhanceData();
 

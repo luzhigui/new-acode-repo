@@ -1,13 +1,14 @@
 // modules/357-holy-fire-revive.js — 圣火不熄复活实现（记名额/落位复活/回合兜底/注册），从 modules/351 拆出
 // 预估字节数：约 11.6 KB（11926 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出圣火不熄复活
+import { setActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/357-holy-fire-revive.js V1.0.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData, getSkillParams, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, teamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
@@ -56,7 +57,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     //   若在 resolveDeaths 之前被复活，_pendingDeath 会被直接清掉、死亡永不再结算 → 该 uid 从未被登记死亡。
     //   这里在复活动作之前补一条 UNIT_DEATH（零时机变化：不改判死/不改结算顺序）。
     //   _pendingDeath 仍为真 ⇒ 从未走过 resolveDeaths，不会与正式死亡登记重复。
-    if (Array.isArray(log) && u.state._pendingDeath && u.hp <= 0) {
+    if (Array.isArray(log) && isPendingDeath(u) && u.hp <= 0) {
         pushFact(log, FACT_TYPES.UNIT_DEATH, {
             uid: u.uid, name: u.name, camp: u.camp,
             reason: '复活前补账（待死未结算）', hpBefore: u.hp, hpAfter: u.hp
@@ -113,7 +114,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     // 复活即可动：删「当回合眩晕」（原 withStun 置 _stunned 挡本回合剩余行动），_acted 统一清 false——
     //   回合中复活（BEFORE_STATE_TRANSITION）本轮没动过就补上这一手，动过则多给一手（每局仅 1 次，代价可控）；
     //   回合开始兜底同口径。
-    u.state._acted = false;
+    setActed(u, false);
     emitHpChange(u, { _stunned: false });
     // 圣火不熄复活是唯一不走 spawnUnit 的登场路径：补发统一「单位登场」信号（2026-12-08）
     eventBus.emit(SIGNAL_TYPES.ON_UNIT_SPAWNED, { unit: u, team, log: null });

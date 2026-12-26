@@ -2,7 +2,7 @@
 // 预估字节数：约 11.8 KB（12048 字节）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
 export const VER = 'core/246-battle-relations.js V1.0.0';
-import { CONFIG, getGameData } from './201-config-5v5-test.js';
+import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
 import { ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';

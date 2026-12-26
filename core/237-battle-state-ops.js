@@ -4,8 +4,9 @@
 // V1.1.1 | 2026-12-25 HP_CHANGE 事件补传 _shieldExtra，四池护盾变更状态账完整
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
+import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
 export const VER = 'core/237-battle-state-ops.js V1.2.0';
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
@@ -19,7 +20,7 @@ export function finalizeDeaths(team) {
         if (u.hp <= 0 && u.alive) {
             killUnit(u, null, '死亡结算');
             u.alive = false;
-            u.state._isDead = true;
+            setDeadFlag(u, true);
             if (!u.state._deathTime) u.state._deathTime = Date.now();
             emitCoreEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: false, atk: u.atk, def: u.def, _isDead: true });
         }
@@ -190,7 +191,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         eventBus.emit(SIGNAL_TYPES.HP_LOSS_APPLIED, { target, dmg: Math.abs(target.hp - oldVal), source, reason });
     }
     if (field === 'hp' && target.hp <= 0) {
-        target.state._pendingDeath = true;
+        setPendingDeath(target, true);
         if (!target.state._deathTime) target.state._deathTime = Date.now();
         // 击杀者记账（唐文亮·同归于尽反噬击杀者用）：存 uid 不存引用（战报快照深拷/JSON 序列化会炸引用）。
         //   source 为空（死亡结算/自损）不写入；有 source 即覆盖 = 补刀者算最后一击的凶手
@@ -210,7 +211,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     }
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive,
-        atk: target.atk, def: target.def, _isDead: target.state._isDead || false,
+        atk: target.atk, def: target.def, _isDead: isDeadFlag(target) || false,
         dmgDealt: target.dmgDealt, dmgTaken: target.dmgTaken,
         healDone: target.healDone, reboundDone: target.reboundDone,
         leechDone: target.leechDone, dodgeCount: target.dodgeCount,
@@ -218,7 +219,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         _baseAtk: target.state._baseAtk, _baseDef: target.state._baseDef, _baseMaxHp: target.state._baseMaxHp,
         _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0
     });
-    return target.state._pendingDeath || false;
+    return isPendingDeath(target) || false;
 }
 
 // 死亡收口唯一出口（第 184 轮）：所有「直接把血归零」的调用点都必须走这里，禁止各自
@@ -239,7 +240,7 @@ export function killUnit(target, source, reason) {
         if (target.hp > 0) return false;
         recordHpAudit(target, 'death', target.hp - before, reason || '死亡结算');
     }
-    target.state._pendingDeath = true;
+    setPendingDeath(target, true);
     return true;
 }
 

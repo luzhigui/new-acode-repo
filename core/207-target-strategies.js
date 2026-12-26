@@ -1,10 +1,11 @@
 // core/207-target-strategies.js
 // 预估字节数：约 12.6 KB（12871 字节）
+import { isActed } from './218-state-keys.js';
 export const VER = 'core/207-target-strategies.js V1.3.6';
 import { isHorseUnit } from './232-unit-kind.js';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
-import { getGameData } from './201-config-5v5-test.js';
+import { getGameData } from './201-config-5v5.js';
 import { ROLE_TYPES, TARGET_RULES } from '../infra/106-battle-enums.js';
 
 const _strategies = [];
@@ -169,13 +170,13 @@ registerTargetRuleHandler(TARGET_RULES.EAGLE_EYE, (unit, validTargets, ctx) => {
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
     const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
     const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
-    const tier1 = pool.filter(e => !e.state._acted && !hasCd(e) && !hasJinMai(e));
+    const tier1 = pool.filter(e => !isActed(e) && !hasCd(e) && !hasJinMai(e));
     if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
-    const tier2 = pool.filter(e => !e.state._acted && !hasCd(e));
+    const tier2 = pool.filter(e => !isActed(e) && !hasCd(e));
     if (tier2.length > 0) return { target: tier2[rng.nextInt(0, tier2.length - 1)] };
     // ③ 已行动但没被截脉：控不住人，就至少补禁疗
     //    旧第②层是「已行动 && 冷却中」，等于专门再打刚被自己点晕的人（第二刀只能「穴道还麻着」）
-    const tier3 = pool.filter(e => e.state._acted && !hasJinMai(e));
+    const tier3 = pool.filter(e => isActed(e) && !hasJinMai(e));
     if (tier3.length > 0) return { target: tier3[rng.nextInt(0, tier3.length - 1)] };
     return null;   // 四层都没命中 → 回落默认链（飞行低血 → 前排 → 随机）
 });

@@ -36,7 +36,7 @@
 //   - 触底以上样本数 < MIN_SAMPLES 时不做系数核对（样本太少，中位比不稳），仍做逐条公式校验与信号 1/3
 export const VER = 'tests/health-rules/9035-endless-breath-gain.js V6.2.2';
 import { collectNodes, plain } from '../9003health-utils.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 
 // 旧常量只作「content 取不到时」的兜底；正常情况下四个系数一律由 getSkillParams 现读。
 const P_FALLBACK = { healAtkDiv: 20, healDefDiv: 10, overflowAtkDiv: 10, overflowDefDiv: 5, minBonus: 1 };

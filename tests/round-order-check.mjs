@@ -33,7 +33,7 @@ export const VER = 'tests/round-order-check.mjs V1.0.1';
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG, setBattleState }, { createRoundStepper },
     { initBattleTeams }, { GlobalStore }, { createStore, battleReducer }, { createInitialState },
     { tickAndPickBuffs }, { FACT_TYPES }, { collectFacts }, { rule234 }, { rule236 }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

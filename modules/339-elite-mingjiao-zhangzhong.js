@@ -8,7 +8,7 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, ROLE_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { getBattleRng, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
-import { isImmuneTo } from '../core/218-state-keys.js';
+import { isImmuneTo, isPendingDeath } from '../core/218-state-keys.js';
 
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
@@ -28,7 +28,7 @@ export const summonBengBengHandler = {
         //   在 myTeam（张中所在阵营）随机空位召一只蹦蹦；无空位静默放弃。
         //   caster = 本次触发召唤的那只张中（同名多实例各自出与自己绑定的召唤与演出）
         const summonBeng = (myTeam, log, caster) => {
-            if (!caster || !caster.alive || caster.state._pendingDeath) return;
+            if (!caster || !caster.alive || isPendingDeath(caster)) return;
             // 落位走 core/205 pickFreePos（每方各自占 1-9，随机取一格；无空位返回 null）
             const pos = pickFreePos(myTeam, getBattleRng());
             if (pos == null) return;
@@ -56,7 +56,7 @@ export const summonBengBengHandler = {
             handler: (data) => {
                 // 同名多实例：每只存活张中各自独立掷骰、各自召唤
                 for (const caster of aliveSelves()) {
-                    if (caster.state._pendingDeath) continue;
+                    if (isPendingDeath(caster)) continue;
                     // 2026-11-08 召唤概率：读 content summonBengBeng.prob（未配置默认 1.0 = 旧行为）。
                     //   prob < 1.0 才掷骰：未配置时不消耗 RNG，保持旧随机序列逐字节一致。
                     const prob = params.prob != null ? params.prob : 1.0;
@@ -111,7 +111,7 @@ export const summonBengBengHandler = {
             priority: meta.priority[2],   // 圣火复活判定(+1 毒钩)之后：被救回的不算死
             handler: (data) => {
                 for (const caster of aliveSelves()) {
-                    if (caster.state._pendingDeath) continue;
+                    if (isPendingDeath(caster)) continue;
                     for (const dead of (data.deadUnits || [])) {
                         if (!dead || dead.camp !== caster.camp) continue;      // 只算己方死亡
                         const prob = (dead.m || 0) / (params.deathSummonDivisor || 1000);
@@ -138,7 +138,7 @@ export const summonBengBengHandler = {
                 if (!unit || !target) return;
                 if (unit.camp === target.camp) return;                                   // 只给敌方挂毒
                 if (!unit.isBengBeng && !target.isBengBeng) return;                       // 本击至少一方是蹦蹦
-                if (target.isBengBeng && target.state._pendingDeath) return;              // 致死一击 → 死亡钩子管
+                if (target.isBengBeng && isPendingDeath(target)) return;              // 致死一击 → 死亡钩子管
                 const victim = unit.isBengBeng ? target : unit;                           // 谁被挂毒：蹦蹦的对手
                 if (!victim.alive) return;
                 // 免疫毒素（庄铮·断锤形态/防化弟子）：毒没上身，回调防化记账（拦一次毒回一次奶）

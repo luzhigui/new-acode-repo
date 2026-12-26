@@ -34,7 +34,7 @@ async function main() {
            { FACT_TYPES, ROLE_TYPES },
            { getRoleBonus },
            { rule319 }, { rule320 }, { rule321 }, { rule322 }, { rule323 }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/106-battle-enums.js'),
         import('../core/202-unit.js'),
         import('./health-rules/9162-d10-mod-mul-truth.js'),

@@ -9,8 +9,8 @@ export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.2';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf } from '../core/203-battle-utils.js';
-import { isImmuneTo } from '../core/218-state-keys.js';
-import { requireBuffField } from '../core/201-config-5v5-test.js';
+import { isImmuneTo, isActed } from '../core/218-state-keys.js';
+import { requireBuffField } from '../core/201-config-5v5.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -26,7 +26,7 @@ export function createHanLiSaComponent() {
     return {
         name: '寒离飒',
         register(eventBus, A, B, log) {
-            const hls = findAlive([A, B], 'isHanLiSa');
+            const hls = findAlive([A, B], u => !!u.isHanLiSa);
             if (!hls) return;
 
             // 控制位移免疫·开局常驻（老板口径：被闪避反击/击退/换位只掉血不动窝；守卫在 core/212+214）
@@ -222,7 +222,7 @@ export function createHanLiSaComponent() {
                     targetUid: null,
                     reason: 'hanlisaDouble',
                     actedMode: 'restore',
-                    actedSnapshot: hls.state._acted,
+                    actedSnapshot: isActed(hls),
                     priority: 12
                 });
                 pushSkillAnnounce(data.log, hls, '双拳', `👊👊 寒离飒双拳齐出！（生命 ${Math.floor(hls.hp)}/${Math.floor(hls.maxHp)}）`, { floatText: '👊👊', floatUid: hls.uid });

@@ -2,10 +2,11 @@
 // 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
+import { setActed, isPendingDeath, setPendingDeath } from './218-state-keys.js';
 export const VER = 'core/209-battle-attack.js V6.10.0';
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 
 import { computeBuffStats } from './204-buff-system.js';
@@ -85,7 +86,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         //   标枪仍保留既有「无目标前压一行」语义，与上面同一段逻辑同构，不吃掉位移；
         //   其余单位落一条看得懂的空击说明（skipReason 由机制写，缺失回落到通用文案）。
         if (unit.role === ROLE_TYPES.JAVELIN && !lockedTargetUid && tryAdvanceJavelin(unit, allySide, log)) {
-            unit.state._acted = true;
+            setActed(unit, true);
             return { done: true, result: false };
         }
         const skipFact = {
@@ -96,7 +97,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         };
         skipFact.events = flushBattleEvents();
         log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: skipFact });
-        unit.state._acted = true;
+        setActed(unit, true);
         return { done: true, result: false };
     }
 
@@ -120,7 +121,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             //   直接 alive=false 会绕过结算——hp 不清零出「带血尸体」，且 ON_BEFORE_DEATH/ON_UNIT_DEATH 不发，
             //   watchUnit 判不到死亡、谢逊替死失效。
             if (unit.hp <= 0) {
-                unit.state._pendingDeath = true;
+                setPendingDeath(unit, true);
                 if (!unit.state._deathTime) unit.state._deathTime = Date.now();
                 emitEvent(unit, UNIT_EVENT_TYPES.HP_CHANGE, { hp: unit.hp, maxHp: unit.maxHp, alive: unit.alive, atk: unit.atk, def: unit.def, _isDead: false });
             }
@@ -133,7 +134,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
 
     // 命中/闪避判定后、结算伤害前复判（潜伏 / 受控）：与入口同一判据 core/203 getActionBlock
     if (getActionBlock(unit, { phase: 'postHit' })) {
-        unit.state._acted = true;
+        setActed(unit, true);
         return { done: true, result: true };
     }
 
@@ -175,7 +176,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         if (hpLossApplied > 0) applyStatChange(target, 'hp', hpLossApplied, null, '免疫回退', false, false);
         // 免疫必须连"致死标记"一起回退：applyAttackResult 在血≤0 时已设 _pendingDeath，
         //   只退 hp 不退标记 → 下一次 resolveDeaths 仍按"待死"判死（飞天保命的"即将阵亡"分支即此）。
-        target.state._pendingDeath = false;
+        setPendingDeath(target, false);
         // 免疫回退：只退实扣（hpLossApplied）——承伤/输出都按同一口径记账，
         //   被天上无敌挡掉时实扣为 0，本行即空转，不改任何统计
         recordCombatStat(unit, target, 'immuneRollback', {
@@ -210,7 +211,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         immuneFact.events = flushBattleEvents();
         pushFact(log, FACT_TYPES.IMMUNE, immuneFact);
 
-        if (!unit.state._isLinkAttack) unit.state._acted = true;
+        if (!unit.state._isLinkAttack) setActed(unit, true);
         // 免疫专属广播：本击被免疫时上面 AFTER_ATTACK 分支提前 return 不广播，挂在那里的机制
         //   （宋青书性奋额外攻击）会被整段吞掉。补一条只服务「本击虽未落地、但仍算一次出手」的信号。
         eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, { unit, target, allySide, enemySide, log, A, B, state });
@@ -541,7 +542,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             group.data.entries.push(entry);
         }
     }
-    if ((target.state._pendingDeath || target.hp <= 0) && !dmgResult.dead) {
+    if ((isPendingDeath(target) || target.hp <= 0) && !dmgResult.dead) {
         const hasExecute = executedDecls.some(d => d.type === EFFECT_TYPES.EXECUTE && d.target === target);
         if (hasExecute) {
             dmgResult.executeKill = true;
@@ -556,7 +557,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     const immediateExtraRequests = afterDamageExtraRequests.filter(r => r.reason !== 'counterAttack');
     runExtraAttackRequests(immediateExtraRequests, { log, A, B, state, allySide, enemySide, target, group }, processUnitAttack);
 
-    if (!unit.state._isLinkAttack) unit.state._acted = true;
+    if (!unit.state._isLinkAttack) setActed(unit, true);
 
     group._events = (group._events || []).concat(flushBattleEvents());
     // ① 伤害/防御/随动段结束后先补一次：这段里机制直接抬血（无 fact）也能立刻落行，排在组内伤害行之后。

@@ -6,7 +6,7 @@ export const VER = 'core/238-position-ops.js V1.0.0';
 import { FACT_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isAirborne } from './203-battle-utils.js';
-import { isCCImmune } from './218-state-keys.js';
+import { isCCImmune, setStunnedFlag } from './218-state-keys.js';
 import { emitCoreEvent } from './235-combat-stats.js';
 import { getStat } from './236-stat-mods.js';
 
@@ -75,7 +75,7 @@ export function resolvePushOrStun(target, team, log, label) {
             return;
         }
     }
-    target.state._stunned = true;
+    setStunnedFlag(target, true);
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: getStat(target, 'atk'), def: getStat(target, 'def'), _stunned: true });
     emitStateChange(target, STATE_CHANGE_TYPES.STUNNED, {}, log);
     log.push({ factType: FACT_TYPES.PUSH_STUN, data: { label, target: { uid: target.uid, name: target.name }, pos: target.pos } });

@@ -32,7 +32,7 @@
 //   · 同名多实例、负攻等只影响数值大小，不影响区间判定（区间是差值，天然对齐）。
 export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.2';
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 import { isNum } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;

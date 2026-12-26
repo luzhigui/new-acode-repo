@@ -20,7 +20,7 @@
 //   · 反击存在性不判（攻击者可能被反弹打死而合法不反击），只判上面可观测的五项。
 export const VER = 'tests/health-rules/9147-zhuangzheng-duanchui.js V1.1.0';
 import { FACT_TYPES, SKILL_CUE_KINDS } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 
 export const rule205 = {
     group: '技能效果回归',

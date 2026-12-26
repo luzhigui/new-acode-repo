@@ -71,7 +71,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-const cfg = await import('../core/201-config-5v5-test.js');
+const cfg = await import('../core/201-config-5v5.js');
 await cfg.loadGameData();
 await cfg.loadHexEnhanceData();
 const eff = await import('../modules/358-hex-effect-impls.js');

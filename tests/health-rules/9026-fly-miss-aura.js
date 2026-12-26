@@ -21,7 +21,7 @@ export const VER = 'tests/health-rules/9026-fly-miss-aura.js V6.1.13';
 
 import { ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { getMissBreakdown, countEnemyEmptyCols } from '../../core/203-battle-utils.js';
-import { CONFIG, getSkillParams } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../../core/201-config-5v5.js';
 
 // V6.1.11 两处修正：
 //   ① 常量不再硬编码，一律从 CONFIG 读（口径与 core/03 getMissBreakdown 同源，CONFIG 按

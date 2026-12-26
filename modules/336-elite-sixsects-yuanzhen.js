@@ -4,7 +4,7 @@ export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { getGameData } from '../core/201-config-5v5.js';
 import { getBattleRng, rebasePanel } from '../core/214-battle-shared.js';
 import { Unit } from '../core/202-unit.js';
 import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES, SKILL_CUE_KINDS, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';

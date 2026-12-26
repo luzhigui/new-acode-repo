@@ -6,7 +6,7 @@ import { getCellByPos } from './611-fx-ref-manager.js';
 import { GlobalStore, getBattleUnits, getBattleStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { getRoleIcon, getNameColorTier } from '../render/414-role-cards.js';
-import { isNamedCharacter, hasSkills } from '../core/201-config-5v5-test.js';
+import { isNamedCharacter, hasSkills } from '../core/201-config-5v5.js';
 import { baseHeroName } from '../core/202-unit.js';
 import { STORE_ACTION_TYPES } from '../infra/106-battle-enums.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';

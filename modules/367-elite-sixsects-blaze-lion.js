@@ -1,6 +1,7 @@
 // modules/367-elite-sixsects-blaze-lion.js — 炎魔狮王 handler，从 modules/342 拆出
 // 预估字节数：约 6.4 KB（6536 字节）
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
+import { setStunnedFlag } from '../core/218-state-keys.js';
 export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.0.0';
 
 import { registerSettlementHook } from '../infra/101-event-bus.js';
@@ -71,7 +72,7 @@ export const blazeLionKingHandler = {
             handler: (data) => {
                 if (!self.alive) return;
                 // 永久无法行动：_stunned 每回合被重置，这里每回合重新压上（跳过出手/行动）
-                self.state._stunned = true;
+                setStunnedFlag(self, true);
                 self.state._blazeCharged = false;
                 // 回合开始固定一发 28（V2.7.14 老板口径：18 取消，统一按 28 打）
                 fireBurst(28, data, '炎爆', true);

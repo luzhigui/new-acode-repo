@@ -36,7 +36,7 @@ const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
 
-const cfgMod = await import(U('core/201-config-5v5-test.js'));
+const cfgMod = await import(U('core/201-config-5v5.js'));
 const { Unit } = await import(U('core/202-unit.js'));
 const { setUnitKind, UNIT_KINDS } = await import(U('core/232-unit-kind.js'));
 const { SeededRNG } = await import(U('infra/102-core-utils.js'));

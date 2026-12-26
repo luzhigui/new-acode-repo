@@ -10,10 +10,10 @@ import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-b
 import { canBeTargeted, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { isImmuneTo, isUntargetable } from '../core/218-state-keys.js';
+import { isImmuneTo, isUntargetable, isActed } from '../core/218-state-keys.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
-import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
+import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
 
 // 成昆
 export function createChengKunComponent() {
@@ -37,7 +37,7 @@ export function createHeBiWengComponent() {
     return {
         name: '鹤笔翁',
         register(eventBus, A, B, log) {
-            const he = findAlive(B, 'isHeBiWeng');
+            const he = findAlive(B, u => !!u.isHeBiWeng);
             if (!he) return;
         },
     };
@@ -129,7 +129,7 @@ function submitLinkAttack(data, decl) {
             const friendlyFallback = friendlyConfused
                 ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
                 : undefined;
-            data.extraRequests.push({ unit: partner, targetUid: target.uid, friendlyFallback, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 40 });
+            data.extraRequests.push({ unit: partner, targetUid: target.uid, friendlyFallback, reason: 'xuanmingLink', actedMode: 'restore', actedSnapshot: isActed(partner), priority: 40 });
         }
     }
 }

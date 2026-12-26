@@ -10,7 +10,7 @@ import { emitEvent, killUnit, getStat } from './214-battle-shared.js';
 import { fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { isControlled } from './218-state-keys.js';
+import { isControlled, isActed, isDeadFlag, setDeadFlag, isStunnedFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
 import { getRoundFactDrainHooks } from './219-mechanic-registry.js';
 
 // 综合闪避率（0~1）：规则表各源 + buff 闪避，独立相乘后取补——resolveAttackHit 内部与
@@ -49,9 +49,9 @@ export function snapshotUnitForFact(unit) {
         rangedForm: unit.rangedForm !== false,
         nearAtkCount: unit.nearAtkCount || 0,
         state: {
-            _isDead: unit.state?._isDead || false,
-            _stunned: unit.state?._stunned || false,
-            _acted: unit.state?._acted || false,
+            _isDead: isDeadFlag(unit) || false,
+            _stunned: isStunnedFlag(unit) || false,
+            _acted: isActed(unit) || false,
             _resting: unit.state?._resting || false,
             _blocked: unit.state?._blocked || false,
             _kuLianActive: unit.state?._kuLianActive || false,
@@ -124,7 +124,7 @@ export function resolveAfterDamageEffects(declarations, unit, target, group, all
 // 死亡结算边裁
 export function resolveDeaths(allySide, enemySide, log) {
     const allUnits = [...allySide, ...enemySide];
-    const pending = allUnits.filter(u => u.state._pendingDeath && u.alive);
+    const pending = allUnits.filter(u => isPendingDeath(u) && u.alive);
     if (pending.length === 0) return;
     // 2026-12-23 修：死亡行落账前先倒出实时触发类延迟 fact（背水一战等），
     //   否则同一步连击打死人时，背水提示会排在阵亡行后面（读起来像死人触发）
@@ -136,16 +136,16 @@ export function resolveDeaths(allySide, enemySide, log) {
     //   （谢逊消耗狮子替死）。pending 是发射前的快照，只清标记是取消不掉循环的，必须逐条复查。
     const died = [];
     for (const u of pending) {
-        if (!u.state._pendingDeath) continue;
+        if (!isPendingDeath(u)) continue;
         // 死亡收口统一走 killUnit（内部 ignoreCap=true：归零血不是一次受伤，不许被 _dmgCap 截在 0 以上，
         //   否则 alive=false 却 hp>0）
         // hpBefore 取 killUnit 之前的值（攻击/DOT 已把血打到 0），hpAfter 取结算后的实数
         const hpBefore = u.hp;
         killUnit(u, null, '死亡结算');
         u.alive = false;
-        u.state._isDead = true;
+        setDeadFlag(u, true);
         // 修字段 bug：标记时写的是 state._pendingDeath，清理时写成了顶层
-        u.state._pendingDeath = false;
+        setPendingDeath(u, false);
         emitEvent(u, UNIT_EVENT_TYPES.HP_CHANGE, { hp: u.hp, maxHp: u.maxHp, alive: false, atk: getStat(u, 'atk'), def: getStat(u, 'def'), _isDead: true });
         // 死亡不再发 UNIT_REMOVE：伤口一结算就把格子从 store 摘掉，会出现「格子先空、死亡特效后到」。
         //   改为只保留 _isDead 状态 → 格子当帧就上死亡态（红底 ✕），尸体交给 player/506 的 3 秒清尸计时统一移除。

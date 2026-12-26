@@ -60,7 +60,7 @@ const WRITE_BASELINE = process.argv.includes('--write-baseline');
 async function main() {
     const [{ CONFIG, loadGameData, loadHexEnhanceData, getGameData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }, { FACT_TYPES: FT, MECHANIC_TYPES: MT }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

@@ -158,7 +158,7 @@ async function main() {
     // 引擎 import 放 main 内：垫片必须先就绪（同 tests/9021-baseline.js 的做法）
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
         { translateFactsToStageActions }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js'),
         import('../modules/330-battle-init.js'),

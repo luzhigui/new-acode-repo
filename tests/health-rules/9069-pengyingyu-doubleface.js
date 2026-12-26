@@ -15,7 +15,7 @@
 // 误报规避：本场既无彭莹玉报幕也无其攻击事实直接 skip；desc 数字解析失败时跳过第 3 条数值比对。
 export const VER = 'tests/health-rules/9069-pengyingyu-doubleface.js V1.0.2';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams, getGameData } from '../../core/201-config-5v5-test.js';
+import { getSkillParams, getGameData } from '../../core/201-config-5v5.js';
 import { entryTextsDeep, plain } from '../9003health-utils.js';
 
 function collectTexts(log) {

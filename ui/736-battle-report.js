@@ -8,7 +8,7 @@ import { AudioManager } from '../modules/304-audio-manager.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { getBattleRecording, attachSaveBattleReportButton } from '../player/513-battle-export.js';

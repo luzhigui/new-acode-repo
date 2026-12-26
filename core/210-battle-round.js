@@ -5,9 +5,10 @@
 // V6.11.0 | 2026-12-25 阶段 1.1：全量记忆体同步改走 withStatWrite，去掉手工开关 _allowStatWrite
 // V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
+import { isActed, setActed, isDeadFlag, setDeadFlag } from './218-state-keys.js';
 export const VER = 'core/210-battle-round.js V6.11.0';
 import { isHorseUnit } from './232-unit-kind.js';
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
 import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks } from './219-mechanic-registry.js';
@@ -81,9 +82,9 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                     full.hp = cur.hp; full.maxHp = cur.maxHp; full.alive = cur.alive;
                     full.atk = cur.atk; full.def = cur.def;
                 });
-                if (cur.state._isDead !== undefined) full.state._isDead = cur.state._isDead;
+                if (isDeadFlag(cur) !== undefined) setDeadFlag(full, isDeadFlag(cur));
             } else {
-                full.alive = false; full.state._isDead = true;
+                full.alive = false; setDeadFlag(full, true);
             }
         });
     }
@@ -176,7 +177,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
 
     function resolveActionOrder(candidates, log) {
         resolveStateTransitions();
-        const sortedByPos = [...candidates].filter(u => u.alive && !u.state._isDead).sort((a, b) => a.pos - b.pos);
+        const sortedByPos = [...candidates].filter(u => u.alive && !isDeadFlag(u)).sort((a, b) => a.pos - b.pos);
         const passUnits = [];
         const priorityDeclarations = [];
         const skippedSteps = [];
@@ -207,7 +208,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             //   同时补一条与下方 passEntry 同结构的 PASS fact（回合末不变量要求行动权有账）。
             //   独立成步：播完立刻 syncStoreFromStep，蓄力刷盾/状态不必等下一家出手播完才上屏。
             if (decl.skip) {
-                u.state._acted = true;
+                setActed(u, true);
                 selectLog.push({ factType: FACT_TYPES.PASS, data: { unit: { uid: u.uid, name: u.name, camp: u.camp, pos: u.pos, hp: u.hp }, reason: u.state._spiderEgg ? '蜘蛛卵结茧' : '组件声明skip', hpBefore: u.hp, hpAfter: u.hp, actualHeal: 0, events: [] } });
                 skippedSteps.push(selectLog);
                 continue;
@@ -243,8 +244,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     //   而它们又选不出可行动目标 → 阵营来回切换、死循环或拖到回合上限。
     //   真正死亡由本轮末尾的 finalizeRoundEnd → resolveDeaths 统一落地。
     while (
-        A.some(u => isEffectivelyAlive(u) && !u.state._acted) ||   // 已死/待死统一判据：core/203 isEffectivelyAlive
-        B.some(u => isEffectivelyAlive(u) && !u.state._acted)
+        A.some(u => isEffectivelyAlive(u) && !isActed(u)) ||   // 已死/待死统一判据：core/203 isEffectivelyAlive
+        B.some(u => isEffectivelyAlive(u) && !isActed(u))
     ) {
         const currentTeam = currentSide === CAMP_TYPES.ALLY ? A : B;
         // 首个友方回合相位：回合组件实现 onFirstAllyTurn 钩子（组件自找目标触发附身），
@@ -269,7 +270,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         }
         // hp>0 且非待死才算候选：一击致死会先挂 _pendingDeath、死亡结算在更后面，
         //   中间若还把他当候选，就会出现「0 血单位出手、反击伤害 0」这类战报（实机已见）。
-        const candidates = currentTeam.filter(u => isEffectivelyAlive(u) && !u.state._acted).sort((a, b) => a.pos - b.pos);
+        const candidates = currentTeam.filter(u => isEffectivelyAlive(u) && !isActed(u)).sort((a, b) => a.pos - b.pos);
         if (candidates.length === 0) {
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
             continue;
@@ -286,7 +287,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
 
         if (orderResult.passEntry) {
             const { unit, reason } = orderResult.passEntry;
-            unit.state._acted = true;
+            setActed(unit, true);
             unit.state._blocked = isBlocked(unit, currentTeam);
             // 引擎一律实数（显示取整只在 infra/102 的 fmtHpText/fmtNum 出口）：
             //   原 floor 会把残血 0.4 拍成 0、把「休息回复 15」记成整数差值，战报与真实血量对不上。
@@ -397,7 +398,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             // 额外行动代价结算（2026-12-09 老板拍板）：先发信号让机制扣血/播报，再放开行动，
             //   这样「苦练成痴」的耗血提示落在第二击开始之前，而不是回合开始。
             eventBus.emit(SIGNAL_TYPES.ON_EXTRA_ACTION, { unit, log });
-            unit.state._acted = false;
+            setActed(unit, false);
             // 额外行动提示（2026-12-09 老板）：额度消耗时补一条播报，避免第二击与普通攻击长得一样。
             //   覆盖宋青书苦练成痴、杨逍令牌等所有「额外行动」来源（纯提示，不改行动逻辑）。
             //   若上一步代价结算把人扣死（如苦练成痴），这一击不再发生，提示也不打。

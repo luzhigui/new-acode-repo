@@ -4,7 +4,7 @@
 export const VER = 'modules/359-battle-init-finalize.js V1.0.0';
 import { setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { Unit, applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { readAllyLineup } from './354-ally-lineup-store.js';

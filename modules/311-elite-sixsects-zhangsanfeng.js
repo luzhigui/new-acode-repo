@@ -3,7 +3,7 @@
 export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.13';
 import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, getStat, getBattleRng, previewHeal, removeModsByGroup, emitHpChange, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getBenefitTargets, canBeTargeted, hasBuff, teamOf } from '../core/203-battle-utils.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -22,7 +22,7 @@ export function createZhangSanfengComponent() {
         name: '张三丰',
         register(eventBus, A, B, log, self) {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退 B 侧 find
-            const zhang = selfOrFindAlive(self, B, 'isZhangSanfeng');
+            const zhang = selfOrFindAlive(self, B, u => !!u.isZhangSanfeng);
             if (!zhang) return;
 
             const s = requireSkillParams('张三丰', 'endlessBreath');

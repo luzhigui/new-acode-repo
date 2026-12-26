@@ -30,7 +30,7 @@
 //   每层乘 小昭.mastery 的 atkPer/defPer/hpPer，此前零规则对账（238 把 xiaoZhaoCarry 白名单排除）。
 export const VER = 'tests/health-rules/9079-buff-effect-decl.js V1.0.1';
 import { FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance, getSkillParams } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance, getSkillParams } from '../../core/201-config-5v5.js';
 import { normCamp, sisterCfg } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;

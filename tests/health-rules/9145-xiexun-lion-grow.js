@@ -15,7 +15,7 @@
 // 误报规避：无 LION_GROW fact → skip；整数域精确比，职业加成取整差 ≤0；浮点允许 ±1。
 export const VER = 'tests/health-rules/9145-xiexun-lion-grow.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 import { getRoleBonus } from '../../core/202-unit.js';
 
 export const rule203 = {

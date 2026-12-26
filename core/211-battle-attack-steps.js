@@ -2,7 +2,7 @@
 // V7.0.2 | 2026-12-17 飞行基础闪避 15% → 12%
 export const VER = 'core/211-battle-attack-steps.js V7.0.2';
 
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { registerDodgeRule, sealBaseDodgeRules } from './221-registry-dodge.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { getRoleBonus } from './202-unit.js';

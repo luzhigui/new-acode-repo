@@ -6,7 +6,7 @@ export const VER = 'core/216-skill-mechanisms.js V6.11.2';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { getVoiceCue } from './202-unit.js';
 import { registerDodgeRule } from './221-registry-dodge.js';
 import { getBattleRng, previewHeal, getStat, stealShieldByHook, poisonBlockedByHook } from './214-battle-shared.js';

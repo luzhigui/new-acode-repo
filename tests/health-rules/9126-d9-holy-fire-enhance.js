@@ -20,7 +20,7 @@
 // 无 facts 通道（浏览器体检）：skip；本局没有复活公告：skip（没有场景 ≠ 通过）。
 export const VER = 'tests/health-rules/9126-d9-holy-fire-enhance.js V1.0.0';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../../core/201-config-5v5.js';
 import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
 
 const EPS = 1e-9;

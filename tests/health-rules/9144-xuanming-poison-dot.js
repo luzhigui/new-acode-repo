@@ -20,7 +20,7 @@
 //   改为：无施加 fact 的目标只记观察、不做施加端对账；有施加 fact 时原判据一字未动。
 export const VER = 'tests/health-rules/9144-xuanming-poison-dot.js V1.1.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData } from '../../core/201-config-5v5.js';
 
 function luConfig() {
     try {

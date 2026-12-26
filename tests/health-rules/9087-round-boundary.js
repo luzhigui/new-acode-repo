@@ -26,7 +26,7 @@
 //      这三类是回合结算声明、不是出手，豁免它们不改判据本质；出手类（ATTACK/MISS/DODGE/
 //      IMMUNE/PASS）仍判越位，真「结束符后还在打」照样红。
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 
 const HARNESS_TAIL = FACT_TYPES.BUFF_SUMMARY;
 const TURN_TYPES = [FACT_TYPES.ATTACK, FACT_TYPES.MISS, FACT_TYPES.DODGE, FACT_TYPES.IMMUNE, FACT_TYPES.PASS];

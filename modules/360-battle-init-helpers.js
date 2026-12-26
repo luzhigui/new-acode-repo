@@ -4,7 +4,7 @@
 export const VER = 'modules/360-battle-init-helpers.js V1.0.0';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
 // 站位锚点单一来源：content characters 的 tool.stdPos（小昭两形态在 forms.*.stdPos）。

@@ -7,7 +7,7 @@
 export const VER = 'core/202-unit.js V6.7.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
-import { CONFIG, getGameData } from './201-config-5v5-test.js';
+import { CONFIG, getGameData } from './201-config-5v5.js';
 
 import { StateMachine } from '../infra/102-core-utils.js';
 

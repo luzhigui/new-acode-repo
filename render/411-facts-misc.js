@@ -2,7 +2,7 @@
 // 预估字节数：约 12.5 KB（12833 字节）
 export const VER = 'render/411-facts-misc.js V1.1.15';
 
-import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5.js';
 import { registerFactRenderer, findUnitSnapshotByUid } from './406-fact-registry.js';
 import { makeDotRenderer } from './413-generic-renderers.js';
 import { fmtNum } from '../infra/102-core-utils.js';

@@ -7,6 +7,7 @@
 //          legacy 机制安装套 withInstallScope（mod.fromAbility 打 @stolen 戳）；删除 _stealSources 中文名白名单与 SKILL_ACTIVATED 手动喊话
 // V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
 //          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
+import { setActed, setStunnedFlag } from '../core/218-state-keys.js';
 export const VER = 'modules/341-common-mech-kongzhi.js V1.8.1';
 import { registerEnergyUlt } from './373-energy-ult.js';
 
@@ -15,7 +16,7 @@ import { registerMechanicHandler, getMechanicHandler } from '../core/219-mechani
 import { installDeclaredSkills } from '../core/216-skill-mechanisms.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod, applyStatChange, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
-import { getGameData } from '../core/201-config-5v5-test.js';
+import { getGameData } from '../core/201-config-5v5.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { withAbilityFrame, grantAbilityCard, withInstallScope, getAbilityCardsByOwner, getAbilityCardByMechanicType } from '../core/247-ability-context.js';
@@ -77,7 +78,7 @@ export const wuChiHandler = {
                     return `回复${heal}点生命`;
                 }
                 case 4:
-                    unit.state._acted = false;
+                    setActed(unit, false);
                     return '恢复行动力';
                 case 5:
                     // 闪避加成接 221 规则表真正生效（0~1 比例，跨回合累计，封顶 75%）
@@ -88,7 +89,7 @@ export const wuChiHandler = {
                     unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + P.hitPer;
                     return '命中+1%';
                 default:
-                    unit.state._stunned = true;
+                    setStunnedFlag(unit, true);
                     // 只有空智自己有「本回合武痴失效」；同门吃了走火入魔只是眩晕
                     if (unit === owner) { unit.state._wuChiDisabled = true; return '走火入魔：眩晕且本回合武痴失效'; }
                     return '走火入魔：眩晕';
@@ -173,7 +174,7 @@ export const wuChiHandler = {
             handler: (data) => {
                 for (const self of allOf(data).filter(u => u.name === decl.name)) {
                     self.state._wuChiDisabled = false;
-                    self.state._stunned = false;
+                    setStunnedFlag(self, false);
                 }
             }
         });
@@ -370,7 +371,7 @@ registerEnergyUlt({
         api.refreshMaxHp(unit, null, '奥义·醍醐灌顶');
         const healRaw = Math.max(1, Math.round(api.getStat(unit, 'maxHp') * p.healPct));
         api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·醍醐灌顶');
-        unit.state._acted = false;   // 恢复行动力（与武痴「恢复行动力」同口径）
+        setActed(unit, false);   // 恢复行动力（与武痴「恢复行动力」同口径）
         unit.state._wuChiDodgeBonus = Math.min(p.dodgeCap, (unit.state._wuChiDodgeBonus || 0) + p.dodge);
         unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + p.hit;
         api.emitHpChange(unit);

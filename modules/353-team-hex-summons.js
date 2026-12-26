@@ -6,7 +6,7 @@ import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
-import { CONFIG, getGameData, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5.js';
 import { applyHeroFlags } from '../core/202-unit.js';
 import { hasBuff, hasBrotherPermanent } from '../core/203-battle-utils.js';
 import { query, getBattleRng } from '../core/214-battle-shared.js';

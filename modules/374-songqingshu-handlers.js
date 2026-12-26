@@ -4,10 +4,10 @@
 export const VER = 'modules/374-songqingshu-handlers.js V1.0.0';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
-import { getGameData, requireBuffField } from '../core/201-config-5v5-test.js';
+import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
-import { isImmuneTo } from '../core/218-state-keys.js';
+import { isImmuneTo, isPendingDeath } from '../core/218-state-keys.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, STACK_RULES } from '../infra/106-battle-enums.js';
@@ -20,9 +20,9 @@ import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
 // 苦练前置：场上无周芷若时，宋青书成为受益者
 function checkKuLian(allyTeam) {
-    const song = findAlive(allyTeam, 'isSongQingshu');
+    const song = findAlive(allyTeam, u => !!u.isSongQingshu);
     if (!song) return null;
-    const zhou = findAlive(allyTeam, 'isZhouZhiruo');
+    const zhou = findAlive(allyTeam, u => !!u.isZhouZhiruo);
     if (zhou) return null;
     return song;
 }
@@ -64,8 +64,8 @@ function tickKuaiLeHeal(allUnits, log, declarations) {
 
 // 性奋状态授予：周芷若存活时，宋青书本回合获得额外攻击机会
 function applyXingFenGrant(allyTeam, log) {
-    const zhou = findAlive(allyTeam, 'isZhouZhiruo');
-    const song = findAlive(allyTeam, 'isSongQingshu');
+    const zhou = findAlive(allyTeam, u => !!u.isZhouZhiruo);
+    const song = findAlive(allyTeam, u => !!u.isSongQingshu);
     if (!zhou || !song) return;
     Object.assign(song.state, { _xingFenActive: true });
     log.push({ factType: FACT_TYPES.XING_FEN_GRANT, data: { zhouName: zhou.name, songName: song.name } });
@@ -124,7 +124,7 @@ export const chainClawHandler = {
             //   chainProb 每次出手现算，故她下次出手自动回复原值。
             const selfLostRatio = unit.maxHp > 0 ? Math.max(0, (unit.maxHp - unit.hp) / unit.maxHp) : 0;
             const rampT = s.chainProcRampAt > 0 ? Math.min(selfLostRatio / s.chainProcRampAt, 1) : 1;
-            const song = findAlive(allySide, 'isSongQingshu');
+            const song = findAlive(allySide, u => !!u.isSongQingshu);
             let chainProb = s.chainProcChance + (s.chainProcMax - s.chainProcChance) * rampT;
             if (!song) chainProb += s.songDeadBonus;
 
@@ -137,7 +137,7 @@ export const chainClawHandler = {
             let simulatedSongHp = song ? song.hp : 0;
             let depth = 0;
 
-            while (simulatedTargetHp > 0 && !target.state._pendingDeath && depth < 100) {
+            while (simulatedTargetHp > 0 && !isPendingDeath(target) && depth < 100) {
                 if (depth > 0 && rng.next() > chainProb - (depth - 1) * s.chainProcDecay) break;
                 const lostHp = target.maxHp - simulatedTargetHp;
                 const ratioDmg = Math.floor((lostHp * s.lostHpRatio + target.maxHp * s.maxHpRatio) * 10) / 10;
@@ -247,7 +247,7 @@ export const kuLianHandler = {
         });
         eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => {
             if (!data.unit.isSongQingshu || !data.unit.alive) return;
-            const zhou = data.allySide && findAlive(data.allySide, 'isZhouZhiruo');
+            const zhou = data.allySide && findAlive(data.allySide, u => !!u.isZhouZhiruo);
             if (!zhou) data.declaration.priority = 1;
         });
     }
@@ -261,7 +261,7 @@ export const xinHunHandler = {
         eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
             const { unit, allySide, log } = data;
             if (!unit || unit.name !== decl.name || !unit.alive) return;
-            const zhou = findAlive(allySide, 'isZhouZhiruo');
+            const zhou = findAlive(allySide, u => !!u.isZhouZhiruo);
             if (!zhou) return;
             // 舔狗形态（2026-12-08）：性奋代价改递增（见下方 maxHp 分支）
             const ownSide = teamOf(unit, data.A, data.B);
@@ -273,7 +273,7 @@ export const xinHunHandler = {
             zhou.state._kuaiLeStack.push({ healPct: healLevels[0] });
             if (zhou.hp <= 0) { if (!zhou.state._deathTime) zhou.state._deathTime = Date.now(); }
             log.push({ factType: FACT_TYPES.XIN_HUN, data: { attackerName: unit.name, targetName: zhou.name, hpDeduct, healPct: healLevels[0], stackCount: kuaiLeDecision.stacks, zhouUid: zhou.uid, zhouHpAfter: zhou.hp } });
-            if (zhou.state._pendingDeath) log.push({ factType: FACT_TYPES.XIN_HUN_DEATH, data: { unitName: zhou.name, uidD: zhou.uid } });
+            if (isPendingDeath(zhou)) log.push({ factType: FACT_TYPES.XIN_HUN_DEATH, data: { unitName: zhou.name, uidD: zhou.uid } });
             Object.assign(unit.state, { _xingFenPenaltyCount: (unit.state._xingFenPenaltyCount || 0) + 1 });
             // 舔狗（2026-12-08）：性奋的生命上限代价反转为递增（第 1 次 +1、第 2 次 +2…，无上限）
             if (licker) {
@@ -332,7 +332,7 @@ export const xingFenHandler = {
             const sink = Array.isArray(data.deferredFacts) ? data.deferredFacts : (data.log || []);
             sink.push({ factType: FACT_TYPES.XING_FEN_RETRY, data: { unitName: unit.name } });
             // 目标：原目标还活着就再打同一个
-            const tgtUid = (target && target.alive && !target.state._pendingDeath) ? target.uid : null;
+            const tgtUid = (target && target.alive && !isPendingDeath(target)) ? target.uid : null;
             if (!data.extraRequests) data.extraRequests = [];
             data.extraRequests.push({
                 unit,

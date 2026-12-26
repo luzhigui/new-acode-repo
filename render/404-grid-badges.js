@@ -3,7 +3,7 @@
 export const VER = 'render/404-grid-badges.js V1.1.2';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { getDodgeRules } from '../core/221-registry-dodge.js';
 import { computeBuffStats } from '../core/204-buff-system.js';

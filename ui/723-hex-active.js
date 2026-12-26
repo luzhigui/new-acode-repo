@@ -4,7 +4,7 @@ export const VER = 'ui/723-hex-active.js V1.1.3';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { submitHexAction } from '../core/224-hex-actions.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 
 // 红血门槛唯一源 = CONFIG.LOW_HP_THRESHOLD（2026-11-20 拍板：圣火令只认血条那个红，
 //   禁止再单独定义 0.30——此前 0.30 与血条 40% 打架，30%~40% 看着红却用不了）

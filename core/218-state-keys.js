@@ -1,6 +1,7 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
-// 预估字节数：约 11.1 KB（11389 字节）
-export const VER = 'core/218-state-keys.js V2.16.0';
+// 预估字节数：约 12.1 KB（约 12100 字节）
+// V2.17.0 | 2026-12-26 阶段 1.2：新增 _acted/_isDead/_stunned 语义读写函数（isActed/setActed 等）
+export const VER = 'core/218-state-keys.js V2.17.0';
 import { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS } from './233-state-schema-data.js';
 export { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS };
 
@@ -80,6 +81,40 @@ export function isImmuneTo(unitOrState, kind) {
 /** 待死窗口：血量已归零、尚未被 resolveDeaths 清算 */
 export function isPendingDeath(unitOrState) {
     return hasStateTag(unitOrState, STATE_TAGS.PENDING_DEATH);
+}
+export function setPendingDeath(unitOrState, value) {
+    const st = _stateOf(unitOrState);
+    if (st) st._pendingDeath = !!value;
+}
+
+// ── 高频跨文件状态键语义读写（阶段 1.2）：外部不再裸读/裸写 state._xxx ──
+function _stateOf(unitOrState) {
+    if (!unitOrState) return null;
+    return unitOrState.state ? unitOrState.state : unitOrState;
+}
+export function isActed(unitOrState) {
+    const st = _stateOf(unitOrState);
+    return !!(st && st._acted);
+}
+export function setActed(unitOrState, value) {
+    const st = _stateOf(unitOrState);
+    if (st) st._acted = !!value;
+}
+export function isDeadFlag(unitOrState) {
+    const st = _stateOf(unitOrState);
+    return !!(st && st._isDead);
+}
+export function setDeadFlag(unitOrState, value) {
+    const st = _stateOf(unitOrState);
+    if (st) st._isDead = !!value;
+}
+export function isStunnedFlag(unitOrState) {
+    const st = _stateOf(unitOrState);
+    return !!(st && st._stunned);
+}
+export function setStunnedFlag(unitOrState, value) {
+    const st = _stateOf(unitOrState);
+    if (st) st._stunned = !!value;
 }
 
 /** 不可被选中（正在飞天/附身/布袋等标记窗口） */

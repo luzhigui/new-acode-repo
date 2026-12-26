@@ -51,7 +51,7 @@ installDom();
 upgradeLogDomFidelity();
 const clock = await installClockShim();
 const { GlobalStore, getPlayerContext } = await import('../infra/104-global-store.js');
-const { STATE } = await import('../core/201-config-5v5-test.js');
+const { STATE } = await import('../core/201-config-5v5.js');
 const { FACT_TYPES } = await import('../infra/106-battle-enums.js');
 const { startBattleRecording, feedBattleStep } = await import('../player/513-battle-export.js');
 const rw = await loadRewind(process.env.HC_PROBE_MUT || '', MUTATIONS);

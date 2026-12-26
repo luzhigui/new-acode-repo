@@ -2,6 +2,7 @@
 // 预估字节数：约 17.0 KB（17372 字节）
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
 // V2.8.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
+import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -9,7 +10,7 @@ import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js'
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp } from '../core/214-battle-shared.js';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
@@ -173,7 +174,7 @@ export const monkFixedBuffHandler = {
                 if (!Array.isArray(data.extraRequests)) data.extraRequests = [];
                 data.extraRequests.push({
                     unit: self,
-                    targetUid: (data.target && data.target.alive && !data.target.state._pendingDeath) ? data.target.uid : null,
+                    targetUid: (data.target && data.target.alive && !isPendingDeath(data.target)) ? data.target.uid : null,
                     reason: 'doubleStrike',
                     actedMode: 'allow',
                     priority: 10,

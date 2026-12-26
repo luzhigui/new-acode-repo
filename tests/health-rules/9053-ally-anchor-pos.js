@@ -8,7 +8,7 @@
 //   ② fixed 标记数恒为 3（队内 ≥3 人时）。
 // 防误报：forceXiaoZhao 会先换人再站位，锚点仍按上表；forceMingUnit 只换人不动站位 → 同样适用。
 export const VER = 'tests/health-rules/9053-ally-anchor-pos.js V1.0.0';
-import { CONFIG as C } from '../../core/201-config-5v5-test.js';
+import { CONFIG as C } from '../../core/201-config-5v5.js';
 
 const ANCHORS = [
     { flag: 'isZhang', name: '张无忌', pos: 5, label: '张无忌' },

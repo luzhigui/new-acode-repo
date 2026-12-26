@@ -21,7 +21,7 @@
 //   · 召唤物不在开局名册 → ④ 直接跳过（不拿名册不全当违规）；
 //   · 队友存活按「全局死亡事实 + 最终快照」从严判死（宁可漏报，不误报）。
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getFemaleCharacters } from '../../core/201-config-5v5-test.js';
+import { getFemaleCharacters } from '../../core/201-config-5v5.js';
 
 export const VER = 'tests/health-rules/9141-double-face-retarget.js V1.1.0';
 

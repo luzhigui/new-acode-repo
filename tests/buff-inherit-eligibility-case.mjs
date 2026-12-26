@@ -66,7 +66,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-const cfgMod = await import('../core/201-config-5v5-test.js');
+const cfgMod = await import('../core/201-config-5v5.js');
 await cfgMod.loadGameData();
 const { CONFIG } = cfgMod;
 const m302 = await import('../modules/302-elite-skills.js');

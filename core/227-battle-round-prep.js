@@ -3,7 +3,7 @@
 // V1.1.1 | 2026-12-24 角色结算钩子注册改从 core/230 引入
 export const VER = 'core/227-battle-round-prep.js V1.1.1';
 
-import { getGameData } from './201-config-5v5-test.js';
+import { getGameData } from './201-config-5v5.js';
 import { resetStateFields } from './218-state-keys.js';
 import { getAuraBonuses } from './203-battle-utils.js';
 import { registerWarriorBreakDefense, registerRangedGrowth, registerFortifyShield, registerWarriorExecute, registerDoubleStrike } from './230-battle-role-hooks.js';

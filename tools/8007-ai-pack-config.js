@@ -188,7 +188,7 @@ ${[...AI_EXCLUDE].map(f => `//   ⊘ ${f.replace(/^\.\.\//, '')}`).join('\n')}
 export const ALL_PROJECT_FILES = [
     // core（核心战斗引擎）
     '../infra/101-event-bus.js',
-    '../core/201-config-5v5-test.js', '../core/202-unit.js',
+    '../core/201-config-5v5.js', '../core/201-config-5v5-test.js', '../core/202-unit.js',
     '../core/203-battle-utils.js', '../core/204-buff-system.js', '../core/205-battle-horse.js',
     '../infra/102-core-utils.js', '../infra/103-clock.js', '../infra/106-battle-enums.js',
     // 2026-12-17 补登记 3：枚举按层拆分件（106 只做聚合出口；漏登则包内 106 的 export * 断裂）
@@ -592,7 +592,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/eventbus-error-guard.mjs', '../tests/_lib/fact-collect.mjs', '../tests/_lib/forced-case-normalize.mjs', '../tests/_lib/health-report-parse.mjs',
     '../tests/_lib/hex-key-refs.mjs', '../tests/_lib/read-if-abs.mjs', '../tests/_lib/rule-internal-filter.mjs', '../tests/_lib/stderr-evidence.mjs',
     '../tests/_lib/worktree-guard.mjs', '../tests/health-rules/_mech-handler-bundle.mjs', '../tests/lib/coverage-ledger-run.mjs', '../tests/lib/rules-replay-run.mjs',
-    '../tools/8030-manifest-gen.mjs', '../tools/8034-arch-guard.mjs', '../tools/839-rewind/8002-rewind-core.js',
+    '../tools/8030-manifest-gen.mjs', '../tools/8034-arch-guard.mjs', '../tools/8034-eventbus-baseline.json', '../tools/8036-reg-manifest-check.mjs', '../tools/839-rewind/8002-rewind-core.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../core/247-ability-context.js', '../core/248-effect-instances.js',
     '../core/250-attack-settle.js', '../modules/369-audio-synth.js', '../modules/369-energy-ult.js',
@@ -775,7 +775,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../infra/106-battle-enums.js',
     '../infra/107-fact-contract.js', '../infra/108-state-change.js', '../infra/110-view-sheet.js',
     '../infra/111-fx-gate.js', '../infra/112-store-schema.js', '../infra/113-report-scope.js',
-    '../core/201-config-5v5-test.js', '../core/202-unit.js', '../core/203-battle-utils.js',
+    '../core/201-config-5v5.js', '../core/202-unit.js', '../core/203-battle-utils.js',
     '../core/204-buff-system.js', '../core/205-battle-horse.js', '../core/206-battle-runner.js',
     '../core/207-target-strategies.js', '../core/208-registry-elite.js', '../core/209-battle-attack.js', '../core/256-attack-target-prep.js',
     '../core/210-battle-round.js', '../core/255-round-end.js', '../core/211-battle-attack-steps.js', '../core/227-battle-round-prep.js', '../core/212-battle-attack-chain.js',

@@ -1,5 +1,6 @@
 // player/506-player-step-sync.js — 引擎 step → battleStore 同步 + 阵亡摘格 timer + 回合号读写
 // 预估字节数：约 6.6 KB（6726 字节）
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'player/506-player-step-sync.js V1.0.5';
 
 import { STORE_ACTION_TYPES, FLASH_TYPES } from '../infra/106-battle-enums.js';
@@ -21,7 +22,7 @@ export function syncStoreFromStep(c, step) {
     //   报活（alive===true 且 !_isDead）即撤 pending timer + 出黑名单，格子归位。
     //   正常阵亡/DESTROY 单位引擎恒报 alive=false，不进本分支，尸体清除行为不变。
     for (const u of [...step.ally, ...step.enemy]) {
-        if (u.alive === true && !(u.state && u.state._isDead)) {
+        if (u.alive === true && !(u.state && isDeadFlag(u))) {
             if (c._deathTimers && c._deathTimers[u.uid]) { clearTimeout(c._deathTimers[u.uid]); delete c._deathTimers[u.uid]; }
             if (c._removedUids) c._removedUids.delete(u.uid);
             // 圣火不熄复活：引擎报活，但妆造层 _flash 还挂着 'dead'（死亡红叉是视图表数据，
@@ -84,7 +85,7 @@ export function setupDeathTimers(c) {
     c.store.subscribe((state) => {
         if (!c.UI) return;
         for (const su of state.units) {
-            if ((su.state && su.state._isDead || su.alive === false) && !c._deathTimers[su.uid]) {
+            if ((su.state && isDeadFlag(su) || su.alive === false) && !c._deathTimers[su.uid]) {
                 const uid = su.uid;
                 c._deathTimers[uid] = setTimeout(() => {
                     delete c._deathTimers[uid];
@@ -92,7 +93,7 @@ export function setupDeathTimers(c) {
                     if (!c.store) return;
                     // 复活识别（与 syncStoreFromStep 出黑名单同源的双保险）：触发时 store 已报活 → 不摘格子
                     const cur = c.store.getState().units.find(u => u.uid === uid);
-                    if (cur && cur.alive === true && !(cur.state && cur.state._isDead)) return;
+                    if (cur && cur.alive === true && !(cur.state && isDeadFlag(cur))) return;
                     // 计时起点修正（2026-11-20 老板报韦一笑尸体换位到一半变空格）：
                     //   corpseDelay 从「死亡瞬间」起算，但同一步后面还有 8 条事实+击退动画要播，
                     //   低倍速档（speed300→2100ms）走到换位时已到点清格。步内到点只登记，步末重新计满一整档。
@@ -117,12 +118,12 @@ export function flushCorpseDue(c) {
     const delay = getPerfParam('corpseDelay', GlobalStore.get('speed') || 300) || 3000;
     for (const uid of due) {
         const cur = c.store.getState().units.find(u => u.uid === uid);
-        if (cur && cur.alive === true && !(cur.state && cur.state._isDead)) continue;
+        if (cur && cur.alive === true && !(cur.state && isDeadFlag(cur))) continue;
         c._deathTimers[uid] = setTimeout(() => {
             delete c._deathTimers[uid];
             if (!c.store) return;
             const u2 = c.store.getState().units.find(u => u.uid === uid);
-            if (u2 && u2.alive === true && !(u2.state && u2.state._isDead)) return;
+            if (u2 && u2.alive === true && !(u2.state && isDeadFlag(u2))) return;
             if (c._removedUids) c._removedUids.add(uid);
             c.store.dispatch({ type: STORE_ACTION_TYPES.REMOVE_UNIT, uid: uid });
         }, delay);

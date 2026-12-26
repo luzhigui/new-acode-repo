@@ -18,7 +18,7 @@
 //   浮点边界允许 ±1。
 export const VER = 'tests/health-rules/9075-zhangwuji-qiankun.js V1.0.0';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { getSkillParams } from '../../core/201-config-5v5-test.js';
+import { getSkillParams } from '../../core/201-config-5v5.js';
 
 function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
 

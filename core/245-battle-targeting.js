@@ -5,9 +5,9 @@
 export const VER = 'core/245-battle-targeting.js V1.0.1';
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
 import { isUnitInFsmState } from './202-unit.js';
-import { CONFIG } from './201-config-5v5-test.js';
+import { CONFIG } from './201-config-5v5.js';
 import { getBattleRng, getStat } from './214-battle-shared.js';
-import { STATE_TAGS, hasStateTag, isControlled } from './218-state-keys.js';
+import { STATE_TAGS, hasStateTag, isControlled, isPendingDeath } from './218-state-keys.js';
 import { ROLE_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { getFangLevelPure } from '../infra/102-core-utils.js';
 
@@ -88,7 +88,7 @@ export function isBlocked(unit, allies) {
 //   不能只看 alive（2026-11-19 老板报：殷梨亭血归零后还被寒冰上毒、被智取分护盾）。
 //   复活/替死类机制例外：它们本来就要处理待死单位，不要用本判据。
 export function isEffectivelyAlive(unit) {
-    return !!(unit && unit.alive && unit.hp > 0 && !(unit.state && unit.state._pendingDeath));
+    return !!(unit && unit.alive && unit.hp > 0 && !(unit.state && isPendingDeath(unit)));
 }
 
 // ── 可行动判据唯一入口（2026-12-22 收口）────────────────────────────────────────

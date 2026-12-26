@@ -13,7 +13,7 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { applyLastStandBonus } from './355-team-hex-bonuses.js';
 import { hasBuff, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
-import { isCCImmune } from '../core/218-state-keys.js';
+import { isCCImmune, isActed, setActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
 import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-battle-shared.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -60,7 +60,7 @@ function triggerDuanChui(ctx, self) {
         _immuneExecute: true,
         _immunePoison: true
     });
-    self.state._stunned = false;
+    setStunnedFlag(self, false);
     // 触发瞬间攻击力真减半：N = 当前 getStat(atk) 的一半（不取整），写入 -N 使减半后恰为原值一半；
     //   此后每次出手 +N 递增（成长由效果卡实例 duanChuiForm 驱动）。
     const atkNow = getStat(self, 'atk');
@@ -175,15 +175,15 @@ registerAbilityCard({
                 self.state._duanChuiHalveCue = null;
                 pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命，攻击减半（N=${fmtNum(form.n || 0)}）！`, { cue: halveCue, voiceCue: { name: ctx.owner, event: 'undying' } });
                 const attacker = data.unit;
-                if (!attacker.alive || attacker.state._pendingDeath) return;
+                if (!attacker.alive || isPendingDeath(attacker)) return;
                 if (!canBeTargeted(attacker)) return;
                 const myTeam = teamOf(self, data.A, data.B);
                 const foeTeam = enemyTeamOf(self, data.A, data.B);
-                const actedBefore = self.state._acted;
+                const actedBefore = isActed(self);
                 self.state._duanChuiCountering = true;
                 self.state._isLinkAttack = true;
                 self.state._linkReason = 'counterAttack';
-                self.state._acted = false;   // 已行动过也要能反手（被动出手不消耗行动权）
+                setActed(self, false);   // 已行动过也要能反手（被动出手不消耗行动权）
                 try {
                     // 按「谁打我反谁」口径：锁定池随攻击方阵营走（同阵营→己方队伍里找攻击方）
                     const counterPool = attacker.camp === self.camp ? myTeam : foeTeam;
@@ -191,15 +191,15 @@ registerAbilityCard({
                     if (!ok) {
                         console.warn('[337] 断锤反击未产出：',
                             'self.alive=' + self.alive, 'hp=' + self.hp,
-                            '_pendingDeath=' + self.state._pendingDeath,
+                            '_pendingDeath=' + isPendingDeath(self),
                             'attacker=' + attacker.name, 'attacker.alive=' + attacker.alive,
-                            'attacker._pendingDeath=' + attacker.state._pendingDeath);
+                            'attacker._pendingDeath=' + isPendingDeath(attacker));
                     }
                 } finally {
                     self.state._isLinkAttack = false;
                     self.state._linkReason = null;
                     self.state._duanChuiCountering = false;
-                    self.state._acted = actedBefore;
+                    setActed(self, actedBefore);
                 }
             }
         },
@@ -212,7 +212,7 @@ registerAbilityCard({
                 if (!data || data.unitUid !== self.uid) return;
                 if (data.changeType !== STATE_CHANGE_TYPES.STUNNED) return;
                 if (!isCCImmune(self)) return;
-                self.state._stunned = false;
+                setStunnedFlag(self, false);
                 emitHpChange(self, { _stunned: false });
             }
         },

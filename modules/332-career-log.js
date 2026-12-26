@@ -10,7 +10,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 // 抽签契约版本（单一真源在 infra/107-fact-contract.js，这里只读不写第二份；330 仍转出同名导出）
 import { RNG_CONTRACT_VERSION } from '../infra/107-fact-contract.js';
 // 引擎版本 / content 版本：记录里带上，852 才判得出混版本榜（两者单一真源分别 = 201.VER / 001.version）
-import { VER as ENGINE_VER, getContentVersion } from '../core/201-config-5v5-test.js';
+import { VER as ENGINE_VER, getContentVersion } from '../core/201-config-5v5.js';
 
 const LS_KEY = 'ming_career_log_5v5_test';          // 单海克斯（普通模式）记录库
 const LS_KEY_DUAL = 'ming_career_log_5v5_dual';     // 双海克斯（六大派海克斯）记录库，与单海克斯分库存

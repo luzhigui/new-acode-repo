@@ -6,6 +6,7 @@
 //   · 范遥 → 技能卡 fanYao.huiRongQianFu + 效果卡实例 fanYaoLurk（潜伏/血仇/现身）：脱离 A._fanYaoFx 登记表与
 //     _fanYaoRevealed / _fanYaoFeudCount / _stolenFanYaoActive 私有字段，偷学到期后潜伏效果照常走完自身寿命。
 //   · 胡青牛（见死不救）保持原机制安装路径（空智偷它仍走 mechanics 路径）。
+import { isActed, setActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/345-common-mech-ming-three.js V1.5.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
@@ -13,7 +14,7 @@ import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerActionSkipHook } from '../core/208-registry-elite.js';
 import { ACTION_GATE_CODES, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, grantTimedShield, refreshMaxHp, getBattleRng } from '../core/214-battle-shared.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -125,16 +126,16 @@ registerEffectBehavior(FAN_YAO_KIND, {
             const B2 = (data && data.B) || c.B;
             const myTeam = teamOf(u, A2, B2);
             const foeTeam = enemyTeamOf(u, A2, B2);
-            const actedBefore = u.state._acted;
-            u.state._acted = false;
+            const actedBefore = isActed(u);
+            setActed(u, false);
             try {
                 for (let i = 0; i < revealStrikes; i++) {
-                    if (!u.alive || u.state._pendingDeath) break;
+                    if (!u.alive || isPendingDeath(u)) break;
                     const ok = processUnitAttack(u, myTeam, foeTeam, data && data.log, A2, B2, undefined, null, null);
                     if (!ok) break;
                 }
             } finally {
-                u.state._acted = actedBefore;
+                setActed(u, actedBefore);
             }
         };
 
@@ -200,7 +201,7 @@ registerAbilityCard({
             handler(ctx, data) {
                 const self = ctx.holder;
                 if (!self || !self.alive) return;
-                if (self.state._pendingDeath) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.abilityId}`); return; }
+                if (isPendingDeath(self)) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.abilityId}`); return; }
                 const unit = data && data.unit;   // 施法者（出招账本的持有者）
                 if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
                 if (unit.camp === self.camp) return;   // 只咬敌方施法者
@@ -320,7 +321,7 @@ registerMechanicHandler(MECHANIC_TYPES.HU_QING_NIU_FIELD, huQingNiuFieldHandler)
 
 // 范遥·毁容潜伏：每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24 口径；core/209 只发通用跳过钩子）
 registerActionSkipHook(ACTION_GATE_CODES.LURKING, (unit) => {
-    if (!unit || !unit.alive || !unit.state || unit.state._acted) return;
+    if (!unit || !unit.alive || !unit.state || isActed(unit)) return;
     const lurkGain = (getSkillParams('范遥', 'huiRongQianFu') || {}).lurkAtkPerSkip || 0;
     if (!(lurkGain > 0)) return;
     addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });

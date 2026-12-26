@@ -16,7 +16,7 @@ import { hasEffectInstance } from '../core/248-effect-instances.js';
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { getDodgeRules } from '../core/221-registry-dodge.js';
-import { CONFIG, getSkillDesc, isNamedCharacter, hasSkills } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillDesc, isNamedCharacter, hasSkills } from '../core/201-config-5v5.js';
 import { baseHeroName } from '../core/202-unit.js';
 import { GlobalStore, getPlayerContext, getSideUnits } from '../infra/104-global-store.js';
 import { FLASH_TYPES, CAMP_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -33,7 +33,7 @@ import {
 } from './405-grid-cells.js';
 import { buildCountBadge, getDodgeBreakdown, isUnitBenefitedByBuff } from './404-grid-badges.js';
 import { resolveGridCellIdentity, buildGridCellNameHtml } from './430-grid-cell-labels.js';
-import { isControlled } from '../core/218-state-keys.js';
+import { isControlled, isActed, isDeadFlag } from '../core/218-state-keys.js';
 export { getDodgeBreakdown, isUnitBenefitedByBuff };
 export { markGridShake } from './405-grid-cells.js';
 
@@ -105,7 +105,7 @@ export function renderGrid(id, camp) {
         //   UI 3 秒清尸（player/506 REMOVE_UNIT）之前一律优先渲尸体，清尸触发 store 重绘后自然露出新单位；
         //   否则新单位当帧就顶掉红底 ✕，看起来像死亡特效被吃掉。无存活单位同格时行为与原先一致。
         let pos = displayOrder[i];
-        const corpseAtPos = team.find(c => c.pos === pos && (c.alive === false || (c.state && c.state._isDead)));
+        const corpseAtPos = team.find(c => c.pos === pos && (c.alive === false || (c.state && isDeadFlag(c))));
         let unit = corpseAtPos || team.find(c => c.pos === pos && c.alive) || team.find(c => c.pos === pos);
         if (unit && !unit.state) unit.state = {};
         if (unit) {
@@ -183,7 +183,7 @@ export function renderGrid(id, camp) {
                 slotUnits[i] = null;
                 continue;
             }
-            if (unit.state && unit.state._isDead) {
+            if (unit.state && isDeadFlag(unit)) {
                 unit = { ...unit, state: { ...(unit.state || {}), _resting: false, _acted: false, _blocked: false } };
             }
         }
@@ -201,7 +201,7 @@ export function renderGrid(id, camp) {
         const storeUnit = (_storeForFlash && _storeForFlash.getState) ? _storeForFlash.getState().units.find(u => u.uid === unit.uid) : null;
         const flashVal = getView(unit.uid, '_flash') ?? null;
         let hasFlash = !!flashVal;
-        let isDead = (flashVal===FLASH_TYPES.DEAD || !unit.alive || unit.state._isDead);
+        let isDead = (flashVal===FLASH_TYPES.DEAD || !unit.alive || isDeadFlag(unit));
         let isBlocked = (unit.state && unit.state._blocked) || false;
         let isResting = (unit.state && unit.state._resting) || false;
         let isStunned = isControlled(unit);
@@ -277,7 +277,7 @@ export function renderGrid(id, camp) {
             : '';
 
         // 判灰认双路：引擎真值 state._acted（步末灌入）+ 视图表镜像 _renderActed（fx 起跳/收尾写，立即生效）
-        const actedFlag = (unit.state && unit.state._acted) || getView(unit.uid, '_renderActed');
+        const actedFlag = (unit.state && isActed(unit)) || getView(unit.uid, '_renderActed');
         let readyClass = (!hasFlash && !actedFlag && unit.alive && !isDead) ? 'ready' : '';
         let actedClass = (!hasFlash && actedFlag && unit.alive && !isDead) ? 'acted' : '';
         const shakeRemain = getShakeRemain(unit.uid);

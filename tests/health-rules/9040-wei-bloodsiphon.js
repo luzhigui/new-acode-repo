@@ -49,7 +49,7 @@ export const VER = 'tests/health-rules/9040-wei-bloodsiphon.js V1.2.5';
 //   判定（渲染显示值不在 fact.heal 集合内即失败）一字未改。
 
 import { collectNodes, plain } from '../9003health-utils.js';
-import { getMechanicField } from '../../core/201-config-5v5-test.js';
+import { getMechanicField } from '../../core/201-config-5v5.js';
 import { MECHANIC_EFFECT_TYPES, FACT_TYPES } from '../../infra/106-battle-enums.js';
 
 // 配置现读（会随版本调的数从配置读，别硬编码；getMechanicField 在数据未就绪时抛，包一层）

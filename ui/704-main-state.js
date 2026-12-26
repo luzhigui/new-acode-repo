@@ -1,6 +1,6 @@
 export const VER = 'ui/704-main-state.js V6.0.0';
 
-import { STATE } from '../core/201-config-5v5-test.js';
+import { STATE } from '../core/201-config-5v5.js';
 import { GlobalStore, getPlayerContext, getState, setState } from '../infra/104-global-store.js';
 import { getStoreDefault } from '../infra/112-store-schema.js';
 

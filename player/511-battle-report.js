@@ -1,9 +1,10 @@
 // V%s | 2026-11-08 known-transfers 商店三条(1)：通关宝箱掉率改读单表 CONFIG.CHEST_CLEAR_RATES
 // 预估字节数：约 6.6 KB（6740 字节）
+import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'player/511-battle-report.js V6.2.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { renderVictoryLine, showScoreFloat } from './510-renderer.js';
 
@@ -14,7 +15,7 @@ function collectSummons(finalState, snapshotList) {
     const known = new Set((snapshotList || []).map(u => u.uid));
     return (finalState || [])
         .filter(u => u && !known.has(u.uid))
-        .map(u => ({ ...u, _isDead: !!(u.state && u.state._isDead) }));
+        .map(u => ({ ...u, _isDead: !!(u.state && isDeadFlag(u)) }));
 }
 
 // 构建战报数据（纯函数）
@@ -26,11 +27,11 @@ export function buildBattleReportData(finalStep, snapshot, winner) {
     const enemyMap = new Map(finalEnemyState.map(u => [u.uid, u]));
     const reportAllies = (snapshot.ally || []).map(u => {
         const final = allyMap.get(u.uid);
-        return final ? { ...u, hp: final.hp, maxHp: final.maxHp, alive: final.alive, pos: final.pos, dmgDealt: final.dmgDealt, dmgTaken: final.dmgTaken, healDone: final.healDone, reboundDone: final.reboundDone, leechDone: final.leechDone, dodgeCount: final.dodgeCount, critCount: final.critCount, survivedRounds: final.survivedRounds, _isDead: final.state._isDead } : { ...u, alive: false, _isDead: true };
+        return final ? { ...u, hp: final.hp, maxHp: final.maxHp, alive: final.alive, pos: final.pos, dmgDealt: final.dmgDealt, dmgTaken: final.dmgTaken, healDone: final.healDone, reboundDone: final.reboundDone, leechDone: final.leechDone, dodgeCount: final.dodgeCount, critCount: final.critCount, survivedRounds: final.survivedRounds, _isDead: isDeadFlag(final) } : { ...u, alive: false, _isDead: true };
     });
     const reportEnemies = (snapshot.enemy || []).map(u => {
         const final = enemyMap.get(u.uid);
-        return final ? { ...u, hp: final.hp, maxHp: final.maxHp, alive: final.alive, pos: final.pos, dmgDealt: final.dmgDealt, dmgTaken: final.dmgTaken, healDone: final.healDone, reboundDone: final.reboundDone, leechDone: final.leechDone, dodgeCount: final.dodgeCount, critCount: final.critCount, survivedRounds: final.survivedRounds, _isDead: final.state._isDead } : { ...u, alive: false, _isDead: true };
+        return final ? { ...u, hp: final.hp, maxHp: final.maxHp, alive: final.alive, pos: final.pos, dmgDealt: final.dmgDealt, dmgTaken: final.dmgTaken, healDone: final.healDone, reboundDone: final.reboundDone, leechDone: final.leechDone, dodgeCount: final.dodgeCount, critCount: final.critCount, survivedRounds: final.survivedRounds, _isDead: isDeadFlag(final) } : { ...u, alive: false, _isDead: true };
     });
     return { winner, ally: reportAllies.concat(collectSummons(finalAllyState, snapshot.ally)), enemy: reportEnemies.concat(collectSummons(finalEnemyState, snapshot.enemy)) };
 }

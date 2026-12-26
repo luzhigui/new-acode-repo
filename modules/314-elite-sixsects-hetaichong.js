@@ -2,6 +2,7 @@
 // 预估字节数：约 20.2 KB（20688 字节）
 // V6.27.13 | 2026-12-24 补版本日志行（VER 早已抬到 6.27.13，日志只到 6.27.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
+import { isActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.13';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -27,7 +28,7 @@ export function createHeTaichongComponent() {
     return {
         name: '何太冲',
         register(eventBus, A, B, log) {
-            const he = findAlive(B, 'isHeTaichong');
+            const he = findAlive(B, u => !!u.isHeTaichong);
             if (!he) return;
             const mark = requireSkillParams('何太冲', 'targetMark');
             const red = requireSkillParams('何太冲', 'redBlood');
@@ -118,7 +119,7 @@ export function createHeTaichongComponent() {
                 const t = data.target;
                 if (!t || !t.alive) return;
                 if (!data.extraRequests) data.extraRequests = [];
-                data.extraRequests.push({ unit: partner, targetUid: t.uid, reason: 'liangYiLink', actedMode: 'restore', actedSnapshot: partner.state._acted, priority: 41 });
+                data.extraRequests.push({ unit: partner, targetUid: t.uid, reason: 'liangYiLink', actedMode: 'restore', actedSnapshot: isActed(partner), priority: 41 });
             });
 
             // ── 机制② 箭靶标记（挂标 / 一次性消耗） ──
@@ -177,13 +178,13 @@ export function createHeTaichongComponent() {
             function tryRedBlood(subject, outLog) {
                 // 行动结束帧判定：伤害已落地，直接看现血；打死（hp≤0/待死）不触发
                 if (!subject || !subject.alive || subject.state._redBloodUsed) return;
-                if (subject.hp <= 0 || subject.state._pendingDeath) return;
+                if (subject.hp <= 0 || isPendingDeath(subject)) return;
                 if (subject.hp > subject.maxHp * redThreshold) return;
                 pendingGrants = [];   // 本次红血事件的加成收集起点（两仪互换/单人红血各算一轮）
                 const partner = partnerOf(subject);
                 const partnerRed = partner ? (partner.hp <= partner.maxHp * redThreshold) : false;
                 subject.state._redBloodUsed = true;
-                subject.state._stunned = false;   // 触发当帧免疫控制（眩晕）
+                setStunnedFlag(subject, false);   // 触发当帧免疫控制（眩晕）
                 const hpBefore = Math.floor(subject.hp);
                 if (partner && !partnerRed) {
                     // ① 仅一方红血 → 两仪互换（职业 + 位置，各叠一套对方职业加成）

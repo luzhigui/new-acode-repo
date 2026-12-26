@@ -7,14 +7,14 @@
 export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { CONFIG, getSkillParams } from '../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, IMMUNE_KINDS } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 // 免疫查询统一入口：袋子问「你免疫装袋吗」，免疫就换下一个（不各处硬拦）
-import { isImmuneTo } from '../core/218-state-keys.js';
+import { isImmuneTo, isActed, setActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
 
 // 布袋参数：缺段/缺子键当场报错，不回落硬编码（与海克斯「缺哪键报哪键」同口径）
 function getBagTrapParams() {
@@ -34,7 +34,7 @@ function findShuobude(A) {
 function findHighestHp(team) {
     let best = null;
     for (const u of team) {
-        if (!u.alive || u.state._pendingDeath || isHorseUnit(u)) continue;
+        if (!u.alive || isPendingDeath(u) || isHorseUnit(u)) continue;
         // 免疫装袋者（寒离飒等）不进候选——袋子问「你免疫装袋吗」，免疫就换下一个。
         if (isImmuneTo(u, IMMUNE_KINDS.BAG)) continue;
         if (!best || u.hp > best.hp) best = u;
@@ -49,11 +49,11 @@ function findHighestHp(team) {
 function findProtectCandidate(team, redHpThreshold, excludeUid) {
     let best = null;
     for (const u of team) {
-        if (!u.alive || u.state._pendingDeath || isHorseUnit(u)) continue;
+        if (!u.alive || isPendingDeath(u) || isHorseUnit(u)) continue;
         if (u.uid === excludeUid) continue;
         if (isImmuneTo(u, IMMUNE_KINDS.BAG)) continue;   // 免疫装袋者不进候选
         if (u.hp / u.maxHp >= redHpThreshold) continue;
-        if (!u.state._acted) continue;   // 本回合未行动：不装（别耽误他出手）
+        if (!isActed(u)) continue;   // 本回合未行动：不装（别耽误他出手）
         const pct = u.hp / u.maxHp;
         if (!best || pct < best.pct) best = { u, pct };
     }
@@ -133,7 +133,7 @@ function onShuobudeHit(data) {
     //   免疫控制者已在 findHighestHp 候选池里排除。
     const enemyTarget = findHighestHp(enemyTeam);
     if (enemyTarget) {
-        const alreadyActed = enemyTarget.state._acted === true;
+        const alreadyActed = isActed(enemyTarget);
         putInBag(unit, enemyTarget, 'capture', log, !alreadyActed);
     }
 }
@@ -224,7 +224,7 @@ export const bagTrapHandler = {
                         const target = all.find(t => t.uid === bag.targetUid);
                         if (target && target.alive) {
                             target.state._untargetable = true;
-                            target.state._stunned = true;
+                            setStunnedFlag(target, true);
                             target.state._bagged = true;
                         }
                     }

@@ -9,7 +9,7 @@ import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosi
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance, snapshotUnitForFact } from '../core/211-battle-attack-steps.js';
 import { getMissBreakdown, makeFXSnapshot, isAirborne, resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
-import { isCCImmune } from '../core/218-state-keys.js';
+import { isCCImmune, setActed, isPendingDeath } from '../core/218-state-keys.js';
 import { flushBattleEvents, fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, findAlive, requireSkillParams, addHuiChunStack, tickHuiChun } from './305-elite-helpers.js';
@@ -22,7 +22,7 @@ export function createTangWenLiangComponent() {
         name: '唐文亮',
         register(eventBus, A, B, log) {
             // 不写死阵营：按身份标记在两侧找
-            const tw = findAlive([A, B], 'isTangWenLiang');
+            const tw = findAlive([A, B], u => !!u.isTangWenLiang);
             if (!tw) return;
 
             const qi = requireSkillParams('唐文亮', 'qiShangQuan');
@@ -52,7 +52,7 @@ export function createTangWenLiangComponent() {
             //   广播之后才由 core/217 落地，这一刻 alive 仍 true、hp 仍 >0，只判 alive/hp 会漏，
             //   死人照样冲刺（实机：唐文亮被战士斩杀 → 七伤拳（被击）满 7 → 冲刺 + 转战士 + 真伤）。
             function dashBlocked(declarations) {
-                if (!tw.alive || tw.hp <= 0 || tw.state._pendingDeath) return true;
+                if (!tw.alive || tw.hp <= 0 || isPendingDeath(tw)) return true;
                 if (!Array.isArray(declarations)) return false;
                 return declarations.some(d => d && d.type === EFFECT_TYPES.EXECUTE && d.target === tw);
             }
@@ -172,7 +172,7 @@ export function createTangWenLiangComponent() {
             //    自损走统一 HP 出口 applyStatChange（记 hp 审计），不经伤害管线（否则会吃防御/格挡）
             eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.QISHANG, (data) => {
                 if (data.unit !== tw || !tw.alive) return;
-                if (tw.state._pendingDeath) return;
+                if (isPendingDeath(tw)) return;
                 const lowHp = tw.hp < tw.maxHp * qi.lowHpThreshold;
                 const mult = 1 + qi.dmgBonus + (lowHp ? qi.lowHpExtra : 0);
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: mult, source: tw, label: lowHp ? '七伤拳·临危' : '七伤拳' });
@@ -226,7 +226,7 @@ export function createTangWenLiangComponent() {
                 // 满 7 → 冲刺 + 赠送一次额外攻击（a/b 两种场景统一：都赠送攻击）
                 if (((n - 1) % dash.cycle) + 1 === dash.cycle) {
                     doDash(attacker, data.log);
-                    tw.state._acted = true;
+                    setActed(tw, true);
                     if (!data.extraRequests) data.extraRequests = [];
                     data.extraRequests.push({
                         unit: tw,
@@ -291,7 +291,7 @@ export function createTangWenLiangComponent() {
             //    优先级 55（晚于常规 ON_UNIT_ACTED 监听，确保其他机制已处理完）。本回合已 tick 则跳过。
             eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 55, (data) => {
                 if (data.unit !== tw || !tw.alive) return;
-                if (tw.state._pendingDeath) return;
+                if (isPendingDeath(tw)) return;
                 if (tw.state._hcTickedThisTurn) return;
                 if (!Array.isArray(tw.state._hcStacks) || tw.state._hcStacks.length === 0) return;
                 tickHuiChun(tw, hc, data.log);
@@ -309,7 +309,7 @@ export function createTangWenLiangComponent() {
                 const allies = [...(data.allySide || []), ...(data.enemySide || [])];
                 // 死亡载荷 allySide/enemySide 是固定 A/B（明教/六大派）：按数组归属认队，不拿 camp 选边
                 const deadOnA = resolveTargetRelation(dead, data.allySide || []) !== 'enemy';
-                const valid = v => v && v.alive && !v.state._pendingDeath && !isHorseUnit(v) && v.camp !== dead.camp;
+                const valid = v => v && v.alive && !isPendingDeath(v) && !isHorseUnit(v) && v.camp !== dead.camp;
                 let victim = allies.find(u => u.uid === dead.state._killerUid && valid(u)) || null;
                 if (!victim) {
                     const pool = (deadOnA ? data.enemySide : data.allySide) || [];

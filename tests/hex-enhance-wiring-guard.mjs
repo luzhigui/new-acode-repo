@@ -84,7 +84,7 @@ globalThis.fetch = async (url) => {
 
 // 2a 正常接线：每个 sister/brother 键都能被 201 取到
 try {
-    const cfg = await import('../core/201-config-5v5-test.js');
+    const cfg = await import('../core/201-config-5v5.js');
     await cfg.loadGameData();
     await cfg.loadHexEnhanceData();
     const s = cfg.getSkillParams('小昭', 'hexEnhance');
@@ -105,7 +105,7 @@ try {
 // 2b 缺 sister 段 → getSkillParams 必须抛（不许回落普通版）
 MUTATE = 'no-sister';
 try {
-    const cfg2 = await import('../core/201-config-5v5-test.js?mut=no-sister');
+    const cfg2 = await import('../core/201-config-5v5.js?mut=no-sister');
     await cfg2.loadGameData();
     await cfg2.loadHexEnhanceData();
     let threw = false, msg = '';
@@ -120,7 +120,7 @@ try {
 // 2c 缺 brother 段 → 返回 null（设计为回落普通版，不抛）
 MUTATE = 'no-brother';
 try {
-    const cfg3 = await import('../core/201-config-5v5-test.js?mut=no-brother');
+    const cfg3 = await import('../core/201-config-5v5.js?mut=no-brother');
     await cfg3.loadGameData();
     await cfg3.loadHexEnhanceData();
     let threw = false;
@@ -135,7 +135,7 @@ try {
 // 2d 缺子键（sister.holyFlame）→ 201 层不抛，消费方读 .atkCols 只会 TypeError（显式护栏缺口，记报告）
 MUTATE = 'no-holyFlame';
 try {
-    const cfg4 = await import('../core/201-config-5v5-test.js?mut=no-holyFlame');
+    const cfg4 = await import('../core/201-config-5v5.js?mut=no-holyFlame');
     await cfg4.loadGameData();
     await cfg4.loadHexEnhanceData();
     const s4 = cfg4.getSkillParams('小昭', 'hexEnhance');
@@ -204,7 +204,7 @@ try {
 //   看走哪条路 —— 显式 throw / 静默回落普通版 / TypeError。静默回落是最危险的一种：
 //   「配置漏一个键 → 战局按普通版 0.3 算」，既不崩也不告警，只能靠体检点名。
 try {
-    const cfg0 = await import('../core/201-config-5v5-test.js');
+    const cfg0 = await import('../core/201-config-5v5.js');
     const eff2 = await import('../modules/358-hex-effect-impls.js');
     const live = cfg0.getSkillParams('小昭', 'hexEnhance');
     if (!live || !live.holyFlame || live.holyFlame.atkBonus == null) {
@@ -273,7 +273,7 @@ notes.push('③ 回放器双档：ENEMY_HEX 默认开（敌我各选一个），
 
 // ── ④ 文案/注释漂移（只记报告，不判红） ────────────────────────────────
 try {
-    if (read('core/201-config-5v5-test.js').includes('缺字段代码回落到 CONFIG.BUFFS')) {
+    if (read('core/201-config-5v5.js').includes('缺字段代码回落到 CONFIG.BUFFS')) {
         notes.push('⚠ 201 顶部注释仍写「缺字段回落到 CONFIG.BUFFS」，但 getSkillParams 缺 sister 段实际是**抛错**（注释过时）');
     }
 } catch (e) { /* 文件缺失已由别处点名 */ }

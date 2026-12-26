@@ -364,7 +364,7 @@ check('S5', '宝箱掉率单源：dropRates 表 → CONFIG → 511/212/页面同
     ok(/loadDropRates/.test(SHOP_SRC) && /content\/001-game-data\.json/.test(SHOP_SRC), '商店页掉率文案走 loadDropRates 读 content/001-game-data.json', d);
 
     const report = readIf(join(REPO, 'player', '511-battle-report.js'));
-    const config = readIf(join(REPO, 'core', '201-config-5v5-test.js'));
+    const config = readIf(join(REPO, 'core', '201-config-5v5.js'));
     const chain = readIf(join(REPO, 'core', '212-battle-attack-chain.js'));
     const data = JSON.parse(readIf(join(REPO, 'content', '001-game-data.json')));
     const dr = data.dropRates || {};

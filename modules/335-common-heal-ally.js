@@ -1,5 +1,6 @@
 // modules/335-common-heal-ally.js — 峨眉素问·妙手回春（普通兵机制）
 // 预估字节数：约 6.1 KB（6231 字节）
+import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/335-common-heal-ally.js V1.0.6';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -29,7 +30,7 @@ export const healAllyOnHitHandler = {
                 const myTeam = teamOf(self, data.A, data.B);
                 
                 // 找存活友方
-                const pool = myTeam.filter(u => u.alive && !u.state._pendingDeath);
+                const pool = myTeam.filter(u => u.alive && !isPendingDeath(u));
                 if (pool.length === 0) return;
 
                 // 随机挑一个

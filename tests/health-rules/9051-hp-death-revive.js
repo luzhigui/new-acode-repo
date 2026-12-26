@@ -38,7 +38,7 @@
 //   妹在不在场只认开局名单的 isXiaoZhaoBrother 标记（拿不到标记就按「可能在」放宽 +1，绝不错杀）。
 export const VER = 'tests/health-rules/9051-hp-death-revive.js V1.1.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-import { CONFIG, getSkillParams, getBrotherHexEnhance } from '../../core/201-config-5v5-test.js';
+import { CONFIG, getSkillParams, getBrotherHexEnhance } from '../../core/201-config-5v5.js';
 
 // CONFIG.BUFFS 是 getter，数据未就绪会抛 —— 与 147/148/149 同款包一层
 function holyCfg() {

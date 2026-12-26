@@ -3,7 +3,7 @@
 // V1.0.0 | 2026-12-24 共享 findSelf / 严阵以待数值同步 / 三渡名单 / 枯禅与谢逊常量
 export const VER = 'modules/366-sixsects-san-du-shared.js V1.0.0';
 
-import { CONFIG, requireBuffField } from '../core/201-config-5v5-test.js';
+import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { teamOfDecl } from '../core/203-battle-utils.js';
 
 // 本回合在场的自己（decl.camp 指明站在哪一方；三渡/谢逊只会出现在敌方 B 队）

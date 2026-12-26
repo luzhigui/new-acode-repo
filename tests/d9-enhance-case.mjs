@@ -22,7 +22,7 @@ async function main() {
     const [{ loadGameData, loadHexEnhanceData, getSisterHexEnhance, getBrotherHexEnhance, CONFIG },
            { FACT_TYPES },
            { rule277 }, { rule278 }, { rule279 }, { rule280 }] = await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../infra/106-battle-enums.js'),
         import('./health-rules/9126-d9-holy-fire-enhance.js'),
         import('./health-rules/9127-d9-fortify-enhance.js'),

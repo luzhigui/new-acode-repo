@@ -2,6 +2,7 @@
 // 预估字节数：约 9.5 KB（约 9500 字节）
 // V1.0.1 | 2026-12-25 阶段 4.1：移除未使用的 modules/304 直连导入
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
+import { isActed } from '../core/218-state-keys.js';
 export const VER = 'render/424-actions-position.js V1.0.1';
 
 import { clock } from '../infra/103-clock.js';
@@ -10,7 +11,7 @@ import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
-import { getSkillParams } from '../core/201-config-5v5-test.js';
+import { getSkillParams } from '../core/201-config-5v5.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
@@ -104,7 +105,7 @@ export const POSITION_ACTION_DEFS = {
             }
         }
     },
-    // 雄鹰·恢复行动力（modules/318-elite-mingjiao-eagle 报幕 → render/419 翻出）：引擎只写账本 pick.state._acted=false，
+    // 雄鹰·恢复行动力（modules/318-elite-mingjiao-eagle 报幕 → render/419 翻出）：引擎只写账本 isActed(pick)=false，
     //   UI 判灰是「账本 _acted」或「视图镜像 _renderActed」双路取或——镜像残留仍判灰。此处按 uid 双清。
     [STAGE_ACTION_TYPES.RESTORE_ACTED]: {
         grid: 'sync', log: 'sync', timing: 'afterText',

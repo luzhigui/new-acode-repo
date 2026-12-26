@@ -18,7 +18,7 @@
 //   - 不校验 isXiaoZhaoBrother 标记（快照里未必序列化，防误伤）；
 //   - 层数不设上限（机制就是无限叠），只判同源与三件一致。
 export const VER = 'tests/health-rules/9165-d10-brother-laststand-ledger.js V1.0.0';
-import { CONFIG } from '../../core/201-config-5v5-test.js';
+import { CONFIG } from '../../core/201-config-5v5.js';
 import { getRoleBonus } from '../../core/202-unit.js';
 import { ROLE_TYPES } from '../../infra/106-battle-enums.js';
 

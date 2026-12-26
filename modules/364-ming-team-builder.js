@@ -4,7 +4,7 @@
 export const VER = 'modules/364-ming-team-builder.js V1.0.1';
 import { isXiaoZhaoBrotherUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 
-import { CONFIG, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { Unit, applyHeroFlags, HERO_FLAGS, baseHeroName } from '../core/202-unit.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';

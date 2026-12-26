@@ -8,7 +8,7 @@
 //   浏览器体检页是独立模块域，这里异步预热一次 loadGameData（core/01 有缓存，只拉一次）。
 export const VER = 'tests/health-rules/9038-mechanic-install-reconcile.js V1.2.0';
 
-import { getGameData, loadGameData } from '../../core/201-config-5v5-test.js';
+import { getGameData, loadGameData } from '../../core/201-config-5v5.js';
 import { buildMechanicDeclarations, validateMechanicDeclarations } from '../../core/216-skill-mechanisms.js';
 // 注册副作用：全部顶层 type 的 handler 由 modules 模块顶层副作用注册进 core/18。
 //   宿主（体检页/回放器）若没装它们，hasMechanicHandler 会误判"未注册"，故本规则显式 import 自足。
