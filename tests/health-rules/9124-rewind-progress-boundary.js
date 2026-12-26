@@ -1,3 +1,5 @@
+// V1.1.0 | 2026-12-26 看板 #459：去掉硬编码 ../../tools/839-rewind/8002-rewind-core.js 相对路径与 srcOf helper 依赖，改为按导出符号 enterReview 定位文件（locateExportSource + SCAN_DIRS），导出函数源文用 String(fn)；判据/输出零改。
+// 预估字节数：约 7.6 KB
 // 进度跳转边界（静态）：步拨 / 段拨 / 快进在「第 0 步、第 0 段、末步末段、空点」上不得越界。
 // 为什么需要：倒针是唯一允许用户把进度推到两端的地方。任一入口少一层夹取，
 //   就会读出 S.steps[-1] / cues[-1]（undefined 后连锁 TypeError），表现为「点上一段没反应」
@@ -11,28 +13,53 @@
 //   ⑥ scrubToCue 对 cueIdx 做 [0, cues.length-1] 夹取 + step 缺失即返回；
 //   ⑦ fastForward 的 last/stride/循环上界自洽（stride ≥1、i ≤ last）；
 //   ⑧ enterReview 对「未开局 / 还没打出手（零步）」返回失败，不进入空进度回看。
-export const VER = 'tests/health-rules/9124-rewind-progress-boundary.js V1.0.0';
+export const VER = 'tests/health-rules/9124-rewind-progress-boundary.js V1.1.0';
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
+import { locateExportDeclBlock } from '../_lib/js-lex-core.js';
+import { SCAN_DIRS } from '../_lib/health-scan-dirs.mjs';
 
-
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+function walkJs(dir, out = []) {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, ent.name);
+        if (ent.isDirectory()) walkJs(abs, out);
+        else if (ent.isFile() && ent.name.endsWith('.js')) out.push(abs);
+    }
+    return out;
+}
+function locateExportSource(symbol, dirs) {
+    for (const dir of dirs) {
+        const absDir = path.join(ROOT, dir);
+        if (!existsSync(absDir)) continue;
+        for (const abs of walkJs(absDir)) {
+            const raw = readFileSync(abs, 'utf8');
+            const block = locateExportDeclBlock(raw, symbol);
+            if (block) return { raw, block: block.text, abs };
+        }
+    }
+    return null;
+}
 
 export const rule273 = {
     group: '战报与渲染一致性',
     name: '进度跳转边界(步拨/段拨/快进不越界)',
     test: function(ctx, log) {
         let file = '';
-        try { file = readFileSync(fileURLToPath(new URL('../../tools/839-rewind/8002-rewind-core.js', import.meta.url)), 'utf8'); }
-        catch (e) { return { fail: true, msg: '读不到 ui/727 源码：' + (e && e.message || e) }; }
+        try {
+            const f = locateExportSource('enterReview', ['tools']) || locateExportSource('enterReview', SCAN_DIRS);
+            file = f ? f.raw : '';
+        } catch (e) { file = ''; }
+        if (!file) return { fail: true, msg: '读不到倒针核心源码：未按导出符号 enterReview 定位到文件' };
 
         const srcs = {
-            enterReview: srcOf(enterReview), exitReview: srcOf(exitReview), startPlay: srcOf(startPlay),
-            resumePlay: srcOf(resumePlay), pausePlay: srcOf(pausePlay),
-            prevStep: srcOf(prevStep), nextStep: srcOf(nextStep),
-            prevCue: srcOf(prevCue), nextCue: srcOf(nextCue), fastForward: srcOf(fastForward)
+            enterReview: String(enterReview), exitReview: String(exitReview), startPlay: String(startPlay),
+            resumePlay: String(resumePlay), pausePlay: String(pausePlay),
+            prevStep: String(prevStep), nextStep: String(nextStep),
+            prevCue: String(prevCue), nextCue: String(nextCue), fastForward: String(fastForward)
         };
         // ① 未进回看不得动状态（enterReview 自己负责进门，不在此列）
         for (const k of ['exitReview', 'startPlay', 'resumePlay', 'pausePlay', 'prevStep', 'nextStep', 'prevCue', 'nextCue', 'fastForward']) {

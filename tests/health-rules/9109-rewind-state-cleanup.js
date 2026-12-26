@@ -1,3 +1,5 @@
+// V1.1.0 | 2026-12-26 看板 #459：去掉 srcOf helper 依赖，导出函数源文改用 String(fn)（helper 的 C 导入坏时本规则不再跟着链接失败）；判据/输出零改。
+// 预估字节数：约 5.0 KB
 // 播放状态机切换清理：定位 / 跳步 / 段拨 / 播放 / 暂停互相切换时，不得留下悬挂的动画等待与未清理 fx。
 // 为什么需要：倒针面板所有动作共用一个播放循环与若干等待句柄（busy / playing / stopPlay / playRelease /
 //   _rewindCue / watchdog / 死亡摘格定时器）。任一句柄在切换路径上漏释放，就会留下「永远停住的 await」
@@ -10,10 +12,9 @@
 //   ④ exitReview 必须释放 playRelease、清 watchdog、清死亡摘格定时器、清 _rewindCue；
 //   ⑤ enterReview 必须挂死亡摘格 watchdog 并先清一次残留计时器；
 //   ⑥ pausePlay 只打停点标记；resumePlay 必须放行 playRelease 或重回 startPlay。
-export const VER = 'tests/health-rules/9109-rewind-state-cleanup.js V1.0.0';
+export const VER = 'tests/health-rules/9109-rewind-state-cleanup.js V1.1.0';
 
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 
 
@@ -23,16 +24,16 @@ export const rule258 = {
     group: '战报与渲染一致性',
     name: '播放状态机切换清理(无悬挂演出)',
     test: function(ctx, log) {
-        var enter = srcOf(enterReview);
-        var exitS = srcOf(exitReview);
-        var play = srcOf(startPlay);
-        var resume = srcOf(resumePlay);
-        var pause = srcOf(pausePlay);
-        var prev = srcOf(prevStep);
-        var next = srcOf(nextStep);
-        var pCue = srcOf(prevCue);
-        var nCue = srcOf(nextCue);
-        var ff = srcOf(fastForward);
+        var enter = String(enterReview);
+        var exitS = String(exitReview);
+        var play = String(startPlay);
+        var resume = String(resumePlay);
+        var pause = String(pausePlay);
+        var prev = String(prevStep);
+        var next = String(nextStep);
+        var pCue = String(prevCue);
+        var nCue = String(nextCue);
+        var ff = String(fastForward);
 
         // ① 粗拨/快进入口先取消在跑播放
         if (!has(/cancelRun\(\)/, prev)) return { fail: true, msg: 'prevStep 未 cancelRun：切换时在跑的播放没被取消，两路演出叠在一起' };

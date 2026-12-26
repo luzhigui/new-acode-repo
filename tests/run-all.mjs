@@ -1,3 +1,4 @@
+// V1.85.1 | 2026-12-26 看板 #460：观察项（OBSERVES）非零汇总后逐项调用 health-red-attribution 纯分类器打印只读五类归因（不改 OBSERVES 退码/CHECKS 分母/判定/阈值/基线/既有输出顺序）。
 // V1.85.0 | 2026-12-26 看板 #456/#457：失败摘要后对 CHECKS 红项关键输出调用 health-red-attribution 纯分类器打印只读五类归因（不改 CHECKS 分母/判定/退码/既有输出顺序）；OBSERVES 增挂覆盖率语义行为探针 tests/coverage-semantics-behavior-probe.mjs（hard:true，不进 CHECKS、不改退码；判据/阈值/基线零改）。
 // V1.84.1 | 2026-12-26 能量机制后续优化：OBSERVES 增挂「能量机制回归自证」tests/energy-ult-case.mjs（22/22 PASS；覆盖回能差分审计 / 五专属+四通用奥义 / 满能待发 / 奥义醒目渲染 / --no-energy 开关，只加观察项、不改 CHECKS 分母与退码口径）。
 // V1.84.0 | 2026-12-26 看板 #449：OBSERVES 增挂「体检红项归因分类器自检」tests/health-red-attribution.mjs --selftest（7/7 PASS，只读不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
@@ -337,7 +338,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { formatRedRows } from './health-red-attribution.mjs';
+import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 
 // 第 161 轮冲突裁决：上游 V1.20.0 与本线 V1.22.0 各自独立演进，取本地更高版本 V1.22.0；
 //   上游新增的 CHECKS 项「分层依赖方向(新增闸门)」作为新红线**保留**（非放宽，不删上游闸门）。
@@ -356,7 +357,7 @@ import { formatRedRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.85.0';
+export const VER = 'tests/run-all.mjs V1.85.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -1048,6 +1049,11 @@ if (OBSERVES.length) {
         console.log('⚠ 观察项 ' + observeFails.length + ' 项退出非 0（按现行 OBSERVES 口径不计退码，待人工研判）：');
         for (const f of observeFails) {
             console.log('   · ' + (f.hard ? '[确定型守门·建议升 CHECKS 开红] ' : '') + f.name + '  exit=' + f.code + '  ' + f.key);
+        }
+        const observeRows = formatObserveRows(observeFails);
+        if (observeRows.length) {
+            console.log('🔎 观察项只读归因（health-red-attribution 分类器；不改退码，仅供研判）：');
+            for (const r of observeRows) console.log(r.line);
         }
     }
 }

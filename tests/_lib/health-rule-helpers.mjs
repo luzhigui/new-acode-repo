@@ -1,3 +1,4 @@
+// tests/_lib/health-rule-helpers.mjs | V1.2.1 | 2026-12-26 #459 修缺导出：C 原从 './js-lex-core.js' 取（该模块未导出 C）→ ESM 链接失败，所有 import 本 helper 的规则加载即挂；改为从 core/201 取 CONFIG 作 C（squadsOfStage 本就用 ENCOUNTER_VARIANTS/ENEMY_SQUADS）；只改 import，逻辑零动
 // tests/_lib/health-rule-helpers.mjs | V1.2.0 | 2026-12-25 #407 补 import getSisterHexEnhance（sisterCfg 调它却漏 import，try/catch 吞 ReferenceError 恒返回 null，致 9079 姊强化分支静默降级成基础值；只补 import，逻辑零动）
 // tests/_lib/health-rule-helpers.mjs | V1.1.0 | 2026-12-25 #401 补 import CAMP_TYPES（normCamp 用了 CAMP_TYPES.ALLY/ENEMY 却漏 import，致 9079 buff-rules-case / d9-enhance-case ReferenceError；只补 import，逻辑零动）
 // tests/_lib/health-rule-helpers.mjs | V1.0.0 | 2026-12-23 #375
@@ -5,9 +6,9 @@
 // 为什么：second-source-scan ⑦「逐字重复 · 铁证如山的第二份」点名——各规则原先各写一份，函数体一字未改地搬到这里，调用方改为 import（保留原名同义）。
 // 范围：allUnits / findByName / isNum / isPos / namesOf / normCamp / pairGroups / sisterCfg / squadsOfStage / srcOf
 import { CAMP_TYPES } from '../../infra/106-battle-enums.js';
-import { getSisterHexEnhance } from '../../core/201-config-5v5-test.js';
-import { C } from './js-lex-core.js';
-export const VER = 'tests/_lib/health-rule-helpers.mjs V1.2.0';
+import { getSisterHexEnhance } from '../../core/201-config-5v5.js';
+import { CONFIG as C } from '../../core/201-config-5v5.js';
+export const VER = 'tests/_lib/health-rule-helpers.mjs V1.2.1';
 
 export function allUnits(a, b, c, d) {
   return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];

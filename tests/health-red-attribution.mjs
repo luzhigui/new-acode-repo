@@ -1,8 +1,9 @@
+// V1.1.1 | 2026-12-26 看板 #460：新增纯函数 formatObserveRows，供 run-all 观察项（OBSERVES）非零汇总后逐项做只读五类归因（不改退码/分母/判定；合成样本并入 --selftest）。
 // V1.1.0 | 2026-12-26 看板 #456：新增纯函数 formatRedRows，供 run-all 失败摘要后对红项关键输出做只读五类归因（合成样本并入 --selftest；不改既有分类/退码）。
 // V1.0.1 | 2026-12-26 看板 #449：补实测预估字节数占位（逻辑/判据零改）。
 // V1.0.0 | 2026-12-25 看板 #443：体检红项自动归因只读分类器草案——按五类（业务回归 / 主代码WIP / 锚点过期 / 环境缺工具 / 基线待拍板）对给定输出证据输出归类+依据；只读不判红、不接 run-all CHECKS、不改退码。
-// 预估字节数：约 7.8 KB（7795 字节）
-export const VER = 'tests/health-red-attribution.mjs V1.1.0';
+// 预估字节数：约 9.4 KB
+export const VER = 'tests/health-red-attribution.mjs V1.1.1';
 
 import fs from 'node:fs';
 
@@ -72,6 +73,22 @@ export function formatRedRows(rows, classify = classifyEvidence) {
     return out;
 }
 
+// 纯格式化：只处理 OBSERVES 非零项（run-all 的 {name, code, key, hard} 结构），逐条输出「观察项→五类归因+依据」。
+export function formatObserveRows(fails, classify = classifyEvidence) {
+    const out = [];
+    for (const f of fails || []) {
+        if (!f) continue;
+        const code = f.code ?? 1;
+        const hard = !!f.hard;
+        const got = classify(`❌ 观察项退出非 0 exit=${code} ${f.key || ''}`);
+        out.push({
+            name: String(f.name ?? ''), code, hard, category: got.category, label: got.label, reasons: got.reasons,
+            line: `   · ${hard ? '[确定型] ' : ''}${String(f.name ?? '')}  exit=${code} → ${got.label}（${got.category}）  依据：${got.reasons.join('；')}`
+        });
+    }
+    return out;
+}
+
 function selftest() {
     const cases = [
         ['业务回归：运行时 ReferenceError', 'ReferenceError: zhouPriority is not defined', 'business_regression'],
@@ -103,7 +120,21 @@ function selftest() {
         console.log(`${ok ? '✅' : '❌'} ${name}`);
         if (ok) pass++;
     }
-    const total = cases.length + rowChecks.length;
+    const sampleObserves = [
+        { name: '样例：观察项缺工具', code: 1, key: "Cannot find package 'acorn'", hard: false },
+        { name: '样例：观察项业务红', code: 2, key: '❌ 战场回放 3 场未产出 UNIT_DEATH', hard: true },
+        { name: '样例：观察项绿', code: 0, key: '✅ 通过' },
+    ];
+    const gotObs = formatObserveRows(sampleObserves.filter(x => x.code !== 0));
+    const obsChecks = [
+        ['合成样本：观察项缺工具→环境类', gotObs.length === 2 && gotObs[0]?.category === 'env_missing_tool'],
+        ['合成样本：观察项确定型标记保留', gotObs[1]?.hard === true && gotObs[1]?.line.includes('[确定型]')],
+    ];
+    for (const [name, ok] of obsChecks) {
+        console.log(`${ok ? '✅' : '❌'} ${name}`);
+        if (ok) pass++;
+    }
+    const total = cases.length + rowChecks.length + obsChecks.length;
     console.log(`── 自测结论：${pass}/${total} ${pass === total ? 'PASS' : 'FAIL'} ──`);
     if (pass !== total) process.exitCode = 1;
 }
