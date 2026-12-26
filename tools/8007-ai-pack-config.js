@@ -1,3 +1,4 @@
+// V6.2.18 | 2026-12-26 看板 #449：补登 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
 // V6.2.16 | 2026-12-25 看板 #444：补登 tests/source-anchor-census.mjs、tests/health-rule-type-census.mjs（均只读普查，已挂 run-all OBSERVES+hard）
 // V6.2.15 | 2026-12-25 看板 #428：主代码编号重复收口，同步打包清单 257-attack-select-target / 258-attack-hit / 259-attack-group
 // V6.2.14 | 2026-12-25 看板 #417：补登 tests/registry-audit.mjs（注册面 6 条硬判据自测，已挂 run-all OBSERVES+hard）
@@ -91,7 +92,7 @@
 // V6.2.12 | 2026-12-25 自动补全 7 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.17';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.18';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -427,6 +428,8 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-25 补登 #444 tests/source-anchor-census.mjs / tests/health-rule-type-census.mjs（两条只读普查，已挂 run-all OBSERVES+hard）
     '../tests/source-anchor-census.mjs',
     '../tests/health-rule-type-census.mjs',
+    // 2026-12-26 补登 #449 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
+    '../tests/health-red-attribution.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
     '../tests/lex-census-guard.mjs',
     // 2026-12-23 补登 #369 取证 tests/lex-clean-equiv-case.mjs（两份并存公共 clean 口径等价性对拍，只读取证）

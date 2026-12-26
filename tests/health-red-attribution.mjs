@@ -1,6 +1,7 @@
+// V1.0.1 | 2026-12-26 看板 #449：补实测预估字节数占位（逻辑/判据零改）。
 // V1.0.0 | 2026-12-25 看板 #443：体检红项自动归因只读分类器草案——按五类（业务回归 / 主代码WIP / 锚点过期 / 环境缺工具 / 基线待拍板）对给定输出证据输出归类+依据；只读不判红、不接 run-all CHECKS、不改退码。
-// 预估字节数：__BYTES__ 字节
-export const VER = 'tests/health-red-attribution.mjs V1.0.0';
+// 预估字节数：约 6.0 KB（6048 字节）
+export const VER = 'tests/health-red-attribution.mjs V1.0.1';
 
 import fs from 'node:fs';
 
