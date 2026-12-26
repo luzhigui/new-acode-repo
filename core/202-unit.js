@@ -4,7 +4,7 @@
 // V6.7.0 | 2026-12-26 能量机制后续优化：clone() 显式拷贝 plain 标记 _energyHold（满能待发，modules/373 写 / render/403 读），
 //   与 _mods/_audit 同口径，避免普通 _ 前缀临时字段在克隆时被跳过导致 UI 看不到满能待发状态。
 // V6.5.0 | 2026-12-25 阶段 2.1：新增 getVoiceCue（语音线索读 content tool.voiceCues，去 core 中文名硬编码）
-export const VER = 'core/202-unit.js V6.7.0';
+export const VER = 'core/202-unit.js V6.8.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5.js';
@@ -63,6 +63,18 @@ export function getUnitFsmState(unit) {
 export function isUnitInFsmState(unit, ...states) {
     const cur = getUnitFsmState(unit);
     return cur !== null && states.includes(cur);
+}
+
+// 单位状态机创建唯一入口：相位变化自动同步到 unit.state._fsmPhase（渲染层只读该镜像），
+// 业务模块不再各自 new StateMachine 后手写回调；回放/克隆仍经 core/202 clone() 重建实例。
+export function createUnitFsm(unit, states, initial, transitions, onPhaseChange) {
+    const sync = (s) => {
+        if (unit && unit.state) unit.state._fsmPhase = s;
+        if (typeof onPhaseChange === 'function') onPhaseChange(s);
+    };
+    const fsm = new StateMachine(states, initial, transitions, sync);
+    if (unit && unit.state) unit.state._fsmPhase = initial;
+    return fsm;
 }
 
 /**

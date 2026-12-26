@@ -6,6 +6,8 @@
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.3';
+import { createUnitFsm } from '../core/202-unit.js';
+
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { isHorseUnit, isLionCubUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -15,7 +17,6 @@ import { getZhangNearTaunt } from '../core/203-battle-utils.js';
 import { getRoleBonus, baseHeroName } from '../core/202-unit.js';
 import { emitEvent, applyStatChange, refreshMaxHp, addMod, getStat, removeModsByGroup, emitHpChange, getBattleRng } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { StateMachine } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff, teamOf, isBrotherHerselfWithPermanent } from '../core/203-battle-utils.js';
 import { fmtNum, pushFact } from '../infra/102-core-utils.js';
@@ -169,13 +170,12 @@ export function createZhangWujiComponent() {
                 }
             };
             const initial = (zhang._fsm && zhang._fsm.current) ? zhang._fsm.current : (hasFrontAlly ? 'ranged' : 'near');
-            fsm = new StateMachine(states, initial, {
+            fsm = createUnitFsm(zhang, states, initial, {
                 ranged: ['switching'],
                 switching: ['near'],
                 near: ['ronghui'],
                 ronghui: []
-            }, (s) => { zhang.state._fsmPhase = s; });
-            zhang.state._fsmPhase = initial;
+            });
             return fsm;
         },
         register(eventBus, A, B, log, self) {
