@@ -1,9 +1,10 @@
+// V1.1.2 | 2026-12-26 看板 #463：新增第 6 类「未跑到/空转」（no_run_through）——在业务回归兜底之前判「pass=0 且 fail=0 / 恒空转·全量 skip / 0 条断言」文案（只读分类，不改退码/判定/阈值/基线；--selftest 补正反样本 14 条）。
 // V1.1.1 | 2026-12-26 看板 #460：新增纯函数 formatObserveRows，供 run-all 观察项（OBSERVES）非零汇总后逐项做只读五类归因（不改退码/分母/判定；合成样本并入 --selftest）。
 // V1.1.0 | 2026-12-26 看板 #456：新增纯函数 formatRedRows，供 run-all 失败摘要后对红项关键输出做只读五类归因（合成样本并入 --selftest；不改既有分类/退码）。
 // V1.0.1 | 2026-12-26 看板 #449：补实测预估字节数占位（逻辑/判据零改）。
 // V1.0.0 | 2026-12-25 看板 #443：体检红项自动归因只读分类器草案——按五类（业务回归 / 主代码WIP / 锚点过期 / 环境缺工具 / 基线待拍板）对给定输出证据输出归类+依据；只读不判红、不接 run-all CHECKS、不改退码。
-// 预估字节数：约 9.4 KB
-export const VER = 'tests/health-red-attribution.mjs V1.1.1';
+// 预估字节数：约 11.2 KB
+export const VER = 'tests/health-red-attribution.mjs V1.1.2';
 
 import fs from 'node:fs';
 
@@ -12,6 +13,7 @@ export const CATEGORIES = [
     { key: 'main_wip', label: '主代码WIP' },
     { key: 'stale_anchor', label: '锚点过期' },
     { key: 'baseline_pending', label: '基线待拍板' },
+    { key: 'no_run_through', label: '未跑到/空转' },
     { key: 'business_regression', label: '业务回归' },
 ];
 
@@ -54,6 +56,14 @@ export function classifyEvidence(raw) {
     ];
     for (const [re, why] of baselinePatterns) if (re.test(text)) reasons.push(why);
     if (reasons.length) return pick('baseline_pending', reasons);
+
+    // 未跑到/空转：样本没覆盖或规则没机会跑，不是业务断言失败（只读归类，不改退码）。
+    const noRunPatterns = [
+        [/\bpass\s*=\s*0\b[^\n]{0,30}\bfail\s*=\s*0\b|\bfail\s*=\s*0\b[^\n]{0,30}\bpass\s*=\s*0\b/i, '输出显示 pass=0 且 fail=0：样本未覆盖或规则空转，不是业务断言失败'],
+        [/全量\s*skip|全部\s*skip|恒空转|未跑到|样本未覆盖|\b0\s*条断言/i, '规则未跑到或全量 skip（空转），没有实际断言被执行'],
+    ];
+    for (const [re, why] of noRunPatterns) if (re.test(text)) reasons.push(why);
+    if (reasons.length) return pick('no_run_through', reasons);
 
     return pick('business_regression', ['输出含红项/失败信号，但不符合 WIP/锚点/环境/基线特征，默认归为业务回归（需人工复核）']);
 }
@@ -98,6 +108,9 @@ function selftest() {
         ['基线待拍板：rng 抽签漂移', 'RESULT: FAIL（1 项）\n35/35 个 case 运行期抽签次数漂移\n基线预期变更 24/24 场（winner 未变，待人工核对后重录）', 'baseline_pending'],
         ['主代码 WIP：脏树守卫', '❌ 脏树守卫：检测到未提交 WIP，rules-replay 在脏树上失真', 'main_wip'],
         ['反例：干净输出不归因', '✅ 全部通过\n0 项问题', 'none'],
+        ['未跑到：pass=0 且 fail=0', '❌ 规则回放 pass=0 fail=0 skip=17（本窗口没机会检查）', 'no_run_through'],
+        ['未跑到：恒空转/全量 skip', '❌ 规则恒空转：全量 skip，0 条断言执行', 'no_run_through'],
+        ['反例：pass=0 fail=1 属真失败', '❌ 规则回放 pass=0 fail=1 skip=16 业务断言未通过', 'business_regression'],
     ];
     let pass = 0;
     for (const [name, text, want] of cases) {

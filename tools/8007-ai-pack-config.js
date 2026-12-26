@@ -1,3 +1,4 @@
+// V6.2.22 | 2026-12-26 看板 #462：补登 tests/health-rule-anchor-census.mjs（health-rules 静态锚点只读普查，已挂 run-all OBSERVES+hard）
 // V6.2.20 | 2026-12-26 看板 #457：补登 tests/coverage-semantics-behavior-probe.mjs（覆盖率/触发率语义行为探针，已挂 run-all OBSERVES+hard）
 // V6.2.19 | 2026-12-26 看板 #452：补登 tests/_lib/rule-module-table.js（9004static-scan 与 registration-check 双端同源 RULE_MODULES 表解析公共件，漏登则包内 9004 加载断裂）
 // V6.2.18 | 2026-12-26 看板 #449：补登 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
@@ -95,7 +96,7 @@
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.21 | 2026-12-26 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.21';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.22';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -435,6 +436,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rule-type-census.mjs',
     // 2026-12-26 补登 #449 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
     '../tests/health-red-attribution.mjs',
+    // 2026-12-26 补登 #462 tests/health-rule-anchor-census.mjs（health-rules 静态锚点只读普查，已挂 run-all OBSERVES+hard）
+    '../tests/health-rule-anchor-census.mjs',
     // 2026-12-26 补登 #457 tests/coverage-semantics-behavior-probe.mjs（覆盖率/触发率语义行为探针，已挂 run-all OBSERVES+hard）
     '../tests/coverage-semantics-behavior-probe.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）

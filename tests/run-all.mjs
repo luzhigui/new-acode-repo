@@ -1,3 +1,4 @@
+// V1.85.2 | 2026-12-26 看板 #462：OBSERVES 增挂 health-rules 静态锚点只读普查 tests/health-rule-anchor-census.mjs（只报不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
 // V1.85.1 | 2026-12-26 看板 #460：观察项（OBSERVES）非零汇总后逐项调用 health-red-attribution 纯分类器打印只读五类归因（不改 OBSERVES 退码/CHECKS 分母/判定/阈值/基线/既有输出顺序）。
 // V1.85.0 | 2026-12-26 看板 #456/#457：失败摘要后对 CHECKS 红项关键输出调用 health-red-attribution 纯分类器打印只读五类归因（不改 CHECKS 分母/判定/退码/既有输出顺序）；OBSERVES 增挂覆盖率语义行为探针 tests/coverage-semantics-behavior-probe.mjs（hard:true，不进 CHECKS、不改退码；判据/阈值/基线零改）。
 // V1.84.1 | 2026-12-26 能量机制后续优化：OBSERVES 增挂「能量机制回归自证」tests/energy-ult-case.mjs（22/22 PASS；覆盖回能差分审计 / 五专属+四通用奥义 / 满能待发 / 奥义醒目渲染 / --no-energy 开关，只加观察项、不改 CHECKS 分母与退码口径）。
@@ -357,7 +358,7 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.85.1';
+export const VER = 'tests/run-all.mjs V1.85.2';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -862,7 +863,9 @@ const OBSERVES = [
     // V1.84.1 | 2026-12-26 能量机制后续优化：新增能量回归用例挂 OBSERVES + hard:true（只加覆盖，不动 CHECKS 分母/退码）。
     { name: '能量机制回归自证', script: 'tests/energy-ult-case.mjs', args: [], hard: true },
     // V1.85.0 | 2026-12-26 看板 #457：覆盖率/触发率语义行为探针（#454）挂 OBSERVES + hard:true（只读运行期取证，不进 CHECKS，不改退码口径）。
-    { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true }
+    { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true },
+    // V1.85.2 | 2026-12-26 看板 #462：health-rules 静态锚点只读普查（srcOf 依赖 / 硬编码相对路径读取 / 注释·行号 needle 三类清单）挂 OBSERVES + hard:true（只报不判红，不进 CHECKS，退码口径不变）。
+    { name: 'health-rules静态锚点普查(只读)', script: 'tests/health-rule-anchor-census.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
