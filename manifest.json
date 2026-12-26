@@ -1,7 +1,7 @@
 {
- "ver": "86a63074f313f75974c9b60f111fbf4f1aab0bbe9b876c4a4e6020abebc090a5",
+ "ver": "cfa418544be1d6211f3a6cdd0a823b163928c3b711d367a7250ccb0aba619f47",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 275,
+ "count": 277,
  "files": [
   [
    "content/001-game-data.json",
@@ -321,7 +321,7 @@
   ],
   [
    "fx/616-tangwenliang-dash.js",
-   "2b64a4953178c65b1a6ef339eb139bf133c05d2e1972213ac4e91e6f73901512"
+   "b712b5cee87b2eff7798bc95cce51d7e8ad58ba52604a2605c626e6d44f891bb"
   ],
   [
    "fx/617-immune-shield-break.js",
@@ -358,6 +358,14 @@
   [
    "fx/623-banner-effects.js",
    "b7f5a64d50b108ed0476c620382326f6592089206e02e07528a3e1e8d4cc036e"
+  ],
+  [
+   "fx/624-dash-finishing-punch.js",
+   "e94ac5e219704eb34b578bf47f4c48b56fc2d3278073fc9ee8edec6df2ee20f2"
+  ],
+  [
+   "fx/625-dash-diag.js",
+   "c49fb60251e514c03ca3932b85791a8abd0b4b90795a4f24a002cc6a20bec163"
   ],
   [
    "index.html",
