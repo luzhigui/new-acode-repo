@@ -11,6 +11,7 @@
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
 // 预估字节数：约 36 KB
+// V1.13.0 | 2026-12-26 看板 #452：parseRuleModuleRows 收口公共件 tests/_lib/rule-module-table.js（与 9004static-scan 双端同源；wrapper 保持 {found,rows:[{local,from,export}]} 输出不变）；判据/阈值/基线/退码零改。
 // V1.12.0 | 2026-12-23 看板 #360：删除本地 maskQuotedForParse，lexForRegDecl 复用公共 _lib/js-lex-mask.mjs 的 maskLexical；判据/阈值/基线/退码零改。
 // V1.11.0 | 2026-12-23 看板 #359：新增新方法「登记解析格式不变性」对拍自检 selfCheckFormatInvariance —— 五处登记解析器的语义等价写法变体（单双引号/缩进/Tab/尾逗号/注释/跨行）必须同结果，字符串伪声明混入必须零影响；不改判据/阈值/基线。
 // V1.10.0 | 2026-12-23 看板 #356：parseRuleMetaKeys 改在 masked 真对象结构上扫顶层属性键、回 clean 读键原文，支持任意缩进/单双引号/合法标识符裸键，忽略字符串/正则/注释伪键与嵌套键；补正反自证，不改判据/阈值/基线。
@@ -19,12 +20,13 @@
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.12.0';
+export const VER = 'tests/registration-check.mjs V1.13.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 import { maskLexical } from './_lib/js-lex-mask.mjs';
+import { parseRuleModuleTable } from './_lib/rule-module-table.js';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
@@ -223,24 +225,17 @@ export function parseRuleExports(code) {
 }
 
 export function parseRuleModuleRows(src) {
-    const { clean, masked } = lexForRegDecl(src);
-    const pair = readDeclPair(clean, masked, /const\s+RULE_MODULES\s*=/, '[', ']');
-    const found = pair !== null;
+    const parsed = parseRuleModuleTable(src);
     const rows = [];
-    if (pair !== null) {
-        const { cleanBlock, maskedBlock } = pair;
-        // 在 masked 上定位对象花括号：字符串里的 `{}` 已被抹空，不会抢真行；回 clean 同偏移读字段值（单/双引号均可）
-        for (const mm of maskedBlock.matchAll(/\{[^{}]*\}/g)) {
-            const s = mm.index, e = s + mm[0].length;
-            const local = readStrProp(cleanBlock, s, e, 'local');
-            const fromRaw = readStrProp(cleanBlock, s, e, 'from');
-            const exp = readStrProp(cleanBlock, s, e, 'export');
-            const from = fromRaw && fromRaw.startsWith('./health-rules/')
-                ? fromRaw.slice('./health-rules/'.length) : null;
-            if (local && from && exp) rows.push({ local, from, export: exp });
-        }
+    for (const r of parsed.rows) {
+        if (!r.from.startsWith('./health-rules/')) continue;
+        rows.push({
+            local: r.local,
+            from: r.from.slice('./health-rules/'.length),
+            export: r.export,
+        });
     }
-    return { found, rows };
+    return { found: parsed.found, rows };
 }
 
 export function parseAllRulesRefs(src) {

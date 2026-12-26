@@ -13,7 +13,8 @@
 // 导出：CORE_VER / OWNER_LABEL / lexScanCore(src, { withOwner, withClean }) / maskLexicalCore / maskLexicalWithOwnerCore /
 //   lexCleanCore / selfCheckCore（自证：node tests/_lib/js-lex-core.js）
 // V1.0.1 | 2026-12-26 看板 #450：新增 scanTopLevelArrayBlock(source, declName) 符号锚定顶层数组块抽取（保长度词法掩码 + 括号配平，抗注释/字符串伪登记与行号空白变动），自证 39→44
-export const VER = 'tests/_lib/js-lex-core.js V1.0.1';
+// V1.0.2 | 2026-12-26 看板 #453：新增 locateExportDeclBlock(source, declName) 按导出符号定位声明块（对象/数组/函数/类，兼容 Object.freeze 包裹；行号无关、抗注释/字符串伪登记与嵌套块），自证 44→52
+export const VER = 'tests/_lib/js-lex-core.js V1.0.2';
 export const CORE_VER = VER;
 export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
 
@@ -213,6 +214,50 @@ export function scanTopLevelArrayBlock(source, declName) {
     return null;
 }
 
+// #453：按导出符号定位声明块（行号/空白/注释无关，抗注释或字符串里的伪 export 与嵌套块）。
+// 支持 export const/let/var NAME = ... { ... } / [ ... ]（含 Object.freeze(...) 包裹）、export function/class NAME ... { ... }。
+// 返回 { start, end, kind: 'object'|'array', text: 含首尾括号, inner: 括号内原文 }；找不到/括号不闭合返回 null。
+export function locateExportDeclBlock(source, declName) {
+    const raw = String(source ?? '');
+    const name = String(declName || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!name) return null;
+    const { clean, masked } = lexScanCore(raw, { withClean: true });
+    const re = new RegExp('\\bexport\\s+(?:(?:const|let|var)\\s+' + name + '\\s*=|(?:(?:async\\s+)?function|class)\\s+' + name + '\\b)', 'g');
+    let m;
+    while ((m = re.exec(masked))) {
+        let depth = 0;
+        for (let k = 0; k < m.index; k++) {
+            if (masked[k] === '{') depth++;
+            else if (masked[k] === '}') depth--;
+        }
+        if (depth !== 0) continue;
+        const isVar = /^(?:export\s+)?(?:const|let|var)\b/.test(m[0]);
+        let open = -1;
+        for (let k = m.index + m[0].length; k < masked.length; k++) {
+            const ch = masked[k];
+            if (ch === ';') break;
+            if (ch === '{' || ch === '[') { open = k; break; }
+            if (!isVar && ch === '=') break;
+        }
+        if (open < 0) return null;
+        const openCh = masked[open], closeCh = openCh === '{' ? '}' : ']';
+        let d = 0, close = -1;
+        for (let k = open; k < masked.length; k++) {
+            if (masked[k] === openCh) d++;
+            else if (masked[k] === closeCh) { d--; if (d === 0) { close = k; break; } }
+        }
+        if (close < 0) return null;
+        return {
+            start: open,
+            end: close + 1,
+            kind: openCh === '{' ? 'object' : 'array',
+            text: clean.slice(open, close + 1),
+            inner: clean.slice(open + 1, close),
+        };
+    }
+    return null;
+}
+
 // 内核自证：与 js-lex-mask / 9004 同款口径 + 嵌套模板正反自证（node tests/_lib/js-lex-core.js 直接可跑）。
 export function selfCheckCore() {
     const fails = [];
@@ -289,6 +334,21 @@ export function selfCheckCore() {
     eq('㊷ 缺符号返回 null', scanTopLevelArrayBlock(arr, 'NOT_THERE'), null);
     eq('㊸ 花括号内层声明不算顶层', scanTopLevelArrayBlock('function f() { const SCAN_FILES = ["a.js"]; }', 'SCAN_FILES'), null);
     eq('㊹ 括号未闭合返回 null', scanTopLevelArrayBlock('const SCAN_FILES = ["a.js";', 'SCAN_FILES'), null);
+    // #453：按导出符号定位声明块（存在/不存在/注释伪登记/字符串模板伪登记/括号不闭合/函数块）
+    const declObj = "/* export const DEMO = { fake: 1 }; */\nconst s = 'export const DEMO = { fake: 2 };';\n\nexport const DEMO = Object.freeze({\n    a: 1,\n});\n";
+    const ob = locateExportDeclBlock(declObj, 'DEMO');
+    eq('#453 对象声明块（跳过注释/字符串伪 export + 解包 freeze）', !!ob && ob.kind === 'object' && /a:\s*1/.test(ob.inner) && !ob.inner.includes('fake'), true);
+    eq('#453 声明块起止可回切原文', !!ob && declObj.slice(ob.start, ob.end).startsWith('{') && declObj.slice(ob.start, ob.end).endsWith('}'), true);
+    const ab = locateExportDeclBlock("export const LIST = [\n  { id: 1 },\n  [2],\n];\n", 'LIST');
+    eq('#453 数组声明块', !!ab && ab.kind === 'array' && /id:\s*1/.test(ab.inner) && !ab.inner.endsWith(']'), true);
+    eq('#453 缺符号返回 null', locateExportDeclBlock(declObj, 'NOT_THERE'), null);
+    const cb = locateExportDeclBlock("// export const DEMO = { a: 1 };\n/* export const DEMO = { b: 2 }; */\nexport const DEMO = { ok: 1 };\n", 'DEMO');
+    eq('#453 注释伪登记不抢', !!cb && /ok:\s*1/.test(cb.inner), true);
+    const sb = locateExportDeclBlock("const a = 'export const DEMO = { fake: 1 };';\nconst t = `export const DEMO = { fake: 2 };`;\nexport const DEMO = { ok: 1 };\n", 'DEMO');
+    eq('#453 字符串/模板伪登记不抢', !!sb && /ok:\s*1/.test(sb.inner) && !sb.inner.includes('fake'), true);
+    eq('#453 末尾括号不闭合返回 null', locateExportDeclBlock('export const DEMO = { a: 1;', 'DEMO'), null);
+    const fb = locateExportDeclBlock("export function run() {\n  return { ok: 1 };\n}\n", 'run');
+    eq('#453 函数声明块', !!fb && fb.kind === 'object' && /return \{ ok: 1 \}/.test(fb.text), true);
     fails.total = total;
     return fails;
 }

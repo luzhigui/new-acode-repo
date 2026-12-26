@@ -1,3 +1,4 @@
+// V1.9.9 | 2026-12-26 看板 #452：121 RULE_MODULES 表解析收口公共件 tests/_lib/rule-module-table.js（与 Node 侧 registration-check 同源；原 parseRuleModuleRows 固定顺序正则与两处内联 regex 取样统一走同一解析），补公共件 9 项自证；判据/阈值/基线/退码零改
 // V1.9.8 | 2026-12-26 看板 #450：4 处 RULE_MODULES / SCAN_FILES 文本 needle 抽表改按符号锚定复用公共词法内核 scanTopLevelArrayBlock（行号/空白/注释伪登记免疫），补 2 条活牙/反例；改前后真树输出逐字一致，判据/阈值/基线/退码零改
 // V1.9.7 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
 // V1.9.6 | 2026-12-23 看板 #367/#372：lexImportSource / stripComments 收口公共词法内核 tests/_lib/js-lex-core.js（零 node 依赖、浏览器双用可加载，与 js-lex-mask.mjs 同源、修嵌套模板盲区）；masked 改公共口径（正则 flags 同掩、保 \r），clean 逐字不变；判据/阈值/基线/退码零改。
@@ -59,8 +60,9 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.8';
+export const VER = 'tests/9004static-scan.js V1.9.9';
 import { lexScanCore, lexCleanCore, scanTopLevelArrayBlock , skipWs} from './_lib/js-lex-core.js';
+import { parseRuleModuleTable } from './_lib/rule-module-table.js';
 import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
@@ -579,12 +581,8 @@ export function selfCheckVerPath() {
 // 跨文件导出同名 ruleNNN 是合法别名机制（9002 用 namespace import + local 绑定），不能报；
 // 真正危险的是 RULE_MODULES 里 local 重名（RULE_BINDINGS 静默覆盖）或 from+export 重复登记（同规则跑两遍）。
 export function scanRuleModuleRegistryDuplicates(source) {
-    const seg = scanTopLevelArrayBlock(source, 'RULE_MODULES');
-    if (seg === null) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
-    const re = /\{\s*local:\s*['"]([^'"]+)['"]\s*,\s*from:\s*['"]([^'"]+)['"]\s*,\s*export:\s*['"]([^'"]+)['"]\s*\}/g;
-    const rows = [];
-    let m;
-    while ((m = re.exec(seg))) rows.push({ local: m[1], from: m[2], ex: m[3] });
+    const rows = parseRuleModuleRows(source);
+    if (rows === null) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
     if (!rows.length) return ['RULE_MODULES 解析到 0 行（抽取器失明）'];
     const issues = [];
     const byLocal = new Map();
@@ -732,12 +730,9 @@ export function selfCheckDuplicateLayerNumbers() {
 
 // --- 第十九类：121 RULE_MODULES.from 指向文件存在性（V1.7.7 #263）---
 export function scanRuleModuleMissingFiles(source, existingRelSet) {
-    const seg = scanTopLevelArrayBlock(source, 'RULE_MODULES');
-    if (seg === null) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
-    const re = /\bfrom:\s*['"]([^'"]+)['"]/g;
-    const froms = [];
-    let m;
-    while ((m = re.exec(seg))) froms.push(m[1]);
+    const rows = parseRuleModuleRows(source);
+    if (rows === null) return ['未找到 RULE_MODULES 表（抽取锚点失配）'];
+    const froms = rows.map(r => r.from);
     if (!froms.length) return ['RULE_MODULES 解析到 0 条 from（抽取器失明）'];
     const norm = p => String(p).replace(/\\/g, '/').replace(/^\.\//, '');
     const set = new Set([...(existingRelSet || [])].map(norm));
@@ -761,13 +756,9 @@ export function selfCheckRuleModuleMissingFiles() {
 function normRegPath(p) { return String(p || '').replace(/\\/g, '/').replace(/^\.\//, ''); }
 
 export function parseRuleModuleRows(source) {
-    const seg = scanTopLevelArrayBlock(source, 'RULE_MODULES');
-    if (seg === null) return null;
-    const re = /\{\s*local:\s*['"]([^'"]+)['"]\s*,\s*from:\s*['"]([^'"]+)['"]\s*,\s*export:\s*['"]([^'"]+)['"]\s*\}/g;
-    const rows = [];
-    let m;
-    while ((m = re.exec(seg))) rows.push({ local: m[1], from: m[2], ex: m[3] });
-    return rows;
+    const parsed = parseRuleModuleTable(source);
+    if (!parsed.found) return null;
+    return parsed.rows.map(r => ({ local: r.local, from: r.from, ex: r.export }));
 }
 
 // 第二十类：rule-domains.json 域码必须在 domains.json 已定义（#266）

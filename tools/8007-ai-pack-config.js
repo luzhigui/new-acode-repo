@@ -1,3 +1,4 @@
+// V6.2.19 | 2026-12-26 看板 #452：补登 tests/_lib/rule-module-table.js（9004static-scan 与 registration-check 双端同源 RULE_MODULES 表解析公共件，漏登则包内 9004 加载断裂）
 // V6.2.18 | 2026-12-26 看板 #449：补登 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
 // V6.2.16 | 2026-12-25 看板 #444：补登 tests/source-anchor-census.mjs、tests/health-rule-type-census.mjs（均只读普查，已挂 run-all OBSERVES+hard）
 // V6.2.15 | 2026-12-25 看板 #428：主代码编号重复收口，同步打包清单 257-attack-select-target / 258-attack-hit / 259-attack-group
@@ -92,7 +93,7 @@
 // V6.2.12 | 2026-12-25 自动补全 7 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.18';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.19';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -411,6 +412,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/sample-sufficiency.mjs', '../tests/_lib/static-truth-slice.mjs', '../tests/_lib/foundation-scan.mjs',
     // 2026-12-23 补登记 _lib 公共词法内核 js-lex-core.js（tests/9004static-scan.js V1.9.6 #367 同源 import，漏登则包内加载断裂）
     '../tests/_lib/js-lex-core.js',
+    // 2026-12-26 补登记 _lib 公共规则表解析 rule-module-table.js（tests/9004static-scan.js V1.9.9 #452 同源 import，漏登则包内加载断裂）
+    '../tests/_lib/rule-module-table.js',
     // 2026-12-23 补登 #374 守门 tests/lex-import-closure-guard.mjs（9004 浏览器双用静态 import 闭包防退守门）
     '../tests/lex-import-closure-guard.mjs',
     // 2026-12-23 补登 #378 消化夜间386 tests/fact-triage-b2-386-case.mjs（死字段 triage B2 逐条复核口径，main 真树重录）
