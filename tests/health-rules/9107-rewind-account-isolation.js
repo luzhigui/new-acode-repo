@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-26 看板 #465：去掉 srcOf helper 依赖，导出函数源文改用 String(fn)（srcOf 定义即 String(fn)，等价；helper 链接坏时本规则不再跟着失败）；判据/输出零改。
 // 回看不写真实账本：倒针期间产出的日志/事实只能进临时数组，退出时必须整块换回本局真账本。
 // 为什么需要：ui/727 回看复用本局录制、在同一页面里跑；若回看直接把 GlobalStore 的
 //   battleLog / battleFacts 当写入口，退出后本局战报会被「回看的重演行」污染（复盘/导出/体检全串）。
@@ -8,11 +9,10 @@
 //   ② enterReview 必须把两者置空（回看期间的写入落进临时数组）；
 //   ③ exitReview 必须把两者从 S.snap 还原；
 //   ④ player/504 只能 get/push 全局 battleLog / battleFacts，不得 set（否则会把回看行写进真账）。
-export const VER = 'tests/health-rules/9107-rewind-account-isolation.js V1.0.0';
+export const VER = 'tests/health-rules/9107-rewind-account-isolation.js V1.1.0';
 
 import { enterReview, exitReview } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 
 
@@ -22,9 +22,9 @@ export const rule256 = {
     group: '战报与渲染一致性',
     name: '回看不写真实账本(快照隔离)',
     test: function(ctx, log) {
-        var enter = srcOf(enterReview);
-        var exitS = srcOf(exitReview);
-        var step = srcOf(playStepInterleaved);
+        var enter = String(enterReview);
+        var exitS = String(exitReview);
+        var step = String(playStepInterleaved);
 
         // ① 进场快照两份账本
         if (!has(/battleLog\s*:\s*GlobalStore\.get\('battleLog'\)/, enter)) {

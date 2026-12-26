@@ -1,10 +1,11 @@
+// V1.1.3 | 2026-12-26 看板 #464：环境缺工具类补漏——env 模式补 Node 的 `Cannot find module`（typescript/tsc 类缺件关键行原被归业务回归）；--selftest 补正反 2 样本共 16 条（只读分类，不改退码/判定/阈值/基线）。
 // V1.1.2 | 2026-12-26 看板 #463：新增第 6 类「未跑到/空转」（no_run_through）——在业务回归兜底之前判「pass=0 且 fail=0 / 恒空转·全量 skip / 0 条断言」文案（只读分类，不改退码/判定/阈值/基线；--selftest 补正反样本 14 条）。
 // V1.1.1 | 2026-12-26 看板 #460：新增纯函数 formatObserveRows，供 run-all 观察项（OBSERVES）非零汇总后逐项做只读五类归因（不改退码/分母/判定；合成样本并入 --selftest）。
 // V1.1.0 | 2026-12-26 看板 #456：新增纯函数 formatRedRows，供 run-all 失败摘要后对红项关键输出做只读五类归因（合成样本并入 --selftest；不改既有分类/退码）。
 // V1.0.1 | 2026-12-26 看板 #449：补实测预估字节数占位（逻辑/判据零改）。
 // V1.0.0 | 2026-12-25 看板 #443：体检红项自动归因只读分类器草案——按五类（业务回归 / 主代码WIP / 锚点过期 / 环境缺工具 / 基线待拍板）对给定输出证据输出归类+依据；只读不判红、不接 run-all CHECKS、不改退码。
-// 预估字节数：约 11.2 KB
-export const VER = 'tests/health-red-attribution.mjs V1.1.2';
+// 预估字节数：约 11.4 KB（11674 字节）
+export const VER = 'tests/health-red-attribution.mjs V1.1.3';
 
 import fs from 'node:fs';
 
@@ -30,7 +31,7 @@ export function classifyEvidence(raw) {
     };
     const reasons = [];
     const envPatterns = [
-        [/Cannot find package|ERR_MODULE_NOT_FOUND|command not found|rg: not found|缺\s*rg|取样面塌方.*(?:rg|工具)/i, '缺依赖/外部命令（rg/node_modules 等）'],
+        [/Cannot find package|Cannot find module|ERR_MODULE_NOT_FOUND|command not found|rg: not found|缺\s*rg|取样面塌方.*(?:rg|工具)/i, '缺依赖/外部命令（rg/node_modules/typescript 缺件等）'],
         [/Junction\s*失效|ENOENT[^\n]*node_modules/i, '链接/依赖目录不可用'],
         [/nightly-merge-guard|nightly.*(?:未配|未探测|取回\s*0|离线|超时|旧\s*gitee\s*远端)/i, '夜间守门按旧远端名/离线口径报 TRIP（环境口径，不是业务断言）'],
     ];
@@ -111,6 +112,8 @@ function selftest() {
         ['未跑到：pass=0 且 fail=0', '❌ 规则回放 pass=0 fail=0 skip=17（本窗口没机会检查）', 'no_run_through'],
         ['未跑到：恒空转/全量 skip', '❌ 规则恒空转：全量 skip，0 条断言执行', 'no_run_through'],
         ['反例：pass=0 fail=1 属真失败', '❌ 规则回放 pass=0 fail=1 skip=16 业务断言未通过', 'business_regression'],
+        ['环境缺工具：tsc 缺件 Cannot find module', "❌ 失败 exit=1 Error: Cannot find module 'D:\\repo\\node_modules\\typescript\\bin\\tsc'", 'env_missing_tool'],
+        ['反例：普通业务红不误归环境', '❌ 失败 exit=1 断言未通过：battleLog 期望 12 实际 9', 'business_regression'],
     ];
     let pass = 0;
     for (const [name, text, want] of cases) {

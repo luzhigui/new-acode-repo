@@ -1,3 +1,4 @@
+// V1.2.0 | 2026-12-26 看板 #465：去掉 srcOf helper 依赖，导出函数源文改用 String(fn)（srcOf 定义即 String(fn)，等价；helper 链接坏时本规则不再跟着失败）；判据/输出零改。
 // 倒针静默开关完整性：回看态只许由 ui/727 的 setReviewSilent 唯一开/关，
 //   且 player/504 的每条演出通道都必须带 `!c.isRewinding` 守卫。
 // 为什么需要：倒针采用 D 口径（定位/跳步/段拨静默，连续播放恢复演出）。
@@ -15,11 +16,10 @@
 // 2026-11-24 V1.1.0：⑤/⑥ 加前置门——504 的倒针挂点（isRewinding 等）已随功能一并删除
 //   （tools/839-rewind/8002-rewind-core.js 头注明示），主代码不再承担回看守卫；
 //   504 无倒针挂点时只验 ①-④（727 内核四判据），不再报「缺 !c.isRewinding 守卫」假红。
-export const VER = 'tests/health-rules/9106-rewind-silent-switch.js V1.1.0';
+export const VER = 'tests/health-rules/9106-rewind-silent-switch.js V1.2.0';
 
 import { enterReview, exitReview, startPlay, resumePlay, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 var FX_CALL = /applyStageActionToFX\s*\(/;
 
@@ -49,12 +49,12 @@ export const rule255 = {
     group: '战报与渲染一致性',
     name: '倒针静默开关完整性(进场/定位/退出)',
     test: function(ctx, log) {
-        var enter = srcOf(enterReview);
-        var exitS = srcOf(exitReview);
-        var play = srcOf(startPlay);
-        var resume = srcOf(resumePlay);
-        var ff = srcOf(fastForward);
-        var step = srcOf(playStepInterleaved);
+        var enter = String(enterReview);
+        var exitS = String(exitReview);
+        var play = String(startPlay);
+        var resume = String(resumePlay);
+        var ff = String(fastForward);
+        var step = String(playStepInterleaved);
         // 504 是否还承担倒针守卫：挂点已随功能删除后为 false（见 V1.1.0 说明）
         var hasRewindHooks = /isRewinding/.test(step);
 
