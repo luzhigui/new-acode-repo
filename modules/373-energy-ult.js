@@ -1,5 +1,5 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 19.4 KB（19878 字节）
+// 预估字节数：约 20.5 KB（约 21000 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -20,7 +20,11 @@
 //   ④ 回放真值：_energy 进 core/210 makeStep.frozenValues / player/506 FROZEN_DISPLAY_FIELDS，render/403 优先读冻结值。
 // V2.0.1 | 2026-12-25 无头模拟自查修：HP_LOSS_APPLIED 回能满时 gainEnergy/retryFull 禁止无 log 直接 executeCast
 //   （此前会静默放掉奥义——战报/飘字全丢、能量已清零）；一律先挂队，步末 drain 带 log 统一释放。
-export const VER = 'modules/373-energy-ult.js V2.0.1';
+// V2.1.0 | 2026-12-26 能量机制后续优化：① 满能待发标记 unit._energyHold（满 100 因附身/追击等条件未放时为 true，
+//   成功释放/能量回落清掉，供 render/403 区分「可立即释放」与「满能待发」）；② 奥义公告带 energyUlt:true 并
+//   独立成行，render/407 渲染为金色「⚡ 奥义·xxx · 效果」醒目行；③ addHitEnergy 对 hitMin/hitMax 均为 0
+//   直接早退，支持 tools/8019-cli-bench --no-energy 正评关能量。
+export const VER = 'modules/373-energy-ult.js V2.1.0';
 import { getGameData } from '../core/201-config-5v5-test.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -113,7 +117,14 @@ function buildViewCtx(raw) {
 
 function announce(view, unit, handler, note, extra) {
     if (!view || !view.log || !unit) return;
-    pushSkillAnnounce(view.log, unit, handler.name || '奥义', note, { floatText: '🌟', floatUid: unit.uid, ...(extra || {}) });
+    pushSkillAnnounce(view.log, unit, handler.name || '奥义', note, {
+        floatText: '⚡奥义',
+        floatUid: unit.uid,
+        energyUlt: true,
+        needsSeparator: true,
+        separatorForce: true,
+        ...(extra || {})
+    });
 }
 
 // 给角色模块 cast(unit, ctx, api) 用的工具箱（各角色模块只管效果本身，不用自己 import 十几条底层 API）
@@ -178,8 +189,10 @@ function executeCast(unit, handler, view) {
     }
     if (!ok) {
         unit.state._energy = prev;
+        unit._energyHold = true;
         return false;
     }
+    unit._energyHold = false;
     emitHpChange(unit);
     return true;
 }
@@ -198,6 +211,7 @@ function tryCastUlt(unit, raw) {
 
 function queuePendingCast(unit) {
     if (!unit || !unit.uid) return;
+    unit._energyHold = true;
     if (!_pendingCasts.some(e => e.uid === unit.uid)) _pendingCasts.push({ uid: unit.uid });
 }
 
@@ -214,7 +228,10 @@ function drainEnergyUltPending(log) {
         const handler = resolveUltHandler(unit);
         if (!handler) continue;
         // 依赖额外攻击通道 / 会打死人的奥义：drain 里不放，保持满能，等下一次带 ctx 的攻击时机（retryFull）
-        if (handler.needsExtraRequests || handler.needsCtx) continue;
+        if (handler.needsExtraRequests || handler.needsCtx) {
+            unit._energyHold = true;
+            continue;
+        }
         const view = buildViewCtx({ log, fromDrain: true });
         executeCast(unit, handler, view);
     }
@@ -233,6 +250,7 @@ function gainEnergy(unit, amount, raw) {
     const after = Math.min(cfg.max, before + amount);
     const gained = after - before;
     unit.state._energy = after;
+    if (after < cfg.max) unit._energyHold = false;
     emitHpChange(unit);
     queueGainFloat(unit, gained);
     if (after >= cfg.max) {
@@ -250,7 +268,7 @@ function gainEnergy(unit, amount, raw) {
 function retryFull(unit, raw) {
     if (!unit || !unit.alive) return;
     if (!(raw && raw.log)) return;
-    if (getEnergy(unit) < EU().max) return;
+    if (getEnergy(unit) < EU().max) { unit._energyHold = false; return; }
     if (!tryCastUlt(unit, raw)) queuePendingCast(unit);
 }
 
@@ -270,7 +288,12 @@ function onAttackAction(attacker, ctx) {
 function addHitEnergy(target, raw) {
     if (!target || !target.alive || target.hp <= 0) return;
     const cfg = EU();
-    const gain = getBattleRng().nextInt(cfg.hitMin, cfg.hitMax);
+    const lo = Math.max(0, cfg.hitMin || 0);
+    const hi = Math.max(lo, cfg.hitMax || 0);
+    // --no-energy 正评开关把 hitMin/hitMax 置 0：直接早退，别把 0 范围丢给 RNG
+    if (!(hi > 0)) return;
+    const gain = getBattleRng().nextInt(lo, hi);
+    if (!(gain > 0)) return;
     gainEnergy(target, gain, raw);
 }
 

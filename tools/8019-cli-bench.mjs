@@ -1,4 +1,4 @@
-// tools/8019-cli-bench.mjs V1.0.1 | 2026-11-21
+// tools/8019-cli-bench.mjs V1.0.2 | 2026-12-26
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
@@ -11,7 +11,8 @@
 //   node tools/8019-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
 //   node tools/8019-cli-bench.mjs balance --runs 400                 # 四职业平衡（16 格 × N 场，与 809 同口径，无海克斯）
 //
-// 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）
+// 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）、
+//   --no-energy（正式评测关闭能量机制：子进程把 config.energyUlt 的 attackGain/hitMin/hitMax 置 0，用于对照能量影响）
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
 //   按关分片跑，父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
@@ -65,6 +66,12 @@ async function runChild() {
     } else if (!readyMsg.ok) {
         throw new Error('worker 载入失败: ' + readyMsg.error);
     }
+    // --no-energy：数据加载完后把能量获取参数置 0（模块 373 已对 0 早退，不会把 0 范围丢给 RNG）
+    if (process.env.MF818_NO_ENERGY === '1') {
+        const cfgMod = await import(pathToFileURL(path.join(ROOT, 'core/201-config-5v5-test.js')).href);
+        const eu = cfgMod.getGameData && cfgMod.getGameData() && cfgMod.getGameData().config && cfgMod.getGameData().config.energyUlt;
+        if (eu) { eu.attackGain = 0; eu.hitMin = 0; eu.hitMax = 0; }
+    }
 
     const send = (msg) => new Promise((resolve, reject) => {
         onJob = (m) => {
@@ -103,13 +110,14 @@ async function runChild() {
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
 if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance'].includes(cmd)) {
-    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 20).join('\n'));
+    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 22).join('\n'));
     process.exit(cmd ? 1 : 0);
 }
 
 const RUNS = Number(args.runs || 100);
 const SEED = Number(args.seed || Date.now());
 const ENEMY_HEX = !!args['enemy-hex'];
+const NO_ENERGY = !!args['no-energy'];
 const STAGES = parseStages(args.stages);
 
 // 弱精英候选：与 846 同口径——M104/M100/M97 且有技能，side 由阵营派生
@@ -200,7 +208,7 @@ if (cmd === 'balance') {
 }
 
 const pool = Math.max(1, Math.min(Number(args.jobs || (os.cpus().length - 1) || 2), allJobs.length));
-console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${ENEMY_HEX ? ' ｜ 双海克斯' : ''}`);
+console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${ENEMY_HEX ? ' ｜ 双海克斯' : ''}${NO_ENERGY ? ' ｜ 能量关闭' : ''}`);
 
 // 动态派活：谁先空出来谁领下一个 job —— 单位之间耗时差很大（35 回合的磨血局能比速杀慢十几倍），
 //   静态切分会把长尾全压在一个进程上（实测 5 进程只快 1.2 倍）；动态派活才能按实际速度摊平。
@@ -224,7 +232,7 @@ await new Promise((resolve, reject) => {
     };
     const tick = () => process.stderr.write(`\r进度 ${doneCount}/${total} 片` + (doneCount === total ? '\n' : ''));
     for (let i = 0; i < pool; i++) {
-        const child = fork(fileURLToPath(import.meta.url), ['--child'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'], execArgv: ['--no-warnings'] });
+        const child = fork(fileURLToPath(import.meta.url), ['--child'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'], execArgv: ['--no-warnings'], env: { ...process.env, MF818_NO_ENERGY: NO_ENERGY ? '1' : '' } });
         procs.push(child);
         state.set(child, { alive: true, current: null });
         // IPC 写失败（子进程已死）是异步 error 事件，不接住会把整个父进程打崩

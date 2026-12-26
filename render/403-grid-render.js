@@ -1,5 +1,5 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
-// 预估字节数：约 36.2 KB（38058 字节）
+// 预估字节数：约 25.3 KB（约 25950 字节）
 // V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
 //   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
 // V7.1.25 | 2026-12-16 状态图标 🦠/🌿/👗 与计数胶囊改读本步真值 _frozen.badge（210 已冻结）：
@@ -7,7 +7,9 @@
 // V7.1.26 | 2026-12-23 补版本日志行（VER 早已抬到 7.1.26，日志只到 7.1.25，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V7.2.1 | 2026-12-25 护盾条兜底改走 getUnitShieldTotal 四池合计（补 _shieldExtra 独立池），快照里 shield 缺失也不漏盾
 // V7.2.0 | 2026-12-25 结构优化十八：单位身份/别名/名字色档/状态图标/海克斯图标裁剪拆至 render/430-grid-cell-labels.js
-export const VER = 'render/403-grid-render.js V7.2.1';
+// V7.2.2 | 2026-12-26 能量条区分「满 100 可立即释放」（energy-ready 金色脉冲）与「满能待发」（unit._energyHold，
+//   energy-hold 静态金边，如小昭·姊等待附身/远程等待攻击时机），两种状态都带 hover title 说明；满能格加对应类
+export const VER = 'render/403-grid-render.js V7.2.2';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance } from '../core/248-effect-instances.js';
 
@@ -263,9 +265,15 @@ export function renderGrid(id, camp) {
             : ((latestUnit.state && latestUnit.state._energy) || 0);
         const energyVal = Math.max(0, Math.min(ENERGY_MAX, rawEnergy || 0));
         const energyPct = Math.round((energyVal / ENERGY_MAX) * 100);
-        const energyReady = unit.alive && !isDead && energyVal >= ENERGY_MAX;
+        // V7.2.2：满 100 分两种——可立即释放（金色脉冲）/ 满能待发（静态金边，等待附身或攻击时机，unit._energyHold）
+        const energyHold = unit.alive && !isDead && energyVal >= ENERGY_MAX && latestUnit._energyHold === true;
+        const energyReady = unit.alive && !isDead && energyVal >= ENERGY_MAX && !energyHold;
+        const energyBarCls = energyReady ? ' energy-ready' : (energyHold ? ' energy-hold' : '');
+        const energyTip = energyVal >= ENERGY_MAX
+            ? (energyHold ? '能量已满，等待合适时机自动释放奥义' : '能量已满，自动释放奥义')
+            : `能量 ${energyVal}/${ENERGY_MAX}（满 100 自动释放奥义）`;
         const energyHtml = (unit.alive && !isDead)
-            ? `<div class="energy-bar-wrap${energyReady ? ' energy-ready' : ''}"><div class="energy-bar-inner" style="height:${energyPct}%;"></div></div>`
+            ? `<div class="energy-bar-wrap${energyBarCls}" title="${energyTip}" aria-label="${energyTip}"><div class="energy-bar-inner" style="height:${energyPct}%;"></div></div>`
             : '';
 
         // 判灰认双路：引擎真值 state._acted（步末灌入）+ 视图表镜像 _renderActed（fx 起跳/收尾写，立即生效）
@@ -279,6 +287,7 @@ export function renderGrid(id, camp) {
         resetCell(div);
         div.className = `cell occupied ${readyClass} ${actedClass} ${cheerClass} ${restingClass}`;
         if (energyReady) div.classList.add('energy-ready');
+        else if (energyHold) div.classList.add('energy-hold');
         // 彭莹玉·双面观音女装期间：只把「未行动」格的淡绿底换成淡粉红（内联样式压过 .cell.ready 的
         //   #d4edda，但不影响 !important 的 resting/fixed-unit/受击闪色）；已行动格保持 acted 原色，
         //   褪装后 readyClass 分支不再命中，底色自动回淡绿。文字/图标/边框/血条一律不动。

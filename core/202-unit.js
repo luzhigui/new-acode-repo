@@ -1,8 +1,10 @@
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
-// 预估字节数：约 12.9 KB（约 12900 字节）
+// 预估字节数：约 14.9 KB（约 15300 字节）
 // V6.6.0 | 2026-12-25 阶段 1.3：新增 getUnitFsmState/isUnitInFsmState，收口单位状态机外部直读
+// V6.7.0 | 2026-12-26 能量机制后续优化：clone() 显式拷贝 plain 标记 _energyHold（满能待发，modules/373 写 / render/403 读），
+//   与 _mods/_audit 同口径，避免普通 _ 前缀临时字段在克隆时被跳过导致 UI 看不到满能待发状态。
 // V6.5.0 | 2026-12-25 阶段 2.1：新增 getVoiceCue（语音线索读 content tool.voiceCues，去 core 中文名硬编码）
-export const VER = 'core/202-unit.js V6.6.0';
+export const VER = 'core/202-unit.js V6.7.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5-test.js';
@@ -159,6 +161,8 @@ export class Unit {
             def: [...(this._mods?.def || [])],
             maxHp: [...(this._mods?.maxHp || [])]
         };
+        // 满能待发标记（modules/373 写 / render/403 读）：`_` 前缀普通字段会被上面的循环跳过，显式保留
+        if (typeof this._energyHold === 'boolean') c._energyHold = this._energyHold;
         // 审计账本浅拷：数组独立、元素引用共享（体检对照器的逐步按引用差集依赖共享）。
         //   注意 clone 的通用循环会跳过所有 _ 前缀字段（_mods 是唯一例外），_audit 必须在此显式处理。
         c._audit = { hp: [...(this._audit?.hp || [])] };

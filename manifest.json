@@ -1,5 +1,5 @@
 {
- "ver": "29160bebdea07cb5432a288707323237e9d8b0a0dce4493b4695fc12c899f20d",
+ "ver": "ed5767a30b09f4561623238a094ddf00e94c9e0de7f3ed24001084a5e5b9ca6b",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 271,
  "files": [
@@ -29,7 +29,7 @@
   ],
   [
    "core/202-unit.js",
-   "ea24274299722a1ce4b75a32c040d5a6aa1924540b563a07941316bf7faf67da"
+   "582523029df4011e7dfacaf8fbc22e6b09bc104f24eb3e986e47aaa84491544d"
   ],
   [
    "core/203-battle-utils.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "d8e7a59cea4cb496f2f46d0b923e4ba1b1258ff84fa48f39c7f1d0012fe009c9"
+   "c4c9548bced9a5bbaf337b3ba9915644d65b9ce9c5e643892587130c43b9c66a"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -197,7 +197,7 @@
   ],
   [
    "core/245-battle-targeting.js",
-   "e4e5f56b612cc18663d6467ebfc655d93325ed56bca48c9302e309738b0c8291"
+   "677be9bbae4c897337ed075704d965576c0c8526f789e754405d60f57f5cd6fd"
   ],
   [
    "core/246-battle-relations.js",
@@ -349,7 +349,7 @@
   ],
   [
    "index.html",
-   "752ee21ff0650eed1b926b9c43e176de63f346cff638a94e839b34216869c6fa"
+   "3a3007dd51f55f0f3d96dfb2aa7c9559ae2b1d2bfc0bca4399036afa443e360e"
   ],
   [
    "infra/101-event-bus.js",
@@ -705,7 +705,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "96ef4cb28e3f25a894410c5d6ad909010ccac18a180a112c0adf0514265959b4"
+   "56afc3d2188638f6e9cdf5d3916bc0b4a75f3c9d86d3b4251e39ce968a03630b"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -793,7 +793,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "733c7ab766d74e3fb15d6c51e8d0133d7bc97a51fed88048cc9a4c7ad56121c7"
+   "bd410b35a53478d64149916159d9af7526d01144bc8db293472ca3bd33848383"
   ],
   [
    "render/404-grid-badges.js",
@@ -809,7 +809,7 @@
   ],
   [
    "render/407-facts-attack.js",
-   "1a0ea8a78569c1d8e5f0fc3217d7ddbe6ae8d095a13e986b2791423184e96bdb"
+   "f4c18392625a133f70e47689edf9585aed46a98228c11c56310d2a001aeaca88"
   ],
   [
    "render/408-facts-effect.js",
@@ -913,7 +913,7 @@
   ],
   [
    "ui/702-main-5v5-test.js",
-   "46140fdc30ce5b6521d153dbd442e3d885042b7b83484231d260c0dfc3f5551a"
+   "79dbc2754444b0a7a148daa7bc383111d9066452be341c640ecf3541b4e7f069"
   ],
   [
    "ui/703-ui-render-5v5-test.js",
@@ -1085,7 +1085,7 @@
   ],
   [
    "ui/748-main-dom-init.js",
-   "e0db5c0eee0cabe7434d487dfe4d2fe9cc9d58a9fa1980acc17c1983608f1f57"
+   "b46917ca256f3e9f91594c7ec97576ee07dc955abf6d6219be04cd2c740a3927"
   ]
  ]
 }
