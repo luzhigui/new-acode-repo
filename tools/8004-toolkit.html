@@ -1,5 +1,7 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04/09/08/12），不用再手动点协议按钮。
+<!-- V6.5.2 | 2026-12-26 顶栏「平衡告警」移入备用工具并改为「能量对照评测」（8046）：同种子开/关能量配对对照，
+     旧 8026-balance-alert.js 仅作为离线备份保留、不再挂载；新增 ec-* 样式与 standby 卡片。
+     V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04/09/08/12），不用再手动点协议按钮。
      V6.5.0 | 2026-12-17 复制器上限改「字节」口径，默认 65000（与 mkpacks 同步）：
      旧版按字符算，中文注释多的大文件（806 枚举 108 KB 字节 / 字符数仅约 6 万）不切片、
      整包超限被截断，表现为「前几包超、后面不超」。标签「字符」→「字节」，逻辑在 805 V6.5.0。
@@ -260,6 +262,32 @@
         .do-kb { color: #4fc3f7; font-weight: bold; }
         .do-clear { background: #f44336; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
         .do-clear:disabled { background: #444; color: #888; cursor: default; }
+        /* 2026-12-26：备用工具 · 能量对照评测（8046） */
+        .ec-hint { color: #aaa; font-size: 12px; line-height: 1.65; margin: 0 0 10px 0; }
+        .ec-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; background: #22223e; padding: 8px 10px; border-radius: 8px; }
+        .ec-rowtitle { color: #ffd700; font-size: 12px; font-weight: bold; white-space: nowrap; }
+        .ec-checks { flex-wrap: wrap; row-gap: 4px; }
+        .ec-mini { background: #3a3a6e; color: #ddd; border: 1px solid #555; border-radius: 5px; padding: 3px 9px; font-size: 11px; cursor: pointer; }
+        .ec-mini:hover { background: #4a4a8e; }
+        .elite-config input[type="text"] { padding: 8px; border-radius: 6px; border: 1px solid #555; background: #111; color: #eee; font-size: 13px; }
+        #ecStartBtn { background: #4caf50; color: #1a1a2e; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        #ecStartBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+        #ecCopyBtn { background: #3a3a6e; color: #eee; border: 1px solid #555; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+        #ecCopyBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .ec-meta { color: #888; font-size: 11px; margin: 0 0 8px 0; }
+        .ec-empty { color: #888; text-align: center; padding: 18px 8px; border: 1px dashed #444; border-radius: 8px; font-size: 12px; line-height: 1.7; }
+        .ec-block { margin-top: 12px; }
+        .ec-block-title { color: #ffd700; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
+        .ec-table-wrap { overflow-x: auto; }
+        .ec-table { min-width: 560px; }
+        .ec-table td:first-child, .ec-table th:first-child { width: auto; text-align: left; padding-left: 8px; white-space: nowrap; }
+        .ec-sub { color: #888; font-size: 10px; font-weight: normal; }
+        .ec-good { color: #66bb6a; font-weight: bold; }
+        .ec-bad { color: #ef5350; font-weight: bold; }
+        .ec-dim { color: #999; }
+        .ec-per-stage { text-align: left !important; line-height: 1.8; min-width: 180px; }
+        .ec-stage-chip { display: inline-block; background: #22223e; border: 1px solid #333; border-radius: 4px; padding: 1px 5px; margin: 1px 3px 1px 0; white-space: nowrap; font-size: 11px; }
+        .ec-note { color: #777; font-size: 11px; line-height: 1.6; margin-top: 6px; }
     </style>
 </head>
 <body>
@@ -278,7 +306,6 @@
         <button class="tool-link-btn" id="btnOpenHexDashboard">📊 海克斯仪表盘</button>
         <button class="tool-link-btn" id="btnOpenRoleBalance">⚖️ 职业平衡分析</button>
         <button class="tool-link-btn" id="btnOpenAblation">🧪 消融实验室</button>
-        <button class="tool-link-btn" id="btnOpenBalanceAlert">🚨 平衡告警</button>
     </div>
 
     <!-- 2026-10-25 备用工具改卡片式：一卡一工具（logo + 名字 + 单行说明 + 「打开」按钮，整卡可点）；
@@ -287,6 +314,12 @@
         <summary>🧰 备用工具（低频工具收拢处）</summary>
 
         <div class="tc-grid">
+            <!-- 2026-12-26：原顶栏「平衡告警」移入备用工具并改为「能量对照评测」（8046） -->
+            <div class="tc-card" data-tool="energy">
+                <span class="tc-head"><span class="tc-icon">⚡</span><span class="tc-title">能量对照评测</span></span>
+                <span class="tc-desc">同种子：开能量 vs 关能量</span>
+                <button class="tc-open">打开</button>
+            </div>
             <div class="tc-card" data-tool="stats">
                 <span class="tc-head"><span class="tc-icon">🧮</span><span class="tc-title">统计一致性体检</span></span>
                 <span class="tc-desc">核对承伤 / 治疗记账</span>
@@ -345,6 +378,36 @@
             <div style="color:#ffd700;font-size:13px;font-weight:bold;margin-bottom:6px;">🗄️ 工具数据总览</div>
             <div style="color:#888;font-size:11px;margin-bottom:8px;">只统计 / 清理<b>工具跑批产生的结果</b>；游戏进度、解锁、设置、商店等存档一律不动。</div>
             <div id="dataOverviewBody"></div>
+        </div>
+
+        <div class="tc-panel" id="tcPanel-energy" hidden>
+            <div style="color:#ffd700;font-size:13px;font-weight:bold;margin-bottom:6px;">⚡ 能量对照评测 <span style="color:#888;font-size:11px;font-weight:normal;">开能量 vs 关能量 · 同种子配对</span></div>
+            <div class="ec-hint">
+                每场都跑两遍（<b>同种子、同建队/海克斯随机流</b>）：一遍开能量，一遍把能量获取参数临时关掉（不获得能量、不放奥义）。<br>
+                Δ = 开能量胜率 − 关能量胜率；翻盘 + = 关能量输、开能量赢，翻盘 − = 开能量输、关能量赢。单位表里的「分关 Δ」可看是哪一关被能量拉动/拖累。
+            </div>
+            <div class="elite-config">
+                <label>每格场数（对）</label>
+                <input type="number" id="ecRuns" value="20" min="5" max="200" step="5" title="每格 20 对 = 开/关各 20 场，共 40 场">
+                <label>种子</label>
+                <input type="text" id="ecSeed" placeholder="留空=自动" style="width:140px" title="填上次结果的 seed 可按同一随机流复现">
+                <label style="color:#4fc3f7;font-size:12px;" title="勾选 = 六大派也自动选一次海克斯，与主游戏双海克斯一致"><input type="checkbox" id="ecEnemyHex" checked> 双海克斯</label>
+                <button id="ecStartBtn">▶ 开始对照</button>
+                <button id="ecCopyBtn" disabled>📋 复制结果</button>
+            </div>
+            <div class="ec-row">
+                <span class="ec-rowtitle">关卡</span>
+                <div class="elite-stage-group ec-checks" id="ecStages"></div>
+                <button class="ec-mini" id="ecStageAll">全选/反选</button>
+            </div>
+            <div class="ec-row">
+                <span class="ec-rowtitle">强精英单核</span>
+                <div class="elite-stage-group ec-checks" id="ecUnits"></div>
+                <button class="ec-mini" id="ecUnitAll">全选/反选</button>
+            </div>
+            <div class="elite-progress" id="ecProgress"></div>
+            <div class="ec-meta" id="ecMeta"></div>
+            <div id="ecResult"><div class="ec-empty">正在加载…</div></div>
         </div>
 
         <div class="tc-panel" id="tcPanel-stats" hidden>
@@ -620,14 +683,13 @@
             mask.style.display = 'flex';
         }
         document.getElementById('btnOpenAblation').addEventListener('click', () => openInPage('8031-ablation-lab.html', '🧪 消融实验室'));
-        document.getElementById('btnOpenBalanceAlert').addEventListener('click', () => callToolGlobal('openBalanceAlert'));
 
         // 备用工具卡片（2026-10-25）：整卡可点，展开对应面板（一次只开一个，再点收起）；
         // 独立单页走 openInPage 页内 iframe，语音解说走 137 的页内弹窗
         (function () {
             const grid = document.querySelector('.tc-grid');
             if (!grid) return;
-            const PANELS = { stats: 'tcPanel-stats', baseline: 'tcPanel-baseline', lineup: 'tcPanel-lineup', dataoverview: 'tcPanel-dataoverview' };
+            const PANELS = { energy: 'tcPanel-energy', stats: 'tcPanel-stats', baseline: 'tcPanel-baseline', lineup: 'tcPanel-lineup', dataoverview: 'tcPanel-dataoverview' };
             function closeAll() {
                 document.querySelectorAll('.tc-panel').forEach(p => { p.hidden = true; });
                 document.querySelectorAll('.tc-card').forEach(c => c.classList.remove('active'));
@@ -675,6 +737,7 @@
             { label: '834 创意摸奖 · 收藏', keys: ['ming_idea_pinned'] },
             { label: '835 参数扫描结果', keys: ['ming_param_scan_result', 'ming_param_search_result'] },
             { label: '831 消融实验室结果', keys: ['ming_ablation_result'] },
+            { label: '8046 能量对照评测结果', keys: ['ming_energy_compare_v1'] },
             { label: '837 语音解说存档', keys: ['ming_voice_commentary'] }
         ];
         const lsAllKeys = () => { const a = []; for (let i = 0; i < localStorage.length; i++) a.push(localStorage.key(i)); return a; };
@@ -716,7 +779,7 @@
     <script type="module">
         ['8009-battle-log-viewer.js', '8010-hex-dashboard.js', '8011-role-balance.js', '8005-toolkit.js',
          '8013-elite-eval.js', '8041-weak-elite-eval.js', '8042-elite-bench.js', '8014-stats-check.js',
-         '8015-baseline-compare.js', '8016-lineup-search.js', '8026-balance-alert.js', '8037-voice-panel.js']
+         '8015-baseline-compare.js', '8016-lineup-search.js', '8046-energy-compare.js', '8037-voice-panel.js']
             .forEach(name => {
                 const s = document.createElement('script');
                 s.type = 'module';

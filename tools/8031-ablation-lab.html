@@ -96,7 +96,7 @@ import { TYPE_GLOSSARY } from './8025-param-lab-glossary.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const WORKER_URL = new URL('./8017-role-balance-worker.js?v=V1_24_10', import.meta.url);
+const WORKER_URL = new URL('./8017-role-balance-worker.js?v=V1_25_0', import.meta.url);
 const STORE_KEY = 'ming_ablation_result';
 const TOOL_VER = '831 V1.4.0';   // V1.4.0（2026-12-04）：过滤 null 假机制；角色 panels 增列 skills——数值技能=params 置零臂，组件技能=引擎门控臂
                                  // V1.3.0 界面大改（2026-12-04 老板定）：91角色直接铺开、姊专属开关区删除并进姊角色卡、点角色出机制开关、勾选即臂

@@ -1,11 +1,11 @@
 {
- "ver": "ed5767a30b09f4561623238a094ddf00e94c9e0de7f3ed24001084a5e5b9ca6b",
+ "ver": "40ebbcc42a6662d5f69d503a9c6532cbe1b42a581afccd34aebf9ad43d8a2dd2",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 271,
  "files": [
   [
    "content/001-game-data.json",
-   "332cfe26b76860a0738bfc8e80e32c2ec61424e57cc967e4cb37bf7e6d6791ac"
+   "568a6f3f2beaa3fe689b83352fe800014aa9e22aea8d8a41457b0e9879566ada"
   ],
   [
    "content/002-hex-enhance.json",

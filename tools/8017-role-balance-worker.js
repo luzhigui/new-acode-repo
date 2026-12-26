@@ -35,6 +35,8 @@
 //   V1.23.1 无头复验后修语义：候选自然已在该侧登场的场次两臂同弃，Δ 纯测「普通 M100 → 候选」替换增益，
 //   消除常客单位（杨逍自然登场率 41%）「再带一个」重复效应造成的假负值。
 // V1.22.1 | 2026-11-10 ablation 分桶收窄：仅第3关拆双桶（第4关也带宋青书旗标，拆了 831 页面侧没格子直接崩）
+// V1.25.0 | 2026-12-26 新增 kind:'energyAB'（8046 能量对照评测）：同种子同配置跑两臂（开能量 / 关能量），
+//   按场配对统计开/关胜率、翻盘场数；关能量仅临时把 config.energyUlt 的 attackGain/hitMin/hitMax 置 0，跑完还原
 // V1.24.10 | 2026-12-04 ablation 支持 gates 技能级消融：job.gates → globalThis.SKILL_ABLATION（infra/102 isSkillAblated 读取），跑完清空
 // V1.24.9 | 2026-12-03 ablation 支持 patches 参数臂（831 参数消融）：apply→跑→restore；restore 自管快照（822 的 _pristine 在 816 未初始化，不能依赖）
 // V1.22.0 | 2026-11-10 新增 kind:'ablation'（tools/831 消融实验室）——固定小昭·姊在场的自然队，按 globalThis.MING_ABLATION 三开关（关姐姐海克斯/关乾坤衍生/关附身）跑消融臂；开关只改「是否应用」，不改种子公式
@@ -325,6 +327,60 @@ function runSoloEliteJob(stage, seed, runs, elite, startIndex = 0, enemyHex = fa
         if (a.runs > 0) out[v] = a;
     }
     return { elite, variants: out };
+}
+
+// 能量对照评测（8046）：同种子同一场建队/海克斯随机流，只切 config.energyUlt 抓「开能量 vs 关能量」配对结果。
+//   两臂都在同一 worker 内重建同一场（clearBattleGlobals + 同 seed initBattleTeams），不依赖跨 job 种子对齐。
+function withEnergyGain(enabled, fn) {
+    const eu = getGameData() && getGameData().config && getGameData().config.energyUlt;
+    if (!eu) return fn();
+    const prev = { attackGain: eu.attackGain, hitMin: eu.hitMin, hitMax: eu.hitMax };
+    if (!enabled) { eu.attackGain = 0; eu.hitMin = 0; eu.hitMax = 0; }
+    try { return fn(); }
+    finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; }
+}
+
+function runEnergyCompareJob({ stage, seed, runs, elite, startIndex = 0, enemyHex = false }) {
+    const isSolo = !!elite;
+    const isXz = elite === '小昭·姊' || elite === '小昭·妹';
+    const setup = (battleSeed) => {
+        clearBattleGlobals();
+        if (isSolo) {
+            if (isXz) GlobalStore.set('forceXiaoZhao', elite === '小昭·姊' ? 'sister' : 'brother');
+            else GlobalStore.set(SOLO_FORCE_KEY[elite], true);
+        }
+        const teams = initBattleTeams(stage, new SeededRNG(battleSeed));
+        const ally = teams.allyTeam.map(u => u.clone());
+        GlobalStore.set('battleHasZhang', ally.some(u => u.isZhang));
+        return { ally, teams };
+    };
+    const agg = {
+        stage, elite: elite || null, runs: 0,
+        onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0,
+        flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0
+    };
+    const opts = enemyHex ? { enemyHex: true } : null;
+    for (let i = 0; i < runs; i++) {
+        const battleSeed = seed + (startIndex + i) * 7919;
+        const a1 = setup(battleSeed);
+        if (!a1.ally.length) continue;
+        const resOn = withEnergyGain(true, () => runWholeBattle(a1.ally, a1.teams.enemyTeam, battleSeed, true, opts));
+        const a2 = setup(battleSeed);
+        if (!a2.ally.length) continue;
+        const resOff = withEnergyGain(false, () => runWholeBattle(a2.ally, a2.teams.enemyTeam, battleSeed, true, opts));
+        const wonOn = !!resOn && resOn.winner === '明教';
+        const wonOff = !!resOff && resOff.winner === '明教';
+        agg.runs++;
+        if (wonOn) agg.onWins++;
+        if (wonOff) agg.offWins++;
+        if (resOn && resOn.winner === '平局') agg.drawsOn++;
+        if (resOff && resOff.winner === '平局') agg.drawsOff++;
+        if (!wonOff && wonOn) agg.flipWin++;
+        else if (wonOff && !wonOn) agg.flipLose++;
+        else if (wonOn && wonOff) agg.bothWin++;
+        else agg.bothLose++;
+    }
+    return agg;
 }
 
 // 112「🛡 无精英基线」：明教侧一个精英都不出的胜率（精英价值的对照组）。
@@ -1381,6 +1437,9 @@ self.onmessage = (e) => {
         } else if (kind === 'soloElite') {
             const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
             result = runSoloEliteJob(stage, seed, runs, elite, startIndex || 0, !!enemyHex);
+        } else if (kind === 'energyAB') {
+            const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
+            result = runEnergyCompareJob({ stage, seed, runs, elite: elite || null, startIndex: startIndex || 0, enemyHex: !!enemyHex });
         } else if (kind === 'noElite') {
             const { stage, seed, runs, startIndex, enemyHex } = e.data;
             result = runNoEliteJob(stage, seed, runs, startIndex || 0, !!enemyHex);
