@@ -303,3 +303,8 @@ if (isMain) {
     }
     console.log(`词法内核自证: ${fails.total}/${fails.total} PASS（${CORE_VER}）`);
 }
+// skipWs：跳过空白（second-source-scan ⑦ 铁证收编，9004static-scan 与 health-meta-reconcile 逐字重复抽唯一来源）
+export function skipWs(src, i) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    return i;
+}

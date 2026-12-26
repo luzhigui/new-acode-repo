@@ -21,6 +21,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 import { maskLexical } from './_lib/js-lex-mask.mjs';
+import { skipWs } from './_lib/js-lex-core.js';
 
 function lexForDecl(src) {
     const clean = stripComments(String(src || ''));
@@ -28,10 +29,7 @@ function lexForDecl(src) {
 }
 
 // 在 masked（字符串/正则/注释已同偏移抹空）上定位声明与数组括号，再从 clean 同偏移取回内容。
-function skipWs(src, i) {
-    while (i < src.length && /\s/.test(src[i])) i++;
-    return i;
-}
+
 
 function readQuotedValue(src, i) {
     const q = src[i];

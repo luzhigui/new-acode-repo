@@ -10,36 +10,10 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const board = path.resolve(here, '_registry', 'HEALTH_BOARD.md');
 
-const TASK_ROW_RE = /^\|\s*(\d+)\s*\|/;
 
-// 按「取该编号首次出现行的状态列」口径（与 board-state-count-guard.mjs 同口径）
-function parseTaskRow(line) {
-    if (!TASK_ROW_RE.test(line)) return null;
-    const cells = line.split('|').map(c => c.trim()).filter((c, i) => i > 0 && i < line.split('|').length - 1);
-    if (cells.length < 4) return null;
-    const num = Number(cells[0]);
-    if (!Number.isFinite(num)) return null;
-    const state = cells[3];
-    if (!/^(open|doing|done|blocked)$/.test(state)) return null;
-    return { num, state };
-}
 
-function firstOccurrenceState(boardText) {
-    const map = new Map();
-    for (const line of boardText.split('\n')) {
-        const t = parseTaskRow(line);
-        if (!t) continue;
-        if (!map.has(t.num)) map.set(t.num, t.state);
-    }
-    return map;
-}
-
-function countOpen(boardText) {
-    const states = firstOccurrenceState(boardText);
-    let n = 0;
-    for (const st of states.values()) if (st === 'open') n++;
-    return n;
-}
+// 按「取该编号首次出现行的状态列」口径（与 board-state-count-guard.mjs 同口径，公共件在 _lib/board-guard-helpers.mjs）
+import { TASK_ROW_RE, parseTaskRow, firstOccurrenceState, countOpen } from './_lib/board-guard-helpers.mjs';
 
 // 离线自证（纯逻辑，不碰磁盘基线）
 export function runSelfTest() {
