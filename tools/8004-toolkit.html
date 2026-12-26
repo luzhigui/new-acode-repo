@@ -1,5 +1,6 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.5.3 | 2026-12-26 口径纠正：平衡告警保持原名原功能移入备用工具（8026 恢复挂载）；顶栏原「平衡告警」位置新增独立「⚡ 能量对照评测」（8046）。
+<!-- V6.5.4 | 2026-12-26 能量对照面板从备用工具折叠区移出，顶栏「⚡ 能量对照评测」独立开关，不再连带展开备用工具。
+     V6.5.3 | 2026-12-26 口径纠正：平衡告警保持原名原功能移入备用工具（8026 恢复挂载）；顶栏原「平衡告警」位置新增独立「⚡ 能量对照评测」（8046）。
      V6.5.2 | 2026-12-26 新增能量对照评测工具（8046）ec-* 样式与 worker kind:'energyAB' 接入。
      V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04/09/08/12），不用再手动点协议按钮。
      V6.5.0 | 2026-12-17 复制器上限改「字节」口径，默认 65000（与 mkpacks 同步）：
@@ -172,6 +173,7 @@
         .tool-more .tc-card:hover .tc-open { background: #ffd700; }
         .tc-panel { margin-top: 10px; background: #1a1a2e; border: 1px solid #ffd70066; border-radius: 10px; padding: 12px; }
         .tc-panel[hidden] { display: none; }
+        #tcPanel-energy { margin: 0 0 12px; }
 
         /* ========== 控制台脚本说明面板 ========== */
         .tool-card { background: #1a1a2e; border: 1px solid #444; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
@@ -309,6 +311,37 @@
         <button class="tool-link-btn" id="btnOpenEnergyCompare">⚡ 能量对照评测</button>
     </div>
 
+    <!-- 2026-12-26：能量对照评测独立面板（不再塞进备用工具折叠区，顶栏按钮直接开关，不联动 toolMore） -->
+    <div class="tc-panel" id="tcPanel-energy" hidden>
+        <div style="color:#ffd700;font-size:13px;font-weight:bold;margin-bottom:6px;">⚡ 能量对照评测 <span style="color:#888;font-size:11px;font-weight:normal;">开能量 vs 关能量 · 同种子配对</span></div>
+        <div class="ec-hint">
+            每场都跑两遍（<b>同种子、同建队/海克斯随机流</b>）：一遍开能量，一遍把能量获取参数临时关掉（不获得能量、不放奥义）。<br>
+            Δ = 开能量胜率 − 关能量胜率；翻盘 + = 关能量输、开能量赢，翻盘 − = 开能量输、关能量赢。单位表里的「分关 Δ」可看是哪一关被能量拉动/拖累。
+        </div>
+        <div class="elite-config">
+            <label>每格场数（对）</label>
+            <input type="number" id="ecRuns" value="20" min="5" max="200" step="5" title="每格 20 对 = 开/关各 20 场，共 40 场">
+            <label>种子</label>
+            <input type="text" id="ecSeed" placeholder="留空=自动" style="width:140px" title="填上次结果的 seed 可按同一随机流复现">
+            <label style="color:#4fc3f7;font-size:12px;" title="勾选 = 六大派也自动选一次海克斯，与主游戏双海克斯一致"><input type="checkbox" id="ecEnemyHex" checked> 双海克斯</label>
+            <button id="ecStartBtn">▶ 开始对照</button>
+            <button id="ecCopyBtn" disabled>📋 复制结果</button>
+        </div>
+        <div class="ec-row">
+            <span class="ec-rowtitle">关卡</span>
+            <div class="elite-stage-group ec-checks" id="ecStages"></div>
+            <button class="ec-mini" id="ecStageAll">全选/反选</button>
+        </div>
+        <div class="ec-row">
+            <span class="ec-rowtitle">强精英单核</span>
+            <div class="elite-stage-group ec-checks" id="ecUnits"></div>
+            <button class="ec-mini" id="ecUnitAll">全选/反选</button>
+        </div>
+        <div class="elite-progress" id="ecProgress"></div>
+        <div class="ec-meta" id="ecMeta"></div>
+        <div id="ecResult"><div class="ec-empty">正在加载…</div></div>
+    </div>
+
     <!-- 2026-10-25 备用工具改卡片式：一卡一工具（logo + 名字 + 单行说明 + 「打开」按钮，整卡可点）；
          一行两张并排、尺寸锁死；点卡片在下方展开对应面板（一次只开一个，再点收起），独立单页仍走页内 iframe 弹窗 -->
     <details class="tool-more" id="toolMore">
@@ -379,36 +412,6 @@
             <div style="color:#ffd700;font-size:13px;font-weight:bold;margin-bottom:6px;">🗄️ 工具数据总览</div>
             <div style="color:#888;font-size:11px;margin-bottom:8px;">只统计 / 清理<b>工具跑批产生的结果</b>；游戏进度、解锁、设置、商店等存档一律不动。</div>
             <div id="dataOverviewBody"></div>
-        </div>
-
-        <div class="tc-panel" id="tcPanel-energy" hidden>
-            <div style="color:#ffd700;font-size:13px;font-weight:bold;margin-bottom:6px;">⚡ 能量对照评测 <span style="color:#888;font-size:11px;font-weight:normal;">开能量 vs 关能量 · 同种子配对</span></div>
-            <div class="ec-hint">
-                每场都跑两遍（<b>同种子、同建队/海克斯随机流</b>）：一遍开能量，一遍把能量获取参数临时关掉（不获得能量、不放奥义）。<br>
-                Δ = 开能量胜率 − 关能量胜率；翻盘 + = 关能量输、开能量赢，翻盘 − = 开能量输、关能量赢。单位表里的「分关 Δ」可看是哪一关被能量拉动/拖累。
-            </div>
-            <div class="elite-config">
-                <label>每格场数（对）</label>
-                <input type="number" id="ecRuns" value="20" min="5" max="200" step="5" title="每格 20 对 = 开/关各 20 场，共 40 场">
-                <label>种子</label>
-                <input type="text" id="ecSeed" placeholder="留空=自动" style="width:140px" title="填上次结果的 seed 可按同一随机流复现">
-                <label style="color:#4fc3f7;font-size:12px;" title="勾选 = 六大派也自动选一次海克斯，与主游戏双海克斯一致"><input type="checkbox" id="ecEnemyHex" checked> 双海克斯</label>
-                <button id="ecStartBtn">▶ 开始对照</button>
-                <button id="ecCopyBtn" disabled>📋 复制结果</button>
-            </div>
-            <div class="ec-row">
-                <span class="ec-rowtitle">关卡</span>
-                <div class="elite-stage-group ec-checks" id="ecStages"></div>
-                <button class="ec-mini" id="ecStageAll">全选/反选</button>
-            </div>
-            <div class="ec-row">
-                <span class="ec-rowtitle">强精英单核</span>
-                <div class="elite-stage-group ec-checks" id="ecUnits"></div>
-                <button class="ec-mini" id="ecUnitAll">全选/反选</button>
-            </div>
-            <div class="elite-progress" id="ecProgress"></div>
-            <div class="ec-meta" id="ecMeta"></div>
-            <div id="ecResult"><div class="ec-empty">正在加载…</div></div>
         </div>
 
         <div class="tc-panel" id="tcPanel-stats" hidden>
@@ -687,12 +690,10 @@
         document.getElementById('btnOpenEnergyCompare').addEventListener('click', () => {
             const panel = document.getElementById('tcPanel-energy');
             if (!panel) return;
-            const more = document.getElementById('toolMore');
-            const alreadyVisible = !panel.hidden && (!more || more.open);
+            const wasOpen = !panel.hidden;
             document.querySelectorAll('.tc-panel').forEach(p => { p.hidden = true; });
             document.querySelectorAll('.tc-card').forEach(c => c.classList.remove('active'));
-            if (alreadyVisible) return;
-            if (more) more.open = true;
+            if (wasOpen) return;
             panel.hidden = false;
             panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
