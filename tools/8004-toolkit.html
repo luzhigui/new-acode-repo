@@ -1,6 +1,6 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.5.2 | 2026-12-26 顶栏「平衡告警」移入备用工具并改为「能量对照评测」（8046）：同种子开/关能量配对对照，
-     旧 8026-balance-alert.js 仅作为离线备份保留、不再挂载；新增 ec-* 样式与 standby 卡片。
+<!-- V6.5.3 | 2026-12-26 口径纠正：平衡告警保持原名原功能移入备用工具（8026 恢复挂载）；顶栏原「平衡告警」位置新增独立「⚡ 能量对照评测」（8046）。
+     V6.5.2 | 2026-12-26 新增能量对照评测工具（8046）ec-* 样式与 worker kind:'energyAB' 接入。
      V6.5.1 | 2026-12-17 第 1 个包自动带「网页端协议 + 技术规范」（04/09/08/12），不用再手动点协议按钮。
      V6.5.0 | 2026-12-17 复制器上限改「字节」口径，默认 65000（与 mkpacks 同步）：
      旧版按字符算，中文注释多的大文件（806 枚举 108 KB 字节 / 字符数仅约 6 万）不切片、
@@ -306,6 +306,7 @@
         <button class="tool-link-btn" id="btnOpenHexDashboard">📊 海克斯仪表盘</button>
         <button class="tool-link-btn" id="btnOpenRoleBalance">⚖️ 职业平衡分析</button>
         <button class="tool-link-btn" id="btnOpenAblation">🧪 消融实验室</button>
+        <button class="tool-link-btn" id="btnOpenEnergyCompare">⚡ 能量对照评测</button>
     </div>
 
     <!-- 2026-10-25 备用工具改卡片式：一卡一工具（logo + 名字 + 单行说明 + 「打开」按钮，整卡可点）；
@@ -314,10 +315,10 @@
         <summary>🧰 备用工具（低频工具收拢处）</summary>
 
         <div class="tc-grid">
-            <!-- 2026-12-26：原顶栏「平衡告警」移入备用工具并改为「能量对照评测」（8046） -->
-            <div class="tc-card" data-tool="energy">
-                <span class="tc-head"><span class="tc-icon">⚡</span><span class="tc-title">能量对照评测</span></span>
-                <span class="tc-desc">同种子：开能量 vs 关能量</span>
+            <!-- 2026-12-26：原顶栏「🚨 平衡告警」保持原名原功能移入备用工具（8026）；顶栏原位置新增「⚡ 能量对照评测」（8046） -->
+            <div class="tc-card" data-tool="balance">
+                <span class="tc-head"><span class="tc-icon">🚨</span><span class="tc-title">平衡告警</span></span>
+                <span class="tc-desc">胜率数据自动判读告警清单</span>
                 <button class="tc-open">打开</button>
             </div>
             <div class="tc-card" data-tool="stats">
@@ -683,13 +684,25 @@
             mask.style.display = 'flex';
         }
         document.getElementById('btnOpenAblation').addEventListener('click', () => openInPage('8031-ablation-lab.html', '🧪 消融实验室'));
+        document.getElementById('btnOpenEnergyCompare').addEventListener('click', () => {
+            const panel = document.getElementById('tcPanel-energy');
+            if (!panel) return;
+            const more = document.getElementById('toolMore');
+            const alreadyVisible = !panel.hidden && (!more || more.open);
+            document.querySelectorAll('.tc-panel').forEach(p => { p.hidden = true; });
+            document.querySelectorAll('.tc-card').forEach(c => c.classList.remove('active'));
+            if (alreadyVisible) return;
+            if (more) more.open = true;
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
 
         // 备用工具卡片（2026-10-25）：整卡可点，展开对应面板（一次只开一个，再点收起）；
         // 独立单页走 openInPage 页内 iframe，语音解说走 137 的页内弹窗
         (function () {
             const grid = document.querySelector('.tc-grid');
             if (!grid) return;
-            const PANELS = { energy: 'tcPanel-energy', stats: 'tcPanel-stats', baseline: 'tcPanel-baseline', lineup: 'tcPanel-lineup', dataoverview: 'tcPanel-dataoverview' };
+            const PANELS = { stats: 'tcPanel-stats', baseline: 'tcPanel-baseline', lineup: 'tcPanel-lineup', dataoverview: 'tcPanel-dataoverview' };
             function closeAll() {
                 document.querySelectorAll('.tc-panel').forEach(p => { p.hidden = true; });
                 document.querySelectorAll('.tc-card').forEach(c => c.classList.remove('active'));
@@ -698,6 +711,7 @@
                 card.addEventListener('click', () => {
                     const key = card.dataset.tool;
                     if (key === 'idea') { openInPage('8034-idea-lab.html', '🎲 创意摸奖'); return; }
+                    if (key === 'balance') { callToolGlobal('openBalanceAlert'); return; }
                     if (key === 'param') { openInPage('8035-param-scan.html', '📊 参数扫描'); return; }
                     if (key === 'voice') { window.openVoicePanel(); return; }
                     if (key === 'logviewer') { window.openLogViewer(); return; }
@@ -779,7 +793,7 @@
     <script type="module">
         ['8009-battle-log-viewer.js', '8010-hex-dashboard.js', '8011-role-balance.js', '8005-toolkit.js',
          '8013-elite-eval.js', '8041-weak-elite-eval.js', '8042-elite-bench.js', '8014-stats-check.js',
-         '8015-baseline-compare.js', '8016-lineup-search.js', '8046-energy-compare.js', '8037-voice-panel.js']
+         '8015-baseline-compare.js', '8016-lineup-search.js', '8026-balance-alert.js', '8046-energy-compare.js', '8037-voice-panel.js']
             .forEach(name => {
                 const s = document.createElement('script');
                 s.type = 'module';

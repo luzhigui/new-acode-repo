@@ -1,9 +1,10 @@
-// tools/8046-energy-compare.js — 能量对照评测（备用工具；2026-12-26 从顶栏「平衡告警」位移入并改造）
+// tools/8046-energy-compare.js — 能量对照评测（顶栏独立入口，原「平衡告警」按钮位；2026-12-26 新增）
 // 预估字节数：约 15.2 KB（约 15200 字节）
+// V1.0.1 | 2026-12-26 入口口径纠正：顶栏独立「⚡ 能量对照评测」按钮（不占用备用工具平衡告警卡位）
 // V1.0.0 | 2026-12-26 初版：同一批种子、同一建队/海克斯随机流，每场跑两臂（开能量 / 关能量），
 //   调 worker kind:'energyAB' 按场配对统计；输出「关卡整体」与「强精英单核」两张表：
 //   开/关胜率、Δ 百分点、翻盘 +/−（关→开赢 / 开→关赢）与配对判读（|z|≥1.96 才算显著）。
-export const VER = 'tools/8046-energy-compare.js V1.0.0';
+export const VER = 'tools/8046-energy-compare.js V1.0.1';
 import { runParallel, getPoolSize } from './8018-shared-worker-runner.js';
 
 const $ = (id) => document.getElementById(id);
