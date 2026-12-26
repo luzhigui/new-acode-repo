@@ -1,7 +1,9 @@
 // core/248-effect-instances.js — 效果卡实例容器 + 每回合重挂驱动（已生效效果不随技能卡归还变孤儿）
 // 预估字节数：约 7.5 KB
 // V1.0.0 | 2026-12-25 技能交互骨架第 1 期
-export const VER = 'core/248-effect-instances.js V1.0.0';
+// V1.1.0 | 2026-12-26 主梁 3：新增参数化效果积木注册表（registerEffectBlock / validateEffectBlocks / runEffectBlocks），
+//   纯数据机制可用「积木 key + 参数」组合，不必再写 registerMechanicHandler；积木实现由 modules/381 等模块侧注册。
+export const VER = 'core/248-effect-instances.js V1.1.0';
 //
 // 为什么要有独立一层「效果卡实例」：
 //   技能卡是「谁还能放什么」（持有者）；效果卡实例是「已经落在谁身上、还要活几回合」（载体）。
@@ -186,4 +188,73 @@ export function ensureEffectMounted(unit, kind, A, B, log, bus) {
     _mountedThisRound.add(token);
     _mountOne(beh, kind, { unit, inst }, A, B, log, bus || eventBus);
     return true;
+}
+// ═══════════════════════════════════════════════════════════
+// 四、参数化效果积木（主梁 3）
+//   积木 = 一个可复用的最小效果原语（伤害/治疗/词条/护盾/控制/位移/能量/公告…），由模块侧 registerEffectBlock 注册；
+//   content mechanics 或机制模块只需声明 { key, params }，不用为每个角色再写一份 registerMechanicHandler。
+//   每个积木声明 fields 参数契约，校验规则与 core/216 一致（number/string/boolean/nonEmptyArray）。
+// ═══════════════════════════════════════════════════════════
+const _blocks = new Map();
+
+function _checkBlockKind(value, kind) {
+    if (kind === 'number') return typeof value === 'number' && Number.isFinite(value);
+    if (kind === 'string') return typeof value === 'string' && value.length > 0;
+    if (kind === 'boolean') return typeof value === 'boolean';
+    if (kind === 'nonEmptyArray') return Array.isArray(value) && value.length > 0;
+    if (kind === 'object') return !!value && typeof value === 'object' && !Array.isArray(value);
+    return false;
+}
+
+export function registerEffectBlock(key, def) {
+    if (!key || typeof key !== 'string') throw new Error('[248] registerEffectBlock: key 必须是非空字符串');
+    if (!def || typeof def.run !== 'function') throw new Error(`[248] 效果积木 "${key}" 必须提供 run(ctx, params)`);
+    if (def.fields && typeof def.fields !== 'object') throw new Error(`[248] 效果积木 "${key}" 的 fields 必须是对象`);
+    _blocks.set(key, { key, label: def.label || key, fields: def.fields || {}, run: def.run });
+    return def;
+}
+export function getEffectBlock(key) { return _blocks.get(key) || null; }
+export function hasEffectBlock(key) { return _blocks.has(key); }
+export function getEffectBlockKeys() { return Array.from(_blocks.keys()); }
+
+/** 校验一条积木声明 {key, params?}；where 用于报错定位。未注册 key / 缺字段立即抛错 */
+export function validateEffectBlocks(blocks, where) {
+    if (!Array.isArray(blocks)) throw new Error(`[248] 效果积木声明必须是数组（${where || '未知位置'}）`);
+    for (const b of blocks) {
+        const key = b && typeof b === 'object' ? b.key : null;
+        if (typeof key !== 'string' || !key) throw new Error(`[248] 效果积木缺少 key（${where || '未知位置'}）`);
+        const def = _blocks.get(key);
+        if (!def) throw new Error(`[248] 未知效果积木 "${key}"（${where || '未知位置'}）：未在模块侧 registerEffectBlock 注册`);
+        const params = b.params === undefined ? {} : b.params;
+        if (!params || typeof params !== 'object' || Array.isArray(params)) {
+            throw new Error(`[248] 效果积木 "${key}" 的 params 必须是对象（${where || '未知位置'}）`);
+        }
+        for (const [field, kind] of Object.entries(def.fields || {})) {
+            if (!_checkBlockKind(params[field], kind)) {
+                let got;
+                try { got = JSON.stringify(params[field]); } catch { got = String(params[field]); }
+                throw new Error(`[248] 效果积木 "${key}" 参数 "${field}" 缺失或类型错（${where || '未知位置'}，应为 ${kind}）：${got}`);
+            }
+        }
+    }
+    return true;
+}
+
+/** 依次执行一条或多条积木声明；ctx 由调用方给（至少含 A/B/log/source/target/unit） */
+export function runEffectBlocks(blocks, ctx, where) {
+    validateEffectBlocks(blocks, where);
+    const out = [];
+    for (const b of blocks) {
+        const def = _blocks.get(b.key);
+        const params = b.params === undefined ? {} : b.params;
+        out.push(def.run(ctx || {}, params));
+    }
+    return out;
+}
+
+/** 执行单条积木（调用方已知道 key 合法时省一次数组包装） */
+export function runEffectBlock(key, ctx, params) {
+    const def = _blocks.get(key);
+    if (!def) throw new Error(`[248] 未知效果积木 "${key}"`);
+    return def.run(ctx || {}, params || {});
 }

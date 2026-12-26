@@ -1,14 +1,30 @@
 // core/243-config-validate.js — content/001 必填字段加载期校验（从 core/201 拆出）
 // 预估字节数：约 3.6 KB（3685 字节）
 // V1.0.0 | 2026-12-25 从 core/201-config-5v5.js 拆出 validateGameData（纯数据校验，无外部依赖）
-export const VER = 'core/243-config-validate.js V1.0.0';
+// V1.1.0 | 2026-12-26 主梁 3：characters.*.mechanics[] 支持 blocks 效果积木声明（结构与参数形状加载期校验；积木 key 是否已注册由 core/216 安装期校验）。
+export const VER = 'core/243-config-validate.js V1.1.0';
 
 export function validateGameData(gd) {
     const fail = (p, why) => { throw new Error(`[core/201] content/001-game-data.json 必填字段缺失/非法：${p}（${why}）`); };
     const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     if (!isObj(gd) || !isObj(gd.characters)) fail('characters', '应为对象');
     for (const [name, ch] of Object.entries(gd.characters)) {
-        if (!isObj(ch) || !Array.isArray(ch.tags)) fail(`characters.${name}.tags`, '应为数组（全角色必填，缺了会给假默认）');
+        if (!isObj(ch) || !Array.isArray(ch.tags)) fail(`characters.${name}.tags`, '应为数组（全角色必填，缺了会给假默认）');        if (ch.mechanics !== undefined && !Array.isArray(ch.mechanics)) fail(`characters.${name}.mechanics`, '应为数组');
+        if (Array.isArray(ch.mechanics)) {
+            ch.mechanics.forEach((m, i) => {
+                if (!isObj(m)) fail(`characters.${name}.mechanics[${i}]`, '应为对象');
+                if (m.blocks === undefined) return;
+                if (!Array.isArray(m.blocks)) fail(`characters.${name}.mechanics[${i}].blocks`, '应为数组（效果积木声明列表）');
+                m.blocks.forEach((b, j) => {
+                    const at = `characters.${name}.mechanics[${i}].blocks[${j}]`;
+                    if (!isObj(b) || typeof b.key !== 'string' || !b.key) fail(at + '.key', '应为非空字符串（积木 key，实现由 modules 注册到 core/248）');
+                    if (b.params !== undefined && !isObj(b.params)) fail(at + '.params', '应为对象');
+                    if (b.when !== undefined && (typeof b.when !== 'string' || !b.when)) fail(at + '.when', '应为非空字符串（SIGNAL_TYPES 键名或信号值）');
+                    if (b.priority !== undefined && typeof b.priority !== 'number') fail(at + '.priority', '应为数字');
+                });
+            });
+        }
+
     }
     if (!isObj(gd.hexes) || !Array.isArray(gd.hexes.permanentBuffKeys)) fail('hexes.permanentBuffKeys', '应为数组');
     const cfg = gd.config;

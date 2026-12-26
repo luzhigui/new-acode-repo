@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 const ROOT = process.cwd();
 const ENTRY = path.join(ROOT, 'modules/301-reg-mechanics.js');
 const SRC = fs.readFileSync(ENTRY, 'utf8');
-const REGISTERED_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;
+const REGISTERED_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|EffectBlock|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;
 
 const m = SRC.match(/export\s+const\s+REGISTER_MODULES\s*=\s*\[([\s\S]*?)\];/);
 if (!m) {

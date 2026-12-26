@@ -1,7 +1,7 @@
 {
- "ver": "29e4bd953740d0a6cc5d4838499b0e642d6b80f8285d75cbc7246de704a126f5",
+ "ver": "018f890686b57938c084d1bf2f0edbc988b32ea85a16069afe652a5ef278c5d4",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 281,
+ "count": 282,
  "files": [
   [
    "content/001-game-data.json",
@@ -85,7 +85,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "ce6b8d84e06267ddfc8d5461196b08fbfcaa310d2d4a6fc428d4aa7d4f5651c3"
+   "cbe2d414e65b5b87634b432c551747f6fa4a49fa9e483f1e9fa38ee24957a0c1"
   ],
   [
    "core/217-effect-handlers.js",
@@ -193,7 +193,7 @@
   ],
   [
    "core/243-config-validate.js",
-   "aa59c5f7263b9b6c3ad8b0837d74d988c9c6ae7435c8572fcee7e77ce22edc2f"
+   "2d1fb74c961fab4b5ca15de21bf4a31a7d40cbb6d333b2a5740fddd32528a9a9"
   ],
   [
    "core/244-hero-pools.js",
@@ -209,11 +209,11 @@
   ],
   [
    "core/247-ability-context.js",
-   "18433ec450e9180d422ef2892f3818c3555a47bfcff525a9910b00a21631c794"
+   "322ca8b672e11ad4a2866cfa9a1671c4cedccb41955235a719952f1b09392967"
   ],
   [
    "core/248-effect-instances.js",
-   "0912c77c1d10587aa874c5e56bdbc590898abdcb248eacda09e80ab28ed94e63"
+   "a1aab86d6af94900064218c53dd2f7bbca697c4eb04583bd386c65854f8e5492"
   ],
   [
    "core/249-attack-apply-result.js",
@@ -441,7 +441,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "22d6b7fa7ca665f320e89e48d1298771b45eca97d091c46593d71bdfc31fd883"
+   "cf06927688b724c05b37d841b41522c37a39da17b3e75c9b46347a364f0dc729"
   ],
   [
    "modules/302-elite-skills.js",
@@ -725,7 +725,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "8bf830663b01ce6f9efc0e655f0f0e9331a4df68f7a1ed37a1ec7e422b2362d0"
+   "f3abdef4260a05600f38097ede78dfe13c7c70172d4298c29cc10ae00070cb05"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -754,6 +754,10 @@
   [
    "modules/380-xiaozhao-brother-helpers.js",
    "76359cdf68ca032e66b1fd183712dd066690d9dea09b80c4f64568de957738a1"
+  ],
+  [
+   "modules/381-effect-blocks.js",
+   "2c894eb4156450f1713b81846fbd800a05a0e6541f476f35fe481a3bb1233615"
   ],
   [
    "player/501-player-text.js",

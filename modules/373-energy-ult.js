@@ -25,8 +25,10 @@
 //   独立成行，render/407 渲染为金色「⚡ 奥义·xxx · 效果」醒目行；③ addHitEnergy 对 hitMin/hitMax 均为 0
 //   直接早退，支持 tools/8019-cli-bench --no-energy 正评关能量。
 // V2.2.0 | 2026-12-26 阶段 3.3：5 处裸 eventBus.on 迁到 registerSettlementHook（统一结算注册入口）
-export const VER = 'modules/373-energy-ult.js V2.2.0';
+// V2.3.0 | 2026-12-26 主梁 1：专属奥义注册表从模块私有数组迁到 core/247 通用触发器名册（kind='energyUlt'），行为不变。
+export const VER = 'modules/373-energy-ult.js V2.3.0';
 import { hasHeroFlag } from '../core/202-unit.js';
+import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -42,12 +44,13 @@ function EU() {
     return getGameData().config.energyUlt;
 }
 
-// ── 专属奥义注册表（P4）：各角色模块自注册；priority 越大越优先，职业通用奥义 priority=0 ──
-const _energyUlts = [];
+// ── 专属奥义触发器（主梁 1）：登记到 core/247 通用触发器名册（kind='energyUlt'），本模块不再私建数组注册表；
+//   各角色模块自注册；priority 越大越优先，职业通用奥义 priority=0 ──
+const ENERGY_ULT_KIND = 'energyUlt';
 export function registerEnergyUlt(spec) {
     if (!spec || typeof spec.match !== 'function' || typeof spec.cast !== 'function') return;
-    _energyUlts.push({
-        key: spec.key || ('ult_' + _energyUlts.length),
+    registerTriggerSpec(ENERGY_ULT_KIND, {
+        key: spec.key,
         name: spec.name || '奥义',
         priority: typeof spec.priority === 'number' ? spec.priority : 10,
         match: spec.match,
@@ -60,13 +63,7 @@ export function registerEnergyUlt(spec) {
 }
 
 function resolveUltHandler(unit) {
-    let best = null;
-    for (const h of _energyUlts) {
-        let ok = false;
-        try { ok = !!h.match(unit); } catch (e) { ok = false; }
-        if (ok && (!best || h.priority > best.priority)) best = h;
-    }
-    return best;
+    return resolveTriggerSpec(ENERGY_ULT_KIND, unit);
 }
 
 // ── 每回合阵营引用（drain 只拿得到 log，靠 227 install hook 注入的 A/B 兜底） ──

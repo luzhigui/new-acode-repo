@@ -3,7 +3,9 @@
 // V1.1.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：core/216 安装的存量旧机制统一套「存量出招单」作用域，
 //   钩子触发经写入窗口真改状态后自动广播 ABILITY_EXECUTED（冷谦能咬存量技能、空智偷来的存量机制也记账）；
 //   回合开始/结束/选敌这类自动结算信号视为被动（不广播）；旧 handler 数值公式与 RNG 顺序零改动。
-export const VER = 'core/247-ability-context.js V1.1.0';
+// V1.2.0 | 2026-12-26 主梁 1：新增通用触发器名册 registerTriggerSpec / getTriggerSpecs / resolveTriggerSpec；
+//   业务模块「按条件从若干实现里选一个执行」的触发器（能量奥义等）统一登记到本册，不再各自私建数组注册表。
+export const VER = 'core/247-ability-context.js V1.2.0';
 //
 // 设计要点（取代「给每个技能贴能偷/能被咬标签」+「每个技能手动喊一声信号」）：
 //   1. 所有技能都登记成同一本名册里的「技能卡」：唯一英文 id + 原主 owner + 中文显示 label + 触发钩子列表。
@@ -334,3 +336,54 @@ eventBus.setTriggerWrapper((scope, callback, signal) => (data) => {
     const tr = passive ? Object.assign({}, base, { reactive: true }) : base;
     return runAbilityTrigger(scope.inst, tr, data, (frame, d) => callback(d));
 });
+// ═══════════════════════════════════════════════════════════
+// 七、通用触发器名册（主梁 1）
+//   用途：同一类「按条件从多个实现里选一个执行」的触发器组（如能量奥义：专属奥义优先、职业通用奥义兜底）。
+//   与技能卡的区别：技能卡管「谁持有、什么时候触发、改了什么要记账」；触发器名册只负责「谁匹配、选哪个实现」，
+//   由调用方在统一入口执行。禁止业务模块再自建 const _xx = [] + export function registerXx 的私有注册表。
+//   spec: { key?, name?, priority?, match(subject) => boolean, cast|run(subject, ...args), ...额外字段原样保留 }
+// ═══════════════════════════════════════════════════════════
+const _triggerSpecs = new Map(); // kind -> Map(key, spec)
+
+export function registerTriggerSpec(kind, spec) {
+    if (!kind || typeof kind !== 'string') throw new Error('[247] registerTriggerSpec: kind 必须是非空字符串');
+    if (!spec || typeof spec !== 'object') throw new Error(`[247] registerTriggerSpec("${kind}"): spec 必须是对象`);
+    if (typeof spec.match !== 'function') throw new Error(`[247] registerTriggerSpec("${kind}"): 必须提供 match(subject)`);
+    if (typeof spec.cast !== 'function' && typeof spec.run !== 'function') {
+        throw new Error(`[247] registerTriggerSpec("${kind}"): 必须提供 cast 或 run`);
+    }
+    if (!_triggerSpecs.has(kind)) _triggerSpecs.set(kind, new Map());
+    const table = _triggerSpecs.get(kind);
+    const key = (typeof spec.key === 'string' && spec.key) ? spec.key : `${kind}#${table.size}`;
+    const entry = Object.assign({}, spec, {
+        key,
+        name: spec.name || spec.label || key,
+        priority: typeof spec.priority === 'number' ? spec.priority : 0
+    });
+    table.set(key, entry);
+    return entry;
+}
+
+export function getTriggerSpecs(kind) {
+    const table = _triggerSpecs.get(kind);
+    return table ? Array.from(table.values()) : [];
+}
+
+/** 按 match(subject) 选出 priority 最大的一个实现；同优先级先注册者胜（与原各模块手写循环一致） */
+export function resolveTriggerSpec(kind, subject) {
+    const table = _triggerSpecs.get(kind);
+    if (!table) return null;
+    let best = null;
+    for (const spec of table.values()) {
+        let ok = false;
+        try { ok = !!spec.match(subject); } catch (e) { ok = false; }
+        if (ok && (!best || spec.priority > best.priority)) best = spec;
+    }
+    return best;
+}
+
+/** 清空（测试/热重载用）；不传 kind 则清全部 */
+export function clearTriggerSpecs(kind) {
+    if (kind) _triggerSpecs.delete(kind);
+    else _triggerSpecs.clear();
+}

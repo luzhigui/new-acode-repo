@@ -25,7 +25,8 @@ export const REGISTER_MODULES = [
     './348-elite-sixsects-zongweixia.js', // 宗维侠·起势（M100 崆峒具名精英）
     './302-elite-skills.js',            // 飞行·猎杀成长：模块顶层 registerRoundHook，必须由本入口装载一次
     './365-nine-yang-guard.js',         // 张无忌九阳援护：承伤代挡钩子（core/214 迁出）
-    './373-energy-ult.js'               // 能量条 + 自动奥义（出手+10 / 受击随机 3~6 / 满 100 自动释放）
+    './373-energy-ult.js',              // 能量条 + 自动奥义（出手+10 / 受击随机 3~6 / 满 100 自动释放）
+    './381-effect-blocks.js'            // 参数化效果积木实现集（core/248 registerEffectBlock 默认积木）
 ];
 
 // 顺序装载：保持与原静态 import 一致的执行顺序与副作用时序

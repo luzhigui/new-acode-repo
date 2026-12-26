@@ -2,7 +2,8 @@
 // 预估字节数：约 26.4 KB（27009 字节）
 // V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
 // V6.11.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
-export const VER = 'core/216-skill-mechanisms.js V6.11.2';
+// V6.12.0 | 2026-12-26 主梁 3：mechanics[].blocks 参数化效果积木声明式安装（core/248 积木注册表 + modules/381 默认积木）。
+export const VER = 'core/216-skill-mechanisms.js V6.12.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -17,6 +18,7 @@ import { canStackWith, teamOfDecl } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 import { getAbilityCardByMechanicType, withLegacyAbilityScope } from './247-ability-context.js';
+import { validateEffectBlocks, runEffectBlocks } from './248-effect-instances.js';
 
 /**
  * mechanics 条目声明形状（content/001 characters.*.mechanics[] / 拍平后带 name 的声明）。
@@ -124,6 +126,17 @@ export function validateMechanicDeclarations(declarations) {
                 checkFields(el, fieldSchema[t] || {}, `角色 ${decl.name} 的 ${container}.${t}`);
             }
         }
+        if (decl.blocks !== undefined) {
+            validateEffectBlocks(decl.blocks, `角色 ${decl.name} 的 blocks`);
+            for (const b of decl.blocks) {
+                if (b.when !== undefined && !resolveBlockSignal(b.when)) {
+                    throw new Error(`[core/216] 效果积木 "${b.key}" 的 when 信号未知（角色 ${decl.name}）：${b.when}`);
+                }
+                if (b.priority !== undefined && typeof b.priority !== 'number') {
+                    throw new Error(`[core/216] 效果积木 "${b.key}" 的 priority 必须是数字（角色 ${decl.name}）`);
+                }
+            }
+        }
     }
 }
 
@@ -182,6 +195,7 @@ export function installDeclaredSkills(eventBus, A, B, log, declarations) {
         installAttributeModifiers(A, B, decl);
         installDodgeRules(decl);
     }
+    installDeclaredBlocks(eventBus, A, B, log, declarations);
     installBeforeDamageEffects(eventBus, declarations);
     installOnHitEffects(eventBus, A, B, declarations);
     // 带 type 的声明（chainClaw / kuLian / xinHun / xingFen / dotTick / damageReflect /
@@ -417,5 +431,53 @@ function installDodgeRules(decl) {
                 return lostPct * rule.max;
             });
         }
+    }
+}
+// ═══════════════════════════════════════════════════════════
+// 参数化效果积木（主梁 3）：content mechanics[].blocks 声明式安装
+//   blocks: [{ key, params?, when?, priority? }]
+//   · 不写 when：安装期立即按顺序执行（如开局给词条/护盾）；
+//   · 写 when：挂到对应信号（SIGNAL_TYPES 的键名或信号字符串），触发时执行；
+//     此时积木 ctx.unit/source=持有者角色，ctx.target=信号 data.target（没有则回落到持有者）。
+//   积木列表由 modules/381-effect-blocks.js 注册到 core/248；未注册 key / 缺参数在安装期直接抛错。
+// ═══════════════════════════════════════════════════════════
+function resolveBlockSignal(when) {
+    if (typeof when !== 'string' || !when) return null;
+    const mapped = SIGNAL_TYPES[when] || when;
+    const all = typeof SIGNAL_TYPES === 'object' ? Object.values(SIGNAL_TYPES) : [];
+    return all.indexOf(mapped) >= 0 ? mapped : null;
+}
+
+function installDeclaredBlocks(eventBus, A, B, log, declarations) {
+    for (const decl of declarations) {
+        if (!Array.isArray(decl.blocks) || decl.blocks.length === 0) continue;
+        const all = [...(A || []), ...(B || [])];
+        const holder = all.find(u => u && u.alive && (u.name === decl.name || (u.state && u.state._originName === decl.name)))
+            || all.find(u => u && (u.name === decl.name || (u.state && u.state._originName === decl.name)));
+        if (!holder) continue;
+        const installOne = () => {
+            for (const block of decl.blocks) {
+                const where = `角色 ${decl.name} 的 blocks.${block.key}`;
+                if (block.when !== undefined) {
+                    const when = resolveBlockSignal(block.when);
+                    const priority = typeof block.priority === 'number' ? block.priority : 0;
+                    registerSettlementHook({
+                        when,
+                        priority,
+                        handler: (data) => {
+                            const d = data || {};
+                            const target = d.target || holder;
+                            return runEffectBlocks([block], {
+                                A: d.A || A, B: d.B || B, log: d.log || log,
+                                unit: holder, source: holder, target, decl, data: d
+                            }, where);
+                        }
+                    });
+                } else {
+                    runEffectBlocks([block], { A, B, log, unit: holder, source: holder, target: holder, decl }, where);
+                }
+            }
+        };
+        withLegacyAbilityScope({ owner: decl.name, type: 'blocks', label: 'blocks', holder, A, B, log }, installOne);
     }
 }
