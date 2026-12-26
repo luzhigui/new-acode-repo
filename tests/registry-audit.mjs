@@ -191,6 +191,9 @@ function analyze() {
         }
         for (const m of code.matchAll(/registerElite\(\s*'([^']+)'/g)) regs.elite.add(m[1]);
         for (const m of code.matchAll(/registerElite\(\s*"([^"]+)"/g)) regs.elite.add(m[1]);
+        // 主梁 1（2026-12-26）：tier=strong/boss 角色迁成 core/247 技能卡后以 owner 声明参与 R10 判定
+        if (!regs.cardOwner) regs.cardOwner = new Set();
+        for (const m of code.matchAll(/registerAbilityCard\(\s*\{[\s\S]{0,800}?owner:\s*['"]([^'"]+)['"]/g)) regs.cardOwner.add(m[1]);
         hookCalls.push(...extractSettlementHooks(code, rel));
     }
 
@@ -271,8 +274,8 @@ function analyze() {
             const candidates = [name];
             for (const f of (formMap[name] || [])) candidates.push(f);
             if (ch.forms) for (const f of Object.values(ch.forms)) if (f && f.name) candidates.push(f.name);
-            if (candidates.some(n => regs.elite.has(n))) continue;
-            v('R10', '硬', `tier=${ch.tier} 缺 registerElite 组件工厂`, candidates);
+            if (candidates.some(n => regs.elite.has(n) || (regs.cardOwner && regs.cardOwner.has(n)))) continue;
+            v('R10', '硬', `tier=${ch.tier} 缺 registerElite 组件工厂（或 core/247 技能卡 owner 声明）`, candidates);
         }
     }
 
