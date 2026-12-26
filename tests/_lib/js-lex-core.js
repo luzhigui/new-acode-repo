@@ -12,7 +12,8 @@
 //   ${} 内部 masked 仍按字符串段全掩、owners=S、clean 保原文，不改任何调用方判定面。
 // 导出：CORE_VER / OWNER_LABEL / lexScanCore(src, { withOwner, withClean }) / maskLexicalCore / maskLexicalWithOwnerCore /
 //   lexCleanCore / selfCheckCore（自证：node tests/_lib/js-lex-core.js）
-export const VER = 'tests/_lib/js-lex-core.js V1.0.0';
+// V1.0.1 | 2026-12-26 看板 #450：新增 scanTopLevelArrayBlock(source, declName) 符号锚定顶层数组块抽取（保长度词法掩码 + 括号配平，抗注释/字符串伪登记与行号空白变动），自证 39→44
+export const VER = 'tests/_lib/js-lex-core.js V1.0.1';
 export const CORE_VER = VER;
 export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
 
@@ -184,6 +185,34 @@ export function lexCleanCore(src) {
     return lexScanCore(src, { withClean: true }).clean;
 }
 
+// #450：按导出/声明符号名定位顶层数组声明块（行号/空白/注释无关，括号配平、抗伪登记）。
+// 返回数组体源码（剥注释、保字符串/正则，与旧 stripComments 取样面一致）；找不到或括号不闭合返回 null。
+export function scanTopLevelArrayBlock(source, declName) {
+    const raw = String(source || '');
+    const clean = lexCleanCore(raw);
+    const masked = maskLexicalCore(raw);
+    const name = String(declName || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!name) return null;
+    const re = new RegExp('\\b(?:export\\s+)?const\\s+' + name + '\\s*=\\s*\\[', 'g');
+    let m;
+    while ((m = re.exec(masked))) {
+        let depth = 0;
+        for (const ch of masked.slice(0, m.index)) {
+            if (ch === '{') depth++; else if (ch === '}') depth--;
+        }
+        if (depth !== 0) continue;
+        const open = masked.indexOf('[', m.index + m[0].length - 1);
+        let d = 0, close = -1;
+        for (let i = open; i < masked.length; i++) {
+            if (masked[i] === '[') d++;
+            else if (masked[i] === ']') { d--; if (d === 0) { close = i; break; } }
+        }
+        if (close < 0) return null;
+        return clean.slice(open + 1, close);
+    }
+    return null;
+}
+
 // 内核自证：与 js-lex-mask / 9004 同款口径 + 嵌套模板正反自证（node tests/_lib/js-lex-core.js 直接可跑）。
 export function selfCheckCore() {
     const fails = [];
@@ -252,6 +281,14 @@ export function selfCheckCore() {
     eq('㊲ CRLF masked 等长', M(crlf).length, crlf.length);
     eq('㊳ CRLF 换行数一致', M(crlf).split('\n').length, crlf.split('\n').length);
     eq('㊴ CRLF 后代码保留', M(crlf).includes('const K = 2;'), true);
+    // ㊵–㊴ #450：符号锚定顶层数组块抽取（行号/空白无关 + 伪登记反例）
+    const arr = "/* const RULE_MODULES = [{ fake: 1 }]; */\nconst s = 'const RULE_MODULES = [{ fake: 2 }];';\n\nexport const RULE_MODULES = [\n  { local: 'rule1', from: './a.js' },\n  { local: 'rule2', from: './b.js' },\n];\n";
+    const blk = scanTopLevelArrayBlock(arr, 'RULE_MODULES');
+    eq('㊵ 符号锚定跳过注释/字符串伪登记', !!blk && blk.includes("rule1") && blk.includes("rule2") && !blk.includes('fake'), true);
+    eq('㊶ 数组体保真不含声明头/闭合', !!blk && !blk.includes('RULE_MODULES') && !blk.trim().endsWith(']'), true);
+    eq('㊷ 缺符号返回 null', scanTopLevelArrayBlock(arr, 'NOT_THERE'), null);
+    eq('㊸ 花括号内层声明不算顶层', scanTopLevelArrayBlock('function f() { const SCAN_FILES = ["a.js"]; }', 'SCAN_FILES'), null);
+    eq('㊹ 括号未闭合返回 null', scanTopLevelArrayBlock('const SCAN_FILES = ["a.js";', 'SCAN_FILES'), null);
     fails.total = total;
     return fails;
 }
