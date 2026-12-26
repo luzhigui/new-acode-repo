@@ -60,7 +60,7 @@
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
 export const VER = 'tests/9004static-scan.js V1.9.8';
-import { lexScanCore, lexCleanCore, scanTopLevelArrayBlock } from './_lib/js-lex-core.js';
+import { lexScanCore, lexCleanCore, scanTopLevelArrayBlock , skipWs} from './_lib/js-lex-core.js';
 import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 
 // Node / 浏览器双用判定：自动发现的两套实现（fs 遍历 / manifest.json）与文末 CLI 自举共用这一个开关
@@ -303,7 +303,8 @@ export const SCAN_FILES = [
     './health-rules/9168-d6-butterfly-window-payload.js',
     './health-rules/9169-d6-summon-authorship.js',
     './health-rules/9170-d6-summon-death-exit.js',
-    './health-rules/9171-d6-roster-stats-purity.js',
+    './health-rules/9171-d6-roster-stats-purity.js'
+,
     // 静态守卫（独立 Node 脚本，非回放规则，不进 121；只在此登记以便扫语法/import）
     './health-rules/9172-log-push-guard.js',
     './health-rules/9173-state-key-tag-guard.js',
@@ -1190,10 +1191,7 @@ function lexImportSource(code) {
     return lexScanCore(code, { withClean: true });
 }
 
-function skipWs(src, i) {
-    while (i < src.length && /\s/.test(src[i])) i++;
-    return i;
-}
+
 
 // 从 clean 源码的 i 位置读一个单/双引号字符串字面量；不是字面量返回 null。
 function readQuotedStringAt(src, i) {

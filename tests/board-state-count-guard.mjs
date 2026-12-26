@@ -13,47 +13,10 @@ const board = path.resolve(here, '_registry', 'HEALTH_BOARD.md');
 
 // 任务行正则：| # | 标题 | ... | 状态 | owner | 更新时间 |
 // 状态列在行拆分后第 4 个非空单元格（0-index: | # | 标题 | 验收标准 | 状态 | ...）
-const TASK_ROW_RE = /^\|\s*(\d+)\s*\|/;
 
-// 从行里按 `|` 拆分，取各单元格；返回 { num, state } 或 null（非任务行）
-function parseTaskRow(line) {
-    if (!TASK_ROW_RE.test(line)) return null;
-    const cells = line.split('|').map(c => c.trim()).filter((c, i) => i > 0 && i < line.split('|').length - 1);
-    // cells[0]=#, cells[1]=标题, cells[2]=验收标准, cells[3]=状态, cells[4]=owner, cells[5]=更新时间
-    if (cells.length < 4) return null;
-    const num = Number(cells[0]);
-    if (!Number.isFinite(num)) return null;
-    const state = cells[3];
-    if (!/^(open|doing|done|blocked)$/.test(state)) return null;
-    return { num, state };
-}
 
-/**
- * 按「首次出现行」口径统计各编号的状态。
- * @param {string} boardText
- * @returns {Map<number, string>} 编号 -> 状态（取首次出现行）
- */
-function firstOccurrenceState(boardText) {
-    const map = new Map();
-    for (const line of boardText.split('\n')) {
-        const t = parseTaskRow(line);
-        if (!t) continue;
-        if (!map.has(t.num)) map.set(t.num, t.state);
-    }
-    return map;
-}
-
-/**
- * 统计 open 数（按首次出现行口径）。
- * @param {string} boardText
- * @returns {number}
- */
-function countOpen(boardText) {
-    const states = firstOccurrenceState(boardText);
-    let n = 0;
-    for (const st of states.values()) if (st === 'open') n++;
-    return n;
-}
+// 从行里按 `|` 拆分，取各单元格；返回 { num, state } 或 null（非任务行）——公共件在 _lib/board-guard-helpers.mjs（second-source ⑦ 铁证收编）
+import { TASK_ROW_RE, parseTaskRow, firstOccurrenceState, countOpen } from './_lib/board-guard-helpers.mjs';
 
 // 离线自证（纯逻辑，不碰磁盘基线）
 export function runSelfTest() {
