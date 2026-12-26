@@ -1,7 +1,8 @@
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
-// 预估字节数：约 23.6 KB（24176 字节）
+// 预估字节数：约 25.1 KB（25734 字节）
+// V1.0.1 | 2026-12-26 白骨爪击杀奖励：击杀（直接击杀或斩杀）时给宋青书永久 +songMaxHpOnKill 生命上限（ROUND_STAT_GRANT maxHp 通道）
 // V1.0.0 | 2026-12-25 结构优化二十一：从 modules/310-elite-sixsects-songqingshu.js 拆出 registerMechanicHandler 注册对象与其辅助函数，310 只留组件与舔狗转换
-export const VER = 'modules/374-songqingshu-handlers.js V1.0.0';
+export const VER = 'modules/374-songqingshu-handlers.js V1.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
@@ -90,7 +91,8 @@ export const chainClawHandler = {
     fields: {
         baseDmg: 'number', chainProcChance: 'number', chainProcMax: 'number',
         chainProcRampAt: 'number', songDeadBonus: 'number', chainProcDecay: 'number',
-        lostHpRatio: 'number', maxHpRatio: 'number', executeThreshold: 'number'
+        lostHpRatio: 'number', maxHpRatio: 'number', executeThreshold: 'number',
+        songMaxHpOnKill: 'number'
     },
     install({ eventBus, decl }) {
         const meta = MECHANIC_META[MECHANIC_TYPES.CHAIN_CLAW];
@@ -133,6 +135,7 @@ export const chainClawHandler = {
             const hits = [];
             let executeInfo = null;
             let totalHeal = 0;
+            let clawKilled = false;   // 白骨爪本次攻击是否击杀（含直接打死 / 斩杀）→ 击杀后给宋青书永久加生命上限
             let simulatedTargetHp = target.hp;
             let simulatedShield = target.state._shield || 0;
             let simulatedPermShield = target.state._permShield || 0;
@@ -175,8 +178,9 @@ export const chainClawHandler = {
                     totalHeal += healAmount;
                     simulatedSongHp += healAmount;
                 }
-                if (isDeadByHit) break;
+                if (isDeadByHit) { clawKilled = true; break; }
                 if (isExecute) {
+                    clawKilled = true;
                     // 斩杀那一刀同样回血给宋青书（老板拍板）：斩杀伤害=目标残血（设计值，
                     //   core/217 落地时取扣减后同口径），按每爪同公式计入 totalHeal
                     if (song && song.alive) {
@@ -209,6 +213,15 @@ export const chainClawHandler = {
                 recordHpAudit(song, 'clawHeal', totalHeal, '爪击回血');
             } else if (song && song.alive) {
                 log.push({ factType: FACT_TYPES.CLAW_NO_HEAL, data: {} });
+            }
+            // 白骨爪击杀奖励：本次击杀（直接击杀或残血斩杀）→ 宋青书永久 +songMaxHpOnKill 生命上限
+            if (clawKilled && song && song.alive && data && data.declarations) {
+                const killMaxHp = s.songMaxHpOnKill;
+                if (killMaxHp == null) throw new Error('缺技能参数: 周芷若.mechanics.chainClaw.songMaxHpOnKill');
+                if (killMaxHp > 0) {
+                    data.declarations.push({ type: EFFECT_TYPES.ROUND_STAT_GRANT, field: 'maxHp', delta: killMaxHp, target: song, source: unit, reason: '九阴白骨爪击杀' });
+                    pushSkillAnnounce(data.log, song, '九阴白骨爪', `🩸 ${unit.name} 白骨爪击杀 ${target.name}，${song.name} 永久获得 ${fmtNum(killMaxHp)} 点生命上限`, { floatText: `❤️上限+${killMaxHp}`, floatUid: song.uid });
+                }
             }
         });
     }

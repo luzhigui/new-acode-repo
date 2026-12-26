@@ -1,5 +1,5 @@
 {
-  "version": "5.21.12",
+  "version": "5.21.13",
   "updated": "2026-12-26",
 
   "config": {
@@ -56,7 +56,7 @@
       "mechanics": [
         {
           "type": "chainClaw",
-          "baseDmg": 2,
+          "baseDmg": 3,
           "lostHpRatio": 0.015,
           "maxHpRatio": 0.015,
           "executeThreshold": 0.15,
@@ -65,14 +65,15 @@
           "chainProcRampAt": 1.00,
           "songDeadBonus": 0.10,
           "chainProcDecay": 0.02,
+          "songMaxHpOnKill": 20,
           "jealous": {
-            "baseDmg": 2,
+            "baseDmg": 3,
             "lostHpRatio": 0.015,
             "maxHpRatio": 0.02,
             "executeThreshold": 0.18
           },
           "jealous2": {
-            "baseDmg": 2,
+            "baseDmg": 3,
             "lostHpRatio": 0.015,
             "maxHpRatio": 0.02,
             "executeThreshold": 0.18
@@ -90,26 +91,29 @@
       "skills": {
         "nineYinClaw": {
           "name": "九阴白骨爪",
-          "desc": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀",
-          "descJealous": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀（无忌在场强化）",
-          "descJealous2": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀（小昭姐妹在场·嫉妒2，数值暂同嫉妒1）",
+          "desc": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀；白骨爪击杀目标时，宋青书永久+{songMaxHpOnKill}生命上限",
+          "descJealous": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀；白骨爪击杀目标时，宋青书永久+{songMaxHpOnKill}生命上限（无忌在场强化）",
+          "descJealous2": "基础{baseDmg}+已损失{lostHpRatio}%+最大{maxHpRatio}%追击，≤{executeThreshold}%斩杀；白骨爪击杀目标时，宋青书永久+{songMaxHpOnKill}生命上限（小昭姐妹在场·嫉妒2，数值暂同嫉妒1）",
           "paramsJealous": {
-            "baseDmg": 2,
+            "baseDmg": 3,
             "lostHpRatio": 0.015,
             "maxHpRatio": 0.02,
-            "executeThreshold": 0.18
+            "executeThreshold": 0.18,
+            "songMaxHpOnKill": 20
           },
           "paramsJealous2": {
-            "baseDmg": 2,
+            "baseDmg": 3,
             "lostHpRatio": 0.015,
             "maxHpRatio": 0.02,
-            "executeThreshold": 0.18
+            "executeThreshold": 0.18,
+            "songMaxHpOnKill": 20
           },
           "descTruth": {
             "baseDmg": { "type": "chainClaw", "field": "baseDmg", "scale": 1 },
             "lostHpRatio": { "type": "chainClaw", "field": "lostHpRatio", "scale": 100 },
             "maxHpRatio": { "type": "chainClaw", "field": "maxHpRatio", "scale": 100 },
-            "executeThreshold": { "type": "chainClaw", "field": "executeThreshold", "scale": 100 }
+            "executeThreshold": { "type": "chainClaw", "field": "executeThreshold", "scale": 100 },
+            "songMaxHpOnKill": { "type": "chainClaw", "field": "songMaxHpOnKill", "scale": 1 }
           }
         }
       },
