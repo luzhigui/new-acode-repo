@@ -1,8 +1,9 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
-// 预估字节数：约 45.4 KB（46500 字节）
+// 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.1';
+export const VER = 'core/233-state-schema-data.js V1.0.2';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -241,7 +242,7 @@ export const BATTLE_STATE_SCHEMA = {
     _stealEpoch:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空智·偷学来源白名单（modules/341 写，core/214 addMod 读）：只有 source 命中名单的词条才打戳
     //   2026-12-25 起停用：由技能卡账本 core/247 的 mod.fromAbility 戳取代（不再按中文名白名单打戳），字段留位兼容旧存档
-    _stealSources:           { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [DEPRECATED]
+    _stealSources:           { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX] [DEPRECATED]
     // 2026-12-25 技能交互骨架（core/247 账本 + core/248 效果卡实例）：
     _grantedAbilities:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 本回合被授予的技能卡 [{cardId, owner, label}]（空智偷学写、247 安装器读；每回合开始清空）
     _effects:                { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 效果卡实例 [{kind, owner, label, rounds, ...}]（248 每回合重挂驱动读，跨回合保留）
