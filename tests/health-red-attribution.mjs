@@ -1,7 +1,8 @@
+// V1.1.0 | 2026-12-26 看板 #456：新增纯函数 formatRedRows，供 run-all 失败摘要后对红项关键输出做只读五类归因（合成样本并入 --selftest；不改既有分类/退码）。
 // V1.0.1 | 2026-12-26 看板 #449：补实测预估字节数占位（逻辑/判据零改）。
 // V1.0.0 | 2026-12-25 看板 #443：体检红项自动归因只读分类器草案——按五类（业务回归 / 主代码WIP / 锚点过期 / 环境缺工具 / 基线待拍板）对给定输出证据输出归类+依据；只读不判红、不接 run-all CHECKS、不改退码。
-// 预估字节数：约 6.0 KB（6048 字节）
-export const VER = 'tests/health-red-attribution.mjs V1.0.1';
+// 预估字节数：约 7.8 KB（7795 字节）
+export const VER = 'tests/health-red-attribution.mjs V1.1.0';
 
 import fs from 'node:fs';
 
@@ -56,6 +57,21 @@ export function classifyEvidence(raw) {
     return pick('business_regression', ['输出含红项/失败信号，但不符合 WIP/锚点/环境/基线特征，默认归为业务回归（需人工复核）']);
 }
 
+// 纯格式化：只处理 ok===false 的红项行（run-all 的 rows 结构），逐条调用分类器输出「红项→五类归因+依据」。
+export function formatRedRows(rows, classify = classifyEvidence) {
+    const out = [];
+    for (const r of rows || []) {
+        if (!r || r.ok !== false) continue;
+        const code = r.code ?? 1;
+        const got = classify(`❌ 失败 exit=${code} ${r.key || ''}`);
+        out.push({
+            name: String(r.name ?? ''), code, category: got.category, label: got.label, reasons: got.reasons,
+            line: `   · ${String(r.name ?? '')}  exit=${code} → ${got.label}（${got.category}）  依据：${got.reasons.join('；')}`
+        });
+    }
+    return out;
+}
+
 function selftest() {
     const cases = [
         ['业务回归：运行时 ReferenceError', 'ReferenceError: zhouPriority is not defined', 'business_regression'],
@@ -73,8 +89,23 @@ function selftest() {
         console.log(`${ok ? '✅' : '❌'} ${name} → ${got.label}（${got.category}）`);
         if (ok) pass++;
     }
-    console.log(`── 自测结论：${pass}/${cases.length} ${pass === cases.length ? 'PASS' : 'FAIL'} ──`);
-    if (pass !== cases.length) process.exitCode = 1;
+    const sampleRows = [
+        { ok: false, name: '样例：脏树守卫', code: 1, key: '❌ 脏树守卫：检测到未提交 WIP' },
+        { ok: true, name: '样例：绿项', code: 0, key: '✅ 通过' },
+        { ok: false, name: '样例：缺依赖', code: 1, key: "Cannot find package 'acorn'" },
+    ];
+    const gotRows = formatRedRows(sampleRows);
+    const rowChecks = [
+        ['合成样本：绿项跳过仅归因红项', gotRows.length === 2 && gotRows.every(x => x.name !== '样例：绿项')],
+        ['合成样本：WIP/缺工具逐行归类', gotRows[0]?.category === 'main_wip' && gotRows[1]?.category === 'env_missing_tool'],
+    ];
+    for (const [name, ok] of rowChecks) {
+        console.log(`${ok ? '✅' : '❌'} ${name}`);
+        if (ok) pass++;
+    }
+    const total = cases.length + rowChecks.length;
+    console.log(`── 自测结论：${pass}/${total} ${pass === total ? 'PASS' : 'FAIL'} ──`);
+    if (pass !== total) process.exitCode = 1;
 }
 
 function main() {

@@ -1,3 +1,4 @@
+// V1.85.0 | 2026-12-26 看板 #456/#457：失败摘要后对 CHECKS 红项关键输出调用 health-red-attribution 纯分类器打印只读五类归因（不改 CHECKS 分母/判定/退码/既有输出顺序）；OBSERVES 增挂覆盖率语义行为探针 tests/coverage-semantics-behavior-probe.mjs（hard:true，不进 CHECKS、不改退码；判据/阈值/基线零改）。
 // V1.84.1 | 2026-12-26 能量机制后续优化：OBSERVES 增挂「能量机制回归自证」tests/energy-ult-case.mjs（22/22 PASS；覆盖回能差分审计 / 五专属+四通用奥义 / 满能待发 / 奥义醒目渲染 / --no-energy 开关，只加观察项、不改 CHECKS 分母与退码口径）。
 // V1.84.0 | 2026-12-26 看板 #449：OBSERVES 增挂「体检红项归因分类器自检」tests/health-red-attribution.mjs --selftest（7/7 PASS，只读不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
 // V1.83.2 | 2026-12-25 看板 #444：OBSERVES 增挂两条只读普查——源码文本锚点普查 tests/source-anchor-census.mjs 与体检规则判定类型普查 tests/health-rule-type-census.mjs（均只报不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
@@ -336,6 +337,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { formatRedRows } from './health-red-attribution.mjs';
 
 // 第 161 轮冲突裁决：上游 V1.20.0 与本线 V1.22.0 各自独立演进，取本地更高版本 V1.22.0；
 //   上游新增的 CHECKS 项「分层依赖方向(新增闸门)」作为新红线**保留**（非放宽，不删上游闸门）。
@@ -354,7 +356,7 @@ import path from 'node:path';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.84.1';
+export const VER = 'tests/run-all.mjs V1.85.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -857,7 +859,9 @@ const OBSERVES = [
     // V1.84.0 | 2026-12-26 看板 #449：红项归因分类器自证挂 OBSERVES + hard:true（只读不判红，不进 CHECKS，退码口径不变）。
     { name: '体检红项归因分类器自检(只读)', script: 'tests/health-red-attribution.mjs', args: ['--selftest'], hard: true },
     // V1.84.1 | 2026-12-26 能量机制后续优化：新增能量回归用例挂 OBSERVES + hard:true（只加覆盖，不动 CHECKS 分母/退码）。
-    { name: '能量机制回归自证', script: 'tests/energy-ult-case.mjs', args: [], hard: true }
+    { name: '能量机制回归自证', script: 'tests/energy-ult-case.mjs', args: [], hard: true },
+    // V1.85.0 | 2026-12-26 看板 #457：覆盖率/触发率语义行为探针（#454）挂 OBSERVES + hard:true（只读运行期取证，不进 CHECKS，不改退码口径）。
+    { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
@@ -986,6 +990,14 @@ console.log('---------------------------------------------------------');
 console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
     + (FORENSIC ? '（--forensic：只跑一次性取证探针，未跑 CHECKS 守门）'
         : (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿'))));
+
+// V1.85.0 看板 #456：失败汇总后仅追加只读归因提示，不改既有输出行顺序、CHECKS 分母、failed 与退码。
+const redRows = formatRedRows(rows);
+if (redRows.length) {
+    console.log('---------------------------------------------------------');
+    console.log('🔎 红项只读归因（health-red-attribution 分类器；不改判定/退码，仅供研判）：');
+    for (const a of redRows) console.log(a.line);
+}
 
 // 观察项（V1.2.0）：只跑只报，不计退码。
 // V1.38.0：补「显形」——不再丢弃 r.status。非 0 项打 ❌ exit=N 并收进 observeFails，末尾汇总点名。

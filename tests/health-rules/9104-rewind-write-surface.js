@@ -1,3 +1,5 @@
+// V1.1.0 | 2026-12-26 看板 #458：硬编码 ui/727、player/504 相对路径改为按导出符号（enterReview/exitReview/playStepInterleaved）+ locateExportDeclBlock 定位（拆文件/改编号/挪行号不失效）；判据/输出零改。
+// 预估字节数：约 7.4 KB（7426 字节）
 // 回放写入面唯一入口（静态）：ui/727 只有 enterReview / exitReview 允许改真实账本
 //   （battleLog / battleFacts），player/504 只许往「当前账本」的即时引用 push，禁止 set 换账本。
 // 为什么需要：回看不许污染本局记录 —— 隔离靠「进场换临时数组、退出按引用还原」。
@@ -10,28 +12,50 @@
 //   ④ exitReview 必须按「快照引用」还原（S.snap.battleLog / S.snap.battleFacts），不是拷贝副本；
 //   ⑤ player/504 全文不得 set 两份账本；它的 push 源必须是 GlobalStore.get(...) 的即时引用
 //      （两处 push 存在 = 零锚点，防止 push 被删后规则假绿）。
-export const VER = 'tests/health-rules/9104-rewind-write-surface.js V1.0.0';
+export const VER = 'tests/health-rules/9104-rewind-write-surface.js V1.1.0';
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enterReview, exitReview, startPlay, resumePlay, pausePlay, prevStep, nextStep, prevCue, nextCue, fastForward } from '../../tools/839-rewind/8002-rewind-core.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
+import { locateExportDeclBlock } from '../_lib/js-lex-core.js';
+import { SCAN_DIRS } from '../_lib/health-scan-dirs.mjs';
 
-
-function read(rel) { return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'); }
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+function walkJs(dir, out = []) {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, ent.name);
+        if (ent.isDirectory()) walkJs(abs, out);
+        else if (ent.isFile() && ent.name.endsWith('.js')) out.push(abs);
+    }
+    return out;
+}
+function locateExportSource(symbol, dirs) {
+    for (const dir of dirs) {
+        const absDir = path.join(ROOT, dir);
+        if (!existsSync(absDir)) continue;
+        for (const abs of walkJs(absDir)) {
+            const raw = readFileSync(abs, 'utf8');
+            const block = locateExportDeclBlock(raw, symbol);
+            if (block) return { raw, block: block.text, abs };
+        }
+    }
+    return null;
+}
 function count(s, re) { return (s.match(re) || []).length; }
 
 export const rule253 = {
     group: '战报与渲染一致性',
     name: '回放写入面唯一入口(进场清空/退出按引用还原)',
     test: function(ctx, log) {
-        let src727 = '', src504 = '';
-        try {
-            src727 = read('../../tools/839-rewind/8002-rewind-core.js');
-            src504 = read('../../player/504-player-play-step.js');
-        } catch (e) {
-            return { fail: true, msg: '读不到 ui/727 或 player/504 源码：' + (e && e.message || e) };
+        const f727 = locateExportSource('enterReview', ['tools']);
+        const f504 = locateExportSource('playStepInterleaved', SCAN_DIRS);
+        const exitBlock = f727 ? locateExportDeclBlock(f727.raw, 'exitReview') : null;
+        if (!f727 || !f504 || !exitBlock) {
+            return { fail: true, msg: '读不到 ui/727 或 player/504 源码：未按导出符号定位到 enterReview / exitReview / playStepInterleaved' };
         }
+        const src727 = f727.raw;
+        const src504 = f504.raw;
 
         const SET_LOG = /GlobalStore\.set\('battleLog'/g;
         const SET_FACTS = /GlobalStore\.set\('battleFacts'/g;
@@ -42,12 +66,12 @@ export const rule253 = {
         }
 
         // ② 只许出现在 enterReview / exitReview
-        const enter = srcOf(enterReview);
-        const exitS = srcOf(exitReview);
+        const enter = f727.block;
+        const exitS = exitBlock.text;
         const others = {
-            startPlay: srcOf(startPlay), resumePlay: srcOf(resumePlay), pausePlay: srcOf(pausePlay),
-            prevStep: srcOf(prevStep), nextStep: srcOf(nextStep),
-            prevCue: srcOf(prevCue), nextCue: srcOf(nextCue), fastForward: srcOf(fastForward)
+            startPlay: String(startPlay), resumePlay: String(resumePlay), pausePlay: String(pausePlay),
+            prevStep: String(prevStep), nextStep: String(nextStep),
+            prevCue: String(prevCue), nextCue: String(nextCue), fastForward: String(fastForward)
         };
         const enterWrites = count(enter, SET_LOG) + count(enter, SET_FACTS);
         const exitWrites = count(exitS, SET_LOG) + count(exitS, SET_FACTS);
