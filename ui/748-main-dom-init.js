@@ -1,6 +1,7 @@
 // ui/748-main-dom-init.js — 主入口 DOM 启动/按钮绑定/封面流程（从 ui/702 DOMContentLoaded 拆出）
-// 预估字节数：约 26 KB（26600 字节）
-export const VER = 'ui/748-main-dom-init.js V1.0.0';
+// 预估字节数：约 26.4 KB（27000 字节）
+// V1.0.1 | 2026-12-26 初始化入口兜底：DOMContentLoaded 已错过（readyState 非 loading）时直接执行，避免封面按钮全失效
+export const VER = 'ui/748-main-dom-init.js V1.0.1';
 import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import './730-error-capture.js';
@@ -78,7 +79,9 @@ import { AudioManager } from '../modules/304-audio-manager.js';
 
 export function installMainDomInit(env) {
     const { setStage, onAnyButtonClick, autoScrollLog, showEliteGallery, stepAdjustStart, stepAdjustMove, stepVoteOpen, stepCountdown, stepBuff, stepBattleStart, isOpeningCgDone, showOpeningCg, _randLocal, LOG_LINE1, TRASH_TALK_ALLY, TRASH_TALK_ENEMY, netSession, updateScoreBadge, S, coverRef } = env;
-    document.addEventListener('DOMContentLoaded', async function() {
+    // 兜底：模块若因顶层 await 等异步依赖在 DOMContentLoaded 之后才求值，监听器永远收不到事件；
+    //   已 complete/interactive 时直接执行初始化（2026-12-26 301 顶层 await 致封面全失效事故）。
+    const runDomInit = async function() {
     const controls = document.querySelector('.controls');
     if (controls) controls.style.zIndex = '100';
 
@@ -376,6 +379,7 @@ export function installMainDomInit(env) {
     } catch(e) {
         console.error('[光明顶5v5测试版] 初始化错误：', e.stack || e.message || e);
     }
-
-    });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runDomInit);
+    else runDomInit();
 }
