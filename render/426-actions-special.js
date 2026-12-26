@@ -1,8 +1,9 @@
 // render/426-actions-special.js — 舞台动作定义分片 SPECIAL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 21.5 KB（约 21900 字节）
+// 预估字节数：约 27.4 KB（28077 字节）
+// V1.1.1 | 2026-12-26 能量奥义释放反馈加强版：格子短促金光 + 两圈金环 + 顶部金色横幅 1.2s + 现成 sfx_fly/sfx_melee 叠播（经 infra/117）
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
-export const VER = 'render/426-actions-special.js V1.1.0';
+export const VER = 'render/426-actions-special.js V1.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { clock } from '../infra/103-clock.js';
@@ -19,6 +20,60 @@ import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions
 
 // 业火浮层清屏令牌：只在本文件 BURN_FIELD.fx 内递增/比较（422 不引用，不能留在 422）
 let _burnToken = 0;
+
+// 能量奥义「加强版」顶部金色横幅开关：先上线试效果；不行改成 false 即关闭横幅（格子金光/金环/音效/飘字/战报都不受影响）
+const ULT_BANNER_ENABLED = true;
+
+// 能量奥义释放瞬间（加强版）：格子短促金光 + 两圈金环扩散 + 可选 1.2s 顶部金色横幅。
+//   画在 #battlefield 独立浮层（不挂格子 class，避免 resetCell 每帧 className='cell' 抹掉）；快进已由调用方 isFxSkipped 拦。
+function showEnergyUltCastFx(cell, unitName, skillName) {
+    const bf = document.getElementById('battlefield');
+    if (!bf || !cell) return;
+    const bfRect = bf.getBoundingClientRect();
+    const r = cell.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const x = r.left - bfRect.left;
+    const y = r.top - bfRect.top;
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:60;overflow:visible';
+    bf.appendChild(layer);
+
+    const flash = document.createElement('div');
+    flash.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;border-radius:6px;pointer-events:none;`;
+    layer.appendChild(flash);
+    flash.animate([
+        { transform:'scale(1)', background:'rgba(255,244,191,0)', borderColor:'rgba(255,213,74,0)', boxShadow:'0 0 0 rgba(255,200,50,0)' },
+        { transform:'scale(1.065)', background:'rgba(255,244,191,.9)', borderColor:'rgba(255,213,74,1)', boxShadow:'0 0 18px 4px rgba(255,205,60,.95)', offset:.12 },
+        { transform:'scale(1.03)', background:'rgba(255,233,138,.75)', borderColor:'rgba(255,207,51,1)', boxShadow:'0 0 14px 2px rgba(255,205,60,.72)', offset:.48 },
+        { transform:'scale(1)', background:'rgba(255,244,191,0)', borderColor:'rgba(255,213,74,0)', boxShadow:'0 0 0 rgba(255,200,50,0)' }
+    ], { duration:860, easing:'cubic-bezier(.22,.9,.3,1)', fill:'forwards' });
+
+    [[0, 'rgba(255,213,74,.95)', '0 0 10px rgba(255,205,60,.85), inset 0 0 8px rgba(255,225,120,.55)'],
+     [80, 'rgba(255,236,170,.75)', 'none']].forEach(([delay, color, shadow]) => {
+        const ring = document.createElement('div');
+        ring.style.cssText = `position:absolute;left:${x - 2}px;top:${y - 2}px;width:${r.width + 4}px;height:${r.height + 4}px;box-sizing:border-box;border-radius:8px;border:2px solid ${color};box-shadow:${shadow};pointer-events:none;`;
+        layer.appendChild(ring);
+        ring.animate([
+            { opacity:.95, transform:'scale(1)' },
+            { opacity:0, transform:'scale(1.36)' }
+        ], { duration:680, delay, easing:'ease-out', fill:'forwards' });
+    });
+
+    if (ULT_BANNER_ENABLED) {
+        const banner = document.createElement('div');
+        banner.textContent = `⚡ ${unitName || ''} · ${skillName || '奥义'}`;
+        banner.style.cssText = 'position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;padding:7px 20px;border-radius:99px;background:linear-gradient(135deg, rgba(255,242,180,.98), rgba(255,203,66,.98));border:1.5px solid #fff6c8;color:#4a2c00;font-weight:800;font-size:13px;letter-spacing:.5px;white-space:nowrap;max-width:94%;box-shadow:0 0 28px rgba(255,200,60,.95), 0 6px 18px rgba(0,0,0,.35);';
+        layer.appendChild(banner);
+        banner.animate([
+            { opacity:0, transform:'translate(-50%,-50%) scale(.9)' },
+            { opacity:1, transform:'translate(-50%,-50%) scale(1.03)', offset:.16 },
+            { opacity:1, transform:'translate(-50%,-50%) scale(1)', offset:.24 },
+            { opacity:1, transform:'translate(-50%,-50%) scale(1)', offset:.82 },
+            { opacity:0, transform:'translate(-50%,-50%) scale(1)' }
+        ], { duration:1250, easing:'ease-out', fill:'forwards' });
+    }
+    setTimeout(() => layer.remove(), 1300);
+}
 
 export const SPECIAL_ACTION_DEFS = {
     [STAGE_ACTION_TYPES.BUFF_EFFECT]: {
@@ -328,6 +383,13 @@ export const SPECIAL_ACTION_DEFS = {
                         cell.classList.add('cell-protected');
                         setTimeout(() => cell.classList.remove('cell-protected'), 600);
                     }
+                }
+                if (action.energyUlt) {
+                    const cell = document.querySelector(`#allyGrid [data-uid="${unit.uid}"], #enemyGrid [data-uid="${unit.uid}"]`);
+                    showEnergyUltCastFx(cell, unit.name, action.skillName);
+                    // 加强版音效：先用仓库现有 sfx_fly + sfx_melee 错 90ms 叠播（与 demo 一致，经 infra/117 端口）
+                    playSfx(ROLE_TYPES.FLYER, { playbackRate: 0.95 });
+                    clock.wait(90).then(() => playSfx(ROLE_TYPES.WARRIOR, { playbackRate: 0.92 }));
                 }
                 if (action.text) eventBus.emit(FX_SIGNALS.SKILL_FLOAT, { unit, text: action.text });
             }

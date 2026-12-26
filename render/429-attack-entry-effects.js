@@ -1,8 +1,9 @@
 // render/429-attack-entry-effects.js — 攻击组内 entries 与标记 → 演出前后特效列表（从 render/428 拆出）
-// 预估字节数：约 15.5 KB（15833 字节）
+// 预估字节数：约 15.7 KB（16087 字节）
+// V1.0.1 | 2026-12-26 组内能量奥义 SKILL_ANNOUNCE 透传 energyUlt / skillName 给 SKILL_FLOAT 演出
 // V1.0.0 | 2026-12-25 从 render/428-attack-translator-impl.js 拆出攻击组内特效翻译，428 专注主攻击动作
 
-export const VER = 'render/429-attack-entry-effects.js V1.0.0';
+export const VER = 'render/429-attack-entry-effects.js V1.0.1';
 import { STAGE_ACTION_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_EFFECT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { makeHealAction } from './418-actions-translate-heal.js';
 import { ATTACK_GROUP_HEAL_FACTS } from '../infra/107-fact-contract.js';
@@ -206,6 +207,8 @@ if (e.type === 'buff-splash' || (e.factType && [FACT_TYPES.METEOR_SHOWER_SPLASH,
             kind: STAGE_ACTION_TYPES.SKILL_FLOAT,
             targetUid: sa.floatUid,
             text: sa.floatText,
+            energyUlt: sa.energyUlt === true,
+            skillName: sa.energyUlt ? (sa.skillName || '') : undefined,
             factIndex: index,
             timing: 'afterText'
         });

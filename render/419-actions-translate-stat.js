@@ -1,7 +1,8 @@
 // render/419-actions-translate-stat.js — fact → stageAction 翻译器·属性召唤族（38 拆分）
-// 预估字节数：约 15.8 KB（16147 字节）
+// 预估字节数：约 16.4 KB（16764 字节）
+// V1.1.8 | 2026-12-26 能量奥义 SKILL_ANNOUNCE 透传 energyUlt / skillName 给 SKILL_FLOAT 演出（加强版格子金光+金环+顶部横幅）
 import { STAGE_ACTION_TYPES, FACT_TYPES, BUFF_EFFECT_TYPES } from '../infra/106-battle-enums.js';
-export const VER = 'render/419-actions-translate-stat.js V1.1.7';
+export const VER = 'render/419-actions-translate-stat.js V1.1.8';
 
 // 属性召唤族翻译器表（键=factType）
 export const STAT_TRANSLATORS = {
@@ -334,6 +335,8 @@ function translateSkillAnnounce(data, index) {
         targetUid: data.floatUid,
         text: data.floatText,
         small: !!data.floatSmall,
+        energyUlt: data.energyUlt === true,
+        skillName: data.energyUlt ? (data.skillName || '') : undefined,
         factIndex: index,
         timing: 'afterText'
     };

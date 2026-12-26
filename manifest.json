@@ -1,11 +1,11 @@
 {
- "ver": "51d77e3a9da885a3f1d3907a8b8d81db138c930c41c91c11a22586f4d59e2391",
+ "ver": "29e4bd953740d0a6cc5d4838499b0e642d6b80f8285d75cbc7246de704a126f5",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 281,
  "files": [
   [
    "content/001-game-data.json",
-   "568a6f3f2beaa3fe689b83352fe800014aa9e22aea8d8a41457b0e9879566ada"
+   "26fb51613040805b4ea2e8b5c8ffc8f8383e84d30a25a5e34d84713bd2db4661"
   ],
   [
    "content/002-hex-enhance.json",
@@ -729,7 +729,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "16eab0fca65accbb3cd100168299ea983528617995c6650a6906ca123a2e79ce"
+   "31fef23fda4b9eea58e0d28e34598000baeccfd5f7c06f14aa29a3bdad430f4a"
   ],
   [
    "modules/375-tangwenliang-position.js",
@@ -897,7 +897,7 @@
   ],
   [
    "render/419-actions-translate-stat.js",
-   "20c5b03802ea9661a6bfcad94f86f3fff6fa1627c853be4c987cd2cd443ab174"
+   "3168dfd333972b50f4c2101f0d166aa2752df20a15a41cb9024fc6b15645a64a"
   ],
   [
    "render/420-actions-defs.js",
@@ -925,7 +925,7 @@
   ],
   [
    "render/426-actions-special.js",
-   "a2dc1fc94d58df7dcb2c170da55acb68a42b7e3a6eacc92a2ace1d6eaf5ad08f"
+   "888e90503828b0f761b47dd9c4e7b58d31a74b0cde1ecfdef98df6b4d1320cfe"
   ],
   [
    "render/427-actions-tail.js",
@@ -937,7 +937,7 @@
   ],
   [
    "render/429-attack-entry-effects.js",
-   "1c2daf89b5529fe25f9e00f3d83e129ddd96f4f180dcfe07cfbf81ccaab633da"
+   "50284e7ef5c1bd6b452f337a1e500256fc7c03a44248fa02d91bbfba225472a3"
   ],
   [
    "render/430-grid-cell-labels.js",
