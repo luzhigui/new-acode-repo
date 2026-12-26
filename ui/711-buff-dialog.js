@@ -1,6 +1,7 @@
 // ui/711-buff-dialog.js — 海克斯手选弹窗
 // 预估字节数：约 10.3 KB（10520 字节）
 export const VER = 'ui/711-buff-dialog.js V6.6.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { CONFIG } from '../core/201-config-5v5.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -59,7 +60,7 @@ export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, i
                 // 「快来护驾」的召唤**不在这里做**：引擎每回合用 state.ally.map(clone) 重建队伍，
                 //   本函数的 team 是 .filter() 副本，往它 push 的新单位下一回合就会被丢掉 = 白选。
                 //   召唤统一由引擎 core/210 回合开头的 spawnZhangRescueIfNeeded 完成。
-                const xz = team.find(u => u.isXiaoZhaoBrother);
+                const xz = team.find(u => hasHeroFlag(u, 'isXiaoZhaoBrother'));
                 if (xz) addPermanentBuff(xz, pick, newBuff.name, {});
             }
             resolve(newBuff);
@@ -123,7 +124,7 @@ export function showBuffPopup(c, camp = CAMP_TYPES.ALLY, presetChoices = null, i
                 recordUsedBuffKey(b.value);
                 if (camp === CAMP_TYPES.ALLY) {
                     // 召唤同上：不在 UI 层做，由引擎 core/210 回合开头统一处理
-                    const xiaoZhao = team.find(u => u.isXiaoZhaoBrother);
+                    const xiaoZhao = team.find(u => hasHeroFlag(u, 'isXiaoZhaoBrother'));
                     if (xiaoZhao) {
                         addPermanentBuff(xiaoZhao, b.value, newBuff.name, {});
                     }

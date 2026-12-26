@@ -6,6 +6,7 @@
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.2';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive, teamOf } from '../core/203-battle-utils.js';
@@ -69,7 +70,7 @@ export function createHanLiSaComponent() {
             //   ③ 全场嘲讽本回合只打他；回合末走既有 ON_ROUND_END(===2) 爆发分支，盾一并清零
             //   ④ 本回合承伤桶按实际掉血全额计（HP_LOSS_APPLIED，不吃 bucketConvert）
             //   一场只触发一次（_hlsPowerUsed 是整场字段，跨局由 resetBattleTransientState 归零）。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON, (data) => {
                 // 强化回合标记每回合先清：不依赖回合末清，防他本回合阵亡后标记残留
                 hls.state._hlsTaunt = false;
                 hls.state._hlsTrueAbsorb = false;
@@ -105,7 +106,7 @@ export function createHanLiSaComponent() {
             });
 
             // —— 普攻命中后：九阳 / 寒毒 / 解锁蓄力 ——
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HLS_JIUYANG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HLS_JIUYANG, (data) => {
                 if (data.unit !== hls) return;
                 if (data.unit.state._isLinkAttack) return;      // 额外/被动出手不计
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
@@ -184,7 +185,7 @@ export function createHanLiSaComponent() {
             // 全部伤害统一走 core/214 applyStatChange 咽喉广播实扣值（HP_LOSS_APPLIED），
             // 旧 AFTER_DAMAGE_APPLIED / CLAW_DAMAGE_APPLIED 两个入桶口同日撤除防双计。
             // 强化回合真转化 = 实际伤害全额（不再用攻击力代伤——有的角色伤害比攻击力高，代伤会少算）
-            eventBus.on(SIGNAL_TYPES.HP_LOSS_APPLIED, 50, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HP_LOSS_APPLIED, 50, (data) => {
                 if (data.target !== hls) return;
                 if (!(data.dmg > 0)) return;
                 const arr = hls.state._hlsTaken;
@@ -194,7 +195,7 @@ export function createHanLiSaComponent() {
             });
 
             // —— 护盾吸收播报（承伤累计已迁 HP_LOSS_APPLIED 单监听，2026-11-21 老板拍板）——
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 3, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 3, (data) => {
                 if (data.target !== hls) return;
                 // core/212 写在本击的 absorbed 量：谁的日志归谁——护盾吸收是寒离飒的承伤反应，
                 //   不再插进攻击者的攻击组（pushInfo），改为紧跟本击攻击组之后的独立播报行
@@ -209,7 +210,7 @@ export function createHanLiSaComponent() {
             //   独立选敌（targetUid=null，第一下打死就换人）、独立命中/伤害、独立触发九阳/寒冰。
             //   reason 刻意不进 LINK_REASONS —— 否则会被置 _isLinkAttack，技能特效 handler 首行就 return。
             //   用 _linkReason=='hanlisaDouble' 防第二拳递归再触发（同一回合可多次触发，不设每回合次数上限）。
-            eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, 12, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_ATTACK, 12, (data) => {
                 if (data.unit !== hls || !hls.alive) return;
                 if (hls.state._isLinkAttack) return;
                 if (hls.state._linkReason === 'hanlisaDouble') return;
@@ -232,7 +233,7 @@ export function createHanLiSaComponent() {
             //   相位 1 → 本回合首次轮到：skip、转 3（已跳过，等回合末爆发）、护盾刷到上限。
             //   相位 3 → 已跳过又被雄鹰恢复行动力：仍 skip（不打人），攻击力原值累加进轰拳基数，护盾再刷。
             //   相位 2 属「寒离飒强化」路径（ON_ROUND_START 直接置 2，轮到行动同样跳过并刷新 25% 盾），由下方分支处理。
-            eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
                 if (data.unit !== hls) return;
                 const charging = hls.state._hlsCharging || 0;
                 // 相位 2（强化蓄力）也跳过行动（2026-11-18 老板拍板：蓄力期间不该还能攻击），与普通蓄力同轨产 PASS
@@ -272,7 +273,7 @@ export function createHanLiSaComponent() {
             });
 
             // —— 回合开始：寒毒 tick + 承伤桶滚动（蓄意轰拳结算已迁 ON_ROUND_END·forced:true，V2.1）——
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON + 1, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON + 1, (data) => {
                 const allUnits = [...(data.A || []), ...(data.B || [])];
 
                 // 低血双拳不再设每回合次数上限（同一回合每次攻击均可触发）
@@ -310,7 +311,7 @@ export function createHanLiSaComponent() {
             });
 
             // —— 蓄意轰拳结算：结算体已拆至 modules/376-hanlisa-burst.js（ON_ROUND_END·forced:true）——
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.HANLISA_BURST, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.HANLISA_BURST, (data) => {
                 resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq: () => ++burstSeq });
             });
         }

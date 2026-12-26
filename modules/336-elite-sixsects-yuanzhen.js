@@ -1,6 +1,7 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
 // 预估字节数：约 8.3 KB（8483 字节）
 export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.4';
+import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { installDeclaredSkills, buildMechanicDeclarations } from '../core/216-skill-mechanisms.js';
@@ -60,7 +61,7 @@ function transformToChengkun(self) {
     self.state._displayName = REVEAL_TEMPLATE;
     // 身份也要跟着变：渲染 403/414 的伪装跟随（名字/图标/技能 logo）与成昆名片都按 isChengKun 判定，
     //   只改面板不打标的话，现形后模仿对面 UI 不会跟随（2026-11-21 老板实测反馈）
-    self.isChengKun = true;
+    setHeroFlag(self, 'isChengKun', true);
     return oldName;
 }
 
@@ -82,7 +83,7 @@ export const yuanzhenRevealHandler = {
         const selfTeam = teamOfDecl(decl, A, B);
         // 2026-12-06：现形后内部 name 已改成「成昆」，按原名会找不到（每回合 phase4 重装就断了），
         //   故先按原名找，找不到再按「已现原形」标记找。
-        const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (u.state._yuanzhenRevealed && u.isChengKun)));
+        const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (u.state._yuanzhenRevealed && hasHeroFlag(u, 'isChengKun'))));
         if (candidates.length === 0) return;
         // 同名多实例：每只圆真各自一套现形/受击钩子；已现形的各自补装成昆包
         for (const self of candidates) {

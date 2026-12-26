@@ -4,6 +4,7 @@
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.11';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { spawnUnit, findFreePos } from '../core/205-battle-horse.js';
@@ -81,7 +82,7 @@ export function createMieJueShiTaiComponent() {
             //   与设计对齐：她没有免闪避设计；系数走 extraRequests 的 dmgRatio，由 core/209 写 state、伤害计算统一乘）。
             // 走 extraRequests 而不是直接 applyStatChange——反击要过完整伤害管线（防御/格挡/修饰器/记账），
             // 直接扣血等于绕开引擎。跨阵营换边由 core/209 的额外攻击循环处理。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (data.target !== miejue || !miejue.alive) return;
                 // 这一击已经把她打进「待死」就不该再反击（此时 alive 还是 true，死亡结算在 resolveDeaths）
                 if (isPendingDeath(miejue)) return;
@@ -109,7 +110,7 @@ export function createMieJueShiTaiComponent() {
             // 峨眉守望（2026-12-04 专属海克斯）：队友被攻击时，60% 概率反击攻击者。
             //   仅当灭绝所属阵营 _activeBuffs 里有 miejueGuard 时生效；自己挨打仍走上面的 counterAttack，
             //   两者互斥（本处 target !== miejue），不会重复。反击走 extraRequests 过完整伤害管线。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_COUNTER, (data) => {
                 if (!miejue.alive || isPendingDeath(miejue)) return;
                 const guard = CONFIG.BUFFS[BUFF_TYPES.MIEJUE_GUARD];
                 if (!guard) return;
@@ -140,7 +141,7 @@ export function createMieJueShiTaiComponent() {
             //   与反击的关键区别：追击**故意不进** core/209 的 LINK_REASONS——要允许追击自身再触发追击（链式），
             //   所以不靠 _isLinkAttack 防乒乓；链式深度由 prob=0.1 自然收敛（连续 N 次的概率 0.1^N，无爆炸风险）。
             //   这一手同样走 processUnitAttack → 计入 _attackCount，故「第 3 下恰好是追击」时照吃三击 ×dmgMultiplier。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_CHASE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.MIEJUE_CHASE, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
                 if (isPendingDeath(miejue)) return;          // 本击已把她打进待死，不再追击
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
@@ -164,7 +165,7 @@ export function createMieJueShiTaiComponent() {
             // 峨眉掌法：普攻伤害 ×1.2。被动出手（反击×0.8/跟随×0.6）不吃——
             //   那两手在 core/209 里带着 _extraDmgRatio，此处跳过即"各自独立倍数、不再叠乘"。
             //   优先级排在三击（15）之前：普攻 1.2 与三击系数按顺序叠乘，战报明细两条都可见。
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_NORMAL_MULT, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_NORMAL_MULT, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
                 if (miejue.state._extraDmgRatio > 0) return;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: normal.dmgMultiplier, source: miejue, label: '峨眉掌法' });
@@ -180,7 +181,7 @@ export function createMieJueShiTaiComponent() {
             //   「本次结算前计数 +1 能被 3 整除」= 这一击就是第 3 的倍数。
             const isThirdHit = () => (((miejue.state._attackCount || 0) + 1) % third.interval) === 0;
 
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_THIRD_MULT, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.MIEJUE_THIRD_MULT, (data) => {
                 if (data.unit !== miejue || !miejue.alive || !isThirdHit()) return;
                 // 2026-12-25 技能卡账本：三击倍率「真的写进本次伤害」= 一次实际改变了结算的出招 → 包一张出招单广播 ABILITY_EXECUTED
                 withAbilityFrame({ abilityId: 'miejue.thirdStrike', owner: '灭绝师太', label: '灭绝三击', holder: miejue, log: data.log }, (frame) => {
@@ -189,7 +190,7 @@ export function createMieJueShiTaiComponent() {
                 });
             });
 
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_THIRD_LEECH, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.MIEJUE_THIRD_LEECH, (data) => {
                 if (data.unit !== miejue || !miejue.alive) return;
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '313 灭绝三击吸血');
@@ -226,7 +227,7 @@ export function createMieJueShiTaiComponent() {
             // 技能4 召唤周芷若：任一队友或她本人阵亡 → 记下阵亡者原位置，当场落位，全场仅 1 次。
             //   当场召唤覆盖所有死法（普A/闪避反/寒离飒轰拳/最后一击团灭）——死亡结算发生在本回合内、
             //   本回合组件监听器仍在（clearAll 只在回合开始），不存在「排到下回合没人 flush」的时序。
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_DEATH, L.ON_UNIT_DEATH.MIEJUE_RECORD, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_DEATH, L.ON_UNIT_DEATH.MIEJUE_RECORD, (data) => {
                 if (myTeam.some(u => u.isMieJueShiTai && u.state._summonedZhou) || miejue.state._pendingZhouPos >= 0) return;   // 名额跨实例共享
                 const dead = (data.deadUnits || []).find(u => myTeam.includes(u));
                 if (!dead || dead.pos == null) return;
@@ -235,7 +236,7 @@ export function createMieJueShiTaiComponent() {
                 flushZhouSummon(miejue, myTeam, data.log);
             });
 
-            eventBus.on(SIGNAL_TYPES.BEFORE_STATE_TRANSITION, L.BEFORE_STATE_TRANSITION.MIEJUE_SUMMON, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_STATE_TRANSITION, L.BEFORE_STATE_TRANSITION.MIEJUE_SUMMON, (data) => {
                 flushZhouSummon(miejue, myTeam, data.log);
             });
         }

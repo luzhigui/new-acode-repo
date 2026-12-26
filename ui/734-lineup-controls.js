@@ -3,6 +3,7 @@
 // V1.0.0 | 2026-12-25 从 ui/709-ui-controls.js 拆出阵容与棋子交互绑定，709 保留兼容转口
 
 export const VER = 'ui/734-lineup-controls.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { getState, setState, GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { resetBattleTransientState, isDeadFlag } from '../core/218-state-keys.js';
 import { updateUI, renderGrid, setRenderStore } from './703-ui-render-5v5-test.js';
@@ -322,7 +323,7 @@ function bindGrid(getState, setState, updateUI, gridId, camp) {
             if (unitA?.fixed || unitB?.fixed) return;
             // 张无忌 5 号位保护仅明教适用
             if (camp === CAMP_TYPES.ALLY) {
-                const zhang = team.find(u => u.isZhang);
+                const zhang = team.find(u => hasHeroFlag(u, 'isZhang'));
                 if (zhang?.pos === 5) {
                     const tempMap = {};
                     team.forEach(u => { if (u.alive || isDeadFlag(u)) tempMap[u.pos] = u; });

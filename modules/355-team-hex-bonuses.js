@@ -2,6 +2,7 @@
 // 预估字节数：约 19.0 KB（19456 字节）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
 export const VER = 'modules/355-team-hex-bonuses.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -111,7 +112,7 @@ export function applyCarryBonus(unit, A, state, log) {
         }
         carryPositions = carryCfg.targetPositions;
     }
-    if (hasCarryActive && carryPositions.includes(unit.pos) && !unit.isXiaoZhaoSister && !isXiaoZhaoBrotherUnit(unit)) {
+    if (hasCarryActive && carryPositions.includes(unit.pos) && !hasHeroFlag(unit, 'isXiaoZhaoSister') && !isXiaoZhaoBrotherUnit(unit)) {
         const bonus = sister ? calcCarryBonus_Sister(unit, A) : calcCarryBonus_Normal(unit, A);
         if (bonus.atkAbs) addMod(unit, 'atk', { source: 'carry', value: bonus.atkAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' });
         if (bonus.defAbs) addMod(unit, 'def', { source: 'carry', value: bonus.defAbs, ttl: 'round', op: 'add', group: 'carry' , kind: 'buff' });

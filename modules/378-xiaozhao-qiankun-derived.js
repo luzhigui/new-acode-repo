@@ -1,6 +1,7 @@
 // modules/378-xiaozhao-qiankun-derived.js — 小昭·姊「乾坤衍生」两路声明（常规战前 + 白骨爪逐爪），从 modules/322 拆出
 // 预估字节数：约 7.6 KB（7780 字节）
 export const VER = 'modules/378-xiaozhao-qiankun-derived.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { applyStatChange, refreshMaxHp, getBattleRng, addMod, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -17,9 +18,9 @@ export function calcQianKunReduce(dmg, defStat, s) {
 export function submitXiaoZhaoQianKunDerivedDeclaration(A, data) {
     const abl = globalThis.MING_ABLATION || {};
     if (abl.noQianKun) return;   // 831 消融实验室：乾坤衍生总闸（三子集全关，831）
-                const xiaoZhao = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
+                const xiaoZhao = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
                 if (!xiaoZhao) return;
-                const zhang = findAlive(A, u => !!u.isZhang);
+                const zhang = findAlive(A, u => !!hasHeroFlag(u, 'isZhang'));
                 if (zhang) return;
                 const target = data.target;
                 if (!target || target.camp !== CAMP_TYPES.ALLY) return;
@@ -90,9 +91,9 @@ export function submitXiaoZhaoQianKunDerivedDeclaration(A, data) {
 export function submitClawQianKunDerived(A, data) {
     const abl = globalThis.MING_ABLATION || {};
     if (abl.noQianKun) return;   // 831 消融实验室：乾坤衍生总闸（白骨爪通道）
-                const xiaoZhao = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
+                const xiaoZhao = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
                 if (!xiaoZhao) return;
-                const zhang = findAlive(A, u => !!u.isZhang);
+                const zhang = findAlive(A, u => !!hasHeroFlag(u, 'isZhang'));
                 if (zhang) return;
                 const target = data.target;
                 if (!target || target.camp !== CAMP_TYPES.ALLY) return;

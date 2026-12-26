@@ -3,6 +3,7 @@
 // V1.0.0 | 2026-12-25 从 ui/705-main-dialogs.js 拆出 showBattleReport，705 保留兼容转口
 
 export const VER = 'ui/736-battle-report.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
@@ -109,7 +110,7 @@ export function showBattleReport(battleResultForInfo) {
             let row = document.createElement('tr');
             row.style.borderBottom = '1px solid #333';
             row.innerHTML = `
-                <td style="font-size:11px;padding:3px 10px;">${u.camp===CAMP_TYPES.ALLY?'🔵':''}${u.name}${u.isZhang?'·无忌':''}${u.isWei?'·蝠王':''} <span style="color:#888;">${u.role}</span></td>
+                <td style="font-size:11px;padding:3px 10px;">${u.camp===CAMP_TYPES.ALLY?'🔵':''}${u.name}${hasHeroFlag(u, 'isZhang')?'·无忌':''}${hasHeroFlag(u, 'isWei')?'·蝠王':''} <span style="color:#888;">${u.role}</span></td>
                 <td style="padding:3px 10px;white-space:nowrap;">${Math.round(u.dmgDealt||0)}</td>
                 <td style="padding:3px 10px;white-space:nowrap;">${Math.round(u.dmgTaken||0)}</td>
                 <td style="padding:3px 10px;white-space:nowrap;">${Math.round(u.healDone||0)}</td>

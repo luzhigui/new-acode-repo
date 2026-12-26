@@ -342,6 +342,12 @@ export function registerSettlementHook({ when, priority, handler, key }) {
     eventBus.on(when, priority, handler, key);
 }
 
+// 业务信号订阅统一入口：业务文件不得直接 eventBus.on，统一从这里登记，便于审计与后续迁到技能卡触发器。
+export function subscribeSignal(bus, signal, priority, handler, key) {
+    if (!bus || typeof bus.on !== 'function') return;
+    return bus.on(signal, priority, handler, key);
+}
+
 // 加载期跑一次自检：顺序依赖被破坏必须在启动时就炸，不许静默跑错
 validateExecutionLayer();
 

@@ -3,6 +3,8 @@
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
 export const VER = 'modules/350-single-buff-effects.js V1.1.0';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -287,11 +289,11 @@ export function registerWeiExclusive(eventBus) {
     // 效果1：命中追加已损失生命 10% 真伤
     //   优先级 LEECH + 4（44）：空档，排在斩断（WARRIOR_EXECUTE 45）之前，
     //   追加伤害落地后目标血量更低，斩杀判定更容易进阈值
-    eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 4, (data) => {
+    subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LEECH + 4, (data) => {
         const { unit, target } = data;
         const dmg = readAttackSettlement(data, '204 青翼追魂').dmg;
         // 身份定位：韦一笑专属 buff 注册
-        if (!unit || !unit.isWei || !unit.alive) return;
+        if (!unit || !hasHeroFlag(unit, 'isWei') || !unit.alive) return;
         if (!target || !target.alive) return;
         if (!dmg || dmg <= 0) return;
         const allySide = resolveTargetRelation(unit, data.A) === 'enemy' ? data.B : data.A;
@@ -324,9 +326,9 @@ export function registerWeiExclusive(eventBus) {
 
     // 效果2：每次闪避后追击（不限次数、不消耗行动力）
     //   counterAttack 进 LINK_REASONS → 执行期 _isLinkAttack = true，追击自身不会再触发追击
-    eventBus.on(SIGNAL_TYPES.ON_DODGE, 50, (data) => {
+    subscribeSignal(eventBus, SIGNAL_TYPES.ON_DODGE, 50, (data) => {
         const { unit, target } = data;
-        if (!target || !target.isWei || !target.alive) return;
+        if (!target || !hasHeroFlag(target, 'isWei') || !target.alive) return;
         if (!unit || !unit.alive) return;
         const allySide = resolveTargetRelation(target, data.A) === 'enemy' ? data.B : data.A;
         if (!allySide || !hasBuff(allySide._activeBuffs, BUFF_TYPES.WEI_EXCLUSIVE)) return;
@@ -353,20 +355,20 @@ export function registerWeiExclusive(eventBus) {
 // ═══════════════════════════════════════════════════════════════
 export function registerChengKunSummon(eventBus) {
     // 成昆出手那一刻的生命快照
-    eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 6, (data) => {
+    subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_ACTED, 6, (data) => {
         const unit = data && data.unit;
         // 身份定位：成昆专属反噬分支
-        if (!unit || !unit.isChengKun) return;
+        if (!unit || !hasHeroFlag(unit, 'isChengKun')) return;
         if ((unit.state._xieXunBetrayRounds || 0) <= 0) return;
         unit.state._xieXunBetrayHpSnapshot = unit.hp;
     });
 
     // 5 回合倒计时 + 第 5 回合结束反噬
-    eventBus.on(SIGNAL_TYPES.ROUND_SETTLED, 6, (data) => {
+    subscribeSignal(eventBus, SIGNAL_TYPES.ROUND_SETTLED, 6, (data) => {
         const { A, B, log } = data || {};
         for (const team of [A, B]) {
             for (const u of (team || [])) {
-                if (!u || !u.isChengKun) continue;
+                if (!u || !hasHeroFlag(u, 'isChengKun')) continue;
                 const rounds = u.state._xieXunBetrayRounds || 0;
                 if (rounds <= 0) continue;
                 const next = rounds - 1;

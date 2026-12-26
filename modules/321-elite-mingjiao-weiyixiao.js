@@ -2,6 +2,8 @@
 // 预估字节数：约 4.4 KB（4550 字节）
 // V1.2.0 | 2026-12-25 WEI_HEAL 闪避吸血结算从 core/231 迁回本模块，经 core/208 registerDodgeEffectHandler 注册
 export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.1';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { getMechanicField } from '../core/201-config-5v5.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -51,7 +53,7 @@ export function createWeiYixiaoComponent() {
         name: '韦一笑',
         register(eventBus, A, B, log, self) {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
-            const wei = selfOrFindAlive(self, A, u => !!u.isWei);
+            const wei = selfOrFindAlive(self, A, u => !!hasHeroFlag(u, 'isWei'));
             if (!wei) return;
             wei.state._neverMiss = true;
             // 行动过仍可闪避 + 不参与飞行跳前排选敌：由组件声明，core 不再认 isWei
@@ -60,7 +62,7 @@ export function createWeiYixiaoComponent() {
             // 韦一笑吸星：判定后推 WEI_HEAL 声明（纯函数）
             function submitWeiLeechDeclaration(data) {
                 const { unit, target, reboundDmg, declarations } = data;
-                if (!target.isWei || !target.alive) return;
+                if (!hasHeroFlag(target, 'isWei') || !target.alive) return;
                 if (target.uid !== wei.uid) return;   // 多实例守卫：各实例只响应自己的单位，防双韦一笑吸血声明翻倍
                 // 吸血率真值唯一来源：韦一笑 mechanics 的 leech 原语（与命中吸血同源），不再另存 skills.params 副本
                 const leechMin = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'minRatio');
@@ -82,7 +84,7 @@ export function createWeiYixiaoComponent() {
                     data: { heal, newMaxHp, oldMaxHp, wasFullHp }
                 });
             }
-            eventBus.on(SIGNAL_TYPES.ON_DODGE, L.AFTER_DAMAGE_APPLIED.LEECH, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_DODGE, L.AFTER_DAMAGE_APPLIED.LEECH, (data) => {
                 submitWeiLeechDeclaration(data);
             });
 
@@ -108,7 +110,7 @@ export function createWeiYixiaoComponent() {
 // 能量奥义·青翼幻影（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
 registerEnergyUlt({
     key: 'wei', name: '奥义·青翼幻影', priority: 10,
-    match: (u) => !!(u && u.isWei),
+    match: (u) => !!(u && hasHeroFlag(u, 'isWei')),
     cast: (unit, ctx, api) => {
         const p = api.EU().wei;
         const cur = unit.state._energyDodge || 0;

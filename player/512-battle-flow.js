@@ -2,6 +2,7 @@
 // 预估字节数：约 16.7 KB（17071 字节）
 // 全自动选 buff 的候选门槛必须与 modules/329 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
 export const VER = 'player/512-battle-flow.js V6.5.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { CONFIG } from '../core/201-config-5v5.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
@@ -41,7 +42,7 @@ export async function handleBuffSelection(c, nextActiveBuffs, camp = CAMP_TYPES.
     if (newBuff) {
         // 张无忌专属（2026-11-19 老板拍板）：他在 5 号位吃到 carry 时，默认额外持续一回合。
         if (camp === CAMP_TYPES.ALLY && newBuff.key === BUFF_TYPES.CARRY && !newBuff.permanent) {
-            const zhang = ((c.UI && c.UI.allyTeam) || []).find(u => u.isZhang && u.alive && u.pos === 5);
+            const zhang = ((c.UI && c.UI.allyTeam) || []).find(u => hasHeroFlag(u, 'isZhang') && u.alive && u.pos === 5);
             if (zhang) newBuff.remaining = (newBuff.remaining || 0) + 1;
         }
         nextActiveBuffs = [...(nextActiveBuffs || []), newBuff];
@@ -178,7 +179,7 @@ export async function handleEnemyAutoBuffSelection(c, nextActiveBuffs) {
 export async function handleFlyDirection(c, lastStep, currentRound) {
     const nextRound = currentRound + 1;
     if (GlobalStore.get('fastForwardActive') || nextRound % 3 !== 1 || !lastStep) return;
-    const hasSister = lastStep.ally && lastStep.ally.some(u => u.isXiaoZhaoSister && u.alive);
+    const hasSister = lastStep.ally && lastStep.ally.some(u => hasHeroFlag(u, 'isXiaoZhaoSister') && u.alive);
     if (!hasSister) return;
     c.isPaused = true;
     const showFlyDirectionPopup = GlobalStore.getUIHandler('showFlyDirectionPopup');
@@ -202,7 +203,7 @@ export async function handleZhangTargetPicker(c, step) {
     try {
         if (!step || !step.zhangTargetPickerWindow) return;
         const pool = [...(step.ally || []), ...(step.enemy || [])];
-        const zhang = pool.find(u => u && u.isZhang && u.alive && u.uid === step.zhangTargetPickerWindow.zhangUid);
+        const zhang = pool.find(u => u && hasHeroFlag(u, 'isZhang') && u.alive && u.uid === step.zhangTargetPickerWindow.zhangUid);
         if (!zhang) return;
         const interactive = zhang.camp === CAMP_TYPES.ALLY
             && !GlobalStore.get('fastForwardActive')
@@ -225,7 +226,7 @@ export async function handleYangxiaoTokenWindow(c, step) {
     try {
         if (!step || !step.yangxiaoTokenWindow) return;
         const pool = [...(step.ally || []), ...(step.enemy || [])];
-        const yx = pool.find(u => u && u.isYangXiao && u.alive && u.uid === step.yangxiaoTokenWindow.yangxiaoUid);
+        const yx = pool.find(u => u && hasHeroFlag(u, 'isYangXiao') && u.alive && u.uid === step.yangxiaoTokenWindow.yangxiaoUid);
         if (!yx) return;
         const interactive = yx.camp === CAMP_TYPES.ALLY
             && !GlobalStore.get('fastForwardActive')

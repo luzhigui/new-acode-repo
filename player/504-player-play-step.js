@@ -3,6 +3,7 @@
 // V1.1.6 | 2026-12-25 逐行快照同步补 shield（_frozen.shield 当帧刷新护盾条）
 import { isDeadFlag } from '../core/218-state-keys.js';
 export const VER = 'player/504-player-play-step.js V1.1.6';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -271,7 +272,7 @@ export async function playSingleLogEntry(c, entry, step, isFirstAttackRef, factI
         case 'buff-summary':
             appendLogHTML(entry.text + '<br>');
             if (entry.buffType === 'elite_xingfen') {
-                let song = c.store ? c.store.getState().units.find(u => u.isSongQingshu) : null;
+                let song = c.store ? c.store.getState().units.find(u => hasHeroFlag(u, 'isSongQingshu')) : null;
                 if (song) c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: song.uid, _hasXingFen: true });
             }
             lastEntryType = entry.type; break;

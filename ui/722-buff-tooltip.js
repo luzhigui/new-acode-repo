@@ -1,6 +1,7 @@
 // ui/722-buff-tooltip.js — buff 槽点击弹窗（名称 / 剩余回合 / 效果说明；圣火令附带 3×3 命中示意）
 // 预估字节数：约 12.9 KB（13207 字节）
 export const VER = 'ui/722-buff-tooltip.js V1.1.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -70,7 +71,7 @@ function getGridData(buff) {
         const rows = buff.rows || (buff.row != null ? [buff.row] : []);
         // 加成百分比按实际生效档位取：小昭·姊在场读 002 sister.holyFlame，否则普通版——
         //   原写死 +30% 是普通版口径，姊版实际 +25%，摘要与实际对不上
-        const hasSister = allUnits.some(x => x.alive && x.camp === casterCamp && x.isXiaoZhaoSister);
+        const hasSister = allUnits.some(x => x.alive && x.camp === casterCamp && hasHeroFlag(x, 'isXiaoZhaoSister'));
         const hfCfg = hasSister ? getSkillParams('小昭', 'hexEnhance').holyFlame : null;
         if (hasSister && !hfCfg) throw new Error('002-hex-enhance.json 缺 sister.holyFlame');
         const atkPct = Math.round((hfCfg ? hfCfg.atkBonus : CONFIG.BUFFS.holyFlame.atkBonus) * 100);

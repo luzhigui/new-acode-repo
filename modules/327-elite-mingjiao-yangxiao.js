@@ -16,6 +16,7 @@ import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 
 export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 const CARD_ID = 'yangXiao.tanZhiShenTong';
 
@@ -125,7 +126,7 @@ registerAbilityCard({
             reactive: true,
             handler(ctx, data) {
                 const all = [...(ctx.A || []), ...(ctx.B || [])];
-                const sameYang = all.filter(o => o && o.alive && o.isYangXiao).sort((a, b) => (a.pos - b.pos) || (a.uid < b.uid ? -1 : 1));
+                const sameYang = all.filter(o => o && o.alive && hasHeroFlag(o, 'isYangXiao')).sort((a, b) => (a.pos - b.pos) || (a.uid < b.uid ? -1 : 1));
                 const isPrimary = sameYang.length > 0 && sameYang[0].uid === ctx.holder.uid;
                 if (!isPrimary) return;
                 for (const u of [...((data && data.A) || ctx.A || []), ...((data && data.B) || ctx.B || [])]) {

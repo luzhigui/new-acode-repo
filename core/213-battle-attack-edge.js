@@ -1,6 +1,7 @@
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
 // 预估字节数：约 7.8 KB（7978 字节）
 export const VER = 'core/213-battle-attack-edge.js V1.0.6';
+import { hasHeroFlag } from './202-unit.js';
 import { isHorseUnit, isSummonUnit } from './232-unit-kind.js';
 
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -43,8 +44,8 @@ export function snapshotUnitForFact(unit) {
         maxHp: fmtHp(unit.maxHp),
         alive: unit.alive,
         // 表现层身份标记，引擎不消费
-        isZhang: unit.isZhang || false,
-        isWei: unit.isWei || false,
+        isZhang: hasHeroFlag(unit, 'isZhang') || false,
+        isWei: hasHeroFlag(unit, 'isWei') || false,
         isHorse: isHorseUnit(unit) || false,
         rangedForm: unit.rangedForm !== false,
         nearAtkCount: unit.nearAtkCount || 0,

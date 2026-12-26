@@ -23,6 +23,7 @@ import { RNG_CONTRACT_VERSION } from '../modules/330-battle-init.js';
 import { showAlert } from './701-main-utils.js';
 
 export const VER = 'ui/716-net-session.js V1.2.1';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 // 纯数据化单位（与 76replay-entry 共用）：从机/回放的 steps 里恢复出的 plain object 再浅拷一份，断引用
 // ---- 联网对战阶段3：阵容 / 站位 / 海克斯双向 ----
@@ -34,7 +35,7 @@ export const VER = 'ui/716-net-session.js V1.2.1';
 //   引擎消费点（modules/323 妹组件马生成、core/212 流云身法）读不到旧条目即恢复默认行为。
 export function clonePlainUnit(u) {
     const state = { ...(u.state || {}) };
-    if (u.isXiaoZhaoBrother && Array.isArray(state._permanentBuffs)) delete state._permanentBuffs;
+    if (hasHeroFlag(u, 'isXiaoZhaoBrother') && Array.isArray(state._permanentBuffs)) delete state._permanentBuffs;
     return { ...u, state };
 }
 

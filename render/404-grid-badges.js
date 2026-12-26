@@ -1,6 +1,7 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 // 预估字节数：约 6.2 KB（6376 字节）
 export const VER = 'render/404-grid-badges.js V1.1.2';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG } from '../core/201-config-5v5.js';
@@ -31,7 +32,7 @@ export function buildCountBadge(unit) {
     //   武学奇才在远程形态命中同样 +1 层（modules/320），所以不再限定近战形态——
     //   原先只画近战导致远程涨层时格子上看不到（2026-12-14 老板报）。
     const nearAtk = bd ? bd.nearAtk : unit.nearAtkCount;
-    if (unit.isZhang && (nearAtk || 0) > 0) {
+    if (hasHeroFlag(unit, 'isZhang') && (nearAtk || 0) > 0) {
         return `<span class="count-badge count-zw">${Math.min(nearAtk, 3)}/3</span>`;
     }
     return '';
@@ -54,7 +55,7 @@ export function getDodgeBreakdown(unit, activeBuffs, allyTeam) {
                 label = '青翼蝠王';
             } else if (unit.role !== ROLE_TYPES.FLYER && rate === CONFIG.BASE_DODGE_GROUND) {
                 label = '地面基础';
-            } else if (unit.isWei && rate !== 0.15) {
+            } else if (hasHeroFlag(unit, 'isWei') && rate !== 0.15) {
                 label = '残血幻影';
             } else {
                 label = '规则闪避';

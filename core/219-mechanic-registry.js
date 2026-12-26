@@ -1,7 +1,7 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
 // 预估字节数：约 9.3 KB
-// V1.8.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
-export const VER = 'core/219-mechanic-registry.js V1.8.0';
+// V1.9.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
+export const VER = 'core/219-mechanic-registry.js V1.9.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -189,3 +189,28 @@ export function registerDamageAbsorbHook(key, fn) {
     damageAbsorbHooks.set(key, fn);
 }
 export function getDamageAbsorbHooks() { return Array.from(damageAbsorbHooks.values()); }
+
+// 海克斯生命周期统一登记器（3.4 收口）：业务模块只创建一个登记器并按标准生命周期登记，
+// commit() 时统一写入 219 各表；底层 register* 仍保留给旧调用方与测试，顺序 = 登记顺序。
+export function createLifecycleRegistrar() {
+    const pending = [];
+    const add = (fn, key, handler) => { pending.push(() => fn(key, handler)); };
+    return {
+        teamRoundBuff: (key, fn) => add(registerTeamRoundBuffApplier, key, fn),
+        buffEffect: (key, fn) => add(registerBuffEffectInstaller, key, fn),
+        spawn: (key, fn) => add(registerRoundSpawnHook, key, fn),
+        install: (key, fn) => add(registerRoundInstallHook, key, fn),
+        prep: (key, fn) => add(registerRoundPrepHook, key, fn),
+        teamPrep: (key, fn) => add(registerTeamRoundPrepHook, key, fn),
+        teamDebuff: (key, fn) => add(registerTeamRoundUnitDebuffApplier, key, fn),
+        factDrain: (key, fn) => add(registerRoundFactDrainHook, key, fn),
+        afterPass: (key, fn) => add(registerAfterPassActionHook, key, fn),
+        meleeBlock: (key, fn) => add(registerMeleeBlockExemptHook, key, fn),
+        buffStat: (key, fn) => add(registerBuffStatHook, key, fn),
+        doubleStrike: (key, fn) => add(registerDoubleStrikePicker, key, fn),
+        preAction: (key, fn) => add(registerPreActionWindowHook, key, fn),
+        postAction: (key, fn) => add(registerPostActionWindowHook, key, fn),
+        damageAbsorb: (key, fn) => add(registerDamageAbsorbHook, key, fn),
+        commit() { for (const run of pending.splice(0)) run(); }
+    };
+}

@@ -2,6 +2,8 @@
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.5';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
 
 import { registerEnergyUlt } from './373-energy-ult.js';
@@ -26,7 +28,7 @@ function findBrotherBody(A) {
         const cached = A.find(u => u && u.uid === A._brotherBodyUid && u.alive);
         if (cached) return cached;
     }
-    const body = findAlive(A, u => !!u.isXiaoZhaoBrother, u => !u.isUnityRecruit && !isSummonUnit(u));
+    const body = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoBrother'), u => !u.isUnityRecruit && !isSummonUnit(u));
     if (body) A._brotherBodyUid = body.uid;
     return body;
 }
@@ -184,7 +186,7 @@ export function createXiaoZhaoBrotherComponent() {
                     data.declarations.push({ immune: true, absorb: 'immune', flyData: flyData._flyFactData || null, reason: flyData._flyFactData ? null : '🕷️ 飞天：免疫本次伤害' });
                 }
             }
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_APPLY, L.BEFORE_DAMAGE_APPLY.SPIDER_IMMUNE, (data) => {
                 submitSpiderFlyDeclaration(data);
             });
             // 飞天/蜘蛛卵状态跳过行动（卵不可行动，老板定稿）：按单位各自的 FSM 判，各跳各的
@@ -321,18 +323,18 @@ export function createXiaoZhaoBrotherComponent() {
                     });
                 }
             }
-            eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.SPIDER_SKIP, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.SPIDER_SKIP, (data) => {
                 submitSpiderSkipDeclaration(data);
             });
-            eventBus.on(SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PERMANENT_MIND_CONTROL, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PERMANENT_MIND_CONTROL, (data) => {
                 submitSpiderMindControlDeclaration(data);
             });
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_RETURN, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_RETURN, (data) => {
                 submitSpiderDescendDeclaration(data);
             });
             // 蜘蛛卵：毒/反伤致死 → 结茧续命。正常攻击致死走致死档飞天、到不了这里；
             //   打碎的卵（_spiderEgg）/ 本局结过茧（_spiderEggUsed）/ 致死档已花（_spiderTriggeredDeath）= 真死
-            eventBus.on(SIGNAL_TYPES.ON_BEFORE_DEATH, L.ON_BEFORE_DEATH.SPIDER_EGG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_BEFORE_DEATH, L.ON_BEFORE_DEATH.SPIDER_EGG, (data) => {
                 for (const u of data.units) {
                     if (!isXiaoZhaoBrotherUnit(u) || !u.alive) continue;
                     // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
@@ -345,7 +347,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 卵计时：ON_ROUND_END 在 core/210 L459 是「每个单位行动完就发一次」（forced:false），
             //   原先照收会同一回合内凑满 2 → 当回合孵化；改为只认真回合末（forced:true = core/210 L536 finalizeRoundEnd，
             //   每回合恰一次）——结茧当回合末 +1、下一回合末 +2 → 先于蛛落（SPIDER_RETURN:10）孵化
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_EGG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.SPIDER_EGG, (data) => {
                 if (!data.forced) return;
                 // 每个卵各计时各孵化（召唤体的卵同样算，V1.2.8 起）
                 for (const u of A) {
@@ -354,10 +356,10 @@ export function createXiaoZhaoBrotherComponent() {
                     if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log);
                 }
             });
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.SPIDER_TRANSFORM, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.SPIDER_TRANSFORM, (data) => {
                 submitSpiderTransformDeclaration(data);
             });
-            eventBus.on(SIGNAL_TYPES.AFTER_MISS, L.AFTER_MISS.PERMANENT_DOUBLE_RETRY, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_MISS, L.AFTER_MISS.PERMANENT_DOUBLE_RETRY, (data) => {
                 submitXiaoZhaoDoubleStrikeDeclaration(data);
             });
             // 永久 carry 死亡计数：ON_UNIT_DEATH 累加本回合己方阵亡数（蛛变声明处滚动 cur→r1→r2）。
@@ -415,7 +417,7 @@ export function createXiaoZhaoBrotherComponent() {
 //   对敌方全体各打一发蛛袭（穿透公式 + 精通额外伤害）；会打死人 → needsCtx，只在正常攻击时机释放
 registerEnergyUlt({
     key: 'mei', name: '奥义·天罗地网', priority: 10, needsCtx: true,
-    match: (u) => !!(u && u.isXiaoZhaoBrother),
+    match: (u) => !!(u && hasHeroFlag(u, 'isXiaoZhaoBrother')),
     cast: (unit, ctx, api) => {
         const p = api.EU().mei;
         const enemies = api.enemies();

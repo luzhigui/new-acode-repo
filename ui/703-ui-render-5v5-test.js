@@ -1,5 +1,6 @@
 // ui/703-ui-render-5v5-test.js — UI 层主渲染（格子重绘、详情弹窗、胜利特效）
 export const VER = 'ui/703-ui-render-5v5-test.js V6.1.7';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 // getSkillDesc 已下沉到 ui/710-role-cards.js（技能说明统一查表），本文件不再直接用
 import { getStat } from '../core/214-battle-shared.js';
@@ -159,16 +160,16 @@ function updateDetailPopupContent() {
     let buffText = '无';
     let masteryText = '';
     let growthText = '';
-    if (u.isXiaoZhaoSister || u.isXiaoZhaoBrother) {
+    if (hasHeroFlag(u, 'isXiaoZhaoSister') || hasHeroFlag(u, 'isXiaoZhaoBrother')) {
         const perms = u.state._permanentBuffs || [];
         buffText = perms.length > 0 ? perms.map(b => b.name).join('、') : '无';
     } else if (unitBuffs.length > 0) {
         buffText = unitBuffs.map(b => `${b.name}(${b.remaining}回)`).join('、');
     }
     // #13 成长/精通只给妹妹面板（老板 2026-11-07 纠正：姐姐那侧不要）。
-    //   数据本身也是妹专有：modules/302 `spiderTransform` 首行 `if (!unit.isXiaoZhaoBrother || !unit.alive) return;`
+    //   数据本身也是妹专有：modules/302 `spiderTransform` 首行 `if (!hasHeroFlag(unit, 'isXiaoZhaoBrother') || !unit.alive) return;`
     //   ⇒ `_roleCounts`/`_masteredRoles` 只有妹会写。这里按人收口，不再与姐姐共用同一分支。
-    if (u.isXiaoZhaoBrother) {
+    if (hasHeroFlag(u, 'isXiaoZhaoBrother')) {
         const mastered = u.state._masteredRoles || [];
         if (mastered.length > 0) {
             // 精通加成必须读 content 的 mastery 参数 + CONFIG.MASTERY_FULL_BONUS_LAYERS，
@@ -206,7 +207,7 @@ function updateDetailPopupContent() {
     //   先存 scrollTop 再还原，避免 1s 定时刷新把用户滑到的位置弹回顶部。
     const keepScroll = detailBody ? detailBody.scrollTop : 0;
     if (detailHeaderTitle) {
-        detailHeaderTitle.textContent = `${u.name} ${u.isHorse ? '🐴' : ''}${u.isZhang ? '[无忌]' : ''}${u.isWei ? '[韦一笑]' : ''}`;
+        detailHeaderTitle.textContent = `${u.name} ${u.isHorse ? '🐴' : ''}${hasHeroFlag(u, 'isZhang') ? '[无忌]' : ''}${hasHeroFlag(u, 'isWei') ? '[韦一笑]' : ''}`;
     }
     if (!detailBody) return;
     detailBody.innerHTML = `

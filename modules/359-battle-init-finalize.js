@@ -2,6 +2,7 @@
 // 预估字节数：约 10 KB
 // V1.0.0 | 2026-12-23 从 modules/330-battle-init.js 拆出收尾段（RNG 消耗顺序与原地逐字一致）
 export const VER = 'modules/359-battle-init-finalize.js V1.0.0';
+import { setHeroFlag } from '../core/202-unit.js';
 import { setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
@@ -111,7 +112,7 @@ function buildUnitsFromLineup(units, _rng, camp) {
         if (!it || !it.name || typeof it.m !== 'number') continue;
         const unit = new Unit(it.name, it.m, it.role || C.ROLES[0], camp);
         if (camp === CAMP_TYPES.ALLY && (it.sister || it.brother)) {
-            if (it.sister) unit.isXiaoZhaoSister = true; else setUnitKind(unit, UNIT_KINDS.XIAO_ZHAO_BROTHER);
+            if (it.sister) setHeroFlag(unit, 'isXiaoZhaoSister', true); else setUnitKind(unit, UNIT_KINDS.XIAO_ZHAO_BROTHER);
             unit.name = it.sister ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(unit);
             unit.initXiaoZhao(); unit.applyBonus(true);

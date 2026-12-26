@@ -2,6 +2,7 @@
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.5';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -16,7 +17,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, pushInfo, findAlive, emitHpChange } from './305-elite-helpers.js';
 
 function findBrother(A) {
-    return findAlive(A || [], u => !!u.isXiaoZhaoBrother);
+    return findAlive(A || [], u => !!hasHeroFlag(u, 'isXiaoZhaoBrother'));
 }
 
 function triggerBrotherLastStand(brother, A, B, log) {

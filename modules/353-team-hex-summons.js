@@ -2,6 +2,7 @@
 // 预估字节数：约 16.0 KB（16412 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
 export const VER = 'modules/353-team-hex-summons.js V1.1.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { pushFact } from '../infra/102-core-utils.js';
@@ -180,7 +181,7 @@ export function summonZhangRescue(team, log, camp) {
     pushFact(log, FACT_TYPES.SUMMON_UNIT, {
         summonName: finalName, summonUid: unit.uid, pos: landPos,
         // 身份定位：快来护驾必找张无忌本人
-        byName: '张无忌', byUid: (team.find(u => u.isZhang) || {}).uid || null
+        byName: '张无忌', byUid: (team.find(u => hasHeroFlag(u, 'isZhang')) || {}).uid || null
     });
     return unit;
 }
@@ -193,7 +194,7 @@ export function spawnZhangRescueIfNeeded(team, log = null, camp) {
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.ZHANG_RESCUE);
     if (!buff || buff._rescueSpawned) return null;
     // 身份定位：护驾机制绑定张无忌本人
-    if (!team.some(u => u.alive && u.isZhang)) return null;
+    if (!team.some(u => u.alive && hasHeroFlag(u, 'isZhang'))) return null;
     buff._rescueSpawned = true;
     return summonZhangRescue(team, log, camp);
 }
@@ -215,7 +216,7 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
     const buff = (team._activeBuffs || []).find(b => b.key === BUFF_TYPES.CHENG_KUN_SUMMON);
     if (!buff || buff._xieXunSpawned) return null;
     // 身份定位：成昆召唤谢逊，必须找成昆本人
-    const chengKun = team.find(u => u.alive && u.isChengKun);
+    const chengKun = team.find(u => u.alive && hasHeroFlag(u, 'isChengKun'));
     if (!chengKun) return null;
     const gd = getGameData();
     const rng = getBattleRng();

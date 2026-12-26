@@ -1,6 +1,7 @@
 // 单位状态观察裁判：机制登记"关心谁+条件+回调"，状态一变统一重判
 // 预估字节数：约 3.4 KB（3476 字节）
 export const VER = 'core/220-unit-watch.js V6.1.0';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES } from '../infra/106-battle-enums.js';
@@ -15,7 +16,7 @@ let _tokenCounter = 0;
 function ensureSubscribed() {
     if (_subscribed) return;
     _subscribed = true;
-    eventBus.on(SIGNAL_TYPES.ON_UNIT_STATE_CHANGE, 50, (data) => {
+    subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_STATE_CHANGE, 50, (data) => {
         reevaluateAll(data);
     });
 }

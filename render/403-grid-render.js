@@ -10,6 +10,7 @@
 // V7.2.2 | 2026-12-26 能量条区分「满 100 可立即释放」（energy-ready 金色脉冲）与「满能待发」（unit._energyHold，
 //   energy-hold 静态金边，如小昭·姊等待附身/远程等待攻击时机），两种状态都带 hover title 说明；满能格加对应类
 export const VER = 'render/403-grid-render.js V7.2.2';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance } from '../core/248-effect-instances.js';
 
@@ -282,7 +283,7 @@ export function renderGrid(id, camp) {
         let actedClass = (!hasFlash && actedFlag && unit.alive && !isDead) ? 'acted' : '';
         const shakeRemain = getShakeRemain(unit.uid);
         let cheerClass = (hasFlash && flashVal === FLASH_TYPES.CHEER && !isDead) ? 'cell-cheer' : '';
-        let restingClass = (isBlocked && unit.alive && isResting && !(unit.isZhang && unit.rangedForm) && !isDead) ? 'resting' : '';
+        let restingClass = (isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead) ? 'resting' : '';
         const div = cells[i];
         resetCell(div);
         div.className = `cell occupied ${readyClass} ${actedClass} ${cheerClass} ${restingClass}`;
@@ -318,12 +319,12 @@ export function renderGrid(id, camp) {
         const nameHtml = buildGridCellNameHtml({
             unit, latestUnit, ctx, team, allyTeam, activeBuffs, doubleStrikeUid, camp, displayName, displayTierM
         });
-        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(unit.isZhang && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark) ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div>${energyHtml}<div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>`;
+        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark) ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div>${energyHtml}<div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>`;
         if (isDead) {
             let deadMark = document.createElement('span'); deadMark.className = 'dead-mark'; deadMark.textContent = '✕'; div.appendChild(deadMark);
             div.style.transform = 'scale(0.8)'; div.style.opacity = '0.9';
         }
-        if (isBlocked && unit.alive && isResting && !(unit.isZhang && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark)) {
+        if (isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark)) {
             let zzz = document.createElement('div'); zzz.className = 'zzz-mark'; zzz.innerHTML = '<span>z</span><span>Z</span><span>Z</span>'; div.appendChild(zzz);
         }
         // 灭绝师太的出手计数不再走格子徽章（顶个红底数字太丑），

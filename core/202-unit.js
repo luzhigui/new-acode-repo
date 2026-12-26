@@ -4,7 +4,7 @@
 // V6.7.0 | 2026-12-26 能量机制后续优化：clone() 显式拷贝 plain 标记 _energyHold（满能待发，modules/373 写 / render/403 读），
 //   与 _mods/_audit 同口径，避免普通 _ 前缀临时字段在克隆时被跳过导致 UI 看不到满能待发状态。
 // V6.5.0 | 2026-12-25 阶段 2.1：新增 getVoiceCue（语音线索读 content tool.voiceCues，去 core 中文名硬编码）
-export const VER = 'core/202-unit.js V6.8.0';
+export const VER = 'core/202-unit.js V6.9.0';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from './232-unit-kind.js';
 
 import { CONFIG, getGameData } from './201-config-5v5.js';
@@ -84,6 +84,14 @@ export function createUnitFsm(unit, states, initial, transitions, onPhaseChange)
  * 注意：**不**在此处决定小昭的姊/妹形态——形态由 modules/330-battle-init.js 按概率摇出，
  * 这里只打统一的 isXiaoZhao，避免构造期把形态定死。
  */
+// 角色身份标记统一读写：业务代码禁止直接点名字段，统一走 hasHeroFlag / setHeroFlag（底层仍写旧布尔字段，快照兼容）
+export function hasHeroFlag(unit, flag) {
+    return !!(unit && flag && unit[flag]);
+}
+export function setHeroFlag(unit, flag, on = true) {
+    if (unit && flag) unit[flag] = on !== false;
+    return unit;
+}
 export function applyHeroFlags(unit) {
     if (!unit || isHorseUnit(unit)) return unit;
     const name = baseHeroName(unit.name);

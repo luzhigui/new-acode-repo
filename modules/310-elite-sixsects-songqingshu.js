@@ -2,6 +2,7 @@
 // 预估字节数：约 5.7 KB（5800 字节）
 // V6.30.0 | 2026-12-25 结构优化二十一：白骨爪连锁/苦练/新婚/性奋四个 handler 及辅助函数拆至 modules/374-songqingshu-handlers.js，本文件保留兼容再导出
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V6.30.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { CONFIG, getGameData, requireBuffField } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
@@ -19,7 +20,7 @@ import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 //   两条路共用：① ON_UNIT_SPAWNED 登场即转；② ON_ROUND_START 兜底扫。返回是否真的发生了转换。
 function upgradeSongQingShuToLicker(team, log) {
     if (!team || !team._activeBuffs) return false;
-    const song = findAlive(team, u => !!u.isSongQingshu);
+    const song = findAlive(team, u => !!hasHeroFlag(u, 'isSongQingshu'));
     if (!song) return false;
     const buffs = team._activeBuffs;
     if (!hasBuff(buffs, BUFF_TYPES.SONG_TRAIN)) return false;   // 已转换 / 没苦练
@@ -47,7 +48,7 @@ export function createSongQingshuComponent() {
                 priority: L.ROUND_START.SONG_TRAIN,
                 key: 'songQingShuTrain',
                 handler: (data) => {
-                    const song = [...(data.A || []), ...(data.B || [])].find(u => u && u.isSongQingshu && u.alive);
+                    const song = [...(data.A || []), ...(data.B || [])].find(u => u && hasHeroFlag(u, 'isSongQingshu') && u.alive);
                     if (!song) return;
                     song.state._songTrainCost = 0;   // 每轮先清掉上一轮未结算的代价
                     const herSide = teamOf(song, data.A, data.B);
@@ -71,7 +72,7 @@ export function createSongQingshuComponent() {
                 key: 'songTrainPayCost',
                 handler: (data) => {
                     const song = data && data.unit;
-                    if (!song || !song.isSongQingshu) return;
+                    if (!song || !hasHeroFlag(song, 'isSongQingshu')) return;
                     const cost = song.state._songTrainCost || 0;
                     if (cost <= 0 || !song.alive) return;
                     song.state._songTrainCost = 0;
@@ -103,7 +104,7 @@ export function createSongQingshuComponent() {
                 key: 'songLickerConvert',
                 handler: (data) => {
                     const all = [...(data.A || []), ...(data.B || [])];
-                    const song = all.find(u => u && u.isSongQingshu && u.alive);
+                    const song = all.find(u => u && hasHeroFlag(u, 'isSongQingshu') && u.alive);
                     if (!song) return;
                     const side = teamOf(song, data.A, data.B);
                     upgradeSongQingShuToLicker(side, data.log);
@@ -116,7 +117,7 @@ export function createSongQingshuComponent() {
                 key: 'songLickerAtk',
                 handler: (data) => {
                     const song = data.unit;
-                    if (!song || !song.isSongQingshu || !song.alive) return;
+                    if (!song || !hasHeroFlag(song, 'isSongQingshu') || !song.alive) return;
                     // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                     const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;
@@ -138,7 +139,7 @@ export function createSongQingshuComponent() {
                     if (!zhou || !zhou.isZhouZhiruo || !zhou.alive) return;
                     if (!attacker || !attacker.alive) return;
                     const all = [...(data.A || []), ...(data.B || [])];
-                    const song = all.find(u => u && u.isSongQingshu && u.alive);
+                    const song = all.find(u => u && hasHeroFlag(u, 'isSongQingshu') && u.alive);
                     if (!song || song === attacker || song.camp === attacker.camp) return;
                     const side = teamOf(song, data.A, data.B);
                     if (!side || !side._activeBuffs || !hasBuff(side._activeBuffs, BUFF_TYPES.SONG_LICKER)) return;

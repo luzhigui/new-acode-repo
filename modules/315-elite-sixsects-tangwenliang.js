@@ -2,6 +2,7 @@
 // 预估字节数：约 28.0 KB（28650 字节）
 // V7.4.0 | 2026-12-25 结构优化二十二：冲刺落位/推挤纯计算（forceInsert/forceInsertAnyColumn/findAllyDashLanding/PUSH_PATH）拆至 modules/375-tangwenliang-position.js
 export const VER = 'modules/315-elite-sixsects-tangwenliang.js V7.4.0';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getRoleBonus } from '../core/202-unit.js';
@@ -153,7 +154,7 @@ export function createTangWenLiangComponent() {
             //   （带 target 与 log）——故命中/闪避都算一次出手；射程内无人（休息）时不广播、不计。
             //   冲刺在本击命中判定前完成，本次出手的正常攻击流程随后继续 → 天然得到「冲刺 + 当回合再普攻一次」。
             //   优先级裸数字 12（晚于胖远桥出手声明 10；模块侧允许裸数字，同 AFTER_DAMAGE_APPLIED:55 先例）
-            eventBus.on(SIGNAL_TYPES.AFTER_SELECT_TARGET, 12, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_SELECT_TARGET, 12, (data) => {
                 if (data.unit !== tw || !tw.alive) return;
                 // 与 core/209 行动入口同口径：已归零 / 待死 都不许再触发冲刺
                 if (dashBlocked()) return;
@@ -170,7 +171,7 @@ export function createTangWenLiangComponent() {
             // ① 七伤拳：出手前自损 maxHp×selfHpPct（≥minSelfDmg，且不致死——留 1 点），
             //    本次伤害 ×(1+dmgBonus)；自身生命低于 lowHpThreshold 时额外再 +lowHpExtra（临危更凶）。
             //    自损走统一 HP 出口 applyStatChange（记 hp 审计），不经伤害管线（否则会吃防御/格挡）
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.QISHANG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.QISHANG, (data) => {
                 if (data.unit !== tw || !tw.alive) return;
                 if (isPendingDeath(tw)) return;
                 const lowHp = tw.hp < tw.maxHp * qi.lowHpThreshold;
@@ -199,7 +200,7 @@ export function createTangWenLiangComponent() {
             //   4% 概率的位置在「被击是否叠回春」上（与出手同率），不在「涨不涨计数」上。
             //   满 7 → 冲刺 + 赠送一次攻击（不论本回合是否已行动过，都赠送攻击；见用户口径 a/b 统一）。
             //   优先级裸数字 60（晚于 55 的「自损量搬进攻击组」；AFTER_DAMAGE_APPLIED 无 QISHANG 键，故不引用层键）
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.target !== tw || !tw.alive) return;
                 // 与 core/209 行动入口同口径：hp 已归零（含本击刚打到 0、alive 尚未落地的窗口）不许再冲刺；
                 //   本击已排队斩杀（EXECUTE 声明尚未执行）同样算已判死——被击反应也不许再有，直接停手。
@@ -249,7 +250,7 @@ export function createTangWenLiangComponent() {
             //   同口径）；自损量/横幅挂本组 data，由 render/416 翻成同组演出（💥-N 掉血弹幕 / 💢 横幅）。
             //   自损发生在命中判定之后（MISS/DODGE 分支不进 BEFORE_DAMAGE_CALC），故此标记天然只挂命中路径；
             //   优先级裸数字 55（不新增 infra/101 层键，与胖远桥蓄力回血钩子同口径）
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 55, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, 55, (data) => {
                 if (data.unit !== tw) return;
                 const selfDmg = tw.state._qiShangDmg;
                 const note = tw.state._qiShangNote;
@@ -265,7 +266,7 @@ export function createTangWenLiangComponent() {
             // ② 回春术：回血时机从「回合开始」改为「行动完那一刻」——冲刺自损/普攻自损全部结算完，
             //    在该单位本回合行动结束的那一刹那回一次。叠层动作本身不回血（见 addHuiChunStack）。
             //    回合开始只做一件事：清 _hcTickedThisTurn（本回合尚未 tick，等待行动完触发）。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 33, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 33, (data) => {
                 if (!tw.alive) return;
                 tw.state._hcTickedThisTurn = false;
                 // 冲刺拳头「跳过默认攻击动画」是一次性标记（消费在 core/212 建组处）：
@@ -276,7 +277,7 @@ export function createTangWenLiangComponent() {
             // ⑤ 伤己养众（唐文亮专属海克斯，2026-12-07）：回合开始把上回合自损总量转成全队等量护盾（限时 1 回合），
             //    然后清零。自损累计在 ①冲刺、②七伤拳出手、③七伤拳被击 三处写入 _selfDamageLastRound。
             //    优先级 34：紧跟在 33 的回合重置之后，不与 5/10/11/12/15/16/20/25/35/40/45/46/55 冲突。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 34, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 34, (data) => {
                 if (!tw.alive) return;
                 const team = teamOf(tw, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.TANG_SELF_DAMAGE_SHIELD)) return;
@@ -289,7 +290,7 @@ export function createTangWenLiangComponent() {
 
             // ③ 行动完 tick：每次行动结束（攻击/休息/被遮挡）emit ON_UNIT_ACTED，此处触发回春回血。
             //    优先级 55（晚于常规 ON_UNIT_ACTED 监听，确保其他机制已处理完）。本回合已 tick 则跳过。
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 55, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_ACTED, 55, (data) => {
                 if (data.unit !== tw || !tw.alive) return;
                 if (isPendingDeath(tw)) return;
                 if (tw.state._hcTickedThisTurn) return;
@@ -303,7 +304,7 @@ export function createTangWenLiangComponent() {
             //    凶手同帧阵亡）时退回随机一名存活敌人。落空两层独立判（引擎同源公式、概率直读）：
             //   ①自身未命中 getMissBreakdown ②目标闪避 computeDodgeChance（含闪避规则表 + 流云身法）；
             //    反噬是死人出手，不吃「行动过不能闪避」引擎前置，故此处直调公式而非走 resolveAttackHit
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_DEATH, L.ON_UNIT_DEATH.TONG_GUI, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_DEATH, L.ON_UNIT_DEATH.TONG_GUI, (data) => {
                 const dead = (data.deadUnits || []).find(u => u.isTangWenLiang);
                 if (!dead) return;
                 const allies = [...(data.allySide || []), ...(data.enemySide || [])];

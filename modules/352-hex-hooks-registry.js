@@ -3,16 +3,19 @@
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
 import { isActed, setActed } from '../core/218-state-keys.js';
-export const VER = 'modules/352-hex-hooks-registry.js V1.0.1';
+export const VER = 'modules/352-hex-hooks-registry.js V1.1.0';
+import { hasHeroFlag } from '../core/202-unit.js';
+
+const HEX = createLifecycleRegistrar();
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { eventBus } from '../infra/101-event-bus.js';
+import { eventBus, subscribeSignal } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff, hasBrotherPermanent, isBrotherHerselfWithPermanent, enemyTeamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyMindControl_Normal, applyMindControl_Sister, applyCloudBodyDodge_Normal, applyCloudBodyDodge_Sister, applyCloudBodyDodge_Brother } from './358-hex-effect-impls.js';
 import { query, getBattleRng, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { isHolyFlameEnhanced } from '../core/208-registry-elite.js';
-import { registerBuffEffectInstaller, registerTeamRoundBuffApplier, registerRoundSpawnHook, registerRoundInstallHook, registerRoundPrepHook, registerTeamRoundPrepHook, registerTeamRoundUnitDebuffApplier, registerRoundFactDrainHook, registerAfterPassActionHook, registerMeleeBlockExemptHook, registerBuffStatHook, registerDoubleStrikePicker, registerPreActionWindowHook, registerPostActionWindowHook } from '../core/219-mechanic-registry.js';
+import { createLifecycleRegistrar } from '../core/219-mechanic-registry.js';
 import { registerBloodthirst, registerHotBlood, registerLastStandLeech, registerWindAssault, registerMeteorShower, registerMindControl, registerWeiExclusive, registerChengKunSummon } from './350-single-buff-effects.js';
 import { applyHolyFlameBonus, applyFortifyBonus, applySoulDrain, preparePermanentSoulDrain, applyCarryBonus, applyLastStandBonus, applyUnityBonus } from './355-team-hex-bonuses.js';
 import { setLastStandTeams, drainLastStandFacts, registerLastStand, onUnitDeathFlyerRegen } from './356-last-stand.js';
@@ -23,42 +26,42 @@ import { spawnCarryEagle, spawnUnityRecruits, spawnBrotherPermanentUnityRecruit,
 // 海克斯执行器注册面（219）：本文件是具体机制的归属地；core/204 只留装配/查询/摘要。
 // ═══════════════════════════════════════════════════════════════
 // 团队回合加成（顺序：圣火令 → 严阵以待 → carry → 背水一战 → 众志成城）
-registerTeamRoundBuffApplier(BUFF_TYPES.HOLY_FLAME, (u, team, buffs, env) => applyHolyFlameBonus(u, buffs, { hasSister: env.hasSister, log: env.log }));
-registerTeamRoundBuffApplier(BUFF_TYPES.FORTIFY, (u, team, buffs) => applyFortifyBonus(u, buffs, team));
-registerTeamRoundBuffApplier(BUFF_TYPES.CARRY, (u, team, buffs, env) => applyCarryBonus(u, team, env.state, env.log));
-registerTeamRoundBuffApplier(BUFF_TYPES.LAST_STAND, (u, team, buffs, env) => applyLastStandBonus(u, team, buffs, env.log));
-registerTeamRoundBuffApplier(BUFF_TYPES.UNITY, (u, team, buffs, env) => applyUnityBonus(u, team, buffs, env.log));
+HEX.teamRoundBuff(BUFF_TYPES.HOLY_FLAME, (u, team, buffs, env) => applyHolyFlameBonus(u, buffs, { hasSister: env.hasSister, log: env.log }));
+HEX.teamRoundBuff(BUFF_TYPES.FORTIFY, (u, team, buffs) => applyFortifyBonus(u, buffs, team));
+HEX.teamRoundBuff(BUFF_TYPES.CARRY, (u, team, buffs, env) => applyCarryBonus(u, team, env.state, env.log));
+HEX.teamRoundBuff(BUFF_TYPES.LAST_STAND, (u, team, buffs, env) => applyLastStandBonus(u, team, buffs, env.log));
+HEX.teamRoundBuff(BUFF_TYPES.UNITY, (u, team, buffs, env) => applyUnityBonus(u, team, buffs, env.log));
 
 // 声明化 buff 效果安装器
-registerBuffEffectInstaller('bloodthirstLeech', registerBloodthirst);
-registerBuffEffectInstaller('hotBloodHeal', registerHotBlood);
-registerBuffEffectInstaller('windAssaultSplash', registerWindAssault);
-registerBuffEffectInstaller('meteorShowerMain', registerMeteorShower);
-registerBuffEffectInstaller('mindControlSwap', registerMindControl);
-registerBuffEffectInstaller('holyFireRevive', registerHolyFire);
-registerBuffEffectInstaller('lastStandLeech', registerLastStandLeech);
-registerBuffEffectInstaller('lastStandTrigger', registerLastStand);
-registerBuffEffectInstaller('weiExclusive', registerWeiExclusive);
-registerBuffEffectInstaller('chengKunSummon', registerChengKunSummon);
+HEX.buffEffect('bloodthirstLeech', registerBloodthirst);
+HEX.buffEffect('hotBloodHeal', registerHotBlood);
+HEX.buffEffect('windAssaultSplash', registerWindAssault);
+HEX.buffEffect('meteorShowerMain', registerMeteorShower);
+HEX.buffEffect('mindControlSwap', registerMindControl);
+HEX.buffEffect('holyFireRevive', registerHolyFire);
+HEX.buffEffect('lastStandLeech', registerLastStandLeech);
+HEX.buffEffect('lastStandTrigger', registerLastStand);
+HEX.buffEffect('weiExclusive', registerWeiExclusive);
+HEX.buffEffect('chengKunSummon', registerChengKunSummon);
 
 // 回合生命周期钩子（core/210 只遍历，不点名具体海克斯）
-registerRoundSpawnHook('carryEagle', ({ A, B, log }) => { spawnCarryEagle(A, log, CAMP_TYPES.ALLY); spawnCarryEagle(B, log, CAMP_TYPES.ENEMY); });
-registerRoundSpawnHook('unityRecruits', ({ A, B, log }) => { spawnUnityRecruits(A, log, CAMP_TYPES.ALLY); spawnUnityRecruits(B, log, CAMP_TYPES.ENEMY); });
-registerRoundSpawnHook('brotherUnity', ({ A, B, log }) => { spawnBrotherPermanentUnityRecruit(A, log, CAMP_TYPES.ALLY); spawnBrotherPermanentUnityRecruit(B, log, CAMP_TYPES.ENEMY); });
-registerRoundSpawnHook('zhangRescue', ({ A, B, log }) => { spawnZhangRescueIfNeeded(A, log, CAMP_TYPES.ALLY); spawnZhangRescueIfNeeded(B, log, CAMP_TYPES.ENEMY); });
-registerRoundSpawnHook('xieXunBetray', ({ A, B, log }) => { spawnXieXunBetrayIfNeeded(A, log); spawnXieXunBetrayIfNeeded(B, log); });
+HEX.spawn('carryEagle', ({ A, B, log }) => { spawnCarryEagle(A, log, CAMP_TYPES.ALLY); spawnCarryEagle(B, log, CAMP_TYPES.ENEMY); });
+HEX.spawn('unityRecruits', ({ A, B, log }) => { spawnUnityRecruits(A, log, CAMP_TYPES.ALLY); spawnUnityRecruits(B, log, CAMP_TYPES.ENEMY); });
+HEX.spawn('brotherUnity', ({ A, B, log }) => { spawnBrotherPermanentUnityRecruit(A, log, CAMP_TYPES.ALLY); spawnBrotherPermanentUnityRecruit(B, log, CAMP_TYPES.ENEMY); });
+HEX.spawn('zhangRescue', ({ A, B, log }) => { spawnZhangRescueIfNeeded(A, log, CAMP_TYPES.ALLY); spawnZhangRescueIfNeeded(B, log, CAMP_TYPES.ENEMY); });
+HEX.spawn('xieXunBetray', ({ A, B, log }) => { spawnXieXunBetrayIfNeeded(A, log); spawnXieXunBetrayIfNeeded(B, log); });
 
-registerRoundInstallHook('lastStandTeams', ({ A, B }) => setLastStandTeams(A, B));
-registerRoundInstallHook('flyerRegen', ({ eventBus: bus, A, B }) => { bus.on(SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); }); });
+HEX.install('lastStandTeams', ({ A, B }) => setLastStandTeams(A, B));
+HEX.install('flyerRegen', ({ eventBus: bus, A, B }) => { subscribeSignal(bus, SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); }); });
 
-registerRoundPrepHook('permanentSoulDrain', ({ A, B, rng }) => {
+HEX.prep('permanentSoulDrain', ({ A, B, rng }) => {
     A.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
     B.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
     preparePermanentSoulDrain(A, B, { rng });
     preparePermanentSoulDrain(B, A, { rng });
 });
 
-registerTeamRoundPrepHook('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuffs, env) => {
+HEX.teamPrep('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuffs, env) => {
     env.hasSister = env.isAlly ? isHolyFlameEnhanced(team) : false;
     // 摄魂：普通版上限 4 人（不足 4 人全员生效）；姊强化版影响敌方所有人
     const hasTeamSoulDrain = hasBuff(enemyBuffs, BUFF_TYPES.SOUL_DRAIN);
@@ -101,17 +104,17 @@ registerTeamRoundPrepHook('soulDrainAndCloudBody', (team, enemy, buffs, enemyBuf
     team.forEach(u => { if (isTeamHexExcluded(u)) u.state._cloudBodySkip = true; });
 });
 
-registerTeamRoundUnitDebuffApplier('soulDrain', (unit, team, enemy, buffs, enemyBuffs, env) => {
+HEX.teamDebuff('soulDrain', (unit, team, enemy, buffs, enemyBuffs, env) => {
     const hasTeam = hasBuff(enemyBuffs, BUFF_TYPES.SOUL_DRAIN);
     if (!hasTeam || (env.soulDrainTargets && env.soulDrainTargets.has(unit.uid))) {
         applySoulDrain(unit, enemyBuffs, { log: env.log, casterAlive: env.casterAlive, targetAlive: env.targetAlive, round: env.round, casterSide: enemy });
     }
 });
 
-registerRoundFactDrainHook('lastStandFacts', (log) => drainLastStandFacts(log));
+HEX.factDrain('lastStandFacts', (log) => drainLastStandFacts(log));
 
 // 回合生命周期补充钩子（210 不再点名具体海克斯）
-registerAfterPassActionHook('endlessBreathMindControl', ({ unit, currentTeam, A, B, log }) => {
+HEX.afterPass('endlessBreathMindControl', ({ unit, currentTeam, A, B, log }) => {
     if (!unit.endlessBreath) return;
     const ebEnemySide = enemyTeamOf(unit, A, B);
     const ebBuffs = currentTeam._activeBuffs || [];
@@ -121,7 +124,7 @@ registerAfterPassActionHook('endlessBreathMindControl', ({ unit, currentTeam, A,
 });
 
 
-registerMeleeBlockExemptHook('doubleStrikeAndBloodthirst', (u, team, ctx) => {
+HEX.meleeBlock('doubleStrikeAndBloodthirst', (u, team, ctx) => {
     const myHostUids = ctx.doubleStrikeUids;
     if (Array.isArray(myHostUids) && myHostUids.includes(u.uid)) return true;
     if (u.state && u.state._permanentBuffs && u.state._permanentBuffs.some(b => b.key === BUFF_TYPES.DOUBLE_STRIKE)) return true;
@@ -130,7 +133,7 @@ registerMeleeBlockExemptHook('doubleStrikeAndBloodthirst', (u, team, ctx) => {
     return hasBuff(teamBuffs, BUFF_TYPES.BLOODTHIRST) || hasBrotherPermanent(team, BUFF_TYPES.BLOODTHIRST);
 });
 
-registerDoubleStrikePicker('doubleStrike', ({ A, B, ctx }) => {
+HEX.doubleStrike('doubleStrike', ({ A, B, ctx }) => {
     let unitUids = [];
     let enemyUids = [];
     if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) {
@@ -162,15 +165,15 @@ registerDoubleStrikePicker('doubleStrike', ({ A, B, ctx }) => {
     return { unitUids, enemyUids };
 });
 
-registerPreActionWindowHook('zhangDestiny', (unit, allySide, enemySide, A) => {
-    if (unit.isZhang && unit.camp === CAMP_TYPES.ALLY && hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_DESTINY)) {
+HEX.preAction('zhangDestiny', (unit, allySide, enemySide, A) => {
+    if (hasHeroFlag(unit, 'isZhang') && unit.camp === CAMP_TYPES.ALLY && hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_DESTINY)) {
         return { zhangTargetPickerWindow: { zhangUid: unit.uid } };
     }
     return null;
 });
 
-registerPostActionWindowHook('yangxiaoToken', (unit, allySide) => {
-    if (!(unit.isYangXiao && (unit.state._tokenCount || 0) > 0
+HEX.postAction('yangxiaoToken', (unit, allySide) => {
+    if (!(hasHeroFlag(unit, 'isYangXiao') && (unit.state._tokenCount || 0) > 0
         && (allySide._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN))) return null;
     return {
         stepPayload: { yangxiaoTokenWindow: { yangxiaoUid: unit.uid } },
@@ -187,7 +190,7 @@ registerPostActionWindowHook('yangxiaoToken', (unit, allySide) => {
     };
 });
 
-registerBuffStatHook('cloudBodyDodge', (unit, activeBuffs, allyTeam) => {
+HEX.buffStat('cloudBodyDodge', (unit, activeBuffs, allyTeam) => {
     if (isTeamHexExcluded(unit)) return null;
     let dodgeBonus = 0;
     if (hasBuff(activeBuffs, BUFF_TYPES.CLOUD_BODY) && !unit.state._cloudBodySkip) {
@@ -198,3 +201,5 @@ registerBuffStatHook('cloudBodyDodge', (unit, activeBuffs, allyTeam) => {
     }
     return { dodgeBonus };
 });
+
+HEX.commit();

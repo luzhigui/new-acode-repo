@@ -1,6 +1,7 @@
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
 export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.13';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
@@ -242,7 +243,7 @@ export function createZhangSanfengComponent() {
             //   （非拒马 isHorse / 非召唤物 isSummon）生命均摊到同一水平；各自按 maxHp 封顶，装不下的量作废
             //   （老板拍板：浪费就浪费）。只做一次——标记挂 buff 对象（跨回合同一引用；单位 state 会被回合重置）。
             //   优先级 11 < 下面生生不息 12：先平血、再回血，避免「刚补齐又被治疗顶到上限」。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 11, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 11, (data) => {
                 if (!zhang.alive) return;
                 const buffs = (teamOf(zhang, data.A, data.B))?._activeBuffs || [];
                 const buff = buffs.find(b => b.key === BUFF_TYPES.TAIJI_UNITY);
@@ -263,7 +264,7 @@ export function createZhangSanfengComponent() {
             });
 
             // 技能1：回合开始时触发
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 12, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 12, (data) => {
                 if (!zhang.alive) return;
                 triggerEndlessBreath(zhang, data.log);
             });
@@ -271,7 +272,7 @@ export function createZhangSanfengComponent() {
             // 技能1：轮到自己行动完成时触发（「如沐春风」取消）
             // 付费触发：消耗 atkCost(3) 点攻击力才回血；攻不足只休息不回血（回合开始那次仍免费）。
             // 攻不足时推灰字 fail fact（此前完全静默，玩家看不出"本该触发但燃料没了"）
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, 50, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_ACTED, 50, (data) => {
                 const actor = data.unit;
                 if (!actor || !actor.alive || !actor.isZhangSanfeng) return;
                 if (actor.uid !== zhang.uid) return;   // 多实例守卫：各实例只响应自己的单位，防双张三丰对同一行动双倍付费回血
@@ -288,7 +289,7 @@ export function createZhangSanfengComponent() {
             // 技能3：八卦阵——被攻击时 procChance(50%) 概率触发：消耗 atkCost(3) 点攻击力，并触发生生不息
             // 改版：付费触发（与「轮到自己」共用同一池攻击力当燃料）；攻不足时推灰字 fail fact（此前静默）；
             // 原「-1攻+1防」对冲删除，不再加防——fact 的 defDelta 发 0 保住契约三字段（渲染/体检按 >0 分支自然静音）
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 45, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, 45, (data) => {
                 if (data.target !== zhang || !zhang.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (getStat(zhang, 'atk') < ba.atkCost) {
@@ -317,7 +318,7 @@ export function createZhangSanfengComponent() {
 
             // 技能5：第 3 回合结束后仍未分胜负（即第 4 回合开始）→ 张三丰获得严阵以待（仅限自身）
             // 不走 B._activeBuffs：那条会让六大派全体防战都吃到；改为直接挂词条 + 组件自算反弹
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, 45, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 45, (data) => {
                 // 回合计数一直累加：第 12 回合后的反弹强化要靠它判定，不能像旧版那样触发后就冻结
                 zhang.state._roundCountForFortify = (zhang.state._roundCountForFortify || 0) + 1;
                 if (zhang.state._roundCountForFortify <= tf.round) return;
@@ -341,7 +342,7 @@ export function createZhangSanfengComponent() {
             // 严阵以待反弹：仅张三丰自身（不走 camp buff 检查，故不受 core/212 那条影响）
             // 口径统一：原实现"实际伤害的一半"导致他越硬弹得越少，与配置「反弹{reboundRatio}伤害差值」
             //   及通用防战(core/212)相反。改为逐字对齐 core/212：被防御抵消部分(atkAct-基础公式伤害)×配置比例
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
                 if (!zhang.state._tenRoundFired || !zhang.alive) return;
                 if (data.target !== zhang) return;
                 // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错；

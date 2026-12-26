@@ -2,6 +2,7 @@
 // 预估字节数：约 25.4 KB（25988 字节）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
 export const VER = 'modules/302-elite-skills.js V6.4.14';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
@@ -56,8 +57,8 @@ function qianKunZone(pos) {
 export function applyDamageModifiers(unit, target, dmg, targetTeam, attackerTeam, log) {
     let modifiedDmg = dmg;
     const entries = [];
-    const xiaoZhao = targetTeam.find(u => (u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u)) && u.alive);
-    const zhang = targetTeam.find(c => c.isZhang && c.alive && c.rangedForm && !isControlled(c));
+    const xiaoZhao = targetTeam.find(u => (hasHeroFlag(u, 'isXiaoZhaoSister') || isXiaoZhaoBrotherUnit(u)) && u.alive);
+    const zhang = targetTeam.find(c => hasHeroFlag(c, 'isZhang') && c.alive && c.rangedForm && !isControlled(c));
     if (target.camp !== CAMP_TYPES.ALLY || !zhang) return { modifiedDmg, entries };
 
     let isProtected = false;
@@ -67,7 +68,7 @@ export function applyDamageModifiers(unit, target, dmg, targetTeam, attackerTeam
     // 乾坤强化档消融开关（2026-11-16 老板拍板纳入考量）：noQianKunUpgrade=true 时小昭在场的
     //   30/20 强化档回落 10/10 基础档（即无视小昭存在）；开关无掷骰，种子序列逐位一致，配对臂干净
     // V6.4.3（2026-11-17 老板拍板）：强化档姊限定——妹在场回落基础档，只有姊在场才解锁升级数值
-    const upgradeActive = !!xiaoZhao && xiaoZhao.isXiaoZhaoSister && !globalThis.MING_ABLATION?.noQianKunUpgrade;
+    const upgradeActive = !!xiaoZhao && hasHeroFlag(xiaoZhao, 'isXiaoZhaoSister') && !globalThis.MING_ABLATION?.noQianKunUpgrade;
     if (upgradeActive && qianKunZone(zhang.pos).includes(target.pos)) {
         const s = requireSkillParams('小昭', 'qianKunUpgraded');
         reducePct = s.reducePct; reboundPct = s.reboundPct; selfDmgPct = s.selfDmgPct;
@@ -335,7 +336,7 @@ export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
             // 契约必填 unitUid/camp（infra/107；渲染器只读 note，uid 供对账）：
             //   姊在队伍里（含阵亡/未附身）→ 锚她自己，真值；完全不在场 → 合成标识 'sisterHex:<hex>'。
             //   camp 一律取队伍真值，无队伍回落 ALLY。
-            const sis = Array.isArray(allyTeam) ? allyTeam.find(u => u && u.isXiaoZhaoSister) : null;
+            const sis = Array.isArray(allyTeam) ? allyTeam.find(u => u && hasHeroFlag(u, 'isXiaoZhaoSister')) : null;
             const teamCamp = (Array.isArray(allyTeam) && allyTeam[0] && allyTeam[0].camp) || CAMP_TYPES.ALLY;
             pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
                 unitName: '小昭·姊', unitUid: (sis && sis.uid) || ('sisterHex:' + hexKey), camp: (sis && sis.camp) || teamCamp,
@@ -347,7 +348,7 @@ export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
     // 判据放宽：统一入口（含姊影）或正在附身（_butterflyHost 有值）。
     //   附身中她仍在队伍、alive 正常；放宽是为覆盖「宿主/克隆边界下只剩附身标记、alive 已被置假」的瞬时态。
     const sisterEnhanced = isSisterHexEnhanced(allyTeam)
-        || (allyTeam || []).some(u => u && u.isXiaoZhaoSister && u.state && u.state._butterflyHost);
+        || (allyTeam || []).some(u => u && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && u.state._butterflyHost);
     if (!sisterEnhanced) return fail('831 消融实验室关闭姊版海克斯 / 队伍里没有存活或附身中的小昭·姊');
     if (!hasBuff(activeBuffs, hexKey)) return fail(`团队没有生效中的 ${hexKey} buff`);
     const s = requireSkillParams('小昭', 'hexEnhance');

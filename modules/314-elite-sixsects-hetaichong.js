@@ -4,6 +4,7 @@
 // V6.27.11 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 import { isActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/314-elite-sixsects-hetaichong.js V6.27.13';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { getRoleBonus } from '../core/202-unit.js';
@@ -84,7 +85,7 @@ export function createHeTaichongComponent() {
             }
 
             // ── 机制② 箭靶标记（加伤） ──
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.HE_TAICHONG_MARK, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.HE_TAICHONG_MARK, (data) => {
                 const unit = data.unit;
                 if (!unit || unit.camp !== he.camp) return;
                 // 单人常态（无存活搭档）：何太冲攻击伤害 ×soloMult
@@ -104,7 +105,7 @@ export function createHeTaichongComponent() {
             // ── 机制③ 两仪同心（专属海克斯）：一方出手后搭档追加一击（同玄冥二老） ──
             //   搭档是运行时由两仪双修写入的 _liangyiPartnerUid，不是固定名字对，
             //   所以不复用 linkAttack（那个按 partnerNames 固定配对）。搭档阵亡即联动停。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_LINK, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_LINK, (data) => {
                 const unit = data.unit;
                 if (!unit || !he.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
@@ -125,7 +126,7 @@ export function createHeTaichongComponent() {
             // ── 机制② 箭靶标记（挂标 / 一次性消耗） ──
             // 挂标属「攻击特效」：何太冲与其两仪搭档（存活才算连）命中都可上标；
             // 任何人（同阵营）打中带标目标 → 标记当帧消耗消失；何太冲/搭档打中后随即重挂。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_MARK, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.HE_TAICHONG_MARK, (data) => {
                 const unit = data.unit;
                 if (!unit || unit.camp !== he.camp || !he.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
@@ -249,7 +250,7 @@ export function createHeTaichongComponent() {
             // 旧挂 BEFORE_DAMAGE_APPLY 是「先换位后挨打」：swap 事实序排在本击攻击组之前，
             //   攻击组还按换位后坐标补刀（「换到后排还被追着打」）；现整段攻击（含双击/连锁）先打完，
             //   血落定红血再触发互换。何太冲先判（两人同时红血时单人规则归他），再判搭档。
-            eventBus.on(SIGNAL_TYPES.ON_UNIT_ACTED, L.ON_UNIT_ACTED.HE_TAICHONG_RED_BLOOD, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_UNIT_ACTED, L.ON_UNIT_ACTED.HE_TAICHONG_RED_BLOOD, (data) => {
                 const outLog = data.log || log;
                 tryRedBlood(he, outLog);
                 const p = partnerOf(he);

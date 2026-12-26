@@ -1,6 +1,8 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // 预估字节数：约 19.7 KB（20153 字节）
 export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V6.29.21';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { getGameData } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -50,7 +52,7 @@ export function createPangYuanQiaoComponent() {
             let pendingDecl = null;
 
             // 技能1 莽撞（被动）：每次被攻击后自身攻击 +atkPerHit，永久累计、无上限
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_RAGE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_RAGE, (data) => {
                 if (data.target !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
@@ -72,7 +74,7 @@ export function createPangYuanQiaoComponent() {
 
             // 技能1 补充：流星赶月/乘风突袭的溅射（二次伤害）同样算「挨打」，与主目标口径一致。
             //   AFTER_DAMAGE_APPLIED 只发主目标，溅射由 core/217 的 SPLASH handler 走 SPLASH_DAMAGED 窄信号。
-            eventBus.on(SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.SPLASH_DAMAGED, 50, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 if (!data.dmg || data.dmg <= 0) return;
                 addMod(pang, 'atk', { source: '莽撞', value: rage.atkPerHit, ttl: 'permanent', group: 'rageOnHit', op: 'add' , kind: 'growth' });
@@ -97,7 +99,7 @@ export function createPangYuanQiaoComponent() {
             //   T = 0.10 + (atk - 30)/200      —— 打歪阈值，攻击越高 T 越大
             //   p_打歪 = clamp((1 - 血量比) / (1 - T), 0, 1)，p_嘲讽 = 1 - p_打歪
             //   满血 → 必嘲讽；血量 ≤ T → 必打歪
-            eventBus.on(SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PANG_CLUMSY, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PANG_CLUMSY, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 pang.state._clumsyHit = false;
                 pang.state._tauntFired = false;
@@ -149,7 +151,7 @@ export function createPangYuanQiaoComponent() {
             // 出手声明落日志：core/209 在选敌完成、命中/闪避判定之前广播本信号，
             //   因此被闪避反击时声明行仍在 DODGE 行之前（此前声明挂 AFTER_ATTACK/AFTER_DAMAGE_APPLIED，被闪时两条都不发）。
             //   走 SKILL_ANNOUNCE（契约五字段齐），只落战报行不飘字；演出仍由 pangTaunt/pangClumsy 标记在出手帧触发。
-            eventBus.on(SIGNAL_TYPES.AFTER_SELECT_TARGET, L.AFTER_SELECT_TARGET.PANG_DECLARE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_SELECT_TARGET, L.AFTER_SELECT_TARGET.PANG_DECLARE, (data) => {
                 if (data.unit !== pang) return;
                 const decl = pendingDecl;
                 pendingDecl = null;
@@ -174,7 +176,7 @@ export function createPangYuanQiaoComponent() {
             //   走通用 HEAL 通道：把 HEAL 声明推进 data.declarations（core/209 结算后落进本击 ATTACK 组 entries），
             //   render/416 攻击组回血白名单（ATTACK_GROUP_HEAL_FACTS 已含 FACT_TYPES.HEAL）→ makeHealAction afterText 飘字；
             //   战报绿字由 render/410 的通用 HEAL 渲染器（plusTrail）产出。被闪避的那次攻击不发本信号，故不回血。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, 60, (data) => {
                 if (data.unit !== pang || !pang.alive) return;
                 // 护罩挡下仍触发（dmg=0 但打中成立），见 19 号文档 §4.2
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
@@ -197,13 +199,13 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 年轻气盛：该次伤害 ×本击掷定的随机倍率（DMG_MULTIPLIER 修饰器由 core/212 calcFinalDamage 消费）
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.PANG_YOUNG_MULT, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.PANG_YOUNG_MULT, (data) => {
                 if (data.unit !== pang || !pang.state._clumsyHit) return;
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: pang.state._clumsyMult || young.dmgMultMin, source: pang, label: '年轻气盛' });
             });
 
             // 年轻气盛：命中后击退（退无可退则眩晕）——与乘风突袭共用 core/214 的判定
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_CLUMSY_LOG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.PANG_CLUMSY_LOG, (data) => {
                 if (data.unit !== pang || !pang.state._clumsyHit) return;
                 pang.state._clumsyHit = false;
                 const tgt = data.target;
@@ -215,7 +217,7 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 正义国字脸的演出标记：与台词同帧写进本击 fact，render/420 出手帧据此发 PANG_TAUNT（战报行已前移到出手帧）
-            eventBus.on(SIGNAL_TYPES.AFTER_ATTACK, L.AFTER_ATTACK.PANG_TAUNT, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_ATTACK, L.AFTER_ATTACK.PANG_TAUNT, (data) => {
                 if (data.unit !== pang || !pang.alive || !pang.state._tauntFired) return;
                 pang.state._tauntFired = false;
                 if (data.group && data.group.data) {
@@ -228,7 +230,7 @@ export function createPangYuanQiaoComponent() {
             });
 
             // 嘲讽的强制执行：被嘲讽者本回合每次选目标都改成胖远桥（标记回合级，回合开始统一清）
-            eventBus.on(SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_SELECT_TARGET, L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE, (data) => {
                 const u = data.unit;
                 if (!u || !u.state) return;
                 if (isCCImmune(u)) return;   // 霸体免疫嘲讽（寒离飒等）
@@ -236,13 +238,13 @@ export function createPangYuanQiaoComponent() {
                 // 自带选敌规则优先于嘲讽（2026-11-20 老板拍板）：韦一笑咬血最少 / 宋青书咬血最多由
                 //   core/216 打 targetRuleApplied 标记；杨逍「优先未行动」走 core/207 池过滤，一并放行。
                 if (data.declaration && data.declaration.targetRuleApplied) return;
-                if (u.isYangXiao) return;
+                if (hasHeroFlag(u, 'isYangXiao')) return;
                 if (!pang.alive || !canBeTargeted(pang)) return;
                 data.declaration.targetResult = pang;
             });
 
             // 未命中 / 被闪避路径的复位点
-            eventBus.on(SIGNAL_TYPES.AFTER_MISS, L.AFTER_MISS.PANG_CLEAR, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_MISS, L.AFTER_MISS.PANG_CLEAR, (data) => {
                 if (data.unit === pang) pang.state._clumsyHit = false;
             });
         }

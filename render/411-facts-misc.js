@@ -1,6 +1,7 @@
-﻿﻿/// render/411-facts-misc.js — 效果域·系统/离散项 fact 渲染器
+﻿/// render/411-facts-misc.js — 效果域·系统/离散项 fact 渲染器
 // 预估字节数：约 12.5 KB（12833 字节）
 export const VER = 'render/411-facts-misc.js V1.1.15';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5.js';
 import { registerFactRenderer, findUnitSnapshotByUid } from './406-fact-registry.js';
@@ -30,7 +31,7 @@ export function renderHorseDestroyFact(fact) {
 // 按「实际生效档」取配置：小昭·姊存活在场 → 002 sister.<key> 覆盖普通版数值；缺段缺键显式报错，不回落。
 //   否则摘要按普通版读数（如圣火令 +30%，实际姊版 +25%），与玩家看到的加成对不上。
 function withSisterValues(key, cfg, allyTeam) {
-    const hasSister = (allyTeam || []).some(u => u.alive && u.isXiaoZhaoSister);
+    const hasSister = (allyTeam || []).some(u => u.alive && hasHeroFlag(u, 'isXiaoZhaoSister'));
     // 专属海克斯（heroRequirement：韦一笑强化/寒离飒强化/张无忌专属…）只强化该英雄自身，
     //   不参与团队姊/妹强化体系，002 里本就没有 sister 段 → 直接读普通版，不走「缺段报错」。
     if (!hasSister || (cfg && cfg.heroRequirement)) return cfg;

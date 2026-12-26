@@ -8,7 +8,7 @@
 //   ⑤ _allowStatWrite 只允许 core/227（守卫读取）与 core/236（withStatWrite 唯一开关）出现，禁止业务文件手工开关
 //   ⑥ _fsm 只允许 core/202（持有/克隆）与 modules/320/322/323（张无忌/小昭状态机主人）出现，其他文件走 isUnitInFsmState
 //   ⑦ 业务代码禁止裸读写 state._acted / state._isDead / state._stunned / state._pendingDeath，必须走 core/218 语义函数
-//   ⑧ 业务代码禁止新增裸 eventBus.on：以 tools/8034-eventbus-baseline.json 存量计数为基线，只减不增
+//   ⑧ 业务代码禁止裸 eventBus.on：统一走 infra/101 subscribeSignal，仅 infra/101 本身允许（零存量）`n//   ⑨ 业务代码禁止直接点读 8 个具名角色布尔：统一走 core/202 hasHeroFlag/setHeroFlag
 // 用法：node tools/8034-arch-guard.mjs（违规 exit 1；全绿 exit 0）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ const REG_CALL_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|Ef
 
 const errors = [];
 const stats = { coreName: 0, renderToModules: 0, stateKeys: 0, regModules: 0, statWrite: 0, eventBusOn: 0 };
-const EVENTBUS_BASELINE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/8034-eventbus-baseline.json'), 'utf8'));
+const EVENTBUS_BASELINE = {};
 
 function relFiles(dir) {
     return fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.js')).map(f => `${dir}/${f}`);
@@ -160,20 +160,35 @@ for (const dir of MAIN_DIRS) {
 // ⑧ 裸 eventBus.on 只减不增（按文件计数对比存量基线）
 for (const dir of MAIN_DIRS) {
     for (const rel of relFiles(dir)) {
+        if (rel === 'infra/101-event-bus.js') continue;
         const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l));
         const cnt = (lines.join('\n').match(/\beventBus\.on\s*\(/g) || []).length;
         if (cnt <= 0) continue;
         stats.eventBusOn += cnt;
-        const base = EVENTBUS_BASELINE[rel] || 0;
-        if (cnt > base) {
-            errors.push(`[架构守门⑧] ${rel} 新增裸 eventBus.on：当前 ${cnt} 处 > 基线 ${base} 处，请改走 registerSettlementHook / core/247 技能卡`);
-        }
+        errors.push(`[架构守门⑧] ${rel} 裸 eventBus.on 共 ${cnt} 处，请改走 infra/101 的 subscribeSignal / registerSettlementHook / core/247 技能卡`);
     }
 }
 
+
+// ⑨ 业务代码禁止直接点读 8 个具名角色布尔：统一走 core/202 hasHeroFlag / setHeroFlag（core/202/232 自身除外）
+const HERO_FLAG_RE = /\.(isXiaoZhaoSister|isXiaoZhaoBrother|isXiaoZhao|isZhang|isWei|isChengKun|isSongQingshu|isYangXiao)\b/;
+let heroFlagDirect = 0;
+for (const dir of MAIN_DIRS) {
+    for (const rel of relFiles(dir)) {
+        if (rel === 'core/202-unit.js' || rel === 'core/232-unit-kind.js') continue;
+        const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l));
+        lines.forEach((line, i) => {
+            if (line.includes('ENEMY_ELITE_POS_FLAGS_MAP')) return;
+            if (HERO_FLAG_RE.test(line)) {
+                heroFlagDirect++;
+                errors.push(`[架构守门⑨] ${rel}:${i + 1} 禁止直接点读具名角色布尔，请走 core/202 hasHeroFlag/setHeroFlag：${line.trim().slice(0, 90)}`);
+            }
+        });
+    }
+}
 if (errors.length > 0) {
     for (const e of errors) console.error(e);
     console.error(`❌ 架构守门不通过：${errors.length} 条违规`);
     process.exit(1);
 }
-console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 现存 ${stats.renderToModules} 条 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达 · 业务文件手工开关属性 0 · 裸 eventBus.on 存量 ${stats.eventBusOn} 处（只减不增）`);
+console.log(`✅ 架构守门全绿：core 中文名 0 · render→modules 现存 ${stats.renderToModules} 条 · state 键 ${stats.stateKeys} 个全登记 · 注册模块 ${stats.regModules} 个全可达 · 业务文件手工开关属性 0 · 裸 eventBus.on 存量 ${stats.eventBusOn} 处（零存量） · 具名角色布尔直读 ${heroFlagDirect} 处`);

@@ -2,6 +2,7 @@
 // 预估字节数：约 19.5 KB（19987 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/326-elite-mingjiao-xiexun.js V1.4.0';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -32,7 +33,7 @@ export function createXieXunComponent() {
             // ① 成长：上一回合留下的幼狮，本回合开始按所在位置成形（1-6 雄狮 / 7-9 母狮）。
             //    必须排在召唤之前（LION_GROW 15 < XIE_SUMMON 16），否则刚召出来的幼狮会在同一次回合开始里立刻长大。
             //    成长加概率：每只幼狮独立掷 grow.prob（默认1=必定成长），未中则保持幼狮下回合再判定。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.LION_GROW, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.LION_GROW, (data) => {
                 const cubs = myTeam.filter(u => isLionCubUnit(u) && u.alive && u.pos && u.state._lionOwnerUid === xiexun.uid);
                 const growRng = getBattleRng();
                 for (const cub of cubs) {
@@ -69,7 +70,7 @@ export function createXieXunComponent() {
             // ② 召唤：每回合开始 prob 概率，在随机空位召唤 1 只幼狮（落点随机 → 成长方向随机；无空位则不召）
             //    2026-12-25 老板拍板：当回合未成功召唤（概率未中或无空位）→ 下回合概率 +probStep（逐回合累计、上限 100%），
             //    成功召唤后重置；每召唤一只幼狮，谢逊生命上限永久 +summonMaxHpBonus。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON, (data) => {
                 if (!xiexun.alive) return;
                 const rng = getBattleRng();
                 const missCount = xiexun.state._xieSummonMiss || 0;
@@ -94,7 +95,7 @@ export function createXieXunComponent() {
 
             // ③ 雄狮·振奋：雄狮命中后，己方全体存活角色（含雄狮自己、谢逊）永久 +atkPerHit 攻。
             //    走 addMod 登记永久词条，getStat 现算，不直改 unit.atk。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_INSPIRE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_INSPIRE, (data) => {
                 const lion = data.unit;
                 if (!lion || !lion.isLionMale || !lion.alive) return;
                 if (lion.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的雄狮，防双谢逊双倍振奋
@@ -135,7 +136,7 @@ export function createXieXunComponent() {
             //    走 extraRequests（core/209 只在 doubleStrike 判遮挡），因此「无论是否被遮挡」都能出手；
             //    reason:'lionFollow' 会被 core/209 置 _isLinkAttack，随动自身不会再触发一次随动（防乒乓）。
             //    目标已阵亡 / 待死 → 整条随动取消。
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_FOLLOW, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.LION_FOLLOW, (data) => {
                 const lioness = data.unit;
                 if (!lioness || !lioness.isLioness || !lioness.alive) return;
                 if (lioness.state._lionOwnerUid !== xiexun.uid) return;   // 只认自己召唤的母狮，防双谢逊双份随动请求
@@ -169,7 +170,7 @@ export function createXieXunComponent() {
             const _vowTeam = () => (teamOf(xiexun, A, B));
             const _hasVow = (team) => (team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LION_VOW);
 
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 1, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XIE_SUMMON + 1, (data) => {
                 if (!xiexun.alive) return;
                 const team = _vowTeam();
                 if (!_hasVow(team)) return;
@@ -209,7 +210,7 @@ export function createXieXunComponent() {
             // V1.2.7：分担必须在「伤害计算」阶段先砍一半，狮子只吃一半、谢逊吃另一半。
             //   原实现只在 AFTER_DAMAGE_APPLIED 扣谢逊血，狮子照样吃满伤害被打死——分担等于白扣。
             const VOW_SHARE_RATIO = 0.5;   // 与 content buffs.lionVow.shareRatio 同值
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.LION_VOW_SHARE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.LION_VOW_SHARE, (data) => {
                 if (!xiexun.alive) return;
                 const target = data.target;
                 if (!target || !target.alive) return;
@@ -220,7 +221,7 @@ export function createXieXunComponent() {
                 data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: VOW_SHARE_RATIO, source: xiexun, label: '群狮血誓' });
             });
 
-            eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, L.AFTER_DAMAGE_APPLIED.LION_VOW_SHARE, (data) => {
                 if (!xiexun.alive) return;
                 const target = data.target;
                 if (!target || !target.alive) return;

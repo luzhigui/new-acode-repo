@@ -2,6 +2,7 @@
 // 预估字节数：约 15.4 KB（15757 字节）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
 export const VER = 'render/430-grid-cell-labels.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance } from '../core/248-effect-instances.js';
@@ -23,7 +24,7 @@ export function resolveGridCellIdentity(unit, { isStunned = false, isDead = fals
     if (unit.isMieJueShiTai) displayName = '灭绝';
     let displayTierM = unit.m || 0;
     let phantomGiven = false;   // 幻影伪装是否真的接管了名字（目标找不到时不接管，回落成昆）
-    if (unit.isChengKun && unit.state && unit.state._phantomTarget) {
+    if (hasHeroFlag(unit, 'isChengKun') && unit.state && unit.state._phantomTarget) {
         const allUnits = getSideUnits(ctx, 'allyTeam').concat(getSideUnits(ctx, 'enemyTeam'));
         const mimicTarget = allUnits.find(u => u.uid === unit.state._phantomTarget);
         if (mimicTarget) {
@@ -96,16 +97,16 @@ export function buildGridCellNameHtml({
     // activeBuffs 里没有 fortify，格子上原本毫无提示。
     // 去重：团队严阵以待在场时他作为防战已吃到团队版，buffIcons 里必有 🛡️，此处不再重复出。
     let eliteSkillIcon = (unit.isZhouZhiruo && unit.state._kuaiLeStack && unit.state._kuaiLeStack.length > 0) ? ' 💖'
-        : (unit.isSongQingshu && getView(unit.uid, '_hasXingFen')) ? ' 💗'
+        : (hasHeroFlag(unit, 'isSongQingshu') && getView(unit.uid, '_hasXingFen')) ? ' 💗'
         : (unit.isZhangSanfeng && unit.alive && unit.state._tenRoundFired && !buffIcons.includes('🛡️')) ? ' 🛡️'
         // 寒离飒蓄力：格子挂沙漏标记（蓄力中/已起手两态同图标）
         : (unit.isHanLiSa && (unit.state._hlsCharging || 0) > 0) ? ' ⏳'
         : '';
     if (!eliteSkillIcon) {
-        const sisterHost = allyTeam.find(a => a.isXiaoZhaoSister && a.alive && a.state._butterflyHost === unit.uid);
+        const sisterHost = allyTeam.find(a => hasHeroFlag(a, 'isXiaoZhaoSister') && a.alive && a.state._butterflyHost === unit.uid);
         if (sisterHost) eliteSkillIcon = ' 🦋';
     }
-    if (unit.isChengKun && unit.state && unit.state._phantomTarget) eliteSkillIcon += ' 🎭';
+    if (hasHeroFlag(unit, 'isChengKun') && unit.state && unit.state._phantomTarget) eliteSkillIcon += ' 🎭';
     // 寒毒统一图标（2026-11-19 老板拍板）：玄冥毒 / 寒离飒寒冰神掌 / 蹦蹦寒毒三种来源可同时挂，
     //   格子上只出一个 ❄️（旧版每源各拼一个，会看到两三个雪花）
     if ((unit.state._xuanmingPoison && unit.state._xuanmingPoison.remaining > 0)

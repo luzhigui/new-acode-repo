@@ -1,6 +1,7 @@
 // ui/706-main-battle.js — UI 层战斗管理（阵容生成、Buff 选择弹窗、小昭形态切换、中止战斗）
 // 预估字节数：约 22.3 KB（22866 字节）
 export const VER = 'ui/706-main-battle.js V6.2.6';
+import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { SeededRNG, fmtHpText, fmtAtk, fmtNum } from '../infra/102-core-utils.js';
@@ -49,7 +50,7 @@ export function doInitBattle(currentStage, UI, snapshot, activeBuffs, selectedBu
     UI.round = 0;
     GlobalStore.set('battleLog', []); // V5.7.8 战报累积日志随新局重置（体检规则数据源）
     GlobalStore.set('battleFacts', []); // 原始 fact 同局重置，避免跨局累积（原主路径漏清）
-    GlobalStore.set('battleHasZhang', allyTeam.some(u => u.isZhang));
+    GlobalStore.set('battleHasZhang', allyTeam.some(u => hasHeroFlag(u, 'isZhang')));
     snapshot._rngSeed = _rng.getState();
     let stageText = currentStage === 1 ? '第一关' : `第${currentStage}关`;
     document.getElementById('labelEnemy').textContent = `六大派\n${stageText}`;
@@ -162,7 +163,7 @@ export function showBuffSelection(callback, activeBuffs, selectedBuffIndex, upda
         activeBuffs.push(buffObj);
         // 小昭·妹永久海克斯存储（仅妹，见 20 addPermanentBuff 守卫）
         if (allyTeam) {
-            const xiaoZhao = allyTeam.find(u => u.isXiaoZhaoBrother);
+            const xiaoZhao = allyTeam.find(u => hasHeroFlag(u, 'isXiaoZhaoBrother'));
             if (xiaoZhao) {
                 addPermanentBuff(xiaoZhao, key, C.BUFFS[key].name, {});
             }
@@ -191,8 +192,8 @@ const XIAOZHAO_BACKUP_KEY = 'xiaoZhaoBackup';
 function createXiaoZhaoForm(form, pos) {
     // 与 modules/330 pushElite 里小昭那段同口径：先给随机职业，initXiaoZhao 会把姊改成蝴蝶
     const unit = new Unit('小昭', 107, CONFIG.ROLES[Math.floor(Math.random() * 4)], CAMP_TYPES.ALLY);
-    if (form === 'sister') unit.isXiaoZhaoSister = true;
-    else unit.isXiaoZhaoBrother = true;
+    if (form === 'sister') setHeroFlag(unit, 'isXiaoZhaoSister', true);
+    else setHeroFlag(unit, 'isXiaoZhaoBrother', true);
     unit.name = form === 'sister' ? '小昭·姊' : '小昭·妹';
     applyHeroFlags(unit);
     unit.initXiaoZhao();
@@ -209,9 +210,9 @@ export function switchXiaoZhaoForm() {
     const UI = GlobalStore.get('UI');
     if (!UI || !Array.isArray(UI.allyTeam)) return;
     const team = UI.allyTeam;
-    const cur = team.find(u => u.isXiaoZhaoSister || u.isXiaoZhaoBrother);
+    const cur = team.find(u => hasHeroFlag(u, 'isXiaoZhaoSister') || hasHeroFlag(u, 'isXiaoZhaoBrother'));
     if (!cur) return;
-    const curForm = cur.isXiaoZhaoSister ? 'sister' : 'brother';
+    const curForm = hasHeroFlag(cur, 'isXiaoZhaoSister') ? 'sister' : 'brother';
     const targetForm = curForm === 'sister' ? 'brother' : 'sister';
 
     // 查备份：有同形态备份就取，没有就新建（新建只发生一次，之后都从备份取，职业稳定）
@@ -252,7 +253,7 @@ export function syncXiaoZhaoSwitchBtn() {
     if (!btn) return;
     const UI = GlobalStore.get('UI');
     const isAdjust = !!GlobalStore.get('adjustMode');
-    const xz = (UI && Array.isArray(UI.allyTeam)) ? UI.allyTeam.find(u => u.isXiaoZhaoSister || u.isXiaoZhaoBrother) : null;
+    const xz = (UI && Array.isArray(UI.allyTeam)) ? UI.allyTeam.find(u => hasHeroFlag(u, 'isXiaoZhaoSister') || hasHeroFlag(u, 'isXiaoZhaoBrother')) : null;
     if (!isAdjust || !xz) {
         btn.style.display = 'none';
         return;
@@ -268,7 +269,7 @@ export function syncXiaoZhaoSwitchBtn() {
     btn.style.left = Math.round(r.right - 38) + 'px';
     btn.style.top = Math.round(r.top - 6) + 'px';
     btn.style.display = 'flex';
-    const isSister = !!xz.isXiaoZhaoSister;
+    const isSister = !!hasHeroFlag(xz, 'isXiaoZhaoSister');
     // 按钮显示「点击后会变成什么」：当前姊 → 显示 🕷️（点它切妹）
     btn.textContent = isSister ? '🕷️' : '🦋';
     btn.title = isSister ? '点击切换为小昭·妹' : '点击切换为小昭·姊';
@@ -366,7 +367,7 @@ export function logTeamInfo(label, UI, gs, battleResultForInfo, activeBuffs, has
                 `攻${fmtNum(fmtAtk(getStat(u, 'atk')))} 防${fmtNum(getStat(u, 'def'))}`,
                 `血${fmtHpText(u.hp)}/${fmtHpText(u.maxHp)}`,
                 aliveText,
-                (u.isZhang || u.isWei) ? getRoleLogTag(u) : ''
+                (hasHeroFlag(u, 'isZhang') || hasHeroFlag(u, 'isWei')) ? getRoleLogTag(u) : ''
             ].filter(Boolean);
             appendDiv('  ' + infoParts.join(' '));
             let statParts = [];

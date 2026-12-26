@@ -3,6 +3,7 @@
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
 export const VER = 'render/426-actions-special.js V1.1.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -93,7 +94,7 @@ export const SPECIAL_ACTION_DEFS = {
                 eventBus.emit(FX_SIGNALS.ATK_BUFF_FLOAT, { unit: target, gain: action.gain });
             } else if (action.effectType === BUFF_EFFECT_TYPES.XIN_HUN) {
                 // 新婚：宋青书/周芷若爱心 + 扣血飘字
-                const song = c.store ? c.store.getState().units.find(u => u.isSongQingshu) : null;
+                const song = c.store ? c.store.getState().units.find(u => hasHeroFlag(u, 'isSongQingshu')) : null;
                 const zhou = findUnitByUidLocal(c, action.targetUid);
                 if (song) eventBus.emit(FX_SIGNALS.HEART_EFFECT, { unit: song });
                 if (zhou) eventBus.emit(FX_SIGNALS.HEART_EFFECT, { unit: zhou });

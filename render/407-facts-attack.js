@@ -14,6 +14,7 @@ import { registerFactRenderer, getFactRenderer, renderLog, projectFactEntry } fr
 // V1.5.16 | 2026-11-22 SKILL_ANNOUNCE 支持 tone:'heal' → 绿色（武痴回复生命等回复类播报）
 // V1.5.22 | 2026-12-08 宋青书舔狗形态：周芷若登场自动转换 + 性奋反转/命中+3攻/护主反击
 export const VER = 'render/407-facts-attack.js V1.5.25';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 // 攻击流程
 export function renderMissFact(fact) {
@@ -117,7 +118,7 @@ export function renderAttackFact(fact) {
     const targetHpAfter = snap.targetHpAfter !== undefined ? snap.targetHpAfter : fmtHp(target.hp);
     const targetAlive = snap.targetAlive !== undefined ? snap.targetAlive : target.alive;
     const unitRole = snap.attackerRole || unit.role;
-    const isZhangNear = snap.attackerIsZhangNear !== undefined ? snap.attackerIsZhangNear : (unit.isZhang && !unit.rangedForm);
+    const isZhangNear = snap.attackerIsZhangNear !== undefined ? snap.attackerIsZhangNear : (hasHeroFlag(unit, 'isZhang') && !unit.rangedForm);
     const nearAtkCount = snap.attackerNearAtkCount !== undefined ? snap.attackerNearAtkCount : unit.nearAtkCount;
     const isKuLianAttack = snap.isKuLianAttack !== undefined ? snap.isKuLianAttack : !!(unit.state && unit.state._kuLianActive);
     const isLinkAttack = snap.isLinkAttack !== undefined ? snap.isLinkAttack : !!unit.state._isLinkAttack;

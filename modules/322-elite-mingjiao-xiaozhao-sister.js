@@ -1,6 +1,8 @@
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
 export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.2';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
 
 import { registerEnergyUlt } from './373-energy-ult.js';
@@ -62,7 +64,7 @@ export function createXiaoZhaoSisterComponent() {
             // 从 core/11 迁入：姊在场 → 友方默认飞行方向 left（幂等 ||=；
             //   原版只在 round===1 设、无人中途清空 _flyDirection，每轮重设等价）
             A._flyDirection = A._flyDirection || 'left';
-            const sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
+            const sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
             if (!sister) return;
             const fsm = this._buildFsm(sister, A, log);
             sister._fsm = fsm;
@@ -72,34 +74,34 @@ export function createXiaoZhaoSisterComponent() {
             //   noQianKunAtk 各关各的，noQianKun 总闸不变（全关）。子开关只跳过「生效」，
             //   掷骰照常消耗——随机数序列逐位一致，同种子配对消融臂才干净（残血光环两半同测同款纪律）
             // 乾坤衍生两路声明已拆到 modules/378（常规 + 白骨爪逐爪）
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.WARRIOR_BREAK, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.WARRIOR_BREAK, (data) => {
                 submitXiaoZhaoQianKunDerivedDeclaration(A, data);
             });
             // 白骨爪连锁逐爪的乾坤衍生（core/217 CLAW_CHAIN 每爪【扣血前】广播，本处写回 payload.reduce 由它落地减伤）：
             //   减伤与治疗/加攻都比照常规路径（BEFORE_DAMAGE_CALC）同式；斩杀那一刀 payload.noReduce 照杀不减，只给治疗+加攻。
             //   门槛与常规乾坤衍生一致（姊在场存活未眩晕、张无忌不在场、被爪者是友方）；
             //   受益池继续走 getBenefitTargets。条目随 payload 回传，由 core/209 落攻击组 entries。
-            eventBus.on(SIGNAL_TYPES.CLAW_HIT_APPLIED, L.CLAW_HIT_APPLIED.XIAOZHAO_QIAN_KUN, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.CLAW_HIT_APPLIED, L.CLAW_HIT_APPLIED.XIAOZHAO_QIAN_KUN, (data) => {
                 submitClawQianKunDerived(A, data);
             });
             // 蝶变附身中跳过行动
             function submitButterflySkipDeclaration(data) {
-                if (!data.unit.isXiaoZhaoSister || !data.unit.alive) return;
+                if (!hasHeroFlag(data.unit, 'isXiaoZhaoSister') || !data.unit.alive) return;
                 if (fsm.is('attached')) {
                     data.declaration.skip = true;
                 }
             }
             // 蝶变回归：回合结束飞回
             function submitButterflyReturnDeclaration(data) {
-                const sis = findAlive(A, u => !!u.isXiaoZhaoSister, u => u.state._butterflyHost);
+                const sis = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => u.state._butterflyHost);
                 if (!sis || !fsm.is('attached')) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, sister: sis, A, log: data.log });
             }
-            eventBus.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
                 submitButterflySkipDeclaration(data);
             });
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.BUTTERFLY_RETURN, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_END, L.ROUND_END.BUTTERFLY_RETURN, (data) => {
                 submitButterflyReturnDeclaration(data);
             });
         },
@@ -264,8 +266,8 @@ export function createXiaoZhaoSisterComponent() {
             emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostUid: host ? host.uid : null }, log);
         },
         executeAttach(A, log) {
-            let sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => u.pos === 4 && !isControlled(u));
-            if (!sister) sister = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u));
+            let sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => u.pos === 4 && !isControlled(u));
+            if (!sister) sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
             if (!sister || sister.state._butterflyHost) return null;
             const fsm = sister._fsm;
             if (fsm && fsm.is('normal') && !globalThis.MING_ABLATION?.noAttach) {
@@ -283,7 +285,7 @@ export function createXiaoZhaoSisterComponent() {
         //   首个友方回合开始时找可附身的姊（未眩晕、未附身）触发附身；
         //   返回 true = 插播了演出（主循环 yield 一步）——与原版「预检通过即 yield」口径一致
         onFirstAllyTurn(A, B, log) {
-            const sisterForAttach = findAlive(A, u => !!u.isXiaoZhaoSister, u => !isControlled(u) && !u.state._butterflyHost);
+            const sisterForAttach = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u) && !u.state._butterflyHost);
             if (!sisterForAttach) return false;
             // 只有真能起附身（fsm=normal 且未关附身）才 yield；否则 core/210 的补挂相位会每回合空转一步
             const fsm = sisterForAttach._fsm;
@@ -303,7 +305,7 @@ export function createXiaoZhaoSisterComponent() {
 //   只在附身中释放 —— 宿主立刻获得一次额外行动；未附身时放不出来（保持满能等下次）
 registerEnergyUlt({
     key: 'sis', name: '奥义·蝶附·双飞', priority: 10,
-    match: (u) => !!(u && u.isXiaoZhaoSister),
+    match: (u) => !!(u && hasHeroFlag(u, 'isXiaoZhaoSister')),
     cast: (unit, ctx, api) => {
         const hostUid = unit.state._butterflyHost;
         if (!hostUid) return false;

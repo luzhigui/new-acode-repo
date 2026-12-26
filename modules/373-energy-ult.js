@@ -26,6 +26,7 @@
 //   直接早退，支持 tools/8019-cli-bench --no-energy 正评关能量。
 // V2.2.0 | 2026-12-26 阶段 3.3：5 处裸 eventBus.on 迁到 registerSettlementHook（统一结算注册入口）
 export const VER = 'modules/373-energy-ult.js V2.2.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { getGameData } from '../core/201-config-5v5.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -279,7 +280,7 @@ function onAttackAction(attacker, ctx) {
     if (!attacker || !attacker.alive) return;
     gainEnergy(attacker, cfg.attackGain, ctx);
     for (const u of allUnitsOf(ctx)) {
-        if (u.alive && u.isXiaoZhaoSister && u.state && u.state._butterflyHost === attacker.uid) {
+        if (u.alive && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && u.state._butterflyHost === attacker.uid) {
             gainEnergy(u, cfg.attackGain, ctx);
         }
     }

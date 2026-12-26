@@ -2,6 +2,8 @@
 // 预估字节数：约 23.6 KB（24176 字节）
 // V1.0.0 | 2026-12-25 结构优化二十一：从 modules/310-elite-sixsects-songqingshu.js 拆出 registerMechanicHandler 注册对象与其辅助函数，310 只留组件与舔狗转换
 export const VER = 'modules/374-songqingshu-handlers.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
@@ -20,7 +22,7 @@ import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
 
 // 苦练前置：场上无周芷若时，宋青书成为受益者
 function checkKuLian(allyTeam) {
-    const song = findAlive(allyTeam, u => !!u.isSongQingshu);
+    const song = findAlive(allyTeam, u => !!hasHeroFlag(u, 'isSongQingshu'));
     if (!song) return null;
     const zhou = findAlive(allyTeam, u => !!u.isZhouZhiruo);
     if (zhou) return null;
@@ -65,14 +67,14 @@ function tickKuaiLeHeal(allUnits, log, declarations) {
 // 性奋状态授予：周芷若存活时，宋青书本回合获得额外攻击机会
 function applyXingFenGrant(allyTeam, log) {
     const zhou = findAlive(allyTeam, u => !!u.isZhouZhiruo);
-    const song = findAlive(allyTeam, u => !!u.isSongQingshu);
+    const song = findAlive(allyTeam, u => !!hasHeroFlag(u, 'isSongQingshu'));
     if (!zhou || !song) return;
     Object.assign(song.state, { _xingFenActive: true });
     log.push({ factType: FACT_TYPES.XING_FEN_GRANT, data: { zhouName: zhou.name, songName: song.name } });
 }
 
 function canXingFenTrigger(attacker) {
-    if (!attacker.isSongQingshu) return false;
+    if (!hasHeroFlag(attacker, 'isSongQingshu')) return false;
     if (!attacker.state._xingFenActive) return false;
     if (!attacker.alive) return false;
     return true;
@@ -92,7 +94,7 @@ export const chainClawHandler = {
     },
     install({ eventBus, decl }) {
         const meta = MECHANIC_META[MECHANIC_TYPES.CHAIN_CLAW];
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
             const { unit, target, dmg, log, allySide, enemySide } = data;
             if (!unit || unit.name !== decl.name) return;
             if (!target || !target.alive) return;
@@ -100,9 +102,9 @@ export const chainClawHandler = {
             //   每爪 1 点，5 点血的庄铮被连续 5 爪打死（_dmgCap=1 在 core/217 自动截每爪伤害到 1 点）。
             //   旧版演 0 伤害 + 链断，观感像「抓不穿 / 爪子对无敌无效」。
             const rng = getBattleRng();
-            const zhangAlive = enemySide && enemySide.some(u => u.isZhang && u.alive);
+            const zhangAlive = enemySide && enemySide.some(u => hasHeroFlag(u, 'isZhang') && u.alive);
             // 嫉妒档（2026-11-20）：1 = 张无忌在场（原嫉妒）；2 = 小昭·姊/妹在场（嫉妒2，数值暂同嫉妒1，后续再分化）
-            const xiaoZhaoAlive = enemySide && enemySide.some(u => (u.isXiaoZhaoSister || isXiaoZhaoBrotherUnit(u)) && u.alive);
+            const xiaoZhaoAlive = enemySide && enemySide.some(u => (hasHeroFlag(u, 'isXiaoZhaoSister') || isXiaoZhaoBrotherUnit(u)) && u.alive);
             // 掌门傀儡（2026-12-06 老板拍板）：周芷若队伍挂 ZHOU_PUPPET 海克斯时，白骨爪无条件按嫉妒档
             //   （不看张无忌/姊妹在不在——策反傀儡局里张无忌多半不在敌侧，默认档会白板）
             // 周芷若的队不能假定是宋青书那队：309 掌门傀儡策反会同时改 camp + 把她挪到对面 side 数组。
@@ -124,7 +126,7 @@ export const chainClawHandler = {
             //   chainProb 每次出手现算，故她下次出手自动回复原值。
             const selfLostRatio = unit.maxHp > 0 ? Math.max(0, (unit.maxHp - unit.hp) / unit.maxHp) : 0;
             const rampT = s.chainProcRampAt > 0 ? Math.min(selfLostRatio / s.chainProcRampAt, 1) : 1;
-            const song = findAlive(allySide, u => !!u.isSongQingshu);
+            const song = findAlive(allySide, u => !!hasHeroFlag(u, 'isSongQingshu'));
             let chainProb = s.chainProcChance + (s.chainProcMax - s.chainProcChance) * rampT;
             if (!song) chainProb += s.songDeadBonus;
 
@@ -218,7 +220,7 @@ export const kuLianHandler = {
     install({ eventBus, decl }) {
         const s = { atkBonus: decl.atkBonus, defBonus: decl.defBonus, hpBonus: decl.hpBonus };
         const meta = MECHANIC_META[MECHANIC_TYPES.KU_LIAN];
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
             const B = data.B;
             const kuLianSong = checkKuLian(B);
             if (!kuLianSong) return;
@@ -245,8 +247,8 @@ export const kuLianHandler = {
             // 坑点：原来只发未乘 mult 的原始值，本人那一份（×2）会被对照器判成翻倍，故必须走 targets。
             data.log.push({ factType: FACT_TYPES.KU_LIAN, data: { unitName: kuLianSong.name, atkBonus: s.atkBonus, defBonus: s.defBonus, hpBonus: s.hpBonus, targets: kuLianTargets } });
         });
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => {
-            if (!data.unit.isSongQingshu || !data.unit.alive) return;
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => {
+            if (!hasHeroFlag(data.unit, 'isSongQingshu') || !data.unit.alive) return;
             const zhou = data.allySide && findAlive(data.allySide, u => !!u.isZhouZhiruo);
             if (!zhou) data.declaration.priority = 1;
         });
@@ -258,7 +260,7 @@ export const xinHunHandler = {
     fields: { hpDeduct: 'number', healLevels: 'numberArray' },
     install({ eventBus, decl }) {
         const meta = MECHANIC_META[MECHANIC_TYPES.XIN_HUN];
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[0]], meta.priority, (data) => {
             const { unit, allySide, log } = data;
             if (!unit || unit.name !== decl.name || !unit.alive) return;
             const zhou = findAlive(allySide, u => !!u.isZhouZhiruo);
@@ -301,7 +303,7 @@ export const xinHunHandler = {
 // 性奋额外攻击的出手体（命中后 / 本击被免疫后共用）：重新选敌打第二下
 function xingFenExtraAttack(data, decl) {
     const { unit, allySide, enemySide, log } = data;
-    if (!unit || unit.name !== decl.name || !unit.isSongQingshu || !unit.alive || unit.state._xingFenExtraAttacking) return;
+    if (!unit || unit.name !== decl.name || !hasHeroFlag(unit, 'isSongQingshu') || !unit.alive || unit.state._xingFenExtraAttacking) return;
     if (!canXingFenTrigger(unit)) return;
     consumeXingFen(unit);
     log.push({ factType: FACT_TYPES.XING_FEN_EXTRA_ATTACK, data: { unitName: unit.name, voiceCue: unit.name === '宋青书' ? { name: '宋青书', event: 'combo' } : null } });
@@ -314,17 +316,17 @@ function xingFenExtraAttack(data, decl) {
 export const xingFenHandler = {
     install({ eventBus, decl }) {
         const meta = MECHANIC_META[MECHANIC_TYPES.XING_FEN];
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
             applyXingFenGrant(data.B, data.log);
             tickKuaiLeHeal(data.A.concat(data.B), data.log, data.declarations);
         });
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => xingFenExtraAttack(data, decl));
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[1]], meta.priority[1], (data) => xingFenExtraAttack(data, decl));
         // 本击被免疫（AFTER_ATTACK_IMMUNE）也算一次出手：免疫分支不广播 AFTER_ATTACK，
         //   走专用信号让性奋额外攻击照发并重新选敌——第一下打妹妹飞天 → 第二下改打别人
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[2]], meta.priority[2], (data) => xingFenExtraAttack(data, decl));
-        eventBus.on(SIGNAL_TYPES[meta.signalKeys[3]], meta.priority[3], (data) => {
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[2]], meta.priority[2], (data) => xingFenExtraAttack(data, decl));
+        subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[3]], meta.priority[3], (data) => {
             const { unit, target } = data;
-            if (!unit || unit.name !== decl.name || !unit.isSongQingshu || !unit.alive) return;
+            if (!unit || unit.name !== decl.name || !hasHeroFlag(unit, 'isSongQingshu') || !unit.alive) return;
             if (!canXingFenTrigger(unit)) return;
             consumeXingFen(unit);
             // 改走 extraRequests：AFTER_MISS 期间同步 processUnitAttack 会让整段「重试攻击组」排到 MISS 之前；

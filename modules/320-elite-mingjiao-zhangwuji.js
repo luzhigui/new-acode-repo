@@ -6,6 +6,8 @@
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.3';
+import { hasHeroFlag } from '../core/202-unit.js';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
 
 import { registerEnergyUlt } from './373-energy-ult.js';
@@ -180,17 +182,17 @@ export function createZhangWujiComponent() {
         },
         register(eventBus, A, B, log, self) {
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
-            const zhang = (self && self.alive) ? self : A.find(u => u.isZhang && u.alive);
+            const zhang = (self && self.alive) ? self : A.find(u => hasHeroFlag(u, 'isZhang') && u.alive);
             if (!zhang) return;
             // 光环只在 ON_ROUND_START 挂一次（2026-12-23 修）：此前 register 里也调了一次，
             //   每回合跑到两次「先删旧再加」→ 每次加 maxHp 都触发 refreshMaxHp 按差值补血，
             //   相邻队友被连补两管（庄铮断锤锁血期 9.2/24 一回合变 44/44 满血）。
             //   光环是 round 词条，core/210 每回合开局统一清掉，ON_ROUND_START 按最新站位重挂即可。
-            eventBus.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
+            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
             // 张无忌专属 · 破障（2026-11-29 老板口径）：他的攻击（近战/远程都走同一伤害链）命中前
             //   先清空目标的全部护盾池——普通盾 _shield / 独立池 _shieldExtra / 九阳永久盾 _permShield。
             //   挂在 BEFORE_DAMAGE_CALC（盾吸收发生在之后的 applyDamage），所以这一击按满伤落到血上。
-            eventBus.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
                 if (!data || !data.unit || data.unit.uid !== zhang.uid) return;
                 if (isSkillAblated(zhang, 'poZhang')) return;   // 831 消融：关『破障』
                 const target = data.target;
@@ -218,7 +220,7 @@ export function createZhangWujiComponent() {
             //   正解：register 里直接补一次判定（_zhangSwitched 守卫幂等，重复注册/已切换均 no-op）。
             if (fsm.is('near')) checkZhangSwitch(zhang, A, log);
             const submitZhangJiuYangDeclaration = this.submitZhangJiuYangDeclaration;
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
                 if (data.unit.uid !== zhang.uid) return;
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '320 九阳回血');
@@ -251,7 +253,7 @@ export function createZhangWujiComponent() {
             //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
             //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
             // ═══════════════════════════════════════════════════════════
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
                 if (data.unit !== zhang || !zhang.alive) return;
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
                 // 2026-12-23：不再按 _isLinkAttack 挡追加出手，武学奇才连击的追加命中也可再抽一次奇才
@@ -348,7 +350,7 @@ export function createZhangWujiComponent() {
             });
         },
         submitZhangJiuYangDeclaration(unit, target, dmgCalc, group, A, log, data) {
-            if (unit.camp !== CAMP_TYPES.ALLY || !unit.isZhang || !unit.alive) return;
+            if (unit.camp !== CAMP_TYPES.ALLY || !hasHeroFlag(unit, 'isZhang') || !unit.alive) return;
             const fsm = unit._fsm;
             // ronghui 是 near 的融会贯通激活态：FSM 转入后仍需继续触发（第3次起每次攻击都有效）
             if (fsm && (fsm.is('near') || fsm.is('ronghui'))) {
@@ -384,7 +386,7 @@ export function createZhangWujiComponent() {
 // 能量奥义·九阳大成（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
 registerEnergyUlt({
     key: 'zhang', name: '奥义·九阳大成', priority: 10,
-    match: (u) => !!(u && u.isZhang),
+    match: (u) => !!(u && hasHeroFlag(u, 'isZhang')),
     cast: (unit, ctx, api) => {
         const p = api.EU().zhang;
         api.addMod(unit, 'atk', { source: '奥义·九阳大成', value: p.atk, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });

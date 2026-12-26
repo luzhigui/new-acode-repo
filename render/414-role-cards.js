@@ -5,7 +5,8 @@ import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/
 import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
-export const VER = 'render/414-role-cards.js V2.1.5';   // 预估约 9.6 KB
+export const VER = 'render/414-role-cards.js V2.1.5';
+import { hasHeroFlag } from '../core/202-unit.js';   // 预估约 9.6 KB
 import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
 // 显示名唯一出口（#16，老板 2026-11 定调）：数据名 / 机制键 / 归属判据一律不动，
@@ -39,22 +40,22 @@ export const ROLE_CARDS = [
     //   （2026-11-25 老板报「魔化谢逊职业 logo 还是不对」：谢逊每回合也压 _stunned，只排除炎魔时它显示 😵）
     { id: 'stunned', name: '眩晕', match: (u, ctx) => ctx && ctx.isStunned && !ctx.isDead && u.name !== '炎魔狮王' && !(u.state && u.state._noRestMark), icon: () => '😵' },
     {
-        id: 'zhang', name: '张无忌', match: u => !!u.isZhang,
+        id: 'zhang', name: '张无忌', match: u => !!hasHeroFlag(u, 'isZhang'),
         // 远程形态不挂剑，交回职业图标（🏹）
         icon: u => (u.rangedForm ? null : '⚔️'),
         popupMark: '[无忌]', logTag: '[无忌]'
     },
-    { id: 'wei', name: '韦一笑', match: u => !!u.isWei, popupMark: '[韦一笑]', logTag: '[韦一笑]' },
-    { id: 'yangXiao', name: '杨逍', match: u => !!u.isYangXiao, popupMark: '[杨逍]', logTag: '[杨逍]' },
+    { id: 'wei', name: '韦一笑', match: u => !!hasHeroFlag(u, 'isWei'), popupMark: '[韦一笑]', logTag: '[韦一笑]' },
+    { id: 'yangXiao', name: '杨逍', match: u => !!hasHeroFlag(u, 'isYangXiao'), popupMark: '[杨逍]', logTag: '[杨逍]' },
     { id: 'yinTianZheng', name: '殷天正', match: u => !!u.isYinTianZheng, popupMark: '[殷天正]', logTag: '[殷天正]' },
     { id: 'hanLiSa', name: '寒离飒', match: u => !!u.isHanLiSa, popupMark: '[寒离飒]', logTag: '[寒离飒]' },
     { id: 'tangWenLiang', name: '唐文亮', match: u => !!u.isTangWenLiang, popupMark: '[唐文亮]', logTag: '[唐文亮]' },
-    { id: 'songQingshu', name: '宋青书', match: u => !!u.isSongQingshu },
+    { id: 'songQingshu', name: '宋青书', match: u => !!hasHeroFlag(u, 'isSongQingshu') },
     { id: 'zhouZhiruo', name: '周芷若', match: u => !!u.isZhouZhiruo },
-    { id: 'chengKun', name: '成昆', match: u => !!u.isChengKun },
+    { id: 'chengKun', name: '成昆', match: u => !!hasHeroFlag(u, 'isChengKun') },
     { id: 'luZhangKe', name: '鹿杖客', match: u => !!u.isLuZhangKe },
     { id: 'heBiWeng', name: '鹤笔翁', match: u => !!u.isHeBiWeng },
-    { id: 'xiaoZhaoSister', name: '小昭·姊', match: u => !!u.isXiaoZhaoSister, icon: () => '🦋' },
+    { id: 'xiaoZhaoSister', name: '小昭·姊', match: u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), icon: () => '🦋' },
     { id: 'xiaoZhaoBrother', name: '小昭·妹', match: u => !!isXiaoZhaoBrotherUnit(u) },
     { id: 'kongJian', name: '空见', match: u => !!u.isKongJian, popupMark: '[空见]', logTag: '[空见]' },
     { id: 'heTaichong', name: '何太冲', match: u => !!u.isHeTaichong },

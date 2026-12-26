@@ -4,6 +4,7 @@
 // V1.0.1 | 2026-12-25 #419 附带修复：恢复调用方传入 template/currentStage，去掉与形参冲突的重复 let template 声明（结构优化二十五漏搬）
 // V1.0.2 | 2026-12-25 修 zhouPriority 块作用域泄漏（ReferenceError: zhouPriority is not defined）：提到 if 外层
 export const VER = 'modules/377-six-sects-position.js V1.0.2';
+import { hasHeroFlag } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { baseHeroName } from '../core/202-unit.js';
 
@@ -87,7 +88,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             }
         }
         const zhou = eliteUnits.find(u => u.isZhouZhiruo);
-        const song = eliteUnits.find(u => u.isSongQingshu);
+        const song = eliteUnits.find(u => hasHeroFlag(u, 'isSongQingshu'));
         // V1.0.2：zhouPriority 提到外层——原先声明在 if(zhou && pos==null) 块内，周芷若已占位/不在场时
         //   宋青书落位段读到未定义变量抛 ReferenceError（xiaozhao 两用例崩在 buildSixSectsTeam）。
         const zhouPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isZhouZhiruo;
@@ -104,7 +105,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             //   改为无周芷若时从 4 号（中后排）找起，全占才回落 1~3；有周芷若（第4关）保持原「顺延在周芷若之后」不动
             const zhouPos = zhou ? zhou.pos : 0;
             const songPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isSongQingshu;
-            if (!Array.isArray(songPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos.isSongQingshu');
+            if (!Array.isArray(songPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos 宋青书站位优先');
             const songOrder = zhouPriority && zhou ? songPriority.filter(p => p > zhouPos).concat(songPriority.filter(p => p <= zhouPos)) : songPriority;
             let placed = false;
             for (const p of songOrder) { if (!enemyPosSet.has(p)) { song.pos = p; song.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }

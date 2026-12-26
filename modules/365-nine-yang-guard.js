@@ -2,6 +2,7 @@
 // 预估字节数：约 2.0 KB
 // V1.0.0 | 2026-12-24 新建：原 core/214 absorbNineYangShield 逻辑原样迁入，模块侧注册
 export const VER = 'modules/365-nine-yang-guard.js V1.0.0';
+import { hasHeroFlag } from '../core/202-unit.js';
 
 import { pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
@@ -18,7 +19,7 @@ function absorbNineYangGuard(target, hpLoss, allySide, enemySide, log) {
     if (!target || !(hpLoss > 0)) return 0;
     if (!NINE_YANG_GUARD_POSITIONS.includes(target.pos)) return 0;
     const side = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
-    const zhang = (side || []).find(u => u && u.alive && u.isZhang && u.uid !== target.uid);
+    const zhang = (side || []).find(u => u && u.alive && hasHeroFlag(u, 'isZhang') && u.uid !== target.uid);
     if (!zhang || !zhang.state) return 0;
     const pool = zhang.state._permShield || 0;
     if (!(pool > 0)) return 0;

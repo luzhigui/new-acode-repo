@@ -2,6 +2,7 @@
 // 预估字节数：约 4.0 KB（4109 字节）
 import { isActed, setActed } from '../core/218-state-keys.js';
 export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.5';
+import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { CONFIG } from '../core/201-config-5v5.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
@@ -21,7 +22,7 @@ export function createEagleComponent() {
             if (!spec || !spec.female) return;
             const femSpec = spec.female;
             // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/210 行动跳过口径一致
-            eventBus.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.EAGLE_RESTORE, (data) => {
+            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.EAGLE_RESTORE, (data) => {
                 const u = data.unit;
                 if (!u || !u.isCarryEagle || !u.alive) return;
                 // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
