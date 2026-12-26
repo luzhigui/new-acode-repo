@@ -1,5 +1,5 @@
 {
- "ver": "9952b7af9fa84ddd3569aa49a8305ffc70584afff8e2c4459248c55beff26c82",
+ "ver": "24144a7aed37220f5cf29b1caa4a5c6b6c45a5f0cdefd9d77103cad9f4fd1cc0",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -441,7 +441,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "cf06927688b724c05b37d841b41522c37a39da17b3e75c9b46347a364f0dc729"
+   "160c4c8f81c68d42143ee9466bb17ad6e53d92cb41ea09a9c86902761fddba7b"
   ],
   [
    "modules/302-elite-skills.js",
@@ -465,7 +465,7 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "3a0d1bd32017b9c14e39d979836f6c4557eb90f75f57553f196a39d101156d65"
+   "7aef0646f2a4ae33f1e4d2060772196a902fe07eb8be91244135842ce144f19e"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
@@ -481,7 +481,7 @@
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
-   "a87cf1361e2ff41855cb1913ba70f40f75f299968bfe614947b78c8ff9c99c7c"
+   "3ea9cd87f48ddc011bef1fd58d75974d6d84ea7ee50465d307cfbc5f11047d2a"
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",

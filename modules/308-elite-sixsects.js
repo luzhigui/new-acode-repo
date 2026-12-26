@@ -6,7 +6,6 @@ import { MECHANIC_TYPES } from '../infra/106-battle-enums.js';
 import { createSongQingshuComponent, chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './310-elite-sixsects-songqingshu.js';
 import { createZhouZhiruoComponent } from './309-elite-sixsects-zhouzhiruo.js';
 import { createZhangSanfengComponent } from './311-elite-sixsects-zhangsanfeng.js';
-import { createPangYuanQiaoComponent } from './312-elite-sixsects-pangyuanqiao.js';
 import { createMieJueShiTaiComponent, followAttackHandler } from './313-elite-sixsects-miejueshitai.js';
 import { createHeTaichongComponent } from './314-elite-sixsects-hetaichong.js';
 // 空见（少林·防战·弱精英 m104）：金刚不坏护罩 / 逗你玩升级 —— 2026-12-25 迁成技能卡（316 自注册），不再走 registerElite
@@ -31,7 +30,7 @@ registerElite('周芷若', createZhouZhiruoComponent);
 // 搭档连线注册（core/210 特判收口）：白骨爪连锁配对知识住在英雄家
 registerLinkPartners('宋青书', '周芷若');
 registerElite('张三丰', createZhangSanfengComponent);
-registerElite('胖远桥', createPangYuanQiaoComponent);
+// 胖远桥 2026-12-26 迁成技能卡 pangYuanQiao.mangZhuang（modules/312 自注册，core/247 安装器接管）
 registerElite('灭绝师太', createMieJueShiTaiComponent);
 registerElite('何太冲', createHeTaichongComponent);
 // 空见 2026-12-25 迁成技能卡 kongJian.jinGangBuHuai（modules/316 自注册，core/247 安装器接管）
