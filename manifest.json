@@ -1,7 +1,7 @@
 {
- "ver": "0767c6083be96fe71f622df19a66bc85832a4c764269d8d25646f938cafb6fd8",
+ "ver": "51d77e3a9da885a3f1d3907a8b8d81db138c930c41c91c11a22586f4d59e2391",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 279,
+ "count": 281,
  "files": [
   [
    "content/001-game-data.json",
@@ -445,7 +445,7 @@
   ],
   [
    "modules/302-elite-skills.js",
-   "b989140920dcb9d7e1e58ed4cb6d203461ea2242a266a70e1238d4a8ee74d95c"
+   "e6acfe7a76fbca77fccdf9a10d3abe813bfb69305f3f167dee540d337d78cf40"
   ],
   [
    "modules/304-audio-manager.js",
@@ -525,7 +525,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "c84cc80af0395650b0616e2f6a5bd8f28c12f5010bc9ddd7a2384e72108bcc82"
+   "20faed2e2bcc9b6db164cd402cb5a99ebf9157b13a5318c6d34af24713f7fc08"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -746,6 +746,14 @@
   [
    "modules/378-xiaozhao-qiankun-derived.js",
    "090c76e620816fd5425bca0a97f7306e3254cc191d4de7c1c9bc7611c25cdeb5"
+  ],
+  [
+   "modules/379-elite-shared-effects.js",
+   "a3835a50ee1c10225703d06ab76624618a3984aa0bce868a0020de46996f7c35"
+  ],
+  [
+   "modules/380-xiaozhao-brother-helpers.js",
+   "76359cdf68ca032e66b1fd183712dd066690d9dea09b80c4f64568de957738a1"
   ],
   [
    "player/501-player-text.js",

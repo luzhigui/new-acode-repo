@@ -1,7 +1,7 @@
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.3.5';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -19,84 +19,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-// 本体定位（只服务团队机制：蛛变/永久海克斯/死亡计数/惑心）：众志成城/永久众志补员会召出同名同旗的复制体
-//   （spawnOneUnityRecruit 打 isUnityRecruit，spawnUnit 打 isSummon），排除它们，团队机制只算真本体。
-//   飞天/结卵 V1.2.8 起不再走这里——register 里按 uid 给每个妹妹各建一套 FSM。
-function findBrotherBody(A) {
-    if (!A) return null;
-    if (A._brotherBodyUid) {
-        const cached = A.find(u => u && u.uid === A._brotherBodyUid && u.alive);
-        if (cached) return cached;
-    }
-    const body = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoBrother'), u => !u.isUnityRecruit && !isSummonUnit(u));
-    if (body) A._brotherBodyUid = body.uid;
-    return body;
-}
-const SPIDER_TIER_REASON = { '70': '血量即将低于70%', '40': '血量即将低于40%', 'death': '即将阵亡', hatch: '蜘蛛孵化' };
-function decideSpiderTier(state, maxHp, hpBefore, hpAfter, fp) {
-    if (!state._spiderTriggeredDeath && hpBefore > 0 && hpAfter <= 0) return 'death';
-    if (!state._spiderTriggered40 && hpAfter <= maxHp * fp.hpThresholds[1]) return '40';
-    if (!state._spiderTriggered70 && hpAfter <= maxHp * fp.hpThresholds[0]) return '70';
-    return null;
-}
-function markSpiderTier(state, tier) {
-    if (tier === '70') state._spiderTriggered70 = true;
-    else if (tier === '40') state._spiderTriggered40 = true;
-    else if (tier === 'death') state._spiderTriggeredDeath = true;
-}
-// 卵属性词条逆算：getStat = (base+addSum)×(1+mulSum)，令结果= targetVal 反推 add 词条值（孵化时按 group 整组移除恢复）
-function eggModValue(unit, stat, targetVal) {
-    const cur = getStat(unit, stat);
-    let mulSum = 0;
-    for (const m of (unit._mods && unit._mods[stat]) || []) if (m.op === 'mul') mulSum += m.value;
-    return (targetVal - cur) / (1 + mulSum);
-}
-
-// 结茧：毒/反伤致死不走 BEFORE_DAMAGE_APPLY、飞天接不住 → ON_BEFORE_DEATH 清 _pendingDeath
-//   取消死亡，原地变 0 攻 / eggDef 防 / 妹妹最大生命 50% 血的卵（占格、不可行动、可被打碎=真死）。致死档在此落账。
-function toSpiderEgg(u, outLog) {
-    const fp = requireSkillParams('小昭', 'spiderFly');
-    setPendingDeath(u, false);
-    Object.assign(u.state, { _spiderEgg: true, _spiderEggRounds: 0, _spiderTriggeredDeath: true });
-    // 结茧属性增量先算局部（体检第 88 轮转交：写进 announce fact 供数值对照器 SPIDER_EGG 契约做声明侧）
-    const eggAtkDelta = eggModValue(u, 'atk', 0);
-    const eggDefDelta = eggModValue(u, 'def', fp.eggDef);
-    // 老板拍板：卵血 = 妹妹结茧时最大生命值的 50%（原为满血；孵化时随 group 整组移除恢复）
-    const eggMaxHpTarget = Math.floor(getStat(u, 'maxHp') * 0.5);
-    const eggMaxHpDelta = eggModValue(u, 'maxHp', eggMaxHpTarget);
-    addMod(u, 'atk', { source: '蜘蛛卵', value: eggAtkDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add', kind: 'mechanic' });
-    addMod(u, 'def', { source: '蜘蛛卵', value: eggDefDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' , kind: 'mechanic' });
-    if (u.hp < u.maxHp) applyStatChange(u, 'hp', u.maxHp - u.hp, null, '蜘蛛结茧', false, false);
-    addMod(u, 'maxHp', { source: '蜘蛛卵', value: eggMaxHpDelta, ttl: 'permanent', group: 'spiderEgg', op: 'add' , kind: 'mechanic' });
-    refreshMaxHp(u, null, '蜘蛛结茧');
-    emitHpChange(u);
-    pushSkillAnnounce(outLog, u, '蜘蛛卵', `🥚 ${u.name} 原地结茧：0 攻 / ${fp.eggDef} 防 / ${fmtNum(eggMaxHpTarget)} 血（最大生命 50%），不可行动（打碎即死）`, { floatText: '🥚', floatUid: u.uid, eggAtkDelta, eggDefDelta });
-}
-
-// 孵化：卵挺过「本回合+下回合」两个回合末 → 保留 eggHatchHpRatio 血、攻防恢复死亡前、
-//   三档全作废（再死=真死），直接飞天 → 落地蛛袭（spiderReturn 自带随机目标；_spiderEggHatch 跳过落地回血）
-function hatchSpiderEgg(u, outLog) {
-    const fp = requireSkillParams('小昭', 'spiderFly');
-    Object.assign(u.state, {
-        _spiderEgg: false, _spiderEggUsed: true, _spiderEggHatch: true, _spiderRemaining: 0,
-        _spiderTriggered70: true, _spiderTriggered40: true, _spiderTriggeredDeath: true
-    });
-    removeModsByGroup(u, 'spiderEgg');
-    refreshMaxHp(u, null, '蜘蛛孵化');
-    const targetHp = Math.floor(u.maxHp * fp.eggHatchHpRatio);
-    if (u.hp > targetHp) applyStatChange(u, 'hp', -(u.hp - targetHp), null, '蜘蛛孵化', false);
-    emitHpChange(u);
-    pushSkillAnnounce(outLog, u, '蜘蛛孵化', `🕷️ ${u.name} 破茧孵化：保留 ${Math.round(fp.eggHatchHpRatio * 100)}% 血、攻防恢复，直接飞天！`, { floatText: '🕷️', floatUid: u.uid });
-    const fsm = u._fsm;
-    if (fsm && fsm.is('normal')) {
-        const flyData = { tier: 'hatch', reason: SPIDER_TIER_REASON.hatch, incomingDmg: 0, log: outLog };
-        fsm.transition('flying', flyData);
-        if (flyData._flyFactData) outLog.push({ factType: FACT_TYPES.SPIDER_FLY, data: flyData._flyFactData });
-        if (fsm.is('flying')) fsm.transition('descending', { log: outLog });
-        if (fsm.is('descending')) fsm.transition('normal');
-    }
-}
-
+import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg } from './380-xiaozhao-brother-helpers.js';
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -353,7 +276,7 @@ export function createXiaoZhaoBrotherComponent() {
                 for (const u of A) {
                     if (!u || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderEgg) continue;
                     u.state._spiderEggRounds = (u.state._spiderEggRounds || 0) + 1;
-                    if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log);
+                    if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log, u._fsm);
                 }
             });
             subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.SPIDER_TRANSFORM, (data) => {
