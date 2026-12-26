@@ -7,6 +7,7 @@ export const REGISTER_MODULES = [
     './307-elite-imperial.js',
     './308-elite-sixsects.js',
     './312-elite-sixsects-pangyuanqiao.js', // 胖远桥·莽撞/正义国字脸/年轻气盛（2026-12-26 迁技能卡，自注册）
+    './314-elite-sixsects-hetaichong.js',   // 何太冲·两仪双修/箭靶标记/红血（2026-12-26 迁技能卡，自注册）
     './317-elite-mingjiao.js',
     './331-custom-effects.js',
     './324-elite-mingjiao-brother-laststand.js',

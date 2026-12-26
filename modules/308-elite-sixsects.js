@@ -7,7 +7,6 @@ import { createSongQingshuComponent, chainClawHandler, kuLianHandler, xinHunHand
 import { createZhouZhiruoComponent } from './309-elite-sixsects-zhouzhiruo.js';
 import { createZhangSanfengComponent } from './311-elite-sixsects-zhangsanfeng.js';
 import { createMieJueShiTaiComponent, followAttackHandler } from './313-elite-sixsects-miejueshitai.js';
-import { createHeTaichongComponent } from './314-elite-sixsects-hetaichong.js';
 // 空见（少林·防战·弱精英 m104）：金刚不坏护罩 / 逗你玩升级 —— 2026-12-25 迁成技能卡（316 自注册），不再走 registerElite
 import './316-elite-sixsects-kongjian.js';
 // 唐文亮（崆峒·战士·精英 m107）：七伤拳自损增伤 / 同归于尽反噬
@@ -32,7 +31,7 @@ registerLinkPartners('宋青书', '周芷若');
 registerElite('张三丰', createZhangSanfengComponent);
 // 胖远桥 2026-12-26 迁成技能卡 pangYuanQiao.mangZhuang（modules/312 自注册，core/247 安装器接管）
 registerElite('灭绝师太', createMieJueShiTaiComponent);
-registerElite('何太冲', createHeTaichongComponent);
+// 何太冲 2026-12-26 迁成技能卡 heTaiChong.liangYi（modules/314 自注册，core/247 安装器接管）
 // 空见 2026-12-25 迁成技能卡 kongJian.jinGangBuHuai（modules/316 自注册，core/247 安装器接管）
 // 唐文亮（崆峒·战士·精英 m107）
 registerElite('唐文亮', createTangWenLiangComponent);
