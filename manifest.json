@@ -1,5 +1,5 @@
 {
- "ver": "018f890686b57938c084d1bf2f0edbc988b32ea85a16069afe652a5ef278c5d4",
+ "ver": "9952b7af9fa84ddd3569aa49a8305ffc70584afff8e2c4459248c55beff26c82",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -465,7 +465,7 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "ba086d91949a460129bfa170dc0a5ac220cca6d238e3adf67eaa9d0d04b2551e"
+   "3a0d1bd32017b9c14e39d979836f6c4557eb90f75f57553f196a39d101156d65"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
@@ -625,7 +625,7 @@
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
-   "1be64f00a61e430bce275c782a56e1392639ceb37884ee0edfe9f5b0504faee3"
+   "00eecf1244005953a36efefc24ba3f9b42bd650986f05e2c77a2293ac26adac6"
   ],
   [
    "modules/349-generic-mechanics.js",
