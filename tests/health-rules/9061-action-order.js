@@ -14,11 +14,14 @@
 //         「出手 + 休息互斥」也有 16/150 场假红（同归于尽后复活会补一条 isBlock 的 PASS），两条都没有干净树的稳定语义，
 //         故只保留①这条结构不变量。行动权总数由 checkActionRights 兜底，本规则不重复判。
 //   死亡名单只认 attack fact 的 snap.targetAlive===false / dmgResult.dead===true，不看渲染文本；不全时只会漏报。
+// 预估字节数：约 5.2 KB（5238 字节）
+// V1.3.0 | 2026-12-26 看板 #448：空列表判定改用公共断言底座 isEmptyList（行为等价，判据不变）。
 // V1.2.1 | 2026-11-10 第 202 轮：fact 类型表收口到 _lib/static-truth-slice.mjs 的 FACT_TYPE_MISS（取值一字未动）。
-export const VER = 'tests/health-rules/9061-action-order.js V1.2.1';
+export const VER = 'tests/health-rules/9061-action-order.js V1.3.0';
 
 // fact 类型表走公共件（第 202 轮「一事一源」收口，原先本文件手抄一份）
 import { FACT_TYPE_MISS as TURN_FACT_TYPES } from '../_lib/static-truth-slice.mjs';
+import { isEmptyList } from '../_lib/health-assert-base.js';
 
 function isLink(a) {
     return !!(a && a.state && a.state._isLinkAttack);
@@ -29,7 +32,7 @@ export const rule183 = {
     name: '阵亡者不得再出手(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         const fs = facts || [];
-        if (!fs.length) return 'skip';
+        if (isEmptyList(fs)) return 'skip';
 
         const dead = Object.create(null);
         let round = null;

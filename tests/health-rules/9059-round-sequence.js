@@ -8,14 +8,18 @@
 //   所以缺结束符只在「非最后一回合」判红，最后一回合缺失是合法形态。
 //
 // 只用原始 fact（第 7 参 facts），不读渲染文本：渲染层会把分隔符压成玩家条目，读文本容易被机制文案干扰。
-export const VER = 'tests/health-rules/9059-round-sequence.js V1.0.0';
+// 预估字节数：约 3.9 KB（3922 字节）
+// V1.1.0 | 2026-12-26 看板 #448：空列表判定改用公共断言底座 isEmptyList（行为等价，判据不变）。
+export const VER = 'tests/health-rules/9059-round-sequence.js V1.1.0';
+
+import { isEmptyList } from '../_lib/health-assert-base.js';
 
 export const rule181 = {
     group: '日志回归',
     name: '回合时序连续性(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         const fs = facts || [];
-        if (!fs.length) return 'skip';
+        if (isEmptyList(fs)) return 'skip';
 
         let starts = 0, ends = 0;
         let cur = null;          // 当前已开始、还没落结束符的回合号
