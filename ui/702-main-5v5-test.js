@@ -169,7 +169,7 @@ initDevFlags();
 
 installMainDomInit({
     setStage, onAnyButtonClick, autoScrollLog, showEliteGallery, stepAdjustStart, stepAdjustMove, stepVoteOpen, stepCountdown, stepBuff, stepBattleStart, isOpeningCgDone, showOpeningCg, _randLocal, LOG_LINE1, TRASH_TALK_ALLY, TRASH_TALK_ENEMY, netSession, updateScoreBadge,
-    getState, setState, GlobalStore, net, coverRef, _randLocal,
+    getState, setState, GlobalStore, net, coverRef,
     getGameStarted: () => gameStarted,
     setGameStarted: (v) => { gameStarted = v; },
     getHasLoggedTeam: () => hasLoggedTeam,

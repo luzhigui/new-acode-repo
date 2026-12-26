@@ -268,7 +268,7 @@ export function installMainDomInit(env) {
     if (stage === getState.currentStage()) { forceStopGame(); setState.gs(S.IDLE); updateButtons(); enableAllButtons(); updateUI(); return; }
         onAnyButtonClick();
         let result = abortAll(env.getAbortController(), getState.UI(), getState.waitingForNextRound(), env.getIsBattleStarting(), getState.adjustMode(), getState.selectedAdjustPos(), getState.activeBuffs(), -1, env.getCurrentDoubleStrikeUid(), () => updateBuffSlots(getState.activeBuffs()));
-        env.setAbortController(result.env.getAbortController()); setState.waitingForNextRound(result.waitingForNextRound); isBattleStarting = result.env.getIsBattleStarting(); setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); env.getCurrentDoubleStrikeUid() = result.env.getCurrentDoubleStrikeUid();
+        env.setAbortController(result.env.getAbortController()); setState.waitingForNextRound(result.waitingForNextRound); env.setIsBattleStarting(result.env.getIsBattleStarting()); setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); env.setCurrentDoubleStrikeUid(result.env.getCurrentDoubleStrikeUid());
         clearLogExceptFirst(); clearAllEffects(); env.setHasLoggedTeam(false);
         setStage(stage);
         doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, env.getCurrentDoubleStrikeUid(), true);
@@ -281,14 +281,14 @@ export function installMainDomInit(env) {
         const currentUI = getState.UI();
         if(!currentUI || !currentUI.allyTeam.length) return;
         let result = abortAll(env.getAbortController(), currentUI, getState.waitingForNextRound(), env.getIsBattleStarting(), getState.adjustMode(), getState.selectedAdjustPos(), getState.activeBuffs(), -1, env.getCurrentDoubleStrikeUid(), () => updateBuffSlots(getState.activeBuffs()));
-        env.setAbortController(result.env.getAbortController()); setState.waitingForNextRound(result.waitingForNextRound); isBattleStarting = result.env.getIsBattleStarting(); setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); env.getCurrentDoubleStrikeUid() = result.env.getCurrentDoubleStrikeUid();
-        setState.gs(S.IDLE);setState.isPaused(false);setState.waitingForNextRound(false);isBattleStarting=false;
+        env.setAbortController(result.env.getAbortController()); setState.waitingForNextRound(result.waitingForNextRound); env.setIsBattleStarting(result.env.getIsBattleStarting()); setState.adjustMode(result.adjustMode); setState.selectedAdjustPos(result.selectedAdjustPos); setState.activeBuffs(result.activeBuffs); env.setCurrentDoubleStrikeUid(result.env.getCurrentDoubleStrikeUid());
+        setState.gs(S.IDLE);setState.isPaused(false);setState.waitingForNextRound(false);env.setIsBattleStarting(false);
         try { updateUI(); } catch(e){}
         updateButtons();enableAllButtons();updateSpeedButtons();   // 清死重：连调两次删其一
     }
 
     function doManualReset(){
-        setState.activeBuffs([]); setState.snapshot({ally:[],enemy:[]}); env.getCurrentDoubleStrikeUid()=null;
+        setState.activeBuffs([]); setState.snapshot({ally:[],enemy:[]}); env.setCurrentDoubleStrikeUid(null);
         forceStopGame();
         doInitBattle(getState.currentStage(), getState.UI(), getState.snapshot(), getState.activeBuffs(), -1, env.getCurrentDoubleStrikeUid());
         setState.UI(getState.UI());
