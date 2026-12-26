@@ -1,5 +1,5 @@
 {
- "ver": "9f8d65c38aa8ca1f91425d6645c600d008a50b91acde6ba752802360ab7f7ab2",
+ "ver": "391e038421b58a9f3ecd5620bc75a546c7f382548bf46423cb7bf54aa92d85ee",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -441,7 +441,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "30dc9075176c4b87f31f4b796e4ba2099b35b5370dd545b1ee3bcf9db444daec"
+   "7e1ce2ad6a81487646f7889a9e149791336f789c56c8d4769faba6f2237d61c1"
   ],
   [
    "modules/302-elite-skills.js",
@@ -501,7 +501,7 @@
   ],
   [
    "modules/317-elite-mingjiao.js",
-   "ad290e63c31ab2ffc8c9fdc34d3ac75828ea5a09f68b3688e553b206fbda89bd"
+   "8c534e3b98442e95235cd85eeda2d4051ee744b35bacd421b1d87b6691542798"
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
@@ -537,7 +537,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "adab91e6c83415003adee08438589c05ebd7e15bfebcf219a752eff7d8527099"
+   "9083e03682b85695734e37a146428f001388227a8ff59a5df02b923109d61fe1"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -1129,7 +1129,7 @@
   ],
   [
    "ui/748-main-dom-init.js",
-   "5e04f58063d078a494383e81d8e48ae38dcd58c5c4e8aab3cb79135ffc569edf"
+   "94fe8c2fdf36888fdcac50e268ce6fb6375786046ca20c134d8b78eb9ff5f577"
   ]
  ]
 }

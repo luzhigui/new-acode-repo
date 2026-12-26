@@ -11,10 +11,10 @@ import { createZhangWujiComponent } from './320-elite-mingjiao-zhangwuji.js';
 import { createWeiYixiaoComponent } from './321-elite-mingjiao-weiyixiao.js';
 import { createXiaoZhaoSisterComponent } from './322-elite-mingjiao-xiaozhao-sister.js';
 import { createXiaoZhaoBrotherComponent } from './323-elite-mingjiao-xiaozhao-brother.js';
-import { createXieXunComponent } from './326-elite-mingjiao-xiexun.js';
 // 杨逍 / 殷天正 2026-12-25 迁成技能卡（327 / 328 自注册，core/247 安装器接管），不再走 registerElite
 import './327-elite-mingjiao-yangxiao.js';
 import './328-elite-mingjiao-yintianzheng.js';
+import './326-elite-mingjiao-xiexun.js';
 import { createHanLiSaComponent } from './319-elite-mingjiao-hanlisa.js';
 import { bagTrapHandler } from './325-elite-mingjiao-shuobude.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -27,7 +27,7 @@ registerElite('张无忌', createZhangWujiComponent);
 registerElite('韦一笑', createWeiYixiaoComponent);
 registerElite('小昭·姊', createXiaoZhaoSisterComponent);
 registerElite('小昭·妹', createXiaoZhaoBrotherComponent);
-registerElite('金毛狮王谢逊', createXieXunComponent);
+// 金毛狮王谢逊 2026-12-26 迁成技能卡 xieXun.shiHou（modules/326 自注册，core/247 安装器接管）
 // 杨逍（弹指神通/先机/左使令牌）与殷天正（鹰爪功反击三段）2026-12-25 迁成技能卡（core/247）
 // 寒离飒（明教·战士·弱精英 M107，与韦一笑同池）：九阳/寒冰神掌/蓄力
 registerElite('寒离飒', createHanLiSaComponent);
