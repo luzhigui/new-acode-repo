@@ -1,7 +1,7 @@
 {
- "ver": "3f993dfd83ed458e7a20e8e2306319e73bd0bf7f6d35af699e2f53f047f03bbc",
+ "ver": "aa5a30e14ed630a61300cc1ed6964f89bd1a5f76738e5cfec26a6262da1146f4",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 272,
+ "count": 275,
  "files": [
   [
    "content/001-game-data.json",
@@ -261,7 +261,7 @@
   ],
   [
    "fx/601-fx-common-5v5-test.js",
-   "dadce414d0d728c2c8a28986064c6d1de9491c9e58e105e705170a00d6010612"
+   "3db420740efb4bac46f7c82e99f95fa2ef26485b48816038978eeec1b0c99473"
   ],
   [
    "fx/602-fx-arrows-5v5-test.js",
@@ -350,6 +350,14 @@
   [
    "fx/621-dash-art.js",
    "eed389b7380c1605b4148a481ca49903a76f811bfb11930292b74beeb27e1d96"
+  ],
+  [
+   "fx/622-pool.js",
+   "515e50e9638357630fae1e4b142a32c0b8bd9d103af0e73dda357e13b32e4732"
+  ],
+  [
+   "fx/623-banner-effects.js",
+   "b7f5a64d50b108ed0476c620382326f6592089206e02e07528a3e1e8d4cc036e"
   ],
   [
    "index.html",
@@ -741,7 +749,7 @@
   ],
   [
    "player/503-player-core.js",
-   "f5c7c9d5412c78abe0002b82fcc7bade6ca9dedc061c310f99ed110e6f91e569"
+   "ca447eb70f587ee24f61fdd32e9c2621b386b7ce9cf4b4644b5bdf52533363b0"
   ],
   [
    "player/504-player-play-step.js",
@@ -786,6 +794,10 @@
   [
    "player/514-battle-report-codec.js",
    "7c7d28f7605186239d7314a95d9b3755b1d3c89593b7cd3066b0ad1145418304"
+  ],
+  [
+   "player/516-battle-finish.js",
+   "32b02015da61e9473b1159d3d8847306e40fc8b28c62c6b872d365ee47d6e436"
   ],
   [
    "render/401-fact-renderer.js",
