@@ -1,11 +1,13 @@
-// tests/fact-contract-behavior-probe.mjs V1.0.0 | 2026-12-26 看板 #451
+// tests/fact-contract-behavior-probe.mjs V1.0.1 | 2026-12-26 看板 #451/#455
 // 干什么：fact 契约「声明 → 产出 → 消费」最小行为探针（V3.3 从检查源码长什么样转向验证战斗行为对不对）。
-//   样板目标 FACT_TYPES.ROUND_START：FACT_SPECS 声明 requiredFields:['round'] + renderFn:'renderRoundStartFact'，
+//   目标一 FACT_TYPES.ROUND_START：FACT_SPECS 声明 requiredFields:['round'] + renderFn:'renderRoundStartFact'；
+//   目标二 FACT_TYPES.ROUND_END（#455）：同窗口验证声明 → 真回放产出 → renderRoundEndFact 消费非空文本；
 //   真跑单场引擎回放取实际发射的 fact，再调用真正注册的渲染器消费它（不是只查注册文本是否存在）。
 //   反向样本：FACT_TYPES.XING_FEN_EXTRA_ATTACK 在同一样本窗口内「已声明但未产出」，说明判据边界（≠ 全局死代码）。
 // 用法：node tests/fact-contract-behavior-probe.mjs [--selftest]
-// 退出码：0 = 目标链三段全通且反向样本如实报未产出；1 = 有缺口；只读、不写盘、不录基线、不进 CHECKS。
-export const VER = 'tests/fact-contract-behavior-probe.mjs V1.0.0';
+// 退出码：0 = 两个目标链三段全通且反向样本如实报未产出；1 = 有缺口；只读、不写盘、不录基线、不进 CHECKS。
+// 预估字节数：约 10.5 KB
+export const VER = 'tests/fact-contract-behavior-probe.mjs V1.0.1';
 
 // 环境垫片（与 fact-emission-census.mjs 同源，必须在引擎 import 之前）
 globalThis.window = globalThis;
@@ -27,7 +29,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { FACT_SPECS } from '../infra/107-fact-contract.js';
 import { getFactRenderer } from '../render/406-fact-registry.js';
-import '../render/411-facts-misc.js'; // 副作用：registerFactRenderer(FACT_TYPES.ROUND_START, renderRoundStartFact)
+import '../render/411-facts-misc.js'; // 副作用：registerFactRenderer(ROUND_START/ROUND_END, renderRoundStartFact/renderRoundEndFact)
 
 function* walkFacts(nodes) {
     for (const n of (nodes || [])) {
@@ -66,6 +68,10 @@ export function selfCheck() {
     add('③ 反例：回放零产出', probeChain({ factType: 'ROUND_START', declared: spec, emitted: [], renderer: () => 'x', renderOutput: 'x' }).gaps.some(g => g.includes('未产出')), '');
     add('④ 反例：必填字段缺失', probeChain({ factType: 'ROUND_START', declared: spec, emitted: [{ factType: 'ROUND_START' }], renderer: () => 'x', renderOutput: 'x' }).gaps.some(g => g.includes('契约字段缺失')), '');
     add('⑤ 反例：未声明', probeChain({ factType: 'NOT_IN_SPEC', declared: null, emitted: [{ round: 1 }], renderer: () => 'x', renderOutput: 'x' }).gaps.some(g => g.includes('未声明')), '');
+    const specEnd = { requiredFields: ['round'], renderFn: 'renderRoundEndFact' };
+    const goodEnd = probeChain({ factType: 'ROUND_END', declared: specEnd, emitted: [{ factType: 'ROUND_END', round: 2 }], renderer: () => '第 2 回合结束', renderOutput: '第 2 回合结束' });
+    add('⑥ 第二目标 ROUND_END 三段全通', goodEnd.gaps.length === 0 && goodEnd.consumed, goodEnd.gaps.join(' | '));
+    add('⑦ 反例：ROUND_END 渲染器返回空输出', probeChain({ factType: 'ROUND_END', declared: specEnd, emitted: [{ factType: 'ROUND_END', round: 2 }], renderer: () => '', renderOutput: '' }).gaps.some(g => g.includes('未消费：渲染器对真实 fact 返回空输出')), '');
     const bad = cases.filter(c => !c.ok);
     for (const c of cases) console.log(`${c.ok ? '✅' : '❌'} ${c.label}${c.detail ? '：' + c.detail : ''}`);
     if (bad.length) { console.error(`❌ fact-contract-behavior-probe --selftest：${bad.length}/${cases.length} 失败`); process.exit(1); }
@@ -106,29 +112,41 @@ async function main() {
             round: lastStep.round + 1, activeBuffs: lastStep.activeBuffs, allAllies: lastStep.allAllies, _rng: lastStep._rng || rng };
     }
 
-    const target = FACT_TYPES.ROUND_START;
-    const emittedRaw = byType.get(target) || [];
-    const emitted = emittedRaw.map(f => f.data || {});   // 与 renderLog 同口径：渲染器消费 fact.data
-    const renderer = getFactRenderer(target);
-    const renderOutput = renderer && emitted.length ? renderer(emitted[0]) : '';
-    const res = probeChain({ factType: target, declared: FACT_SPECS[target], emitted, renderer, renderOutput });
+    const probeTarget = (factType) => {
+        const emitted = (byType.get(factType) || []).map(f => f.data || {});   // 与 renderLog 同口径：渲染器消费 fact.data
+        const renderer = getFactRenderer(factType);
+        const renderOutput = renderer && emitted.length ? renderer(emitted[0]) : '';
+        return {
+            factType, emitted, renderer, renderOutput,
+            res: probeChain({ factType, declared: FACT_SPECS[factType], emitted, renderer, renderOutput })
+        };
+    };
+    const start = probeTarget(FACT_TYPES.ROUND_START);
+    const end = probeTarget(FACT_TYPES.ROUND_END);
     const reverseTarget = FACT_TYPES.XING_FEN_EXTRA_ATTACK;
     const reverseEmitted = byType.get(reverseTarget) || [];
     const reverse = probeChain({ factType: reverseTarget, declared: FACT_SPECS[reverseTarget], emitted: reverseEmitted,
         renderer: getFactRenderer(reverseTarget), renderOutput: '' });
 
     console.log(`=== fact 契约行为探针（seed=${seed} stage=${stage} 步=${steps} 结束=${winner || '未分胜负'}）===`);
-    console.log(`目标 ${target}：声明=${res.declared}（requiredFields=${(FACT_SPECS[target]?.requiredFields || []).join('/')}）· 产出=${res.emitted} 条 · 渲染器=${renderer ? renderer.name : '未注册'} · 消费输出=${JSON.stringify(String(renderOutput?.text ?? renderOutput).slice(0, 60))}`);
+    for (const t of [start, end]) {
+        const text = String(t.renderOutput?.text ?? t.renderOutput).slice(0, 60);
+        console.log(`目标 ${t.factType}：声明=${t.res.declared}（requiredFields=${(FACT_SPECS[t.factType]?.requiredFields || []).join('/')}）· 产出=${t.res.emitted} 条 · 渲染器=${t.renderer ? t.renderer.name : '未注册'} · 消费输出=${JSON.stringify(text)}`);
+    }
     console.log(`反向样本 ${reverseTarget}：声明=${reverse.declared} · 本窗口产出=${reverse.emitted} 条 ⇒ ${reverse.gaps.join('；') || '本窗口亦产出'}（样本窗口边界，非全局死代码结论）`);
-    if (res.gaps.length) {
-        console.error('❌ 目标契约行为链缺口：' + res.gaps.join('；'));
+    const gaps = [
+        ...start.res.gaps.map(g => `${FACT_TYPES.ROUND_START}: ${g}`),
+        ...end.res.gaps.map(g => `${FACT_TYPES.ROUND_END}: ${g}`)
+    ];
+    if (gaps.length) {
+        console.error('❌ 目标契约行为链缺口：' + gaps.join('；'));
         process.exit(1);
     }
     if (reverseEmitted.length === 0 && !reverse.gaps.some(g => g.includes('未产出'))) {
         console.error('❌ 反向样本判据未如实报未产出');
         process.exit(1);
     }
-    console.log('✅ 目标契约「声明→产出→消费」全通，反向样本如实标注样本窗口边界');
+    console.log('✅ 两个目标契约「声明→产出→消费」全通，反向样本如实标注样本窗口边界');
     process.exit(0);
 }
 
