@@ -1,10 +1,10 @@
 // modules/308-elite-sixsects.js — 六大派精英注册入口（组件实现拆在 26elite-sixsects-*.js）
-export const VER = 'modules/308-elite-sixsects.js V6.27.0';
+export const VER = 'modules/308-elite-sixsects.js V6.28.0';
 import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { MECHANIC_TYPES } from '../infra/106-battle-enums.js';
-import { createSongQingshuComponent, chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './310-elite-sixsects-songqingshu.js';
-import { createZhouZhiruoComponent } from './309-elite-sixsects-zhouzhiruo.js';
+import { chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './310-elite-sixsects-songqingshu.js';
+import './309-elite-sixsects-zhouzhiruo.js';
 import { createZhangSanfengComponent } from './311-elite-sixsects-zhangsanfeng.js';
 import { createMieJueShiTaiComponent, followAttackHandler } from './313-elite-sixsects-miejueshitai.js';
 // 空见（少林·防战·弱精英 m104）：金刚不坏护罩 / 逗你玩升级 —— 2026-12-25 迁成技能卡（316 自注册），不再走 registerElite
@@ -23,8 +23,8 @@ registerMechanicHandler(MECHANIC_TYPES.FOLLOW_ATTACK, followAttackHandler);
 registerMechanicHandler(MECHANIC_TYPES.YUANZHEN_REVEAL, yuanzhenRevealHandler);
 
 // ========== 精英组件集中注册（core/208 注册表） ==========
-registerElite('宋青书', createSongQingshuComponent);
-registerElite('周芷若', createZhouZhiruoComponent);
+// 宋青书 2026-12-27 迁成技能卡 songQingShu.kuLianChi（modules/310 自注册，core/247 安装器接管）
+// 周芷若 2026-12-27 迁成技能卡 zhouZhiRuo.zhangMenPuppet（modules/309 自注册，core/247 安装器接管）
 // 搭档连线注册（core/210 特判收口）：白骨爪连锁配对知识住在英雄家
 registerLinkPartners('宋青书', '周芷若');
 registerElite('张三丰', createZhangSanfengComponent);

@@ -1,5 +1,5 @@
 {
- "ver": "d3fbfeb14e608ad307f2fb1646331ef55a2cdf59224fec9981d4593d06649712",
+ "ver": "19f0655af9424ff822502508d5cc67d1acdb647f5a29e2d058730ef906242cd3",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -465,15 +465,15 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "bcbaa8623a75ceff8b8910a299ccb1e0af8ce69f886cb1972501e54cc78500a9"
+   "d795d8393a0599ee1002218802dd58b677a17ebe65df9f5237d51a81edd9068a"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
-   "5a9c2e126c9919958bdc3bb6bb8d8f05613657822e161942dfa71c08e6067d46"
+   "d5543e6390eaf912910d7f4783be49d0d8bbbb8bd263d37173a8c49079edadbe"
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "a5a21f756242ff513f4c45974892accbe915fda6730f554c27d58025ff0c325f"
+   "3ecd9f60ba736892961e172b2ee999152c0c7a7654a2ed65b3ab2d5a936ac187"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
