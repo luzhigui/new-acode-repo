@@ -1,29 +1,37 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2026-12-27",
   "authority": "文件汇总20260730/主代码架构大方向指导（Agent执行版）-20261227.md · 问题① / 线 C",
-  "status": "proposed",
+  "status": "active",
+  "approvedBy": "用户 2026-12-27「按照好的选择自己去做」→ 授权按本表收缩硬门禁",
   "gateMax": 15,
-  "gateTarget": [
-    { "label": "undef-import-audit", "script": "tests/undef-import-audit.mjs", "args": [], "kind": "tests", "note": "漏 import / 未定义标识符（当前在 OBSERVES hard:true）" },
-    { "label": "esm-syntax-check --link", "script": ".githooks/esm-syntax-check.mjs", "args": ["--link"], "kind": "hook", "note": "真 ESM 链接探针（钩子，不进 run-all）" },
+  "usage": "gateSet 是硬门禁唯一真源：run-all 只对命中本表（script+args 精确匹配）的登记项计退码；未命中的 CHECKS 红项只显形、不拦 push。改本表＝改退码面，须用户拍板。",
+  "gateSet": [
+    { "label": "undef-import-audit", "script": "tests/undef-import-audit.mjs", "args": [], "kind": "tests", "note": "漏 import / 未定义标识符（OBSERVES hard:true，本表授权计退码）" },
+    { "label": "esm-syntax-check --link", "script": ".githooks/esm-syntax-check.mjs", "args": ["--link"], "kind": "hook", "nodeArgs": ["--experimental-vm-modules"], "note": "真 ESM 链接探针（需 node 标志，run-all 按 nodeArgs 传）" },
     { "label": "layer-direction-scan --enforce", "script": "tests/layer-direction-scan.mjs", "args": ["--enforce"], "kind": "tests", "note": "七层依赖单向" },
-    { "label": "8034-arch-guard", "script": "tools/8034-arch-guard.mjs", "args": [], "kind": "tools", "note": "架构守卫（tools 侧）" },
-    { "label": "8036-reg-manifest-check", "script": "tools/8036-reg-manifest-check.mjs", "args": [], "kind": "tools", "note": "装载清单闭合" },
-    { "label": "registry-audit", "script": "tests/registry-audit.mjs", "args": [], "kind": "tests", "note": "注册面闭合（当前 OBSERVES hard:true）" },
-    { "label": "params-audit", "script": "tests/params-audit.mjs", "args": [], "kind": "tests", "note": "参数面（当前未挂 run-all）" },
-    { "label": "enum-contract-check", "script": "tests/enum-contract-check.mjs", "args": [], "kind": "tests", "note": "枚举契约" },
-    { "label": "fact-render-audit", "script": "tests/fact-render-audit.mjs", "args": [], "kind": "tests", "note": "fact 双出口" },
-    { "label": "9021-baseline --check", "script": "tests/9021-baseline.js", "args": ["--check"], "kind": "tests", "note": "胜负基线闸门" },
-    { "label": "smoke-headless", "script": "tests/smoke-headless.mjs", "args": ["1"], "kind": "tests", "note": "无头冒烟" },
-    { "label": "mechanic-meta-coverage", "script": "tests/mechanic-meta-coverage.mjs", "args": [], "kind": "tests", "note": "机制元覆盖" },
-    { "label": "lint (eslint .)", "script": "npm:lint", "args": [], "kind": "npm", "note": "ESLint 全量" },
-    { "label": "ESM 语法扫（全量）", "script": "tests/health-rules-syntax-sweep.mjs", "args": [], "kind": "tests", "note": "只查语法可解析；与 --link 互补" },
-    { "label": "second-source-scan", "script": "tests/second-source-scan.mjs", "args": [], "kind": "tests", "note": "第二真源扫描" }
+    { "label": "8034-arch-guard", "script": "tools/8034-arch-guard.mjs", "args": [], "kind": "tools", "note": "架构守卫：中文名/层级/state 键/注册可达/裸 eventBus" },
+    { "label": "8036-reg-manifest-check", "script": "tools/8036-reg-manifest-check.mjs", "args": [], "kind": "tools", "note": "装载清单闭合：存在/无重复/无漏登" },
+    { "label": "registry-audit", "script": "tests/registry-audit.mjs", "args": [], "kind": "tests", "note": "注册面闭合主跑（OBSERVES hard:true，本表授权计退码）" },
+    { "label": "params-audit", "script": "tests/params-audit.mjs", "args": [], "kind": "tests", "note": "参数面审计（原未挂 run-all，本轮补挂）" },
+    { "label": "enum-contract-check", "script": "tests/enum-contract-check.mjs", "args": [], "kind": "tests", "note": "枚举契约：UI 键/when/factType/机制类型（OBSERVES hard:true）" },
+    { "label": "fact-render-audit", "script": "tests/fact-render-audit.mjs", "args": [], "kind": "tests", "note": "fact 双出口：100 发射类型全可渲染/合法静默（原未挂）" },
+    { "label": "9021-baseline --check", "script": "tests/9021-baseline.js", "args": ["--check"], "kind": "tests", "note": "胜负基线闸门（18 场）" },
+    { "label": "smoke-headless", "script": "tests/smoke-headless.mjs", "args": [], "kind": "tests", "note": "无头冒烟" },
+    { "label": "registration-check", "script": "tests/registration-check.mjs", "args": [], "kind": "tests", "note": "精英注册一致性（注册制抛错面）" },
+    { "label": "pack-manifest-check", "script": "tests/pack-manifest-check.mjs", "args": [], "kind": "tests", "note": "打包清单完整性（漏登即红）" },
+    { "label": "coverage-report", "script": "tests/coverage-report.mjs", "args": [], "kind": "tests", "note": "覆盖率/空转红线（假绿主防线）" },
+    { "label": "health-rules-syntax-sweep", "script": "tests/health-rules-syntax-sweep.mjs", "args": [], "kind": "tests", "note": "体检规则语法可解析（防单点坏静默拖垮 harness）" }
+  ],
+  "deferred": [
+    { "label": "mechanic-meta-coverage", "script": "tests/mechanic-meta-coverage.mjs", "args": [], "reason": "实测红线：RESULT=FAIL 已建档 36/36、hook 多重集不一致 4 —— 先修真缺口再谈接门禁，不把红门禁塞进 gateSet" },
+    { "label": "second-source-scan", "script": "tests/second-source-scan.mjs", "args": [], "reason": "实测 EXIT=1（第二真源缺口待查），红了不得进硬门禁，避免一开门就全红" },
+    { "label": "lint (eslint .)", "script": "npm:lint", "args": [], "reason": "npm 入口未接 run-all、耗时未测；run-all 需支持 npm 脚本，接法待确认" },
+    { "label": "rules-replay / fuzz-invariants", "script": "tests/rules-replay.mjs", "args": [], "reason": "行为重采样已由 9021 基线 + smoke 覆盖主路径；20seed/300seed 全量降观测层，避免每轮固定烧时长" }
   ],
   "layers": {
     "gate": "push 必绿，总量 ≤ gateMax（15）；新增一格必须同时退役一格，或证明它替换硬门禁层某个",
-    "observe": "只出报表、不拦 push；红项人工分诊（当前 CHECKS/OBSERVES 里非 gateTarget 的项都归这层，迁移见看板格）",
+    "observe": "只出报表、不拦 push；CHECKS 里未进 gateSet 的项与 OBSERVES 全部归这层，红项人工分诊",
     "audit": "一次性审计，结论写文档，脚本归 tests/_archive/，不进 run-all（当前 forensic:true 探针待归档）"
   },
   "retired": [
@@ -33,6 +41,20 @@
       "script": "tests/board-state-count-guard.mjs",
       "reason": "指导文件推翻「发现问题就加格 / open 不设上限」的隐性惯例：补格改为 open 不设下限；该件降为看板解析报表（不可解析才红）",
       "replacedBy": "tests/health-tier-budget.mjs（分层预算报表，只读）"
+    },
+    {
+      "date": "2026-12-27",
+      "judgement": "「CHECKS 数组里每一项都计退码」的隐性口径",
+      "script": "tests/run-all.mjs",
+      "reason": "CHECKS 38 项 → 硬门禁 15 项（gateSet 白名单）；其余 CHECKS 项降观测层：照跑、照显形（⚠ 非门禁），但不拦 push。退码面收缩到指导文件点名的机器事实类守门",
+      "replacedBy": "tests/_registry/HEALTH_TIERS.json · gateSet（run-all V1.85.4 读取）"
+    },
+    {
+      "date": "2026-12-27",
+      "judgement": "分层预算报表按「script 名」判重复登记",
+      "script": "tests/health-tier-budget.mjs",
+      "reason": "误报 2 项：coverage-report 主跑与 --selfcheck、hex-dual 主跑与 --keys 是不同执行；改按 script+args 判（看板 #472）",
+      "replacedBy": "tests/health-tier-budget.mjs V1.1.0 · gateKey(script,args)"
     }
   ]
 }

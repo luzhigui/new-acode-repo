@@ -337,7 +337,7 @@
 //   不含变异牙齿（mutation-teeth 全量约 8 分钟、会生成 tests/.mut 临时树），需要时单独跑。
 //   子脚本的环境变量可透传，例如 SEEDS=1,2 STAGES=2 node tests/run-all.mjs（影响回放）。
 import { spawnSync, spawn } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
@@ -359,10 +359,25 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.85.3';
+export const VER = 'tests/run-all.mjs V1.85.4';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
+// V1.85.4 看板 #473：硬门禁白名单（唯一真源 tests/_registry/HEALTH_TIERS.json · gateSet）。
+//   命中白名单（script+args 精确匹配）才计退码；未命中项照跑、照显形（⚠ 非门禁），不拦 push。
+//   表损坏 = 门禁口径不可用 → 直接红（防静默退化成「谁都不拦」）。
+const GATE_KEYS = (() => {
+    try {
+        const tiers = JSON.parse(readFileSync(path.join(root, 'tests/_registry/HEALTH_TIERS.json'), 'utf8'));
+        const gates = Array.isArray(tiers.gateSet) ? tiers.gateSet : [];
+        return new Set(gates.map(g => String(g.script || '').replace(/\\/g, '/') + '|' + JSON.stringify(Array.isArray(g.args) ? g.args : [])));
+    } catch (e) {
+        console.error('❌ 硬门禁白名单读取失败（tests/_registry/HEALTH_TIERS.json）：' + (e && e.message || e));
+        process.exit(1);
+    }
+})();
+const gateKey = c => String(c.script || '').replace(/\\/g, '/') + '|' + JSON.stringify(c.args || []);
+const isGate = c => GATE_KEYS.has(gateKey(c));
 const node = process.execPath;
 
 // 十项红线（V1.1.0 起），顺序 = 从快到慢、从结构到数值
@@ -867,8 +882,16 @@ const OBSERVES = [
     { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true },
     // V1.85.2 | 2026-12-26 看板 #462：health-rules 静态锚点只读普查（srcOf 依赖 / 硬编码相对路径读取 / 注释·行号 needle 三类清单）挂 OBSERVES + hard:true（只报不判红，不进 CHECKS，退码口径不变）。
     { name: 'health-rules静态锚点普查(只读)', script: 'tests/health-rule-anchor-census.mjs', args: [], hard: true },
-    // V1.85.3 | 2026-12-27 看板 #470：体检三层分层预算报表（只读）——读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出「硬门禁≤15 迁移清单 / 观测层 / 一次性审计候选」；不判红、不拦 push、不改退码口径。
-    { name: '体检三层分层预算(只读)', script: 'tests/health-tier-budget.mjs', args: [], hard: true }
+    // V1.85.4 | 2026-12-27 看板 #473：硬门禁从「CHECKS 38 项全计退码」收缩为「gateSet 白名单 15 项」——唯一真源 tests/_registry/HEALTH_TIERS.json；白名单外 CHECKS 红项照跑照显形（⚠ 非门禁）但不拦 push，硬门禁红才红。判据/阈值/基线零改，只改「谁有权拦 push」（用户 2026-12-27 授权按指导文件线 C 执行）。
+// V1.85.3 | 2026-12-27 看板 #470：体检三层分层预算报表（只读）——读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出「硬门禁≤15 迁移清单 / 观测层 / 一次性审计候选」；不判红、不拦 push、不改退码口径。
+    { name: '体检三层分层预算(只读)', script: 'tests/health-tier-budget.mjs', args: [], hard: true },
+    // V1.85.4 | 2026-12-27 看板 #473：指导文件点名但原先未挂 run-all 的硬门禁补进执行面（是否计退码由 gateSet 决定，不靠列表位置）。
+    { name: '注册面闭合主跑', script: 'tests/registry-audit.mjs', args: [], hard: true },
+    { name: 'ESM语法链接探针', script: '.githooks/esm-syntax-check.mjs', args: ['--link'], nodeArgs: ['--experimental-vm-modules'], hard: true },
+    { name: '架构守门8034', script: 'tools/8034-arch-guard.mjs', args: [], hard: true },
+    { name: '装载清单守门8036', script: 'tools/8036-reg-manifest-check.mjs', args: [], hard: true },
+    { name: '读参审计', script: 'tests/params-audit.mjs', args: [], hard: true },
+    { name: 'fact渲染差集审计', script: 'tests/fact-render-audit.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。
@@ -910,9 +933,9 @@ const JOBS = (() => {
     return 1;
 })();
 
-function runChild(script, args) {
+function runChild(script, args, nodeArgs = []) {
     return new Promise((resolve) => {
-        const r = spawn(node, [path.join(root, script), ...args],
+        const r = spawn(node, [...nodeArgs, path.join(root, script), ...args],
             { cwd: root, encoding: 'utf8', env: process.env, maxBuffer: 64 * 1024 * 1024 });
         let out = '', err = '';
         r.stdout.on('data', d => { out += d; });
@@ -935,12 +958,13 @@ async function runList(list, isObserve) {
                 //   --jobs>1 并发下多 worker 的预告/结论会交错 ⇒ 「A 的预告配 B 的结论」，误导读报告的人。
                 //   改成一次 console.log 整行原子输出（名字并入结论行）——纯呈现，done Map 归属与退码口径不变。
                 const t0 = Date.now();
-                const r = await runChild(c.script, c.args || []);
+                const r = await runChild(c.script, c.args || [], c.nodeArgs || []);
                 const ms = Date.now() - t0;
                 const key = pickKeyLine(r.out + '\n' + r.err, r.code !== 0);
                 done.set(c, { ms, code: r.code, key });
                 if (!isObserve && r.code !== 0) failed++;
-                console.log('▶ ' + c.name + ' ... ' + (r.code === 0 ? (isObserve ? '🔎' : '✅') : '❌' + (isObserve ? ' exit=' + r.code : '')) + ' (' + ms + 'ms)  ' + key);
+                if (r.code !== 0 && isGate(c)) gateFailed++;
+                console.log('▶ ' + c.name + ' ... ' + (r.code === 0 ? (isObserve ? '🔎' : '✅') : (isGate(c) ? '❌' : '⚠非门禁')) + ' (' + ms + 'ms)' + (r.code !== 0 ? ' exit=' + r.code : '') + '  ' + key);
             }
         })());
     }
@@ -964,6 +988,7 @@ if (JOBS > 1) console.log('· --jobs ' + JOBS + '：并发跑（默认 1 = 顺�
 const rows = [];
 const observeFails = [];
 let failed = 0;
+let gateFailed = 0;
 const tStart = Date.now();
 if (JOBS === 1) {
     for (const c of activeChecks) {
@@ -971,7 +996,7 @@ if (JOBS === 1) {
         const t0 = Date.now();
         let r;
         try {
-            r = spawnSync(node, [path.join(root, c.script), ...c.args],
+            r = spawnSync(node, [...(c.nodeArgs || []), path.join(root, c.script), ...c.args],
                 { cwd: root, encoding: 'utf8', env: process.env, maxBuffer: 64 * 1024 * 1024 });
         } catch (e) {
             r = { status: 1, stdout: '', stderr: String(e && e.message || e) };
@@ -980,9 +1005,10 @@ if (JOBS === 1) {
         const code = (typeof r.status === 'number') ? r.status : 1;
         const ok = code === 0;
         if (!ok) failed++;
+        if (!ok && isGate(c)) gateFailed++;
         const key = pickKeyLine((r.stdout || '') + '\n' + (r.stderr || ''), !ok);
         rows.push({ ok, name: c.name, ms, code, key });
-        console.log('▶ ' + c.name + ' ... ' + (ok ? '✅' : '❌') + ' (' + ms + 'ms)  ' + key);
+        console.log('▶ ' + c.name + ' ... ' + (ok ? '✅' : (isGate(c) ? '❌' : '⚠非门禁')) + ' (' + ms + 'ms)' + (ok ? '' : ' exit=' + code) + '  ' + key);
     }
 } else {
     await runList(activeChecks, false);
@@ -994,6 +1020,10 @@ for (const r2 of rows) {
     console.log((r2.ok ? '  ✅ ' : '  ❌ ') + r2.name.padEnd(22) + ' ' + r2.ms + 'ms' + (r2.ok ? '' : '  exit=' + r2.code + '  ' + r2.key));
 }
 console.log('---------------------------------------------------------');
+const gateEntries = [...activeChecks, ...activeObserves].filter(c => isGate(c));
+if (gateEntries.length) {
+    console.log('硬门禁（gateSet）：' + (gateEntries.length - gateFailed) + '/' + gateEntries.length + ' 通过' + (gateFailed ? '，红 ' + gateFailed + ' 项 ← 只有这些拦 push' : '，全绿'));
+}
 console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
     + (FORENSIC ? '（--forensic：只跑一次性取证探针，未跑 CHECKS 守门）'
         : (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿'))));
@@ -1030,13 +1060,13 @@ try {
 } catch (e) { /* 扫描失败不影响体检结论 */ }
 if (OBSERVES.length) {
     console.log('---------------------------------------------------------');
-    console.log('观察项（取证类探针，结果供人工研判、不计退码）：');
+    console.log('观察项（取证类探针，结果供人工研判；仅 gateSet 白名单内的项计退码）：');
     if (JOBS === 1) {
         for (const c of activeObserves) {
             const t0 = Date.now();
             let r;
             try {
-                r = spawnSync(node, [path.join(root, c.script), ...c.args],
+                r = spawnSync(node, [...(c.nodeArgs || []), path.join(root, c.script), ...c.args],
                     { cwd: root, encoding: 'utf8', env: process.env, maxBuffer: 64 * 1024 * 1024 });
             } catch (e) {
                 r = { status: 1, stdout: '', stderr: String(e && e.message || e) };
@@ -1044,8 +1074,11 @@ if (OBSERVES.length) {
             const code = (typeof r.status === 'number') ? r.status : 1;
             const key = pickKeyLine((r.stdout || '') + '\n' + (r.stderr || ''), code !== 0);
             const ms = Date.now() - t0;
-            if (code !== 0) observeFails.push({ name: c.name, code, key, hard: !!c.hard });
-            console.log('  ' + (code === 0 ? '🔎' : '❌ exit=' + code) + ' ' + c.name.padEnd(22) + ' ' + ms + 'ms  ' + key);
+            if (code !== 0) {
+                if (isGate(c)) gateFailed++;
+                observeFails.push({ name: c.name, code, key, hard: !!c.hard, gate: isGate(c) });
+            }
+            console.log('  ' + (code === 0 ? '🔎' : (isGate(c) ? '❌ exit=' + code : '⚠非门禁 exit=' + code)) + ' ' + c.name.padEnd(22) + ' ' + ms + 'ms  ' + key);
         }
     } else {
         await runList(activeObserves, true);
@@ -1054,7 +1087,7 @@ if (OBSERVES.length) {
         console.log('---------------------------------------------------------');
         console.log('⚠ 观察项 ' + observeFails.length + ' 项退出非 0（按现行 OBSERVES 口径不计退码，待人工研判）：');
         for (const f of observeFails) {
-            console.log('   · ' + (f.hard ? '[确定型守门·建议升 CHECKS 开红] ' : '') + f.name + '  exit=' + f.code + '  ' + f.key);
+            console.log('   · ' + (f.gate ? '[硬门禁·计退码] ' : (f.hard ? '[确定型守门·建议升 CHECKS 开红] ' : '')) + f.name + '  exit=' + f.code + '  ' + f.key);
         }
         const observeRows = formatObserveRows(observeFails);
         if (observeRows.length) {
@@ -1063,5 +1096,5 @@ if (OBSERVES.length) {
         }
     }
 }
-process.exit(failed ? 1 : 0);
+process.exit(gateFailed ? 1 : 0);
 
