@@ -1,7 +1,8 @@
 // core/228-battle-attack-helpers.js — 攻击流程独立辅助（静默回血补账 / 标枪前压 / 混乱选目标；从 core/209 拆出）
-// 预估字节数：约 5.5 KB
+// 预估字节数：约 5.1 KB（5111 字节）
 // V1.0.0 | 2026-12-24 新建：纯搬运，行为与 core/209 原实现一致
-export const VER = 'core/228-battle-attack-helpers.js V1.0.0';
+// V1.0.1 | 2026-12-27 新增 isPhantomMimicHitGone：幻影伪装/蛛舞迷心误伤队友且模仿体已不可选时，判定本次误导已解除（供连击/后续出手统一拦停）
+export const VER = 'core/228-battle-attack-helpers.js V1.0.1';
 
 import { canBeTargeted } from './203-battle-utils.js';
 import { moveUnitPosition, getBattleRng } from './214-battle-shared.js';
@@ -91,6 +92,17 @@ export function tryAdvanceJavelin(unit, allySide, log) {
         advanceFrom: fromPos, advanceTo: landPos
     } });
     return true;
+}
+
+// 幻影伪装/蛛舞迷心：这一击是混乱误攻队友，且被模仿者（幻象本体）已不可选（被打死/飞天/附身）
+//   → 幻象已破、攻击者清醒，本次攻击不应再派生后续出手（概率连击等）。
+//   注意只认这两个「模仿体」来源；双面观音（女装）是本人被选中后不忍下手，不走本判据。
+export function isPhantomMimicHitGone(group, unit, target) {
+    const phantom = group && group.data && group.data.phantomFact;
+    const source = phantom && phantom.data ? phantom.data.sourceSkill : null;
+    if (source !== '幻影伪装' && source !== '蛛舞迷心') return false;
+    if (!unit || !target || target.camp !== unit.camp) return false;
+    return !canBeTargeted(target);
 }
 
 // 混乱打队友时挑下一个受害者（女装「不忍下手」：原队友打不了了，继续挑队友）

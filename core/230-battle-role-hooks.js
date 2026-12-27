@@ -1,9 +1,10 @@
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
-// 预估字节数：约 17.1 KB（17102 字节）
+// 预估字节数：约 17.8 KB（17836 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
 // V1.0.2 | 2026-12-25 斩杀有效血量改四池合计 getUnitShieldTotal（补强化 20% 独立池 _shieldExtra）
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
-export const VER = 'core/230-battle-role-hooks.js V1.0.3';
+// V1.0.4 | 2026-12-27 幻影伪装/蛛舞迷心误伤队友且模仿体已死/不可选时，本次概率连击作废（不补刀队友也不换目标）
+export const VER = 'core/230-battle-role-hooks.js V1.0.4';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5.js';
@@ -13,6 +14,7 @@ import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../i
 import { STATE_TAGS, hasStateTag } from './218-state-keys.js';
 import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { hasCombatSchool, hasBuff, isEffectivelyAlive, canBeTargeted } from './203-battle-utils.js';
+import { isPhantomMimicHitGone } from './228-battle-attack-helpers.js';
 
 const C = CONFIG;
 
@@ -230,15 +232,20 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
         //   AFTER_ATTACK 期间没有该字段，直接进 log（原行为）
         const sink = Array.isArray(data.deferredFacts) ? data.deferredFacts : log;
         if (getBattleRng().next() < missChainChance) {
+            // 幻影伪装/蛛舞迷心：本击是迷惑误伤队友，且模仿体已被打死/打飞（不可再选）
+            //   → 幻象破除、攻击者清醒，本次连击作废：不补刀原队友、也不改打另一个队友/敌人。
+            //   在落 fact 之前拦停，避免出现「⚡概率连击！」却没有第二击的空报幕。
+            if (isPhantomMimicHitGone(data.group, unit, target)) return;
             // 补 unitName：原成功分支不带单位，而渲染出的 banner 也没有单位字段，
             //   体检 146 只能靠「banner 之后第一条 attack-group 的攻击者」反推触发者 ——
             //   母狮随动链、其他单位自己的回合插在 banner 之后时必然误报（seed=10 stage=2 实测）。
             //   失败分支本就带 unitName，这里补齐对称，判据即可直接读单位、不再推断。
             sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, voiceCue: getVoiceCue(unit, 'combo') } });
             if (!data.extraRequests) data.extraRequests = [];
-            // 混乱改目标（女装/幻影伪装/蝶舞迷心）把这一击拐去打攻击方自己的队友：
-            //   第二下仍要打这个队友（女装），不能因为队友不在敌方阵营被当成「锁定目标已阵亡」白跳。
-            //   但幻影伪装/蝶舞迷心的模仿体一死，误导就失效 → 第二下回到正常打敌人。
+            // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打攻击方自己的队友：
+            //   被模仿者还活着时第二下仍锁定这个队友（需 friendlyFallback 才找得到队友）；
+            //   幻影伪装/蛛舞迷心若模仿体已被上一击打死/打飞，已在上面直接取消连击。
+            //   双面观音（女装）原队友打不了了仍走 'sameSide' 继续挑队友。
             const phantom = (data.group && data.group.data && data.group.data.phantomFact)
                 || data.phantomFact || null;
             const confusionSource = (phantom && phantom.data) ? phantom.data.sourceSkill : null;

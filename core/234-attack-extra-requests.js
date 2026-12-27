@@ -1,10 +1,12 @@
 // core/234-attack-extra-requests.js — 额外攻击统一执行器与被动出手防连锁意图表，从 core/209 拆出
-// 预估字节数：约 9.2 KB（9370 字节）
+// 预估字节数：约 11.3 KB（11286 字节）
 // V1.0.0 | 2026-12-24 从 core/209-battle-attack.js 拆出；执行回调由 209 注入，避免 core 循环依赖
-import { isActed, setActed, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/234-attack-extra-requests.js V1.0.0';
+// V1.0.1 | 2026-12-27 额外出手前清 _charmedBy 再算敌我（修复魅惑攻击后敌我阵营带反→第二击误打另一队友）；幻影/蛛舞模仿体已死则取消同一攻击者的后续出手
+export const VER = 'core/234-attack-extra-requests.js V1.0.1';
 
+import { isActed, setActed, isPendingDeath } from './218-state-keys.js';
 import { isEffectivelyAlive, isBlocked, teamOf, enemyTeamOf } from './203-battle-utils.js';
+import { isPhantomMimicHitGone } from './228-battle-attack-helpers.js';
 
 // —— 额外攻击统一执行器 ——
 // 三个信号口收来的 extraRequests 全走这一个函数：AFTER_MISS（打空/被闪避后的补刀）、
@@ -71,6 +73,12 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         //   （唐文亮冲刺的赠送攻击就是在这个窗口里被执行成「死了还冲刺」）。
         // 已死/待死统一判据：core/203 isEffectivelyAlive（alive && hp>0 && !_pendingDeath）
         if (!isEffectivelyAlive(req.unit)) continue;
+        // 幻影伪装/蛛舞迷心误伤队友且模仿体已被本击打死/打飞（幻象破除、清醒）：
+        //   同一攻击者由本次攻击派生的后续出手（概率连击/武学奇才/渡劫连击等）全部取消，
+        //   既不换目标补刀另一个队友，也不转打敌人。
+        if (group && req.unit && target && group.data && group.data.attacker
+            && group.data.attacker.uid === req.unit.uid
+            && isPhantomMimicHitGone(group, req.unit, target)) continue;
         if (checkBlock && req.reason === 'doubleStrike' && !req.ignoreBlock && isBlocked(req.unit, allySide)) continue;
         executedUids.add(req.unit.uid);
         if (forceUnact) setActed(req.unit, false);
@@ -102,6 +110,10 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         const extraTargetUid = req.targetUid || (target && target.alive && !isPendingDeath(target) ? target.uid : null);
         // 跨阵营额外攻击（如灭绝反击）：allySide/enemySide 是「原行动者视角」，反击者在对侧，
         //   必须按出手者阵营重算两侧，否则会从自己人里挑目标（同阵营出手者重算结果不变，天然兼容）。
+        //   _charmedBy 是上一击选目标时留下的魅惑关系（prepareAttackTarget 入口也会清）；
+        //   必须清掉再算，否则被魅惑者的敌我两侧会算反（明教被成昆迷惑 → reqEnemySide 变成明教），
+        //   连接在目标消失后走正常重新选敌时会从队友里挑人（2026-12-27 范遥连击误打庄铮）。
+        if (req.unit.state && req.unit.state._charmedBy) req.unit.state._charmedBy = null;
         const reqAllySide = teamOf(req.unit, A, B);
         const reqEnemySide = enemyTeamOf(req.unit, A, B);
         if (req.ignoreDodge) req.unit.state._ignoreDodge = true;
