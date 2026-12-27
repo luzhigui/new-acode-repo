@@ -191,7 +191,11 @@ function analyze() {
             if (v) regs.calc.add(v);
         }
         for (const m of code.matchAll(/registerElite\(\s*'([^']+)'/g)) regs.elite.add(m[1]);
+        for (const m of code.matchAll(/registerRoundComponent\(\s*'([^']+)'/g)) regs.elite.add(m[1]);
+        for (const m of code.matchAll(/registerRoundComponent\(\s*"([^"]+)"/g)) regs.elite.add(m[1]);
         for (const m of code.matchAll(/registerElite\(\s*"([^"]+)"/g)) regs.elite.add(m[1]);
+        for (const m of code.matchAll(/registerRoundComponent\(\s*'([^']+)'/g)) regs.elite.add(m[1]);
+        for (const m of code.matchAll(/registerRoundComponent\(\s*"([^"]+)"/g)) regs.elite.add(m[1]);
         // 主梁 1（2026-12-26）：tier=strong/boss 角色迁成 core/247 技能卡后以 owner 声明参与 R10 判定
         if (!regs.cardOwner) regs.cardOwner = new Set();
         for (const m of code.matchAll(/registerAbilityCard\(\s*\{[\s\S]{0,800}?owner:\s*['"]([^'"]+)['"]/g)) regs.cardOwner.add(m[1]);
@@ -324,7 +328,7 @@ const MUTATIONS = [
     { rule: 'R02', rel: 'render/410-facts-heal.js', needle: 'registerFactRenderer(FACT_TYPES.CLAW_HEAL, renderClawHealFact);', expect: 'CLAW_HEAL' },
     { rule: 'R08', rel: 'core/253-effect-combat-handlers.js', needle: 'registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {', expect: 'clawChain' },
     { rule: 'R03', rel: 'core/251-effect-calc-modifiers.js', needle: 'registerCalcModifier(EFFECT_TYPES.DMG_REDUCTION, (ctx) => {', expect: 'dmgReduction' },
-    { rule: 'R10', rel: 'modules/308-elite-sixsects.js', needle: "registerElite('张三丰', createZhangSanfengComponent);", expect: '张三丰' }
+    { rule: 'R10', rel: 'modules/311-elite-sixsects-zhangsanfeng.js', needle: "owner: '张三丰',", expect: '张三丰' },
 ];
 
 function selftest() {

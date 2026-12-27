@@ -1,6 +1,6 @@
 // 回合钩子注册面四件套（core/210 英雄特判收口，老板批）：
 // 预估字节数：约 4.0 KB（4127 字节）
-export const VER = 'core/208-registry-elite.js V7.8.0';
+export const VER = 'core/208-registry-elite.js V7.9.0';
 import { STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 
 const eliteRegistry = new Map();
@@ -19,7 +19,10 @@ export function getEliteFactories() {
 // 每轮实例化一次、每个同名单位都 register、实例保留供主循环相位调度（不收 declarations）。
 // 原小昭·姊/妹特判分支的泛化。
 const roundComponentNames = new Map();
-export function registerRoundComponent(factoryName, camp) { roundComponentNames.set(factoryName, camp); }
+export function registerRoundComponent(factoryName, camp, factory) {
+    roundComponentNames.set(factoryName, camp);
+    if (typeof factory === 'function') eliteRegistry.set(factoryName, factory);   // 2026-12-27：回合组件工厂随标记一并登记，不再另走 registerElite
+}
 export function getRoundComponentNames() { return roundComponentNames; }
 
 // —— ② 回合开始 buff 变换器：buffKey → (buff, rng, A, B) => buff ——

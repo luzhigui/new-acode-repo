@@ -1,5 +1,5 @@
 {
- "ver": "62bb2b34882be4bb2f0235bbb349abb127a8ef922c314bf40566193d1ff9a194",
+ "ver": "5a1f8179e45eab2c27c9d6ce4aba59891c2f1e5a6dc0efeb57ae6b3024c1f185",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -57,7 +57,7 @@
   ],
   [
    "core/208-registry-elite.js",
-   "36f80e861f8820c5aa7306299a3d479332bc2a92d074193469dfc64e9753c084"
+   "d4f4246ae387ece5dbc18989402f9dbeba0856984c0e01b8c231e7c46845c0d6"
   ],
   [
    "core/209-battle-attack.js",
@@ -501,7 +501,7 @@
   ],
   [
    "modules/317-elite-mingjiao.js",
-   "c350da2d2161161a3767f2c09bcba2b8f4348e772479eed38d9d28312c62d754"
+   "bfce36cada853198ea592b434b395ecb56ea26b0f080d172478a000747d9d521"
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
