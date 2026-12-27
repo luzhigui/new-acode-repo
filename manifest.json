@@ -1,5 +1,5 @@
 {
- "ver": "829edc1440bee662a16a526cf871bbe7197634318dccc3b2fa403062255c96bf",
+ "ver": "d3fbfeb14e608ad307f2fb1646331ef55a2cdf59224fec9981d4593d06649712",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -369,7 +369,7 @@
   ],
   [
    "index.html",
-   "3a3007dd51f55f0f3d96dfb2aa7c9559ae2b1d2bfc0bca4399036afa443e360e"
+   "bfc8167ad897353cc99096309ea793063f781056133bb658f5b21619249a83ce"
   ],
   [
    "infra/101-event-bus.js",
