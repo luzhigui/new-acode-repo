@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-27",
+  "authority": "文件汇总20260730/主代码架构大方向指导（Agent执行版）-20261227.md · 问题① / 线 C",
+  "status": "proposed",
+  "gateMax": 15,
+  "gateTarget": [
+    { "label": "undef-import-audit", "script": "tests/undef-import-audit.mjs", "args": [], "kind": "tests", "note": "漏 import / 未定义标识符（当前在 OBSERVES hard:true）" },
+    { "label": "esm-syntax-check --link", "script": ".githooks/esm-syntax-check.mjs", "args": ["--link"], "kind": "hook", "note": "真 ESM 链接探针（钩子，不进 run-all）" },
+    { "label": "layer-direction-scan --enforce", "script": "tests/layer-direction-scan.mjs", "args": ["--enforce"], "kind": "tests", "note": "七层依赖单向" },
+    { "label": "8034-arch-guard", "script": "tools/8034-arch-guard.mjs", "args": [], "kind": "tools", "note": "架构守卫（tools 侧）" },
+    { "label": "8036-reg-manifest-check", "script": "tools/8036-reg-manifest-check.mjs", "args": [], "kind": "tools", "note": "装载清单闭合" },
+    { "label": "registry-audit", "script": "tests/registry-audit.mjs", "args": [], "kind": "tests", "note": "注册面闭合（当前 OBSERVES hard:true）" },
+    { "label": "params-audit", "script": "tests/params-audit.mjs", "args": [], "kind": "tests", "note": "参数面（当前未挂 run-all）" },
+    { "label": "enum-contract-check", "script": "tests/enum-contract-check.mjs", "args": [], "kind": "tests", "note": "枚举契约" },
+    { "label": "fact-render-audit", "script": "tests/fact-render-audit.mjs", "args": [], "kind": "tests", "note": "fact 双出口" },
+    { "label": "9021-baseline --check", "script": "tests/9021-baseline.js", "args": ["--check"], "kind": "tests", "note": "胜负基线闸门" },
+    { "label": "smoke-headless", "script": "tests/smoke-headless.mjs", "args": ["1"], "kind": "tests", "note": "无头冒烟" },
+    { "label": "mechanic-meta-coverage", "script": "tests/mechanic-meta-coverage.mjs", "args": [], "kind": "tests", "note": "机制元覆盖" },
+    { "label": "lint (eslint .)", "script": "npm:lint", "args": [], "kind": "npm", "note": "ESLint 全量" },
+    { "label": "ESM 语法扫（全量）", "script": "tests/health-rules-syntax-sweep.mjs", "args": [], "kind": "tests", "note": "只查语法可解析；与 --link 互补" },
+    { "label": "second-source-scan", "script": "tests/second-source-scan.mjs", "args": [], "kind": "tests", "note": "第二真源扫描" }
+  ],
+  "layers": {
+    "gate": "push 必绿，总量 ≤ gateMax（15）；新增一格必须同时退役一格，或证明它替换硬门禁层某个",
+    "observe": "只出报表、不拦 push；红项人工分诊（当前 CHECKS/OBSERVES 里非 gateTarget 的项都归这层，迁移见看板格）",
+    "audit": "一次性审计，结论写文档，脚本归 tests/_archive/，不进 run-all（当前 forensic:true 探针待归档）"
+  },
+  "retired": [
+    {
+      "date": "2026-12-27",
+      "judgement": "看板 open 计数 ≥3 红线判据",
+      "script": "tests/board-state-count-guard.mjs",
+      "reason": "指导文件推翻「发现问题就加格 / open 不设上限」的隐性惯例：补格改为 open 不设下限；该件降为看板解析报表（不可解析才红）",
+      "replacedBy": "tests/health-tier-budget.mjs（分层预算报表，只读）"
+    }
+  ]
+}

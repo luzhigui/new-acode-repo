@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 import { lexCleanCore } from './_lib/js-lex-core.js';
 
-export const VER = 'tests/state-key-outlet-359-case.mjs V1.2.1';
+export const VER = 'tests/state-key-outlet-359-case.mjs V1.2.2';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);

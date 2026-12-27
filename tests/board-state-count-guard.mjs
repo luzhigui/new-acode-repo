@@ -1,8 +1,9 @@
-// tests/board-state-count-guard.mjs | V1.0.0 | 2026-11-18 #41 看板解析脚本（机器校验 open 计数 ≥3）
-// 口径：「取该编号首次出现行的状态列」——每个编号只看其在表里第一次出现的行，
-// 跳过随后的转交块/续行说明行；统计状态列为 `open` 的任务数，<3 即退码 1。
-// 纯 tests/，不碰主代码/判据/基线；挂进 run-all CHECKS（只报，不改分母）。
-export const VER = 'tests/board-state-count-guard.mjs V1.0.0';
+// tests/board-state-count-guard.mjs | V1.1.0 | 2026-12-27 看板 #471：按指导文件取消「open ≥3」下限判据
+//   （补格规则改 open 不设下限、推翻「发现问题就加格」）；本件降为看板解析报表——看板不可解析才红，
+//   open 计数照旧打印供人看，不再有下限。
+// 口径：「取该编号首次出现行的状态列」——每个编号只看其在表里第一次出现的行，跳过转交块/续行说明行。
+// 纯 tests/，不碰主代码/判据/基线；仍在 run-all CHECKS 守「看板可解析」这一机器事实。
+export const VER = 'tests/board-state-count-guard.mjs V1.1.0';
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,13 @@ const board = path.resolve(here, '_registry', 'HEALTH_BOARD.md');
 
 // 从行里按 `|` 拆分，取各单元格；返回 { num, state } 或 null（非任务行）——公共件在 _lib/board-guard-helpers.mjs（second-source ⑦ 铁证收编）
 import { TASK_ROW_RE, parseTaskRow, firstOccurrenceState, countOpen } from './_lib/board-guard-helpers.mjs';
+
+// 看板判定（纯函数，供自证与主跑共用）：rows=0 视为看板不可解析（此时才红）；open 不设下限。
+export function judgeBoard(text) {
+    const states = firstOccurrenceState(text);
+    const openNums = [...states.entries()].filter(([, s]) => s === 'open').map(([n]) => n).sort((a, b) => a - b);
+    return { rows: states.size, openCount: openNums.length, openNums, broken: states.size === 0 };
+}
 
 // 离线自证（纯逻辑，不碰磁盘基线）
 export function runSelfTest() {
@@ -39,22 +47,25 @@ export function runSelfTest() {
     const exactly3 = '| 7 | 任务G | desc | open | AI | 2026-11-18 |\n' +
         '| 8 | 任务H | desc | open | AI | 2026-11-18 |\n' +
         '| 9 | 任务I | desc | open | AI | 2026-11-18 |\n';
-    ok(countOpen(exactly3) === 3, '③ 恰好 3 个 open => 计数 3（红线边界，不应判红）');
+    ok(judgeBoard(exactly3).openCount === 3 && !judgeBoard(exactly3).broken, '③ 3 个 open => 计数 3、可解析');
 
     const only2 = '| 10 | 任务J | desc | open | AI | 2026-11-18 |\n' +
         '| 11 | 任务K | desc | open | AI | 2026-11-18 |\n';
-    ok(countOpen(only2) === 2, '④ 只有 2 个 open => 计数 2（<3，应红）');
+    ok(judgeBoard(only2).openCount === 2 && !judgeBoard(only2).broken, '④ 只有 2 个 open => 计数 2、不再判红（下限已取消）');
 
     const allDone = '| 12 | 任务L | desc | done | AI | 2026-11-18 |\n' +
         '| 13 | 任务M | desc | blocked | AI | 2026-11-18 |\n';
-    ok(countOpen(allDone) === 0, '⑤ 全 done/blocked => 计数 0');
+    ok(judgeBoard(allDone).openCount === 0 && !judgeBoard(allDone).broken, '⑤ 全 done/blocked => 计数 0、可解析');
+
+    ok(judgeBoard('').broken === true, '⑥ 空文本 => 不可解析（此时才红）');
+    ok(judgeBoard(good).rows === 3, '⑦ 3 行任务 => rows 3');
 
     if (fails.length) {
-        console.error('❌ 看板 open 计数自证失败：\n  ' + fails.join('\n  '));
-        return { total: 5, fails };
+        console.error('❌ 看板解析自证失败：\n  ' + fails.join('\n  '));
+        return { total: 7, fails };
     }
-    console.log('✅ 看板 open 计数自证 5/5（首次出现行口径 / 跨行不误判 / 边界 3 绿 / 2 红 / 0 绿不误报）');
-    return { total: 5, fails };
+    console.log('✅ 看板解析自证 7/7（首次出现行口径 / 跨行不误判 / open 不设下限 / 空文本才红 / 行数）');
+    return { total: 7, fails };
 }
 
 async function main() {
@@ -63,14 +74,12 @@ async function main() {
         process.exit(fails.length ? 1 : 0);
     }
     const text = readFileSync(board, 'utf8');
-    const n = countOpen(text);
-    const states = firstOccurrenceState(text);
-    const openNums = [...states.entries()].filter(([, s]) => s === 'open').map(([n]) => n).sort((a, b) => a - b);
-    if (n < 3) {
-        console.error('❌ 看板 open 计数守门：open=' + n + ' < 3（开启任务不足，红线）。open 编号：' + (openNums.join(', ') || '（无）'));
+    const j = judgeBoard(text);
+    if (j.broken) {
+        console.error('❌ 看板解析守门：一条任务行都没解析出来（看板表头/表格可能坏了），请先修看板');
         process.exit(1);
     }
-    console.log('✅ 看板 open 计数守门：open=' + n + ' ≥ 3（红线满足）。open 编号：' + openNums.join(', '));
+    console.log('✅ 看板解析守门：rows=' + j.rows + ' · open=' + j.openCount + '（不设下限）。open 编号：' + (j.openNums.join(', ') || '（无）'));
     process.exit(0);
 }
 

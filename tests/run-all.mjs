@@ -1,3 +1,4 @@
+// V1.85.3 | 2026-12-27 看板 #470/#471：OBSERVES 增挂「体检三层分层预算(只读)」tests/health-tier-budget.mjs（读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出 gate≤15 迁移清单/观测/审计候选；不判红不拦 push）；按指导文件取消看板 open≥3 下限，board-state-count-guard V1.1.0 降为解析报表（不可解析才红），CHECKS 项名同步；判据/阈值/基线零改。
 // V1.85.2 | 2026-12-26 看板 #462：OBSERVES 增挂 health-rules 静态锚点只读普查 tests/health-rule-anchor-census.mjs（只报不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
 // V1.85.1 | 2026-12-26 看板 #460：观察项（OBSERVES）非零汇总后逐项调用 health-red-attribution 纯分类器打印只读五类归因（不改 OBSERVES 退码/CHECKS 分母/判定/阈值/基线/既有输出顺序）。
 // V1.85.0 | 2026-12-26 看板 #456/#457：失败摘要后对 CHECKS 红项关键输出调用 health-red-attribution 纯分类器打印只读五类归因（不改 CHECKS 分母/判定/退码/既有输出顺序）；OBSERVES 增挂覆盖率语义行为探针 tests/coverage-semantics-behavior-probe.mjs（hard:true，不进 CHECKS、不改退码；判据/阈值/基线零改）。
@@ -358,7 +359,7 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.85.2';
+export const VER = 'tests/run-all.mjs V1.85.3';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -720,7 +721,7 @@ const OBSERVES = [
     //   跑 --selftest 可复核。挂观察项不改分母，理由同前几轮。
     { name: '强制开关登记漂移守门', script: 'tests/force-switch-registry-drift-guard.mjs', args: [] },
     { name: '语义陈旧引用扫描', script: 'tests/semantic-stale-ref-scan.mjs', args: [] },
-    { name: '看板 open 计数守门', script: 'tests/board-state-count-guard.mjs', args: [] },
+    { name: '看板解析(open 不设下限)', script: 'tests/board-state-count-guard.mjs', args: [] },
     { name: '看板 open 数自动补格', script: 'tests/board-open-seed-guard.mjs', args: [] },
     // V1.36.0 | 2026-11-05 迭代：补编排器漏接的三件真·node 自检（详见头顶 V1.36.0 日志行）。
     //   三者纯 node、exit=0、不依赖浏览器；挂观察项不改分母，是否升 CHECKS 开红待拍板。
@@ -865,7 +866,9 @@ const OBSERVES = [
     // V1.85.0 | 2026-12-26 看板 #457：覆盖率/触发率语义行为探针（#454）挂 OBSERVES + hard:true（只读运行期取证，不进 CHECKS，不改退码口径）。
     { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true },
     // V1.85.2 | 2026-12-26 看板 #462：health-rules 静态锚点只读普查（srcOf 依赖 / 硬编码相对路径读取 / 注释·行号 needle 三类清单）挂 OBSERVES + hard:true（只报不判红，不进 CHECKS，退码口径不变）。
-    { name: 'health-rules静态锚点普查(只读)', script: 'tests/health-rule-anchor-census.mjs', args: [], hard: true }
+    { name: 'health-rules静态锚点普查(只读)', script: 'tests/health-rule-anchor-census.mjs', args: [], hard: true },
+    // V1.85.3 | 2026-12-27 看板 #470：体检三层分层预算报表（只读）——读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出「硬门禁≤15 迁移清单 / 观测层 / 一次性审计候选」；不判红、不拦 push、不改退码口径。
+    { name: '体检三层分层预算(只读)', script: 'tests/health-tier-budget.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

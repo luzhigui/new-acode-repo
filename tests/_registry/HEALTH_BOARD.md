@@ -1,6 +1,7 @@
 # 光明顶体检共享看板 HEALTH_BOARD
 
-> **纪律**：领最小编号 `open` 任务 → 改 `doing` + `owner` + `更新时间` → 做完标 `done` → **永远保持 ≥3 个 `open`**（做1留234、做2留345、做3留456）。
+> **纪律**：领最小编号 `open` 任务 → 改 `doing` + `owner` + `更新时间` → 做完标 `done` → **`open` 不设下限**（2026-12-27 指导文件：推翻「发现问题就加格」；新增一格必须同时退役一格）。
+> **体检三层（指导文件线 C）**：硬门禁 ≤15 个（push 必绿）· 观测层出报表不拦 push · 一次性审计跑完归档 `tests/_archive/`、不进 run-all；归属表 `tests/_registry/HEALTH_TIERS.json`，预算报表 `node tests/health-tier-budget.mjs`。
 > 每次动看板前先 `git fetch`；`owner` 写你的标识（会话名 / 人名 / agent 名）。
 > 看板改动**单独 commit + 双推**，避免两人抢同一格。
 > 用法见 skill：`guangmingding-health-run`（`.workbuddy/skills/guangmingding-health-run/`）。
@@ -595,3 +596,5 @@
 | 467 | 静态锚点普查补第 4 类「探针 case 文件名硬编码」（只读）：health-rule-anchor-census 增扫 fileURLToPath(new URL(…*-probe-case.mjs…, import.meta.url)) 形态 | 实证：#462 普查只认 readFileSync(fileURLToPath(new URL()))，漏了 9105/9158/9159/9160/9161 五条用相对文件名 spawn 对拍探针 case 的写法（改名/挪位即断）；验收：普查脚本增第 4 类清单（文件+符号+计数），--selftest 补正反样本、主跑 EXIT=0；只读不判红，不改判据/阈值/基线/退码。 | done（health-rule-anchor-census V1.0.0→V1.1.0：新增第 4 类只读普查「探针 case 文件名硬编码」文件+符号+计数，--selftest 8/8→10/10 PASS EXIT=0（补 1 正 1 反样本）；主跑扫描 179 条规则 → ① srcOf 2 条/7 处 · ② 硬编码相对路径 0 条/0 处 · ③ 注释·行号 needle 0 条/0 处 · ④ 探针 case 文件名硬编码 5 条/5 处（9105 rule254 / 9158 rule315 / 9159 rule316 / 9160 rule317 / 9161 rule318）EXIT=0；只读不判红，判据/阈值/基线/退码未改） | 豆包/体检 | 2026-12-27 13:52 |
 | 468 | 静态锚点行为化第八批：按 #462 普查①迁 9108/9116 两条 srcOf 依赖规则改用 String(fn) | 实证：#462/#465 后普查①桶剩 2 条 / 7 处（9108-rewind-play-from-current.js rule257 srcOf×4：startPlay/resumePlay/prevStep/nextStep；9116-rewind-settle-same-authority.js rule265 srcOf×3：playStepInterleaved/enterReview/exitReview）；验收：两条规则去 srcOf helper 依赖改 String(fn) 等价写法，保留改前/改后同垫片直调输出逐字一致证据（diffcount=0）与 1 条活牙反例，不改判据/阈值/基线/退码。 | open | - | - |
 | 469 | 静态锚点行为化第九批：按 #467 普查④迁 5 条探针 case 文件名硬编码（fileURLToPath(new URL('../*-probe-case.mjs', import.meta.url))） | 实证：tests/health-rules 下 9105-rewind-write-dynamic.js / 9158-rewind-gate-park-runtime.js / 9159-rewind-snapshot-restore-runtime.js / 9160-rewind-cue-interrupt-runtime.js / 9161-rewind-fastforward-cancel-runtime.js 五条规则硬编码 ../*-probe-case.mjs 相对文件名（改名/挪位即断）；验收：五条规则改为按导出符号/目录枚举定位探针 case（或收口公共定位 helper），逐条留改前/改后同输入输出一致证据与 1 条活牙反例，不改判据/阈值/基线/退码。 | open | - | - |
+| 470 | 体检三层分层登记+预算报表（线 C 第一步）：建 `tests/_registry/HEALTH_TIERS.json`（gateTarget 15 + retired 台账）与 `tests/health-tier-budget.mjs` 只读报表（超编/待迁/未挂/审计候选/缺文件/重复） | `node tests/health-tier-budget.mjs --selftest` 8/8 PASS；主跑输出「硬门禁 38 / 目标 ≤15 → 超 23；观测 93；审计候选 5；缺文件 0」EXIT=0；挂 OBSERVES+hard 不拦 push；`tools/8007` 补登 | doing | 豆包/体检 | 2026-12-27 16:56 |
+| 471 | 取消看板 `open≥3` 下限（指导文件推翻「发现问题就加格」，改「分层+冻结+加一退一」）：`board-state-count-guard` V1.1.0 降为看板解析报表（不可解析才红）+ 看板纪律文案同步 | `node tests/board-state-count-guard.mjs --selftest` 7/7；实跑 rows=442 / open=3 不红 EXIT=0；`HEALTH_TIERS.retired` 登记该判据退役 | doing | 豆包/体检 | 2026-12-27 16:56 |
