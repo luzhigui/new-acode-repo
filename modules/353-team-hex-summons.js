@@ -1,7 +1,7 @@
 // modules/353-team-hex-summons.js — 团队海克斯召唤助手（carry 雄鹰/众志补员/张无忌护驾/成昆召唤谢逊），从 modules/351 拆出
 // 预估字节数：约 16.0 KB（16412 字节）
-// V1.1.0 | 裸 log.push 改走 pushFact
-export const VER = 'modules/353-team-hex-summons.js V1.1.0';
+// V1.2.0 | 2026-12-27 线B：补员属性直写收口 withStatWrite。原 V1.1.0 裸 log.push 改走 pushFact
+export const VER = 'modules/353-team-hex-summons.js V1.2.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -10,7 +10,7 @@ import { FACT_TYPES, BUFF_TYPES, ROLE_TYPES, CAMP_TYPES } from '../infra/106-bat
 import { CONFIG, getGameData, getBrotherHexEnhance, requireBuffField } from '../core/201-config-5v5.js';
 import { applyHeroFlags } from '../core/202-unit.js';
 import { hasBuff, hasBrotherPermanent } from '../core/203-battle-utils.js';
-import { query, getBattleRng } from '../core/214-battle-shared.js';
+import { query, getBattleRng, withStatWrite } from '../core/214-battle-shared.js';
 import { findFreePos, pickFreePos, spawnUnit } from '../core/205-battle-horse.js';
 
 const C = CONFIG;
@@ -93,14 +93,16 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     // 形态旗：池条目带 flag（小昭·姊 isXiaoZhaoSister / 小昭·妹 isXiaoZhaoBrother）→ 落身份标记，
     //   组件工厂才认得出，不会召出一个无技能的空壳「小昭」
     if (pick.flag) recruit[pick.flag] = true;
-    if (recruit.atk < 1) { recruit.atk = 1; recruit.state._baseAtk = 1; recruit.state._initAtk = 1; }
-    if (recruit.def < 5) { recruit.def = 5; recruit.state._baseDef = 5; recruit.state._initDef = 5; }
-    if (recruit.maxHp < 25) {
-        recruit.maxHp = 25;
-        recruit.hp = 25;
-        recruit.state._baseMaxHp = 25;
-        recruit.state._initMaxHp = 25;
-    }
+    withStatWrite(recruit, () => {
+        if (recruit.atk < 1) { recruit.atk = 1; recruit.state._baseAtk = 1; recruit.state._initAtk = 1; }
+        if (recruit.def < 5) { recruit.def = 5; recruit.state._baseDef = 5; recruit.state._initDef = 5; }
+        if (recruit.maxHp < 25) {
+            recruit.maxHp = 25;
+            recruit.hp = 25;
+            recruit.state._baseMaxHp = 25;
+            recruit.state._initMaxHp = 25;
+        }
+    });
     recruit.isUnityRecruit = true;
     // 众志补员由 buff 机制按名额补召（byName 传的是阵型/技能名，不是某个单位），故无 byUid
     if (log) pushFact(log, FACT_TYPES.SUMMON_UNIT, { summonName: recruit.name, summonUid: recruit.uid, pos: landPos, byName: byName || '众志成城', campLabel: sideCamp === CAMP_TYPES.ENEMY ? '六大派' : '明教' });

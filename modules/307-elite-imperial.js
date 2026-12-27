@@ -1,9 +1,9 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 16.6 KB（16994 字节）
-export const VER = 'modules/307-elite-imperial.js V6.2.7';
+// 预估字节数：约 16.0 KB（16400 字节）
+export const VER = 'modules/307-elite-imperial.js V6.3.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { registerElite, registerLinkPartners } from '../core/208-registry-elite.js';
+import { registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
@@ -12,36 +12,10 @@ import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { isImmuneTo, isUntargetable, isActed } from '../core/218-state-keys.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
+import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
 
-// 成昆
-export function createChengKunComponent() {
-    return {
-        name: '成昆',
-        register(eventBus, A, B, log) {}
-    };
-}
-
-// 鹿杖客：玄冥毒 tick 已收归数据驱动的 dotTick 原语（modules/331 + content 声明），
-//   本组件不再持有 tick 逻辑——残存 register 空实现以保持注册表结构一致。
-export function createLuZhangKeComponent() {
-    return {
-        name: '鹿杖客',
-        register(eventBus, A, B, log) {}
-    };
-}
-
-// 鹤笔翁
-export function createHeBiWengComponent() {
-    return {
-        name: '鹤笔翁',
-        register(eventBus, A, B, log) {
-            const he = findAlive(B, u => !!u.isHeBiWeng);
-            if (!he) return;
-        },
-    };
-}
+// 成昆 / 鹿杖客 / 鹤笔翁 2026-12-27 线A：旧组件均为空壳，机制由 content mechanics 声明驱动，不再走 registerElite。
 
 // —— 毒爆（鹿杖客专属海克斯）：命中带玄冥毒目标 → 引爆全部层，真实伤害后清空 ——
 //   走 applyStatChange 直扣而非 BONUS_DMG：BONUS_DMG 的 label 含「毒」会被 _immunePoison 拦，
@@ -273,9 +247,6 @@ function submitPhantomDisguiseTarget(data, decl) {
     }
 }
 
-registerElite('成昆', createChengKunComponent);
-registerElite('鹿杖客', createLuZhangKeComponent);
-registerElite('鹤笔翁', createHeBiWengComponent);
 // 搭档连线注册（core/210 特判收口）：玄冥二老配对知识住在英雄家
 registerLinkPartners('鹿杖客', '鹤笔翁');
 // core/15 迁移：两个机制改走 core/18 注册表（原先靠 core/15 本地安装器例外承接）

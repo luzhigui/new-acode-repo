@@ -1,5 +1,5 @@
 {
- "ver": "3cc87e23e881818a2e05488024b56224b7798db1a61fa8995543a950048a396b",
+ "ver": "743656081ab473f5e6d73d409ea5d351a8c3463470c9bc9ab90cf430fe0751a8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -45,7 +45,7 @@
   ],
   [
    "core/205-battle-horse.js",
-   "0c1030be118139c441f090d2bfc2620697079b63f53cec25c6b8b0fd3cbbc19c"
+   "f7d78f0147e852872fab091519b1e8fc95854a2158f090a864315beef58dedf9"
   ],
   [
    "core/206-battle-runner.js",
@@ -461,7 +461,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "748d323a6e1c395c03befab85ef39032226ec695df7e8b9ec1cb03989de2528e"
+   "5785ea1283cf710216393ac30016fc925f0d54ce26a0d6e5c9ceb3807a4a56f5"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -645,7 +645,7 @@
   ],
   [
    "modules/353-team-hex-summons.js",
-   "46aa3a9b90fddda775f4cd4759b392da8d3ec09e090ec1d8de200f084968ac52"
+   "c6a341d1689190578c9f667b9da8688b4bd70504d3f839690338759d43f417f4"
   ],
   [
    "modules/354-ally-lineup-store.js",
@@ -669,7 +669,7 @@
   ],
   [
    "modules/359-battle-init-finalize.js",
-   "7c5d10ebff474b8350998dadc27f6e49a237f9ac1a02695cddb80554035e9356"
+   "23af3d488fb45cb9ae5e7075a2772b83dbd1a0de3e204a68034340f1deb6adaf"
   ],
   [
    "modules/360-battle-init-helpers.js",

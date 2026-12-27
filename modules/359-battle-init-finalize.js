@@ -1,11 +1,12 @@
 // modules/359-battle-init-finalize.js — 建队收尾：存档还原、dev 强制补挂、fixedStats 锁值、两仪/站位校正与存档单位重建
 // 预估字节数：约 10 KB
-// V1.0.0 | 2026-12-23 从 modules/330-battle-init.js 拆出收尾段（RNG 消耗顺序与原地逐字一致）
-export const VER = 'modules/359-battle-init-finalize.js V1.0.0';
+// V1.1.0 | 2026-12-27 线B：建队属性直写收口 withStatWrite（两处）。原 V1.0.0 2026-12-23 从 modules/330-battle-init.js 拆出收尾段（RNG 消耗顺序与原地逐字一致）
+export const VER = 'modules/359-battle-init-finalize.js V1.1.0';
 import { setHeroFlag } from '../core/202-unit.js';
 import { setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
+import { withStatWrite } from '../core/214-battle-shared.js';
 import { Unit, applyHeroFlags, getRoleBonus } from '../core/202-unit.js';
 import { CAMP_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { readAllyLineup } from './354-ally-lineup-store.js';
@@ -47,7 +48,7 @@ if (forceMingUnit) pushForcedMingUnit(forceMingUnit, devSlotVictim());
 for (const u of enemyTeam) {
     const fs = getGameData().characters?.[u.name]?.fixedStats;
     if (!fs) continue;
-    u.atk = fs.atk; u.def = fs.def; u.maxHp = fs.maxHp; u.hp = fs.maxHp;
+    withStatWrite(u, () => { u.atk = fs.atk; u.def = fs.def; u.maxHp = fs.maxHp; u.hp = fs.maxHp; });
     u.state._baseAtk = fs.atk; u.state._baseDef = fs.def; u.state._baseMaxHp = fs.maxHp;
     u.state._initAtk = fs.atk; u.state._initDef = fs.def; u.state._initMaxHp = fs.maxHp;
 }
@@ -63,7 +64,7 @@ for (const u of enemyTeam) {
             if (u.role === role) return;
             const from = getRoleBonus(u.role), to = getRoleBonus(role);
             const dAtk = to.atk - from.atk, dDef = to.def - from.def, dMax = to.maxHp - from.maxHp;
-            u.atk += dAtk; u.def += dDef; u.maxHp += dMax;
+            withStatWrite(u, () => { u.atk += dAtk; u.def += dDef; u.maxHp += dMax; });
             u.hp = Math.min(u.hp + Math.max(0, dMax), u.maxHp);
             u.state._baseAtk += dAtk; u.state._baseDef += dDef; u.state._baseMaxHp += dMax;
             u.state._initAtk += dAtk; u.state._initDef += dDef; u.state._initMaxHp += dMax;

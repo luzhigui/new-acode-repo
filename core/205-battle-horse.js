@@ -1,11 +1,12 @@
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
-// 预估字节数：约 7.6 KB（7823 字节）
-export const VER = 'core/205-battle-horse.js V6.3.8';
+// 预估字节数：约 7.6 KB（7900 字节）
+// V6.4.0 | 2026-12-27 线B：拒马生成与固定数值召唤物属性写入收口 withStatWrite
+export const VER = 'core/205-battle-horse.js V6.4.0';
 import { isHorseUnit, setUnitKind, UNIT_KINDS, isSummonUnit, markSummon } from './232-unit-kind.js';
 
 import { CONFIG } from './201-config-5v5.js';
 import { hasBuff } from './203-battle-utils.js';
-import { query, getBattleRng, applyStatChange, emitEvent } from './214-battle-shared.js';
+import { query, getBattleRng, applyStatChange, emitEvent, withStatWrite } from './214-battle-shared.js';
 import { Unit, getHpDmgRatio } from './202-unit.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -30,16 +31,18 @@ export function spawnHorse(allyTeam, log, enemyTeam, force = false) {
     // 不传 log：小昭不在时底层推的“未生效”诊断不该刷进玩家战报
     const xiaoHEnhance = query('xiaoHexEnhance', allyTeam, allyTeam._activeBuffs || [], BUFF_TYPES.HORSE_FORMATION);
     let horse = new Unit(xiaoHEnhance ? '强化巨马' : '拒马', C.HORSE_M, ROLE_TYPES.DEFENDER, allyTeam[0].camp);
-    horse.atk = 0;
+    withStatWrite(horse, () => { horse.atk = 0; });
     // 拒马血量系数分档：按 50% 血量占位取档，唯一来源 02unit.getHpDmgRatio（原先此处硬编码 0.06）
     horse.state._hpDmgRatio = getHpDmgRatio(0.5);
-    if (xiaoHEnhance) {
-        horse.def = xiaoHEnhance.horseDef;
-        horse.maxHp = xiaoHEnhance.horseHp;
-    } else {
-        horse.def = C.BUFFS.horseFormation.horseDef;
-        horse.maxHp = C.BUFFS.horseFormation.horseHp;
-    }
+    withStatWrite(horse, () => {
+        if (xiaoHEnhance) {
+            horse.def = xiaoHEnhance.horseDef;
+            horse.maxHp = xiaoHEnhance.horseHp;
+        } else {
+            horse.def = C.BUFFS.horseFormation.horseDef;
+            horse.maxHp = C.BUFFS.horseFormation.horseHp;
+        }
+    });
     // 拒马基础防/血写入 state，供词条系统 getStat 使用；hp 直接满血
     horse.state._baseDef = horse.def;
     horse.state._baseMaxHp = horse.maxHp;
@@ -82,9 +85,11 @@ export function spawnUnit(allyTeam, name, m, role, pos, stats = null, camp = nul
     const unit = new Unit(name, m, role, camp || allyTeam[0].camp);
     unit.init(getBattleRng());
     if (stats) {
-        unit.atk = stats.atk;
-        unit.def = stats.def;
-        unit.maxHp = stats.maxHp;
+        withStatWrite(unit, () => {
+            unit.atk = stats.atk;
+            unit.def = stats.def;
+            unit.maxHp = stats.maxHp;
+        });
     }
     unit.applyBonus(!!(stats && stats.skipRoleBonus));
     // 防战形态按满血占比锁 z 值（防战伤害公式要用）；applyBonus 之后才定得准
