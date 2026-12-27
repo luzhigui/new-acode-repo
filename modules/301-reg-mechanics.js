@@ -8,6 +8,7 @@ import './307-elite-imperial.js';
 import './308-elite-sixsects.js';
 import './312-elite-sixsects-pangyuanqiao.js'; // 胖远桥·莽撞/正义国字脸/年轻气盛（2026-12-26 迁技能卡，自注册）
 import './314-elite-sixsects-hetaichong.js';   // 何太冲·两仪双修/箭靶标记/红血（2026-12-26 迁技能卡，自注册）
+import './315-elite-sixsects-tangwenliang.js'; // 唐文亮·七伤拳/回春术/冲刺/同归于尽（2026-12-27 迁技能卡，自注册）
 import './317-elite-mingjiao.js';
 import './331-custom-effects.js';
 import './324-elite-mingjiao-brother-laststand.js';
@@ -36,6 +37,7 @@ export const REGISTER_MODULES = [
     './308-elite-sixsects.js',
     './312-elite-sixsects-pangyuanqiao.js',
     './314-elite-sixsects-hetaichong.js',
+    './315-elite-sixsects-tangwenliang.js',
     './317-elite-mingjiao.js',
     './331-custom-effects.js',
     './324-elite-mingjiao-brother-laststand.js',

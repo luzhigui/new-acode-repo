@@ -1,5 +1,5 @@
 {
- "ver": "391e038421b58a9f3ecd5620bc75a546c7f382548bf46423cb7bf54aa92d85ee",
+ "ver": "3cc87e23e881818a2e05488024b56224b7798db1a61fa8995543a950048a396b",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -441,7 +441,7 @@
   ],
   [
    "modules/301-reg-mechanics.js",
-   "7e1ce2ad6a81487646f7889a9e149791336f789c56c8d4769faba6f2237d61c1"
+   "590c2e2530edc7b0b076a6dac35eb5bdf6d6f20072239f945d1e2a8378baecf5"
   ],
   [
    "modules/302-elite-skills.js",
@@ -465,7 +465,7 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "0a68b6ceabd682ba9d6064bbf74a14ea71d3929b5f1fe3e5a8836835a2294344"
+   "bcbaa8623a75ceff8b8910a299ccb1e0af8ce69f886cb1972501e54cc78500a9"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
@@ -493,7 +493,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "fa83ed0d271185470674b29d643b168b8bef620249fc63ebae2b9e9b21677427"
+   "4c433f19d41fde838e26897b4742e3c6d82d9fe04cd7cce203dfc0c4713c772b"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -577,7 +577,7 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "33048a5145ca8f8d2d221d034b23e8081e663acbc5605d7b1e6db8bd02375dc4"
+   "036142062c9cb3b93a18aa987ef1e0f8b197d74afb2449e2813f12432a2b7301"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
@@ -801,7 +801,7 @@
   ],
   [
    "player/511-battle-report.js",
-   "1f54275b16aa323eb6ce6fdf1ae2c228c009e42f88dda025edab90bdd9b9e517"
+   "0329d5fad729d36b1f9cba08d8d0849943de2ef78c29820bd6e7c0621f8c0f55"
   ],
   [
    "player/512-battle-flow.js",
@@ -821,7 +821,7 @@
   ],
   [
    "player/516-battle-finish.js",
-   "32b02015da61e9473b1159d3d8847306e40fc8b28c62c6b872d365ee47d6e436"
+   "200bb896f614eadeba4d0b94e9363989ca0b2b1df9a377a47de2b1b4bbc5507b"
   ],
   [
    "player/517-nonhost-entries.js",
@@ -1081,7 +1081,7 @@
   ],
   [
    "ui/736-battle-report.js",
-   "db272bdcfc9e0ba4b69103698a8fe6db698b901a96e2f29c6d34e6f423561aa7"
+   "7acc20e5ef50655512b6428330493658a17c4e052b23c58a1b7fb2e347ff39ad"
   ],
   [
    "ui/737-bug-context.js",
