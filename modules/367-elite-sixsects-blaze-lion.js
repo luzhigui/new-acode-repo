@@ -1,5 +1,5 @@
 // modules/367-elite-sixsects-blaze-lion.js — 炎魔狮王 handler，从 modules/342 拆出
-// 预估字节数：约 6.4 KB（6536 字节）
+// 预估字节数：约 7.0 KB（7175 字节）
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 import { setStunnedFlag } from '../core/218-state-keys.js';
 export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.0.0';
@@ -7,7 +7,7 @@ export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.0.0';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-import { applyStatChange, getBattleRng } from '../core/214-battle-shared.js';
+import { applyStatChange, getBattleRng, recordCombatStat, emitHpChange } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
@@ -39,6 +39,10 @@ export const blazeLionKingHandler = {
             const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
             const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
             if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
+                // 被闪开：与普通闪避同口径，计入闪避次数 + 闪避承伤（来袭 28 点真伤），只不触发闪避反击
+                victim.dodgeCount++;
+                emitHpChange(victim, { dodgeCount: victim.dodgeCount });
+                recordCombatStat(self, victim, 'dodge', { rawAmount: dmg, actualAmount: 0 });
                 pushSkillAnnounce(data && data.log, self, title,
                     `炎魔狮王${title}轰向 ${victim.name}，被其身法闪开！`,
                     {

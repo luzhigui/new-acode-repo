@@ -1,12 +1,13 @@
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 30.5 KB（31185 字节）
+// 预估字节数：约 31.9 KB（32642 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
 // V6.11.0 | 2026-12-25 阶段 1.1：全量记忆体同步改走 withStatWrite，去掉手工开关 _allowStatWrite
 // V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
-import { isActed, setActed, isDeadFlag, setDeadFlag } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.0';
+// V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
+import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
+export const VER = 'core/210-battle-round.js V6.11.1';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -394,21 +395,27 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
 
         // 额外行动配额：本次行动消耗一次，恢复行动力（本轮不再行动，下轮同阵营再出手）
         if (!lurkingSkip && (unit.state._extraActions || 0) > 0) {
-            unit.state._extraActions--;
-            // 额外行动代价结算（2026-12-09 老板拍板）：先发信号让机制扣血/播报，再放开行动，
-            //   这样「苦练成痴」的耗血提示落在第二击开始之前，而不是回合开始。
-            eventBus.emit(SIGNAL_TYPES.ON_EXTRA_ACTION, { unit, log });
-            setActed(unit, false);
-            // 额外行动提示（2026-12-09 老板）：额度消耗时补一条播报，避免第二击与普通攻击长得一样。
-            //   覆盖宋青书苦练成痴、杨逍令牌等所有「额外行动」来源（纯提示，不改行动逻辑）。
-            //   若上一步代价结算把人扣死（如苦练成痴），这一击不再发生，提示也不打。
-            if (unit.hp > 0) {
-                log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
-                    unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
-                    skillName: '额外行动',
-                    note: `⚡ 额外行动：${unit.name} 再行动一次`,
-                    line: false, floatText: '⚡', floatUid: unit.uid
-                } });
+            // 2026-12-27：本次行动后被眩晕等控制 → 剩余额外行动整批作废，
+            //   不消耗额度/不结算代价（苦练成痴不扣血）、不播报，也不把行动权还给自己。
+            if (isControlled(unit)) {
+                unit.state._extraActions = 0;
+            } else {
+                unit.state._extraActions--;
+                // 额外行动代价结算（2026-12-09 老板拍板）：先发信号让机制扣血/播报，再放开行动，
+                //   这样「苦练成痴」的耗血提示落在第二击开始之前，而不是回合开始。
+                eventBus.emit(SIGNAL_TYPES.ON_EXTRA_ACTION, { unit, log });
+                setActed(unit, false);
+                // 额外行动提示（2026-12-09 老板）：额度消耗时补一条播报，避免第二击与普通攻击长得一样。
+                //   覆盖宋青书苦练成痴、杨逍令牌等所有「额外行动」来源（纯提示，不改行动逻辑）。
+                //   若上一步代价结算把人扣死（如苦练成痴），这一击不再发生，提示也不打。
+                if (unit.hp > 0) {
+                    log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+                        unitName: unit.name, unitUid: unit.uid, camp: unit.camp,
+                        skillName: '额外行动',
+                        note: `⚡ 额外行动：${unit.name} 再行动一次`,
+                        line: false, floatText: '⚡', floatUid: unit.uid
+                    } });
+                }
             }
         }
 
