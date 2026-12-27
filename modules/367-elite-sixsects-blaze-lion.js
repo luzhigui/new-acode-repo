@@ -1,8 +1,10 @@
 // modules/367-elite-sixsects-blaze-lion.js — 炎魔狮王 handler，从 modules/342 拆出
-// 预估字节数：约 7.0 KB（7175 字节）
+// 预估字节数：约 8.2 KB（约 8239 字节）
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
+// V1.1.0 | 2026-12-27 新增炎魔狮王专属能量奥义「奥义·炎爆·过载」：满能额外轰一发 28 点炎爆，
+//          不影响原有蓄力循环，轰完立刻蓄力（_blazeCharged=true），等于额外多打一下
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.0.0';
+export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.1.0';
 
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
@@ -12,9 +14,58 @@ import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
+import { registerEnergyUlt } from './373-energy-ult.js';
+
+const BLAZE_BURST_DMG = 28;
+
+// 炎爆统一出口：普通回合两发与能量奥义额外一发共用，保证选目标/闪避/演出/战报口径一致
+function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallbackB, beforeEffect) {
+    if (!self || !self.alive) return false;
+    const A = (data && data.A) || fallbackA;
+    const B = (data && data.B) || fallbackB;
+    const pool = (A || []).filter(u => u && u.alive && u.camp === CAMP_TYPES.ALLY && !isSummonUnit(u));
+    if (pool.length === 0) return false;
+    const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
+    if (typeof beforeEffect === 'function') beforeEffect(victim);
+    // 可被闪避：只判闪避率（规则型 + buff 闪避），不走进攻链 resolveAttackHit，
+    // 因此不会触发闪避后的反伤/眩晕/追击（老板口径：可闪，但无闪避反击）。
+    const vSide = teamOf(victim, A, B);
+    const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
+    const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
+    if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
+        // 被闪开：与普通闪避同口径，计入闪避次数 + 闪避承伤（来袭 28 点真伤），只不触发闪避反击
+        victim.dodgeCount++;
+        emitHpChange(victim, { dodgeCount: victim.dodgeCount });
+        recordCombatStat(self, victim, 'dodge', { rawAmount: dmg, actualAmount: 0 });
+        pushSkillAnnounce(data && data.log, self, title,
+            `炎魔狮王${title}轰向 ${victim.name}，被其身法闪开！`,
+            {
+                floatText: '💨', floatUid: victim.uid,
+                needsSeparator: true,
+                separatorForce: forceSeparator || undefined,
+                voiceCue: { name: '炎魔狮王', event: 'burst' }
+            });
+        return true;
+    }
+    applyStatChange(victim, 'hp', -dmg, self, `炎魔狮王·${title}`, true, false);
+    pushSkillAnnounce(data && data.log, self, title,
+        `炎魔狮王${title}轰向 ${victim.name}，造成 ${dmg} 点真实伤害！`,
+        {
+            cue: {
+                kind: SKILL_CUE_KINDS.BLAZE_BURST,
+                self: { uid: self.uid, camp: self.camp, pos: self.pos },
+                target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
+            },
+            needsSeparator: true,
+            floatText: `🔥-${dmg}`, floatUid: victim.uid,
+            separatorForce: forceSeparator || undefined,
+            voiceCue: { name: '炎魔狮王', event: 'burst' }
+        });
+    return true;
+}
 
 // ── 炎魔狮王：被金刚伏魔圈锁死 ──
-// V2.1.0：免疫控制；双发炎爆——回合开始固定 18 点，轮到自己蓄力，回合收尾（ROUND_SETTLED）再打 28 点
+// V2.1.0：免疫控制；双发炎爆——回合开始固定 28 点，轮到自己蓄力，回合收尾（ROUND_SETTLED）再打 28 点
 export const blazeLionKingHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -25,49 +76,8 @@ export const blazeLionKingHandler = {
         // 炎魔免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃
         self.state._ctrlImmune = true;
 
-        // 炎爆统一出口：随机挑一名明教非召唤单位，真伤 + 火球演出 + 战报
-        //   forceSeparator：回合开始那发紧跟「第N回合开始」头，播放层默认不画分隔符（省墨），
-        //   但炎爆是独立伤害事件，必须强制自成一组，所以单独抬一个 separatorForce 放行。
-        function fireBurst(dmg, data, title, forceSeparator) {
-            if (!self.alive) return;
-            const pool = (((data && data.A) || A) || []).filter(u => u && u.alive && u.camp === CAMP_TYPES.ALLY && !isSummonUnit(u));
-            if (pool.length === 0) return;
-            const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
-            // 可被闪避：只判闪避率（规则型 + buff 闪避），不走进攻链 resolveAttackHit，
-            //   因此不会触发闪避后的反伤/眩晕/追击（老板口径：可闪，但无闪避反击）。
-            const vSide = teamOf(victim, (data && data.A) || A, (data && data.B) || B);
-            const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
-            const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
-            if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
-                // 被闪开：与普通闪避同口径，计入闪避次数 + 闪避承伤（来袭 28 点真伤），只不触发闪避反击
-                victim.dodgeCount++;
-                emitHpChange(victim, { dodgeCount: victim.dodgeCount });
-                recordCombatStat(self, victim, 'dodge', { rawAmount: dmg, actualAmount: 0 });
-                pushSkillAnnounce(data && data.log, self, title,
-                    `炎魔狮王${title}轰向 ${victim.name}，被其身法闪开！`,
-                    {
-                        floatText: '💨', floatUid: victim.uid,
-                        needsSeparator: true,
-                        separatorForce: forceSeparator || undefined,
-                        voiceCue: { name: '炎魔狮王', event: 'burst' }
-                    });
-                return;
-            }
-            applyStatChange(victim, 'hp', -dmg, self, `炎魔狮王·${title}`, true, false);
-            pushSkillAnnounce(data && data.log, self, title,
-                `炎魔狮王${title}轰向 ${victim.name}，造成 ${dmg} 点真实伤害！`,
-                {
-                    cue: {
-                        kind: SKILL_CUE_KINDS.BLAZE_BURST,
-                        self: { uid: self.uid, camp: self.camp, pos: self.pos },
-                        target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
-                    },
-                    needsSeparator: true,
-                    floatText: `🔥-${dmg}`, floatUid: victim.uid,
-                    separatorForce: forceSeparator || undefined,
-                    voiceCue: { name: '炎魔狮王', event: 'burst' }
-                });
-        }
+        // 普通炎爆统一走模块级 fireBlazeBurst，保持原有 RNG / 演出 / 战报口径不变
+        const fireBurst = (dmg, data, title, forceSeparator) => fireBlazeBurst(self, dmg, data, title, forceSeparator, A, B);
 
         const meta = MECHANIC_META[MECHANIC_TYPES.BLAZE_LION_KING];
         registerSettlementHook({
@@ -79,7 +89,7 @@ export const blazeLionKingHandler = {
                 setStunnedFlag(self, true);
                 self.state._blazeCharged = false;
                 // 回合开始固定一发 28（V2.7.14 老板口径：18 取消，统一按 28 打）
-                fireBurst(28, data, '炎爆', true);
+                fireBurst(BLAZE_BURST_DMG, data, '炎爆', true);
             }
         });
 
@@ -96,7 +106,7 @@ export const blazeLionKingHandler = {
         function fireCharged(data, label) {
             if (!self.state._blazeCharged) return;
             self.state._blazeCharged = false;
-            fireBurst(28, data, label);
+            fireBurst(BLAZE_BURST_DMG, data, label);
         }
 
         // 「轮到自己」：炎魔被眩晕跳过，走的是 PASS 分支的 ON_UNIT_ACTED，这里只负责开始蓄力
@@ -122,4 +132,22 @@ export const blazeLionKingHandler = {
         }
     }
 };
+
+// 专属能量奥义（2026-12-27 老板口径）：满 100 能量额外再轰一发 28 点炎爆，不影响原有蓄力循环；
+// 轰完后立刻蓄力（_blazeCharged=true），回合收尾照常再炸一发，等于额外多打一下。
+registerEnergyUlt({
+    key: 'blazeLion',
+    name: '奥义·炎爆·过载',
+    priority: 10,
+    needsCtx: true,
+    match: (u) => !!(u && u.name === '炎魔狮王'),
+    cast: (unit, ctx, api) => {
+        const fired = fireBlazeBurst(unit, BLAZE_BURST_DMG, ctx, '炎爆·过载', false, ctx && ctx.A, ctx && ctx.B, (victim) => {
+            api.announce(`💥 能量过载：额外朝 ${victim.name} 轰出一发炎爆，并立刻蓄力`);
+        });
+        if (!fired) return false;
+        unit.state._blazeCharged = true;
+        return true;
+    }
+});
 

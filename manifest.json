@@ -1,5 +1,5 @@
 {
- "ver": "1c4618834c2a33aa526a780eddb9993d41ff6940b39e49aabbe86a59e7d5acfb",
+ "ver": "62bdf4364998f7eb670680a5a3b81348a4722749a4b24a5cb7046b58313c2ee2",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -701,7 +701,7 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "8d491d335dd0cf54a216c83ea86c6c8fa351089bcd39f7b6f0f1699509df88ac"
+   "cd50895a474facd6c21ff02eceaf088235b8ffc1c51287ac292d1849ead7d8cf"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
@@ -725,7 +725,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "f3abdef4260a05600f38097ede78dfe13c7c70172d4298c29cc10ae00070cb05"
+   "1095594fd88e36b7b9071fd8dd136d9bd2209670faab312b4a3d85772f70033f"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -773,7 +773,7 @@
   ],
   [
    "player/504-player-play-step.js",
-   "259b25aab9e37b38f4f56485bace15eb61b0443c3ce6deb06d5ad91205e5e73f"
+   "5a174d3b16dce32b173ea5e3992b893e5cfe181df26731da95357d32b72db98f"
   ],
   [
    "player/505-player-stage-actions.js",
@@ -781,7 +781,7 @@
   ],
   [
    "player/506-player-step-sync.js",
-   "e9f225058bb964899b306c9581679fbb62b8e24dc5fa1b339740184427b4c1f1"
+   "d53252dc0522a0a5ab63e5941e2d4a505555d1ad4cfcb4afda42087c16ee43d2"
   ],
   [
    "player/507-battle-player-5v5-test.js",
@@ -885,7 +885,7 @@
   ],
   [
    "render/415-actions-translate.js",
-   "66e7dd7960fdbc60b6199814c0d0e79fa917d781061db9c84b228b5038565c0c"
+   "388df1b6c70d120e1e8587111f04e0ddc1f5cb69a5a739e16376c38adba68804"
   ],
   [
    "render/416-actions-translate-attack.js",
@@ -917,7 +917,7 @@
   ],
   [
    "render/423-actions-combat.js",
-   "4f5b153c6646d34a24da282bf5a2a40a521bf75e8afb73fbfd82673c97c119c0"
+   "b3e6df9dbf99c4dc4a97eb2c5397c5e5906069586b7731c4b584b0b57907f9a5"
   ],
   [
    "render/424-actions-position.js",
