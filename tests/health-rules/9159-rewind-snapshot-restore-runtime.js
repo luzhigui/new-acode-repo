@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-27 看板 #469：探针 case 改为公共定位器 health-rule-helpers.locateProbeCase(标记) 按结构锚点枚举定位（去写死 ../*-probe-case.mjs 相对文件名）；判据/输出零改。
 // 倒针回看快照语义 + 退出还原终点（运行时探针）：回看定格在进场那一刻，退出还原到真实战场那一步。
 // 为什么需要：倒针进场对战场做了一份快照（步数 / 账本 / 倍速 / 暂停态 / 尸格名单），退出时逐项还原。
 //   这里有两个最容易出真故障、又最难静态看出来的点：
@@ -21,13 +22,14 @@
 //   探针自带 4 条反向样本（改坏 ui/727 真源码重跑必须红），保证上面每条判据都真会咬。
 // 为什么是子进程：探针要自建 document/window/localStorage 桩，不能污染本 runner 的运行时；
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
-export const VER = 'tests/health-rules/9159-rewind-snapshot-restore-runtime.js V1.0.0';
+export const VER = 'tests/health-rules/9159-rewind-snapshot-restore-runtime.js V1.1.0';
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSpawnEnvFailure, isEnvSkipOutput, ENV_SKIP_REASON } from '../rewind-probe-sandbox-case.mjs';
+import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
 
-const PROBE = fileURLToPath(new URL('../rewind-snapshot-restore-probe-case.mjs', import.meta.url));
+const PROBE = locateProbeCase('倒针「回看快照语义 + 退出还原终点」动态探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 let _cached = null;
 
@@ -36,6 +38,10 @@ const EXE = process.env.HC_PROBE_EXE || process.execPath;
 
 function runProbe() {
     if (_cached) return _cached;
+    if (!PROBE) {
+        _cached = { ok: false, out: '✗ 未按结构锚点定位到探针 case（tests/ 顶层 *.mjs 含唯一标记「倒针「回看快照语义 + 退出还原终点」动态探针」）', skip: null };
+        return _cached;
+    }
     try {
         const out = execFileSync(EXE, [PROBE], {
             cwd: ROOT,

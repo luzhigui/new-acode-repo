@@ -1,3 +1,4 @@
+// tests/_lib/health-rule-helpers.mjs | V1.4.0 | 2026-12-27 看板 #469：新增 locateProbeCase（按结构锚点枚举定位探针 case，不写死 ../*-probe-case.mjs 相对文件名）
 // tests/_lib/health-rule-helpers.mjs | V1.3.0 | 2026-12-27 看板 #466：新增 locateRunAllSource（按 CHECKS/OBSERVES 登记表结构锚点定位 run-all，不写死相对路径）与 readRepoFile（仓库相对路径读文件），供规则去硬编码相对路径读取
 // tests/_lib/health-rule-helpers.mjs | V1.2.1 | 2026-12-26 #459 修缺导出：C 原从 './js-lex-core.js' 取（该模块未导出 C）→ ESM 链接失败，所有 import 本 helper 的规则加载即挂；改为从 core/201 取 CONFIG 作 C（squadsOfStage 本就用 ENCOUNTER_VARIANTS/ENEMY_SQUADS）；只改 import，逻辑零动
 // tests/_lib/health-rule-helpers.mjs | V1.2.0 | 2026-12-25 #407 补 import getSisterHexEnhance（sisterCfg 调它却漏 import，try/catch 吞 ReferenceError 恒返回 null，致 9079 姊强化分支静默降级成基础值；只补 import，逻辑零动）
@@ -12,7 +13,7 @@ import { CONFIG as C } from '../../core/201-config-5v5.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-export const VER = 'tests/_lib/health-rule-helpers.mjs V1.3.0';
+export const VER = 'tests/_lib/health-rule-helpers.mjs V1.4.0';
 
 export function allUnits(a, b, c, d) {
   return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
@@ -86,4 +87,31 @@ export function locateRunAllSource(testsDir) {
 export function readRepoFile(repoRel) {
   var root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   return readFileSync(path.join(root, String(repoRel)), 'utf8');
+}
+
+// #469：按结构锚点（唯一内容标记 + export const VER + RESULT: PASS 断言口径）在 tests/ 顶层枚举定位探针 case，
+// 不写死 '../*-probe-case.mjs' 相对文件名（改名/挪位仍可命中）；零命中或多命中返回 ''（交给调用方报红，不猜）。
+var _probeScanCache = null;
+export function locateProbeCase(marker) {
+  if (!marker) return '';
+  var dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  if (!_probeScanCache) {
+    _probeScanCache = [];
+    var names = [];
+    try { names = readdirSync(dir).sort(); } catch (e) { return ''; }
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      if (!/\.mjs$/.test(name)) continue;
+      var raw = '';
+      try { raw = readFileSync(path.join(dir, name), 'utf8'); } catch (e) { continue; }
+      if (!/export const VER\b/.test(raw)) continue;
+      if (!/RESULT:\s*PASS/.test(raw)) continue;
+      _probeScanCache.push({ file: path.join(dir, name), raw: raw });
+    }
+  }
+  var hits = [];
+  for (var j = 0; j < _probeScanCache.length; j++) {
+    if (_probeScanCache[j].raw.indexOf(String(marker)) >= 0) hits.push(_probeScanCache[j].file);
+  }
+  return hits.length === 1 ? hits[0] : '';
 }
