@@ -17,8 +17,11 @@
 //   M3 no-play-release resumePlay 不放行停点      → ③ 红
 // 运行：node tests/rewind-cue-interrupt-probe-case.mjs
 //   期望末行 RESULT: PASS（含反向样本全红）；任何一条红 → 退出码 1。
+// V1.0.1 | 2026-12-27 看板 #475：② 块起播前先用 prevStep 退到第 0 步（原从 enterReview 末步起播只剩 1 段 200~250ms，
+//   60ms 时按暂停时常已播完，判据 ②b/③ 会假红）；判据/断言零改。另：本条被测特性已归档（player 挂点已删），
+//   917 规则侧已加归档态守卫 skip，本探针留作特性恢复后的取证件。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/rewind-cue-interrupt-probe-case.mjs V1.0.0';
+export const VER = 'tests/rewind-cue-interrupt-probe-case.mjs V1.0.1';
 
 import {
     installDom, upgradeLogDomFidelity, installClockShim, makeFakeStore, mkStep,
@@ -109,6 +112,10 @@ try {
         setupScene();
         logEl.innerHTML = REAL_LOG;
         await rw.enterReview();
+        // ★ 2026-12-27 看板 #475：enterReview 停在「最后一步」，从那里起播只有 1 段、约 200ms 就播完
+        //   ⇒ 60ms 后按暂停时播放已经结束（busy=false、继续是空操作），②b/③ 在环境快时必假红（不是主代码坏）。
+        //   退到第 0 步再播 = 3 段，暂停一定落在播放中、停点一定挂得住。
+        while (rw.getView().stepIdx > 0) { rw.prevStep(); await sleep(30); }
         rw.startPlay();                       // 连续播放（不等它跑完）
         await sleep(60);
         rw.pausePlay();                       // 只打「到下一个停点就停」的标记

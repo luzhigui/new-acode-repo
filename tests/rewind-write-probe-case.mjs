@@ -1,5 +1,10 @@
+// V1.1.0 | 2026-12-27 看板 #474：起手装 file:// fetch 垫片（主代码 modules/372-voice-catalog.js 顶层
+//   await fetch(file://) 在 Node 20/22 直接 TypeError ⇒ 本探针一 import 就崩）；判据/断言零改。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/rewind-write-probe-case.mjs V1.0.0';
+export const VER = 'tests/rewind-write-probe-case.mjs V1.1.0';
+
+import { installFileFetchShim } from './rewind-probe-sandbox-case.mjs';
+installFileFetchShim();   // 必须在任何主代码 import 之前
 
 // 倒针写入面「动态」探针（合成用例，node 直跑，不开浏览器）：
 //   静态规则 267 只能证明源码结构上只有 enterReview/exitReview 会换账本；

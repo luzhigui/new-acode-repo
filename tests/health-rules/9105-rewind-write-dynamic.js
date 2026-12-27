@@ -1,3 +1,4 @@
+// V1.2.0 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
 // V1.1.0 | 2026-12-27 看板 #469：探针 case 改为公共定位器 health-rule-helpers.locateProbeCase(标记) 按结构锚点枚举定位（去写死 ../*-probe-case.mjs 相对文件名）；判据/输出零改。
 // 回看静默期账本零写入（动态探针）：把 ui/727 真跑起来，验证回看期间真实账本一笔都不动。
 // 静态规则 289 只能证明「源码上只有 enter/exit 会换账本」；它无法证明运行时真的没写到旧数组
@@ -9,11 +10,12 @@
 //     ③ 退出后两份账本按「引用」还原、isRewinding 复位 false、重复进出不抛异常。
 // 为什么是子进程：探针要自建 document/window/localStorage 桩，不能污染本 runner 的运行时；
 //   进程隔离 + 结果缓存（156 场只跑一次，约 6 秒），失败信息原样带回。
-export const VER = 'tests/health-rules/9105-rewind-write-dynamic.js V1.1.0';
+// VV1.2.0 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+export const VER = 'tests/health-rules/9105-rewind-write-dynamic.js V1.2.0';
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
+import { locateProbeCase, rewindFeatureArchived } from '../_lib/health-rule-helpers.mjs';
 
 const PROBE = locateProbeCase('倒针写入面「动态」探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -46,6 +48,11 @@ export const rule254 = {
     group: '战报与渲染一致性',
     name: '回看静默期账本零写入(动态探针)',
     test: function(ctx, log) {
+        const _arch = rewindFeatureArchived();
+        if (_arch) {
+            console.log('[倒针] 归档态跳过：' + _arch + ' ⇒ 特性恢复后本次判定自动恢复');
+            return 'skip';
+        }
         const r = runProbe();
         if (!r.ok) {
             const tail = (r.out || '').split('\n').filter(l => /✗|RESULT|Error/i.test(l)).slice(-6).join(' | ');

@@ -18,14 +18,15 @@
 //   探针自带 3 条反向样本：no-busy（去掉 busy→①红）/ ff-resume（快进后改成 resume→②红）/
 //   no-tail-guard（删掉两处会话代次守卫→③红），证明每条判据都咬得住。
 // ★ 环境起不来子进程（EPERM/ENOENT…）时返回 skip（守卫前提失效），不误报红。
-export const VER = 'tests/health-rules/9161-rewind-fastforward-cancel-runtime.js V1.2.0';
+// VV1.2.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+export const VER = 'tests/health-rules/9161-rewind-fastforward-cancel-runtime.js V1.2.1';
 // V1.1.0（2026-11-07 第 186 轮）：主代码 fcd5dd04 落地 mySteps 守卫后 ③ 转绿；探针反向样本
 //   由「修好样本 fix-tail-guard」改为「去掉守卫 no-tail-guard」（改不到源码会报错防打空）。
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSpawnEnvFailure, isEnvSkipOutput, ENV_SKIP_REASON } from '../rewind-probe-sandbox-case.mjs';
-import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
+import { locateProbeCase, rewindFeatureArchived } from '../_lib/health-rule-helpers.mjs';
 
 const PROBE = locateProbeCase('倒针「快进收尾与取消」动态探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -64,6 +65,11 @@ export const rule318 = {
     group: '战报与渲染一致性',
     name: '倒针快进收尾与取消(运行时)',
     test: function(ctx, log) {
+        const _arch = rewindFeatureArchived();
+        if (_arch) {
+            console.log('[倒针] 归档态跳过：' + _arch + ' ⇒ 特性恢复后本次判定自动恢复');
+            return 'skip';
+        }
         const r = runProbe();
         if (r.skip) {
             console.log('[918] ' + ENV_SKIP_REASON + '（' + r.skip + '）⇒ 本项本轮跳过，不计失败');

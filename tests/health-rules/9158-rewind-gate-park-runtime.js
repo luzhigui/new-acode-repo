@@ -18,12 +18,13 @@
 //   探针自带 4 条反向样本（改坏 ui/727 真源码重跑必须红），保证上面每条判据都真会咬。
 // 为什么是子进程：探针要自建 document/window/localStorage 桩，不能污染本 runner 的运行时；
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
-export const VER = 'tests/health-rules/9158-rewind-gate-park-runtime.js V1.1.0';
+// VV1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+export const VER = 'tests/health-rules/9158-rewind-gate-park-runtime.js V1.1.1';
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSpawnEnvFailure, isEnvSkipOutput, ENV_SKIP_REASON } from '../rewind-probe-sandbox-case.mjs';
-import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
+import { locateProbeCase, rewindFeatureArchived } from '../_lib/health-rule-helpers.mjs';
 
 const PROBE = locateProbeCase('倒针「推进闸门 + 停泊放行」动态探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -64,6 +65,11 @@ export const rule315 = {
     group: '战报与渲染一致性',
     name: '倒针推进闸门与停泊放行(运行时)',
     test: function(ctx, log) {
+        const _arch = rewindFeatureArchived();
+        if (_arch) {
+            console.log('[倒针] 归档态跳过：' + _arch + ' ⇒ 特性恢复后本次判定自动恢复');
+            return 'skip';
+        }
         const r = runProbe();
         // ★ 守卫前提失效（环境不许起子进程）⇒ 本项跳过，不计失败、更不算红。
         if (r.skip) {

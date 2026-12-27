@@ -22,12 +22,13 @@
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
 // ★ 环境起不来子进程（EPERM/ENOENT…）时返回 skip（守卫前提失效），不误报红 —— 详见共用沙箱
 //   的 isSpawnEnvFailure；真缺陷（探针跑完报红）仍然照红不误。
-export const VER = 'tests/health-rules/9160-rewind-cue-interrupt-runtime.js V1.1.0';
+// VV1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+export const VER = 'tests/health-rules/9160-rewind-cue-interrupt-runtime.js V1.1.1';
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSpawnEnvFailure, isEnvSkipOutput, ENV_SKIP_REASON } from '../rewind-probe-sandbox-case.mjs';
-import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
+import { locateProbeCase, rewindFeatureArchived } from '../_lib/health-rule-helpers.mjs';
 
 const PROBE = locateProbeCase('倒针「段拨打断收敛 + 连续播放停点释放」动态探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -66,6 +67,11 @@ export const rule317 = {
     group: '战报与渲染一致性',
     name: '倒针段拨打断收敛与播放停点释放(运行时)',
     test: function(ctx, log) {
+        const _arch = rewindFeatureArchived();
+        if (_arch) {
+            console.log('[倒针] 归档态跳过：' + _arch + ' ⇒ 特性恢复后本次判定自动恢复');
+            return 'skip';
+        }
         const r = runProbe();
         if (r.skip) {
             console.log('[917] ' + ENV_SKIP_REASON + '（' + r.skip + '）⇒ 本项本轮跳过，不计失败');
