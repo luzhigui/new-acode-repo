@@ -1,3 +1,4 @@
+// V1.2.0 | 2026-12-27 看板 #468：去掉 srcOf helper 依赖，导出函数源文改用 String(fn)（srcOf 定义即 String(fn)，等价）；判据/输出零改。
 // 定格与真播同一落账顺序（单一权威）：整步血量/生死只许在 504 落一次账，且排在死亡特效之前。
 // 为什么需要：回看的定格（段拨/跳步/快进）与真播（连续播放）必须汇到同一套落账顺序，
 //   否则同一步「定格看到的状态」与「直接播放到该步的状态」会不一样（血量差一截 / 死亡红叉先于血归零）。
@@ -11,11 +12,10 @@
 // 2026-11-26 V1.1.0：504 的倒针挂点（_rewindCue/isRewinding 等）已随功能删除
 //   （tools/839-rewind/8002-rewind-core.js 头注明示），①② 只在 504 仍有 _rewindCue 时校验；
 //   否则只验 727 内核 ③④，不再报「缺 settle/death 停点」假红。
-export const VER = 'tests/health-rules/9116-rewind-settle-same-authority.js V1.1.0';
+export const VER = 'tests/health-rules/9116-rewind-settle-same-authority.js V1.2.0';
 
 import { enterReview, exitReview } from '../../tools/839-rewind/8002-rewind-core.js';
 import { playStepInterleaved } from '../../player/504-player-play-step.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 
 
@@ -23,9 +23,9 @@ export const rule265 = {
     group: '战报与渲染一致性',
     name: '定格与真播同一落账顺序(单一权威)',
     test: function(ctx, log) {
-        var step = srcOf(playStepInterleaved);
-        var enter = srcOf(enterReview);
-        var exitS = srcOf(exitReview);
+        var step = String(playStepInterleaved);
+        var enter = String(enterReview);
+        var exitS = String(exitReview);
 
         // ①/② 只在 504 仍有倒针挂点时校验（挂点已随功能删除后，504 不再承担回看落账）
         var hasRewindHooks = /_rewindCue\(/.test(step);

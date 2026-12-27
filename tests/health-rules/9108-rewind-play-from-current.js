@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-27 看板 #468：去掉 srcOf helper 依赖，导出函数源文改用 String(fn)（srcOf 定义即 String(fn)，等价）；判据/输出零改。
 // 连续播放只从当前步往后（不重演前面已看过的步）。
 // 为什么需要：回看连续播放若从第 0 步起播，会把已经看过/已经段拨过的历史步再演一遍
 //   （日志重复追加、特效重复刷、玩家以为跳回开局）。D 口径要求「从哪里继续就从哪一步往后」。
@@ -9,10 +10,9 @@
 //      只回日志不回 store 会把本步动作叠在段拨中间态上（buff 叠层翻倍 / 目标已不存在）；
 //   ④ 继续播放（resumePlay）必须走 startPlay，不得重进 enterReview（后者会把位置重置到末步）。
 //   ⑤ 跳步/粗拨必须夹在合法区间内（nextStep 不得越过末步、prevStep 不得小于 0）。
-export const VER = 'tests/health-rules/9108-rewind-play-from-current.js V1.0.0';
+export const VER = 'tests/health-rules/9108-rewind-play-from-current.js V1.1.0';
 
 import { startPlay, resumePlay, prevStep, nextStep } from '../../tools/839-rewind/8002-rewind-core.js';
-import { srcOf } from '../_lib/health-rule-helpers.mjs';
 
 
 
@@ -20,10 +20,10 @@ export const rule257 = {
     group: '战报与渲染一致性',
     name: '连续播放只从当前步往后(不重演)',
     test: function(ctx, log) {
-        var play = srcOf(startPlay);
-        var resume = srcOf(resumePlay);
-        var prev = srcOf(prevStep);
-        var next = srcOf(nextStep);
+        var play = String(startPlay);
+        var resume = String(resumePlay);
+        var prev = String(prevStep);
+        var next = String(nextStep);
 
         // ① 从当前步起播
         if (!/for\s*\(\s*let\s+i\s*=\s*S\.stepIdx;\s*i\s*<\s*S\.steps\.length;\s*i\+\+\)/.test(play)) {

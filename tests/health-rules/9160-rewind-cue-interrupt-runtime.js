@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-27 看板 #469：探针 case 改为公共定位器 health-rule-helpers.locateProbeCase(标记) 按结构锚点枚举定位（去写死 ../*-probe-case.mjs 相对文件名）；判据/输出零改。
 // 倒针「段拨打断收敛 + 连续播放停点释放」（运行时探针）：上一棒自己列的运行时证据空白之二。
 // 为什么需要：
 //   ① 段拨被新段拨打断时的状态收敛：ui/727 的 scrubToCue 用 `token = ++S.cueToken` 做打断守卫，
@@ -21,13 +22,14 @@
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
 // ★ 环境起不来子进程（EPERM/ENOENT…）时返回 skip（守卫前提失效），不误报红 —— 详见共用沙箱
 //   的 isSpawnEnvFailure；真缺陷（探针跑完报红）仍然照红不误。
-export const VER = 'tests/health-rules/9160-rewind-cue-interrupt-runtime.js V1.0.0';
+export const VER = 'tests/health-rules/9160-rewind-cue-interrupt-runtime.js V1.1.0';
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSpawnEnvFailure, isEnvSkipOutput, ENV_SKIP_REASON } from '../rewind-probe-sandbox-case.mjs';
+import { locateProbeCase } from '../_lib/health-rule-helpers.mjs';
 
-const PROBE = fileURLToPath(new URL('../rewind-cue-interrupt-probe-case.mjs', import.meta.url));
+const PROBE = locateProbeCase('倒针「段拨打断收敛 + 连续播放停点释放」动态探针');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 let _cached = null;
 
@@ -36,6 +38,10 @@ const EXE = process.env.HC_PROBE_EXE || process.execPath;
 
 function runProbe() {
     if (_cached) return _cached;
+    if (!PROBE) {
+        _cached = { ok: false, out: '✗ 未按结构锚点定位到探针 case（tests/ 顶层 *.mjs 含唯一标记「倒针「段拨打断收敛 + 连续播放停点释放」动态探针」）', skip: null };
+        return _cached;
+    }
     try {
         const out = execFileSync(EXE, [PROBE], {
             cwd: ROOT,
