@@ -1,8 +1,9 @@
 // render/423-actions-combat.js — 舞台动作定义分片 COMBAT_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 10.0 KB（约 10000 字节）
+// 预估字节数：约 12.7 KB（12739 字节）
+// V1.1.0 | 2026-12-27 修死亡特效剧透：UNIT_DEATH 对应 DEATH 动作按日志行切死亡态
 // V1.0.1 | 2026-12-25 阶段 4.1：移除未使用的 modules/304 直连导入
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
-export const VER = 'render/423-actions-combat.js V1.0.1';
+export const VER = 'render/423-actions-combat.js V1.1.0';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -11,7 +12,7 @@ import { GlobalStore } from '../infra/104-global-store.js';
 import { markGridShake } from './405-grid-cells.js';
 import { isFxSkipped } from '../infra/111-fx-gate.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
-import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
+import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS, FLASH_TYPES } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
 
@@ -101,7 +102,25 @@ export const COMBAT_ACTION_DEFS = {
             }
         }
     },
-    [STAGE_ACTION_TYPES.DEATH]: { grid: 'sync', log: 'sync', timing: 'afterText' },
+    [STAGE_ACTION_TYPES.DEATH]: {
+        grid: 'sync', log: 'sync', timing: 'afterText',
+        store: (c, action) => {
+            // 只处理 UNIT_DEATH 事实的按行死亡；XIN_HUN_DEATH 等预判事实仍走各自/步末原链路，
+            //   避免替死/免疫回退时把未真正死亡的格子提前切成尸体。
+            if (!c.store || action.sourceFact !== 'unitDeath' || action.targetUid == null || action.dead === false) return;
+            const unit = c.store.getState().units.find(u => u.uid === action.targetUid);
+            if (!unit) return;
+            // 死亡按 UNIT_DEATH 日志行精准落账：血量、alive、_isDead、死亡红叉同一帧切换，
+            //   不再等步末 syncStoreFromStep 整包同步（提前/滞后都会造成剧透或延迟）。
+            c.store.dispatch({
+                type: STORE_ACTION_TYPES.HP_CHANGE,
+                unitUid: unit.uid,
+                payload: { hp: 0, alive: false, _isDead: true }
+            });
+            c.store.dispatch({ type: STORE_ACTION_TYPES.SET_FLASH, uid: unit.uid, flash: FLASH_TYPES.DEAD });
+            c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: unit.uid, _isDead: true });
+        }
+    },
     [STAGE_ACTION_TYPES.DODGE]: {
         grid: 'sync', log: 'sync', timing: 'beforeText',
         store: (c, action, pendingDeaths) => {

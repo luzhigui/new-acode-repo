@@ -1,12 +1,12 @@
 // render/415-actions-translate.js — fact → stageAction 翻译器入口（翻译域）
-// 预估字节数：约 3.3 KB（3404 字节）
+// 预估字节数：约 3.9 KB（3877 字节）
 import { STAGE_ACTION_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { FACT_SPECS } from '../infra/107-fact-contract.js';
 import { ATTACK_TRANSLATORS } from './416-actions-translate-attack.js';
 import { HEAL_TRANSLATORS } from './418-actions-translate-heal.js';
 import { CONTROL_TRANSLATORS } from './417-actions-translate-control.js';
 import { STAT_TRANSLATORS } from './419-actions-translate-stat.js';
-export const VER = 'render/415-actions-translate.js V1.4.0';
+export const VER = 'render/415-actions-translate.js V1.5.0';
 
 // 把 fact 列表翻译成舞台动作；导演只读 stageActions；timing=beforeText/afterText
 export function translateFactsToStageActions(log) {
@@ -32,6 +32,15 @@ const FACT_TRANSLATORS = {
     [FACT_TYPES.SUMMON_UNIT]: (data, index) => (data && data.cue)
         ? { kind: STAGE_ACTION_TYPES.SKILL_CUE, cue: data.cue, factIndex: index, timing: 'beforeText' }
         : null,
+    // 死亡登记：按日志行把目标切死亡态（不再等步末整包 sync，避免尸体/红叉提前或滞后）
+    [FACT_TYPES.UNIT_DEATH]: (data, index) => ({
+        kind: STAGE_ACTION_TYPES.DEATH,
+        targetUid: data && data.uid != null ? data.uid : null,
+        dead: true,
+        sourceFact: 'unitDeath',
+        factIndex: index,
+        timing: 'afterText'
+    }),
     [FACT_TYPES.ROUND_END]: (data, index) => ({ kind: STAGE_ACTION_TYPES.ROUND_END, round: data.round, factIndex: index, timing: 'afterText' }),
     [FACT_TYPES.PASS]: (data, index) => {
         const actions = [{

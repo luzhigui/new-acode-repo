@@ -1,5 +1,6 @@
 // infra/107-fact-contract.js — fact 契约定义（FACT_SPECS）与渲染/翻译校验
-export const VER = 'infra/107-fact-contract.js V1.5.27';
+// V1.5.28 | 2026-12-27 UNIT_DEATH 补翻译器：死亡按日志行落位，不再等步末整包同步
+export const VER = 'infra/107-fact-contract.js V1.5.28';
 
 import { FACT_TYPES } from './106-battle-enums.js';
 
@@ -148,7 +149,7 @@ export const FACT_SPECS = Object.freeze({
     [FACT_TYPES.ROUND_END]: { requiredFields: ['round'], renderFn: 'renderRoundEndFact', translateFn: 'translateRoundEnd' },
 
     // 死亡登记（core/213 resolveDeaths 唯一真实死亡出口；隐藏只供体检按 uid 归账，render/411 注册了 () => null 的显式空渲染）
-    [FACT_TYPES.UNIT_DEATH]: { requiredFields: ['uid', 'name', 'camp', 'reason', 'hpBefore', 'hpAfter'], renderFn: 'renderUnitDeathHidden', translateFn: null },
+    [FACT_TYPES.UNIT_DEATH]: { requiredFields: ['uid', 'name', 'camp', 'reason', 'hpBefore', 'hpAfter'], renderFn: 'renderUnitDeathHidden', translateFn: 'translateUnitDeath' },
     // 召唤物阵亡（resolveDeaths 与 UNIT_DEATH 同出口）：只给体检归账，render/411 注册显式隐藏渲染
     [FACT_TYPES.SUMMON_DEAD]: { requiredFields: ['summonUid', 'summonName', 'camp', 'cause'], renderFn: 'renderSummonDeadHidden', translateFn: null },
     [FACT_TYPES.ZHANG_TAUNT]: { requiredFields: ['taunt'], renderFn: 'renderZhangTauntFact', translateFn: null },

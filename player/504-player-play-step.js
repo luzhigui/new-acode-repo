@@ -1,20 +1,20 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
-// 预估字节数：约 18.5 KB（18900 字节）
-// V1.1.6 | 2026-12-25 逐行快照同步补 shield（_frozen.shield 当帧刷新护盾条）
+// 预估字节数：约 19.3 KB（19252 字节）
+// V1.2.0 | 2026-12-27 修召唤/死亡剧透：步首只补真正复活单位，不再整步 sync；召唤按日志行落位；UNIT_DEATH 按行切死亡态
 import { isDeadFlag } from '../core/218-state-keys.js';
-export const VER = 'player/504-player-play-step.js V1.1.6';
+export const VER = 'player/504-player-play-step.js V1.2.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { GlobalStore, getState } from '../infra/104-global-store.js';
-import { STORE_ACTION_TYPES, FLASH_TYPES, STAGE_ACTION_TYPES, DROP_TYPES, LOG_ENTRY_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { STORE_ACTION_TYPES, FLASH_TYPES, STAGE_ACTION_TYPES, DROP_TYPES, LOG_ENTRY_TYPES, FACT_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
 
 import { handleBuffSummon, handleBuffDestroy, handleHolyTokenDrop } from './502-player-buff-ui.js';
 import { handleBuffText, handleInfo, handleRoundStart, handleRoundEnd, shouldStartNewGroup } from './508-event-handlers.js';
 import { handleAttackGroup } from './509-attack-group.js';
 import { appendLogHTML, renderSeparator } from './510-renderer.js';
-import { setRound, syncStoreFromStep } from './506-player-step-sync.js';
+import { setRound, syncStoreFromStep, syncRevivedUnitsFromStep, revealSummonedUnit } from './506-player-step-sync.js';
 import {
     prepareLogEntry, getActionTiming, getActionFx, hasStageWork,
     applyStageActionToStore, applyStageActionToFX, applyStageActionToStoreAfter
@@ -78,25 +78,10 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
 
     // 修复圣火不熄等「复活」在步首被 UI 忽略的问题：
     // 引擎在回合开始已经把他改活，但 UI 步末才同步。若清尸 timer 先触发，画面会先变空、再变尸体、最后才活。
-    // 此处检测到「Store 里已死，但 step 里复活」的单位，立刻同步一次，让他当帧变成绿格。
-    if (c.store && (step.ally || step.enemy)) {
-        const storeUnits = c.store.getState().units || [];
-        const stepUnits = [...(step.ally || []), ...(step.enemy || [])];
-        let hasRevive = false;
-        for (const su of stepUnits) {
-            if (su.alive === true && su.state && !isDeadFlag(su)) {
-                const st = storeUnits.find(x => x.uid === su.uid);
-                if (!st || st.alive === false || (st.state && isDeadFlag(st))) {
-                    hasRevive = true;
-                    break;
-                }
-            }
-        }
-        if (hasRevive) {
-            syncStoreFromStep(c, step);
-            if (typeof c.updateUI === 'function') c.updateUI(); // 强制重绘网格
-        }
-    }
+    //   只补「store 原本是尸体 / 已被清尸摘掉」的真正复活单位，绝不整步 sync（新召唤不能算复活，
+    //   否则雄鹰等两步召唤会连同本步死者/终局血条/站位一起在步首提前刷出）。
+    const revivedCount = syncRevivedUnitsFromStep(c, step);
+    if (revivedCount > 0 && typeof c.updateUI === 'function') c.updateUI(); // 强制重绘网格
 
     // 原始 fact 累积：供 ui/705 的走势分析直接消费（不经渲染层反推）
     const _bf = GlobalStore.get('battleFacts');
@@ -173,6 +158,10 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
                     if (action.nonBlocking) applyStageActionToFX(c, action);
                     else await applyStageActionToFX(c, action);
                     applyStageActionToStoreAfter(c, action, pendingDeaths);
+                }
+                // 召唤按日志行落位：前置演出（如蹦蹦残影）走完、文字出之前才把单位加入 store。
+                if (rawEntry && rawEntry.factType) {
+                    try { revealSummonedUnit(c, step, rawEntry); } catch (e) { console.error('[player/504] 召唤落位失败:', e); }
                 }
             }
 
@@ -279,7 +268,13 @@ export async function playSingleLogEntry(c, entry, step, isFirstAttackRef, factI
         case 'buff-rebound-fortify': await handleBuffText(c, entry, 200); lastEntryType = entry.type; break;
         case 'round-start':
             if (step.roundResult && step.roundResult.events && step.roundResult.events.length > 0) {
-                c.store.dispatch({ type: STORE_ACTION_TYPES.APPLY_EVENTS, events: step.roundResult.events });
+                // 死亡态必须等本步对应的 UNIT_DEATH 日志行再切（按行落位），
+                //   不能在这里把回合开始阶段积累的 alive=false/_isDead 一次性提前灌进画面。
+                const roundEvents = step.roundResult.events.filter(ev => !(
+                    ev && ev.eventType === UNIT_EVENT_TYPES.HP_CHANGE && ev.payload
+                    && (ev.payload.alive === false || ev.payload._isDead === true)
+                ));
+                if (roundEvents.length > 0) c.store.dispatch({ type: STORE_ACTION_TYPES.APPLY_EVENTS, events: roundEvents });
                 step.roundResult.events = [];
             }
             await handleRoundStart(c, entry, isFirstAttackRef);
