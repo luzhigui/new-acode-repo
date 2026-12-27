@@ -1,5 +1,5 @@
 {
- "ver": "743656081ab473f5e6d73d409ea5d351a8c3463470c9bc9ab90cf430fe0751a8",
+ "ver": "829edc1440bee662a16a526cf871bbe7197634318dccc3b2fa403062255c96bf",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -133,7 +133,7 @@
   ],
   [
    "core/228-battle-attack-helpers.js",
-   "8f2ebea70bc2c6586135529967ef4cbaec58af31d92455a60701b047258fd788"
+   "3df5de43d273fbc3ebaea5a8a477a0283f273567d8fd7e76a5c75edd74b00a40"
   ],
   [
    "core/229-battle-shield-ops.js",
@@ -141,7 +141,7 @@
   ],
   [
    "core/230-battle-role-hooks.js",
-   "f643d2f1dd0b40db351c9df3272ce8cdc69069302380496e85a480965a45c9be"
+   "64dba6707c54eb691b76406cc6abdffbf2a93d102b054f2c3d81e3c541a63b1b"
   ],
   [
    "core/231-attack-damage.js",
@@ -157,7 +157,7 @@
   ],
   [
    "core/234-attack-extra-requests.js",
-   "e2e5ce0a1aca4523ea1f276348c99fb5f366d60dba2702e0bd62eeaf0c0148f4"
+   "55398a5f56ac126fb7926fbca06d1e6f2d14af8ad2165479362a709be1a5fedf"
   ],
   [
    "core/235-combat-stats.js",
@@ -501,11 +501,11 @@
   ],
   [
    "modules/317-elite-mingjiao.js",
-   "8c534e3b98442e95235cd85eeda2d4051ee744b35bacd421b1d87b6691542798"
+   "185311fcd3c450187a8e32897a74b31d82eea64f7902102dff864c4653bee5da"
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
-   "b9b5de6bd8f029f262e44ebb936509a48faa65a1a588de3e01a3e6f8a260f67b"
+   "95b0fe9a718c47f78da99cf93a40602714019ee9873268e0d67719d9d83d4afb"
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",

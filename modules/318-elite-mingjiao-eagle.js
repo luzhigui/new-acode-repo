@@ -1,31 +1,33 @@
-// modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：组件工厂（carry 海克斯召唤·飞行）
-// 预估字节数：约 4.0 KB（4109 字节）
+// modules/318-elite-mingjiao-eagle.js — 明教精英「雄鹰」：技能卡（carry 海克斯召唤·飞行）
+// 预估字节数：约 3.6 KB（3700 字节）
+// V2.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 eagle.zhenChi（1 个触发器等价）
+export const VER = 'modules/318-elite-mingjiao-eagle.js V2.0.0';
 import { isActed, setActed } from '../core/218-state-keys.js';
-export const VER = 'modules/318-elite-mingjiao-eagle.js V1.0.5';
-import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { CONFIG } from '../core/201-config-5v5.js';
 import { spawnUnit } from '../core/205-battle-horse.js';
-import { getBattleRng, addMod } from '../core/214-battle-shared.js';
+import { getBattleRng } from '../core/214-battle-shared.js';
 import { isAirborne, teamOf } from '../core/203-battle-utils.js';
-import { eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
-import { findAlive } from './305-elite-helpers.js';
-export function createEagleComponent() {
-    return {
-        name: '雄鹰',
-        register(eventBus, A, B, log) {
-            const eagle = findAlive([A, B], u => !!u.isCarryEagle);
-            if (!eagle) return;
-            const myTeam = teamOf(eagle, A, B);
-            const spec = CONFIG.BUFFS?.carry?.params?.eagle;
-            if (!spec || !spec.female) return;
-            const femSpec = spec.female;
-            // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/210 行动跳过口径一致
-            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.EAGLE_RESTORE, (data) => {
-                const u = data.unit;
+import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
+import { FACT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { registerAbilityCard } from '../core/247-ability-context.js';
+
+registerAbilityCard({
+    id: 'eagle.zhenChi',
+    owner: '雄鹰',
+    label: '雄鹰振翅',
+    triggers: [
+        {
+            when: SIGNAL_TYPES.HIT_CONFIRMED,
+            priority: L.HIT_CONFIRMED.EAGLE_RESTORE,
+            handler(ctx, data) {
+                const u = ctx.holder;
                 if (!u || !u.isCarryEagle || !u.alive) return;
-                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
+                const myTeam = teamOf(u, ctx.A, ctx.B);
+                const spec = CONFIG.BUFFS?.carry?.params?.eagle;
+                if (!spec || !spec.female) return;
+                const femSpec = spec.female;
+                // 飞天态（蝶/蛛/FSM attached·flying）不可被当作正常队友：与 core/210 行动跳过口径一致
                 const pool = myTeam.filter(t => t.alive && t.uid !== u.uid && isActed(t) && !isHorseUnit(t) && !isAirborne(t));
                 if (pool.length > 0) {
                     const pick = pool[getBattleRng().nextInt(0, pool.length - 1)];
@@ -47,10 +49,10 @@ export function createEagleComponent() {
                 const fem = spawnUnit(myTeam, femSpec.name, femSpec.m, femSpec.role, pos, { atk: femSpec.atk, def: femSpec.def, maxHp: femSpec.maxHp }, u.camp);
                 fem.isEagleFemale = true;
                 if (data.log) data.log.push({ factType: FACT_TYPES.SUMMON_UNIT, data: { summonName: fem.name, summonUid: fem.uid, pos, byName: u.name, byUid: u.uid } });
-            });
+            }
         }
-    };
-}
+    ]
+});
 
 // 殷天正（白眉鹰王·明教·防战·弱精英 m104）：反击 / 反击削敌 / 反击自壮
 // ① 鹰爪功：被攻击后 (基础 22% + 老当益壮累计) 概率反击攻击者，伤害×dmgRatio，走 extraRequests 过完整伤害管线

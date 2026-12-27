@@ -1,12 +1,13 @@
 // modules/317-elite-mingjiao.js — 明教精英注册入口（barrel；组件实现在 27elite-mingjiao-*.js）
-// 预估字节数：约 5.6 KB（5709 字节）
-export const VER = 'modules/317-elite-mingjiao.js V7.5.0';
+// 预估字节数：约 5.6 KB（5700 字节）
+// V7.6.0 | 2026-12-27 线A：雄鹰迁技能卡 eagle.zhenChi
+export const VER = 'modules/317-elite-mingjiao.js V7.6.0';
 
 import { registerElite, registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
 import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 
 import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
-import { createEagleComponent } from './318-elite-mingjiao-eagle.js';
+import './318-elite-mingjiao-eagle.js';
 import { createZhangWujiComponent } from './320-elite-mingjiao-zhangwuji.js';
 import { createWeiYixiaoComponent } from './321-elite-mingjiao-weiyixiao.js';
 import { createXiaoZhaoSisterComponent } from './322-elite-mingjiao-xiaozhao-sister.js';
@@ -22,7 +23,7 @@ import { requireSkillParams } from './305-elite-helpers.js';
 import { isControlled } from '../core/218-state-keys.js';
 
 // ========== 精英组件集中注册（core/208 注册表；逐字搬自原文件末尾，顺序严格保持） ==========
-registerElite('雄鹰', createEagleComponent);
+// 雄鹰 2026-12-27 迁成技能卡 eagle.zhenChi（modules/318 自注册，core/247 安装器接管）
 registerElite('张无忌', createZhangWujiComponent);
 registerElite('韦一笑', createWeiYixiaoComponent);
 registerElite('小昭·姊', createXiaoZhaoSisterComponent);
