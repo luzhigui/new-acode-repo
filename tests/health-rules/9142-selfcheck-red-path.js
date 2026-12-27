@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-27 看板 #466：去掉硬编码相对路径读取（../run-all.mjs 与 ../../+script），改走公共定位器 health-rule-helpers 的 locateRunAllSource / readRepoFile；判据/输出零改。
 // tests/health-rules/9142-selfcheck-red-path.js | V1.0.0 | 2026-11-11（D12 规则自检与假绿域，号段 295-300）
 // 295 自检脚本的「变红出口」普查（元守卫：体检自检自身的假绿）
 // 主题：某条自检恒返回通过，能不能被抓到？——能，且只能在写的时候抓、不能等它「跑出绿」。
@@ -24,16 +25,14 @@
 //      拿散文当判据＝可被一句话洗绿的脆判据 ⇒ 故只由 R1/R2 出红，本条证据写进红消息与转交清单。
 //
 // 豁免（EXEMPT）：唯一来源在本文件，**必须写 why**；已消失的豁免条目仍会被点名（防豁免烂在表里）。
-export const VER = 'tests/health-rules/9142-selfcheck-red-path.js V1.0.0';
+export const VER = 'tests/health-rules/9142-selfcheck-red-path.js V1.1.0';
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { stripComments } from '../_lib/static-truth-slice.mjs';
+import { locateRunAllSource, readRepoFile } from '../_lib/health-rule-helpers.mjs';
 
 // 已登记豁免（棘轮：只许收缩，不许无 why 新增）
 export const EXEMPT = [];
 
-const RUN_ALL = '../run-all.mjs';
 const SELF = 'tests/health-rules/9142-selfcheck-red-path.js';
 
 /** 解析 run-all 登记表：返回 [{ script, name, hard, args }]（花括号内无嵌套，故 [^{}] 足够） */
@@ -90,14 +89,15 @@ export const rule295 = {
     test: function(ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         if (cache === null) {
             let runAll = '';
-            try { runAll = readFileSync(fileURLToPath(new URL(RUN_ALL, import.meta.url)), 'utf8'); }
+            try { runAll = locateRunAllSource(); }
             catch (e) { return { fail: true, msg: '读不到 run-all 登记表，本规则无法作数：' + (e && e.message || e) }; }
+            if (!runAll) return { fail: true, msg: '读不到 run-all 登记表，本规则无法作数：未按登记表结构定位到 run-all（tests/ 顶层）' };
             const items = parseRunAllRegistry(runAll);
             const bad = [];
             for (const it of items) {
                 if (it.script === SELF) continue;
                 let src = '';
-                try { src = readFileSync(fileURLToPath(new URL('../../' + it.script, import.meta.url)), 'utf8'); }
+                try { src = readRepoFile(it.script); }
                 catch (e) { bad.push({ script: it.script, hits: ['读不到源码'], name: it.name }); continue; }
                 const hits = scanRedPath(src);
                 if (!hits.length) continue;

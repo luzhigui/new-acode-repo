@@ -1,3 +1,4 @@
+// V1.1.0 | 2026-12-27 看板 #466：去掉硬编码相对路径读取（../run-all.mjs 与 ../../+script），改走公共定位器 health-rule-helpers 的 locateRunAllSource / readRepoFile；判据/输出零改。
 // tests/health-rules/9143-selfcheck-reverse-sample.js | V1.0.0 | 2026-11-11（D12 规则自检与假绿域，号段 295-300）
 // 296 自检判据的「反向样本」配对普查（元守卫：改了判定口径却没配反向样本，能不能被抓到？）
 //
@@ -30,11 +31,10 @@
 // 判定口径（与本域 295、与 rule-false-green-scan 同款棘轮）：
 //   KNOWN/EXEMPT 内条目 = 已登记真问题，逐条打印 ⚠️、不计退码（本域只报不改，等所属域修）；
 //   表外新增 ⇒ 红；表内条目已消失 ⇒ 也红（棘轮只许收缩）。
-export const VER = 'tests/health-rules/9143-selfcheck-reverse-sample.js V1.0.0';
+export const VER = 'tests/health-rules/9143-selfcheck-reverse-sample.js V1.1.0';
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { stripComments } from '../_lib/static-truth-slice.mjs';
+import { locateRunAllSource, readRepoFile } from '../_lib/health-rule-helpers.mjs';
 
     // ★ Unicode 转义：这些是「元规则」用于匹配体检脚本源码的特征词，不是去主代码战报认领的判据键；
     //   写成中文字面量会被 rule-binding-drift 判成「主代码语料零命中」假红。转义后语义完全一致。
@@ -116,14 +116,15 @@ export const rule296 = {
     test: function(ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         if (cache === null) {
             let runAll = '';
-            try { runAll = readFileSync(fileURLToPath(new URL('../run-all.mjs', import.meta.url)), 'utf8'); }
+            try { runAll = locateRunAllSource(); }
             catch (e) { return { fail: true, msg: '读不到 run-all 登记表，本规则无法作数：' + (e && e.message || e) }; }
+            if (!runAll) return { fail: true, msg: '读不到 run-all 登记表，本规则无法作数：未按登记表结构定位到 run-all（tests/ 顶层）' };
             const gates = collectHardGates(runAll);
             const hardOnes = gates.filter(g => g.hard);
             const bad = [];
             for (const g of hardOnes) {
                 let src = '';
-                try { src = readFileSync(fileURLToPath(new URL('../../' + g.script, import.meta.url)), 'utf8'); }
+                try { src = readRepoFile(g.script); }
                 catch (e) { bad.push({ script: g.script, hits: ['读不到源码'], name: g.name }); continue; }
                 const hits = scanReverseSample(src, true);
                 if (!hits.length) continue;

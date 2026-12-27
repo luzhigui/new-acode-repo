@@ -1,3 +1,4 @@
+// tests/_lib/health-rule-helpers.mjs | V1.3.0 | 2026-12-27 看板 #466：新增 locateRunAllSource（按 CHECKS/OBSERVES 登记表结构锚点定位 run-all，不写死相对路径）与 readRepoFile（仓库相对路径读文件），供规则去硬编码相对路径读取
 // tests/_lib/health-rule-helpers.mjs | V1.2.1 | 2026-12-26 #459 修缺导出：C 原从 './js-lex-core.js' 取（该模块未导出 C）→ ESM 链接失败，所有 import 本 helper 的规则加载即挂；改为从 core/201 取 CONFIG 作 C（squadsOfStage 本就用 ENCOUNTER_VARIANTS/ENEMY_SQUADS）；只改 import，逻辑零动
 // tests/_lib/health-rule-helpers.mjs | V1.2.0 | 2026-12-25 #407 补 import getSisterHexEnhance（sisterCfg 调它却漏 import，try/catch 吞 ReferenceError 恒返回 null，致 9079 姊强化分支静默降级成基础值；只补 import，逻辑零动）
 // tests/_lib/health-rule-helpers.mjs | V1.1.0 | 2026-12-25 #401 补 import CAMP_TYPES（normCamp 用了 CAMP_TYPES.ALLY/ENEMY 却漏 import，致 9079 buff-rules-case / d9-enhance-case ReferenceError；只补 import，逻辑零动）
@@ -8,7 +9,10 @@
 import { CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { CONFIG as C } from '../../core/201-config-5v5.js';
-export const VER = 'tests/_lib/health-rule-helpers.mjs V1.2.1';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+export const VER = 'tests/_lib/health-rule-helpers.mjs V1.3.0';
 
 export function allUnits(a, b, c, d) {
   return [...(a || []), ...(b || []), ...(c || []), ...(d || [])];
@@ -60,3 +64,26 @@ export function squadsOfStage(stage) {
 }
 
 export function srcOf(fn) { return String(fn); }
+
+
+// #466：按登记表结构锚点（声明 CHECKS/OBSERVES 数组 + script: 'tests/...'）在 tests/ 顶层定位 run-all，不写死相对路径（改名/挪位仍可命中）
+export function locateRunAllSource(testsDir) {
+  var dir = testsDir || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  var names = [];
+  try { names = readdirSync(dir).sort(); } catch (e) { return ''; }
+  for (var i = 0; i < names.length; i++) {
+    var name = names[i];
+    if (!/\.(?:mjs|js)$/.test(name)) continue;
+    var raw = '';
+    try { raw = readFileSync(path.join(dir, name), 'utf8'); } catch (e) { continue; }
+    var n = (raw.match(/script:\s*'tests\//g) || []).length;
+    if (n >= 50 && /const\s+CHECKS\s*=\s*\[/.test(raw) && /const\s+OBSERVES\s*=\s*\[/.test(raw)) return raw;
+  }
+  return '';
+}
+
+// #466：按仓库根（tests/_lib 上两级）读仓库相对路径文件，替掉规则里写死的 '../..' 相对 URL
+export function readRepoFile(repoRel) {
+  var root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  return readFileSync(path.join(root, String(repoRel)), 'utf8');
+}
