@@ -10,8 +10,11 @@
 // 子进程约定：设 HC_PROBE_MUT=<变异名> 时，本进程只跑变异体（父进程用它验「反向样本真的红」）；
 //   不设时跑原版（正路径）。
 // ★ 本件是倒针域的合成动态探针，不挂 run-all 常规链（需要桩环境），由本域手动/里程碑跑。
+// V1.0.1 | 2026-12-27 看板 #474：installDom() 起手装 file:// fetch 垫片——主代码 modules/372-voice-catalog.js
+//   顶层 await fetch(new URL('../content/004-voice-lines.json', import.meta.url)) 在 Node 20/22 不支持 file://
+//   ⇒ 5 个倒针探针（254/315~318）在 Node 22 一进来就 TypeError: fetch failed。判据/断言零改。
 // V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
-export const VER = 'tests/rewind-probe-sandbox-case.mjs V1.0.0';
+export const VER = 'tests/rewind-probe-sandbox-case.mjs V1.0.1';
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,8 +25,30 @@ import { spawnSync } from 'node:child_process';
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REWIND_SRC = path.join(REPO, 'tools', '839-rewind', '8002-rewind-core.js');
 
+// ---------- ⓪ file:// fetch 垫片（看板 #474）----------
+// 主代码 modules/372-voice-catalog.js 顶层 `await fetch(new URL('../content/004-voice-lines.json', import.meta.url))`：
+//   浏览器（http）下成立，Node 20/22 不支持 fetch(file://) ⇒ 子进程一 import 到 362/372 就 TypeError: fetch failed。
+// tests/ 里 38 个用例都自带同款垫片（样板见 fact-contract-behavior-probe.mjs 顶部）；本件是倒针域 5 个探针
+//   的唯一共用入口，在这里装一次，原版与变异体子进程都吃得到。只接管 file://，其余 URL 原样交回原生 fetch。
+export function installFileFetchShim() {
+    if (globalThis.__hcFileFetchShim) return false;
+    const orig = globalThis.fetch;
+    globalThis.fetch = async function (input, init) {
+        const url = typeof input === 'string' ? input : String((input && input.href) || (input && input.url) || input);
+        if (/^file:/i.test(url)) {
+            const body = fs.readFileSync(fileURLToPath(url), 'utf8');
+            return { ok: true, status: 200, url, json: async () => JSON.parse(body), text: async () => body };
+        }
+        if (typeof orig === 'function') return orig(input, init);
+        throw new Error('fetch 不可用（无 file:// 垫片，且环境无原生 fetch）：' + url);
+    };
+    globalThis.__hcFileFetchShim = true;
+    return true;
+}
+
 // ---------- ① DOM / 浏览器桩 ----------
 export function installDom() {
+    installFileFetchShim();
     function fakeEl(id) {
         return {
             id: id || '', innerHTML: '', children: [], scrollTop: 0, scrollHeight: 0,
@@ -98,11 +123,15 @@ export function makeMutantFile(mutName, mutations) {
     const src = fs.readFileSync(REWIND_SRC, 'utf8').replace(/\r\n/g, '\n');
     const out = fn(src);
     if (out === src) throw new Error('变异 ' + mutName + ' 没改到任何字符 ⇒ 反向样本无效（打空了）');
-    // 相对 import（'../infra/xxx.js'）改写成绝对 file:// URL：变异体住在系统临时目录里，
+    // 相对 import（'../infra/xxx.js' / '../../infra/xxx.js'）改写成绝对 file:// URL：变异体住在系统临时目录里，
     // 相对路径会指到 temp，必须改写成仓库绝对地址才能 import 到同一批模块。
-    const rewritten = out.replace(/from\s+'(\.\.\/[^']+)'/g, (_m, rel) => {
-        const abs = path.join(REPO, rel.replace(/^\.\.\//, ''));
-        return "from '" + pathToFileURL(abs).href + "'";
+    // ★ 2026-12-27 看板 #475：旧写法只剥一层 '../' 再拼 REPO，`../../infra/…` 会被拼成「仓库上一级/infra/…」
+    //   ⇒ 变异体一加载就 ERR_MODULE_NOT_FOUND（崩了不算报红），4 个探针的反向样本因此集体假绿。
+    //   改为按源文件所在目录 path.resolve 逐级解析，单层/多层相对路径都对；引号单双都认。
+    const srcDir = path.dirname(REWIND_SRC);
+    const rewritten = out.replace(/from\s+(['"])((?:\.\.\/)+[^'"]+)\1/g, (_m, q, rel) => {
+        const abs = path.resolve(srcDir, rel);
+        return 'from ' + q + pathToFileURL(abs).href + q;
     });
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-rewind-probe-'));
     const file = path.join(dir, '727-mutant-' + mutName.replace(/[^\w-]/g, '_') + '.mjs');
