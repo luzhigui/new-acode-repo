@@ -1,6 +1,7 @@
+// V1.1.0 | 2026-12-27 看板 #467：新增第 4 类只读普查「探针 case 文件名硬编码」（fileURLToPath(new URL('…*-probe-case.mjs…', import.meta.url)) 形态，文件+符号+计数），--selftest 补正反样本；只读不判红、不改判据/阈值/基线/退码。
 // V1.0.0 | 2026-12-26 看板 #462：health-rules 静态锚点三类只读普查（① srcOf helper 依赖 ② 硬编码相对路径读取 ③ 注释·行号 needle）——输出「文件(规则符号)×计数」可复算清单，供后续逐批行为化迁移选件；只读不判红、主跑恒 EXIT=0、不改判据/阈值/基线/退码。
-// 预估字节数：6746 字节
-export const VER = 'tests/health-rule-anchor-census.mjs V1.0.0';
+// 预估字节数：__BYTES__ 字节
+export const VER = 'tests/health-rule-anchor-census.mjs V1.1.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +48,7 @@ export function analyzeRuleSource(raw) {
         hardRelReads: countMatches(code, /readFileSync\s*\(\s*fileURLToPath\s*\(\s*new\s+URL\s*\(/),
         lineNoAnchors: countMatches(code, /['"`][^'"`\r\n]*\.(?:js|mjs)\s*:\s*\d+[^'"`\r\n]*['"`]/),
         commentNeedles: countCommentNeedles(code),
+        probeCaseRefs: countMatches(code, /fileURLToPath\s*\(\s*new\s+URL\s*\(\s*['"`][^'"`\r\n]*probe-case\.mjs['"`]/),
         symbolLocated: countMatches(code, /\blocateExportSource\s*\(|\blocateExportDeclBlock\s*\(/),
     };
 }
@@ -61,6 +63,8 @@ function selftest() {
         ['③ 注释文案 needle 被计数', analyzeRuleSource("export const rule301 = {};\nconst needle = '// 已修复';"), r => r.commentNeedles >= 1],
         ['③ 反例：selftest 里 .replace 的注释样例不算', analyzeRuleSource("export const rule301 = {};\nconst raw = src.replace('// [FLAG]', '// 说明');"), r => r.commentNeedles === 0],
         ['符号定位规则被标记', analyzeRuleSource("export const rule273 = {};\nconst block = locateExportDeclBlock(raw, 'enterReview');"), r => r.symbolLocated === 1],
+        ['④ 探针 case 文件名硬编码被计数', analyzeRuleSource("import { fileURLToPath } from 'node:url';\nexport const rule500 = {};\nconst PROBE = fileURLToPath(new URL('../rewind-write-probe-case.mjs', import.meta.url));"), r => r.probeCaseRefs === 1],
+        ['④ 反例：普通非探针 URL 不计', analyzeRuleSource("export const rule500 = {};\nconst x = fileURLToPath(new URL('../run-all.mjs', import.meta.url));"), r => r.probeCaseRefs === 0],
     ];
     let pass = 0;
     for (const [name, got, ok] of checks) {
@@ -84,6 +88,7 @@ function main() {
         ['① srcOf helper 依赖', r => r.srcOfUses, r => `srcOf×${r.srcOfUses}`],
         ['② 硬编码相对路径读取', r => r.hardRelReads, r => `readFileSync(fileURLToPath(new URL()))×${r.hardRelReads}`],
         ['③ 注释·行号 needle', r => r.commentNeedles + r.lineNoAnchors, r => `注释${r.commentNeedles}/行号${r.lineNoAnchors}`],
+        ['④ 探针 case 文件名硬编码', r => r.probeCaseRefs, r => `fileURLToPath(new URL(…-probe-case.mjs…))×${r.probeCaseRefs}`],
     ];
     const summary = buckets.map(([label, get, fmt]) => {
         const hit = rows.filter(r => get(r) > 0);
@@ -101,7 +106,7 @@ function main() {
         console.log(`${s.label}：${s.files} 条 / ${s.total} 处 → ${list}`);
     }
     console.log(`已用符号定位（locateExportSource/locateExportDeclBlock）：${located.length} 条 → ${located.map(r => r.file.replace('tests/health-rules/', '')).join(' | ') || '无'}`);
-    console.log(`结论：三类待迁候选合计 ${summary.reduce((s, x) => s + x.files, 0)} 条（去重前）；只读普查，EXIT=0`);
+    console.log(`结论：四类待迁候选合计 ${summary.reduce((s, x) => s + x.files, 0)} 条（去重前）；只读普查，EXIT=0`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
