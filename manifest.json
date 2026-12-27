@@ -1,5 +1,5 @@
 {
- "ver": "5a1f8179e45eab2c27c9d6ce4aba59891c2f1e5a6dc0efeb57ae6b3024c1f185",
+ "ver": "1c4618834c2a33aa526a780eddb9993d41ff6940b39e49aabbe86a59e7d5acfb",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -397,7 +397,7 @@
   ],
   [
    "infra/107-fact-contract.js",
-   "7a481c4062e24250756abce2bbf787f71ab99e397beb30751c5688e321474877"
+   "11270547c07611a078e161e0d3a5df8842d2db9568dd927c39cf9065a08c7148"
   ],
   [
    "infra/108-state-change.js",
@@ -521,7 +521,7 @@
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
-   "de56a4f2fd6b4eb1ceb37e7557312fb1214b21c17ba74647ca85816146756c11"
+   "2dce8118cc73ee1b23ca95e38ca93df22a79ba28edf80b5d5a6a8f53b2477184"
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
@@ -605,7 +605,7 @@
   ],
   [
    "modules/343-common-shield-steal.js",
-   "bdfa069b36686a3c6c3f4eba88ea018e781a9550a994e5be6530a9a9d73c99dc"
+   "b376a0c69bef66e74aa4a54440939e8d893b049c42126ea9ffe3540545903aa2"
   ],
   [
    "modules/344-common-mech-poison-monk.js",
@@ -773,7 +773,7 @@
   ],
   [
    "player/504-player-play-step.js",
-   "0bf6a9f2c0155cfdf2e0b3732eaba8902bc192a20d26dc103a73f32901bd31f6"
+   "259b25aab9e37b38f4f56485bace15eb61b0443c3ce6deb06d5ad91205e5e73f"
   ],
   [
    "player/505-player-stage-actions.js",
@@ -781,7 +781,7 @@
   ],
   [
    "player/506-player-step-sync.js",
-   "52d914aee09287272e2213f055084adc12685234a1a7d7ee57ae3790cc950174"
+   "e9f225058bb964899b306c9581679fbb62b8e24dc5fa1b339740184427b4c1f1"
   ],
   [
    "player/507-battle-player-5v5-test.js",
@@ -885,7 +885,7 @@
   ],
   [
    "render/415-actions-translate.js",
-   "56e98d0e684e6b6da04bb6cd92311dcb8481d7d5f673ae9d390c5a52876c7ebd"
+   "66e7dd7960fdbc60b6199814c0d0e79fa917d781061db9c84b228b5038565c0c"
   ],
   [
    "render/416-actions-translate-attack.js",
@@ -917,7 +917,7 @@
   ],
   [
    "render/423-actions-combat.js",
-   "1e375cef6632f9872efbaf4e8c471db2095ce96189d758909e04e709ed533cdc"
+   "4f5b153c6646d34a24da282bf5a2a40a521bf75e8afb73fbfd82673c97c119c0"
   ],
   [
    "render/424-actions-position.js",

@@ -1,3 +1,4 @@
+import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
 export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.2';
@@ -315,4 +316,11 @@ registerEnergyUlt({
         api.announce(`🦋 宿主 ${host.name} 立刻获得一次额外行动`);
         return true;
     }
+});
+// 2026-12-27 线A：小昭（姊/妹双形态回合组件）挂核心技能卡身份；相位调度仍由 registerRoundComponent 承担
+registerAbilityCard({
+    id: 'xiaoZhao.butterflySpider',
+    owner: '小昭',
+    label: '小昭·蝶蛛双形',
+    onInstall() {}
 });

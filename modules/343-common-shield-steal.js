@@ -1,4 +1,5 @@
-﻿// V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
+import { registerAbilityCard } from '../core/247-ability-context.js';
+// V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // 预估字节数：约 9.8 KB（10048 字节）
 
@@ -164,4 +165,10 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
 setHealStealHook((unit, amount, A, B, log) => stealHealHalf(unit, amount, A, B, { log }).kept);
 // 护盾出口同理自注册（T-LAYER-260）：core/216 九阳溢出转盾不再直接 import 本模块，改为调用 core/214 的钩子
 setShieldStealHook((unit, amount, A, B, log) => stealShieldHalf(unit, amount, A, B, { log }));
-
+// 2026-12-27 线A：张松溪「智取」挂核心技能卡身份（回血/护盾前置钩子已在本模块自注册，card 负责 owner 声明与偷学可见性）
+registerAbilityCard({
+    id: 'zhangSongXi.zhiQu',
+    owner: '张松溪',
+    label: '智取',
+    onInstall() {}
+});
