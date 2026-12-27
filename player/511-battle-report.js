@@ -1,7 +1,7 @@
-// V%s | 2026-11-08 known-transfers 商店三条(1)：通关宝箱掉率改读单表 CONFIG.CHEST_CLEAR_RATES
-// 预估字节数：约 6.6 KB（6740 字节）
+// V6.2.2 | 2026-12-27 平局也生成战报数据（buildBattleReportData 放行 平局）
+// 预估字节数：约 6.6 KB（6792 字节）
 import { isDeadFlag } from '../core/218-state-keys.js';
-export const VER = 'player/511-battle-report.js V6.2.1';
+export const VER = 'player/511-battle-report.js V6.2.2';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CONFIG } from '../core/201-config-5v5.js';
@@ -20,7 +20,7 @@ function collectSummons(finalState, snapshotList) {
 
 // 构建战报数据（纯函数）
 export function buildBattleReportData(finalStep, snapshot, winner) {
-    if (winner !== '明教' && winner !== '六大派') return null;
+    if (winner !== '明教' && winner !== '六大派' && winner !== '平局') return null;
     const finalAllyState = finalStep ? finalStep.ally : [];
     const finalEnemyState = finalStep ? finalStep.enemy : [];
     const allyMap = new Map(finalAllyState.map(u => [u.uid, u]));

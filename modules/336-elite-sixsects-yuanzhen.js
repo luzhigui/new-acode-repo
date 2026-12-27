@@ -1,6 +1,8 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
-// 预估字节数：约 8.3 KB（8483 字节）
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.4';
+// 预估字节数：约 8.9 KB（9112 字节）
+// V1.2.5 | 2026-12-27 修复现形后成昆机制被重复安装：每回合 install() 不再重复调 installChengkunPackage，
+//   改由 content「成昆」声明在 installFromGameData 统一安装；避免混元霹雳劲/幻影回血翻倍、混乱判定掷两次。
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.5';
 import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -18,7 +20,7 @@ const REVEAL_TEMPLATE = '成昆';
 // 把成昆的 mechanics 声明完整克隆给圆真（只换 name / camp），core/216 统一安装：
 //   继承混元霹雳劲（已损失生命真伤）+ 幻影伪装（变身模仿 + 变身回血 healRatio）+ 坚盾增幅。
 //   2026-12-06 老板拍板：现形后「他就是成昆」，旧拍板「坚盾增幅不继承」作废，不再摘除 attributeMods。
-//   eventBus 每回合 clearAll，故每回合开始都要重装一次；reveal 当回合也要立刻装。
+//   eventBus 每回合 clearAll；常规轮次由全局「成昆」声明安装，本函数只在现形当回合、场上尚无成昆包时补装一次。
 function installChengkunPackage(eventBus, A, B, log, self) {
     const template = getGameData().characters?.[REVEAL_TEMPLATE];
     if (!template || !Array.isArray(template.mechanics) || template.mechanics.length === 0) {
@@ -69,12 +71,15 @@ function reveal(eventBus, A, B, log, self) {
     if (self.state._yuanzhenRevealed) return;
     self.state._yuanzhenRevealed = true;
     const oldName = transformToChengkun(self);
+    // 本回合在现形之前已有其他成昆（含已现形的圆真）：phase4 的全局「成昆」声明已挂好一套
+    //   按 name 匹配的机制，同回合新现形的这只直接复用；再装一次就会重复结算。
+    const hasChengkunThisRound = [...(A || []), ...(B || [])].some(u => u && u !== self && u.name === REVEAL_TEMPLATE);
     // 演出：原地碎裂环 + 换脸白闪 + 名字牌翻一下（少林圆真 → 成昆），只走 fx/619，不改面板
     const cue = self.pos != null
         ? { kind: SKILL_CUE_KINDS.REVEAL, unit: { uid: self.uid, camp: self.camp, pos: self.pos }, fromName: oldName, toName: REVEAL_TEMPLATE }
         : null;
     pushSkillAnnounce(log, self, '现原形', `${oldName} 撕下人皮面具——原来是成昆！`, { cue });
-    installChengkunPackage(eventBus, A, B, log, self);
+    if (!hasChengkunThisRound) installChengkunPackage(eventBus, A, B, log, self);
 }
 
 export const yuanzhenRevealHandler = {
@@ -85,33 +90,24 @@ export const yuanzhenRevealHandler = {
         //   故先按原名找，找不到再按「已现原形」标记找。
         const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (u.state._yuanzhenRevealed && hasHeroFlag(u, 'isChengKun'))));
         if (candidates.length === 0) return;
-        // 同名多实例：每只圆真各自一套现形/受击钩子；已现形的各自补装成昆包
+        // 同名多实例：每只圆真各自一套现形/受击钩子；已现形单位的成昆机制由 content「成昆」
+        //   声明在每回合 installFromGameData 统一安装，这里不再重复调 installChengkunPackage——
+        //   否则会挂两套钩子：混元霹雳劲/幻影回血各结算两次（数值翻倍），混乱概率变成
+        //   1-(1-p)^2（配置 30% 实测约 51%）。现形发生在回合中时，若场上尚无成昆包，reveal() 会即时补装一次。
         for (const self of candidates) {
-
-        // 已现形：本回合机制声明必须在「攻击开始前」装好（阶段4 clearAll 之后）。
-        //   原先只靠下面 ON_ROUND_START 钩子重装，一旦钩子没轮到/被 clearAll 清掉，
-        //   混元霹雳劲与幻影伪装就整局静默失效（实测现形后日志既无混元也无回血）。
-        //   这里直装一次做保底：phase4 早于攻击循环，装了就能用；钩子里再装是幂等的。
-        if (self.state._yuanzhenRevealed) {
-            try {
-                installChengkunPackage(eventBus, A, B, null, self);
-            } catch (e) {
-                console.error('[336] 成昆包安装失败：', e && e.message ? e.message : e);
-            }
-        }
 
         const params = requireSkillParams(decl.stolenFrom || decl.name, 'yuanzhenReveal');
         const openChance = params.openChance;
         const hitChance = params.hitChance;
 
-        // 开局那一次的概率只掷一回；已现形的角色每回合开始重装成昆三件套（eventBus 上一轮已清空）
+        // 开局那一次的概率只掷一回（成昆三件套由全局 成昆 声明安装，本钩子只负责现原形判定）
         const meta = MECHANIC_META[MECHANIC_TYPES.YUANZHEN_REVEAL];
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[0]],
             priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
-                if (self.state._yuanzhenRevealed) return;   // 每回合重装已上移到 install()，这里再装会重复挂混元（伤害翻倍）
+                if (self.state._yuanzhenRevealed) return;   // 成昆机制由全局声明安装，这里再装会重复挂混元（伤害/回血/混乱判定翻倍）
                 if (!self.state._yuanzhenOpenRolled) {
                     self.state._yuanzhenOpenRolled = true;
                     if (getBattleRng().next() < openChance) reveal(eventBus, data.A, data.B, data.log, self);

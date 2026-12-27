@@ -1,6 +1,7 @@
 // player/516-battle-finish.js — 战斗收尾结算（从 player/503 拆出）
-// 预估字节数：约 8.2 KB（8200 字节）
-export const VER = 'player/516-battle-finish.js V1.0.0';
+// 预估字节数：约 5.8 KB（5835 字节）
+// V1.0.1 | 2026-12-27 平局也生成并弹出战报（此前平局分支直接跳过 buildBattleReportData / showBattleReport）
+export const VER = 'player/516-battle-finish.js V1.0.1';
 
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { STORE_ACTION_TYPES, FLASH_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
@@ -21,9 +22,9 @@ export async function finishBattle(c, finalStep, finalWinner, roundHistory) {
 
     let winner = finalWinner;
     grantClearRewards(winner, c.currentStage);
+    c.battleResultForInfo = buildBattleReportData(finalStep, c.snapshot, winner);
     if (winner === '明教' || winner === '六大派') {
         renderSeparator();
-        c.battleResultForInfo = buildBattleReportData(finalStep, c.snapshot, winner);
 
         const winState = finalStep ? (winner === '明教' ? finalStep.ally : finalStep.enemy) : null;
         let aliveUnits = winState ? winState.filter(u => u.alive) : [];
@@ -38,22 +39,23 @@ export async function finishBattle(c, finalStep, finalWinner, roundHistory) {
         if (c.gs === 'GAMEOVER' && aliveUnits.length === 0) renderVictoryLine(`<span class="gold">🎉🏆 <span class="${winColor}">${winner}</span>获得最终胜利！ 🏆🎉</span><br>`);
         autoScrollLog();
         await clock.wait(6000);
-        const showBattleReportFn = GlobalStore.getUIHandler('showBattleReport');
-        if (showBattleReportFn && c.battleResultForInfo) {
-            showBattleReportFn(c.battleResultForInfo);
-            if (GlobalStore.get('autoLevel') === 'full-auto') {
-                setTimeout(() => {
-                    const overlay = document.getElementById('battleReportOverlay');
-                    if (overlay) overlay.remove();
-                    const float = document.getElementById('battleReportFloat');
-                    if (float) float.remove();
-                }, 3000);
-            }
-        }
     } else {
         renderSeparator();
         renderVictoryLine('<span class="gray">🤝 平局！积分不变</span><br>');
         autoScrollLog();
+        await clock.wait(1200);
+    }
+    const showBattleReportFn = GlobalStore.getUIHandler('showBattleReport');
+    if (showBattleReportFn && c.battleResultForInfo) {
+        showBattleReportFn(c.battleResultForInfo);
+        if (GlobalStore.get('autoLevel') === 'full-auto') {
+            setTimeout(() => {
+                const overlay = document.getElementById('battleReportOverlay');
+                if (overlay) overlay.remove();
+                const float = document.getElementById('battleReportFloat');
+                if (float) float.remove();
+            }, 3000);
+        }
     }
 
     // 生涯记录：只对单机/房主（有 _careerRounds）写一条摘要；回放/从机跳过

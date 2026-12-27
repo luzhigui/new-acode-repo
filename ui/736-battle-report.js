@@ -1,8 +1,9 @@
 // ui/736-battle-report.js — 战报弹窗（战斗统计展示+导出，从 ui/705 拆出）
-// 预估字节数：约 12.1 KB（12369 字节）
+// 预估字节数：约 12.3 KB（12636 字节）
+// V1.0.1 | 2026-12-27 标题/复制文案兼容平局（不再显示「平局获胜」）
 // V1.0.0 | 2026-12-25 从 ui/705-main-dialogs.js 拆出 showBattleReport，705 保留兼容转口
 
-export const VER = 'ui/736-battle-report.js V1.0.0';
+export const VER = 'ui/736-battle-report.js V1.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
@@ -71,7 +72,7 @@ export function showBattleReport(battleResultForInfo) {
     
     let title = document.createElement('div');
     title.style.cssText = 'color:#ffd700;font-size:18px;font-weight:bold;text-align:center;margin-bottom:12px;flex-shrink:0;';
-    title.textContent = '战斗结束 · ' + winner + '获胜';
+    title.textContent = '战斗结束 · ' + (winner === '平局' ? '平局' : winner + '获胜');
     box.appendChild(title);
     
     // 排序按钮横排三枚：输出 / 承伤 / 治疗，点击即按该列排序
@@ -163,7 +164,7 @@ export function showBattleReport(battleResultForInfo) {
     copyBtn.textContent = '📋 复制战报';
     copyBtn.style.cssText = 'background:#4caf50;color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-weight:bold;';
     copyBtn.onclick = () => {
-        let text = '战斗结果：' + winner + '获胜\n\n';
+        let text = '战斗结果：' + (winner === '平局' ? '平局' : winner + '获胜') + '\n\n';
         text += '--- 明教 ---\n';
         ally.forEach(u => {
             text += `${u.name}(${u.role}) 输出${Math.round(u.dmgDealt||0)} 承伤${Math.round(u.dmgTaken||0)} 治疗${Math.round(u.healDone||0)} 闪避${Math.round(u.dodgeCount||0)} 暴击${Math.round(u.critCount||0)} ${u.alive?'存活':'阵亡'}\n`;
