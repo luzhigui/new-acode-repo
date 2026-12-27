@@ -1,11 +1,11 @@
 {
- "ver": "19f0655af9424ff822502508d5cc67d1acdb647f5a29e2d058730ef906242cd3",
+ "ver": "71af92f032c7747a3e74ea1ea7258c39d453e00827777360bf81512ce18b837d",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
   [
    "content/001-game-data.json",
-   "26fb51613040805b4ea2e8b5c8ffc8f8383e84d30a25a5e34d84713bd2db4661"
+   "1e88c6d7b7224713f8f2b771620e2decdfd976b70f46436b0d26ec472e485025"
   ],
   [
    "content/002-hex-enhance.json",
@@ -65,7 +65,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "57fa40acfd818d74ead335dab584292636d61a04f192f4ceced2627c582beda5"
+   "9e7d4db860e1aaf78b7fa98abb77232e7dd2f0e03024ad830b9e35b5fec352db"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -501,7 +501,7 @@
   ],
   [
    "modules/317-elite-mingjiao.js",
-   "185311fcd3c450187a8e32897a74b31d82eea64f7902102dff864c4653bee5da"
+   "a5c31bc807265f1550a951ec34f08a2f4b60a9043f2d095d0409daecb006a1a0"
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
-   "27841c350e65d6a79da9822286cc69f18041b8949a88221c92b2c04b65d59a15"
+   "e7fdf07da120c6fb9c777c58651a3165d4f3af9796d65e299314d4f9be99854f"
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
@@ -609,7 +609,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "a3f5b168f394561273b48f683de20da6913242fccb03e9fe75da41150da60e93"
+   "d2bfdef1ee3c7afd664a77665e675c4b3ffd4c73cdf58dba6395c62ab42d8f5d"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -701,7 +701,7 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "7a3517101a04d6d898b41af2f95e6c3d08c0d9877157bf8193414daabd0ba8a9"
+   "8d491d335dd0cf54a216c83ea86c6c8fa351089bcd39f7b6f0f1699509df88ac"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",

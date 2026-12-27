@@ -1,9 +1,9 @@
 // modules/321-elite-mingjiao-weiyixiao.js — 明教精英「韦一笑」：组件工厂（青翼蝠王·吸血/轻功）
 // 预估字节数：约 4.4 KB（4550 字节）
-// V1.2.0 | 2026-12-25 WEI_HEAL 闪避吸血结算从 core/231 迁回本模块，经 core/208 registerDodgeEffectHandler 注册
-export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V1.2.1';
+// V2.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 weiYiXiao.qingYiFuWang（onInstall + ON_DODGE 触发器 + 全伤害吸血钩子等价）
+export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V2.0.0';
+import { registerAbilityCard } from '../core/247-ability-context.js';
 import { hasHeroFlag } from '../core/202-unit.js';
-import { subscribeSignal } from '../infra/101-event-bus.js';
 import { registerEnergyUlt } from './373-energy-ult.js';
 import { getMechanicField } from '../core/201-config-5v5.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -48,23 +48,38 @@ registerDodgeEffectHandler(EFFECT_TYPES.WEI_HEAL, (decl, { target, log }) => {
         actualAmount: decl.data.healActual
     });
 });
-export function createWeiYixiaoComponent() {
-    return {
-        name: '韦一笑',
-        register(eventBus, A, B, log, self) {
-            // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
-            const wei = selfOrFindAlive(self, A, u => !!hasHeroFlag(u, 'isWei'));
-            if (!wei) return;
-            wei.state._neverMiss = true;
-            // 行动过仍可闪避 + 不参与飞行跳前排选敌：由组件声明，core 不再认 isWei
-            Object.assign(wei.state, { _canAlwaysDodge: true });
-
-            // 韦一笑吸星：判定后推 WEI_HEAL 声明（纯函数）
-            function submitWeiLeechDeclaration(data) {
+registerAbilityCard({
+    id: 'weiYiXiao.qingYiFuWang',
+    owner: '韦一笑',
+    label: '青翼蝠王',
+    onInstall(ctx) {
+        const wei = ctx.holder;
+        if (!wei) return;
+        wei.state._neverMiss = true;
+        Object.assign(wei.state, { _canAlwaysDodge: true });
+        wei._leechMode = 'all';
+        setAllDamageLeechHook(({ source, dmg }) => {
+            if (!source || source !== wei || !wei.alive) return;
+            const lMin = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'minRatio');
+            const lMax = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'maxRatio');
+            if (typeof lMin !== 'number' || typeof lMax !== 'number') return;
+            const lostPct = (wei.maxHp - wei.hp) / wei.maxHp;
+            const heal = Math.max(1, Math.floor(dmg * (lMin + (lMax - lMin) * lostPct)));
+            const before = wei.hp;
+            applyStatChange(wei, 'hp', heal, null, '吸星');
+            if (wei.hp > before) emitHpChange(wei);
+        });
+    },
+    triggers: [
+        {
+            when: SIGNAL_TYPES.ON_DODGE,
+            priority: L.AFTER_DAMAGE_APPLIED.LEECH,
+            key: 'weiYiXiaoLeechDodge',
+            handler(ctx, data) {
+                const wei = ctx.holder;
                 const { unit, target, reboundDmg, declarations } = data;
-                if (!hasHeroFlag(target, 'isWei') || !target.alive) return;
-                if (target.uid !== wei.uid) return;   // 多实例守卫：各实例只响应自己的单位，防双韦一笑吸血声明翻倍
-                // 吸血率真值唯一来源：韦一笑 mechanics 的 leech 原语（与命中吸血同源），不再另存 skills.params 副本
+                if (!wei || !hasHeroFlag(target, 'isWei') || !target.alive) return;
+                if (target.uid !== wei.uid) return;
                 const leechMin = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'minRatio');
                 const leechMax = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'maxRatio');
                 if (typeof leechMin !== 'number' || typeof leechMax !== 'number') {
@@ -73,8 +88,6 @@ export function createWeiYixiaoComponent() {
                 const lostPct = (target.maxHp - target.hp) / target.maxHp;
                 const leechRate = leechMin + (leechMax - leechMin) * lostPct;
                 const rawHeal = Math.max(1, Math.floor(reboundDmg * leechRate));
-                // 与命中吸血同口径（core/216 L265）：上限增量只吃减疗、不夹当前血量缺口，
-                //   否则满血/带见死不救时会把增量算成 0（2026-12-03 老板报「吸血+0、上限不涨」）。
                 const heal = previewHeal(target, rawHeal, true);
                 const wasFullHp = (target.hp >= target.maxHp);
                 const oldMaxHp = target.maxHp;
@@ -84,29 +97,9 @@ export function createWeiYixiaoComponent() {
                     data: { heal, newMaxHp, oldMaxHp, wasFullHp }
                 });
             }
-            subscribeSignal(eventBus, SIGNAL_TYPES.ON_DODGE, L.AFTER_DAMAGE_APPLIED.LEECH, (data) => {
-                submitWeiLeechDeclaration(data);
-            });
-
-            // A 型「全伤害吸血」（2026-11-29 封版）：溅射 / DOT / 反伤 不走 AFTER_DAMAGE_APPLIED，
-            //   由 core/217 钩子回调到这里补结算；比例沿用命中吸血（min%→max% 按韦一笑已损线性）。
-            //   标记挂在单位对象上（不进 state、不登记 218），只是可读性标识。
-            wei._leechMode = 'all';
-            setAllDamageLeechHook(({ source, dmg }) => {
-                if (!source || source.uid !== wei.uid || !wei.alive) return;   // 多实例守卫：只认本实例
-                const lMin = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'minRatio');
-                const lMax = getMechanicField('韦一笑', MECHANIC_EFFECT_TYPES.ON_HIT.LEECH, 'maxRatio');
-                if (typeof lMin !== 'number' || typeof lMax !== 'number') return;
-                const lostPct = (wei.maxHp - wei.hp) / wei.maxHp;
-                const heal = Math.max(1, Math.floor(dmg * (lMin + (lMax - lMin) * lostPct)));
-                const before = wei.hp;
-                applyStatChange(wei, 'hp', heal, null, '吸星');
-                if (wei.hp > before) emitHpChange(wei);
-            });
         }
-    };
-}
-
+    ]
+});
 // 能量奥义·青翼幻影（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
 registerEnergyUlt({
     key: 'wei', name: '奥义·青翼幻影', priority: 10,

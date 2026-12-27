@@ -9,7 +9,7 @@ import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import './318-elite-mingjiao-eagle.js';
 import { createZhangWujiComponent } from './320-elite-mingjiao-zhangwuji.js';
-import { createWeiYixiaoComponent } from './321-elite-mingjiao-weiyixiao.js';
+import './321-elite-mingjiao-weiyixiao.js';
 import { createXiaoZhaoSisterComponent } from './322-elite-mingjiao-xiaozhao-sister.js';
 import { createXiaoZhaoBrotherComponent } from './323-elite-mingjiao-xiaozhao-brother.js';
 // 杨逍 / 殷天正 2026-12-25 迁成技能卡（327 / 328 自注册，core/247 安装器接管），不再走 registerElite
@@ -25,7 +25,7 @@ import { isControlled } from '../core/218-state-keys.js';
 // ========== 精英组件集中注册（core/208 注册表；逐字搬自原文件末尾，顺序严格保持） ==========
 // 雄鹰 2026-12-27 迁成技能卡 eagle.zhenChi（modules/318 自注册，core/247 安装器接管）
 registerElite('张无忌', createZhangWujiComponent);
-registerElite('韦一笑', createWeiYixiaoComponent);
+// 韦一笑 2026-12-27 迁成技能卡 weiYiXiao.qingYiFuWang（modules/321 自注册）
 registerElite('小昭·姊', createXiaoZhaoSisterComponent);
 registerElite('小昭·妹', createXiaoZhaoBrotherComponent);
 // 金毛狮王谢逊 2026-12-26 迁成技能卡 xieXun.shiHou（modules/326 自注册，core/247 安装器接管）
