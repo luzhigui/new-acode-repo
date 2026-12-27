@@ -1,5 +1,5 @@
 {
- "ver": "71af92f032c7747a3e74ea1ea7258c39d453e00827777360bf81512ce18b837d",
+ "ver": "62bb2b34882be4bb2f0235bbb349abb127a8ef922c314bf40566193d1ff9a194",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -465,7 +465,7 @@
   ],
   [
    "modules/308-elite-sixsects.js",
-   "d795d8393a0599ee1002218802dd58b677a17ebe65df9f5237d51a81edd9068a"
+   "a4a64345df92570e42b43c86093978fc13f0f817d11272d4e2ef84eb1c48b5f0"
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
@@ -477,7 +477,7 @@
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
-   "c4c860fb9177fe08f8d736ec7182be3a633026e5d7bc7b69f6168eafac6ddd36"
+   "b60dc823e82b4b789077f3aae8f6b53736033a130f0226f012724e47bf2c1848"
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
@@ -485,7 +485,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "8e70e96e506cb434142bd70dea95f7b5378434d12eb36f5a7b7b89dfe4c80c70"
+   "fdfd62dc4a2028600188995689fc49c11378855245349d6f47cec76d3568c1de"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -501,7 +501,7 @@
   ],
   [
    "modules/317-elite-mingjiao.js",
-   "a5c31bc807265f1550a951ec34f08a2f4b60a9043f2d095d0409daecb006a1a0"
+   "c350da2d2161161a3767f2c09bcba2b8f4348e772479eed38d9d28312c62d754"
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
@@ -509,11 +509,11 @@
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
-   "642bdfa78c79236c56bcffc0eebc57520cacaec10dc329bcc31cf36a79dcd186"
+   "e6cda4469916a9f6169355533a914c1bb47657809a6ed2e2bb3cd985715ae730"
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "90bb849e926ac5768c12e885813a615488fd3d78281a42d7e3cf44d1ad86a1b0"
+   "070c90ec60dbf6b65781aa209f71f9724483d09d8c5e25c0c96c9b68ee9760eb"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",

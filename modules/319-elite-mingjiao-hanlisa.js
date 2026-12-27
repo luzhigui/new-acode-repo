@@ -1,3 +1,4 @@
+import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 24.4 KB（24950 字节）
 // V2.6.2 | 2026-12-25 寒离飒每次刷盾/护盾溢出后回填当条 _entryFrozen.shield，护盾条与播报同帧刷新（不再等下一步）
@@ -5,7 +6,7 @@
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V2.6.2';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.0.0';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -317,3 +318,12 @@ export function createHanLiSaComponent() {
         }
     };
 }
+// 2026-12-27 线A：挂成 core/247 技能卡（回合安装期按持有者调用原专属组件 register，行为逐条保留；后续按职责逐块拆成触发器）
+registerAbilityCard({
+    id: 'hanLiSa.legacyWrap',
+    owner: '寒离飒',
+    label: '寒离飒',
+    onInstall(ctx) {
+        createHanLiSaComponent().register(eventBus, ctx.A, ctx.B, ctx.log, ctx.holder);
+    }
+});

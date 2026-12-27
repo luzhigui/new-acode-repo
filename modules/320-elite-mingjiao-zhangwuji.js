@@ -1,3 +1,4 @@
+import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
 // 预估字节数：约 27.0 KB（27693 字节）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
@@ -5,7 +6,7 @@
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V1.7.3';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.0.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -399,5 +400,14 @@ registerEnergyUlt({
         api.emitHpChange(unit);
         api.announce(`☀ 战士加成 +1 层（攻+${p.atk} 防+${p.def} 血+${p.maxHp}）+ 九阳回血 ${Math.round(p.healPct * 100)}%（+${healRaw}）`);
         return true;
+    }
+});
+// 2026-12-27 线A：挂成 core/247 技能卡（回合安装期按持有者调用原专属组件 register，行为逐条保留；后续按职责逐块拆成触发器）
+registerAbilityCard({
+    id: 'zhangWuJi.legacyWrap',
+    owner: '张无忌',
+    label: '明教教主',
+    onInstall(ctx) {
+        createZhangWujiComponent().register(eventBus, ctx.A, ctx.B, ctx.log, ctx.holder);
     }
 });

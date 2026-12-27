@@ -5,8 +5,8 @@ import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { MECHANIC_TYPES } from '../infra/106-battle-enums.js';
 import { chainClawHandler, kuLianHandler, xinHunHandler, xingFenHandler } from './310-elite-sixsects-songqingshu.js';
 import './309-elite-sixsects-zhouzhiruo.js';
-import { createZhangSanfengComponent } from './311-elite-sixsects-zhangsanfeng.js';
-import { createMieJueShiTaiComponent, followAttackHandler } from './313-elite-sixsects-miejueshitai.js';
+import './311-elite-sixsects-zhangsanfeng.js';
+import { followAttackHandler } from './313-elite-sixsects-miejueshitai.js';
 // 空见（少林·防战·弱精英 m104）：金刚不坏护罩 / 逗你玩升级 —— 2026-12-25 迁成技能卡（316 自注册），不再走 registerElite
 import './316-elite-sixsects-kongjian.js';
 // 唐文亮（崆峒·战士·精英 m107）：七伤拳自损增伤 / 同归于尽反噬
@@ -27,9 +27,9 @@ registerMechanicHandler(MECHANIC_TYPES.YUANZHEN_REVEAL, yuanzhenRevealHandler);
 // 周芷若 2026-12-27 迁成技能卡 zhouZhiRuo.zhangMenPuppet（modules/309 自注册，core/247 安装器接管）
 // 搭档连线注册（core/210 特判收口）：白骨爪连锁配对知识住在英雄家
 registerLinkPartners('宋青书', '周芷若');
-registerElite('张三丰', createZhangSanfengComponent);
+// 张三丰 2026-12-27 挂技能卡 zhangSanFeng.legacyWrap（modules/311 自注册）
 // 胖远桥 2026-12-26 迁成技能卡 pangYuanQiao.mangZhuang（modules/312 自注册，core/247 安装器接管）
-registerElite('灭绝师太', createMieJueShiTaiComponent);
+// 灭绝师太 2026-12-27 挂技能卡 mieJueShiTai.legacyWrap（modules/313 自注册）
 // 何太冲 2026-12-26 迁成技能卡 heTaiChong.liangYi（modules/314 自注册，core/247 安装器接管）
 // 空见 2026-12-25 迁成技能卡 kongJian.jinGangBuHuai（modules/316 自注册，core/247 安装器接管）
 // 唐文亮（崆峒·战士·精英 m107）

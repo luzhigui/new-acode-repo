@@ -1,9 +1,10 @@
+import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // 预估字节数：约 22.2 KB（22709 字节）
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V6.29.11';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.0.0';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -288,3 +289,12 @@ function submitFollowAttack(data, decl) {
         });
     }
 }
+// 2026-12-27 线A：挂成 core/247 技能卡（回合安装期按持有者调用原专属组件 register，行为逐条保留；后续按职责逐块拆成触发器）
+registerAbilityCard({
+    id: 'mieJueShiTai.legacyWrap',
+    owner: '灭绝师太',
+    label: '灭绝师太',
+    onInstall(ctx) {
+        createMieJueShiTaiComponent().register(eventBus, ctx.A, ctx.B, ctx.log, ctx.holder);
+    }
+});

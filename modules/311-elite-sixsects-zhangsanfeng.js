@@ -1,7 +1,8 @@
+import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V6.28.13';
-import { subscribeSignal } from '../infra/101-event-bus.js';
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.0.0';
+import { subscribeSignal, eventBus } from '../infra/101-event-bus.js';
 import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
@@ -378,3 +379,12 @@ export function createZhangSanfengComponent() {
         }
     };
 }
+// 2026-12-27 线A：挂成 core/247 技能卡（回合安装期按持有者调用原专属组件 register，行为逐条保留；后续按职责逐块拆成触发器）
+registerAbilityCard({
+    id: 'zhangSanFeng.legacyWrap',
+    owner: '张三丰',
+    label: '太极宗师',
+    onInstall(ctx) {
+        createZhangSanfengComponent().register(eventBus, ctx.A, ctx.B, ctx.log, ctx.holder);
+    }
+});
