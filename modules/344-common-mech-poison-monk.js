@@ -1,7 +1,8 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 25.4 KB（25982 字节）
+// 预估字节数：约 25.7 KB（26349 字节）
+// V1.5.8 | 2026-12-27 空闻业火取消同帧防重入（允许套娃：业火只烧当前生命 10%，本身烧不死人）
 // V1.5.7 | 2026-12-24 补版本日志行（VER 早已抬到 1.5.7，日志只到 1.5.6，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.7';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.5.8';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -54,8 +55,8 @@ export const kongWenFireHandler = {
 
         // 业火引爆唯一出口：「任一角色阵亡」与「往生每回合」共用；计数 / 成长 / 觉醒全在这里
         const igniteFire = (log) => {
-                if (self.state._isYeHuoProcessing) return;   // 同帧防重入（业火自己打死人不再套娃）
-                self.state._isYeHuoProcessing = true;
+                // V1.5.8（2026-12-27 老板拍板）：取消同帧防重入，允许套娃——业火只烧当前生命 10%，本身烧不死人，
+                //   若其他效果在业火结算中导致阵亡，按正常"任一角色阵亡→引爆"再触发一次
                 try {
                     // 全场一起烧（空闻自己也吃业火，2026-11-29 老板取消免疫）
                     const allAlive = [...(A || []), ...(B || [])].filter(u => u && u.alive);
@@ -137,7 +138,7 @@ export const kongWenFireHandler = {
                             { floatText: '😡', floatUid: self.uid, needsSeparator: true });
                     }
                 } finally {
-                    self.state._isYeHuoProcessing = false;
+                    self.state._isYeHuoProcessing = false;   // 保留状态键兼容 schema；不再作为重入闸
                 }
         };
 
