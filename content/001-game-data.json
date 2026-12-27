@@ -444,10 +444,11 @@
         },
         "phantomDisguise": {
           "name": "幻影伪装",
-          "desc": "攻击后模仿对方单位；被模仿者攻击时{baseChance}%概率混乱，每损失10%生命+{per10pctLost}%",
+          "desc": "攻击后模仿一名敌方单位并回复已损失生命{healRatio}%×敌方存活数；被模仿者本人攻击时识破，其他敌人攻击时{baseChance}%概率混乱（每损失10%生命+{per10pctLost}%）并转打被模仿者",
           "descTruth": {
             "baseChance": { "type": "phantomDisguise", "field": "baseChance", "scale": 100 },
-            "per10pctLost": { "type": "phantomDisguise", "field": "per10pctLost", "scale": 100 }
+            "per10pctLost": { "type": "phantomDisguise", "field": "per10pctLost", "scale": 100 },
+            "healRatio": { "type": "phantomDisguise", "field": "healRatio", "scale": 100 }
           }
         }
       },
