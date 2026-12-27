@@ -3,7 +3,7 @@
 // V7.6.0 | 2026-12-27 线A：雄鹰迁技能卡 eagle.zhenChi
 export const VER = 'modules/317-elite-mingjiao.js V7.6.0';
 
-import { registerElite, registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
+import { registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
 import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 
 import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
@@ -26,8 +26,6 @@ import { isControlled } from '../core/218-state-keys.js';
 // 雄鹰 2026-12-27 迁成技能卡 eagle.zhenChi（modules/318 自注册，core/247 安装器接管）
 // 张无忌 2026-12-27 挂技能卡 zhangWuJi.legacyWrap（modules/320 自注册）
 // 韦一笑 2026-12-27 迁成技能卡 weiYiXiao.qingYiFuWang（modules/321 自注册）
-registerElite('小昭·姊', createXiaoZhaoSisterComponent);
-registerElite('小昭·妹', createXiaoZhaoBrotherComponent);
 // 金毛狮王谢逊 2026-12-26 迁成技能卡 xieXun.shiHou（modules/326 自注册，core/247 安装器接管）
 // 杨逍（弹指神通/先机/左使令牌）与殷天正（鹰爪功反击三段）2026-12-25 迁成技能卡（core/247）
 // 寒离飒（明教·战士·弱精英 M107，与韦一笑同池）：九阳/寒冰神掌/蓄力
@@ -42,8 +40,8 @@ registerMechanicHandler(MECHANIC_TYPES.BAG_TRAP, bagTrapHandler);
 // ——V7.5.13 回合钩子注册（core/210 特判收口）：小昭的知识搬回小昭家 ——
 // 回合组件：姊/妹工厂产的是带相位方法的组件（onFirstAllyTurn/executeAttach/executeFly…），
 // 主循环工厂循环按此标记保留实例调度（原 core/11 小昭特判分支的泛化）
-registerRoundComponent('小昭·姊', CAMP_TYPES.ALLY);
-registerRoundComponent('小昭·妹', CAMP_TYPES.ALLY);
+registerRoundComponent('小昭·姊', CAMP_TYPES.ALLY, createXiaoZhaoSisterComponent);
+registerRoundComponent('小昭·妹', CAMP_TYPES.ALLY, createXiaoZhaoBrotherComponent);
 
 // 圣火令增强判定（数值加成消费，applyHolyFlameBonus 第三参）：姊在场即增强——
 //   原 core/11 hasSisterForHolyFlame 变量的泛化，与下行行列重画同一语义
