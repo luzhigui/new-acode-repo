@@ -1,7 +1,7 @@
 // infra/116-enums-signals.js — 信号与状态层：单位事件/免疫/掉落/闪屏/阵营/职业/伤害类型与响应表/信号/状态变更/buff子类型/存储动作/UI处理器键
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 17.7 KB（18144 字节）
-export const VER = 'infra/116-enums-signals.js V1.0.1';
+// 预估字节数：约 19.9 KB（20345 字节）
+export const VER = 'infra/116-enums-signals.js V1.0.2';
 
 import { ANGLE_TYPES } from './114-enums-core-types.js';
 
@@ -86,7 +86,10 @@ export const ROLE_TYPES = Object.freeze({
     SPIDER: '蜘蛛',
     // 炎魔（第6关·炎魔狮王独占·身份职业）：图标 🐲；不进 CONFIG.ROLES，只用于关卡展示与身份。
     //   该单位不普攻，打人方式由 mechanic 驱动；加成同远程（content roles.炎魔）。
-    BLAZE_LORD: '炎魔'
+    BLAZE_LORD: '炎魔',
+    // 魔王（魔化谢逊独占·身份职业）：图标 👹；不进 CONFIG.ROLES，只用于关卡展示与身份。
+    //   该单位不普攻，打人方式由 mechanic 驱动；加成同远程（content roles.魔王）。
+    DEMON_LORD: '魔王'
 });
 
 /** 伤害类型：这一刀「怎么算出来的」（只做标签记账，规则由后续步骤消费） */

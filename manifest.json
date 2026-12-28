@@ -1,11 +1,11 @@
 {
- "ver": "aca110bf4743b4f88e60d62652d623ead910abdd698722ae12c504f37a650852",
+ "ver": "2636794931aa0a80836e0504513e8549a13c57f53dc8c3a35354bd08cf189515",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
   [
    "content/001-game-data.json",
-   "2640d1ba566e9dfa1ae72cd9466184c10136792826747e583adb518bb5f71fa1"
+   "9a07d97420c716263cfcb1a2e538c7ec0055eee113f2c857983f22d71b57b08f"
   ],
   [
    "content/002-hex-enhance.json",
@@ -457,7 +457,7 @@
   ],
   [
    "infra/116-enums-signals.js",
-   "ab21e7ad66ca300fcad4a9a0ef5a9180c50c45e1e186006e560bee646c904e7b"
+   "bfc3fefb2953099ede9cf7a452568c2167bb7c31f072783ac3793fd570a41d68"
   ],
   [
    "infra/117-presentation-audio.js",
@@ -729,7 +729,7 @@
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
-   "ece85135ce54fd2fef14d056d2bdf922ac3534127bd7fecef4014d95498971a2"
+   "4901cfa6af39de59467bcc3ebe29a5082d25ff0e37da3b16a12b27b05c65a8fa"
   ],
   [
    "modules/369-audio-synth.js",
@@ -905,7 +905,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "1f399d7d360165d0d7920c02871754e1ec44e126fe4bbc0e250255bd2724de03"
+   "33b73e3070bb73e2ce326d0a2e1a678ac95651b522d49f387e79c4f6b8f5e9d2"
   ],
   [
    "render/415-actions-translate.js",
