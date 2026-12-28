@@ -1,3 +1,4 @@
+// V1.9.10 | 2026-12-28 线C 一次性审计归档：SCAN_FILES 移出已迁 tests/_archive/ 的 xinhun-death-targeted-case.mjs（一个条目；判据/阈值/基线零改）。
 // V1.9.9 | 2026-12-26 看板 #452：121 RULE_MODULES 表解析收口公共件 tests/_lib/rule-module-table.js（与 Node 侧 registration-check 同源；原 parseRuleModuleRows 固定顺序正则与两处内联 regex 取样统一走同一解析），补公共件 9 项自证；判据/阈值/基线/退码零改
 // V1.9.8 | 2026-12-26 看板 #450：4 处 RULE_MODULES / SCAN_FILES 文本 needle 抽表改按符号锚定复用公共词法内核 scanTopLevelArrayBlock（行号/空白/注释伪登记免疫），补 2 条活牙/反例；改前后真树输出逐字一致，判据/阈值/基线/退码零改
 // V1.9.7 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
@@ -60,7 +61,7 @@
 //   实测七个目录共 142 个 js/mjs，旧手写清单只覆盖 87 个、漏 55 个（fx/60x-61x、modules/31x-33x、
 //   player/504-506/513-514、render/404/405/409-412/414、ui/714/720-722、infra/102/110/111、core/212/213/223 等），
 //   这些文件的 import 断裂 / 枚举漏 import 一路都扫不到。tests/ 侧仍保留字面量登记（registration-check.mjs 靠文本对账）。
-export const VER = 'tests/9004static-scan.js V1.9.9';
+export const VER = 'tests/9004static-scan.js V1.9.10';
 import { lexScanCore, lexCleanCore, scanTopLevelArrayBlock , skipWs} from './_lib/js-lex-core.js';
 import { parseRuleModuleTable } from './_lib/rule-module-table.js';
 import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
@@ -104,11 +105,11 @@ export const SCAN_FILES = [
     // 两个活跃 runner 此前漏登（第 23 轮补）：它们同样 import 主代码符号，改名/删除会断裂，
     //   不进清单就扫不到。tools/106 打包清单仍未登记这两个（属工具侧，只报不动）。
     './rules-replay.mjs', './smoke-headless.mjs', './registration-check.mjs', './coverage-report.mjs',
-    // 2026-10-21 第 112 轮补登两个新探针（依据第 113 轮沙箱交接规格主线重写）：
-    //   xinhun-death-targeted-case.mjs（XIN_HUN_DEATH 定向最小触发用例 + 载荷死字段自证对撞）、
-    //   fact-dead-field-scan.mjs（全 fact 载荷死字段普查）。二者 import 引擎符号，漏登则其
-    //   import 断裂扫不到。
-    './xinhun-death-targeted-case.mjs', './fact-dead-field-scan.mjs',
+    // 2026-10-21 第 112 轮补登两个新探针（依据第 113 轮沙箱交接规格主线重写）；
+    //   2026-12-28 V1.9.10 线C 一次性审计归档：xinhun-death-targeted-case.mjs 已迁 tests/_archive/，移出 SCAN_FILES。
+    //   fact-dead-field-scan.mjs（全 fact 载荷死字段普查）仍在 tests/ 顶层面，保留登记（import 引擎符号，漏登则其
+    //   import 断裂扫不到）。
+    './fact-dead-field-scan.mjs',
     // 2026-09-29 新增：skills.params 引擎真读字段漂移守卫。它跨目录 import tools/8025-param-lab-glossary.js，
     //   入册以便本扫描能发现该 import 路径断裂（改名/删除即断裂）。
     './param-read-guard.mjs',

@@ -291,16 +291,28 @@ import { createErrorList } from './745-bug-error-list.js';
         box.appendChild(status);
 
         // 底部按钮：sticky 贴住滚动容器底部，键盘弹出后仍可见可点，不用下滑
-        const btnRow = document.createElement('div');
-        btnRow.style.cssText =
-            'display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-14px;z-index:2;' +
+        // 2026-12-28 C 方案两行四键：主动作行（保存/保存并复制）金边等宽；次动作行（列表/关闭）降级小按钮。
+        //   手机窄屏每键宽度从 1/3 变 1/2 更好按，总高度与旧三键行+下载行持平。
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText =
+            'position:sticky;bottom:-14px;z-index:2;' +
             'padding:8px 0 14px;margin-top:2px;background:#1d140c;border-top:1px solid #3a2a16;';
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex;gap:8px;';
+        const btnRow2 = document.createElement('div');
+        btnRow2.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
         const saveBtn = makeBtn('保存', true);
         saveBtn.style.flex = '1';
+        const copySaveBtn = makeBtn('📋 保存并复制', true);
+        copySaveBtn.style.flex = '1';
         const listBtn = makeBtn('打开列表');
+        listBtn.style.flex = '1';
         const closeBtn = makeBtn('关闭');
-        btnRow.appendChild(saveBtn); btnRow.appendChild(listBtn); btnRow.appendChild(closeBtn);
-        box.appendChild(btnRow);
+        closeBtn.style.flex = '1';
+        btnRow.appendChild(saveBtn); btnRow.appendChild(copySaveBtn);
+        btnRow2.appendChild(listBtn); btnRow2.appendChild(closeBtn);
+        btnWrap.appendChild(btnRow); btnWrap.appendChild(btnRow2);
+        box.appendChild(btnWrap);
 
         // 全量导出入口保留（收在面板底部，不放主操作区）
         const fullLink = makeSmallBtn('下载完整报告（全量 .md）');
@@ -311,7 +323,8 @@ import { createErrorList } from './745-bug-error-list.js';
         };
         box.appendChild(fullLink);
 
-        saveBtn.onclick = () => {
+        // 保存动作公共体（校验/组装/写入），两个按钮共用，失败时内部已提示并返回 null
+        function buildAndSaveRecord() {
             const selected = picks.filter(p => p.input.checked).map(p => p.rec);
             const noteVal = noteValue();
             const mode = selected.length ? 'auto' : 'manual';
@@ -369,11 +382,25 @@ import { createErrorList } from './745-bug-error-list.js';
             const arr = loadSaved();
             arr.push(rec);
             while (arr.length > MAX_SAVED) arr.shift();
-            if (!writeSaved(arr)) return;
+            if (!writeSaved(arr)) return null;
+            return { rec, arr };
+        }
+        saveBtn.onclick = () => {
+            const saved = buildAndSaveRecord();
+            if (!saved) return;
             closePanels();
             showToast('已保存' +
-                (rec.hasDetail ? '（现场切片 ' + (rec.detailBytes / 1024).toFixed(1) + 'KB）' : '') +
-                '，列表共 ' + arr.length + ' 条');
+                (saved.rec.hasDetail ? '（现场切片 ' + (saved.rec.detailBytes / 1024).toFixed(1) + 'KB）' : '') +
+                '，列表共 ' + saved.arr.length + ' 条');
+        };
+        copySaveBtn.onclick = () => {
+            const saved = buildAndSaveRecord();
+            if (!saved) return;
+            try { copyText(buildSingleRecordText(saved.rec)); } catch (e) { /* 复制失败不阻断保存结果提示 */ }
+            closePanels();
+            showToast('已保存并复制 ✅' +
+                (saved.rec.hasDetail ? '（现场切片 ' + (saved.rec.detailBytes / 1024).toFixed(1) + 'KB）' : '') +
+                '，列表共 ' + saved.arr.length + ' 条');
         };
         listBtn.onclick = openSavedList;
         closeBtn.onclick = closePanels;

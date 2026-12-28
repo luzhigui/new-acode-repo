@@ -1,3 +1,4 @@
+// V1.1.1 | 2026-12-28 线C 锚点回源：exitByFailed 正则由 process.exit(failed ? 1 : 0) 改锚到 #473 已拍板的 process.exit(gateFailed ? 1 : 0)（硬门禁白名单口径）；判据语义不变，不放宽。
 // V1.1.0 | 2026-11-08 迭代：新增 ④【清单自洽】——同段内重复挂载 / 同名异绑 / hard 口径分裂。
 //   实跑取证：稳定提交 7ab90c22 的 run-all.mjs 里，OBSERVES 的「海克斯配置三边闭环」(L367/L374)
 //   与「海克斯逐键双档覆盖」(L370/L377) 被各挂了两遍（62 条清单只有 60 条唯一）。
@@ -38,7 +39,7 @@ import {
     VER as TRUTH_VER, selfCheck as truthSelfCheck, stripCommentsMapped
 } from './_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/run-all-integrity-selftest.mjs V1.1.0';
+export const VER = 'tests/run-all-integrity-selftest.mjs V1.1.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -56,7 +57,7 @@ const INVARIANTS = [
     { id: 'markExit', re: /❌ exit=/, scope: 'observe', why: '失败项不再打 ❌ exit=N ⇒ 单行输出里看不出失败' },
     { id: 'summary', re: /observeFails\.length/, scope: 'observe', why: '末尾汇总分支被删 ⇒ 失败项不集中显形' },
     { id: 'hardMark', re: /建议升 CHECKS/, scope: 'observe', why: '确定型守门不再被额外标注 ⇒ 真 bug 被混进待研判噪声' },
-    { id: 'exitByFailed', re: /process\.exit\(failed \? 1 : 0\)/, scope: 'all', why: '整体退码口径被改 ⇒ 越过了「拦不拦」的拍板边界' },
+    { id: 'exitByFailed', re: /process\.exit\(gateFailed \? 1 : 0\)/, scope: 'all', why: '整体退码口径被改 ⇒ 越过了「拦不拦」的拍板边界（#473 线C 三层分层：退码面＝gateSet 白名单，按 gateFailed 计；V1.1.1 锚点回源）' },
     { id: 'hardDecl', re: /hard:\s*true/, scope: 'all', why: 'hard: true 条目声明消失 ⇒ 确定型守门这一属性没人声明，显形退化' }
 ];
 
@@ -214,7 +215,7 @@ export function selfCheck() {
         L("    console.log('   · ' + (f.hard ? '[确定型守门·建议升 CHECKS 开红] ' : '') + f.name);"),
         L('  }'),
         L('}'),
-        L('process.exit(failed ? 1 : 0);')
+        L('process.exit(gateFailed ? 1 : 0);')
     ].join('\n');
     const good = head + '\n' + seg;
     const okExists = () => true;
@@ -241,7 +242,7 @@ export function selfCheck() {
     const rBroken = auditRunAllIntegrity(good, noExists);
     if (!rBroken.broken.length) fails.push('负路径 C：脚本全部不存在，本件竟没报断链 ⇒ 假绿');
     // 负路径 D：观察项越权计退码
-    const crossed = good.replace('process.exit(failed ? 1 : 0);', "if (code !== 0) failed++;\nprocess.exit(failed ? 1 : 0);");
+    const crossed = good.replace('process.exit(gateFailed ? 1 : 0);', "if (code !== 0) failed++;\nprocess.exit(gateFailed ? 1 : 0);");
     if (!auditRunAllIntegrity(crossed, okExists).fails.some(x => x.includes('拍板边界'))) {
         fails.push('负路径 D：OBSERVES 段塞进 failed++，本件竟没报越界 ⇒ 假绿');
     }

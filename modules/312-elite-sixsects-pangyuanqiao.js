@@ -1,9 +1,13 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// 预估字节数：约 20.5 KB（21000 字节）
+// 预估字节数：约 13.8 KB（14100 字节）
+// V7.0.1 | 2026-12-27 体检 #476：莽撞·挨打加攻的公告调用修实参——原把 `data.group` 当 log 传给 pushSkillAnnounce
+//   （形参错位，group 对象没有 push ⇒ EventBus 监听器抛 TypeError 并吞掉后续 stealAtkFrom 偷攻），改为
+//   pushGroupTailAnnounce(data.group, pang, … , undefined, data.log)：公告按「结果类」进本组组尾、偷攻恢复执行；
+//   数值/触发条件/优先级零改。
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 pangYuanQiao.mangZhuang
 //   （10 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    per-round pendingDecl 改存模块级 WeakMap<inst, decl>，不新增 state 字段）。
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.0';
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -51,7 +55,7 @@ registerAbilityCard({
                 if (data.log) {
                     data.log.push({ factType: FACT_TYPES.RAGE_ON_HIT, data: { unitName: pang.name, atkDelta: rage.atkPerHit } });
                 }
-                pushSkillAnnounce(data.group, pang, '莽撞', `💢 莽撞：胖远桥挨了打，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`, undefined, data.log);
+                pushGroupTailAnnounce(data.group, pang, '莽撞', `💢 莽撞：胖远桥挨了打，攻击+${rage.atkPerHit}（当前 ${Math.floor(getStat(pang, 'atk'))}）`, undefined, data.log);
                 stealAtkFrom(pang, A, B, data.unit, data.log, data.group);
             }
         },

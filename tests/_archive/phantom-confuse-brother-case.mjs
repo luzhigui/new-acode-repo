@@ -1,3 +1,4 @@
+// [已归档 2026-12-28 · 线C 一次性审计] 本件已迁 tests/_archive/（HEALTH_TIERS.layers.audit），结论见 tests/_archive/README.md；不进 run-all / gateSet / 打包清单，仅作证据留档。
 // V1.2.0 | 2026-12-25 看板 #431：注释回源——每回合 eventBus.clearAll() 已迁至 core/227-battle-round-prep.js installRoundMechanics（原 core/210:142 过期）；判据/断言不变
 // V1.0.0 | 2026-10-31 夜间第 162 轮：PHANTOM_CONFUSE 的「小昭·兄」分支定向取证（新增观察项）
 //   承接第 161 轮【最高·下轮】：⑤b-2「非样本缺口」那 5 条要逐个配定向用例，phantomReveal /
@@ -41,7 +42,7 @@
 //   全前置就绪 N 次而期望命中 ≈ 0.2N 次却恒 0 ⇒ 这是「该发没发」，不是「结构不可达」，
 //   **结论方向反转**：由「可提核销（当死代码删）」改为「疑似隐匿失效（疑点甲）」，
 //   删掉一条还在服役的发射点比留着它危险得多，故本件在这个最容易被误判的档位上选择把它**按住不核销**。
-export const VER = 'tests/phantom-confuse-brother-case.mjs V1.2.0';
+export const VER = 'tests/_archive/phantom-confuse-brother-case.mjs V1.2.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,7 +59,7 @@ globalThis.window = globalThis;
 globalThis.self = globalThis;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 
 const SEEDS_N = Number(process.env.SEEDS_N || 20);      // seed 1..20
 const STAGES = [1, 2, 3, 4, 5, 6, 7];
@@ -106,23 +107,23 @@ const sp = { ok: reasons.length === 0, reasons };
 // ── 段二 定向扫描 ────────────────────────────────────────────────────────
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
        { initBattleTeams }, { GlobalStore }, { FACT_TYPES: FT }, { BUFF_TYPES }] = await Promise.all([
-    import('../core/201-config-5v5.js'),
-    import('../infra/102-core-utils.js'),
-    import('../core/210-battle-round.js'),
-    import('../modules/330-battle-init.js'),
-    import('../infra/104-global-store.js'),
-    import('../infra/106-battle-enums.js'),
-    import('../infra/106-battle-enums.js')
+    import('../../core/201-config-5v5.js'),
+    import('../../infra/102-core-utils.js'),
+    import('../../core/210-battle-round.js'),
+    import('../../modules/330-battle-init.js'),
+    import('../../infra/104-global-store.js'),
+    import('../../infra/106-battle-enums.js'),
+    import('../../infra/106-battle-enums.js')
 ]);
-const { CAMP_TYPES } = await import('../infra/106-battle-enums.js');
-const { eventBus } = await import('../infra/101-event-bus.js');
-const { SIGNAL_TYPES } = await import('../infra/106-battle-enums.js');
-const { tickAndPickBuffs } = await import('./_lib/buff-picker.mjs');
+const { CAMP_TYPES } = await import('../../infra/106-battle-enums.js');
+const { eventBus } = await import('../../infra/101-event-bus.js');
+const { SIGNAL_TYPES } = await import('../../infra/106-battle-enums.js');
+const { tickAndPickBuffs } = await import('../_lib/buff-picker.mjs');
 // ★ 第 171 轮：permHas / hasActiveBuff 收口为 tests/_lib/buff-state-query.mjs 唯一来源
 //   （本文件与 xiaozhao-horse-carry-case 各存一份逐字相同的副本，被 second-source-scan 判为
 //    「铁证如山的第二份」；纯搬迁，行为零变化 —— 详见公共件头部）。
-const { permHas, hasActiveBuff } = await import('./_lib/buff-state-query.mjs');
-await import('./_lib/install-mechanics.mjs');
+const { permHas, hasActiveBuff } = await import('../_lib/buff-state-query.mjs');
+await import('../_lib/install-mechanics.mjs');
 await loadGameData();
 // 第 162 轮：小昭.hexEnhance 已迁到 content/002-hex-enhance.json，启动链一并 loadHexEnhanceData（缺口由 tests/hex-boot-chain-guard.mjs 点名）
 await loadHexEnhanceData();
@@ -136,7 +137,7 @@ const MAX_ROUND = CONFIG.MAX_ROUND || 35;
 //     并推断「node 侧回放通道根本不发该信号」（第 162 轮疑点乙）。本轮已在 signal-channel-guard 里证伪：同一写法换成
 //     「每 step 重登」后实测 42 场发 3443 次（均 82 次/场）——信号一直在发，被清掉的是探针自己。
 //   现写法：每 step probe.ensure() 重登（on 自带按 priority+key 去重，同回合重复调用不堆积），主代码一行不改。
-const { createSignalProbe, isAliveProbe } = await import('./_lib/signal-probe.mjs');
+const { createSignalProbe, isAliveProbe } = await import('../_lib/signal-probe.mjs');
 let curBro = null;   // 本回合的兄单位（每回合 clone，故每回合重指）—— 段二回合计数的兜底
 const cnt = { enemy: 0, permLive: 0, noEnemyMc: 0, hasFakeTarget: 0 };
 // 疑点甲的机制验证（本轮新增）：install 期捕获的引用 = 回合**开始时**那批对象里的兄。

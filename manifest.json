@@ -1,5 +1,5 @@
 {
- "ver": "087a76c877fe1830622ab73fc1b9791297673238cc0f4d2a6fbc2d766f1d669c",
+ "ver": "c674cdcd46094486596a9853b64754130c322a04d4e1bf92f83ea4e9e5218eb8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 282,
  "files": [
@@ -481,7 +481,7 @@
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
-   "3ea9cd87f48ddc011bef1fd58d75974d6d84ea7ee50465d307cfbc5f11047d2a"
+   "060649d002835e5cab156239a99e4336567a85cae2d46b08163066e560b9e28b"
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
@@ -505,7 +505,7 @@
   ],
   [
    "modules/318-elite-mingjiao-eagle.js",
-   "95b0fe9a718c47f78da99cf93a40602714019ee9873268e0d67719d9d83d4afb"
+   "ccced4ebdf17a7d65da855dc85e83b6202c9c7bf5b517e62affd0dc1da5c9154"
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
@@ -1061,7 +1061,7 @@
   ],
   [
    "ui/730-error-capture.js",
-   "122a17e5043e01668a1c0ea3d88ff55dabd55a02e28b5b230be64db50dda10ff"
+   "5390ad5873141052542723bde8f1be2e61f63dc1ee08884a6d20e8fe280f819b"
   ],
   [
    "ui/731-perf-preview.js",

@@ -1,3 +1,4 @@
+// V1.9.0 | 2026-12-28 线C 一次性审计归档：classify() 新增 tests/_archive/ ⇒ archived 免跑分类（含自咬探针一条）；判据/阈值/基线零改。
 // V1.7.0 | 2026-12-19 #238：新增「重件耗时表（只报不判红）」——按实测 elapsed 列耗时前五，把关键路径显形。
 //   由头：#231 报孤儿普查 71.4s 回升，但 #227 已优化 ceiling-probe；本轮量清——回升非代码回归（#227 代码今日重跑同为 61s），
 //   是 4 路池里两件 census 探针(mechanism-coverage ~35s / coverage-ceiling-probe ~35s 独占)争 6 核各涨到 ~50s。
@@ -74,7 +75,7 @@ import { auditAnchorSites, stripComments, selfCheck as truthSelfCheck } from './
 // V1.8.0 | 2026-12-25 #391：新增红孤儿「只读归因覆盖层」（tests/_registry/orphan-red-triage.json）。
 //   逐条给「定性/根因/证据/下一步」，让 13 条红孤儿从「红了没人盯」变成「红了有人认领」；
 //   ★ 纯叠加：不读进 reds 判定、不豁免任何一条、不改退码/阈值/基线/分母；新红自动落「未定性（新红）」。
-export const VER = 'tests/orphan-selftest-sweep.mjs V1.8.0';
+export const VER = 'tests/orphan-selftest-sweep.mjs V1.9.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -224,6 +225,9 @@ function classify(rel, importedBases, registry) {
     // ★ 2026-11-06 迭代：一次性取证/打桩探针（_tmp- 前缀）。ver-bump / ver-drift 早已统一排除
     //   此前缀（无版本可追溯的转瞬文件），本件旧版只特判 _verify*，于是把并行会话误入库的
     //   _tmp-probe-meteor.mjs 当真孤儿跑出红。免跑但点名（见 main 的临时探针汇总），不静默跳过。
+    // ★ 2026-12-28 线C 一次性审计归档（HEALTH_TIERS.layers.audit）：tests/_archive/ 下是已结案的一次性取证脚本，
+    //   结论已写文档、不进 run-all；免跑但点名（不静默跳过），与 _tmp / _verify 豁免同口径。
+    if (rel.startsWith('tests/_archive/')) return { kind: 'archived', why: '一次性审计归档（结论已写文档、HEALTH_TIERS.layers.audit，不进 run-all），免跑但点名' };
     if (/^tests\/_tmp.*\.mjs$/.test(rel)) return { kind: 'tempProbe', why: '一次性取证/打桩探针，非守门非自检；node 直跑的 exit≠0 是探针输出而非缺陷（与 ver-bump/ver-drift 已排除 _tmp-* 同口径）。★ 若已被 git 追踪，属并行会话全量入库误收，应清理出 tests/' };
     if (rel === RUN_ALL) return { kind: 'entry', why: '总入口本身，跑它会无限递归' };
     if (rel === SELF) return { kind: 'self', why: '本件自身，跑它会无限递归' };
@@ -271,6 +275,7 @@ function classifySelfCheck() {
         ['tests/zz-orphan-probe.mjs', new Set(), 'orphan', '既没在册也没人 import ⇒ 就是该普查的孤儿'],
         ['tests/zz-lib-probe.mjs', new Set(['zz-lib-probe.mjs']), 'library', '被别处 import ⇒ 是库，不静默当孤儿'],
         ['tests/health-rules/zz-runtime-probe.js', new Set(), 'runtimeRule', 'health-rules/ 前缀走浏览器宿主（真实前缀，非虚构）'],
+        ['tests/_archive/zz-archived-probe.mjs', new Set(), 'archived', 'tests/_archive/ 前缀走归档免跑（不静默跳过）'],
     ];
     const out = [];
     for (const [rel, bases, want, why] of probe) {
