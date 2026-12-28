@@ -11,7 +11,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 
 // V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-export const VER = 'modules/343-common-shield-steal.js V1.2.12';
+export const VER = 'modules/343-common-shield-steal.js V1.3.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 const STEALER_NAME = '张松溪';
@@ -159,16 +159,13 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     return { kept: nominal - stolen, stolen };
 }
 
-// 注册「直回血出口」的前置钩子（2026-11-19 老板拍板：飞行再生/休息回血也可被智取）：
-//   这两条不走 EFFECT_TYPES.HEAL 声明，core 侧在 applyStatChange 前调 stealHealByHook 过这里；
-//   core 不反向 import modules，故由本模块自注册。
-setHealStealHook((unit, amount, A, B, log) => stealHealHalf(unit, amount, A, B, { log }).kept);
-// 护盾出口同理自注册（T-LAYER-260）：core/216 九阳溢出转盾不再直接 import 本模块，改为调用 core/214 的钩子
-setShieldStealHook((unit, amount, A, B, log) => stealShieldHalf(unit, amount, A, B, { log }));
-// 2026-12-27 线A：张松溪「智取」挂核心技能卡身份（回血/护盾前置钩子已在本模块自注册，card 负责 owner 声明与偷学可见性）
+// 2026-12-28 线A-5：张松溪「智取」真技能卡（onInstall 注册直回血/护盾前置钩子；setter 覆盖式，重复安装幂等）
 registerAbilityCard({
     id: 'zhangSongXi.zhiQu',
     owner: '张松溪',
     label: '智取',
-    onInstall() {}
+    onInstall() {
+        setHealStealHook((unit, amount, A, B, log) => stealHealHalf(unit, amount, A, B, { log }).kept);
+        setShieldStealHook((unit, amount, A, B, log) => stealShieldHalf(unit, amount, A, B, { log }));
+    }
 });

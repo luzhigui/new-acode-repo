@@ -1,5 +1,5 @@
 {
- "ver": "e98441716f0681e070f7ea4975524117234b62f79b6ef337274dc3c66ddf73a4",
+ "ver": "c28f47e44cdffc3b022deefb516f2416e7dc9797b8d58f7f538e9773e7c5f1a8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 286,
  "files": [
@@ -621,7 +621,7 @@
   ],
   [
    "modules/343-common-shield-steal.js",
-   "b376a0c69bef66e74aa4a54440939e8d893b049c42126ea9ffe3540545903aa2"
+   "654747a247af8c5182e6bf830b54616253f5305425e0caa1959e84d2d8f4d600"
   ],
   [
    "modules/344-common-mech-poison-monk.js",
