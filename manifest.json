@@ -1,5 +1,5 @@
 {
- "ver": "0d76b50afb497c6b82926d31ed4de13a320e7481e52888f7b5b3f73b30420079",
+ "ver": "aca110bf4743b4f88e60d62652d623ead910abdd698722ae12c504f37a650852",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
@@ -533,7 +533,7 @@
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
-   "165ab10c0a0552a613c727bbb781699a3dcdd5684064e3e4bda82e4825049109"
+   "7122c65460470dda0dcf82d1dc95e7edd87b1537971d6c3a48466359facb2c3b"
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",

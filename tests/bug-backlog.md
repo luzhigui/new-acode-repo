@@ -26,6 +26,7 @@
 | 2026-12-28 | 已加守门 | 锚点可点到 `- - - - -` 分隔线；手动锚点 `nos` 是 DOM 下标、自动抓取 `nos` 是 battleLog 下标却共用字段；面板文案写「前8+后2」实际 30+5 | `ui/733` `ui/730` | 分隔线不选并自动吸附最近正文行；`indexBasis` 标明 `battleLog`/`dom`，DOM 行优先读 `data-bug-log-no`；提示文案按 `LOG_CTX_BEFORE/AFTER` 实时拼 | 本轮切片升级 | UI 静态核对 |
 | 2026-12-28 | 已加守门 | 常规 18 场基线抽不到 carry 雄鹰，稀有组合规则 skip 被当成 pass（没抽到=假绿） | `tests/health-rules/9183` | `tests/bug-targeted-replay.mjs V1.0.0`（固定 4 人空 5 号位带 carry 强制召雄鹰，solo 分支补雌鹰；命中才 PASS，没抽到判 FAIL；已挂 run-all OBSERVES+hard） | 本轮守门补强 | 已回归 |
 | 2026-12-28 | 已修复 | Bug 记录只有本机 localStorage 最多 60 条，无状态标签/去重/关联提交或规则/导出到仓库台账 | `tools/8038-bug-records.html` `ui/742` `ui/739` `modules/361` | 8038 与游戏内列表均带生命周期状态；8038 支持状态/关键词筛选、同签名重复提示、关联守门/修复提交、导出回归台账 Markdown；`bugSignature/normalizeBugStatus` 离线自证 | 本轮治理升级 | 流程闭环 |
+| 2026-12-28 | 已加守门 | 众志成城补员召出第二只寒离飒时，两套技能卡都用 `findAlive` 绑到第一只：单次命中双触发九阳/寒冰，出现两行回复日志、两行飘字并真实双回血（110→173→236） | `modules/319-elite-mingjiao-hanlisa.js` | `bug-targeted-replay.mjs V1.1.0` 同名双寒离飒自检（各绑各的实例，单次命中至多一份九阳回血且不串另一只） | 本轮修复 | 已回归 |
 | 2026-12-28 | 自动化不在射程 | BGM/语音/纯字色等纯观感项无客观自动化判据 | 音频/UI | 记录页标 `自动化不在射程` 并写人工复核口径；切片升级后至少能带锚点快照/显示轨迹辅助人工复核 | — | 不阻塞 |
 
 ## 使用说明（给后续会话）

@@ -1,13 +1,15 @@
 import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAttack, setStateHlsCharging, setStatePermShield, setStateShield } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
-// 预估字节数：约 24.4 KB（24950 字节）
+// 预估字节数：约 26.0 KB（26591 字节）
+// V3.1.1 | 2026-12-28 修同名复制体双监听：onInstall 认 self（ctx.holder），不再 findAlive 取第一只寒离飒；众志补员召出第二只时各绑各的实例
+// V3.1.0 | 2026-12-28 技能卡化（registerAbilityCard 玄冥黑煞），行为不变
 // V2.6.2 | 2026-12-25 寒离飒每次刷盾/护盾溢出后回填当条 _entryFrozen.shield，护盾条与播报同帧刷新（不再等下一步）
 // V2.6.1 | 2026-12-25 修复寒离飒强化战报「获得 0 点护盾」与「30% 盾已刷新」旧文案：改用 content 真值 shieldPct/extraShieldPct 播报 25%+20% 两段护盾
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.1.0';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.1.1';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -21,7 +23,7 @@ import { resolveRoundStatGrants } from '../core/217-effect-handlers.js';
 import { resolveDeaths } from '../core/211-battle-attack-steps.js';
 import { stealShieldHalf } from './343-common-shield-steal.js';
 import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
-import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
+import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
 
@@ -33,7 +35,9 @@ registerAbilityCard({
         const { A, B, log } = ctx;
         const self = ctx.holder;
 
-            const hls = findAlive([A, B], u => !!u.isHanLiSa);
+            // 多实例化：认 self=本只寒离飒；仅 self 缺失/阵亡才回退全场找第一只。
+            //   众志成城补员可召出同名第二只寒离飒，若仍 findAlive 取第一只，两张卡会各挂一套监听给同一只，九阳/寒冰双触发。
+            const hls = selfOrFindAlive(self, [A, B], u => !!u.isHanLiSa);
             if (!hls) return;
 
             // 控制位移免疫·开局常驻（老板口径：被闪避反击/击退/换位只掉血不动窝；守卫在 core/212+214）
