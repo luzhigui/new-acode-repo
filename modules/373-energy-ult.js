@@ -1,5 +1,5 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 21.4 KB（约 21920 字节）
+// 预估字节数：约 22.3 KB（约 22800 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -28,7 +28,8 @@
 // V2.3.0 | 2026-12-26 主梁 1：专属奥义注册表从模块私有数组迁到 core/247 通用触发器名册（kind='energyUlt'），行为不变。
 // V2.4.0 | 2026-12-27 炎魔狮王改用专属奥义（modules/367 自注册，priority 10）：通用远程奥义不再匹配 BLAZE_LORD（炎魔）
 // V2.5.0 | 2026-12-28 三渡（渡厄/渡劫/渡难）统一改用奥义·职业精进（priority 5，压过防战/飞行通用奥义），按本局职业给对应职业加成
-export const VER = 'modules/373-energy-ult.js V2.5.0';
+// V2.6.0 | 2026-12-28 三渡同气连枝：任一三渡实际回复能量时，同阵营另外两渡各同时回复其 1/2（向下取整；共享回能不二次扩散）
+export const VER = 'modules/373-energy-ult.js V2.6.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -239,7 +240,7 @@ function drainEnergyUltPending(log) {
     flushEnergyFacts(log);
 }
 
-function gainEnergy(unit, amount, raw) {
+function gainEnergy(unit, amount, raw, fromSanDuShare) {
     if (!unit || !unit.alive || !(amount > 0)) return;
     const cfg = EU();
     const before = getEnergy(unit);
@@ -254,6 +255,20 @@ function gainEnergy(unit, amount, raw) {
     if (after < cfg.max) unit._energyHold = false;
     emitHpChange(unit);
     queueGainFloat(unit, gained);
+    // 三渡同气连枝：任一人本次实际回能 >0，同阵营另两渡各同步回其 1/2（向下取整）；
+    // 共享回能自身不再触发二次扩散（fromSanDuShare=true），避免 0.5 递归无限套娃。
+    if (gained > 0 && !fromSanDuShare && isSanDuUnit(unit)) {
+        const share = Math.floor(gained / 2);
+        if (share > 0) {
+            const seen = new Set();
+            for (const u of allUnitsOf(raw)) {
+                if (!u || !u.alive || u.uid === unit.uid || seen.has(u.uid)) continue;
+                if (u.camp !== unit.camp || !isSanDuUnit(u)) continue;
+                seen.add(u.uid);
+                gainEnergy(u, share, raw, true);
+            }
+        }
+    }
     if (after >= cfg.max) {
         queueFullLine(unit);
         // 有 log 的正常战斗时机（出手/受击/闪避）当场放；无 log 的 HP_LOSS_APPLIED 一律挂起，步末 drain 统一带 log 放

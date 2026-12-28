@@ -1,5 +1,5 @@
 {
- "ver": "9fd9bbf0e5f1fb0befe82e7e85ee36dd0d9d8453b0a7745ab635cd7c3e498c52",
+ "ver": "d47784b84743f6d183ab213e5c72e02065d78dc0e1112468be8c377bd127bf3a",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 286,
  "files": [
@@ -741,7 +741,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "1e74b20451efee255a111501cdbfd48c8417efbee8d8e15f144f958868720846"
+   "9f4dd4ce506247e3c728f7ba0e8b23aa0e40027f87700dd3aed1ef71a0b7e047"
   ],
   [
    "modules/374-songqingshu-handlers.js",
