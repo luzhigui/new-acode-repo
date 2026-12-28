@@ -1,7 +1,8 @@
 // player/513-battle-export.js — 战报录制 / 净化 / 增量瘦身 / 导出
-// 预估字节数：约 14.0 KB（14315 字节）
+// 预估字节数：约 14.6 KB（14900 字节）
+// V1.7.1 | 2026-12-28 录制 meta 增加 lineup 开局阵容快照（供复制日志头部使用）
 // V1.7.0 | 2026-12-25 战报编解码纯函数拆至 player/514-battle-report-codec.js
-export const VER = 'player/513-battle-export.js V1.7.0';
+export const VER = 'player/513-battle-export.js V1.7.1';
 console.log('[战报] 模块已加载:', VER);   // 版本指纹：调试时第一眼认出版本（缓存问题一眼定案）
 
 // 抽签契约版本（单一真源在 modules/330-battle-init.js）
@@ -21,7 +22,9 @@ export function startBattleRecording(meta) {
             mode: (meta && meta.mode) || 'single',   // single | pvp-host | pvp-guest
             seed: (meta && meta.seed) != null ? meta.seed : null,
             // 本局抽签契约版本：回放/跑批据此判断战报与当前抽签规则是否同源（联机从机与房主已在入口校验一致）
-            rngContractVersion: (meta && meta.rngContractVersion) || RNG_CONTRACT_VERSION
+            rngContractVersion: (meta && meta.rngContractVersion) || RNG_CONTRACT_VERSION,
+            // 开局阵容快照（复制日志头部「初始阵容」用；老战报无此字段时导出层回退实时单位）
+            lineup: (meta && Array.isArray(meta.lineup)) ? meta.lineup : null
         },
         steps: []
     };
@@ -74,6 +77,12 @@ export function finishBattleRecording(winner) {
 /** 战报弹窗取本局战报（GAMEOVER 后有值；新一局开打会先返回旧档，收尾时被覆盖）。 */
 export function getBattleRecording() {
     return _lastReport;
+}
+
+/** 取当前战报录制 meta：战斗进行中取正在录的那一局，结束后取上一份定稿。 */
+export function getBattleRecordingMeta() {
+    if (_recording) return _recording.meta;
+    return _lastReport ? _lastReport.meta : null;
 }
 
 import { countRounds, plainStep, applyDelta, makeFileName, rehydrateReport, migrateReport, CURRENT_REPORT_VERSION } from './514-battle-report-codec.js';

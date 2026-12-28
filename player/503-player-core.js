@@ -1,7 +1,7 @@
 // player/503-player-core.js — 战斗播放入口（单机/从机/回放）+ clock 桥接（收尾结算已外置 player/516）
-// 预估字节数：约 25.9 KB（26508 字节）
+// 预估字节数：约 14.6 KB（14949 字节）
 import { setActed, setDeadFlag } from '../core/218-state-keys.js';
-export const VER = 'player/503-player-core.js V7.2.0';
+export const VER = 'player/503-player-core.js V7.2.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -107,7 +107,12 @@ export async function playBattle() {
     const careerRounds = [];
 
     // 战报导出：开一条录制（单机/房主同路；从机在 playBattleGuest 单独喂）
-    startBattleRecording({ stage: GlobalStore.get('currentStage'), mode: netLinked ? 'pvp-host' : 'single', seed: c.snapshot._rngSeed });
+    // 2026-12-28：把开局站位/阵容一并交给战报录制，供复制结构化日志时输出「初始阵容」头
+    const lineupSnapshot = [
+        ...c.snapshot.ally.map(u => ({ uid: u.uid, name: u.name, role: u.role, pos: u.pos, camp: 'ally' })),
+        ...c.snapshot.enemy.map(u => ({ uid: u.uid, name: u.name, role: u.role, pos: u.pos, camp: 'enemy' }))
+    ];
+    startBattleRecording({ stage: GlobalStore.get('currentStage'), mode: netLinked ? 'pvp-host' : 'single', seed: c.snapshot._rngSeed, lineup: lineupSnapshot });
 
     while (!isBattleOver) {
         if (abortSig && abortSig.aborted) return;

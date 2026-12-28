@@ -1,7 +1,8 @@
 // ui/705-main-dialogs.js — 主界面弹窗（战报 / 音乐 / 投票 / 倒计时 / 日志工具）
-// 预估字节数：约 17.3 KB（17688 字节）
+// 预估字节数：约 17.6 KB（18031 字节）
+// V6.7.1 | 2026-12-28 日志工具补「最近一回合」「关键事件」两个复制档
 // V6.7.0 | 2026-12-25 战报弹窗拆至 ui/736-battle-report.js，705 保留同名转口
-export const VER = 'ui/705-main-dialogs.js V6.7.0';
+export const VER = 'ui/705-main-dialogs.js V6.7.1';
 export { showBattleReport } from './736-battle-report.js';
 
 import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
@@ -297,9 +298,11 @@ export function bindCopyLogButton(showModal, copyLogToClipboard) {
         copySection.innerHTML = '<div style="color:#aaa;font-size:11px;margin-bottom:6px;">📝 日志复制</div>';
 
         const copyBtns = [
-            { text: '📋 普通日志', value: 'normal', desc: '不含体检/版本信息' },
-            { text: '📋 全部日志', value: 'all', desc: '包含所有内容' },
-            { text: '📋 最新15行', value: 'recent15', desc: '最近15条记录' }
+            { text: '📋 普通日志', value: 'normal', desc: '不含详细计算行，含阵容与统计' },
+            { text: '📋 全部日志', value: 'all', desc: '包含详细计算行' },
+            { text: '📋 最新15行', value: 'recent15', desc: '最近15条记录' },
+            { text: '📋 最近一回合', value: 'lastRound', desc: '只复制最后一回合' },
+            { text: '🔥 关键事件', value: 'key', desc: '阵亡/控制/闪避/上限变化等关键行' }
         ];
         copyBtns.forEach(b => {
             const btn = document.createElement('button');
