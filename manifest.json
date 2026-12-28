@@ -1,11 +1,11 @@
 {
- "ver": "4a1438cbaffc48f7643f575bd359397b0997b83a50544b5a9f1bdb1d8beae40c",
+ "ver": "4becefb3599ca86a4ba6ff553bfaea4f7f6dde46323eda625817772ba343df08",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
   [
    "content/001-game-data.json",
-   "0329fa268b23bd995515c5186e01dbca27ff7c6a9488c744b3d0092885ef58ff"
+   "ff64493b636d4da0746a8c31ece823eaea31131dc1e9f13b8b97f901372d92c6"
   ],
   [
    "content/002-hex-enhance.json",
@@ -789,7 +789,7 @@
   ],
   [
    "player/503-player-core.js",
-   "342fc4631fcd75117a1495121f7c2e5e10be520257a06627beb18f247594a543"
+   "9442b8b01f02d1795f3f1cfdc3740951a401f9f5dbe2c413765f4c20f6761c8b"
   ],
   [
    "player/504-player-play-step.js",
@@ -829,7 +829,7 @@
   ],
   [
    "player/513-battle-export.js",
-   "f93ace7aabc4366dd033b2ce394085950601fea0cbc4acdbac37684965d4eeeb"
+   "1607a27fd5be857fdbf160f59186f0f49b64ea5e101e7dedfea3ca44ce4f402a"
   ],
   [
    "player/514-battle-report-codec.js",
@@ -845,7 +845,7 @@
   ],
   [
    "player/517-nonhost-entries.js",
-   "89119b7f674ea6b155c9c046ad17611ae5a23eefae9af0e49cdbf4638ffe7463"
+   "6331af8940efa96739041b0ea6fd275b8d451c859673d0953b58d91557bd77b2"
   ],
   [
    "render/401-fact-renderer.js",
@@ -973,7 +973,7 @@
   ],
   [
    "ui/701-main-utils.js",
-   "5606e04194653f8925610dde635a85b0c5965127e3969727c08f70959ae61a77"
+   "e4c6bb8b652ab96f70eb5380870686f08eeb8b37b60d7d36ac5cf5751511ec67"
   ],
   [
    "ui/702-main-5v5-test.js",
@@ -989,7 +989,7 @@
   ],
   [
    "ui/705-main-dialogs.js",
-   "9f86b50596f43d482165233ae6482b23d238d75709b94b3e47241dfc958be865"
+   "ce0216e3472075489107afa4e4365c7fa835d570930baf755b6b99cba4316702"
   ],
   [
    "ui/706-main-battle.js",
@@ -1101,7 +1101,7 @@
   ],
   [
    "ui/736-battle-report.js",
-   "7acc20e5ef50655512b6428330493658a17c4e052b23c58a1b7fb2e347ff39ad"
+   "cbe72976285d1c0b0a44bd36068aec05ae64bbef93c0c7056524cd01722a4ae5"
   ],
   [
    "ui/737-bug-context.js",
