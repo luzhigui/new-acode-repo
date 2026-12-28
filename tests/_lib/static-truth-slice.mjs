@@ -130,11 +130,12 @@
 // V2.5.0 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批首批——TTLS 三档（237 ⇄ 270，取值全等零分叉）
 //   收成公共件 MOD_TTLS，两处改 import；族数 5 → 4、清单常量 67 → 65。收口棘轮同步补两格（MOD_TTLS 在册 +
 //   取值钉死 permanent/round/attached + 纯字面量导出形态），防止回抄或静默改档。阈值一字未动。
+// V2.7.0 | 2026-12-28 看板 #481：DUP_WITNESS 的 fail 证人核销（三份自检入口已改写为同名异体、identical=0），identical 下界改由 expect:true 证人推导，抽出 classifyDupGroups 纯函数并补内存合成正/负/排除三牙；生产判据/阈值/基线/退码零改。
 // V2.6.0 | 2026-12-22 看板 #353：stripCommentsPreserving 改等长扫描器，补字符串/模板/正则保护与普通除法判定，注释逐字符换空格/换行原样保留；补 http://、/a\/\/b/、真注释放空、等长/换行自证；判据/阈值/基线零改。
 // V2.5.2 | 2026-12-22 看板 #344：codeMask 同步正则字面量保护（/['"]/ 不再让引号把后续行误标 comment）。
 // V2.5.1 | 2026-12-22 看板 #341：stripComments 补正则字面量保护（9057 的 `/['"]/` 不再让引号吞后续注释/代码）。
 //   只增正则识别与上下文判定；字符串/模板/注释剥离与块注释留空格契约不变，不动任何判据/阈值/基线。
-export const VER = 'tests/_lib/static-truth-slice.mjs V2.6.0';
+export const VER = 'tests/_lib/static-truth-slice.mjs V2.7.0';
 
 // ---------------------------------------------------------------------------
 // ⓪ 主代码目录清单（唯一来源，2026-11-10 第 202 轮收口）
@@ -613,25 +614,9 @@ function extractFnSource(src, idx) {
     return null;
 }
 
-export function auditDupFnNames(dir) {
-    const dirs = [dir, dir + '/_lib', dir + '/health-rules'];
-    const groups = new Map();
-    for (const d of dirs) {
-        if (!fs.existsSync(d)) continue;
-        for (const f of fs.readdirSync(d).filter(x => x.endsWith('.js') || x.endsWith('.mjs'))) {
-            const rel = (d === dir ? '' : path.basename(d) + '/') + f;
-            const src = fs.readFileSync(path.join(d, f), 'utf8');
-            const seen = new Set();
-            for (const m of src.matchAll(RE_FN_DEF)) {
-                const name = m[1];
-                if (seen.has(name)) continue; // 同文件内重名只取第一处，避免把重载误算成"第二份"
-                seen.add(name);
-                if (!groups.has(name)) groups.set(name, []);
-                groups.get(name).push({ file: rel, body: extractFnSource(src, m.index) });
-            }
-        }
-    }
-    const skip = new Set(DUP_FN_ALLOWLIST.map(a => a.name));
+// V2.7.0 #481：把「分组→两桶」分出纯函数，让自证能用内存合成样本证明正/负路径，
+//   不再依赖真树「必须留一份逐字重复」来证明检测器没瞎（收口越成功越假红的病根）。
+export function classifyDupGroups(groups, skip = new Set()) {
     const identical = [], sameNameOnly = [];
     for (const [name, list] of groups) {
         if (skip.has(name)) continue;
@@ -654,6 +639,28 @@ export function auditDupFnNames(dir) {
     }
     identical.sort((a, b) => b.copies - a.copies || a.name.localeCompare(b.name));
     sameNameOnly.sort((a, b) => b.copies - a.copies || a.name.localeCompare(b.name));
+    return { identical, sameNameOnly };
+}
+
+export function auditDupFnNames(dir) {
+    const dirs = [dir, dir + '/_lib', dir + '/health-rules'];
+    const groups = new Map();
+    for (const d of dirs) {
+        if (!fs.existsSync(d)) continue;
+        for (const f of fs.readdirSync(d).filter(x => x.endsWith('.js') || x.endsWith('.mjs'))) {
+            const rel = (d === dir ? '' : path.basename(d) + '/') + f;
+            const src = fs.readFileSync(path.join(d, f), 'utf8');
+            const seen = new Set();
+            for (const m of src.matchAll(RE_FN_DEF)) {
+                const name = m[1];
+                if (seen.has(name)) continue; // 同文件内重名只取第一处，避免把重载误算成"第二份"
+                seen.add(name);
+                if (!groups.has(name)) groups.set(name, []);
+                groups.get(name).push({ file: rel, body: extractFnSource(src, m.index) });
+            }
+        }
+    }
+    const { identical, sameNameOnly } = classifyDupGroups(groups, new Set(DUP_FN_ALLOWLIST.map(a => a.name)));
     const fails = [];
     if (identical.length > DUP_FN_RATCHET) {
         fails.push('逐字重复函数 ' + identical.length + ' 组 > 棘轮上限 ' + DUP_FN_RATCHET + '（只降不抬；要抬须拍板）');
@@ -1284,7 +1291,7 @@ function runSelfChecks(fails) {
     const DUP_WITNESS = [
         { name: 'readIfAbs', expect: false, why: '第 165 轮(续) 收口为 tests/_lib/read-if-abs.mjs 唯一来源（contract-binding-drift / rule-binding-drift 两处内联副本消除，重复真消失；今后 tests 下若再冒出第二份同体 readIfAbs 即判回归）' },
         { name: 'parentDmgOf', expect: false, why: '2026-11-09 核销：第 152 轮点名的两份（health-rules/151 与 159）里 151 那份已不在盘，实测全 tests 仅 159 一处定义 ⇒ 重复真消失，不是检测失灵；今后若再冒出第二份同体定义，本条按「重复回归」报红' },
-        { name: 'fail', expect: true, why: '第 152 轮点名至今仍在（三份自检入口）' },
+        { name: 'fail', expect: false, why: '2026-12-28 看板 #481 核销：第 152 轮点名的三份自检入口已各自改写，实测 identical=0 / sameNameOnly=6（fail 同名异体）⇒ 逐字重复真消失，不是检测失灵；今后若再冒出第二份同体定义，本条按「重复回归」报红' },
 { name: 'collectFacts', expect: false, why: '第 163 轮立 tests/_lib/fact-collect.mjs 为唯一收口；本轮消除 9002health-monitor.js / rules-replay.mjs 内联副本（含 121 漏 phantomFact 的口径分叉），重复真消失（不是检测失灵）' },
 { name: 'hasActiveBuff', expect: false, why: '第 171 轮立 tests/_lib/buff-state-query.mjs 为唯一收口；消除 phantom-confuse-brother-case.mjs / xiaozhao-horse-carry-case.mjs 两处内联副本（逐字相同，纯搬迁零行为变化），重复真消失（不是检测失灵）' },
 { name: 'permHas', expect: false, why: '第 171 轮立 tests/_lib/buff-state-query.mjs 为唯一收口；消除 phantom-confuse-brother-case.mjs / xiaozhao-horse-carry-case.mjs 两处内联副本（逐字相同，纯搬迁零行为变化），重复真消失（不是检测失灵）' },
@@ -1293,7 +1300,9 @@ function runSelfChecks(fails) {
     ];
     try {
         const d9 = auditDupFnNames(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-        const names9 = new Set(d9.identical.concat(d9.sameNameOnly).map(x => x.name));
+        // #481：DUP_WITNESS 的证词只针对「逐字重复 identical」，同名异体（sameNameOnly）不算重复回归；
+        //   否则把已核销的 fail 从 identical 收口到 sameNameOnly 后仍被误判为「重复又回来了」。
+        const names9 = new Set(d9.identical.map(x => x.name));
         for (const w of DUP_WITNESS) {
             if (w.expect && !names9.has(w.name)) {
                 fails.push('auditDupFnNames 没点出已知的逐字重复函数 ' + w.name + '（' + w.why + ' ⇒ 重复检测已失灵，报告会静默变绿）');
@@ -1314,10 +1323,26 @@ function runSelfChecks(fails) {
         if (checkWitnessFreshness(stale, () => 2).length) {
             fails.push('㉑ 正路径：定义数够 2 的证人竟被报过期 ⇒ 假红');
         }
-        // ★ 下界与「仍在册 expect:true 的逐字重复」对齐：nightly 171/172 收口后 tests 下真实 identical
-        //   只剩 fail×3 一组。0 组才判覆盖面塌。
-        if (d9.identical.length < 1) {
-            fails.push('auditDupFnNames 逐字重复只点出 ' + d9.identical.length + ' 组（应 ≥ 1）⇒ 重复检测覆盖面塌了');
+        // ★ 下界不再写死「真树必须留 1 组重复」（#481：收口成功反而假红），改由 DUP_WITNESS 里
+        //   expect:true 的证人数量推导；正/负路径另用 classifyDupGroups 内存合成牙证，不依赖真树残留。
+        const expectedIdentical = DUP_WITNESS.filter(w => w.expect).length;
+        if (d9.identical.length < expectedIdentical) {
+            fails.push('auditDupFnNames 逐字重复只点出 ' + d9.identical.length + ' 组（应 ≥ ' + expectedIdentical + '）⇒ 重复检测覆盖面塌了');
+        }
+        const synth = new Map([
+            ['__dupSame__', [{ file: 'a.mjs', body: 'function f(){return 1;}' }, { file: 'b.mjs', body: 'function f(){return 1;}' }]],
+            ['__dupDiff__', [{ file: 'c.mjs', body: 'function g(){return 1;}' }, { file: 'd.mjs', body: 'function g(){return 2;}' }]],
+            ['skip', [{ file: 'e.mjs', body: 'function h(){}' }, { file: 'f.mjs', body: 'function h(){}' }]]
+        ]);
+        const sc = classifyDupGroups(synth, new Set(['skip']));
+        if (sc.identical.length !== 1 || sc.identical[0].name !== '__dupSame__') {
+            fails.push('㉑ 合成正路径：两份逐字相同函数体竟没被点成 identical ⇒ 重复检测已瞎');
+        }
+        if (sc.sameNameOnly.length !== 1 || sc.sameNameOnly[0].name !== '__dupDiff__') {
+            fails.push('㉑ 合成负路径：同名异体竟没归入 sameNameOnly ⇒ 两桶分档失效');
+        }
+        if (sc.identical.some(x => x.name === 'skip')) {
+            fails.push('㉑ 合成排除路径：skip 名单未生效 ⇒ 排除名单失效');
         }
     } catch (e) {
         fails.push('auditDupFnNames 自身抛异常（' + (e && e.message ? e.message : String(e)) + '）⇒ 跨文件重复函数的守卫已失效');
