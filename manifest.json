@@ -1,5 +1,5 @@
 {
- "ver": "7d4992a4b75fc45c41f21d48c18c61d8e18a1eacef60a3d6f0ea906a4990bf3b",
+ "ver": "0d76b50afb497c6b82926d31ed4de13a320e7481e52888f7b5b3f73b30420079",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
@@ -229,7 +229,7 @@
   ],
   [
    "core/252-effect-heal-handlers.js",
-   "d6fb812953b674f2041bae65fdf34e8e82b162dd341486e80274887bcc5a3818"
+   "5508c7c5330655e561de37e4118964d198787958074678ed2d07def186c002d1"
   ],
   [
    "core/253-effect-combat-handlers.js",
@@ -485,7 +485,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "f536265e2fc240e6523a9255064722aaf4824c434044b20a98cf8ab3007e78df"
+   "10a2dbaf95eb47f2dc7fe55a08b45aa0e978b0914994340dc907e77ef5e4cbe2"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -701,7 +701,7 @@
   ],
   [
    "modules/361-error-capture-data.js",
-   "889f596978b4dee4e732bf6604b0839954f657e10ac2b4702367b075e71182bb"
+   "18036f528c16a38da973f550a16e7b40a2d047b3bf36c72a91396dd083b28739"
   ],
   [
    "modules/362-voice-lines.js",
@@ -749,7 +749,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "3259c5d7c1135a1aaa787c64cc92458fc4b2b91cd6943a7d7ba388cc9dc93507"
+   "6919e45f3995b9f06e2984328388ab4a3156a7fe3b86c26689bb10934f3fcab0"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -797,7 +797,7 @@
   ],
   [
    "player/504-player-play-step.js",
-   "5a174d3b16dce32b173ea5e3992b893e5cfe181df26731da95357d32b72db98f"
+   "3d83f3c782e3459abd27fb4f7499d072a5e3de483774803e5d81e12e1f5ae9f3"
   ],
   [
    "player/505-player-stage-actions.js",
@@ -821,7 +821,7 @@
   ],
   [
    "player/510-renderer.js",
-   "27fd4c8aca86cc4409c3e6462d72078dca626009a1787ad89e87f11e06fbf3af"
+   "fca18575b707771eb079b0c014d2f819acc20c95fbfcc5e19cebab8865b94bf6"
   ],
   [
    "player/511-battle-report.js",
@@ -1085,7 +1085,7 @@
   ],
   [
    "ui/730-error-capture.js",
-   "5390ad5873141052542723bde8f1be2e61f63dc1ee08884a6d20e8fe280f819b"
+   "62637e39c49dd168e8bba1cac80fae3ef9b893e7d585499aaebb81f2fb7af0a0"
   ],
   [
    "ui/731-perf-preview.js",
@@ -1097,7 +1097,7 @@
   ],
   [
    "ui/733-log-anchor-controller.js",
-   "01f975895e09e1b9be6839b79575afcdf296b2188a625a3739c0dafba234196a"
+   "66f50fe49e8f232df6444f7830b0bbe6c7c4710d1d0ac63b7f6e045e507ac11b"
   ],
   [
    "ui/734-lineup-controls.js",
@@ -1109,7 +1109,7 @@
   ],
   [
    "ui/737-bug-context.js",
-   "fa8f50dad9e2a318aa7dd9abc91740b4c7fcf75ff31de00bc160c384fb2d7d1e"
+   "f799bea73a0b9cc229056a09b00696fd31021f751c59809604119a563580f6cb"
   ],
   [
    "ui/738-perf-preview-style.js",
@@ -1117,7 +1117,7 @@
   ],
   [
    "ui/739-bug-record-format.js",
-   "388eeb90fa873c67cb05610321fa4a4fe383d164cf806b4022c0cbb375ad6fe5"
+   "e68216f2aef4c446bc0b43a653c26c0d1a8d7666ddd3ccb7e11cc3eeb074dbd2"
   ],
   [
    "ui/740-perf-preview-kit.js",
@@ -1129,7 +1129,7 @@
   ],
   [
    "ui/742-bug-saved-list.js",
-   "1767a3a6319da3789d2ca32c595eaf5d3d3c5822eebe5ec261ad52c1c67535d2"
+   "74821581469919b73b6de6325988fbcb847abcfca1504653e1bdc3a9103903de"
   ],
   [
    "ui/743-hanlisa-aim-art.js",
@@ -1137,7 +1137,7 @@
   ],
   [
    "ui/744-bug-unit-chips.js",
-   "340dc9cf4e477d6fe686249b2c22a9c28fe1d14dc16168f21ca12cebfa9c488a"
+   "416c8f72d5ecc916e75e66835f033b9235df592d4d01228b44f97e2dc91b7c32"
   ],
   [
    "ui/745-bug-error-list.js",

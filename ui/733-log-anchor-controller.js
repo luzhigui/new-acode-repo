@@ -1,7 +1,8 @@
 // ui/733-log-anchor-controller.js — 日志行点选锚点控制器（从 ui/730 拆出：点选样式/高亮/点击拦截/锚点读取）
-// 预估字节数：约 5.1 KB（5191 字节）
+// 预估字节数：约 5.9 KB
+// V1.1.0 | 2026-12-28 锚点修复：分隔线不选/自动吸附最近正文行；锚点读取附带 player/510 的 battleLog 下标，不再 DOM 下标与 battleLog 下标混用
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出日志锚点状态机；730 只消费返回 API，不再持有 DOM 点选细节
-export const VER = 'ui/733-log-anchor-controller.js V1.0.0';
+export const VER = 'ui/733-log-anchor-controller.js V1.1.0';
 
 export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast }) {
     // ---------- 日志行点选：用户手指指定锚点（不靠猜） ----------
@@ -29,10 +30,26 @@ export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast
         if (pickedLogEl) pickedLogEl.classList.remove('dsh-log-anchor');
         pickedLogEl = null;
     }
+    function isSeparatorEl(el) {
+        if (!el) return false;
+        if (el.querySelector && el.querySelector('.separator')) return true;
+        const t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        return /^[-\s]+$/.test(t) || /^-(\s*-\s*)+$/.test(t);
+    }
+    function isContentEl(el) {
+        return !!el && String(el.textContent || '').trim() && !isSeparatorEl(el);
+    }
     function logLineEls() {
         const logEl = document.getElementById('log');
         if (!logEl) return { logEl: null, kids: [] };
-        return { logEl: logEl, kids: Array.from(logEl.children).filter(el => String(el.textContent || '').trim()) };
+        return { logEl: logEl, kids: Array.from(logEl.children).filter(isContentEl) };
+    }
+    function logNoOf(el) {
+        if (!el || !el.dataset) return null;
+        const raw = el.dataset.bugLogNo;
+        if (raw == null || raw === '') return null;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : null;
     }
     function getLogAnchorInfo() {
         if (!pickedLogEl || !pickedLogEl.isConnected) return null;
@@ -40,7 +57,7 @@ export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast
         if (!logEl || pickedLogEl.parentElement !== logEl) return null;
         const i = kids.indexOf(pickedLogEl);
         if (i < 0) return null;
-        return { el: pickedLogEl, lineNo: i + 1, index: i, total: kids.length };
+        return { el: pickedLogEl, lineNo: i + 1, index: i, total: kids.length, logNo: logNoOf(pickedLogEl) };
     }
     function readDomAnchor() {
         const info = getLogAnchorInfo();
@@ -50,13 +67,28 @@ export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast
         const end = Math.min(kids.length - 1, info.index + logCtxAfter);
         const lines = [];
         const nos = [];
+        let hasBattleNo = false;
         for (let k = start; k <= end; k++) {
             lines.push(String(kids[k].textContent || '').replace(/\s+/g, ' ').trim());
-            nos.push(k);                        // 0 基，展示时 +1 = 日志区第 N 行
+            const bn = logNoOf(kids[k]);
+            if (bn != null) hasBattleNo = true;
+            // 0 基：DOM 行优先取 player/510 打的 battleLog 下标；旧节点没有时退回日志区序
+            nos.push(bn != null ? bn : k);
         }
-        return { total: kids.length, from: start, anchor: info.index - start, nos: nos, lines: lines };
+        const anchorLogNo = logNoOf(kids[info.index]);
+        return {
+            total: kids.length,
+            from: nos.length ? nos[0] : start,
+            anchor: info.index - start,
+            nos: nos,
+            lines: lines,
+            indexBasis: hasBattleNo ? 'battleLog' : 'dom',
+            logNo: anchorLogNo != null ? anchorLogNo : (info.index >= start && info.index <= end ? nos[info.index - start] : null),
+            lineNo: info.lineNo
+        };
     }
     function setLogAnchor(el) {
+        if (!isContentEl(el)) return;
         if (pickedLogEl === el) {               // 再点同一行 = 取消锚点
             clearLogAnchor();
             showToast('已取消锚点（记录时回到自动推测）');
@@ -78,7 +110,16 @@ export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast
         let line = e.target;
         while (line && line.parentElement !== logEl) line = line.parentElement;
         if (!line || line === logEl) return;
-        if (!String(line.textContent || '').trim()) return;
+        // 点到分隔线/空行：吸附到上方最近正文行，上方没有再看下方，不把「- - - - -」当锚点
+        if (!isContentEl(line)) {
+            const all = Array.from(logEl.children);
+            let i = all.indexOf(line);
+            let hit = null;
+            for (let k = i - 1; k >= 0; k--) { if (isContentEl(all[k])) { hit = all[k]; break; } }
+            if (!hit) for (let k = i + 1; k < all.length; k++) { if (isContentEl(all[k])) { hit = all[k]; break; } }
+            if (!hit) return;
+            line = hit;
+        }
         if (e.stopPropagation) e.stopPropagation();
         setLogAnchor(line);
     }, true);

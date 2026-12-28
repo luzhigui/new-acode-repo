@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <!-- tools/8038-bug-records.html — Bug 记录独立浏览页（不进游戏）
+     V1.1.0 | 2026-12-28 Bug 记录治理：生命周期状态（待处理/已确认/已修复/已加守门/不在射程/预期）、
+       关键词/状态筛选、同签名重复提示、关联守门/修复提交字段、导出回归台账 Markdown（可直接贴 tests/bug-backlog.md）
      V1.0.3 | 2026-11-23 删除单条后保持原滚动位置（页面 + #list 双层还原，不再跳回顶部）
      V1.0.2 | 2026-11-19 新建表单拆成三个常驻小标题的框（①本来应该怎样 ②怎么复现 ③实际看到什么），
        保存合并成【应该】【步骤】【实际】三段，与 modules/303 V6.6.8 完全同口径。
@@ -27,6 +29,17 @@
   .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; align-items: center;
     border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
   .bar .sp { flex: 1; }
+  .bar select, .bar input { background:#0f1115; color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:6px 9px; font:inherit; font-size:12px; }
+  .bar input { width:150px; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; margin-left:6px;
+    border:1px solid #4a4f5c; color:#cbd0dc; }
+  .badge.open { color:#ffcf7a; border-color:#7a5c2e; }
+  .badge.fixed { color:#8adf8a; border-color:#3a6b3a; }
+  .badge.guarded { color:#8fd3ff; border-color:#2f5772; }
+  .badge.out_of_scope, .badge.wontfix { color:#9a8a6a; border-color:#5a4630; }
+  .dup { font-size:11px; color:#ffa726; margin-top:2px; }
+  .meta { font-size:11px; color:#9a8a6a; margin-top:2px; word-break:break-word; }
   button { font: inherit; cursor: pointer; }
   .primary { background: linear-gradient(135deg,#c9a227,#ffd700); color: #1a1a1a; border: 0;
     padding: 7px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; }
@@ -79,6 +92,17 @@
   <button class="primary" id="btnNew">＋ 新建一条</button>
   <button class="ghost" id="btnCopyAll">一键复制全部</button>
   <button class="ghost" id="btnDownload">下载完整报告</button>
+  <button class="ghost" id="btnLedger">导出回归台账</button>
+  <select id="filtStatus" title="按状态筛选">
+    <option value="">全部状态</option>
+    <option value="open">待处理</option>
+    <option value="confirmed">已确认</option>
+    <option value="fixed">已修复</option>
+    <option value="guarded">已加守门</option>
+    <option value="out_of_scope">自动化不在射程</option>
+    <option value="wontfix">不修/预期</option>
+  </select>
+  <input id="filtText" placeholder="关键词筛选" title="按描述/角色/错误摘要筛选">
   <span class="sp"></span>
   <button class="ghost danger" id="btnClear">清空历史</button>
   <button class="ghost" id="btnBack">← 开发入口</button>
@@ -97,6 +121,8 @@
     <label class="fl">③ 实际看到什么</label>
     <textarea id="newNote3" placeholder="例：寒离飒掉了 19 血，日志显示「受到 19 点伤害」"></textarea>
     <input id="newUnits" placeholder="涉及角色（可选，用顿号或逗号分隔，例：寒离飒、张松溪）">
+    <input id="newGuard" placeholder="关联守门/规则/回归用例（可选，例：9183+same-round-dup-pass-selftest）">
+    <input id="newFix" placeholder="修复提交/说明（可选，例：26825c6d 雄鹰振翅攻击者守卫）">
     <div class="hint">保存后与游戏内记录存在同一份本地列表里，复制 / 下载口径完全一致。</div>
     <div class="ops">
       <button class="ghost" id="btnNewCancel">取消</button>
@@ -111,6 +137,39 @@
     'use strict';
 
     var BUG_STORE_KEY = 'dsh_bug_records_v1';
+    var BUG_STATUSES = [
+        { key: 'open', label: '待处理' },
+        { key: 'confirmed', label: '已确认' },
+        { key: 'fixed', label: '已修复' },
+        { key: 'guarded', label: '已加守门' },
+        { key: 'out_of_scope', label: '自动化不在射程' },
+        { key: 'wontfix', label: '不修/预期' }
+    ];
+    function normalizeStatus(s) {
+        for (var i = 0; i < BUG_STATUSES.length; i++) if (BUG_STATUSES[i].key === s) return s;
+        return 'open';
+    }
+    function statusLabel(s) {
+        var k = normalizeStatus(s);
+        for (var i = 0; i < BUG_STATUSES.length; i++) if (BUG_STATUSES[i].key === k) return BUG_STATUSES[i].label;
+        return '待处理';
+    }
+    function bugSignature(rec) {
+        var norm = String(rec && rec.note || '').replace(/【(应该|步骤|实际)】/g, '').replace(/\s+/g, '').toLowerCase();
+        var base = norm + '|' + (rec && Array.isArray(rec.units) ? rec.units.slice().sort().join(',') : '');
+        var h = 2166136261;
+        for (var i = 0; i < base.length; i++) {
+            h ^= base.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return 'bug-' + (h >>> 0).toString(36);
+    }
+    function ensureMeta(rec) {
+        if (!rec.status) rec.status = 'open';
+        rec.status = normalizeStatus(rec.status);
+        if (!rec.signature) rec.signature = bugSignature(rec);
+        return rec;
+    }
 
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
     function fmtTime(iso) {
@@ -148,13 +207,15 @@
         var manual = r.mode === 'manual';
         var sums = (r.entries || []).map(function (e) { return e.summary; }).filter(Boolean).join('；');
         if (manual) {
-            lines.push((idx + 1) + '. ' + t + ' ｜ [手动] ' + (r.note || '（无描述）'));
+            lines.push((idx + 1) + '. ' + t + ' ｜ [手动]【' + statusLabel(r.status) + '】 ' + (r.note || '（无描述）'));
             if ((r.units || []).length) lines.push('   角色：' + r.units.join('、'));
             if (sums) lines.push('   同时选中报错：' + sums);
         } else {
-            lines.push((idx + 1) + '. ' + t + ' ｜ [自动] ' + (sums || r.note || '（无摘要）'));
+            lines.push((idx + 1) + '. ' + t + ' ｜ [自动]【' + statusLabel(r.status) + '】 ' + (sums || r.note || '（无摘要）'));
             if (sums && r.note) lines.push('   备注：' + r.note);
         }
+        if (r.guard) lines.push('   关联守门：' + r.guard);
+        if (r.fixCommit) lines.push('   修复提交：' + r.fixCommit);
         var lc = r.detail && r.detail.logCtx;
         if (lc && Array.isArray(lc.log) && lc.log.length) {
             var block = [];
@@ -166,6 +227,26 @@
                 ' · 第 ' + noAt(0) + '~' + noAt(lc.log.length - 1) + ' 行 / 共 ' + lc.total +
                 ' 行 · 出事单位：' + (lc.unit || '未识别') +
                 ((lc.names || []).length > 1 ? ' · 出现：' + lc.names.join('、') : '') + '）');
+            var snap = lc.anchorSnapshot;
+            if (snap) {
+                var pickU = function (arr) {
+                    arr = arr || [];
+                    for (var si = 0; si < arr.length; si++) if (arr[si] && arr[si].name === lc.unit) return arr[si];
+                    return arr[0] || null;
+                };
+                var bu = pickU(snap.before), au = pickU(snap.after);
+                var sp = [];
+                if (snap.logNo != null) sp.push('锚点行 #' + (snap.logNo + 1));
+                if (snap.factType) sp.push(snap.factType);
+                if (bu) sp.push((bu.name || '?') + ' 血 ' + (bu.hp != null ? bu.hp : '?') + (bu.alive === false ? '/阵亡' : ''));
+                if (au && bu) sp.push('行后 ' + (au.hp != null ? au.hp : '?') + (au.alive === false ? '/阵亡' : ''));
+                if (bu && bu.state && Object.keys(bu.state).length) sp.push('状态 ' + Object.keys(bu.state).join(','));
+                block.push('   · 锚点时刻快照：' + sp.join(' · '));
+            }
+            var dup = lc.duplicates;
+            if (dup && ((dup.log && dup.log.length) || (dup.ui && dup.ui.length))) {
+                block.push('   · 重复检测：日志重复 ' + ((dup.log || []).length) + ' 处，显示事件重复 ' + ((dup.ui || []).length) + ' 处');
+            }
             lc.log.forEach(function (txt, k) {
                 block.push('   ' + noAt(k) + ' │ ' + (k === lc.anchor ? '▶ ' : '  ') + txt);
             });
@@ -216,6 +297,24 @@
         return lines.join('\n');
     }
 
+    // 导出可粘贴到 tests/bug-backlog.md 的回归台账行（状态/守门/修复提交不填也保留空列，方便后续补齐）
+    function buildLedgerMarkdown(list) {
+        var out = ['## Bug 回归台账（从 Bug 记录页导出）', '',
+            '| 记录时间 | 状态 | 问题 | 关联角色 | 关联守门/规则/用例 | 修复提交 | 签名 |',
+            '|---|---|---|---|---|---|---|'];
+        list.forEach(function (raw) {
+            var r = ensureMeta(raw);
+            var note = String(r.note || (r.entries || []).map(function (e) { return e.summary; }).join('；') || '')
+                .replace(/\|/g, '\\|').replace(/\r?\n/g, ' / ');
+            var units = (r.units || []).join('、').replace(/\|/g, '\\|');
+            var guard = String(r.guard || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+            var fix = String(r.fixCommit || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+            out.push('| ' + fmtTime(r.createdAt) + ' | ' + statusLabel(r.status) + ' | ' + note + ' | ' + units +
+                ' | ' + guard + ' | ' + fix + ' | ' + (r.signature || bugSignature(r)) + ' |');
+        });
+        return out.join('\n');
+    }
+
     function copyText(text, okMsg) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { fallbackCopy(text, okMsg); });
@@ -263,21 +362,41 @@
     }
 
     function render() {
-        var list = loadSaved();
+        var all = loadSaved().map(ensureMeta);
         var stat = document.getElementById('stat');
         var listBox = document.getElementById('list');
-        stat.textContent = '共 ' + list.length + ' 条（#号按时间正序：数字越大越新；页面里新的排前面）';
+        var filtStatus = (document.getElementById('filtStatus') || {}).value || '';
+        var filtText = String((document.getElementById('filtText') || {}).value || '').trim().toLowerCase();
+        var counts = {};
+        var dupCounts = {};
+        all.forEach(function (r) {
+            counts[r.status] = (counts[r.status] || 0) + 1;
+            dupCounts[r.signature] = (dupCounts[r.signature] || 0) + 1;
+        });
+        var list = all.filter(function (r) {
+            if (filtStatus && r.status !== filtStatus) return false;
+            if (!filtText) return true;
+            var hay = [r.note, (r.units || []).join(' '), r.guard, r.fixCommit,
+                (r.entries || []).map(function (e) { return e.summary; }).join(' ')].join(' ').toLowerCase();
+            return hay.indexOf(filtText) >= 0;
+        });
+        var statusParts = BUG_STATUSES.map(function (s) { return s.label + ' ' + (counts[s.key] || 0); }).join(' · ');
+        stat.textContent = '共 ' + all.length + ' 条（显示 ' + list.length + ' 条）｜' + statusParts +
+            '（#号按时间正序：数字越大越新；页面里新的排前面）';
         listBox.innerHTML = '';
         if (!list.length) {
             var empty = document.createElement('div');
             empty.className = 'empty';
-            empty.innerHTML = '还没有记录。<br>点上方 <b>＋ 新建一条</b> 直接写，或进游戏暂停点 <b>🐞 记录Bug</b> 保存后回来刷新。';
+            empty.innerHTML = all.length ? '没有符合筛选条件的记录。' :
+                '还没有记录。<br>点上方 <b>＋ 新建一条</b> 直接写，或进游戏暂停点 <b>🐞 记录Bug</b> 保存后回来刷新。';
             listBox.appendChild(empty);
             restoreScroll();
             return;
         }
-        list.slice().reverse().forEach(function (rec, revIdx) {
-            var seq = list.length - revIdx;              // 按时间正序编号：1 = 最早，最大号 = 最新（与复制/下载的报告一致）
+        var seqById = {};
+        all.forEach(function (r, i) { seqById[r.id] = i + 1; });
+        list.slice().reverse().forEach(function (rec) {
+            var seq = seqById[rec.id] || 0;              // 按时间正序编号：1 = 最早，最大号 = 最新（与复制/下载的报告一致）
             var card = document.createElement('div');
             card.className = 'card';
 
@@ -287,7 +406,17 @@
             head.className = 'head';
             head.textContent = '#' + seq + '　' + fmtTime(rec.createdAt) + ' ｜ ' + (manual ? '手动记录' : (errCount + ' 条错误')) +
                 (rec.hasDetail && rec.detailBytes ? ' · 切片 ' + (rec.detailBytes / 1024).toFixed(1) + 'KB' : '');
+            var badge = document.createElement('span');
+            badge.className = 'badge ' + normalizeStatus(rec.status);
+            badge.textContent = statusLabel(rec.status);
+            head.appendChild(badge);
             card.appendChild(head);
+            if ((dupCounts[rec.signature] || 0) > 1) {
+                var dup = document.createElement('div');
+                dup.className = 'dup';
+                dup.textContent = '🔁 同签名重复 ' + dupCounts[rec.signature] + ' 条（' + rec.signature + '）';
+                card.appendChild(dup);
+            }
 
             if (manual) {
                 var n = document.createElement('div');
@@ -313,6 +442,14 @@
                 nn.textContent = '备注：' + rec.note;
                 card.appendChild(nn);
             }
+            if (rec.guard || rec.fixCommit) {
+                var meta = document.createElement('div');
+                meta.className = 'meta';
+                meta.textContent = (rec.guard ? '关联守门：' + rec.guard : '') +
+                    (rec.guard && rec.fixCommit ? ' ｜ ' : '') +
+                    (rec.fixCommit ? '修复提交：' + rec.fixCommit : '');
+                card.appendChild(meta);
+            }
 
             var detail = document.createElement('pre');
             detail.className = 'detail';
@@ -326,6 +463,25 @@
 
             var ops = document.createElement('div');
             ops.className = 'ops';
+            var stSel = document.createElement('select');
+            stSel.title = '生命周期状态';
+            stSel.style.cssText = 'background:#262932;border:1px solid #2c2f39;color:#d8dae2;border-radius:6px;padding:4px 6px;font-size:12px;';
+            BUG_STATUSES.forEach(function (s) {
+                var op = document.createElement('option');
+                op.value = s.key; op.textContent = s.label;
+                stSel.appendChild(op);
+            });
+            stSel.value = normalizeStatus(rec.status);
+            stSel.onchange = function () {
+                var arr = loadSaved().map(ensureMeta);
+                var idx = arr.findIndex(function (x) { return x.id === rec.id; });
+                if (idx < 0) return;
+                arr[idx].status = normalizeStatus(stSel.value);
+                arr[idx].updatedAt = new Date().toISOString();
+                if (!writeSaved(arr)) return;
+                toast('状态：' + statusLabel(arr[idx].status));
+                render();
+            };
             var detailBtn = smallBtn('详情');
             detailBtn.onclick = function () {
                 var open = detail.style.display !== 'block';
@@ -334,11 +490,8 @@
             };
             var copyOne = smallBtn('复制这一条');
             copyOne.onclick = function () { copyText(buildSingleRecordText(rec), '已复制这一条'); };
-            if (manual) {
-                var editBtn = smallBtn('✎ 编辑');
-                editBtn.onclick = function () { openForm(rec); };
-                ops.appendChild(editBtn);
-            }
+            var editBtn = smallBtn('✎ 编辑');
+            editBtn.onclick = function () { openForm(rec); };
             var del = smallBtn('删除', 'danger');
             del.onclick = function () {
                 if (!confirm('确认删除这一条记录？')) return;
@@ -348,7 +501,8 @@
                 _keepScroll = { win: window.scrollY, list: (document.getElementById('list') || {}).scrollTop || 0 };
                 render();
             };
-            ops.appendChild(detailBtn); ops.appendChild(copyOne); ops.appendChild(del);
+            ops.appendChild(stSel);
+            ops.appendChild(detailBtn); ops.appendChild(copyOne); ops.appendChild(editBtn); ops.appendChild(del);
             card.appendChild(ops);
 
             listBox.appendChild(card);
@@ -373,6 +527,8 @@
             .join('\n');
     }
     var newUnits = document.getElementById('newUnits');
+    var newGuard = document.getElementById('newGuard');
+    var newFix = document.getElementById('newFix');
     // 二次编辑（老板 2026-11-26）：在列表里点「✎ 编辑」回填弹窗，保存时按 id 覆盖 note/units，不新增条目
     var editingId = null;
     function splitNote(note) {
@@ -390,6 +546,8 @@
         var parts = rec ? splitNote(rec.note) : { '应该': '', '步骤': '', '实际': '' };
         newNotes.forEach(function (x) { x.el.value = parts[x.key] || ''; });
         newUnits.value = rec ? (rec.units || []).join('、') : '';
+        newGuard.value = rec ? (rec.guard || '') : '';
+        newFix.value = rec ? (rec.fixCommit || '') : '';
         var t = document.getElementById('newTitle');
         if (t) t.textContent = rec ? '编辑 Bug 记录' : '新建一条 Bug 记录';
         newMask.classList.add('on');
@@ -405,6 +563,8 @@
         var noteVal = newNoteValue();
         if (!noteVal) { toast('请至少填①②③中的一项'); try { newNotes[0].el.focus(); } catch (e) {} return; }
         var units = newUnits.value.split(/[、,，\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var guardVal = newGuard.value.trim();
+        var fixVal = newFix.value.trim();
         var rec = {
             id: String(Date.now()) + '-' + Math.floor(Math.random() * 1000),
             createdAt: new Date().toISOString(),
@@ -412,15 +572,22 @@
             entries: [],
             note: noteVal,
             units: units,
+            status: 'open',
+            guard: guardVal,
+            fixCommit: fixVal,
             hasDetail: false
         };
-        var arr = loadSaved();
+        rec.signature = bugSignature(rec);
+        var arr = loadSaved().map(ensureMeta);
         if (editingId) {
             var idx = arr.findIndex(function (x) { return x.id === editingId; });
             if (idx < 0) { toast('这条记录已不存在'); closeNew(); render(); return; }
             arr[idx] = Object.assign({}, arr[idx], {
-                note: noteVal, units: units, updatedAt: new Date().toISOString()
+                note: noteVal, units: units, guard: guardVal, fixCommit: fixVal,
+                updatedAt: new Date().toISOString()
             });
+            arr[idx].signature = bugSignature(arr[idx]);
+            arr[idx] = ensureMeta(arr[idx]);
             if (!writeSaved(arr)) return;
             closeNew();
             toast('已保存修改');
@@ -446,6 +613,12 @@
         downloadText(buildFullReport(list), 'bug-report-' + Date.now() + '.md');
         toast('已开始下载完整报告');
     };
+    document.getElementById('btnLedger').onclick = function () {
+        var list = loadSaved().map(ensureMeta);
+        if (!list.length) { toast('列表还是空的'); return; }
+        downloadText(buildLedgerMarkdown(list), 'bug-backlog-' + Date.now() + '.md');
+        toast('已导出回归台账（可贴 tests/bug-backlog.md）');
+    };
     document.getElementById('btnClear').onclick = function () {
         var list = loadSaved();
         if (!list.length) { toast('列表已经是空的'); return; }
@@ -455,6 +628,8 @@
         render();
     };
     document.getElementById('btnBack').onclick = function () { location.href = '../dev-index.html'; };
+    document.getElementById('filtStatus').onchange = render;
+    document.getElementById('filtText').oninput = render;
 
     render();
 })();

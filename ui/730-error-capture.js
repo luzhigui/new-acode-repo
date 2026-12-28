@@ -5,14 +5,18 @@
 // V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
 // V1.3.0 | 2026-12-25 记录文本格式函数拆至 ui/739-bug-record-format.js
 // V1.4.0 | 2026-12-25 已记录列表弹层拆至 ui/742-bug-saved-list.js
+// V1.6.1 | 2026-12-28 架构守门⑧：飘字轨迹订阅从裸 eventBus.on 改走 subscribeSignal（infra/101）
+// V1.6.0 | 2026-12-28 切片证据链升级：锚点文案修正、浮动显示事件轨迹、锚点快照/完整 fact/重复检测、记录默认带生命周期标签与签名
 // V1.5.1 | 2026-12-25 补 import fallbackCopy（732 拆出后未导入，复制原文按钮点击即 ReferenceError）
-export const VER = 'ui/730-error-capture.js V1.5.1';
+export const VER = 'ui/730-error-capture.js V1.6.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';
+import { eventBus, subscribeSignal } from '../infra/101-event-bus.js';
+import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import {
-    bugRecords, REPORT_MAX_CHARS, MAX_SAVED, MAX_DETAIL_CHARS, LOG_CTX_BEFORE, LOG_CTX_AFTER, LOG_TAIL_LIMIT,
+    bugRecords, REPORT_MAX_CHARS, MAX_SAVED, MAX_DETAIL_CHARS, LOG_CTX_BEFORE, LOG_CTX_AFTER, LOG_TAIL_LIMIT, SLICE_MAX_BYTES,
     nowIso, safeJson, fmtTime, fmtClock, summarizeError, loadSaved, persistSaved, captureLogTail,
-    buildLogContext, enforceSliceBudget, collectBugContext, buildBugReport, formatArgs
+    buildLogContext, enforceSliceBudget, collectBugContext, buildBugReport, formatArgs, recordUiTrace, bugSignature
 } from '../modules/361-error-capture-data.js';
 import { copyText, copyOrDownload, downloadText, showToast, makeOverlay, makeTitle as makeTitleKit, makeBtn, makeSmallBtn, fallbackCopy } from './732-bug-panel-kit.js';
 import { createLogAnchorController } from './733-log-anchor-controller.js';
@@ -22,6 +26,38 @@ import { renderUnitChips } from './744-bug-unit-chips.js';
 import { createErrorList } from './745-bug-error-list.js';
 
 (function initErrorCapture() {
+    // 显示事件轨迹：订阅飘字类 fx 信号，记下「哪条飘字、给谁、文本是什么、日志出到第几行」。
+    //   不修改任何渲染/机制文件；只做只读旁路，用于 Bug 切片判断是 fact 重复、监听重复还是渲染重复。
+    try {
+        const traceSignals = [
+            ['damageFloat', FX_SIGNALS.DAMAGE_FLOAT],
+            ['healFloat', FX_SIGNALS.HEAL_FLOAT],
+            ['atkBuffFloat', FX_SIGNALS.ATK_BUFF_FLOAT],
+            ['defBuffFloat', FX_SIGNALS.DEF_BUFF_FLOAT],
+            ['skillFloat', FX_SIGNALS.SKILL_FLOAT]
+        ];
+        traceSignals.forEach(([kind, sig]) => {
+            if (!sig) return;
+            subscribeSignal(eventBus, sig, 0, (data) => {
+                try {
+                    const u = data && (data.unit || data.target) || null;
+                    const val = data && (data.amount != null ? data.amount : (data.dmg != null ? data.dmg : (data.gain != null ? data.gain : (data.value != null ? data.value : null))));
+                    const text = (data && (data.text || data.floatText || data.label)) || (val != null ? String(val) : '');
+                    const bl = GlobalStore.get('battleLog');
+                    const logEl = document.getElementById('log');
+                    recordUiTrace({
+                        kind: kind,
+                        uid: (data && (data.unitUid || data.floatUid)) || (u && u.uid) || null,
+                        name: (data && data.unitName) || (u && u.name) || null,
+                        text: text,
+                        value: typeof val === 'number' || typeof val === 'string' ? val : null,
+                        logNo: Array.isArray(bl) ? bl.length : null,
+                        domLines: logEl ? logEl.children.length : null
+                    });
+                } catch (e) { /* 轨迹失败不影响游戏 */ }
+            }, 'bug-trace-' + kind);
+        });
+    } catch (e) { /* ignore */ }
     const logAnchor = createLogAnchorController({ logCtxBefore: LOG_CTX_BEFORE, logCtxAfter: LOG_CTX_AFTER, showToast });
     const { setLogPickMode, clearLogAnchor, getLogAnchorInfo, readDomAnchor, setLogAnchor, isPickMode } = logAnchor;
     function makeTitle(box, text) { return makeTitleKit(box, text, closePanels); }
@@ -246,7 +282,7 @@ import { createErrorList } from './745-bug-error-list.js';
         function updateAnchorTip() {
             const info = getLogAnchorInfo();
             anchorTip.textContent = info
-                ? '锚点：日志第 ' + info.lineNo + ' 行（用户点选，取前 8 + 该行 + 后 2 行原文）'
+                ? '锚点：日志第 ' + info.lineNo + ' 行（用户点选，取前 ' + LOG_CTX_BEFORE + ' + 该行 + 后 ' + LOG_CTX_AFTER + ' 行原文）'
                 : '锚点：自动推测（未点选日志行；可在战斗日志区点一行指定）';
             anchorClear.style.display = info ? '' : 'none';
         }
@@ -281,7 +317,7 @@ import { createErrorList } from './745-bug-error-list.js';
         detailCb.checked = true;                    // 默认带：没有日志原文的切片没有排查价值
         detailCb.style.cssText = 'width:18px;height:18px;accent-color:#ffd700;flex:0 0 auto;';
         const detailTxt = document.createElement('span');
-        detailTxt.textContent = '附带现场切片：报错点前后战斗日志原文（逐字，≤3KB）';
+        detailTxt.textContent = '附带现场切片：日志原文 + 锚点时刻快照 + 显示轨迹（≤' + Math.round(SLICE_MAX_BYTES / 1024) + 'KB）';
         detailRow.appendChild(detailCb); detailRow.appendChild(detailTxt);
         box.appendChild(detailRow);
 
@@ -349,8 +385,10 @@ import { createErrorList } from './745-bug-error-list.js';
                 entries: selected.map(r => ({ time: r.time, type: r.type, summary: r.summary })),
                 note: noteVal,
                 units: unitNames,
+                status: 'open',
                 hasDetail: false
             };
+            rec.signature = bugSignature(rec);
             // 手动记录默认就抓现场切片；自动记录默认也带（现场日志原文是排查主证据）
             if (mode === 'manual' || detailCb.checked) {
                 rec.hasDetail = true;
@@ -366,6 +404,26 @@ import { createErrorList } from './745-bug-error-list.js';
                     if (logCtx) {
                         delete ctx.log;                  // 旧的 5 行 × 60 字精简档，换成逐字原文
                         ctx.logCtx = logCtx;
+                        // 锚点步完整 fact 作为 actions 主证据；无锚点快照时退回最近 fact 结构精简
+                        if (Array.isArray(logCtx.anchorFacts) && logCtx.anchorFacts.length) {
+                            ctx.actions = logCtx.anchorFacts;
+                        }
+                        if (logCtx.anchorSnapshot) {
+                            ctx.anchorSnapshot = {
+                                source: 'anchor',
+                                logNo: logCtx.anchorLogNo,
+                                round: logCtx.anchorSnapshot.round,
+                                factType: logCtx.anchorSnapshot.factType
+                            };
+                        }
+                        // 锚点行覆盖「最近一条日志」，便于一眼看到出事那行
+                        const anchorLine = logCtx.log && logCtx.log[logCtx.anchor];
+                        if (anchorLine) {
+                            ctx.where = ctx.where || {};
+                            ctx.where.lastAction = anchorLine;
+                            ctx.where.anchorLine = anchorLine;
+                            ctx.where.anchorSource = logCtx.anchorSrc;
+                        }
                     }
                     enforceSliceBudget(ctx);
                     rec.detail = ctx;

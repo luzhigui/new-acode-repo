@@ -1,21 +1,45 @@
 // ui/739-bug-record-format.js — Bug 记录文本格式化（列表复制/单条下载共用，从 ui/730 拆出）
-// 预估字节数：约 3.2 KB（3268 字节）
+// 预估字节数：约 4.2 KB
+// V1.1.0 | 2026-12-28 记录文本带生命周期状态标签、锚点快照/重复检测摘要
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出记录文本格式函数，避免复制/下载口径漂移
-export const VER = 'ui/739-bug-record-format.js V1.0.0';
+export const VER = 'ui/739-bug-record-format.js V1.1.0';
 
-import { fmtTime } from '../modules/361-error-capture-data.js';
+import { fmtTime, bugStatusLabel } from '../modules/361-error-capture-data.js';
+
+function evidenceLines(lc) {
+    const out = [];
+    if (!lc) return out;
+    const snap = lc.anchorSnapshot;
+    if (snap) {
+        const pickUnit = (arr) => (arr || []).find(u => u && u.name === lc.unit) || (arr || []).find(u => u && u.name);
+        const b = pickUnit(snap.before), a = pickUnit(snap.after);
+        const parts = [];
+        if (snap.logNo != null) parts.push('锚点行 #' + (snap.logNo + 1));
+        if (snap.factType) parts.push(snap.factType);
+        if (b) parts.push((b.name || '?') + ' 血 ' + (b.hp != null ? b.hp : '?') + (b.alive === false ? '/阵亡' : ''));
+        if (a && b) parts.push('行后 ' + (a.hp != null ? a.hp : '?') + (a.alive === false ? '/阵亡' : ''));
+        if (b && b.state && Object.keys(b.state).length) parts.push('状态 ' + Object.keys(b.state).join(','));
+        out.push('   · 锚点时刻快照：' + parts.join(' · '));
+    }
+    const dup = lc.duplicates;
+    if (dup && ((dup.log && dup.log.length) || (dup.ui && dup.ui.length))) {
+        out.push('   · 重复检测：日志重复 ' + ((dup.log || []).length) + ' 处，显示事件重复 ' + ((dup.ui || []).length) + ' 处');
+    }
+    return out;
+}
 
 export function recordLines(r, idx, logBudget) {
     const lines = [];
     const t = fmtTime(r.createdAt);
     const manual = r.mode === 'manual';
+    const status = bugStatusLabel(r.status);
     const sums = (r.entries || []).map(e => e.summary).filter(Boolean).join('；');
     if (manual) {
-        lines.push((idx + 1) + '. ' + t + ' ｜ [手动] ' + (r.note || '（无描述）'));
+        lines.push((idx + 1) + '. ' + t + ' ｜ [手动]【' + status + '】 ' + (r.note || '（无描述）'));
         if ((r.units || []).length) lines.push('   角色：' + r.units.join('、'));
         if (sums) lines.push('   同时选中报错：' + sums);
     } else {
-        lines.push((idx + 1) + '. ' + t + ' ｜ [自动] ' + (sums || r.note || '（无摘要）'));
+        lines.push((idx + 1) + '. ' + t + ' ｜ [自动]【' + status + '】 ' + (sums || r.note || '（无摘要）'));
         if (sums && r.note) lines.push('   备注：' + r.note);
     }
     // 日志原文：报错点前后逐字带出（▶ 为锚点行）
@@ -28,6 +52,7 @@ export function recordLines(r, idx, logBudget) {
             ' · 第 ' + noAt(0) + '~' + noAt(lc.log.length - 1) + ' 行 / 共 ' + lc.total +
             ' 行 · 出事单位：' + (lc.unit || '未识别') +
             ((lc.names || []).length > 1 ? ' · 出现：' + lc.names.join('、') : '') + '）');
+        block.push(...evidenceLines(lc));
         lc.log.forEach((txt, k) => {
             block.push('   ' + noAt(k) + ' │ ' + (k === lc.anchor ? '▶ ' : '  ') + txt);
         });

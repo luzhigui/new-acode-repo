@@ -1,3 +1,4 @@
+// V1.87.1 | 2026-12-28 Bug 证据链/回归守门配套：OBSERVES 增挂「Bug证据链切片自检」tests/bug-evidence-selftest.mjs +「Bug定向回放覆盖」tests/bug-targeted-replay.mjs（只读离线/定向回放，不进 CHECKS，不改退码口径/判据/阈值/基线）。
 // V1.87.0 | 2026-12-28 线C 收尾：默认档收口为「只跑硬门禁层」——不带参数只跑 gateSet 白名单（15 项，HEALTH_TIERS.json 唯一真源），不再默认跑全量；全量走 --full（CHECKS 38 + OBSERVES 95，可叠 --quick 跳 heavy）；观测层合并报表走 --observe（非门禁观测层跑完合成一张表，只读不拦 push EXIT=0）。判据/阈值/基线/退码口径（gateFailed）零改，run-all-integrity-selftest 7 条不变量锚点原样保留。
 // V1.86.0 | 2026-12-28 线C 一次性审计归档：5 件 forensic 探针（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split）迁入 tests/_archive/，run-all 的 5 条 OBSERVES 登记 + --forensic 开关一并退役；OBSERVES 直接全跑，CHECKS 分母/退码口径/判据/阈值/基线零改。
 // V1.85.3 | 2026-12-27 看板 #470/#471：OBSERVES 增挂「体检三层分层预算(只读)」tests/health-tier-budget.mjs（读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出 gate≤15 迁移清单/观测/审计候选；不判红不拦 push）；按指导文件取消看板 open≥3 下限，board-state-count-guard V1.1.0 降为解析报表（不可解析才红），CHECKS 项名同步；判据/阈值/基线零改。
@@ -361,7 +362,7 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.87.0';
+export const VER = 'tests/run-all.mjs V1.87.1';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -888,7 +889,11 @@ const OBSERVES = [
     { name: '架构守门8034', script: 'tools/8034-arch-guard.mjs', args: [], hard: true },
     { name: '装载清单守门8036', script: 'tools/8036-reg-manifest-check.mjs', args: [], hard: true },
     { name: '读参审计', script: 'tests/params-audit.mjs', args: [], hard: true },
-    { name: 'fact渲染差集审计', script: 'tests/fact-render-audit.mjs', args: [], hard: true }
+    { name: 'fact渲染差集审计', script: 'tests/fact-render-audit.mjs', args: [], hard: true },
+    // V1.87.1 | 2026-12-28 切片证据链升级：锚点前后快照/全量含召唤物/结构化 fact/显示轨迹重复检测离线自证（OBSERVES + hard:true，不进 CHECKS、不改退码）。
+    { name: 'Bug证据链切片自检', script: 'tests/bug-evidence-selftest.mjs', args: [], hard: true },
+    // V1.87.1 | 2026-12-28 定向回放覆盖：常规 18 场抽不到的 carry 雄鹰/雌鹰必须定向命中（没抽到判 FAIL，不假绿）。
+    { name: 'Bug定向回放覆盖', script: 'tests/bug-targeted-replay.mjs', args: [], hard: true }
 ];
 
 // 从一大段输出里挑一行最能代表结论的：优先命中结论关键词的最后一行，否则最后一个非空行。

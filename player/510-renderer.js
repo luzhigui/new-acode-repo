@@ -1,5 +1,7 @@
 // player/510-renderer.js — 播放器渲染出口（日志挂载、滚动、胜利特效、战斗日志清除）
-export const VER = 'player/510-renderer.js V6.1.0';
+// 预估字节数：约 13.5 KB
+// V6.1.1 | 2026-12-28 日志 DOM 节点附带 data-bug-log-no：Bug 锚点可精确回查锚点时刻状态快照
+export const VER = 'player/510-renderer.js V6.1.1';
 
 import { GlobalStore, getState } from '../infra/104-global-store.js';
 import { playLineText } from './501-player-text.js';
@@ -21,17 +23,27 @@ export function findUnitByUid(c, uid) {
 }
 
 // 日志区 DOM 操作
+let _currentBugLogNo = null;
+export function setCurrentBugLogId(logNo) {
+    _currentBugLogNo = (typeof logNo === 'number' && isFinite(logNo)) ? logNo : null;
+}
+function tagBugLogEl(el) {
+    if (!el || !el.dataset || _currentBugLogNo == null) return;
+    el.dataset.bugLogNo = String(_currentBugLogNo);
+}
 
 export function getLogDiv() { return document.getElementById('log'); }
 
 export function appendLogHTML(html) {
     const div = document.createElement('div');
     div.innerHTML = html;
+    tagBugLogEl(div);
     getLogDiv().appendChild(div);
     autoScrollLog();
 }
 
 export function appendLogElement(el) {
+    tagBugLogEl(el);
     getLogDiv().appendChild(el);
     autoScrollLog();
 }

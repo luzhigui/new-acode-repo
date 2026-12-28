@@ -1,8 +1,9 @@
 // player/504-player-play-step.js — 单步日志交错播放（stageAction 生命周期 + 逐条日志分发）
-// 预估字节数：约 19.3 KB（19252 字节）
+// 预估字节数：约 20.4 KB
+// V1.3.0 | 2026-12-28 日志行播放前/后拍锚点快照（供 Bug 切片还原锚点时刻状态），并给日志 DOM 行打 battleLog 下标
 // V1.2.0 | 2026-12-27 修召唤/死亡剧透：步首只补真正复活单位，不再整步 sync；召唤按日志行落位；UNIT_DEATH 按行切死亡态
 import { isDeadFlag } from '../core/218-state-keys.js';
-export const VER = 'player/504-player-play-step.js V1.2.0';
+export const VER = 'player/504-player-play-step.js V1.3.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
@@ -13,7 +14,8 @@ import { STORE_ACTION_TYPES, FLASH_TYPES, STAGE_ACTION_TYPES, DROP_TYPES, LOG_EN
 import { handleBuffSummon, handleBuffDestroy, handleHolyTokenDrop } from './502-player-buff-ui.js';
 import { handleBuffText, handleInfo, handleRoundStart, handleRoundEnd, shouldStartNewGroup } from './508-event-handlers.js';
 import { handleAttackGroup } from './509-attack-group.js';
-import { appendLogHTML, renderSeparator } from './510-renderer.js';
+import { appendLogHTML, renderSeparator, setCurrentBugLogId } from './510-renderer.js';
+import { recordLogSnapshot, updateLogSnapshotAfter } from '../modules/361-error-capture-data.js';
 import { setRound, syncStoreFromStep, syncRevivedUnitsFromStep, revealSummonedUnit } from './506-player-step-sync.js';
 import {
     prepareLogEntry, getActionTiming, getActionFx, hasStageWork,
@@ -85,6 +87,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
 
     // 原始 fact 累积：供 ui/705 的走势分析直接消费（不经渲染层反推）
     const _bf = GlobalStore.get('battleFacts');
+    const _factBase = Array.isArray(_bf) ? _bf.length : 0;
     if (Array.isArray(_bf)) { for (const _e of log) _bf.push(_e); }
 
     // 回合数写入唯一账本（battleStore），渲染层经 readRound 现取
@@ -144,6 +147,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
         // 本人出手的开场报幕：强制在本条之前画分隔线（独立起组，不再粘上一组）
         if (_leadAnnounce.has(i) && entries.length > 0 && entries[0]) entries[0].needsSeparator = true;
         const _battleLog = GlobalStore.get('battleLog');
+        const _logBase = Array.isArray(_battleLog) ? _battleLog.length : 0;
         if (Array.isArray(_battleLog)) { for (const entry of entries) { if (entry) _battleLog.push(entry); } }
 
         for (let j = 0; j < entries.length; j++) {
@@ -180,7 +184,7 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
                 }
             }
 
-            await playSingleLogEntry(c, entry, step, isFirstAttackRef, factIndex);
+            await playSingleLogEntryWithEvidence(c, entry, step, isFirstAttackRef, factIndex, _logBase + j, _factBase + i, rawEntry);
 
             if (!processedAfterIndexes.has(factIndex)) {
                 processedAfterIndexes.add(factIndex);
@@ -236,6 +240,37 @@ export async function playStepInterleaved(c, step, isFirstAttackRef) {
     if (hasDeathAction) {
         const logDiv = document.getElementById('log');
         if (logDiv && logDiv.lastElementChild) eventBus.emit(FX_SIGNALS.BRUSH_EFFECT, { el: logDiv.lastElementChild });
+    }
+}
+
+// Bug 证据：每条日志行播放前后各拍一次锚点快照，并把 battleLog 下标挂到当前播放上下文（510 会写到日志 DOM 行）
+async function playSingleLogEntryWithEvidence(c, entry, step, isFirstAttackRef, factIndex, logNo, factAbsIndex, rawEntry) {
+    const unitsNow = () => {
+        try {
+            const st = c && c.store && typeof c.store.getState === 'function' ? c.store.getState() : null;
+            return (st && Array.isArray(st.units)) ? st.units : [];
+        } catch (e) { return []; }
+    };
+    const roundNow = () => {
+        try {
+            const st = c && c.store && typeof c.store.getState === 'function' ? c.store.getState() : null;
+            return st && typeof st.round === 'number' ? st.round : null;
+        } catch (e) { return null; }
+    };
+    try {
+        recordLogSnapshot(logNo, {
+            round: roundNow(),
+            factIndex: factAbsIndex,
+            factType: rawEntry && rawEntry.factType ? rawEntry.factType : null,
+            text: entry && entry.text ? entry.text : ''
+        }, unitsNow());
+    } catch (e) { /* 证据快照失败不影响正常播放 */ }
+    setCurrentBugLogId(logNo);
+    try {
+        return await playSingleLogEntry(c, entry, step, isFirstAttackRef, factIndex);
+    } finally {
+        setCurrentBugLogId(null);
+        try { updateLogSnapshotAfter(logNo, unitsNow()); } catch (e) { /* ignore */ }
     }
 }
 
