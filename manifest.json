@@ -1,5 +1,5 @@
 {
- "ver": "2636794931aa0a80836e0504513e8549a13c57f53dc8c3a35354bd08cf189515",
+ "ver": "a5a82de8a1bf9f5718afe0890fcaba35c52960918626ab4fa15d1f36ef72bc5d",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
@@ -637,7 +637,7 @@
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "aeeb8bdd32ff1cb1e2d4759c4037665c4b93b7f093f32d6764c2537529c4b2a2"
+   "fc8cfa89d3d7a603e854f65b5ead5bfac93f8e341a975057a194cfce3250bbb9"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -749,7 +749,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "6919e45f3995b9f06e2984328388ab4a3156a7fe3b86c26689bb10934f3fcab0"
+   "5d08273635ac44f367ec0c86d6e1045ce27f8e0476df1da6d66f66daef12283c"
   ],
   [
    "modules/374-songqingshu-handlers.js",
