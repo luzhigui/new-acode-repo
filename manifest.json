@@ -1,7 +1,7 @@
 {
- "ver": "c674cdcd46094486596a9853b64754130c322a04d4e1bf92f83ea4e9e5218eb8",
+ "ver": "300c298a7e5fba4573c5cdef0d49f92185f74e696fba530cbe9cf4271eeacbde",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 282,
+ "count": 285,
  "files": [
   [
    "content/001-game-data.json",
@@ -260,8 +260,20 @@
    "47aa5c24e19e0cc65b6f558e9e9cfdc1a2ceca310faad64dfd81e6a1518289dc"
   ],
   [
+   "fx/601-danmaku.js",
+   "b105a31e09c51f972d88d81db272f541f71526470831db85d84728f8c81c77b9"
+  ],
+  [
+   "fx/601-effects.js",
+   "b74dd46e4608d4120304272e6eda02fb2c448f108e9fc217877b7d56a27ff659"
+  ],
+  [
+   "fx/601-floats.js",
+   "a0bf711f396467ee013e201f68f10a77e4134476d54399b58e17fa23173e60b7"
+  ],
+  [
    "fx/601-fx-common-5v5-test.js",
-   "3db420740efb4bac46f7c82e99f95fa2ef26485b48816038978eeec1b0c99473"
+   "2d931e517007e2694736c9a890e4a6ab2a6479372bd4e8d5fd8f559b43a862df"
   ],
   [
    "fx/602-fx-arrows-5v5-test.js",
