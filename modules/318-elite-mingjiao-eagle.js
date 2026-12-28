@@ -23,6 +23,10 @@ registerAbilityCard({
             handler(ctx, data) {
                 const u = ctx.holder;
                 if (!u || !u.isCarryEagle || !u.alive) return;
+                // 只有雄鹰自己的攻击命中才振翅（desc："雄鹰命中后……"）——2026-12-28 修：
+                //   此前缺攻击者守卫，全场任何单位命中（雌鹰/队友/敌方）广播 HIT_CONFIRMED 都会触发，
+                //   实测一次命中触发一次恢复（寒离飒被连白恢复两次各+32蓄力）。
+                if (data.unit !== u) return;
                 const myTeam = teamOf(u, ctx.A, ctx.B);
                 const spec = CONFIG.BUFFS?.carry?.params?.eagle;
                 if (!spec || !spec.female) return;
