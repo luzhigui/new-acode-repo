@@ -1,7 +1,8 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/260-state-accessors.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-// 预估字节数：约 13.1 KB（13412 字节）
-export const VER = 'modules/340-common-mech-disciples.js V1.4.2';
+// 预估字节数：约 14.4 KB（14723 字节）
+// V1.4.3 | 2026-12-28 修复木桩代受过滤器跨阵营污染：合并候选池（如癫的不分敌友池）只替换同队队友候选位，不再把敌方单位位置换成木桩、也不把敌方名字写进 _woodShareFor
+export const VER = 'modules/340-common-mech-disciples.js V1.4.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -77,9 +78,10 @@ export const woodenDummyHandler = {
             const pool = Array.isArray(candidates) ? candidates : [];
             // 多只木桩：优先选在合法候选池里、且与候选同列的存活木桩代受
             const dummies = team.filter(u => u && u.name === decl.name && u.alive && u.pos != null && pool.some(c => c && c.uid === u.uid));
-            const self = dummies.find(d => pool.some(c => c && c !== d && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
+            const self = dummies.find(d => pool.some(c => c && c !== d && team.some(t => t && t.uid === c.uid) && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
             if (!self) return null;
-            const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
+            // 只筛与木桩同队的同列队友：旧版直接按列号筛 pool，遇到合并池（癫的不分敌友池）会把敌方单位也算进来替换掉并记进 _woodShareFor
+            const sameCol = pool.filter(c => c && c !== self && team.some(t => t && t.uid === c.uid) && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
             if (sameCol.length === 0) return null;
             //   改走 core/207 过滤注册面：同列队友的候选位原地换成木桩，策略选中谁就打谁——选中同列=打木桩。
             //   被替换的队友名写进木桩 state，core/212 命中时据此出「挡在 X 身前」提示（命中后即清空）。

@@ -1,6 +1,7 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
-// 预估字节数：约 15.3 KB
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.0';
+// 预估字节数：约 16.8 KB（17179 字节）
+// V1.4.1 | 2026-12-28 修复周颠源头癫传出去后自身丢癫变白板（失去必中/无视闪避/狂性成长且被传染者活着时永不补回）：源头周颠传染改为复制副本、自身留源；按各周颠实例各自补缺（新召/第二只不再漏发）
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -101,12 +102,11 @@ export const crazyHandler = {
         const sourceKey = decl.name;
         const ownerName = decl.stolenFrom || decl.name;   // 周颠豁免/成长始终归原主周颠，偷学者不享受源头待遇
         const sourceLabel = decl.stolenBy ? `偷·${decl.stolenBy}` : decl.name;
-        const sourceExists = all.some(u => u.alive && crazySources(u) && crazySources(u)[sourceKey]);
-        if (!sourceExists) {
-            // 同名多实例：每只周颠各自获得一份「癫」来源，不能只绑首个存活
-            for (const holder of all.filter(u => u.name === decl.name && u.alive)) {
-                grantCrazy(holder, sourceKey, sourceLabel);
-            }
+        // 按各持有者自身补缺：旧写法只看全场有没有 sourceKey，周颠把癫传给别人后只要携带者还活着，周颠本人下回合也补不回源头；
+        //   且中途新召/第二只周颠在已有同来源癫时拿不到自己的一份。这里逐只 holder 检查自身是否缺这份来源（不碰外人身上的副本）。
+        for (const holder of all.filter(u => u.name === decl.name && u.alive)) {
+            const cur = crazySources(holder);
+            if (!cur || !cur[sourceKey]) grantCrazy(holder, sourceKey, sourceLabel);
         }
 
         // ① 选敌随机（不分敌友）
@@ -174,8 +174,16 @@ export const crazyHandler = {
                     // 2026-11-25 老板口径：传染不排除任何人（寒离飒等免疫控制者照样会被传染）；
                     //   只是他们感染后行为仍按自身机制走，不被「不分敌友」覆盖（见选敌 handler）。
                     const mine = crazyLabels(unit).join('/');
-                    // 互斥：对方已有「癫」就不再接收（来源可以不同，同时在场但不叠加）
-                    if (!moveCrazy(unit, target)) {
+                    // 互斥：对方已有「癫」就不再接收（来源可以不同，同时在场但不叠加）。
+                    // 2026-12-28 源头常驻：真源头周颠本人（非偷学者）传出去的是副本，自己保留源头癫（否则「必中/无视闪避/无视遮挡照常保留」落空）；
+                    //   被传染的非源头持有者仍按原「移交」口径：自己身上这份递给对方。
+                    let moved = false;
+                    if (!decl.stolenBy && unit.name === ownerName) {
+                        if (!crazySources(target)) { grantCrazy(target, sourceKey, sourceLabel); moved = true; }
+                    } else {
+                        moved = moveCrazy(unit, target);
+                    }
+                    if (!moved) {
                         if (data.log) pushSkillAnnounce(data.log, unit, '癫', `🤪 ${unit.name} 想把「癫·${mine}」传给 ${target.name}，但对方已带「癫·${crazyLabels(target).join('/')}」，这份癫留在 ${unit.name} 身上`, { floatText: '🤪', floatUid: unit.uid });
                         return;
                     }

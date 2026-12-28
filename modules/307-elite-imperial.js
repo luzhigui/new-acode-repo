@@ -1,11 +1,12 @@
 import { isStateLinkAttack } from '../core/260-state-accessors.js';
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 16.3 KB（约 16730 字节）
+// 预估字节数：约 16.9 KB（17343 字节）
+// V6.4.1 | 2026-12-28 修复毒爆/喂毒海克斯钩子裸挂模块顶层、第1回合 eventBus.clearAll() 后被清光整局失效：包入 installXuanmingHexHooks 经 registerRoundHook 每回合重挂
 // V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
-export const VER = 'modules/307-elite-imperial.js V6.4.0';
+export const VER = 'modules/307-elite-imperial.js V6.4.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { registerLinkPartners } from '../core/208-registry-elite.js';
+import { registerLinkPartners, registerRoundHook } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
@@ -22,6 +23,9 @@ const PHANTOM_CONFUSE_ENERGY = 5;   // 幻影伪装成功混乱一名敌方单�
 
 // 成昆 / 鹿杖客 / 鹤笔翁 2026-12-27 线A：旧组件均为空壳，机制由 content mechanics 声明驱动，不再走 registerElite。
 
+// —— 毒爆 / 喂毒海克斯钩子：必须经 registerRoundHook 每回合重挂 ——
+//   引擎 core/227 installRoundMechanics 每回合开头 eventBus.clearAll()，裸挂模块顶层会被第 1 回合清光导致整局失效。
+function installXuanmingHexHooks() {
 // —— 毒爆（鹿杖客专属海克斯）：命中带玄冥毒目标 → 引爆全部层，真实伤害后清空 ——
 //   走 applyStatChange 直扣而非 BONUS_DMG：BONUS_DMG 的 label 含「毒」会被 _immunePoison 拦，
 //   而能叠上毒层的目标本就不免疫（216 上毒前已拦），此处直扣不存在矛盾。
@@ -70,6 +74,8 @@ registerSettlementHook({
         pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid, voiceCue: { name: '鹤笔翁', event: 'hit' } });
     }
 });
+}
+registerRoundHook(installXuanmingHexHooks);
 
 // —— 玄冥联动（linkAttack）：攻击命中后带动搭档补一击 ——
 // 声明挂在攻击者名下（partnerNames 指向搭档），搭档固定；「跟随者声明跟所有人」的相反方向见 followAttack。

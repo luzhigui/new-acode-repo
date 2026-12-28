@@ -1,5 +1,5 @@
 {
- "ver": "a5a82de8a1bf9f5718afe0890fcaba35c52960918626ab4fa15d1f36ef72bc5d",
+ "ver": "856ac778e7208952d70f8920f553a0338719d461fcb6d01ec678d48bd4981dce",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
@@ -205,7 +205,7 @@
   ],
   [
    "core/246-battle-relations.js",
-   "3a4c36c77854510d3dcb900ee02c233bbff73f2ae32e00b1d5735fddf212d944"
+   "76a3c3b07ad11cd7f9c4f0ac59e79bcdb51100b654204d4d125b4d950f9a8953"
   ],
   [
    "core/247-ability-context.js",
@@ -245,7 +245,7 @@
   ],
   [
    "core/256-attack-target-prep.js",
-   "0a81f40f855eff78b2ad676bf7dfa16d37be65a1e3e3af1cddfba49166a9a0a9"
+   "7803e4fe4e87efd2bb2817b170aea88649edda3d4a916173549cc3c38d3b2205"
   ],
   [
    "core/257-attack-select-target.js",
@@ -253,11 +253,11 @@
   ],
   [
    "core/258-attack-hit.js",
-   "992e814f5cfb84e4a2e44efd01c02f052e50c202211291110ccf1c5b03cd69fa"
+   "91b54efa2ca4cbb3562f65510e3a0cd39399e45e7881497a7f51e3c8a8268296"
   ],
   [
    "core/259-attack-group.js",
-   "5c48fd6ebd3d52c81a95d5d837fda7a4d400600a1992ebfbe1dca71d2a49a979"
+   "1e3e8d4f298fc48dfaccea11df6de4546cf08db4ecce7273526e71ab0fec8053"
   ],
   [
    "core/259-attack-hit-log.js",
@@ -485,7 +485,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "10a2dbaf95eb47f2dc7fe55a08b45aa0e978b0914994340dc907e77ef5e4cbe2"
+   "dc1c7cf76bdce370d4086e87bcc9d75246463df6e12e8f7eb40de2f4ab3c5a67"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "4c433f19d41fde838e26897b4742e3c6d82d9fe04cd7cce203dfc0c4713c772b"
+   "d380107d576a742c21739ce2e3f692bf0ac8e0687bb3138a120ec0f470865a99"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -589,7 +589,7 @@
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
-   "02136158749c5a714dc7a940adeae920bc8325cea023e9e27b83da635ea4b71a"
+   "734b89326857a2f0e7343c8cd14c2ec447d66fa1a9386a905ceacd14e71f0cd1"
   ],
   [
    "modules/334-common-absorb.js",
@@ -617,7 +617,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "88221c565a3daa403b4c8b17aa1aa69674c99f722396c736d5b8699b28aa724d"
+   "3a182644a0f280d7bacc71ff5f61d3a0db3e43a02ffa116346d7d76ae61c7320"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -749,7 +749,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "5d08273635ac44f367ec0c86d6e1045ce27f8e0476df1da6d66f66daef12283c"
+   "ca00787d3def06b418f7769132fcaecd7dcc6714d54868c39774275234f2b431"
   ],
   [
    "modules/374-songqingshu-handlers.js",
