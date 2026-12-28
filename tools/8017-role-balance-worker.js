@@ -35,6 +35,11 @@
 //   V1.23.1 无头复验后修语义：候选自然已在该侧登场的场次两臂同弃，Δ 纯测「普通 M100 → 候选」替换增益，
 //   消除常客单位（杨逍自然登场率 41%）「再带一个」重复效应造成的假负值。
 // V1.22.1 | 2026-11-10 ablation 分桶收窄：仅第3关拆双桶（第4关也带宋青书旗标，拆了 831 页面侧没格子直接崩）
+// V1.26.0 | 2026-12-28 energyAB 能量对照增强（8046 / 8019 energy 共用）：
+//   ① 新增奥义归因 unitStats：按 阵营|名字 聚合开能量臂释放次数、放出人次、首次释放回合、奥义名分布，
+//      及同种子配对下的场均伤害差（dmgOn-dmgOff）与场均治疗差（healOn-healOff）；纯 onStep 只读战报，不改结算。
+//   ② 新增可选 weakUnit（明教侧强制带该 M 值候选单位，自然已在场则原样保留）与 career（四职业第6人模板对局，
+//      无海克斯，敌方第6人按防战/战士/飞行/远程轮转且开/关两臂同序列）。worker URL ?v= 同步抬 V1_26_0。
 // V1.25.0 | 2026-12-26 新增 kind:'energyAB'（8046 能量对照评测）：同种子同配置跑两臂（开能量 / 关能量），
 //   按场配对统计开/关胜率、翻盘场数；关能量仅临时把 config.energyUlt 的 attackGain/hitMin/hitMax 置 0，跑完还原
 // V1.24.10 | 2026-12-04 ablation 支持 gates 技能级消融：job.gates → globalThis.SKILL_ABLATION（infra/102 isSkillAblated 读取），跑完清空
@@ -340,34 +345,146 @@ function withEnergyGain(enabled, fn) {
     finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; }
 }
 
-function runEnergyCompareJob({ stage, seed, runs, elite, startIndex = 0, enemyHex = false }) {
+// 能量对照四职业模式：与 809 同口径基础 5 人模板 + 第 6 人指定职业；敌方第 6 人按四职业顺序轮转
+const ENERGY_CAREER_ROLES = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+const ENERGY_CAREER_POS = {
+    [ROLE_TYPES.DEFENDER]: [3, 4, 6, 8], [ROLE_TYPES.WARRIOR]: [3, 4, 6, 8],
+    [ROLE_TYPES.FLYER]: [3, 4, 6, 8], [ROLE_TYPES.RANGED]: [3, 4, 6, 8]
+};
+
+// 递归扫 step.log 全部 fact（含 attack-group 的 data.entries 与 phantomFact，口径同 tests/_lib/fact-collect.mjs）
+function walkEnergyFacts(list, each, depth = 0) {
+    if (!Array.isArray(list) || depth > 8) return;
+    for (const node of list) {
+        if (!node || typeof node !== 'object') continue;
+        if (node.factType) each(node);
+        const d = node.data;
+        if (!d || typeof d !== 'object') continue;
+        if (d.phantomFact) walkEnergyFacts([d.phantomFact], each, depth + 1);
+        const inner = Array.isArray(d.entries) ? d.entries : (Array.isArray(node.entries) ? node.entries : null);
+        if (inner) walkEnergyFacts(inner, each, depth + 1);
+    }
+}
+
+// 明教侧强制带候选单位（能量 on/off 两臂同规则调用，自然已在场则原样保留——on/off 对照只比能量开关，无需剔除常客）
+function forceEnergyCandidate(ally, unitName, rng) {
+    if (ally.some(u => u && u.name === unitName)) return true;
+    const m = CONFIG.MING_M[unitName] ?? CONFIG.MING_M[baseNameOf(unitName)];
+    if (m == null) return false;
+    const chars = getGameData()?.characters || {};
+    const ch = chars[unitName] || chars[baseNameOf(unitName)];
+    const declaredRole = ch?.role || (ch?.tags || []).find(t => CONFIG.ROLES.includes(t));
+    const isAnchor = u => u.isZhang || u.isWei || u.isXiaoZhaoSister || u.isXiaoZhaoBrother || u.isXieXun || u.isHanLiSa;
+    const isWeak = u => Object.values(WEAK_UNIT_FLAG).some(f => u[f]);
+    const plain = ally.filter(u => !isAnchor(u) && !isWeak(u) && u.name !== unitName);
+    const pool = (plain.length ? plain : ally.filter(u => u.name !== unitName)).slice();
+    pool.sort((a, b) => {
+        const ra = declaredRole && a.role === declaredRole ? 0 : 1;
+        const rb = declaredRole && b.role === declaredRole ? 0 : 1;
+        return ra - rb || a.pos - b.pos;
+    });
+    const victim = pool[0];
+    if (!victim) return false;
+    const unit = new Unit(unitName, m, declaredRole || victim.role, CAMP_TYPES.ALLY);
+    unit.pos = victim.pos;
+    unit.init(rng); unit.applyBonus();
+    ally[ally.indexOf(victim)] = unit;
+    return true;
+}
+
+function mergeUltSkills(into, src) {
+    for (const [k, v] of Object.entries(src || {})) into[k] = (into[k] || 0) + v;
+}
+
+function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null, career = null, startIndex = 0, enemyHex = false }) {
     const isSolo = !!elite;
+    const isCareer = !!career;
     const isXz = elite === '小昭·姊' || elite === '小昭·妹';
-    const setup = (battleSeed) => {
+    const setup = (battleSeed, seqIndex) => {
         clearBattleGlobals();
+        if (isCareer) {
+            const enemyRole = ENERGY_CAREER_ROLES[seqIndex % ENERGY_CAREER_ROLES.length];
+            const rng = new SeededRNG(battleSeed);
+            const ally = buildTeam(career, CAMP_TYPES.ALLY, ENERGY_CAREER_POS, rng);
+            const enemy = buildTeam(enemyRole, CAMP_TYPES.ENEMY, ENERGY_CAREER_POS, rng);
+            return { ally, enemy, hexEnabled: false };   // 职业模板不带海克斯，与 809 默认裸机口径一致
+        }
         if (isSolo) {
             if (isXz) GlobalStore.set('forceXiaoZhao', elite === '小昭·姊' ? 'sister' : 'brother');
             else GlobalStore.set(SOLO_FORCE_KEY[elite], true);
         }
         const teams = initBattleTeams(stage, new SeededRNG(battleSeed));
         const ally = teams.allyTeam.map(u => u.clone());
+        if (weakUnit && !forceEnergyCandidate(ally, weakUnit, new SeededRNG(battleSeed + 7))) return null;
         GlobalStore.set('battleHasZhang', ally.some(u => u.isZhang));
-        return { ally, teams };
+        return { ally, enemy: teams.enemyTeam, hexEnabled: true };
+    };
+    // 单臂跑完：只读采集该单位出现的 uid 表、奥义次数/首次回合/技能名
+    const runArm = (teamsObj, battleSeed, energyOn) => {
+        const seenUnits = new Map();
+        const ultByUid = new Map();
+        const factSeen = new WeakSet();
+        let curRound = 1;
+        const onStep = (step) => {
+            if (!step) return;
+            for (const arr of [step.ally, step.enemy]) {
+                if (Array.isArray(arr)) for (const u of arr) if (u && u.uid) seenUnits.set(u.uid, u);
+            }
+            if (!energyOn || !Array.isArray(step.log)) return;
+            walkEnergyFacts(step.log, (f) => {
+                if (factSeen.has(f)) return;
+                factSeen.add(f);
+                if (f.factType !== FACT_TYPES.SKILL_ANNOUNCE || !f.data || !f.data.energyUlt) return;
+                const uid = f.data.unitUid;
+                if (!uid) return;
+                let rec = ultByUid.get(uid);
+                if (!rec) { rec = { casts: 0, firstRound: 0, skills: {} }; ultByUid.set(uid, rec); }
+                rec.casts++;
+                if (!rec.firstRound) rec.firstRound = curRound;
+                const sn = f.data.skillName || '奥义';
+                rec.skills[sn] = (rec.skills[sn] || 0) + 1;
+            });
+        };
+        const onRoundEnd = ({ round } = {}) => { curRound = (Number(round) || curRound) + 1; };
+        const res = withEnergyGain(energyOn, () =>
+            runWholeBattle(teamsObj.ally, teamsObj.enemy, battleSeed, teamsObj.hexEnabled, { enemyHex: !!enemyHex, onStep, onRoundEnd })
+        );
+        if (res) {
+            for (const arr of [res.ally, res.enemy]) {
+                if (Array.isArray(arr)) for (const u of arr) if (u && u.uid) seenUnits.set(u.uid, u);
+            }
+        }
+        return { res, seenUnits, ultByUid };
+    };
+    const buildSlotMap = (teamsObj) => {
+        const m = new Map();
+        (teamsObj.ally || []).forEach((u, i) => { if (u && u.uid) m.set(u.uid, `ally:${i}`); });
+        (teamsObj.enemy || []).forEach((u, i) => { if (u && u.uid) m.set(u.uid, `enemy:${i}`); });
+        return m;
     };
     const agg = {
-        stage, elite: elite || null, runs: 0,
+        stage, elite: elite || null, weakUnit: weakUnit || null, career: career || null, runs: 0,
         onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0,
-        flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0
+        flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0,
+        unitStats: {}
     };
-    const opts = enemyHex ? { enemyHex: true } : null;
     for (let i = 0; i < runs; i++) {
-        const battleSeed = seed + (startIndex + i) * 7919;
-        const a1 = setup(battleSeed);
-        if (!a1.ally.length) continue;
-        const resOn = withEnergyGain(true, () => runWholeBattle(a1.ally, a1.teams.enemyTeam, battleSeed, true, opts));
-        const a2 = setup(battleSeed);
-        if (!a2.ally.length) continue;
-        const resOff = withEnergyGain(false, () => runWholeBattle(a2.ally, a2.teams.enemyTeam, battleSeed, true, opts));
+        const seqIndex = startIndex + i;
+        const battleSeed = seed + seqIndex * 7919;
+        const a1 = setup(battleSeed, seqIndex);
+        if (!a1 || !a1.ally.length) continue;
+        const slotOn = buildSlotMap(a1);
+        const on = runArm(a1, battleSeed, true);
+        const a2 = setup(battleSeed, seqIndex);
+        if (!a2 || !a2.ally.length) continue;
+        const slotOff = buildSlotMap(a2);
+        const off = runArm(a2, battleSeed, false);
+        const offBySlot = new Map();
+        for (const [ouid, ou] of off.seenUnits) {
+            const sk = slotOff.get(ouid);
+            if (sk) offBySlot.set(sk, ou);
+        }
+        const resOn = on.res, resOff = off.res;
         const wonOn = !!resOn && resOn.winner === '明教';
         const wonOff = !!resOff && resOff.winner === '明教';
         agg.runs++;
@@ -379,6 +496,34 @@ function runEnergyCompareJob({ stage, seed, runs, elite, startIndex = 0, enemyHe
         else if (wonOff && !wonOn) agg.flipLose++;
         else if (wonOn && wonOff) agg.bothWin++;
         else agg.bothLose++;
+
+        // 单位级归因：key = 阵营中文名|名字；伤害/治疗差按初始坑位键配对（dmgApps），召唤物只计奥义/人次不硬配对差值
+        for (const [uid, u] of on.seenUnits) {
+            if (!u || !u.name) continue;
+            const campLabel = u.camp === CAMP_TYPES.ALLY ? '明教' : (u.camp === CAMP_TYPES.ENEMY ? '六大派' : (u.camp || ''));
+            const key = `${campLabel}|${u.name}`;
+            const st = agg.unitStats[key] || (agg.unitStats[key] = {
+                name: u.name, camp: campLabel, role: u.role || '',
+                apps: 0, casts: 0, castApps: 0, firstRoundSum: 0,
+                dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {}
+            });
+            if (!st.role && u.role) st.role = u.role;
+            st.apps++;
+            const uc = on.ultByUid.get(uid);
+            const casts = uc ? uc.casts : 0;
+            st.casts += casts;
+            if (casts > 0) { st.castApps++; st.firstRoundSum += (uc.firstRound || 0); }
+            if (uc) mergeUltSkills(st.skills, uc.skills);
+            const slotKey = slotOn.get(uid);
+            const offU = slotKey ? offBySlot.get(slotKey) : null;
+            if (offU) {
+                st.dmgApps++;
+                st.dmgOn += Number(u.dmgDealt) || 0;
+                st.dmgOff += Number(offU.dmgDealt) || 0;
+                st.healOn += Number(u.healDone) || 0;
+                st.healOff += Number(offU.healDone) || 0;
+            }
+        }
     }
     return agg;
 }
@@ -1438,8 +1583,12 @@ self.onmessage = (e) => {
             const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
             result = runSoloEliteJob(stage, seed, runs, elite, startIndex || 0, !!enemyHex);
         } else if (kind === 'energyAB') {
-            const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
-            result = runEnergyCompareJob({ stage, seed, runs, elite: elite || null, startIndex: startIndex || 0, enemyHex: !!enemyHex });
+            const { stage, seed, runs, elite, weakUnit, career, startIndex, enemyHex } = e.data;
+            result = runEnergyCompareJob({
+                stage, seed, runs, elite: elite || null,
+                weakUnit: weakUnit || null, career: career || null,
+                startIndex: startIndex || 0, enemyHex: !!enemyHex
+            });
         } else if (kind === 'noElite') {
             const { stage, seed, runs, startIndex, enemyHex } = e.data;
             result = runNoEliteJob(stage, seed, runs, startIndex || 0, !!enemyHex);

@@ -1,7 +1,9 @@
-// tools/8019-cli-bench.mjs V1.0.2 | 2026-12-26
+// tools/8019-cli-bench.mjs V1.1.0 | 2026-12-28
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
+//   node tools/8019-cli-bench.mjs energy --runs 20                   # 能量对照：关卡整体+强精英单核+奥义归因/伤害治疗增益
+//   node tools/8019-cli-bench.mjs energy --runs 30 --weak all --careers 1   # 加跑弱精英（--weak 杨逍,范遥 可指定）与四职业通用奥义
 //   node tools/8019-cli-bench.mjs weak  --runs 100                  # 弱精英：M104/M100/M97 同种子 A/B 替换
 //   node tools/8019-cli-bench.mjs weak  --runs 100 --stages 2,3     # 只跑第2、3关
 //   node tools/8019-cli-bench.mjs weak  --runs 100 --units 唐文亮,素问
@@ -109,7 +111,7 @@ async function runChild() {
 // ================================ 父进程 ================================
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
-if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance'].includes(cmd)) {
+if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance', 'energy'].includes(cmd)) {
     console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 22).join('\n'));
     process.exit(cmd ? 1 : 0);
 }
@@ -117,7 +119,9 @@ if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance'].includes(cmd)) {
 const RUNS = Number(args.runs || 100);
 const SEED = Number(args.seed || Date.now());
 const ENEMY_HEX = !!args['enemy-hex'];
-const NO_ENERGY = !!args['no-energy'];
+const NO_ENERGY = cmd === 'energy' ? false : !!args['no-energy'];   // energy 子命令由 worker 内部同种子切 on/off，不吃外部 --no-energy
+const ENERGY_CAREER_LIST = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+const ENERGY_WEAK_DEFAULT = ['杨逍', '殷天正', '范遥', '冷谦', '彭莹玉', '周颠', '说不得', '庄铮', '胡青牛', '张中'];
 const STAGES = parseStages(args.stages);
 
 // 弱精英候选：与 846 同口径——M104/M100/M97 且有技能，side 由阵营派生
@@ -158,6 +162,32 @@ if (cmd === 'balance') {
                     }
                 });
             }
+        }
+    }
+} else if (cmd === 'energy') {
+    const wantUnits = args.units && args.units !== 'all'
+        ? String(args.units).split(/[,，]/).map(s => s.trim()).filter(s => SOLO_LIST.includes(s)) : SOLO_LIST;
+    const weakSel = args.weak
+        ? (args.weak === 'all'
+            ? [...new Set([...ENERGY_WEAK_DEFAULT, ...weakUnits.filter(w => w.side === 'ally').map(w => w.name)])]
+            : String(args.weak).split(/[,，]/).map(s => s.trim()).filter(Boolean)) : [];
+    const careerSel = args.careers
+        ? (args.careers === true || args.careers === '1' || args.careers === 'all'
+            ? ENERGY_CAREER_LIST : String(args.careers).split(/[,，]/).map(s => s.trim()).filter(r => ENERGY_CAREER_LIST.includes(r))) : [];
+    const pushE = (key, stage, seed, extra, c, chunk, runs) => {
+        allJobs.push({
+            key, stage,
+            msg: { jobId: 0, kind: 'energyAB', stage, seed, startIndex: c * CHUNK, runs, elite: null, enemyHex: ENEMY_HEX, ...extra }
+        });
+    };
+    for (const stage of STAGES) {
+        for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
+            const runs = Math.min(CHUNK, RUNS - c * CHUNK);
+            if (runs <= 0) continue;
+            pushE('stage:*', stage, SEED + stage * 131, {}, c, CHUNK, runs);
+            wantUnits.forEach((u, ui) => pushE('solo:' + u, stage, SEED + stage * 131 + ui * 7717, { elite: u }, c, CHUNK, runs));
+            weakSel.forEach((u, ui) => pushE('weak:' + u, stage, SEED + stage * 131 + 500000 + ui * 7919, { weakUnit: u }, c, CHUNK, runs));
+            careerSel.forEach((r, ri) => pushE('career:' + r, stage, SEED + stage * 131 + 900000 + ri * 1313, { career: r }, c, CHUNK, runs));
         }
     }
 } else for (const stage of STAGES) {
@@ -339,8 +369,84 @@ function printBalance(results) {
     });
 }
 
+function printEnergy(results) {
+    const errs = results.filter(r => r.error);
+    if (errs.length) console.log(`! ${errs.length} 片出错：${errs[0].error}`);
+    const fmtP = (w, n) => n ? (w / n * 100).toFixed(1) + '%' : '—';
+    const fmtD = (w1, w2, n) => n ? `${(w1 - w2) / n * 100 >= 0 ? '+' : ''}${((w1 - w2) / n * 100).toFixed(1)}pp` : '—';
+    const mergePair = (into, r) => {
+        into.runs += r.result.runs || 0; into.onWins += r.result.onWins || 0; into.offWins += r.result.offWins || 0;
+        into.fw += r.result.flipWin || 0; into.fl += r.result.flipLose || 0;
+    };
+    const zText = (a) => {
+        const m = a.fw + a.fl;
+        if (!m) return '无差别';
+        const z = (a.fw - a.fl) / Math.sqrt(m);
+        return Math.abs(z) >= 1.96 ? `${z >= 0 ? '能量有利' : '能量拖累'} z=${z.toFixed(2)}` : `波动内 z=${z.toFixed(2)}`;
+    };
+
+    const stAgg = new Map();
+    for (const st of STAGES) stAgg.set(st, { runs: 0, onWins: 0, offWins: 0, fw: 0, fl: 0 });
+    for (const r of results) {
+        if (r.error || r.key !== 'stage:*') continue;
+        mergePair(stAgg.get(r.stage), r);
+    }
+    console.log('\n## 关卡整体（自然局，开能量 − 关能量）');
+    console.log('| 关卡 | 开能量 | 关能量 | Δ | 翻盘+/− | 判读 |');
+    console.log('| --- | --- | --- | --- | --- | --- |');
+    for (const [st, a] of [...stAgg.entries()].sort((x, y) => x[0] - y[0])) {
+        if (!a.runs) continue;
+        console.log(`| 第${st}关 | ${fmtP(a.onWins, a.runs)} | ${fmtP(a.offWins, a.runs)} | ${fmtD(a.onWins, a.offWins, a.runs)} | +${a.fw}/-${a.fl} | ${zText(a)} |`);
+    }
+
+    for (const [prefix, title] of [['solo:', '强精英单核'], ['weak:', '弱精英/普通兵（明教侧带该单位）'], ['career:', '四职业通用奥义（第6人模板，无海克斯）']]) {
+        const groups = new Map();
+        for (const r of results) {
+            if (r.error || !r.key.startsWith(prefix)) continue;
+            const name = r.key.slice(prefix.length);
+            if (!groups.has(name)) groups.set(name, { total: { runs: 0, onWins: 0, offWins: 0, fw: 0, fl: 0 }, perStage: new Map() });
+            const g = groups.get(name);
+            mergePair(g.total, r);
+            const ps = g.perStage.get(r.stage) || { runs: 0, onWins: 0, offWins: 0, fw: 0, fl: 0 };
+            mergePair(ps, r);
+            g.perStage.set(r.stage, ps);
+        }
+        if (!groups.size) continue;
+        console.log(`\n## ${title}`);
+        console.log('| 对象 | 开能量 | 关能量 | 总Δ | 翻盘+/− | 判读 | 分关Δ |');
+        console.log('| --- | --- | --- | --- | --- | --- | --- |');
+        for (const [name, g] of [...groups.entries()].sort((x, y) => (y[1].total.onWins - y[1].total.offWins) - (x[1].total.onWins - x[1].total.offWins))) {
+            const t = g.total;
+            const per = [...g.perStage.entries()].sort((a, b) => a[0] - b[0]).map(([st, a]) => `${st}关${fmtD(a.onWins, a.offWins, a.runs)}`).join(' ');
+            console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
+        }
+    }
+
+    // 奥义归因合计（同名跨关合并）
+    const uMap = new Map();
+    for (const r of results) {
+        if (r.error || !r.result || !r.result.unitStats) continue;
+        for (const [k, s] of Object.entries(r.result.unitStats)) {
+            const t = uMap.get(k) || { name: s.name, camp: s.camp, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {} };
+            for (const f of ['apps', 'casts', 'castApps', 'firstRoundSum', 'dmgApps', 'dmgOn', 'dmgOff', 'healOn', 'healOff']) t[f] += Number(s[f]) || 0;
+            for (const [sk, n] of Object.entries(s.skills || {})) t.skills[sk] = (t.skills[sk] || 0) + n;
+            uMap.set(k, t);
+        }
+    }
+    const rows = [...uMap.values()].map(st => ({
+        ...st, dDmg: st.dmgApps ? (st.dmgOn - st.dmgOff) / st.dmgApps : null, dHeal: st.dmgApps ? (st.healOn - st.healOff) / st.dmgApps : null
+    })).sort((a, b) => (b.dDmg ?? -9999) - (a.dDmg ?? -9999)).slice(0, 30);
+    console.log('\n## 奥义归因与能量受益（前 30，按能量伤害增益排序）');
+    console.log('| 单位 | 上场人次 | 放出率 | 场均奥义 | 首次均回合 | 伤害增益/人 | 回血增益/人 |');
+    console.log('| --- | --- | --- | --- | --- | --- | --- |');
+    for (const st of rows) {
+        console.log(`| ${st.name}（${st.camp}） | ${st.apps} | ${(st.castApps / st.apps * 100).toFixed(0)}% | ${(st.casts / st.apps).toFixed(2)} | ${st.castApps ? (st.firstRoundSum / st.castApps).toFixed(1) : '—'} | ${st.dDmg === null ? '—' : (st.dDmg >= 0 ? '+' : '') + st.dDmg.toFixed(1)} | ${st.dHeal === null ? '—' : (st.dHeal >= 0 ? '+' : '') + st.dHeal.toFixed(1)} |`);
+    }
+}
+
 function printTable(cmd, results) {
     if (cmd === 'balance') { printBalance(results); return; }
+    if (cmd === 'energy') { printEnergy(results); return; }
     const errs = results.filter(r => r.error);
     for (const e of errs.slice(0, 5)) console.log(`! ${e.key}·第${e.stage}关 出错：${e.error}`);
 
