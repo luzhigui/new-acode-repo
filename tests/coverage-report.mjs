@@ -94,7 +94,7 @@ function buildReport() {
 
     console.log(`规则覆盖度：${rows.length} 条规则 / ${total} 场（触发 = pass + fail）\n`);
     console.log('  触发   占比    pass/fail/skip    规则');
-    const normName = (n) => String(n || '').replace(/[（(]回归[)）]\s*$/, '').trim();
+    const normName = (n) => String(n || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/[（(]回归[)）]\s*$/, '').trim();
     for (const x of rows) {
         const rate = total ? (x.trig / total * 100).toFixed(1) + '%' : '-';
         const flag = x.trig === 0 ? (IDLE_WHITELIST.has(normName(x.name)) ? ' ⏭白名单' : ' ❌') : (total && x.trig / total < WARN_RATE ? ' ⚠' : '');
