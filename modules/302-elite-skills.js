@@ -1,6 +1,7 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
-// 预估字节数：约 25.4 KB（25988 字节）
+// 预估字节数：约 19.2 KB（19666 字节）
+// V6.5.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.5.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
 export const VER = 'modules/302-elite-skills.js V6.5.0';
 import { hasHeroFlag } from '../core/202-unit.js';

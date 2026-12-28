@@ -1,11 +1,17 @@
-export const VER = 'tests/health-rule-type-census.mjs V1.0.0';
+// V1.0.1 | 2026-12-28 线C 一次性审计归档：移入 tests/_archive/（不再常驻 run-all OBSERVES），相对导入与目录路径按归档层级修正；普查口径零改。
+// V1.0.0 | 2026-12-25 看板 #438：体检规则/脚本判定类型只读普查（health-rules 按实际读取数据源与判定方式分桶；run-all CHECKS/OBSERVES 按条目脚本名与用途分桶）；只读不改判据/阈值/基线/退码。
+// 预估字节数：__BYTES__ 字节
+export const VER = 'tests/_archive/health-rule-type-census.mjs V1.0.1';
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments } from './_lib/health-assert-base.js';
+import { stripComments } from '../_lib/health-assert-base.js';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const RULES_DIR = path.join(HERE, 'health-rules');
-const RUN_ALL = path.join(HERE, 'run-all.mjs');
+const RULES_DIR = path.join(HERE, '..', 'health-rules');
+const RUN_ALL = path.join(HERE, '..', 'run-all.mjs');
+
 export function classifyRuleSource(raw, name = '') {
     const code = stripComments(String(raw ?? ''));
     if (/\bfs\b|readFileSync|readFile\s*\(|statSync|readdirSync/.test(code)) return 'static';
@@ -14,6 +20,7 @@ export function classifyRuleSource(raw, name = '') {
     if (/(?:^|[^\w$])log\s*(?:[.\[=]|\.length)|collectNodes|entryTexts|ctx\.log|for\s*\([^)]*\blog\b/.test(code)) return 'runtime';
     return 'other';
 }
+
 export function parseRunAllEntries(raw) {
     const text = stripComments(String(raw ?? ''));
     const out = [];
@@ -34,6 +41,7 @@ export function parseRunAllEntries(raw) {
     }
     return out;
 }
+
 export function classifyRunAllEntry(entry) {
     const s = String(entry.script || '');
     const n = String(entry.name || '');
@@ -43,6 +51,7 @@ export function classifyRunAllEntry(entry) {
     if (/guard|check|audit|selftest|sweep|integrity|budget|consistency|reconcile|drift|contract|registration|scope|selfcheck|link|pack/i.test(s + ' ' + n)) return 'meta';
     return 'other';
 }
+
 function selftest() {
     const fails = [];
     let total = 0;
@@ -76,10 +85,12 @@ function selftest() {
     console.log(`── 自测结论：${total - fails.length}/${total} ${fails.length ? 'FAIL' : 'PASS'} ──`);
     if (fails.length) process.exitCode = 1;
 }
+
 function walkRules() {
     if (!fs.existsSync(RULES_DIR)) return [];
     return fs.readdirSync(RULES_DIR).filter(f => f.endsWith('.js')).sort();
 }
+
 function main() {
     if (process.argv.includes('--selftest')) { selftest(); return; }
     const rules = walkRules().map(f => {
@@ -102,4 +113,5 @@ function main() {
         if (names.length) console.log(`${label}/${bucket}（${names.length}）：${names.join(' | ')}`);
     }
 }
+
 if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('/health-rule-type-census.mjs')) main();

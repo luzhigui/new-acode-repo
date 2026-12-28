@@ -288,7 +288,8 @@ registerAbilityCard({
                 const deadSide = deadOnA ? data.allySide : data.enemySide;
                 const victimSide = resolveTargetRelation(victim, data.allySide || []) !== 'enemy' ? data.allySide : data.enemySide;
                 const rng = getBattleRng();
-                const missChance = getMissBreakdown(dead, deadSide, victimSide).total;
+                if (victim.state && victim.state._energyFlyerLeft > 0) victim.state._energyFlyerLeft--;
+                const missChance = getMissBreakdown(dead, deadSide, victimSide, victim).total;
                 if (missChance > 0 && rng.nextInt(1, 100) <= missChance) {
                     if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮·同归于尽：阵亡反噬 ${victim.name} → 打空了`, { floatText: '💥', floatUid: dead.uid });
                     return;

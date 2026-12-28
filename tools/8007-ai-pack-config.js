@@ -1,3 +1,5 @@
+// V6.2.31 | 2026-12-28 看板 #489：补登 tests/gate-external-command-census.mjs（gateSet 外部命令依赖只读普查，未挂 run-all）
+// V6.2.30 | 2026-12-28 线C 加一退一：移出已归档 tests/_archive/ 的 source-anchor-census.mjs / health-rule-type-census.mjs 两条打包路径。
 // V6.2.28 | 2026-12-28 看板 #485：补登 tests/witness-freshness-audit.mjs（过期证人/恒真下界断言家族普查，只读观察、未挂 run-all）
 // V6.2.27 | 2026-12-28 Bug 证据链/回归守门配套：补登 tests/bug-evidence-selftest.mjs + tests/bug-targeted-replay.mjs（均已挂 run-all OBSERVES+hard）。
 // V6.2.26 | 2026-12-28 看板 #479：补登 tests/fact-contract-behavior-probe.mjs（#451 fact 契约声明→产出→消费最小行为探针，HEAD 干净底补登、不掺并行 WIP）
@@ -104,8 +106,8 @@
 // V6.2.25 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.29 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 import { REGISTER_MODULES } from '../modules/300-reg-module-list.js';
-// V6.2.30 | 2026-12-28 自动补全 25 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.30';
+// V6.2.32 | 2026-12-28 合并：保留 Q2 从 300 派生 modules 清单 + 远端 V6.2.31 打包清单更新
+export const VER = 'tools/8007-ai-pack-config.js V6.2.32';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -441,9 +443,6 @@ export const ALL_PROJECT_FILES = [
     '../tests/snapshot-readout-census.mjs',
     // 2026-12-25 补登 #417 tests/registry-audit.mjs（注册面 6 条硬判据 --selftest，已挂 run-all OBSERVES+hard）
     '../tests/registry-audit.mjs',
-    // 2026-12-25 补登 #444 tests/source-anchor-census.mjs / tests/health-rule-type-census.mjs（两条只读普查，已挂 run-all OBSERVES+hard）
-    '../tests/source-anchor-census.mjs',
-    '../tests/health-rule-type-census.mjs',
     // 2026-12-26 补登 #449 tests/health-red-attribution.mjs（红项归因分类器 --selftest，已挂 run-all OBSERVES+hard）
     '../tests/health-red-attribution.mjs',
     // 2026-12-26 补登 #462 tests/health-rule-anchor-census.mjs（health-rules 静态锚点只读普查，已挂 run-all OBSERVES+hard）
@@ -637,7 +636,7 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-26 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/_lib/board-guard-helpers.mjs', '../tests/energy-ult-case.mjs',
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/fact-render-audit.mjs', '../tests/params-audit.mjs',
+    '../tests/fact-render-audit.mjs', '../tests/params-audit.mjs', '../tests/gate-external-command-census.mjs',
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../core/259-attack-hit-log.js', '../core/218-state-keys.js',
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错

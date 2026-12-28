@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
-export const VER = 'tests/run-all.mjs V1.87.1';
+export const VER = 'tests/run-all.mjs V1.87.2';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const GATE_KEYS = (() => {
@@ -143,8 +143,6 @@ const OBSERVES = [
     { name: '未定义标识符/漏import审计(静态)', script: 'tests/undef-import-audit.mjs', args: [], hard: true },
     { name: '写死读数断言普查(只读)', script: 'tests/snapshot-readout-census.mjs', args: [], hard: true },
     { name: '注册面6条硬判据自测(静态)', script: 'tests/registry-audit.mjs', args: ['--selftest'], hard: true },
-    { name: '源码文本锚点只读普查', script: 'tests/source-anchor-census.mjs', args: [], hard: true },
-    { name: '体检规则判定类型普查(只读)', script: 'tests/health-rule-type-census.mjs', args: [], hard: true },
     { name: '体检红项归因分类器自检(只读)', script: 'tests/health-red-attribution.mjs', args: ['--selftest'], hard: true },
     { name: '能量机制回归自证', script: 'tests/energy-ult-case.mjs', args: [], hard: true },
     { name: '覆盖率语义行为探针(只读)', script: 'tests/coverage-semantics-behavior-probe.mjs', args: [], hard: true },

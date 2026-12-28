@@ -1,5 +1,5 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 15.4 KB（15800 字节）
+// 预估字节数：约 16.2 KB（16628 字节）
 // V1.1.0 | 2026-12-26 阶段 2.3：findAlive/selfOrFindAlive 支持谓词 matcher，旧字符串字段名兼容过渡
 // V2.2.0 | 2026-12-25 战报时刻快照补 shield（四池合计 getUnitShieldTotal）；pushInfo/pushSkillAnnounce/pushGroupTailAnnounce 返回条目；新增 patchEntryFrozenShield 供「先播报后刷盾」即时回填，护盾条当行刷新不再等下一步
 import { getRoleBonus } from '../core/202-unit.js';
@@ -21,7 +21,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V1.1.0';
+export const VER = 'modules/305-elite-helpers.js V2.2.0';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。

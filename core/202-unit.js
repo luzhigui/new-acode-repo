@@ -1,6 +1,7 @@
 import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
-// 预估字节数：约 14.9 KB（约 15300 字节）
+// 预估字节数：约 16.2 KB（16540 字节）
+// V6.9.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.9.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.6.0 | 2026-12-25 阶段 1.3：新增 getUnitFsmState/isUnitInFsmState，收口单位状态机外部直读
 // V6.7.0 | 2026-12-26 能量机制后续优化：clone() 显式拷贝 plain 标记 _energyHold（满能待发，modules/373 写 / render/403 读），
 //   与 _mods/_audit 同口径，避免普通 _ 前缀临时字段在克隆时被跳过导致 UI 看不到满能待发状态。

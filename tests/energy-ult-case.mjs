@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.0';
+export const VER = 'tests/energy-ult-case.mjs V1.0.1';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,6 +27,7 @@ const { SeededRNG } = await import(U('infra/102-core-utils.js'));
 const { createRoundStepper } = await import(U('core/210-battle-round.js'));
 const { CAMP_TYPES, FACT_TYPES, SIGNAL_TYPES } = await import(U('infra/106-battle-enums.js'));
 const { eventBus } = await import(U('infra/101-event-bus.js'));
+const { getMissBreakdown } = await import(U('core/203-battle-utils.js'));
 const { registerRoundHook } = await import(U('core/208-registry-elite.js'));
 const { renderLog } = await import(U('render/406-fact-registry.js'));
 await import(U('render/407-facts-attack.js'));   // 注册 SKILL_ANNOUNCE 等 fact 渲染器
@@ -305,7 +306,8 @@ await testUlt('通用·战士职业精进', [{ name: '胖远桥', m: 104 }], '�
 }));
 await testUlt('通用·飞行凌空', [{ name: '防化弟子', m: 104 }], '奥义·凌空', (res, fact, snap) => ({
     layers: !!snap && snap.state._energyFlyerLeft === 3,
-    note: !!fact && String(fact.data.note || '').includes('未命中概率 +30%')
+    note: !!fact && String(fact.data.note || '').includes('未命中概率 +30%'),
+    miss: (() => { const mb = getMissBreakdown({ role: '战士', state: {} }, [], [], snap); return mb.sources.some(s => s.label === '凌空×3' && s.value === 30); })()
 }));
 await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥义·追击', (res, fact) => ({
     note: !!fact && String(fact.data.note || '').includes('再攻击一次')
@@ -377,6 +379,13 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     check('K373p core/202 clone 保留 _energyHold；8019 支持 --no-energy 并透传子进程',
         s202.includes('if (typeof this._energyHold === \'boolean\') c._energyHold = this._energyHold;')
         && s8019.includes('--no-energy') && s8019.includes('MF818_NO_ENERGY') && s8019.includes('eu.attackGain = 0') && s8019.includes('eu.hitMin = 0') && s8019.includes('eu.hitMax = 0'));
+    check('K373p 凌空走未命中（246/258 传 target）、不再挂闪避规则；业火双方掉血回能',
+        s373.includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)') === false
+        && readFileSync(join(ROOT, 'core/246-battle-relations.js'), 'utf8').includes('getMissBreakdown(unit, mySide, oppSide, target = null)')
+        && readFileSync(join(ROOT, 'core/258-attack-hit.js'), 'utf8').includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)')
+        && !s373.includes('if (unit.state._energyFlyerLeft > 0) bonus +=')
+        && s373.includes('if (data.reason === \'业火焚身\') {')
+        && s373.includes('addHitEnergy(t, { log: null, A: _teams.A, B: _teams.B });'));
 }
 console.log('==== 能量机制回归自证 ====');
 for (const o of oks) console.log('  ✅ ' + o);

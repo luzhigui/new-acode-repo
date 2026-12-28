@@ -1,35 +1,86 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-export const VER = 'tests/fact-render-audit.mjs V1.0.2';
+export const VER = 'tests/fact-render-audit.mjs V1.0.3';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const quiet = process.argv.includes('--quiet');
-const rg = (args) => {
-    try { return execFileSync('rg', args, { encoding: 'utf8' }); }
-    catch (e) { return e.status === 1 ? '' : ''; }   // rg 无匹配=exit 1，正常
-};
-const emit = new Set();
-for (const m of rg(['-o', String.raw`factType:\s*FACT_TYPES\.([A-Z_0-9]+)`, 'modules/', 'core/', '-r', '$1', '--no-filename']).split('\n')) {
-    if (m.trim()) emit.add(m.trim());
+export const RE_EMIT_TYPED = /factType:\s*FACT_TYPES\.([A-Z_0-9]+)/g;
+export const RE_EMIT_LITERAL = /factType:\s*'([a-zA-Z_0-9]+)'/g;
+export const RE_EMIT_PUSH = /pushFact\([^,]+,\s*FACT_TYPES\.([A-Z_0-9]+)/g;
+export const RE_REG = /registerFactRenderer\(FACT_TYPES\.([A-Z_0-9]+)/g;
+export function readSources(root, dirs) {
+    const out = [];
+    for (const d of dirs) {
+        const abs = path.join(root, d);
+        if (!fs.existsSync(abs)) continue;
+        for (const f of fs.readdirSync(abs).filter(x => x.endsWith('.js'))) {
+            out.push(fs.readFileSync(path.join(abs, f), 'utf8'));
+        }
+    }
+    return out;
 }
-for (const m of rg(['-o', String.raw`factType:\s*'([a-zA-Z_0-9]+)'`, 'modules/', 'core/', '-r', '$1', '--no-filename']).split('\n')) {
-    if (m.trim()) emit.add(m.trim());
+export function collectMatches(sources, re) {
+    const out = new Set();
+    for (const src of sources) {
+        for (const line of String(src).split(/\r?\n/)) {
+            for (const m of line.matchAll(re)) {
+                const v = m[1] && m[1].trim();
+                if (v) out.add(v);
+            }
+        }
+    }
+    return out;
 }
-for (const m of rg(['-o', String.raw`pushFact\([^,]+,\s*FACT_TYPES\.([A-Z_0-9]+)`, 'modules/', 'core/', 'infra/', '-r', '$1', '--no-filename']).split('\n')) {
-    if (m.trim()) emit.add(m.trim());
+export function scanFactSurface(root) {
+    const emit = new Set();
+    const mc = readSources(root, ['modules', 'core']);
+    for (const m of collectMatches(mc, RE_EMIT_TYPED)) emit.add(m);
+    for (const m of collectMatches(mc, RE_EMIT_LITERAL)) emit.add(m);
+    for (const m of collectMatches(readSources(root, ['modules', 'core', 'infra']), RE_EMIT_PUSH)) emit.add(m);
+    const reg = collectMatches(readSources(root, ['render']), RE_REG);
+    return { emit, reg };
 }
+function selftest() {
+    const bad = [];
+    const fixture = [
+        "emit('factType: FACT_TYPES.ROUND_START');",
+        "emit(\"factType: 'CUSTOM_FACT'\");",
+        'pushFact(log, FACT_TYPES.UNIT_DEATH, data);',
+        'registerFactRenderer(FACT_TYPES.ROUND_START, renderRoundStartFact);',
+        'const unrelated = 1; factType: FACT_TYPES.BAD_MULTILINE'
+    ].join('\n');
+    const emit = new Set([
+        ...collectMatches([fixture], RE_EMIT_TYPED),
+        ...collectMatches([fixture], RE_EMIT_LITERAL),
+        ...collectMatches([fixture], RE_EMIT_PUSH)
+    ]);
+    const reg = collectMatches([fixture], RE_REG);
+    const wantEmit = ['ROUND_START', 'CUSTOM_FACT', 'UNIT_DEATH', 'BAD_MULTILINE'];
+    if (emit.size !== wantEmit.length || wantEmit.some(x => !emit.has(x))) {
+        bad.push('合成正路径：四条发射形态未全命中 ⇒ 纯 Node 抽取与 rg 不等价');
+    }
+    if (reg.size !== 1 || !reg.has('ROUND_START')) {
+        bad.push('合成正路径：registerFactRenderer 抽取失配');
+    }
+    if (collectMatches([], RE_REG).size !== 0) {
+        bad.push('合成空路径：空取样面竟产出非空结果');
+    }
+    if (bad.length) {
+        console.log('❌ fact-render-audit --selftest：' + bad.join('；'));
+        process.exit(1);
+    }
+    console.log('✅ fact-render-audit --selftest 3/3 PASS（四条发射形态 + 渲染注册 + 空取样面）');
+    process.exit(0);
+}
+if (process.argv.includes('--selftest')) selftest();
+const { emit, reg } = scanFactSurface(ROOT);
 const c107 = fs.readFileSync(path.join(ROOT, 'infra/107-fact-contract.js'), 'utf8');
 const contract = new Map();   // key -> { hasSpec, renderFnNull }
 for (const m of c107.matchAll(/\[FACT_TYPES\.([A-Z_0-9]+)\]\s*:\s*\{([^}]*)\}/g)) {
     contract.set(m[1], { hasSpec: true, renderFnNull: /renderFn:\s*null/.test(m[2]) });
 }
-const reg = new Set();
-for (const m of rg(['-o', String.raw`registerFactRenderer\(FACT_TYPES\.([A-Z_0-9]+)`, 'render/', '-r', '$1', '--no-filename']).split('\n')) {
-    if (m.trim()) reg.add(m.trim());
-}
 if (emit.size === 0 || reg.size === 0) {
-    console.log('❌ 取样面塌方：发射类型 ' + emit.size + ' 个 / 渲染注册 ' + reg.size + ' 个（rg 是否可用？）—— 结论作废，不判绿');
+    console.log('❌ 取样面塌方：发射类型 ' + emit.size + ' 个 / 渲染注册 ' + reg.size + ' 个（扫描目录/文件是否可读？）—— 结论作废，不判绿');
     process.exit(1);
 }
 const red = [];    // 渲染时必炸

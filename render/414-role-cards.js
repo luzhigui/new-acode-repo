@@ -1,11 +1,11 @@
 // render/414-role-cards.js — 角色显示映射表（渲染层）：一张表管「格子图标 / 弹窗标记 / 日志标签 / 技能说明」四处显示
-// 预估字节数：约 11.8 KB（12071 字节）
+// 预估字节数：约 12.3 KB（12611 字节）
 // ⚠️ 名字澄清（2026-11-10）：本文件**与「精英图鉴」无关**。图鉴是 ui/702 里那个选人弹层（已下线进 archive/），
 import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/201-config-5v5.js';
 import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
-export const VER = 'render/414-role-cards.js V2.1.5';
+export const VER = 'render/414-role-cards.js V2.1.6';
 import { hasHeroFlag } from '../core/202-unit.js';   // 预估约 9.6 KB
 import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -104,7 +104,8 @@ export function getRoleIcon(u, ctx) {
         : (u.role === ROLE_TYPES.DEFENDER ? '🛡️'
             : (u.role === ROLE_TYPES.RANGED ? '🏹'
                 : (u.role === ROLE_TYPES.JAVELIN ? '🪠'
-                    : (u.role === ROLE_TYPES.BLAZE_LORD ? '🐲' : '🦅'))));
+                    : (u.role === ROLE_TYPES.BLAZE_LORD ? '🐲'
+                        : (u.role === ROLE_TYPES.DEMON_LORD ? '👹' : '🦅')))));
 }
 
 // 战斗日志标签（如 [拒马] / [无忌] / [韦一笑]）

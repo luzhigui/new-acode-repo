@@ -1,10 +1,11 @@
 import { isStateLinkAttack } from './218-state-keys.js';
 // core/259-attack-group.js — 攻击链步骤5：构建攻击事实组（从 core/212 拆出）
-// 预估字节数：约 7.5 KB（7673 字节）
+// 预估字节数：约 8.5 KB（8659 字节）
+// V1.0.2 | 2026-12-28 木桩代受「挡在…身前」名单改为按木桩当前同列存活同队队友实时生成（保留 _woodShareFor 作为本次代受替换判据），杜绝陈旧标记跨敌我串名
 // V1.0.1 | 2026-12-25 #428 编号重复收口：由 core/250-attack-group.js 重命名为 core/259-attack-group.js
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/259-attack-group.js V1.0.1';
+export const VER = 'core/259-attack-group.js V1.0.2';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
@@ -54,12 +55,17 @@ export function buildAttackGroup(unit, target, dmgCalc, dmgResult, attackerBuffS
     for (const u of [...((ctx && ctx.A) || []), ...((ctx && ctx.B) || [])]) {
         if (!u || !u.state || !u.state._woodShareFor) continue;
         if (u === target) {
+            // 名单按当前木桩同列存活同队队友实时取（_woodShareFor 只作「本击经代受替换」标记）：
+            //   避免选目标阶段旧标记/跨敌我池名字残留，把非本列队友或敌方名字写进提示。
+            const myTeam = teamOf(u, (ctx && ctx.A) || null, (ctx && ctx.B) || null) || [];
+            const mates = myTeam.filter(c => c && c !== u && c.alive && c.pos != null && u.pos != null && (c.pos - 1) % 3 === (u.pos - 1) % 3);
+            const forNames = mates.length ? mates.map(c => c.name).join('、') : u.state._woodShareFor;
             woodShareEntry = {
                 factType: FACT_TYPES.SKILL_ANNOUNCE,
                 data: {
                     unitName: u.name, unitUid: u.uid, camp: u.camp,
                     skillName: '木桩代受',
-                    note: `🪵 ${u.name} 挡在 ${u.state._woodShareFor} 身前，替他承受这一击`,
+                    note: `🪵 ${u.name} 挡在 ${forNames} 身前，替他承受这一击`,
                     floatText: '🪵', floatUid: u.uid
                 }
             };

@@ -1,28 +1,142 @@
 import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-state-keys.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
-// 预估字节数：约 16.0 KB（约 16360 字节）
+// 预估字节数：约 18.0 KB（18425 字节）
+// V1.2.0 | 2026-12-28 魔化谢逊改身份职业「魔王」；新增专属奥义「奥义·魔化狂潮」（满能额外一发魔化齐射并续蓄）；
+//          被攻击触发的反轰额外回复 5 点能量（回合开局/收尾固定轰不计）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.1.0';
+export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.2.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, SKILL_CUE_KINDS, BUFF_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, emitHpChange, getBattleRng, getStat, swapUnitPositions, refreshMaxHp, withStatWrite } from '../core/214-battle-shared.js';
-import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
+import { CONFIG, requireBuffField, getGameData } from '../core/201-config-5v5.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce, applyRoleBonusMods, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
+import { registerEnergyUlt, grantEnergy } from './373-energy-ult.js';
+
+const DEMON_COUNTER_ENERGY = 5;   // 被攻击触发反轰时额外回复能量（老板 2026-12-28 拍板）
+
+function readDemonParams(decl) {
+    let P = {};
+    try {
+        const gd = getGameData();
+        const ch = gd && gd.characters && gd.characters['魔化谢逊'];
+        const mech = ch && Array.isArray(ch.mechanics)
+            ? ch.mechanics.find(m => m && m.type === MECHANIC_TYPES.DEMON_XIEXUN)
+            : null;
+        if (mech && mech.params) P = { ...mech.params };
+    } catch (e) { /* 数据未就绪时回退内置常量 */ }
+    if (decl && decl.params) P = { ...P, ...decl.params };
+    return {
+        burstDmg: P.burstDmg != null ? P.burstDmg : DEMON_BURST_DMG,
+        shieldPct: P.shieldPct != null ? P.shieldPct : DEMON_SHIELD_PCT,
+        shots: P.shotsPerVolley != null ? P.shotsPerVolley : DEMON_SHOTS_PER_VOLLEY
+    };
+}
+
+function demonTargetPool(self, data, fallbackA, fallbackB) {
+    if (!self || !self.alive) return [];
+    const aSide = ((data && data.A) || fallbackA) || [];
+    const bSide = ((data && data.B) || fallbackB) || [];
+    return [...aSide, ...bSide].filter(u => u && u.alive && !isSummonUnit(u) && u.uid !== self.uid);
+}
+
+// 魔化真伤统一出口（V2.2.1 起可被闪避；自家人改为回血）——普通循环与能量奥义「魔化狂潮」共用
+function demonStrike(self, p, data, fallbackA, fallbackB, title) {
+    if (!self || !self.alive) return false;
+    const aSide = ((data && data.A) || fallbackA) || [];
+    const bSide = ((data && data.B) || fallbackB) || [];
+    const pool = demonTargetPool(self, data, fallbackA, fallbackB);
+    if (pool.length === 0) return false;
+    const skillTitle = title || '魔化';
+    const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
+    // 自家人：改判回血，不回血判闪避
+    if (victim.camp === self.camp) {
+        const hpBefore = victim.hp;
+        applyStatChange(victim, 'hp', p.burstDmg, self, '魔化·枯禅回血');
+        emitHpChange(victim);
+        const healed = Math.max(0, Math.round(victim.hp - hpBefore));
+        pushSkillAnnounce(data && data.log, self, skillTitle,
+            `💚 魔化谢逊反手一掌拍醒 ${victim.name}，回复 ${healed} 点生命`,
+            {
+                floatText: '💚', floatUid: victim.uid, tone: 'heal', needsSeparator: true,
+                // 老板 2026-11-24 口径：回血不要火球，要「圣光/十字架」那种治疗演出
+                cue: {
+                    kind: SKILL_CUE_KINDS.DEMON_HEAL,
+                    target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
+                }
+            });
+        return true;
+    }
+    const vSide = victim.camp === CAMP_TYPES.ALLY ? aSide : bSide;
+    const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
+    const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
+    if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
+        pushSkillAnnounce(data && data.log, self, skillTitle,
+            `💀 魔化谢逊扑向 ${victim.name}，被其身法闪开！`,
+            { floatText: '闪避！', floatUid: victim.uid, needsSeparator: true });
+        return true;
+    }
+    const hpBefore = victim.hp;
+    applyStatChange(victim, 'hp', -p.burstDmg, self, '魔化·枯禅真伤', true, false);
+    // 真伤不走攻击链，没有扣血广播 → 格子血条不刷新（老板 2026-11-26 报「轰了但血条像没变」）
+    emitHpChange(victim);
+    const lost = Math.max(0, Math.round(hpBefore - victim.hp));
+    pushSkillAnnounce(data && data.log, self, skillTitle,
+        `💀 魔化谢逊发狂，对 ${victim.name} 造成 ${lost} 点真实伤害（${Math.round(hpBefore)} → ${Math.max(0, Math.round(victim.hp))}）！`,
+        {
+            floatText: `💀-${lost}`, floatUid: victim.uid, needsSeparator: true, voiceCue: { name: '魔化谢逊', event: 'blast' },
+            // 老板 2026-11-24 报「谢逊打伤害没有炎爆那种演出」：复用炎爆三段（凝球→飞行→爆开）
+            cue: {
+                kind: SKILL_CUE_KINDS.DEMON_BURST,
+                slow: true,   // 老板 2026-11-25：开轰动画慢一点，看得清
+                self: { uid: self.uid, camp: self.camp, pos: self.pos },
+                target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
+            }
+        });
+    return true;
+}
+
+function enterDemonCharge(self, data, silent) {
+    self.state._demonCharged = true;
+    // 回合收尾补轰后的续蓄静默（老板 2026-11-29：收尾那下别再刷「蓄力待发」）；奥义续蓄同样静默
+    if (silent) return;
+    pushSkillAnnounce(data && data.log, self, '蓄力',
+        '🔥 魔化谢逊魔气凝聚，蓄力待发…',
+        { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
+}
+
+// 魔化齐射：普通循环（开局/被攻击/回合收尾）与专属奥义共用同一出口，保持选目标/闪避/演出/战报一致
+function fireDemonVolley(self, p, data, force, silentCharge, fallbackA, fallbackB, title) {
+    if (!self || !self.alive) return false;
+    if (!force && !self.state._demonCharged) return false;
+    self.state._demonCharged = false;
+    let fired = false;
+    for (let i = 0; i < p.shots; i++) {
+        if (demonStrike(self, p, data, fallbackA, fallbackB, title)) fired = true;
+    }
+    // 每释放一次（轰人/给队友回血都算）叠 p.shieldPct 比例的最大生命护盾（content params.shieldPct）
+    const shield = Math.floor(getStat(self, 'maxHp') * p.shieldPct);
+    if (shield > 0) {
+        setStateShield(self, (getStateShield(self) || 0) + shield);
+        pushSkillAnnounce(data && data.log, self, title || '魔化',
+            `🛡️ 魔化谢逊魔气护体，获得 ${shield} 点护盾（当前 ${Math.round(getStateShield(self))}）`,
+            { floatText: '🛡️', floatUid: self.uid });
+    }
+    enterDemonCharge(self, data, silentCharge);   // 轰完立刻重新蓄力
+    return fired;
+}
 
 // ── 魔化谢逊：被金刚伏魔圈锁死（第6关倒三角·枯禅轮回阵核心，V2.2.0） ──
-// 锁 5 号位不动（攻 0，输出全走收尾真伤）；回合收尾对全场随机 2 发 28 点真伤（敌我不分=魔化）；
-// 任一三渡血量首次跌破 70%/40% 时驱动枯禅轮回：三渡按实际站位顺时针轮转 1→3→8→1。
-// 真伤按任务书口径不可闪避（与炎爆 V2.1.3 的「可闪」口径不同）——要改成可闪说一声。
+// 锁 5 号位不动（攻 0，输出全走收尾真伤）；真伤按任务书口径可闪避（与炎爆一致），自家人改回血。
 export const demonXiexunHandler = {
     fields: {},
     install({ A, B, decl }) {
@@ -31,16 +145,15 @@ export const demonXiexunHandler = {
         // 同名多实例：三渡轮转钩子只装一份，每只魔化谢逊各自装开轰/蓄力钩子
         let trioRotateHookInstalled = false;
         for (const self of selves) {
-        // 数值唯一来源：content characters['魔化谢逊'].mechanics[0].params（缺项才回退下方内置常量）
-        const P = decl.params || {};
-        const pBurstDmg = P.burstDmg != null ? P.burstDmg : DEMON_BURST_DMG;
-        const pShieldPct = P.shieldPct != null ? P.shieldPct : DEMON_SHIELD_PCT;
-        const pShots = P.shotsPerVolley != null ? P.shotsPerVolley : DEMON_SHOTS_PER_VOLLEY;
+        // 数值唯一来源：content characters['魔化谢逊'].mechanics[0].params（decl.params 可覆盖）
+        const params = readDemonParams(decl);
         self.state._ctrlImmune = true;   // 免疫控制（同炎魔）
         withStatWrite(self, () => { self.atk = 0; }); // 不普攻：攻 0（含基础值），输出全走收尾真伤
         setStateBaseAtk(self, 0);
         self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
+        const fireVolley = (data, force, silentCharge) => fireDemonVolley(self, params, data, force, silentCharge, A, B);
+        const enterCharge = (data, silent) => enterDemonCharge(self, data, silent);
         // 三渡花名册（本队、存活）
         const trio = () => (((teamOfDecl(decl, A, B) || [])))
             .filter(u => u && sanDuNameSet().has(u.name) && u.alive);
@@ -72,90 +185,6 @@ export const demonXiexunHandler = {
             }
         });
 
-        // 魔化真伤统一出口（V2.2.1 起可被闪避；自家人改为回血）
-        //   ⚠️ 不能挂 ON_ROUND_END——那是每次出手后广播，会一回合打很多次。
-        // V2.2.1：真伤可被闪避（老板 2026-11-24 口径，与正三角炎爆一致）——先判闪避率，
-        //   闪开则本次不掉血、飘「闪避！」；不走进攻链，因此不触发闪避后的反击/追击。
-        // 自 V2.2.2（2026-11-24 老板口径）：恢复敌我不分，但打到自家人时改为**回血 28**（不判闪避）——
-        //   魔化谢逊发狂不分敌我，落在三渡身上反而是「拍醒队友」。
-        function demonStrike(data) {
-            if (!self.alive) return;
-            const aSide = ((data && data.A) || A) || [];
-            const bSide = ((data && data.B) || B) || [];
-            const pool = [...aSide, ...bSide].filter(u => u && u.alive && !isSummonUnit(u) && u.uid !== self.uid);
-            if (pool.length === 0) return;
-            const victim = pool[getBattleRng().nextInt(0, pool.length - 1)];
-            // 自家人：改判回血，不回血判闪避
-            if (victim.camp === self.camp) {
-                const hpBefore = victim.hp;
-                applyStatChange(victim, 'hp', pBurstDmg, self, '魔化·枯禅回血');
-                emitHpChange(victim);
-                const healed = Math.max(0, Math.round(victim.hp - hpBefore));
-                pushSkillAnnounce(data && data.log, self, '魔化',
-                    `💚 魔化谢逊反手一掌拍醒 ${victim.name}，回复 ${healed} 点生命`,
-                    {
-                        floatText: '💚', floatUid: victim.uid, tone: 'heal', needsSeparator: true,
-                        // 老板 2026-11-24 口径：回血不要火球，要「圣光/十字架」那种治疗演出
-                        cue: {
-                            kind: SKILL_CUE_KINDS.DEMON_HEAL,
-                            target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
-                        }
-                    });
-                return;
-            }
-            const vSide = victim.camp === CAMP_TYPES.ALLY ? aSide : bSide;
-            const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
-            const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
-            if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
-                pushSkillAnnounce(data && data.log, self, '魔化',
-                    `💀 魔化谢逊扑向 ${victim.name}，被其身法闪开！`,
-                    { floatText: '闪避！', floatUid: victim.uid, needsSeparator: true });
-                return;
-            }
-            const hpBefore = victim.hp;
-            applyStatChange(victim, 'hp', -pBurstDmg, self, '魔化·枯禅真伤', true, false);
-            // 真伤不走攻击链，没有扣血广播 → 格子血条不刷新（老板 2026-11-26 报「轰了但血条像没变」）
-            emitHpChange(victim);
-            const lost = Math.max(0, Math.round(hpBefore - victim.hp));
-            pushSkillAnnounce(data && data.log, self, '魔化',
-                `💀 魔化谢逊发狂，对 ${victim.name} 造成 ${lost} 点真实伤害（${Math.round(hpBefore)} → ${Math.max(0, Math.round(victim.hp))}）！`,
-                {
-                    floatText: `💀-${lost}`, floatUid: victim.uid, needsSeparator: true, voiceCue: { name: '魔化谢逊', event: 'blast' },
-                    // 老板 2026-11-24 报「谢逊打伤害没有炎爆那种演出」：复用炎爆三段（凝球→飞行→爆开）
-                    cue: {
-                        kind: SKILL_CUE_KINDS.DEMON_BURST,
-                        slow: true,   // 老板 2026-11-25：开轰动画慢一点，看得清
-                        self: { uid: self.uid, camp: self.camp, pos: self.pos },
-                        target: { uid: victim.uid, camp: victim.camp, pos: victim.pos }
-                    }
-                });
-        }
-        // 蓄力循环（V2.5.0，2026-11-25 老板口径）：
-        //   开局轰一发 28 → 蓄力；蓄力状态下 ①被攻击 ②回合收尾 —— 任一发生就再轰一发，
-        //   轰完立刻续蓄（所以只要还在挨打，就会一直「挨一下→轰一发→再蓄」）。
-        //   落到明教=28 真伤（可闪避），落到自家三渡=回 28 生命（圣光演出）。
-        function enterCharge(data, silent) {
-            self.state._demonCharged = true;
-            // 回合收尾补轰后的续蓄静默（老板 2026-11-29：收尾那下别再刷「蓄力待发」）
-            if (silent) return;
-            pushSkillAnnounce(data && data.log, self, '蓄力',
-                '🔥 魔化谢逊魔气凝聚，蓄力待发…',
-                { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
-        }
-        function fireVolley(data, force, silentCharge) {
-            if (!force && !self.state._demonCharged) return;
-            self.state._demonCharged = false;
-            for (let i = 0; i < pShots; i++) demonStrike(data);
-            // 每释放一次（轰人/给队友回血都算）叠 pShieldPct 比例的最大生命护盾（content params.shieldPct）
-            const shield = Math.floor(getStat(self, 'maxHp') * pShieldPct);
-            if (shield > 0) {
-                setStateShield(self, (getStateShield(self) || 0) + shield);
-                pushSkillAnnounce(data && data.log, self, '魔化',
-                    `🛡️ 魔化谢逊魔气护体，获得 ${shield} 点护盾（当前 ${Math.round(getStateShield(self))}）`,
-                    { floatText: '🛡️', floatUid: self.uid });
-            }
-            enterCharge(data, silentCharge);   // 轰完立刻重新蓄力
-        }
         // 被攻击：蓄力中就开轰（没蓄力就先蓄，正常流程下开局已蓄满，此分支只在极端时序出现）
         registerSettlementHook({
             when: SIGNAL_TYPES[meta.signalKeys[2]],
@@ -164,8 +193,13 @@ export const demonXiexunHandler = {
                 if (!self.alive || !data || data.target !== self) return;
                 const settlement = readAttackSettlement(data, '342 魔化谢逊');
                 if (!(settlement.dmg > 0)) return;
-                if (self.state._demonCharged) fireVolley(data);
-                else enterCharge(data);
+                if (self.state._demonCharged) {
+                    fireVolley(data);
+                    // 被攻击触发的反轰额外回 5 能量（老板 2026-12-28 拍板；开局/收尾固定轰不计）
+                    grantEnergy(self, DEMON_COUNTER_ENERGY, data);
+                } else {
+                    enterCharge(data);
+                }
             }
         });
         // 回合收尾：蓄力中就开轰（轰完续蓄，下一回合开局即处于蓄力）
@@ -244,3 +278,26 @@ export const demonXiexunHandler = {
         }
     }
 };
+
+// 专属能量奥义（2026-12-28 老板拍板）：满 100 能量额外轰一发魔化齐射（与普通魔化一致：
+// 随机全场非召唤单位，打敌人 18 真伤可闪、打自己人回 18 血、叠 6% 最大生命护盾），轰完立刻续蓄，
+// 不影响原有开局/收尾/挨打反轰循环。
+registerEnergyUlt({
+    key: 'demonXiexun',
+    name: '奥义·魔化狂潮',
+    priority: 10,
+    needsCtx: true,
+    match: (u) => !!(u && u.name === '魔化谢逊'),
+    cast: (unit, ctx, api) => {
+        if (!unit || !unit.alive) return false;
+        const fallbackA = ctx && ctx.A;
+        const fallbackB = ctx && ctx.B;
+        const pool = demonTargetPool(unit, ctx, fallbackA, fallbackB);
+        if (pool.length === 0) return false;
+        const p = readDemonParams(null);
+        api.announce('🌊 魔化狂潮：额外轰出一发魔化齐射，并立刻续蓄');
+        if (!fireDemonVolley(unit, p, ctx, true, true, fallbackA, fallbackB, '魔化狂潮')) return false;
+        unit.state._demonCharged = true;   // 轰完立刻续蓄（同普通循环）
+        return true;
+    }
+});

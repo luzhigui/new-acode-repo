@@ -1,8 +1,9 @@
 // core/256-attack-target-prep.js — 攻击主流程阶段一：行动门禁、选敌/锁定/友军误攻、静默回血审计起点（从 core/209 拆出）
-// 预估字节数：约 8.0 KB（8167 字节）
+// 预估字节数：约 8.7 KB（8933 字节）
+// V1.0.1 | 2026-12-28 离开选目标阶段时清掉非本次最终目标木桩的 _woodShareFor 残留（原先只在 buildAttackGroup 清，没打木桩时会留到下一击误报）
 // V1.0.0 | 2026-12-25 从 core/209-battle-attack.js 拆出 prepareAttackTarget，以显式 env 入参返回共享状态引用
 import { setActed } from './218-state-keys.js';
-export const VER = 'core/256-attack-target-prep.js V1.0.0';
+export const VER = 'core/256-attack-target-prep.js V1.0.1';
 
 import { hasBuff, makeFXSnapshot, isBlocked, canBeTargeted, teamOf, enemyTeamOf, isEffectivelyAlive, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 import { selectAttackTarget } from './211-battle-attack-steps.js';
@@ -137,6 +138,13 @@ export function prepareAttackTarget(env) {
         log.push({ factType: FACT_TYPES.EMPTY_TARGET, data: emptyFact });
         setActed(unit, true);
         return { done: true, result: false };
+    }
+    // 只保留本次最终目标木桩的代受标记，清掉其他木桩残留（后续 buildAttackGroup 仍照常消费清理目标木桩标记）
+    for (const arr of [allySide, enemySide]) {
+        if (!Array.isArray(arr)) continue;
+        for (const w of arr) {
+            if (w && w !== target && w.state && w.state._woodShareFor) w.state._woodShareFor = null;
+        }
     }
     return { done: false, target, phantomFact, healLogFrom, healEvtCursor, healTrace, preFrameDead };
 

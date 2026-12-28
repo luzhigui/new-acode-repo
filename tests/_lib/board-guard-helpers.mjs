@@ -1,3 +1,4 @@
+export const VER = 'tests/_lib/board-guard-helpers.mjs V1.0.0';
 export const TASK_ROW_RE = /^\|\s*(\d+)\s*\|/;
 export function parseTaskRow(line) {
     if (!TASK_ROW_RE.test(line)) return null;
