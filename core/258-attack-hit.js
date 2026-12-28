@@ -1,10 +1,11 @@
 // core/258-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
-// 预估字节数：约 9.4 KB（9654 字节）
+// 预估字节数：约 9.6 KB（约 9780 字节）
+// V1.0.4 | 2026-12-28 飞行·凌空：攻击入口扣目标 1 层，未命中计算传 target（core/246 读层数 +30%）
 // V1.0.2 | 2026-12-25 #428 编号重复收口：由 core/248-attack-hit.js 重命名为 core/258-attack-hit.js
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/258-attack-hit.js V1.0.3';
+export const VER = 'core/258-attack-hit.js V1.0.4';
 import { isHorseUnit } from './232-unit-kind.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
@@ -30,12 +31,14 @@ const C = CONFIG;
 // 步骤2：未命中+闪避判定
 // ctx = { log, A, B, doubleStrikeUnitUid, state }
 export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffStats, eventBus, ctx) {
+    // 飞行·凌空：敌方每发起一次被攻击（命中/闪避/未命中/必中都算）消耗 1 层；层数在未命中判定前扣
+    if (target && target.alive && target.state && target.state._energyFlyerLeft > 0) target.state._energyFlyerLeft--;
     if (unit.state._neverMiss) return { skipped: false };
     const rng = getBattleRng();
     // 未命中率算法下沉 03.getMissBreakdown（与详情弹窗同源，避免两处漂移）
     const missAllySide = (teamOf(unit, ctx.A, ctx.B) || []);
     const missEnemySide = (enemyTeamOf(unit, ctx.A, ctx.B) || []);
-    const missChance = getMissBreakdown(unit, missAllySide, missEnemySide).total;
+    const missChance = getMissBreakdown(unit, missAllySide, missEnemySide, target).total;
 
     if (missChance > 0 && rng.nextInt(1,100) <= missChance) {
         const missData = {

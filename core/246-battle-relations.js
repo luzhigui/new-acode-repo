@@ -1,8 +1,9 @@
 import { getStatePermanentBuffs } from './260-state-accessors.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
-// 预估字节数：约 11.8 KB（12048 字节）
+// 预估字节数：约 12.1 KB（约 12380 字节）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
-export const VER = 'core/246-battle-relations.js V1.0.0';
+// V1.1.0 | 2026-12-28 getMissBreakdown 新增可选 target：目标带凌空层数时未命中 +30%（来源记「凌空×N」）；三参旧调用兼容
+export const VER = 'core/246-battle-relations.js V1.1.0';
 import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
@@ -91,7 +92,7 @@ export function enemyTeamOfDecl(decl, A, B) {
 // 形参语义（2026-11-05 修正）：mySide = 本队，oppSide = 对方队。
 //   原形参名为 allySide/enemySide，弹窗调用时写死传 (明教, 六大派)，
 //   导致六大派单位的未命中永远按「六大派的空列」算。
-export function getMissBreakdown(unit, mySide, oppSide) {
+export function getMissBreakdown(unit, mySide, oppSide, target = null) {
     if (!unit) return { total: 0, sources: [] };
     if (unit.state && unit.state._neverMiss) return { total: 0, sources: [{ label: '必中', value: 0 }] };
     const sources = [];
@@ -142,6 +143,15 @@ export function getMissBreakdown(unit, mySide, oppSide) {
     if (wuChiHit > 0) {
         total -= wuChiHit;
         sources.push({ label: '武痴·命中', value: -wuChiHit });
+    }
+    // 飞行·凌空（能量奥义）：目标还有剩余被攻击次数时，攻击方未命中率 +flyerMissChance×100（百分点）
+    const flyerLeft = target && target.state ? (target.state._energyFlyerLeft || 0) : 0;
+    if (flyerLeft > 0) {
+        const pct = Math.round(((getGameData()?.config?.energyUlt?.generic?.flyerMissChance) || 0) * PCT * 10) / 10;
+        if (pct > 0) {
+            total += pct;
+            sources.push({ label: '凌空×' + flyerLeft, value: pct });
+        }
     }
     return { total: Math.max(0, Math.round(total * 10) / 10), sources };
 }

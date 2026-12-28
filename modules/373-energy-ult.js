@@ -1,6 +1,6 @@
 import { getStateButterflyHost } from '../core/260-state-accessors.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 24.5 KB（约 24483 字节）
+// 预估字节数：约 24.7 KB（约 24720 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -33,7 +33,9 @@ import { getStateButterflyHost } from '../core/260-state-accessors.js';
 // V2.7.0 | 2026-12-28 新增对外统一加能出口 grantEnergy（供成昆幻影伪装成功混乱敌人后回 5 能量）
 // V2.8.0 | 2026-12-28 空闻业火修复：业火焚身不再给任何一方回能（此前只喂敌方充电）；回能过滤与三渡同气连枝
 //   改走 core/203 teamOf 统一敌我关系（不再按 camp 判敌我，魅惑/傀儡/策反场景不再判错）
-export const VER = 'modules/373-energy-ult.js V2.8.0';
+// V2.8.1 | 2026-12-28 口径回修：① 空闻业火改为敌我双方中招掉血都按受击回能（含空闻己方与空闻自身）；
+//   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
+export const VER = 'modules/373-energy-ult.js V2.8.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -326,10 +328,9 @@ function addHitEnergy(target, raw) {
     gainEnergy(target, gain, raw);
 }
 
-// 攻击流程命中落地（AFTER_DAMAGE_APPLIED）：先扣飞行·凌空次数；掉血才回能（全被护盾/免疫挡成 0 不回）
+// 攻击流程命中落地（AFTER_DAMAGE_APPLIED）：掉血才回能（全被护盾/免疫挡成 0 不回）；凌空层数已在 core/258 攻击入口扣
 function onDamaged(target, ctx) {
     if (!target || !target.alive) return;
-    if (target.state && target.state._energyFlyerLeft > 0) target.state._energyFlyerLeft--;
     if (!(ctx && ctx.hpLossApplied > 0)) { retryFull(target, ctx); return; }
     addHitEnergy(target, ctx);
 }
@@ -361,7 +362,7 @@ function castRanged(unit, ctx, api) {
     return true;
 }
 
-// 飞行：接下来 3 次被攻击，敌方未命中概率 +30%（221 闪避规则表 + ON_DODGE/AFTER_DAMAGE_APPLIED 扣层）
+// 飞行：接下来 3 次被攻击，敌方未命中概率 +30%（core/246 未命中率 + core/258 攻击入口扣层）
 function castFlyer(unit, ctx, api) {
     const p = api.EU().generic;
     unit.state._energyFlyerLeft = p.flyerCharges;
@@ -389,12 +390,10 @@ registerEnergyUlt({ key: 'warrior', name: '奥义·职业精进', priority: -10,
 function installEnergyUltHooks() {
     const on = (signal, handler) => registerSettlementHook({ when: signal, priority: 33, handler });
     // 每回合 210 clearAll 后由 219 round hook 重挂（顶层直接挂第一回合后失效）
-    //   规则表闪避加成：韦一笑·青翼幻影（永久）+ 飞行·凌空（剩余被攻击次数内 +30%）
+    //   规则表闪避加成：韦一笑·青翼幻影（永久）；凌空走未命中率，不再塞进闪避
     registerDodgeRule((unit) => {
         if (!unit || !unit.alive || !unit.state) return 0;
-        let bonus = unit.state._energyDodge || 0;
-        if (unit.state._energyFlyerLeft > 0) bonus += (EU().generic.flyerMissChance || 0);
-        return bonus;
+        return unit.state._energyDodge || 0;
     });
 
     on(SIGNAL_TYPES.AFTER_ATTACK, (data) => {
@@ -417,9 +416,6 @@ function installEnergyUltHooks() {
     //   ON_DODGE 的 data 带 log/A/B/extraRequests，可直接作为出手 ctx；闪避本身不给闪避方回能
     on(SIGNAL_TYPES.ON_DODGE, (data) => {
         if (!data) return;
-        const dodger = data.target;
-        // 飞行·凌空：被闪避也算一次被攻击，消耗一层
-        if (dodger && dodger.state && dodger.state._energyFlyerLeft > 0) dodger.state._energyFlyerLeft--;
         if (data.unit && data.unit.alive) onAttackAction(data.unit, data);
     });
 
@@ -431,8 +427,11 @@ function installEnergyUltHooks() {
         if (!data || !data.target) return;
         const t = data.target;
         if (data.reason === '攻击伤害') return;
-        // 空闻业火：全场无差别灼烧，不算「敌方出手」→ 敌我双方都不因业火回能（此前敌方白拿 3~6 能量）
-        if (data.reason === '业火焚身') return;
+        // 空闻业火：全场无差别灼烧，但中招掉血就是受击 → 敌我双方（含空闻自己）都按受击回能
+        if (data.reason === '业火焚身') {
+            if (data.dmg > 0 && t.alive && t.hp > 0) addHitEnergy(t, { log: null, A: _teams.A, B: _teams.B });
+            return;
+        }
         if (!(data.dmg > 0) || !t.alive || t.hp <= 0) return;
         const src = data.source;
         if (!src || src.uid === t.uid) return;
