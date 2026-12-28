@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/mind-swap-bag-case.mjs V1.0.0';
+export const VER = 'tests/_archive/archived-20261228/mind-swap-bag-case.mjs V1.0.0';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (url) => {

@@ -1,4 +1,4 @@
-export const VER = 'tests/d11-double-face-retarget-case.mjs V1.0.0';
+export const VER = 'tests/_archive/archived-20261228/d11-double-face-retarget-case.mjs V1.0.0';
 import { rule294 } from './health-rules/9141-double-face-retarget.js';
 import { FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 const FT = FACT_TYPES;

@@ -1,4 +1,4 @@
-export const VER = 'tests/kongjian-winrate-probe.mjs V1.1.0';
+export const VER = 'tests/_archive/archived-20261228/kongjian-winrate-probe.mjs V1.1.0';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
