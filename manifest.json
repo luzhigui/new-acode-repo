@@ -1,5 +1,5 @@
 {
- "ver": "ff571617e2b1c28a331ee0cb2d6667d5ed71d49ca7ea8c87ce8a312738ef8717",
+ "ver": "3295d40aea6f1f50a56fad290bfeda826cd4cad3fc55eec2a49c10bb150e9cc9",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 286,
  "files": [
@@ -717,7 +717,7 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "cd50895a474facd6c21ff02eceaf088235b8ffc1c51287ac292d1849ead7d8cf"
+   "52c15e2e14c5271cefd4824bd81c4ee5f92a43064ab3604868c60cc91e6a5b70"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",

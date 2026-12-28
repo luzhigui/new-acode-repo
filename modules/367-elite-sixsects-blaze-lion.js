@@ -1,10 +1,11 @@
 // modules/367-elite-sixsects-blaze-lion.js — 炎魔狮王 handler，从 modules/342 拆出
-// 预估字节数：约 8.2 KB（约 8239 字节）
+// 预估字节数：约 8.5 KB（约 8650 字节）
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 // V1.1.0 | 2026-12-27 新增炎魔狮王专属能量奥义「奥义·炎爆·过载」：满能额外轰一发 28 点炎爆，
 //          不影响原有蓄力循环，轰完立刻蓄力（_blazeCharged=true），等于额外多打一下
+// V1.2.0 | 2026-12-28 奥义·炎爆·过载的额外一发改为必中（普通回合两发炎爆仍可闪避）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.1.0';
+export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.2.0';
 
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
@@ -19,7 +20,8 @@ import { registerEnergyUlt } from './373-energy-ult.js';
 const BLAZE_BURST_DMG = 28;
 
 // 炎爆统一出口：普通回合两发与能量奥义额外一发共用，保证选目标/闪避/演出/战报口径一致
-function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallbackB, beforeEffect) {
+// forceHit=true 时跳过闪避判定（奥义额外炎爆必中）
+function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallbackB, beforeEffect, forceHit) {
     if (!self || !self.alive) return false;
     const A = (data && data.A) || fallbackA;
     const B = (data && data.B) || fallbackB;
@@ -29,23 +31,25 @@ function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallb
     if (typeof beforeEffect === 'function') beforeEffect(victim);
     // 可被闪避：只判闪避率（规则型 + buff 闪避），不走进攻链 resolveAttackHit，
     // 因此不会触发闪避后的反伤/眩晕/追击（老板口径：可闪，但无闪避反击）。
-    const vSide = teamOf(victim, A, B);
-    const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
-    const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
-    if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
-        // 被闪开：与普通闪避同口径，计入闪避次数 + 闪避承伤（来袭 28 点真伤），只不触发闪避反击
-        victim.dodgeCount++;
-        emitHpChange(victim, { dodgeCount: victim.dodgeCount });
-        recordCombatStat(self, victim, 'dodge', { rawAmount: dmg, actualAmount: 0 });
-        pushSkillAnnounce(data && data.log, self, title,
-            `炎魔狮王${title}轰向 ${victim.name}，被其身法闪开！`,
-            {
-                floatText: '💨', floatUid: victim.uid,
-                needsSeparator: true,
-                separatorForce: forceSeparator || undefined,
-                voiceCue: { name: '炎魔狮王', event: 'burst' }
-            });
-        return true;
+    if (!forceHit) {
+        const vSide = teamOf(victim, A, B);
+        const dodgeStats = computeBuffStats(victim, (vSide && vSide._activeBuffs) || [], vSide);
+        const dodgeRate = computeDodgeChance(victim, self, dodgeStats);
+        if (dodgeRate > 0 && getBattleRng().nextInt(1, 100) <= Math.round(dodgeRate * 100)) {
+            // 被闪开：与普通闪避同口径，计入闪避次数 + 闪避承伤（来袭 28 点真伤），只不触发闪避反击
+            victim.dodgeCount++;
+            emitHpChange(victim, { dodgeCount: victim.dodgeCount });
+            recordCombatStat(self, victim, 'dodge', { rawAmount: dmg, actualAmount: 0 });
+            pushSkillAnnounce(data && data.log, self, title,
+                `炎魔狮王${title}轰向 ${victim.name}，被其身法闪开！`,
+                {
+                    floatText: '💨', floatUid: victim.uid,
+                    needsSeparator: true,
+                    separatorForce: forceSeparator || undefined,
+                    voiceCue: { name: '炎魔狮王', event: 'burst' }
+                });
+            return true;
+        }
     }
     applyStatChange(victim, 'hp', -dmg, self, `炎魔狮王·${title}`, true, false);
     pushSkillAnnounce(data && data.log, self, title,
@@ -135,6 +139,7 @@ export const blazeLionKingHandler = {
 
 // 专属能量奥义（2026-12-27 老板口径）：满 100 能量额外再轰一发 28 点炎爆，不影响原有蓄力循环；
 // 轰完后立刻蓄力（_blazeCharged=true），回合收尾照常再炸一发，等于额外多打一下。
+// 2026-12-28 老板口径：奥义额外这一发必中（普通回合炎爆仍可闪）。
 registerEnergyUlt({
     key: 'blazeLion',
     name: '奥义·炎爆·过载',
@@ -143,8 +148,8 @@ registerEnergyUlt({
     match: (u) => !!(u && u.name === '炎魔狮王'),
     cast: (unit, ctx, api) => {
         const fired = fireBlazeBurst(unit, BLAZE_BURST_DMG, ctx, '炎爆·过载', false, ctx && ctx.A, ctx && ctx.B, (victim) => {
-            api.announce(`💥 能量过载：额外朝 ${victim.name} 轰出一发炎爆，并立刻蓄力`);
-        });
+            api.announce(`💥 能量过载：额外朝 ${victim.name} 必中轰出一发炎爆，并立刻蓄力`);
+        }, true);
         if (!fired) return false;
         unit.state._blazeCharged = true;
         return true;
