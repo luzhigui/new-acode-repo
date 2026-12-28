@@ -1,3 +1,4 @@
+import { getStateBaseMaxHp } from '../core/260-state-accessors.js';
 // modules/358-hex-effect-impls.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位），从 core 层旧海克斯实现迁出
 // 预估字节数：约 18.1 KB（18538 字节）
 // V1.0.0 | 2026-12-23 具体海克斯实现从 core 层迁回 modules 层；姊参数改走 getSisterHexEnhance
@@ -112,7 +113,7 @@ export function calcCarryBonus_Normal(unit, allyTeam) {
         let mult = a.alive ? 1 : CONFIG.BUFFS.carry.deathMultiplier;
         carryAtkAbs += Math.floor(getStat(a, 'atk') * CONFIG.BUFFS.carry.atkBonus * mult);
         carryDefAbs += Math.floor(getStat(a, 'def') * CONFIG.BUFFS.carry.defBonus * mult);
-        if (CONFIG.BUFFS.carry.hpBonus) carryHpAbs += Math.floor(a.state._baseMaxHp ? a.state._baseMaxHp * CONFIG.BUFFS.carry.hpBonus * mult : 0);
+        if (CONFIG.BUFFS.carry.hpBonus) carryHpAbs += Math.floor(getStateBaseMaxHp(a) ? getStateBaseMaxHp(a) * CONFIG.BUFFS.carry.hpBonus * mult : 0);
     });
     return { atkAbs: carryAtkAbs, defAbs: carryDefAbs, hpAbs: carryHpAbs };
 }
@@ -125,7 +126,7 @@ export function calcCarryBonus_Sister(unit, allyTeam) {
         let mult = a.alive ? 1 : CONFIG.BUFFS.carry.deathMultiplier;
         carryAtkAbs += Math.floor(getStat(a, 'atk') * CONFIG.BUFFS.carry.atkBonus * mult);
         carryDefAbs += Math.floor(getStat(a, 'def') * CONFIG.BUFFS.carry.defBonus * mult);
-        if (CONFIG.BUFFS.carry.hpBonus) carryHpAbs += Math.floor(a.state._baseMaxHp ? a.state._baseMaxHp * CONFIG.BUFFS.carry.hpBonus * mult : 0);
+        if (CONFIG.BUFFS.carry.hpBonus) carryHpAbs += Math.floor(getStateBaseMaxHp(a) ? getStateBaseMaxHp(a) * CONFIG.BUFFS.carry.hpBonus * mult : 0);
     });
     return { atkAbs: carryAtkAbs, defAbs: carryDefAbs, hpAbs: carryHpAbs };
 }

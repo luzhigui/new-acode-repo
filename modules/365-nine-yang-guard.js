@@ -1,3 +1,4 @@
+import { getStatePermShield, setStatePermShield } from '../core/260-state-accessors.js';
 // modules/365-nine-yang-guard.js — 张无忌「九阳援护」承伤代挡钩子（从 core/214 迁出，core 只留通用钩子入口）
 // 预估字节数：约 2.0 KB
 // V1.0.0 | 2026-12-24 新建：原 core/214 absorbNineYangShield 逻辑原样迁入，模块侧注册
@@ -21,10 +22,10 @@ function absorbNineYangGuard(target, hpLoss, allySide, enemySide, log) {
     const side = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
     const zhang = (side || []).find(u => u && u.alive && hasHeroFlag(u, 'isZhang') && u.uid !== target.uid);
     if (!zhang || !zhang.state) return 0;
-    const pool = zhang.state._permShield || 0;
+    const pool = getStatePermShield(zhang) || 0;
     if (!(pool > 0)) return 0;
     const a = Math.min(pool, hpLoss);
-    zhang.state._permShield = pool - a;
+    setStatePermShield(zhang, pool - a);
     if (log) {
         pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
             unitName: zhang.name, unitUid: zhang.uid, camp: zhang.camp,

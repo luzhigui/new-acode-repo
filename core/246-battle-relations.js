@@ -1,3 +1,4 @@
+import { getStatePermanentBuffs } from './260-state-accessors.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 11.8 KB（12048 字节）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
@@ -194,12 +195,12 @@ export function hasBuff(buffs, buffKey) { return buffs.some(b => b.key === buffK
 //   ⚠ 热血是「本人持有」：12-06 收口误归全队共享，导致队友攻击也回血（2026-12-09 已改回），别再顺手收口。
 export function hasBrotherPermanent(team, buffKey) {
     if (!Array.isArray(team)) return false;
-    return team.some(u => u.alive && u.state?._permanentBuffs?.some(b => b.key === buffKey));
+    return team.some(u => u.alive && getStatePermanentBuffs(u)?.some(b => b.key === buffKey));
 }
 
 export function isBrotherHerselfWithPermanent(unit, buffKey) {
-    return !!(unit && Array.isArray(unit.state?._permanentBuffs)
-        && unit.state._permanentBuffs.some(b => b.key === buffKey));
+    return !!(unit && Array.isArray(getStatePermanentBuffs(unit))
+        && getStatePermanentBuffs(unit).some(b => b.key === buffKey));
 }
 
 // 职业能力判据：默认「本职业才具备」，

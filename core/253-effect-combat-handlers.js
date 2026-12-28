@@ -1,3 +1,4 @@
+import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './260-state-accessors.js';
 // core/253-effect-combat-handlers.js — 内置溅射/反弹/属性变更/斩杀/连锁爪 Effect Handler（从 core/241 拆出）
 // 预估字节数：约 18.1 KB（18510 字节）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
@@ -35,17 +36,17 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
             let splashLoss = decl.value || 0;
             if (splashLoss > 0 && st.state) {
                 const t1 = absorbTimedShield(st, splashLoss); splashLoss -= t1;
-                if (splashLoss > 0 && st.state._shield > 0) {
-                    const a = Math.min(st.state._shield, splashLoss);
-                    st.state._shield -= a; splashLoss -= a;
+                if (splashLoss > 0 && getStateShield(st) > 0) {
+                    const a = Math.min(getStateShield(st), splashLoss);
+                    setStateShield(st, getStateShield(st) - (a)); splashLoss -= a;
                 }
                 if (splashLoss > 0 && st.state._shieldExtra > 0) {
                     const a = Math.min(st.state._shieldExtra, splashLoss);
                     st.state._shieldExtra -= a; splashLoss -= a;
                 }
-                if (splashLoss > 0 && st.state._permShield > 0) {
-                    const a = Math.min(st.state._permShield, splashLoss);
-                    st.state._permShield -= a; splashLoss -= a;
+                if (splashLoss > 0 && getStatePermShield(st) > 0) {
+                    const a = Math.min(getStatePermShield(st), splashLoss);
+                    setStatePermShield(st, getStatePermShield(st) - (a)); splashLoss -= a;
                 }
                 // 九阳援护（张无忌）：2/4/6/8 号位队友自己的盾扣完后，剩余溅射由九阳护盾代挡
                 if (splashLoss > 0) splashLoss -= absorbDamageViaHooks(st, splashLoss, ctx.allySide, ctx.enemySide, ctx.log);
@@ -181,9 +182,9 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             if (hpLoss > 0) {
                 hpLoss -= absorbTimedShield(chainTarget, hpLoss);
             }
-            if (chainTarget.state._shield > 0) {
-                const a = Math.min(chainTarget.state._shield, hpLoss);
-                chainTarget.state._shield -= a;
+            if (getStateShield(chainTarget) > 0) {
+                const a = Math.min(getStateShield(chainTarget), hpLoss);
+                setStateShield(chainTarget, getStateShield(chainTarget) - (a));
                 hpLoss -= a;
             }
             if (chainTarget.state._shieldExtra > 0) {   // 20% 独立池与 core/212 同序：普通盾 → 独立池 → 永久盾
@@ -191,9 +192,9 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
                 chainTarget.state._shieldExtra -= a;
                 hpLoss -= a;
             }
-            if (chainTarget.state._permShield > 0) {
-                const a = Math.min(chainTarget.state._permShield, hpLoss);
-                chainTarget.state._permShield -= a;
+            if (getStatePermShield(chainTarget) > 0) {
+                const a = Math.min(getStatePermShield(chainTarget), hpLoss);
+                setStatePermShield(chainTarget, getStatePermShield(chainTarget) - (a));
                 hpLoss -= a;
             }
             // 九阳援护（张无忌）：2/4/6/8 号位队友自己的盾扣完后，剩余爪伤由九阳护盾代挡
@@ -217,9 +218,9 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             hit.data.dmg = hpLoss;
             if (shieldAbsorb > 0) hit.data.shieldAbsorb = shieldAbsorb;
             hit.data.hpAfter = chainTarget.hp;
-            hit.data._shield = chainTarget.state._shield || 0;
+            hit.data._shield = getStateShield(chainTarget) || 0;
             hit.data._shieldExtra = chainTarget.state._shieldExtra || 0;
-            hit.data._permShield = chainTarget.state._permShield || 0;
+            hit.data._permShield = getStatePermShield(chainTarget) || 0;
             hit._events = flushBattleEvents();
             if (hit._events && hit._events.length) decl._events.push(...hit._events);
         }

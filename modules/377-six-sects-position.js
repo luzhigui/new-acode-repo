@@ -1,3 +1,4 @@
+import { setStateOriginalPos } from '../core/260-state-accessors.js';
 // modules/377-six-sects-position.js — 六大派站位编排（从 modules/363 buildSixSectsTeam 拆出）：
 //   三渡锁位 / 张三丰 1 号位 / 模板凑职业与排位 / 唐文亮标枪位 / 周芷若宋青书落位 / 其余精英与随机补位。
 // 预估字节数：约 10.0 KB（10240 字节）
@@ -16,12 +17,12 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             for (const u of allUnits) {
                 const lay = sanDuLayout.get(u.name);
                 if (!lay) continue;
-                u.pos = lay.pos; u.state._originalPos = lay.pos; enemyPosSet.add(lay.pos);
+                u.pos = lay.pos; setStateOriginalPos(u, lay.pos); enemyPosSet.add(lay.pos);
             }
             const blazeKing = allUnits.find(u => u.name === '炎魔狮王');
-            if (blazeKing) { blazeKing.pos = 5; blazeKing.state._originalPos = 5; enemyPosSet.add(5); }
+            if (blazeKing) { blazeKing.pos = 5; setStateOriginalPos(blazeKing, 5); enemyPosSet.add(5); }
             const demonXiexun = allUnits.find(u => u.name === '魔化谢逊');
-            if (demonXiexun) { demonXiexun.pos = 5; demonXiexun.state._originalPos = 5; enemyPosSet.add(5); }
+            if (demonXiexun) { demonXiexun.pos = 5; setStateOriginalPos(demonXiexun, 5); enemyPosSet.add(5); }
         }
         // template 由调用方 modules/363 算好传入（结构优化二十五漏搬计算式，此处不再重复声明）
         if (template && Object.keys(template).length === 0) template = null;
@@ -33,7 +34,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         const zhangSanfeng = allUnits.find(u => u.isZhangSanfeng);
         if (zhangSanfeng && !enemyPosSet.has(1)) {
             zhangSanfeng.pos = 1;
-            zhangSanfeng.state._originalPos = 1;
+            setStateOriginalPos(zhangSanfeng, 1);
             enemyPosSet.add(1);
         }
         if (template) {
@@ -61,7 +62,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
                 if (role === 'random') continue;
                 for (let pos of poses) {
                     let unit = normalUnits.find(u => u.role === role && u.pos == null);
-                    if (unit && !enemyPosSet.has(pos)) { unit.pos = pos; unit.state._originalPos = pos; enemyPosSet.add(pos); }
+                    if (unit && !enemyPosSet.has(pos)) { unit.pos = pos; setStateOriginalPos(unit, pos); enemyPosSet.add(pos); }
                 }
             }
         }
@@ -84,7 +85,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             const twPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isTangWenLiang;
             if (!Array.isArray(twPriority)) throw new Error('[modules/330] 缺 roster.enemyElitePos.isTangWenLiang（content/001-game-data.json）：唐文亮站位优先唯一真源，禁止内置 1~9 兜底');
             for (const p of twOrder.concat(twPriority)) {
-                if (!enemyPosSet.has(p)) { twJavelin.pos = p; twJavelin.state._originalPos = p; enemyPosSet.add(p); break; }
+                if (!enemyPosSet.has(p)) { twJavelin.pos = p; setStateOriginalPos(twJavelin, p); enemyPosSet.add(p); break; }
             }
         }
         const zhou = eliteUnits.find(u => u.isZhouZhiruo);
@@ -95,8 +96,8 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         if (zhou && zhou.pos == null) {
             if (!Array.isArray(zhouPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos.isZhouZhiruo');
             let placed = false;
-            for (const p of zhouPriority) { if (!enemyPosSet.has(p)) { zhou.pos = p; zhou.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
-            if (!placed) { const fallbackPos = zhouPriority[0]; let displaced = normalUnits.find(u => u.pos === fallbackPos); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } zhou.pos = fallbackPos; zhou.state._originalPos = fallbackPos; enemyPosSet.add(fallbackPos); }
+            for (const p of zhouPriority) { if (!enemyPosSet.has(p)) { zhou.pos = p; setStateOriginalPos(zhou, p); enemyPosSet.add(p); placed = true; break; } }
+            if (!placed) { const fallbackPos = zhouPriority[0]; let displaced = normalUnits.find(u => u.pos === fallbackPos); if (displaced) { displaced.pos = null; setStateOriginalPos(displaced, -1); } zhou.pos = fallbackPos; setStateOriginalPos(zhou, fallbackPos); enemyPosSet.add(fallbackPos); }
         }
         if (song && song.pos == null) {
             // V7.5.25 宋青书落位修复（老板报「唐文亮一上宋青书就被挤前排暴毙」，探针实证：锁定唐文亮臂
@@ -108,8 +109,8 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             if (!Array.isArray(songPriority)) throw new Error('[modules/377] 缺 roster.enemyElitePos 宋青书站位优先');
             const songOrder = zhouPriority && zhou ? songPriority.filter(p => p > zhouPos).concat(songPriority.filter(p => p <= zhouPos)) : songPriority;
             let placed = false;
-            for (const p of songOrder) { if (!enemyPosSet.has(p)) { song.pos = p; song.state._originalPos = p; enemyPosSet.add(p); placed = true; break; } }
-            if (!placed) { let backPos = zhouPos + 1; if (backPos <= 9) { let displaced = normalUnits.find(u => u.pos === backPos); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } song.pos = backPos; song.state._originalPos = backPos; enemyPosSet.add(backPos); } }
+            for (const p of songOrder) { if (!enemyPosSet.has(p)) { song.pos = p; setStateOriginalPos(song, p); enemyPosSet.add(p); placed = true; break; } }
+            if (!placed) { let backPos = zhouPos + 1; if (backPos <= 9) { let displaced = normalUnits.find(u => u.pos === backPos); if (displaced) { displaced.pos = null; setStateOriginalPos(displaced, -1); } song.pos = backPos; setStateOriginalPos(song, backPos); enemyPosSet.add(backPos); } }
         }
         const otherElites = eliteUnits.filter(u => u !== zhou && u !== song && u !== zhangSanfeng && u.pos == null);
         // 身份优先表见 content.roster.enemyElitePos（未命中回落默认 1→9）
@@ -117,10 +118,10 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
             let priority;
             const hit = enemyElitePosMap.find(([flag]) => u[flag]);
             priority = hit ? hit[1] : C.ENEMY_ELITE_POS_FALLBACK;
-            for (const p of priority) { if (!enemyPosSet.has(p)) { u.pos = p; u.state._originalPos = p; enemyPosSet.add(p); break; } }
-            if (u.pos == null) { let p = priority[0]; let displaced = normalUnits.find(u2 => u2.pos === p); if (displaced) { displaced.pos = null; displaced.state._originalPos = -1; } u.pos = p; u.state._originalPos = p; enemyPosSet.add(p); }
+            for (const p of priority) { if (!enemyPosSet.has(p)) { u.pos = p; setStateOriginalPos(u, p); enemyPosSet.add(p); break; } }
+            if (u.pos == null) { let p = priority[0]; let displaced = normalUnits.find(u2 => u2.pos === p); if (displaced) { displaced.pos = null; setStateOriginalPos(displaced, -1); } u.pos = p; setStateOriginalPos(u, p); enemyPosSet.add(p); }
         }
         let unplacedNormals = normalUnits.filter(u => u.pos == null);
         let emptyEnemySlots = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(p => !enemyPosSet.has(p));
-        for (let u of unplacedNormals) { if (emptyEnemySlots.length > 0) { let idx = _rand(0, emptyEnemySlots.length - 1); u.pos = emptyEnemySlots[idx]; u.state._originalPos = u.pos; enemyPosSet.add(emptyEnemySlots[idx]); emptyEnemySlots.splice(idx, 1); } }
+        for (let u of unplacedNormals) { if (emptyEnemySlots.length > 0) { let idx = _rand(0, emptyEnemySlots.length - 1); u.pos = emptyEnemySlots[idx]; setStateOriginalPos(u, u.pos); enemyPosSet.add(emptyEnemySlots[idx]); emptyEnemySlots.splice(idx, 1); } }
 }

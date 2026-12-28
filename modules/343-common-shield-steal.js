@@ -1,3 +1,4 @@
+import { getStatePermShield, setStatePermShield } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
@@ -82,14 +83,14 @@ export function stealShieldHalf(unit, amount, A, B, ctx) {
     if (!thief || thief.camp === unit.camp) return amount;
     const share = Math.floor(amount * 0.2);   // 抢夺比例 0.4：两份各 0.2，敌方实得 0.6（2026-11-21 用户拍板下调）
     if (share <= 0) return amount;
-    thief.state._permShield = (thief.state._permShield || 0) + share;
+    setStatePermShield(thief, (getStatePermShield(thief) || 0) + share);
     const mate = pickNeediestMate(thief, sideOf(thief, A, B));
     let detail;
     if (mate) {
-        mate.state._permShield = (mate.state._permShield || 0) + share;
+        setStatePermShield(mate, (getStatePermShield(mate) || 0) + share);
         detail = `抢取 ${unit.name} 的护盾 ${fmtNum(amount)}（自得 ${share}，分给 ${mate.name} ${share}）`;
     } else {
-        thief.state._permShield = (thief.state._permShield || 0) + share;
+        setStatePermShield(thief, (getStatePermShield(thief) || 0) + share);
         detail = `抢取 ${unit.name} 的护盾 ${fmtNum(amount)}（无队友，${share * 2} 全并入自身）`;
     }
     announceZhiQu(ctx && ctx.log, thief, detail);

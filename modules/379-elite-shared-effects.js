@@ -1,3 +1,4 @@
+import { getStateButterflyHost, getStatePermanentBuffs } from '../core/260-state-accessors.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
 export const VER = 'modules/379-elite-shared-effects.js V1.0.0';
@@ -20,9 +21,9 @@ export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) 
     // 背水触发后永不继承（老板拍板 2026-11-10）：账本只保留背水一张，其他永久海克斯一律不再收
     if (xiaoZhao.state._brotherLastStandTriggered && buffKey !== BUFF_TYPES.LAST_STAND) return;
     if (!CONFIG.XIAO_ZHAO_PERMANENT_BUFFS.includes(buffKey)) return;
-    if (!xiaoZhao.state._permanentBuffs) Object.assign(xiaoZhao.state, { _permanentBuffs: [] });
-    if (xiaoZhao.state._permanentBuffs.some(b => b.key === buffKey)) return;
-    xiaoZhao.state._permanentBuffs.push({
+    if (!getStatePermanentBuffs(xiaoZhao)) Object.assign(xiaoZhao.state, { _permanentBuffs: [] });
+    if (getStatePermanentBuffs(xiaoZhao).some(b => b.key === buffKey)) return;
+    getStatePermanentBuffs(xiaoZhao).push({
         key: buffKey,
         target: CAMP_TYPES.ALLY,
         remaining: Infinity,
@@ -32,10 +33,10 @@ export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) 
 }
 
 export function isXiaoZhaoPermanentActive(unit, activeBuffs, buffKey) {
-    if (!unit || !isXiaoZhaoBrotherUnit(unit) || !unit.state._permanentBuffs) return false;
+    if (!unit || !isXiaoZhaoBrotherUnit(unit) || !getStatePermanentBuffs(unit)) return false;
     if (!CONFIG.XIAO_ZHAO_PERMANENT_BUFFS.includes(buffKey)) return false;
     if (activeBuffs && hasBuff(activeBuffs, buffKey)) return false;
-    return unit.state._permanentBuffs.some(b => b.key === buffKey);
+    return getStatePermanentBuffs(unit).some(b => b.key === buffKey);
 }
 
 export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
@@ -58,7 +59,7 @@ export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
     // 判据放宽：统一入口（含姊影）或正在附身（_butterflyHost 有值）。
     //   附身中她仍在队伍、alive 正常；放宽是为覆盖「宿主/克隆边界下只剩附身标记、alive 已被置假」的瞬时态。
     const sisterEnhanced = isSisterHexEnhanced(allyTeam)
-        || (allyTeam || []).some(u => u && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && u.state._butterflyHost);
+        || (allyTeam || []).some(u => u && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && getStateButterflyHost(u));
     if (!sisterEnhanced) return fail('831 消融实验室关闭姊版海克斯 / 队伍里没有存活或附身中的小昭·姊');
     if (!hasBuff(activeBuffs, hexKey)) return fail(`团队没有生效中的 ${hexKey} buff`);
     const s = requireSkillParams('小昭', 'hexEnhance');

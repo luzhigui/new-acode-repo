@@ -1,3 +1,4 @@
+import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
@@ -94,7 +95,7 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 蝶变回归：回合结束飞回
             function submitButterflyReturnDeclaration(data) {
-                const sis = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => u.state._butterflyHost);
+                const sis = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => getStateButterflyHost(u));
                 if (!sis || !fsm.is('attached')) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, sister: sis, A, log: data.log });
@@ -108,7 +109,7 @@ export function createXiaoZhaoSisterComponent() {
         },
         _executeAttach(sister, A, log) {
             const comp = this;
-            if (sister.state._butterflyHost) return null;
+            if (getStateButterflyHost(sister)) return null;
             const flyDirection = A._flyDirection || 'left';
             // 扫描顺序从「她当前所在位置」向外展开，不能写死 [3,2,1,…]/[5,6,7,…]——
             //   原表按 4 号位邻居硬编码，她被击退到 9 号位后仍从 3/5 起扫，就出现「人在 9 号位按 4 号位飞」。
@@ -135,8 +136,8 @@ export function createXiaoZhaoSisterComponent() {
             const defRatio = flyDirection === 'left' ? bp.defRatioLeft : 0;
             const hpRatio = bp.hpRatio;
             // 与吸星同口径：引擎一律实数，0.5 比例配奇数面板不再丢 0.5；面板显示仍走显示层取整。
-            const atkTransfer = sister.state._baseAtk * atkRatio;
-            const defTransfer = sister.state._baseDef * defRatio;
+            const atkTransfer = getStateBaseAtk(sister) * atkRatio;
+            const defTransfer = getStateBaseDef(sister) * defRatio;
             const hpTransfer = sister.hp * hpRatio;
             addMod(host, 'atk', { source: '蝶变附身', value: atkTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
             addMod(host, 'def', { source: '蝶变附身', value: defTransfer, ttl: 'attached', group: 'butterfly', op: 'add' , kind: 'mechanic' });
@@ -156,7 +157,7 @@ export function createXiaoZhaoSisterComponent() {
             //   否则原地格子不消失，仍显示完整单位（和飞撞残留蓝色格子同根因）。
             Object.assign(sister.state, { _butterflyHost: host.uid, _flyMode: 'butterfly' });
             sister._fsm.transition('attached');
-            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _flyMode:'butterfly', _butterflyHost:sister.state._butterflyHost });
+            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _flyMode:'butterfly', _butterflyHost:getStateButterflyHost(sister) });
             log.push({
                 factType: FACT_TYPES.BUTTERFLY_ATTACH,
                 data: {
@@ -187,9 +188,9 @@ export function createXiaoZhaoSisterComponent() {
             // 正常飞回/宿主死亡飞回都走这里：注销宿主观察，避免重复触发
             const token = _hostWatchers.get(sister.uid);
             if (token) { unwatchUnit(token); _hostWatchers.delete(sister.uid); }
-            if (!sister.alive || !sister.state._butterflyHost) return;
+            if (!sister.alive || !getStateButterflyHost(sister)) return;
             // 先存档宿主 uid：下面死主分支会清空 _butterflyHost，清完再读就恒为 null（旧 bug）
-            const hostUidBeforeClear = sister.state._butterflyHost;
+            const hostUidBeforeClear = getStateButterflyHost(sister);
             // 宿主记录分两档：hostRec 含已阵亡（清词条要用），host 仅存活（走正常飞回分支）。
             //   旧版一步 find(... && u.alive) 拿到 undefined，死亡分支就彻底拿不到宿主对象，词条无从清理。
             const hostRec = A.find(u => u.uid === hostUidBeforeClear) || null;
@@ -269,7 +270,7 @@ export function createXiaoZhaoSisterComponent() {
         executeAttach(A, log) {
             let sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => u.pos === 4 && !isControlled(u));
             if (!sister) sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
-            if (!sister || sister.state._butterflyHost) return null;
+            if (!sister || getStateButterflyHost(sister)) return null;
             const fsm = sister._fsm;
             if (fsm && fsm.is('normal') && !globalThis.MING_ABLATION?.noAttach) {
                 sister.state._butterflyEverAttached = true;   // 附过身的姊不再被 core/210 的补挂相位重复拉去附身
@@ -278,7 +279,7 @@ export function createXiaoZhaoSisterComponent() {
             return sister;
         },
         executeReturn(sister, A, log) {
-            if (!sister.alive || !sister.state._butterflyHost) return;
+            if (!sister.alive || !getStateButterflyHost(sister)) return;
             const fsm = sister._fsm;
             if (fsm && fsm.is('attached')) fsm.transition('returning', { log });
         },
@@ -286,7 +287,7 @@ export function createXiaoZhaoSisterComponent() {
         //   首个友方回合开始时找可附身的姊（未眩晕、未附身）触发附身；
         //   返回 true = 插播了演出（主循环 yield 一步）——与原版「预检通过即 yield」口径一致
         onFirstAllyTurn(A, B, log) {
-            const sisterForAttach = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u) && !u.state._butterflyHost);
+            const sisterForAttach = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u) && !getStateButterflyHost(u));
             if (!sisterForAttach) return false;
             // 只有真能起附身（fsm=normal 且未关附身）才 yield；否则 core/210 的补挂相位会每回合空转一步
             const fsm = sisterForAttach._fsm;
@@ -308,7 +309,7 @@ registerEnergyUlt({
     key: 'sis', name: '奥义·蝶附·双飞', priority: 10,
     match: (u) => !!(u && hasHeroFlag(u, 'isXiaoZhaoSister')),
     cast: (unit, ctx, api) => {
-        const hostUid = unit.state._butterflyHost;
+        const hostUid = getStateButterflyHost(unit);
         if (!hostUid) return false;
         const host = api.findUnit(hostUid);
         if (!host) return false;
@@ -316,11 +317,4 @@ registerEnergyUlt({
         api.announce(`🦋 宿主 ${host.name} 立刻获得一次额外行动`);
         return true;
     }
-});
-// 2026-12-27 线A：小昭（姊/妹双形态回合组件）挂核心技能卡身份；相位调度仍由 registerRoundComponent 承担
-registerAbilityCard({
-    id: 'xiaoZhao.butterflySpider',
-    owner: '小昭',
-    label: '小昭·蝶蛛双形',
-    onInstall() {}
 });

@@ -1,3 +1,4 @@
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
 // 预估字节数：约 27.0 KB（27693 字节）
@@ -6,7 +7,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.0.0';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -111,9 +112,9 @@ function checkZhangSwitch(zhang, A, log) {
             hp: zhang.hp,
             role: zhang.role,
             rangedForm: false,
-            _baseAtk: zhang.state._baseAtk,
-            _baseDef: zhang.state._baseDef,
-            _baseMaxHp: zhang.state._baseMaxHp
+            _baseAtk: getStateBaseAtk(zhang),
+            _baseDef: getStateBaseDef(zhang),
+            _baseMaxHp: getStateBaseMaxHp(zhang)
         });
         emitStateChange(zhang, STATE_CHANGE_TYPES.TRANSFORMED, { newRole: ROLE_TYPES.WARRIOR }, log);
         log.push({
@@ -128,10 +129,7 @@ function checkZhangSwitch(zhang, A, log) {
     }
 }
 
-export function createZhangWujiComponent() {
-    return {
-        name: '张无忌',
-        _buildFsm(zhang, A, log) {
+function _zwjBuildFsm(zhang, A, log) {
             let fsm;
             // 切近战口径：他成为「所在列最靠前的存活单位」才切——同列存在任何 pos 更小的存活非马队友就仍是远程。
             //   中排(4-6)时等价于旧的「1/2/3 同列最前排」判定；被击退/换位到后排(7-9)时，4/5/6 的中排队友也算前方有人。
@@ -180,8 +178,45 @@ export function createZhangWujiComponent() {
                 ronghui: []
             });
             return fsm;
-        },
-        register(eventBus, A, B, log, self) {
+        }
+function _zwjSubmitZhangJiuYangDeclaration(unit, target, dmgCalc, group, A, log, data) {
+            if (unit.camp !== CAMP_TYPES.ALLY || !hasHeroFlag(unit, 'isZhang') || !unit.alive) return;
+            const fsm = unit._fsm;
+            // ronghui 是 near 的融会贯通激活态：FSM 转入后仍需继续触发（第3次起每次攻击都有效）
+            if (fsm && (fsm.is('near') || fsm.is('ronghui'))) {
+                if (unit.nearAtkCount === 0 && !unit.state._zhangTauntDone) { const firstTaunt = getZhangNearTaunt(1); if (firstTaunt) { group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: firstTaunt } }); Object.assign(unit.state, { _zhangTauntDone: true }); } }
+                unit.nearAtkCount++;
+                if (unit.nearAtkCount === 2) { const secondTaunt = getZhangNearTaunt(2); if (secondTaunt) group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: secondTaunt } }); }
+                if (unit.nearAtkCount >= CONFIG.ZHANG_NEAR_ATK_LIMIT) {
+                    if (!fsm.is('ronghui')) fsm.transition('ronghui');
+                    // 口径：目标「攻击 − 防御」之差的绝对值 × 系数（2026-11-19 老板拍板改差值，攻防拉平即归零）
+                    const extra = calcRonghuiExtra(target);
+                    if (data && data.declarations) {
+                        data.declarations.push({
+                            type: EFFECT_TYPES.BONUS_DMG,
+                            value: extra,
+                            target: target,
+                            logText: null
+                        });
+                    } else {
+                        applyStatChange(target, 'hp', -extra, unit, '融会贯通');
+                    }
+                    // 补 targetUid / targetAlive：render/416 扫 entries 时据此在目标头上补一条额外伤害飘字
+                    // （这笔 BONUS_DMG 在主攻击结算之后单独扣血，不进主攻击 dmg，此前完全没有飘字）；
+                    // targetAlive 与 core/217 裁定器的应用条件（decl.target.alive）一致——已死目标不扣这笔，也就不飘字
+                    group.data.entries.push({ factType: FACT_TYPES.RONG_HUI_BONUS, data: { unitName: unit.name, extra, targetUid: target.uid, targetAlive: target.alive, targetAtk: Math.floor(getStat(target, 'atk')), targetDef: Math.floor(getStat(target, 'def')) } });
+                }
+            }
+        }
+
+registerAbilityCard({
+    id: 'zhangWuJi.zhangJiaoZhu',
+    owner: '张无忌',
+    label: '明教教主',
+    onInstall(ctx) {
+        const { A, B, log } = ctx;
+        const self = ctx.holder;
+
             // 多实例化（老板拍板「完全真技能」）：组件认 self=本实例单位；self 阵亡回退全场 find
             const zhang = (self && self.alive) ? self : A.find(u => hasHeroFlag(u, 'isZhang') && u.alive);
             if (!zhang) return;
@@ -189,20 +224,20 @@ export function createZhangWujiComponent() {
             //   每回合跑到两次「先删旧再加」→ 每次加 maxHp 都触发 refreshMaxHp 按差值补血，
             //   相邻队友被连补两管（庄铮断锤锁血期 9.2/24 一回合变 44/44 满血）。
             //   光环是 round 词条，core/210 每回合开局统一清掉，ON_ROUND_START 按最新站位重挂即可。
-            subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
+            ctx.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.ZHANG_AURA, () => applyZhangAura(zhang, A));
             // 张无忌专属 · 破障（2026-11-29 老板口径）：他的攻击（近战/远程都走同一伤害链）命中前
             //   先清空目标的全部护盾池——普通盾 _shield / 独立池 _shieldExtra / 九阳永久盾 _permShield。
             //   挂在 BEFORE_DAMAGE_CALC（盾吸收发生在之后的 applyDamage），所以这一击按满伤落到血上。
-            subscribeSignal(eventBus, SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
+            ctx.on(SIGNAL_TYPES.BEFORE_DAMAGE_CALC, L.BEFORE_DAMAGE_CALC.ZHANG_PO_ZHANG, (data) => {
                 if (!data || !data.unit || data.unit.uid !== zhang.uid) return;
                 if (isSkillAblated(zhang, 'poZhang')) return;   // 831 消融：关『破障』
                 const target = data.target;
                 if (!target || !target.alive) return;
-                const shield = (target.state._shield || 0) + (target.state._shieldExtra || 0) + (target.state._permShield || 0);
+                const shield = (getStateShield(target) || 0) + (target.state._shieldExtra || 0) + (getStatePermShield(target) || 0);
                 if (shield <= 0) return;
-                target.state._shield = 0;
+                setStateShield(target, 0);
                 target.state._shieldExtra = 0;
-                target.state._permShield = 0;
+                setStatePermShield(target, 0);
                 emitHpChange(target, {
                     hp: target.hp, maxHp: target.maxHp, alive: target.alive,
                     atk: getStat(target, 'atk'), def: getStat(target, 'def')
@@ -213,15 +248,15 @@ export function createZhangWujiComponent() {
                     line: false, floatText: '🧱', floatUid: target.uid
                 }, { voiceCue: { name: '张无忌', event: 'pozhang' } });
             });
-            const fsm = this._buildFsm(zhang, A, log);
+            const fsm = _zwjBuildFsm(zhang, A, log);
             zhang._fsm = fsm;
             // 深夜复验（探针三场景实锤）：StateMachine 构造只设 current、不执行初始 onEnter，
             //   V1.2.0 把补调放 near.onEnter 里在「初始即 near」场景永不触发（进 near 只能从 switching 来，
             //   switching 只能从 ranged 来，watcher 又只认 ranged）——众志召到前排的张无忌仍卡假近战态。
             //   正解：register 里直接补一次判定（_zhangSwitched 守卫幂等，重复注册/已切换均 no-op）。
             if (fsm.is('near')) checkZhangSwitch(zhang, A, log);
-            const submitZhangJiuYangDeclaration = this.submitZhangJiuYangDeclaration;
-            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
+            const submitZhangJiuYangDeclaration = _zwjSubmitZhangJiuYangDeclaration;
+            ctx.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG, (data) => {
                 if (data.unit.uid !== zhang.uid) return;
                 // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                 const settlement = readAttackSettlement(data, '320 九阳回血');
@@ -254,7 +289,7 @@ export function createZhangWujiComponent() {
             //     远程由本监听器补（原路径不跑），近战由 submitZhangJiuYangDeclaration 每击打，不重复。
             //   持续 4 回合由 buff remaining 控制，buff 不在场不触发。
             // ═══════════════════════════════════════════════════════════
-            subscribeSignal(eventBus, SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
+            ctx.on(SIGNAL_TYPES.HIT_CONFIRMED, L.HIT_CONFIRMED.ZWJ_JIUYANG_RANGED, (data) => {
                 if (data.unit !== zhang || !zhang.alive) return;
                 if (!hasBuff(A._activeBuffs, BUFF_TYPES.ZHANG_PRODIGY)) return;
                 // 2026-12-23：不再按 _isLinkAttack 挡追加出手，武学奇才连击的追加命中也可再抽一次奇才
@@ -378,36 +413,5 @@ export function createZhangWujiComponent() {
                     group.data.entries.push({ factType: FACT_TYPES.RONG_HUI_BONUS, data: { unitName: unit.name, extra, targetUid: target.uid, targetAlive: target.alive, targetAtk: Math.floor(getStat(target, 'atk')), targetDef: Math.floor(getStat(target, 'def')) } });
                 }
             }
-        }
-    };
-}
-
-// 韦一笑
-
-// 能量奥义·九阳大成（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
-registerEnergyUlt({
-    key: 'zhang', name: '奥义·九阳大成', priority: 10,
-    match: (u) => !!(u && hasHeroFlag(u, 'isZhang')),
-    cast: (unit, ctx, api) => {
-        const p = api.EU().zhang;
-        api.addMod(unit, 'atk', { source: '奥义·九阳大成', value: p.atk, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
-        api.addMod(unit, 'def', { source: '奥义·九阳大成', value: p.def, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
-        api.addMod(unit, 'maxHp', { source: '奥义·九阳大成', value: p.maxHp, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
-        api.refreshMaxHp(unit, null, '奥义·九阳大成');
-        const maxHpNow = api.getStat(unit, 'maxHp');
-        const healRaw = Math.max(1, Math.round(maxHpNow * p.healPct));
-        api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·九阳大成');
-        api.emitHpChange(unit);
-        api.announce(`☀ 战士加成 +1 层（攻+${p.atk} 防+${p.def} 血+${p.maxHp}）+ 九阳回血 ${Math.round(p.healPct * 100)}%（+${healRaw}）`);
-        return true;
-    }
-});
-// 2026-12-27 线A：挂成 core/247 技能卡（回合安装期按持有者调用原专属组件 register，行为逐条保留；后续按职责逐块拆成触发器）
-registerAbilityCard({
-    id: 'zhangWuJi.legacyWrap',
-    owner: '张无忌',
-    label: '明教教主',
-    onInstall(ctx) {
-        createZhangWujiComponent().register(eventBus, ctx.A, ctx.B, ctx.log, ctx.holder);
     }
 });

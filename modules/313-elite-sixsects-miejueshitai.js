@@ -1,3 +1,4 @@
+import { isStateLinkAttack } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // 预估字节数：约 16.8 KB（17255 字节）
@@ -231,7 +232,7 @@ export const followAttackHandler = {
 
 function submitFollowAttack(data, decl) {
     const { unit, target, dmg, allySide } = data;
-    if (!unit || unit.state._isLinkAttack || dmg <= 0 || !target || !target.alive) return;
+    if (!unit || isStateLinkAttack(unit) || dmg <= 0 || !target || !target.alive) return;
     // 同名多实例：每只存活灭绝各自独立掷骰，都可能跟随（多只可在同一次命中共出）
     const followers = allySide.filter(u => u && u.name === decl.name && u.alive && u.uid !== unit.uid);
     if (followers.length === 0) return;

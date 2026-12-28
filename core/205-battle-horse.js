@@ -1,3 +1,4 @@
+import { setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from './260-state-accessors.js';
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // 预估字节数：约 7.6 KB（7900 字节）
 // V6.4.0 | 2026-12-27 线B：拒马生成与固定数值召唤物属性写入收口 withStatWrite
@@ -44,10 +45,10 @@ export function spawnHorse(allyTeam, log, enemyTeam, force = false) {
         }
     });
     // 拒马基础防/血写入 state，供词条系统 getStat 使用；hp 直接满血
-    horse.state._baseDef = horse.def;
-    horse.state._baseMaxHp = horse.maxHp;
+    setStateBaseDef(horse, horse.def);
+    setStateBaseMaxHp(horse, horse.maxHp);
     horse.hp = horse.maxHp;
-    horse.pos = horsePos; setUnitKind(horse, UNIT_KINDS.HORSE); horse.state._originalPos = horsePos;
+    horse.pos = horsePos; setUnitKind(horse, UNIT_KINDS.HORSE); setStateOriginalPos(horse, horsePos);
     allyTeam.push(horse);
     if (allyTeam._poisonImmuneAura) horse.state._immunePoison = true;   // 同上：拒马/强化巨马也继承免毒
             
@@ -95,7 +96,7 @@ export function spawnUnit(allyTeam, name, m, role, pos, stats = null, camp = nul
     // 防战形态按满血占比锁 z 值（防战伤害公式要用）；applyBonus 之后才定得准
     if (stats && role === ROLE_TYPES.DEFENDER) unit.state._hpDmgRatio = getHpDmgRatio(1);
     unit.pos = pos;
-    unit.state._originalPos = pos;
+    setStateOriginalPos(unit, pos);
     markSummon(unit);
     allyTeam.push(unit);
     // 防化弟子光环：回合开始后才召唤的单位（幼狮/蹦蹦/雄鹰…）也要继承免毒标记，

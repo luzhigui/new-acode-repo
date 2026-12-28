@@ -1,3 +1,4 @@
+import { setStateLinkAttack } from '../core/260-state-accessors.js';
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
 // 预估字节数：约 21.5 KB
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 zhuangZheng.duanChui + 效果卡实例 duanChuiForm。
@@ -181,7 +182,7 @@ registerAbilityCard({
                 const foeTeam = enemyTeamOf(self, data.A, data.B);
                 const actedBefore = isActed(self);
                 self.state._duanChuiCountering = true;
-                self.state._isLinkAttack = true;
+                setStateLinkAttack(self, true);
                 self.state._linkReason = 'counterAttack';
                 setActed(self, false);   // 已行动过也要能反手（被动出手不消耗行动权）
                 try {
@@ -196,7 +197,7 @@ registerAbilityCard({
                             'attacker._pendingDeath=' + isPendingDeath(attacker));
                     }
                 } finally {
-                    self.state._isLinkAttack = false;
+                    setStateLinkAttack(self, false);
                     self.state._linkReason = null;
                     self.state._duanChuiCountering = false;
                     setActed(self, actedBefore);

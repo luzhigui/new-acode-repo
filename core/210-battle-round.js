@@ -1,3 +1,4 @@
+import { getStateButterflyHost, getStateHlsCharging } from './260-state-accessors.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 31.9 KB（32642 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
@@ -254,7 +255,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 补：衍生技/召唤在中盘才拉出小昭·姊时，_butterflyTriggered 早已置位 → 她整场不附身。
         //   因此只要场上出现「从未附身过」的姊，就再给一次相位（组件内部仍按 fsm 状态去重）。
         const pendingAttach = A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
-            && !u.state._butterflyHost && !u.state._butterflyEverAttached);
+            && !getStateButterflyHost(u) && !u.state._butterflyEverAttached);
         if (currentSide === CAMP_TYPES.ALLY && (!A._butterflyTriggered || pendingAttach)) {
             A._butterflyTriggered = true;
             for (const comp of roundComps) {
@@ -466,7 +467,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     // 蓄意轰拳瞄准窗口：行动循环结束后、收尾结算前，若寒离飒蓄力到期且 ui 模式，先 yield 一个空标记步。
     //   播放层此时弹瞄准黑幕，把 _hlsAim* 写进 step 单位（与本 generator 的 A/B 同引用），收尾结算即读到。
     //   ui:false（headless）不 yield，结算走随机前排兜底。
-    if (ui && [...A, ...B].some(u => u && u.alive && u.state && (u.state._hlsCharging || 0) >= 2)) {
+    if (ui && [...A, ...B].some(u => u && u.alive && u.state && (getStateHlsCharging(u) || 0) >= 2)) {
         const aimStep = makeStep([], []);
         aimStep.hanlisaAimWindow = true;
         yield aimStep;

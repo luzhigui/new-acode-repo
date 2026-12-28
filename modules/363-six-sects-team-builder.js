@@ -1,3 +1,4 @@
+import { setStateOriginalPos } from '../core/260-state-accessors.js';
 // modules/363-six-sects-team-builder.js — 六大派侧阵容生成（关卡变体/精英混入/三渡/站位），从 modules/330 拆出
 // 预估字节数：约 23.9 KB（24520 字节）
 // V1.1.1 | 2026-12-25 #419 附带修复：L21 `function export function` 语法残笔改回 export function + 补回传给 377 的 template 计算式（结构优化二十五漏搬致 ReferenceError）
@@ -230,7 +231,7 @@ export function buildSixSectsTeam({ _rng, currentStage, forceWeakElite }) {
                 let unit = new Unit(item.name, item.m, itemRole, CAMP_TYPES.ENEMY);
                 unit.pos = null; unit.init(_rng); unit.applyBonus();
                 if (wuDangSlot) {
-                    unit.pos = wuDangSlot[0]; unit.state._originalPos = wuDangSlot[0]; enemyPosSet.add(wuDangSlot[0]);
+                    unit.pos = wuDangSlot[0]; setStateOriginalPos(unit, wuDangSlot[0]); enemyPosSet.add(wuDangSlot[0]);
                 }
                 enemyUnits.push(unit);
                 usedEnemyNames.push(item.name);

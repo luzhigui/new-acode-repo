@@ -1,8 +1,10 @@
+import { getStatePermShield, setStatePermShield } from './260-state-accessors.js';
 // core/252-effect-heal-handlers.js — 内置额外伤害/吸血/回血 Effect Handler 与回血原因清单（从 core/241 拆出）
 // 预估字节数：约 11.9 KB（12205 字节）
+// V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.0';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.1';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -106,7 +108,7 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
             const nominal = Math.max(0, Math.round(decl.overflowValue != null ? decl.overflowValue : (decl.value || 0)));
             const overflow = Math.max(0, nominal - actual);
             if (overflow > 0) {
-                decl.source.state._permShield = (decl.source.state._permShield || 0) + overflow;
+                setStatePermShield(decl.source, (getStatePermShield(decl.source) || 0) + overflow);
                 emitHpChange(decl.source);
                 if (ctx.log) {
                     pushFact(ctx.log, FACT_TYPES.SKILL_ANNOUNCE, {

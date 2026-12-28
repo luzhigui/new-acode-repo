@@ -1,3 +1,4 @@
+import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/260-state-accessors.js';
 // modules/364-ming-team-builder.js — 明教侧阵容生成（概率分层/精英与普通兵抽取/站位），从 modules/330 拆出
 // 预估字节数：约 23 KB
 // V1.0.1 | 2026-12-24 编号由 362 改为 364，消除与 362-voice-lines.js 同号
@@ -119,7 +120,7 @@ export function buildMingTeam(_rng) {
             unit.name = hasHeroFlag(unit, 'isXiaoZhaoSister') ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(unit);
             unit.initXiaoZhao(); unit.applyBonus(true);   // true = 不吃职业加成
-            unit.state._baseMaxHp = unit.maxHp; unit.state._baseAtk = unit.atk; unit.state._baseDef = unit.def;
+            setStateBaseMaxHp(unit, unit.maxHp); setStateBaseAtk(unit, unit.atk); setStateBaseDef(unit, unit.def);
         } else {
             unit.init(_rng); unit.applyBonus();
         }
@@ -176,7 +177,7 @@ export function buildMingTeam(_rng) {
         if (slotUnit) {
             // 顶替指定槽位：继承原站位锚点（存档还原后补挂用，站位环节已跑过，不能再靠它补位）
             unit.pos = typeof slotUnit.pos === 'number' ? slotUnit.pos : null;
-            unit.state._originalPos = unit.pos != null ? unit.pos : -1;
+            setStateOriginalPos(unit, unit.pos != null ? unit.pos : -1);
             allyTeam[allyTeam.indexOf(slotUnit)] = unit;
             return unit;
         }
@@ -212,7 +213,7 @@ export function buildMingTeam(_rng) {
         if (slotUnit) {
             // 顶替指定槽位：继承原站位锚点（存档还原后补挂用）
             unit.pos = typeof slotUnit.pos === 'number' ? slotUnit.pos : null;
-            unit.state._originalPos = unit.pos != null ? unit.pos : -1;
+            setStateOriginalPos(unit, unit.pos != null ? unit.pos : -1);
             allyTeam[allyTeam.indexOf(slotUnit)] = unit;
             return;
         }
@@ -360,7 +361,7 @@ export function buildMingTeam(_rng) {
             xzUnit.name = hasHeroFlag(xzUnit, 'isXiaoZhaoSister') ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(xzUnit);
             xzUnit.initXiaoZhao(); xzUnit.applyBonus(true);   // true = 不吃职业加成
-            xzUnit.state._baseMaxHp = xzUnit.maxHp; xzUnit.state._baseAtk = xzUnit.atk; xzUnit.state._baseDef = xzUnit.def;
+            setStateBaseMaxHp(xzUnit, xzUnit.maxHp); setStateBaseAtk(xzUnit, xzUnit.atk); setStateBaseDef(xzUnit, xzUnit.def);
             xzUnit.pos = swappable ? swappable.pos : null;
             allyTeam.push(xzUnit);
         }

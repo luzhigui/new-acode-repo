@@ -5,7 +5,7 @@
 //   回合开始/结束/选敌这类自动结算信号视为被动（不广播）；旧 handler 数值公式与 RNG 顺序零改动。
 // V1.2.0 | 2026-12-26 主梁 1：新增通用触发器名册 registerTriggerSpec / getTriggerSpecs / resolveTriggerSpec；
 //   业务模块「按条件从若干实现里选一个执行」的触发器（能量奥义等）统一登记到本册，不再各自私建数组注册表。
-export const VER = 'core/247-ability-context.js V1.2.0';
+export const VER = 'core/247-ability-context.js V1.3.0';
 //
 // 设计要点（取代「给每个技能贴能偷/能被咬标签」+「每个技能手动喊一声信号」）：
 //   1. 所有技能都登记成同一本名册里的「技能卡」：唯一英文 id + 原主 owner + 中文显示 label + 触发钩子列表。
@@ -17,7 +17,7 @@ export const VER = 'core/247-ability-context.js V1.2.0';
 //
 // 分层：core 层公共设施（core/236、core/237 的写入窗口都要调 noteEffect），不 import 任何 modules。
 
-import { eventBus } from '../infra/101-event-bus.js';
+import { eventBus, subscribeSignal } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 
 // ═══════════════════════════════════════════════════════════
@@ -193,7 +193,13 @@ function _makeCtx(inst, frame) {
         B: inst.B,
         log: inst.log,
         frame,
-        all() { return [...(inst.A || []), ...(inst.B || [])]; }
+        all() { return [...(inst.A || []), ...(inst.B || [])]; },
+        on(when, priority, handler, key) {
+            inst._dynSeq = (inst._dynSeq || 0) + 1;
+            const k = key || `card:${inst.card.id}#dyn${inst._dynSeq}@${inst.holder.uid}${inst.stolen ? '@stolen' : ''}`;
+            const tr = { when, priority, reactive: false };
+            subscribeSignal(eventBus, when, priority, (data) => runAbilityTrigger(inst, tr, data, (frame, d) => handler(d)), k);
+        }
     };
 }
 

@@ -1,3 +1,4 @@
+import { isStateLinkAttack } from './260-state-accessors.js';
 // core/231-attack-damage.js — 攻击结算纯数值段（calcFinalDamage / resolveDodgeEffects），从 core/212 拆出
 // 预估字节数：约 13.9 KB（14185 字节）
 // V1.1.0 | 2026-12-25 resolveDodgeEffects 的 WEI_HEAL 特判迁至 modules/321，经 core/208 通用闪避效果钩子注册；core 不再点名角色/专属结算
@@ -159,7 +160,7 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
     return { atkBase, defBase, atkAct, defAct, hpBonus, hpBefore, waveTaunt, waveUnit, raw, rawFormula: null, isCrit: atkVar === C.ATK_VAR, dmg, bonusEntries, defReduced, defReduction: null, bonusDmgTotal, bonusDmgEntries, dmgMultiplier, dmgMultiplierEntries, hpRatio: unit.role === ROLE_TYPES.DEFENDER ? hpRatio : 0, blockValue, pendingDefReduceFact: refs.pendingDefReduceFact || null, derivedEntries: damageData._derivedEntries || [], formula,
         // 伤害标签：类型固定 FORMULA；来源按“联动/被动出手 > 有技能加成 > 普攻”判
         damageType: DAMAGE_TYPES.FORMULA,
-        damageSource: (unit.state && unit.state._isLinkAttack) ? DAMAGE_SOURCES.PASSIVE
+        damageSource: (unit.state && isStateLinkAttack(unit)) ? DAMAGE_SOURCES.PASSIVE
             : ((dmgMultiplier !== 1 || bonusDmgTotal > 0) ? DAMAGE_SOURCES.SKILL : DAMAGE_SOURCES.ATTACK) };
 }
 

@@ -1,3 +1,4 @@
+import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/260-state-accessors.js';
 // modules/353-team-hex-summons.js — 团队海克斯召唤助手（carry 雄鹰/众志补员/张无忌护驾/成昆召唤谢逊），从 modules/351 拆出
 // 预估字节数：约 16.0 KB（16412 字节）
 // V1.2.0 | 2026-12-27 线B：补员属性直写收口 withStatWrite。原 V1.1.0 裸 log.push 改走 pushFact
@@ -94,12 +95,12 @@ export function spawnOneUnityRecruit(team, log, m, byName, camp) {
     //   组件工厂才认得出，不会召出一个无技能的空壳「小昭」
     if (pick.flag) recruit[pick.flag] = true;
     withStatWrite(recruit, () => {
-        if (recruit.atk < 1) { recruit.atk = 1; recruit.state._baseAtk = 1; recruit.state._initAtk = 1; }
-        if (recruit.def < 5) { recruit.def = 5; recruit.state._baseDef = 5; recruit.state._initDef = 5; }
+        if (recruit.atk < 1) { recruit.atk = 1; setStateBaseAtk(recruit, 1); recruit.state._initAtk = 1; }
+        if (recruit.def < 5) { recruit.def = 5; setStateBaseDef(recruit, 5); recruit.state._initDef = 5; }
         if (recruit.maxHp < 25) {
             recruit.maxHp = 25;
             recruit.hp = 25;
-            recruit.state._baseMaxHp = 25;
+            setStateBaseMaxHp(recruit, 25);
             recruit.state._initMaxHp = 25;
         }
     });

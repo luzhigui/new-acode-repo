@@ -1,9 +1,11 @@
+import { isStateLinkAttack } from './260-state-accessors.js';
+// V7.0.0 | 2026-12-28 线D-1：静默回血审计与 AFTER_ATTACK 声明条目落组拆至 core/259-attack-hit-log.js，主文件只留阶段编排
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
 // 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 import { setActed, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/209-battle-attack.js V6.10.0';
+export const VER = 'core/209-battle-attack.js V7.0.0';
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5.js';
@@ -27,7 +29,8 @@ import { resolveRoundStatGrants } from './217-effect-handlers.js';
 import { emitEvent, applyStatChange, recordCombatStat, moveUnitPosition, getStat, getBattleRng } from './214-battle-shared.js';
 import { getActionSkipHooks } from './208-registry-elite.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
-import { hasLoggedHealForUid, findUnitByUid, insertSilentHealEntry, tryAdvanceJavelin, pickFriendlyVictim } from './228-battle-attack-helpers.js';
+import { tryAdvanceJavelin, pickFriendlyVictim } from './228-battle-attack-helpers.js';
+import { createSilentHealAuditor, appendAfterAttackEntries } from './259-attack-hit-log.js';
 import { runExtraAttackRequests } from './234-attack-extra-requests.js';
 import { prepareAttackTarget } from './256-attack-target-prep.js';
 import { settleAndRecordAttack } from './250-attack-settle.js';
@@ -211,7 +214,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         immuneFact.events = flushBattleEvents();
         pushFact(log, FACT_TYPES.IMMUNE, immuneFact);
 
-        if (!unit.state._isLinkAttack) setActed(unit, true);
+        if (!isStateLinkAttack(unit)) setActed(unit, true);
         // 免疫专属广播：本击被免疫时上面 AFTER_ATTACK 分支提前 return 不广播，挂在那里的机制
         //   （宋青书性奋额外攻击）会被整段吞掉。补一条只服务「本击虽未落地、但仍算一次出手」的信号。
         eventBus.emit(SIGNAL_TYPES.AFTER_ATTACK_IMMUNE, { unit, target, allySide, enemySide, log, A, B, state });
@@ -403,69 +406,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         healTrace.set(target.uid, dmgResult.hpAfterHit);
     }
 
-    // 方案 A 配套（2026-12-14）：按「落地血量 hpAfter」认领账本里一条未被认领的回血账。
-    //   只认正向账（真回血），扣血/归零/换底账不参与；一笔账只被认领一次，避免同一笔回血被两组重复兜底。
-    const claimHealAudit = (unit, hpAfter) => {
-        const list = unit && unit._audit && Array.isArray(unit._audit.hp) ? unit._audit.hp : null;
-        if (!list || hpAfter == null) return false;
-        for (let i = list.length - 1; i >= 0; i--) {
-            const r = list[i];
-            if (!r || r._healClaimed) continue;
-            if (!(Number(r.value) > 0)) continue;
-            if (r.hpAfter == null) continue;
-            if (Math.abs(r.hpAfter - hpAfter) <= 0.51) { r._healClaimed = true; return true; }
-        }
-        return false;
-    };
-
-    // 组内静默回血补账：扫本轮新增的 HP_CHANGE 事件，血涨且组内没有该 uid 的回血行 → 补一条带账字段的日志行。
-    //   hpBefore 取该 uid 上一事件（没有就取本帧起点快照），healAmount 取实际血量差，不做二次取整。
-    auditSilentHeals = () => {
-        const evs = group._events || [];
-        const gained = [];
-        for (let i = healEvtCursor; i < evs.length; i++) {
-            const ev = evs[i];
-            if (!ev || ev.eventType !== UNIT_EVENT_TYPES.HP_CHANGE) continue;
-            const uid = ev.unitUid;
-            const hp = ev.payload && ev.payload.hp;
-            if (uid == null || typeof hp !== 'number' || !isFinite(hp)) continue;
-            const prev = healTrace.has(uid) ? healTrace.get(uid) : { hp, maxHp: ev.payload && ev.payload.maxHp };
-            // maxHp 同帧抬升 = 成长类血上限同步（以武会友等），连带回的血不是治疗，静默审计不追
-            if (prev.maxHp != null && ev.payload && ev.payload.maxHp != null && ev.payload.maxHp > prev.maxHp + 1e-9) {
-                healTrace.set(uid, { hp: ev.payload.hp, maxHp: ev.payload.maxHp });
-                continue;
-            }
-            if (hp > prev.hp + 1e-9 && hp > 0) gained.push({ uid, hpBefore: prev.hp, hpAfter: hp, amount: hp - prev.hp });
-            healTrace.set(uid, { hp: ev.payload && ev.payload.hp, maxHp: ev.payload && ev.payload.maxHp });
-        }
-        healEvtCursor = evs.length;
-        if (gained.length === 0 || !group.data || !group.data.entries) return;
-        // 同一 uid 一段内多次抬血合并成一条，避免连续事件刷屏
-        const merged = new Map();
-        for (const h of gained) {
-            const m = merged.get(h.uid);
-            if (m) { m.hpAfter = h.hpAfter; m.amount += h.amount; } else merged.set(h.uid, { ...h });
-        }
-        for (const h of merged.values()) {
-            if (hasLoggedHealForUid(group, log, healLogFrom, h.uid)) continue;
-            const healed = findUnitByUid(A, B, h.uid);
-            // 方案 A（2026-12-14）：回血事件可能比回血行晚一组才落进 group._events（flushBattleEvents 按下一次 flush 归组）。
-            //   账本里每笔真实回血记了落地后的血量 hpAfter：本组上涨的组末血量若能认领一条未认领的账，
-            //   说明这笔回血已在上一组的战报行里播过，不再重复补「🩹 静默回复」。
-            if (healed && claimHealAudit(healed, h.hpAfter)) continue;
-            const name = (healed && healed.name) || '单位';
-            insertSilentHealEntry(group, {
-                type: 'info',
-                text: `<span class="green">🩹 ${name} 静默回复+${fmtNum(h.amount)}（${fmtHpText(h.hpBefore)} → ${fmtHpText(h.hpAfter)}）</span>`,
-                isHealEntry: true,
-                healUnitUid: h.uid,
-                healAmount: h.amount,
-                hpBefore: h.hpBefore,
-                hpAfter: h.hpAfter,
-                isSilentHeal: true
-            }, h);
-        }
-    };
+    const healCursorBox = { value: healEvtCursor };
+    auditSilentHeals = createSilentHealAuditor({ group, log, A, B, healLogFrom, cursorBox: healCursorBox, healTrace });
 
     const postReboundEntry = dmgResult.reboundEntry;
     if (postReboundEntry) { log.push(postReboundEntry); }
@@ -557,7 +499,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     const immediateExtraRequests = afterDamageExtraRequests.filter(r => r.reason !== 'counterAttack');
     runExtraAttackRequests(immediateExtraRequests, { log, A, B, state, allySide, enemySide, target, group }, processUnitAttack);
 
-    if (!unit.state._isLinkAttack) setActed(unit, true);
+    if (!isStateLinkAttack(unit)) setActed(unit, true);
 
     group._events = (group._events || []).concat(flushBattleEvents());
     // ① 伤害/防御/随动段结束后先补一次：这段里机制直接抬血（无 fact）也能立刻落行，排在组内伤害行之后。
@@ -571,50 +513,7 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
         resolveRoundStatGrants(afterAttackData.declarations);
         // 再处理既有八类结算
         const clawExecuted = resolveAfterDamageEffects(afterAttackData.declarations, unit, target, group, allySide, unitActiveBuffs, log, enemySide);
-        // 先处理爪击链日志，确保宋青书回血日志最后出现
-        for (const decl of clawExecuted) {
-            if (decl._events && decl._events.length > 0) {
-                if (!group._events) group._events = [];
-                group._events.push(...decl._events);
-            }
-            if (decl.type !== EFFECT_TYPES.CLAW_CHAIN) continue;
-            if (decl.hits) {
-                for (const hit of decl.hits) {
-                    if ((hit.logText || hit.factType) && group && group.data.entries) {
-                        const e = hit.factType
-                            ? { factType: hit.factType, data: hit.data }
-                            : { type: 'info', text: hit.logText };
-                        if (hit.isClawHit) { e.isClawHit = true; e.clawAttackerUid = hit.clawAttackerUid; e.clawTargetUid = hit.clawTargetUid; e.isExecute = hit.isExecute; }
-                        group.data.entries.push(e);
-                    }
-                    // 本爪触发的小昭·姊乾坤衍生条目：紧跟该爪条目落组（core/217 逐爪广播回填；减伤已由 core/217 落地到爪伤）。
-                    //   clawFast 标记经 projectFactEntry 透传进播放 entry：player/509 按随爪快节奏播（350ms+60ms），不再拖整场节奏
-                    if (hit.followEntries && hit.followEntries.length > 0 && group && group.data.entries) {
-                        for (const de of hit.followEntries) group.data.entries.push({ ...de });
-                    }
-                }
-            }
-            if (decl.execute && (decl.execute.logText || decl.execute.factType) && group && group.data.entries) {
-                const e = decl.execute.factType
-                    ? { factType: decl.execute.factType, data: decl.execute.data }
-                    : { type: 'info', text: decl.execute.logText };
-                if (decl.execute.isClawHit) { e.isClawHit = true; e.clawAttackerUid = decl.execute.clawAttackerUid; e.clawTargetUid = decl.execute.clawTargetUid; e.isExecute = true; }
-                group.data.entries.push(e);
-                // 斩杀那一刀照杀不减，但仍触发乾坤衍生（治疗+加攻）：条目紧跟斩杀行落组（同 clawFast 快节奏）
-                if (decl.execute.followEntries && decl.execute.followEntries.length > 0) {
-                    for (const de of decl.execute.followEntries) group.data.entries.push({ ...de });
-                }
-            }
-        }
-        // 再处理其他声明（HEAL 回血日志放最后）
-        for (const decl of clawExecuted) {
-            if (decl.type === EFFECT_TYPES.CLAW_CHAIN) continue;
-            if ((decl.logText || decl.factType) && group && group.data.entries) {
-                group.data.entries.push(decl.factType
-                    ? { factType: decl.factType, data: decl.factData }
-                    : { type: 'info', text: decl.logText });
-            }
-        }
+        appendAfterAttackEntries(group, clawExecuted, EFFECT_TYPES);
     }
     }
 

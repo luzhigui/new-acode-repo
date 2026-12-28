@@ -1,3 +1,4 @@
+import { getStateButterflyHost, isStateLinkAttack } from './260-state-accessors.js';
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
 // 预估字节数：约 7.8 KB（7978 字节）
 export const VER = 'core/213-battle-attack-edge.js V1.0.6';
@@ -56,11 +57,11 @@ export function snapshotUnitForFact(unit) {
             _resting: unit.state?._resting || false,
             _blocked: unit.state?._blocked || false,
             _kuLianActive: unit.state?._kuLianActive || false,
-            _isLinkAttack: unit.state?._isLinkAttack || false,
+            _isLinkAttack: isStateLinkAttack(unit) || false,
             _linkReason: unit.state?._linkReason || null,
             _flyMode: unit.state?._flyMode || null,
             _spiderFlying: unit.state?._spiderFlying || false,
-            _butterflyHost: unit.state?._butterflyHost || null
+            _butterflyHost: getStateButterflyHost(unit) || null
         }
     };
 }

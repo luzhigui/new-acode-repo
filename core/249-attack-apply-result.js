@@ -1,3 +1,4 @@
+import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './260-state-accessors.js';
 // core/249-attack-apply-result.js — 攻击链步骤3/4：伤害计算后的目标承伤、护盾、回血与结果落账（从 core/212 拆出）
 // 预估字节数：约 13.5 KB（13811 字节）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
@@ -48,10 +49,10 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         shieldAbsorbed += t;
         hpLoss -= t;
     }
-    const tempLeft = target.state._shield || 0;
+    const tempLeft = getStateShield(target) || 0;
     if (tempLeft > 0 && hpLoss > 0) {
         const a = Math.min(tempLeft, hpLoss);
-        target.state._shield = tempLeft - a;
+        setStateShield(target, tempLeft - a);
         shieldAbsorbed += a;
         hpLoss -= a;
     }
@@ -64,10 +65,10 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         hpLoss -= a;
     }
     // 限时段统一上移到临时盾之前（顺序：限时 → 临时 → 独立 → 永久）
-    const permLeft = target.state._permShield || 0;
+    const permLeft = getStatePermShield(target) || 0;
     if (permLeft > 0 && hpLoss > 0) {
         const a = Math.min(permLeft, hpLoss);
-        target.state._permShield = permLeft - a;
+        setStatePermShield(target, permLeft - a);
         shieldAbsorbed += a;
         hpLoss -= a;
     }
@@ -207,5 +208,5 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         }
     }
 
-    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, displayDamage, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0, _shieldTotal: getUnitShieldTotal(target) };
+    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, displayDamage, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: getStateShield(target) || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: getStatePermShield(target) || 0, _shieldTotal: getUnitShieldTotal(target) };
 }

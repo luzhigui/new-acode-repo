@@ -4,7 +4,6 @@ import { isPendingDeath } from '../core/218-state-keys.js';
 export const VER = 'modules/335-common-heal-ally.js V1.0.6';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, applyStatChange, addMod } from '../core/214-battle-shared.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
@@ -95,4 +94,4 @@ export const healAllyOnHitHandler = {
     }
 };
 
-registerMechanicHandler(MECHANIC_TYPES.HEAL_ALLY_ON_HIT, healAllyOnHitHandler);
+// 2026-12-28 线A-6：素问·妙手回春已迁为 content blocks（modules/381 healAllyOnHit 积木），旧 handler 保留导出作兼容参考，不再注册进 219。

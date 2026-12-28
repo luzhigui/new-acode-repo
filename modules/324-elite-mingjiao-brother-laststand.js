@@ -1,3 +1,4 @@
+import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } from '../core/260-state-accessors.js';
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
@@ -45,9 +46,9 @@ function triggerBrotherLastStand(brother, A, B, log) {
     //   ①未精通职业全部立即白拿首穿精通加成、精通层数封顶
     //   ②账本里已继承的永久海克斯逐张折算成突袭次数，随后全部丢弃只留背水；此后永不继承（302 addPermanentBuff 门控）
     const masteredLayers = masterAllRoles(brother, log);
-    const book = brother.state._permanentBuffs || [];
+    const book = getStatePermanentBuffs(brother) || [];
     const inheritedCount = book.filter(b => b.key !== BUFF_TYPES.LAST_STAND).length;
-    if (inheritedCount > 0) brother.state._permanentBuffs = book.filter(b => b.key === BUFF_TYPES.LAST_STAND);
+    if (inheritedCount > 0) setStatePermanentBuffs(brother, book.filter(b => b.key === BUFF_TYPES.LAST_STAND));
 
     // 蛛袭次数 = 剩余飞天次数 + 已继承永久海克斯数（剩几次就随机打几次，可重复同一目标）
     const strikeCount = (brother.state._spiderRemaining || 0) + inheritedCount;
@@ -102,7 +103,7 @@ function onRoundStartGate(data) {
     const brother = findBrother(A);
     if (!brother || brother.state._brotherLastStandTriggered) return;
     const teamHas = (A._activeBuffs || []).some(b => b.key === BUFF_TYPES.LAST_STAND);
-    const bookHas = (brother.state._permanentBuffs || []).some(b => b.key === BUFF_TYPES.LAST_STAND);
+    const bookHas = (getStatePermanentBuffs(brother) || []).some(b => b.key === BUFF_TYPES.LAST_STAND);
     if (!teamHas && !bookHas) return;
     triggerBrotherLastStand(brother, A, B, log);
 }
@@ -139,7 +140,7 @@ function onDamageLeech(data) {
     const dmg = settlement.dmg;
     if (!leechRatio || !dmg || dmg <= 0) return;
     // 连击那一刀不再掷（引擎连招守卫：LINK 类额外出手执行期置位、结束即清）
-    if (unit.state._isLinkAttack) return;
+    if (isStateLinkAttack(unit)) return;
     if (getBattleRng().nextInt(1, 100) <= 50) {
         if (!data.extraRequests) data.extraRequests = [];
         data.extraRequests.push({

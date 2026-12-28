@@ -1,9 +1,10 @@
 // modules/317-elite-mingjiao.js — 明教精英注册入口（barrel；组件实现在 27elite-mingjiao-*.js）
 // 预估字节数：约 5.6 KB（5700 字节）
 // V7.6.0 | 2026-12-27 线A：雄鹰迁技能卡 eagle.zhenChi
-export const VER = 'modules/317-elite-mingjiao.js V7.6.0';
+export const VER = 'modules/317-elite-mingjiao.js V7.7.0';
 
-import { registerRoundComponent, registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
+import { registerBuffRoundTransformer, registerStateTransition, registerHolyFlameEnhancer } from '../core/208-registry-elite.js';
+import { registerAbilityCard } from '../core/247-ability-context.js';
 import { isSisterHexEnhanced } from '../core/214-battle-shared.js';
 
 import { BUFF_TYPES, CAMP_TYPES, MECHANIC_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
@@ -40,8 +41,15 @@ registerMechanicHandler(MECHANIC_TYPES.BAG_TRAP, bagTrapHandler);
 // ——V7.5.13 回合钩子注册（core/210 特判收口）：小昭的知识搬回小昭家 ——
 // 回合组件：姊/妹工厂产的是带相位方法的组件（onFirstAllyTurn/executeAttach/executeFly…），
 // 主循环工厂循环按此标记保留实例调度（原 core/11 小昭特判分支的泛化）
-registerRoundComponent('小昭·姊', CAMP_TYPES.ALLY, createXiaoZhaoSisterComponent);
-registerRoundComponent('小昭·妹', CAMP_TYPES.ALLY, createXiaoZhaoBrotherComponent);
+registerAbilityCard({
+    id: 'xiaoZhao.butterflySpider',
+    owner: '小昭',
+    label: '小昭·蝶蛛双形',
+    roundComponents: [
+        { factoryName: '小昭·姊', camp: CAMP_TYPES.ALLY, factory: createXiaoZhaoSisterComponent },
+        { factoryName: '小昭·妹', camp: CAMP_TYPES.ALLY, factory: createXiaoZhaoBrotherComponent }
+    ]
+});
 
 // 圣火令增强判定（数值加成消费，applyHolyFlameBonus 第三参）：姊在场即增强——
 //   原 core/11 hasSisterForHolyFlame 变量的泛化，与下行行列重画同一语义

@@ -1,3 +1,4 @@
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/260-state-accessors.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 13.1 KB（13412 字节）
 export const VER = 'modules/340-common-mech-disciples.js V1.4.2';
@@ -65,10 +66,10 @@ export const woodenDummyHandler = {
             if (!dummy || !dummy.state) continue;
             if (dummy.state._woodenDummyConverted) continue;
             dummy.state._woodenDummyConverted = true;
-            const atk = dummy.state._baseAtk ?? getStat(dummy, 'atk');
-            dummy.state._baseAtk = 0;
-            dummy.state._baseDef = (dummy.state._baseDef ?? getStat(dummy, 'def')) + atk * P.defConvert;
-            dummy.state._baseMaxHp = (dummy.state._baseMaxHp ?? getStat(dummy, 'maxHp')) + atk * P.hpConvert;
+            const atk = getStateBaseAtk(dummy) ?? getStat(dummy, 'atk');
+            setStateBaseAtk(dummy, 0);
+            setStateBaseDef(dummy, (getStateBaseDef(dummy) ?? getStat(dummy, 'def')) + atk * P.defConvert);
+            setStateBaseMaxHp(dummy, (getStateBaseMaxHp(dummy) ?? getStat(dummy, 'maxHp')) + atk * P.hpConvert);
             refreshMaxHp(dummy);
         }
         registerTargetFilter('woodenDummyShare', (unit, candidates) => {

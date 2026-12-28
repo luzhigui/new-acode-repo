@@ -1,3 +1,4 @@
+import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } from './260-state-accessors.js';
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
 // 预估字节数：约 17.8 KB（17836 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
@@ -212,12 +213,12 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
         // 永久连击（团队版/妹永久）不走轮盘，uid 数组里没有他，但 core/210 的绕遮挡判据
         //   已按 _permanentBuffs 认他作「连击持有者」→ 格子挂 ⚡、能绕遮挡，却在这里静默 matched=false，
         //   表现为「有 ⚡ 但既不成功也不失败」。这里补认永久 buff，与绕遮挡口径对齐。
-        if (!matched && unit.state && Array.isArray(unit.state._permanentBuffs)
-            && unit.state._permanentBuffs.some(b => b && b.key === BUFF_TYPES.DOUBLE_STRIKE)) {
+        if (!matched && unit.state && Array.isArray(getStatePermanentBuffs(unit))
+            && getStatePermanentBuffs(unit).some(b => b && b.key === BUFF_TYPES.DOUBLE_STRIKE)) {
             matched = true;
         }
         if (!matched) {
-            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.state && u.state._butterflyHost === unit.uid);
+            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.state && getStateButterflyHost(u) === unit.uid);
             if (sis) matched = true;
         }
         if (!matched || !unit.alive) return;

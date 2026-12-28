@@ -1,3 +1,4 @@
+import { getStateButterflyHost } from '../core/260-state-accessors.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 22.3 KB（约 22800 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
@@ -294,7 +295,7 @@ function onAttackAction(attacker, ctx) {
     if (!attacker || !attacker.alive) return;
     gainEnergy(attacker, cfg.attackGain, ctx);
     for (const u of allUnitsOf(ctx)) {
-        if (u.alive && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && u.state._butterflyHost === attacker.uid) {
+        if (u.alive && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && getStateButterflyHost(u) === attacker.uid) {
             gainEnergy(u, cfg.attackGain, ctx);
         }
     }

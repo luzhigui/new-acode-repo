@@ -1,3 +1,4 @@
+import { getStateButterflyHost } from './260-state-accessors.js';
 // core/238-position-ops.js — 单位换位/位移/击退眩晕统一判定，从 core/214 拆出
 // 预估字节数：约 5.6 KB（5713 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；控制位移免疫与战报口径不变
@@ -59,7 +60,7 @@ export function resolvePushOrStun(target, team, log, label) {
     //   虽算 isAirborne，但她那一格是「附身占位」不是实心人墙 → 走换位，占位被挤到目标原格，
     //   附身结束飞回正好落在被挤到的位置。其余飞天态（蛛飞 / FSM flying）仍视为实心、不给换位。
     const behindIsAttachPlaceholder = !!(behindUnit && behindUnit.state
-        && (behindUnit.state._butterflyHost || behindUnit.state._fsmPhase === 'attached'));
+        && (getStateButterflyHost(behindUnit) || behindUnit.state._fsmPhase === 'attached'));
     const behindBlockedByAir = behindPos <= 9 && !!behindUnit && isAirborne(behindUnit) && !behindIsAttachPlaceholder;
     if (behindPos <= 9 && !behindBlockedByAir) {
         const oldPos = target.pos;

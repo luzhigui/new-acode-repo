@@ -1,3 +1,4 @@
+import { getStateHlsCharging } from '../core/260-state-accessors.js';
 // modules/329-buff-tools.js — 海克斯池过滤、生成、计时与通用海克斯工具函数
 // 预估字节数：约 16.2 KB（16572 字节）
 // V6.5.0 | 2026-12-22 新增 explainBuffPool（海克斯池可解释诊断），过滤判定抽成 buffPoolBlockReason 单点，与 filterAvailableBuffs 共用
@@ -198,7 +199,7 @@ function buffPoolBlockReason(k, ctx) {
             const missing = reqAll.filter(f => !alive.some(u => u[f]));
             return `需身份全部在场（缺 ${missing.join('、')}）`;
         }
-        if (def.requires === 'noCharge' && (hero.state?._hlsCharging || 0) !== 0) return `${hero.name || heroReq} 正在蓄力（noCharge）`;
+        if (def.requires === 'noCharge' && (getStateHlsCharging(hero) || 0) !== 0) return `${hero.name || heroReq} 正在蓄力（noCharge）`;
     }
     // 排除门槛（2026-12-08 宋青书·舔狗）：excludeRequirement 列出的身份标记任一在场 ⇒ 不进候选池。
     //   与 heroRequirement「必须在场」相反语义：苦练成痴配 isZhouZhiruo，周芷若在场时改走舔狗形态。

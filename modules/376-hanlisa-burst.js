@@ -1,3 +1,4 @@
+import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../core/260-state-accessors.js';
 // modules/376-hanlisa-burst.js — 寒离飒「蓄意轰拳」回合末爆发结算（从 modules/319 拆出）：
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 13.6 KB（13920 字节）
@@ -16,9 +17,9 @@ import { fmtNum } from '../infra/102-core-utils.js';
 export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     if (!data || !data.forced) return;   // 每单位行动后的 forced:false 广播不结算
     // 相位 2 = 强化路径（本回合照常行动）；相位 3 = 普通蓄力（已跳过行动）。两者都在回合末爆发。
-    const phase = hls.state._hlsCharging || 0;
+    const phase = getStateHlsCharging(hls) || 0;
     if (phase !== 2 && phase !== 3) return;
-    hls.state._hlsCharging = 0;           // 无论死活都清（防阵亡复活后带陈旧蓄力状态爆发）
+    setStateHlsCharging(hls, 0);           // 无论死活都清（防阵亡复活后带陈旧蓄力状态爆发）
     if (!hls.alive) return;
     // 蓄过一次必须再各触发一次九阳/寒毒才能再蓄 —— 爆发结算即清标记
     hls.state._hlsJiuYangDone = false;
@@ -167,6 +168,6 @@ export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     resolveRoundStatGrants(decls);
     resolveDeaths(data.A, data.B, data.log);
     // 蓄力结束护盾消散
-    hls.state._shield = 0;
+    setStateShield(hls, 0);
     hls.state._shieldExtra = 0;   // 20% 独立池随爆发一并清零（2026-11-18 老板拍板）
 }

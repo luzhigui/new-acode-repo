@@ -1,3 +1,4 @@
+import { getStatePermanentBuffs } from '../core/260-state-accessors.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
@@ -124,7 +125,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 永久惑心：小昭·妹在场时敌方攻击 15% 概率误伤
             function submitSpiderMindControlDeclaration(data) {
                 if (data.unit.camp !== CAMP_TYPES.ENEMY) return;
-                if (!brother || !brother.alive || !brother.state._permanentBuffs || !brother.state._permanentBuffs.some(b => b.key === BUFF_TYPES.MIND_CONTROL)) return;
+                if (!brother || !brother.alive || !getStatePermanentBuffs(brother) || !getStatePermanentBuffs(brother).some(b => b.key === BUFF_TYPES.MIND_CONTROL)) return;
                 if (hasBuff(data.enemySide._activeBuffs, BUFF_TYPES.MIND_CONTROL)) return;
                 // 妹永久惑心误伤概率：读 201 brother.mindControl.hitChance，缺则回落 CONFIG
                 const mcEnh = getBrotherHexEnhance('mindControl');
@@ -158,7 +159,7 @@ export function createXiaoZhaoBrotherComponent() {
                 //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（modules/358 _Brother 读此命中判）
                 const dd = bro.state._xiaoCarryDeaths || { cur: 0, r1: 0, r2: 0 };
                 Object.assign(bro.state, { _xiaoCarryDeaths: { cur: 0, r1: dd.cur, r2: dd.r1 } });
-                if (bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HOLY_FLAME)) {
+                if (getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.HOLY_FLAME)) {
                     const hf = CONFIG.BUFFS.holyFlame;
                     const rng = getBattleRng();
                     const cols = [];
@@ -176,7 +177,7 @@ export function createXiaoZhaoBrotherComponent() {
                 if (bro.state._spiderTriggered70 === undefined) Object.assign(bro.state, { _spiderTriggered70: false });
                 if (bro.state._spiderTriggered40 === undefined) Object.assign(bro.state, { _spiderTriggered40: false });
                 const teamHasHorse = hasBuff(A._activeBuffs, BUFF_TYPES.HORSE_FORMATION);
-                const hasPermanent = bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.HORSE_FORMATION);
+                const hasPermanent = getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.HORSE_FORMATION);
                 if (!teamHasHorse && hasPermanent) {
                     // 妹永久巨马阵概率：读 content/002-hex-enhance.json brother.horseFormation.spawnChance
                     const hmEnh = getBrotherHexEnhance('horseFormation');
@@ -195,7 +196,7 @@ export function createXiaoZhaoBrotherComponent() {
                 //   （小昭.mastery 的 atkPer/defPer/hpPer，不写死）。ttl:'round' 由回合开始清理、此处重挂
                 //   （清理先于蛛变声明，无空窗）。原 V7.0.3 carryApplied 去重门控作废——无限叠加是
                 //   permanent 挂法特有问题，round 挂法天然消除。
-                if (!hasTeamCarry && bro.state._permanentBuffs?.some(b => b.key === BUFF_TYPES.CARRY)) {
+                if (!hasTeamCarry && getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.CARRY)) {
                     const d = bro.state._xiaoCarryDeaths;
                     const carryEnh = getBrotherHexEnhance('carry');
                     if (!carryEnh || carryEnh.layersBase == null || carryEnh.layersPerR1 == null || carryEnh.layersPerR2 == null) {
@@ -222,8 +223,8 @@ export function createXiaoZhaoBrotherComponent() {
                 if (hasBuff(A._activeBuffs, BUFF_TYPES.DOUBLE_STRIKE)) return;
                 // 永久双击必须真拥有该海克斯：本局没选过 = 没有这个永久能力。
                 //   原版漏了这条，妹无条件 80% 双击（纯增益，拉高明教胜率）
-                const owned = Array.isArray(unit.state._permanentBuffs)
-                    && unit.state._permanentBuffs.some(b => b.key === BUFF_TYPES.DOUBLE_STRIKE);
+                const owned = Array.isArray(getStatePermanentBuffs(unit))
+                    && getStatePermanentBuffs(unit).some(b => b.key === BUFF_TYPES.DOUBLE_STRIKE);
                 if (!owned) return;
                 const dsEnh = getBrotherHexEnhance('doubleStrike');
                 if (!dsEnh || dsEnh.chance == null) throw new Error('002-hex-enhance.json 缺 brother.doubleStrike.chance');

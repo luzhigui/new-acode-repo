@@ -1,3 +1,4 @@
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './260-state-accessors.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
 // V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）
@@ -216,8 +217,8 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         healDone: target.healDone, reboundDone: target.reboundDone,
         leechDone: target.leechDone, dodgeCount: target.dodgeCount,
         critCount: target.critCount, survivedRounds: target.survivedRounds,
-        _baseAtk: target.state._baseAtk, _baseDef: target.state._baseDef, _baseMaxHp: target.state._baseMaxHp,
-        _shield: target.state._shield || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: target.state._permShield || 0
+        _baseAtk: getStateBaseAtk(target), _baseDef: getStateBaseDef(target), _baseMaxHp: getStateBaseMaxHp(target),
+        _shield: getStateShield(target) || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: getStatePermShield(target) || 0
     });
     return isPendingDeath(target) || false;
 }
@@ -283,22 +284,22 @@ export function rebasePanel(target, tpl, ratio, reason) {
     if (!target || !tpl || !target.alive) return false;
     const beforeHp = target.hp;
     target.m = tpl.m;
-    target.state._baseAtk = tpl.state._baseAtk;
-    target.state._baseDef = tpl.state._baseDef;
-    target.state._baseMaxHp = tpl.state._baseMaxHp;
+    setStateBaseAtk(target, getStateBaseAtk(tpl));
+    setStateBaseDef(target, getStateBaseDef(tpl));
+    setStateBaseMaxHp(target, getStateBaseMaxHp(tpl));
     target.state._initAtk = tpl.state._initAtk;
     target.state._initDef = tpl.state._initDef;
     target.state._initMaxHp = tpl.state._initMaxHp;
     withStatWrite(target, () => {
-        target.atk = tpl.state._baseAtk;
-        target.def = tpl.state._baseDef;
+        target.atk = getStateBaseAtk(tpl);
+        target.def = getStateBaseDef(tpl);
         target.maxHp = getStat(target, 'maxHp');
     });
     target.hp = Math.max(1, Math.round(ratio * target.maxHp * 10) / 10);
     emitCoreEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, {
         hp: target.hp, maxHp: target.maxHp, alive: target.alive, role: target.role,
         atk: target.atk, def: target.def,
-        _baseAtk: target.state._baseAtk, _baseDef: target.state._baseDef, _baseMaxHp: target.state._baseMaxHp
+        _baseAtk: getStateBaseAtk(target), _baseDef: getStateBaseDef(target), _baseMaxHp: getStateBaseMaxHp(target)
     });
     const delta = target.hp - beforeHp;
     if (delta !== 0) recordHpAudit(target, 'panelRebase', delta, reason || '面板换底');

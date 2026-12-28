@@ -1,3 +1,4 @@
+import { setStateLinkAttack } from './260-state-accessors.js';
 // core/234-attack-extra-requests.js — 额外攻击统一执行器与被动出手防连锁意图表，从 core/209 拆出
 // 预估字节数：约 11.3 KB（11286 字节）
 // V1.0.0 | 2026-12-24 从 core/209-battle-attack.js 拆出；执行回调由 209 注入，避免 core 循环依赖
@@ -98,7 +99,7 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
             );
         }
         const isLinkReq = ENGINE_GUARD_REASONS.has(req.reason);
-        if (isLinkReq) req.unit.state._isLinkAttack = true;
+        if (isLinkReq) setStateLinkAttack(req.unit, true);
         // 被动出手原因透传（纯展示用，不参与引擎判定）：反击/跟随/随动/联动/追击等
         //   reason 记进 _linkReason，core/213 快照进 attack fact → render/407 战报行内徽章 + render/420 出手帧头顶飘字
         if (req.reason) req.unit.state._linkReason = req.reason;
@@ -122,7 +123,7 @@ export function runExtraAttackRequests(requests, opts, executeAttack) {
         executeAttack(req.unit, reqAllySide, reqEnemySide, log, A, B, state, doubleStrikeUnitUid, extraTargetUid, req);
         if (req.dmgRatio != null) req.unit.state._extraDmgRatio = -1;
         if (req.ignoreDodge) req.unit.state._ignoreDodge = false;
-        if (isLinkReq) req.unit.state._isLinkAttack = false;
+        if (isLinkReq) setStateLinkAttack(req.unit, false);
         req.unit.state._linkReason = null;
         if (req.actedMode === 'restore') setActed(req.unit, req.actedSnapshot);
     }

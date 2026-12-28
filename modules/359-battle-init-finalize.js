@@ -1,3 +1,4 @@
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/260-state-accessors.js';
 // modules/359-battle-init-finalize.js — 建队收尾：存档还原、dev 强制补挂、fixedStats 锁值、两仪/站位校正与存档单位重建
 // 预估字节数：约 10 KB
 // V1.1.0 | 2026-12-27 线B：建队属性直写收口 withStatWrite（两处）。原 V1.0.0 2026-12-23 从 modules/330-battle-init.js 拆出收尾段（RNG 消耗顺序与原地逐字一致）
@@ -49,7 +50,7 @@ for (const u of enemyTeam) {
     const fs = getGameData().characters?.[u.name]?.fixedStats;
     if (!fs) continue;
     withStatWrite(u, () => { u.atk = fs.atk; u.def = fs.def; u.maxHp = fs.maxHp; u.hp = fs.maxHp; });
-    u.state._baseAtk = fs.atk; u.state._baseDef = fs.def; u.state._baseMaxHp = fs.maxHp;
+    setStateBaseAtk(u, fs.atk); setStateBaseDef(u, fs.def); setStateBaseMaxHp(u, fs.maxHp);
     u.state._initAtk = fs.atk; u.state._initDef = fs.def; u.state._initMaxHp = fs.maxHp;
 }
 
@@ -66,7 +67,7 @@ for (const u of enemyTeam) {
             const dAtk = to.atk - from.atk, dDef = to.def - from.def, dMax = to.maxHp - from.maxHp;
             withStatWrite(u, () => { u.atk += dAtk; u.def += dDef; u.maxHp += dMax; });
             u.hp = Math.min(u.hp + Math.max(0, dMax), u.maxHp);
-            u.state._baseAtk += dAtk; u.state._baseDef += dDef; u.state._baseMaxHp += dMax;
+            setStateBaseAtk(u, getStateBaseAtk(u) + (dAtk)); setStateBaseDef(u, getStateBaseDef(u) + (dDef)); setStateBaseMaxHp(u, getStateBaseMaxHp(u) + (dMax));
             u.state._initAtk += dAtk; u.state._initDef += dDef; u.state._initMaxHp += dMax;
             u.role = role;
         };
@@ -97,8 +98,8 @@ for (const u of enemyTeam) {
     for (let i = 0; i < pairs; i++) {
         const melee = meleeInBack[i], ranged = rangedInFront[i];
         const meleePos = melee.pos, rangedPos = ranged.pos;
-        melee.pos = rangedPos; melee.state._originalPos = rangedPos;
-        ranged.pos = meleePos; ranged.state._originalPos = meleePos;
+        melee.pos = rangedPos; setStateOriginalPos(melee, rangedPos);
+        ranged.pos = meleePos; setStateOriginalPos(ranged, meleePos);
     }
 }
 
@@ -117,15 +118,15 @@ function buildUnitsFromLineup(units, _rng, camp) {
             unit.name = it.sister ? '小昭·姊' : '小昭·妹';
             applyHeroFlags(unit);
             unit.initXiaoZhao(); unit.applyBonus(true);
-            unit.state._baseMaxHp = unit.maxHp;
-            unit.state._baseAtk = unit.atk;
-            unit.state._baseDef = unit.def;
+            setStateBaseMaxHp(unit, unit.maxHp);
+            setStateBaseAtk(unit, unit.atk);
+            setStateBaseDef(unit, unit.def);
         } else {
             unit.init(_rng);
             unit.applyBonus();
         }
         unit.pos = typeof it.pos === 'number' ? it.pos : null;
-        if (unit.pos != null) unit.state._originalPos = unit.pos;
+        if (unit.pos != null) setStateOriginalPos(unit, unit.pos);
         out.push(unit);
     }
     return out;

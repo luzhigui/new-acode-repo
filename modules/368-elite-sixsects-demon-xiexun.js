@@ -1,3 +1,4 @@
+import { getStateShield, setStateBaseAtk, setStateShield } from '../core/260-state-accessors.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
 // 预估字节数：约 16.0 KB（约 16360 字节）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
@@ -37,7 +38,7 @@ export const demonXiexunHandler = {
         const pShots = P.shotsPerVolley != null ? P.shotsPerVolley : DEMON_SHOTS_PER_VOLLEY;
         self.state._ctrlImmune = true;   // 免疫控制（同炎魔）
         withStatWrite(self, () => { self.atk = 0; }); // 不普攻：攻 0（含基础值），输出全走收尾真伤
-        self.state._baseAtk = 0;
+        setStateBaseAtk(self, 0);
         self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
         // 三渡花名册（本队、存活）
@@ -148,9 +149,9 @@ export const demonXiexunHandler = {
             // 每释放一次（轰人/给队友回血都算）叠 pShieldPct 比例的最大生命护盾（content params.shieldPct）
             const shield = Math.floor(getStat(self, 'maxHp') * pShieldPct);
             if (shield > 0) {
-                self.state._shield = (self.state._shield || 0) + shield;
+                setStateShield(self, (getStateShield(self) || 0) + shield);
                 pushSkillAnnounce(data && data.log, self, '魔化',
-                    `🛡️ 魔化谢逊魔气护体，获得 ${shield} 点护盾（当前 ${Math.round(self.state._shield)}）`,
+                    `🛡️ 魔化谢逊魔气护体，获得 ${shield} 点护盾（当前 ${Math.round(getStateShield(self))}）`,
                     { floatText: '🛡️', floatUid: self.uid });
             }
             enterCharge(data, silentCharge);   // 轰完立刻重新蓄力

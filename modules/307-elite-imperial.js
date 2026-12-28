@@ -1,3 +1,4 @@
+import { isStateLinkAttack } from '../core/260-state-accessors.js';
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
 // 预估字节数：约 16.0 KB（16400 字节）
 export const VER = 'modules/307-elite-imperial.js V6.3.0';
@@ -85,7 +86,7 @@ export const linkAttackHandler = {
 
 function submitLinkAttack(data, decl) {
     const { unit, target, dmg, allySide, log } = data;
-    if (!unit || unit.state._isLinkAttack || dmg <= 0 || !target || !target.alive) return;
+    if (!unit || isStateLinkAttack(unit) || dmg <= 0 || !target || !target.alive) return;
     if (unit.name !== decl.name) return;
     const partnerNames = decl.partnerNames || [];
     for (const partnerName of partnerNames) {

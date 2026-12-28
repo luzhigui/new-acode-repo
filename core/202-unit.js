@@ -1,3 +1,4 @@
+import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './260-state-accessors.js';
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
 // 预估字节数：约 14.9 KB（约 15300 字节）
 // V6.6.0 | 2026-12-25 阶段 1.3：新增 getUnitFsmState/isUnitInFsmState，收口单位状态机外部直读
@@ -249,9 +250,9 @@ export class Unit {
         const bonus = skipRoleBonus ? null : getRoleBonus(this.role);
         if (bonus) { this.atk += bonus.atk; this.def += bonus.def; this.maxHp += bonus.maxHp; }
         this.hp=this.maxHp;
-        this.state._baseMaxHp = this.maxHp;
-        this.state._baseAtk = this.atk;
-        this.state._baseDef = this.def;
+        setStateBaseMaxHp(this, this.maxHp);
+        setStateBaseAtk(this, this.atk);
+        setStateBaseDef(this, this.def);
         this.state._initAtk = this.atk;
         this.state._initDef = this.def;
         this.state._initMaxHp = this.maxHp;

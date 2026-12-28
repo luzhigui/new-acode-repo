@@ -1,3 +1,4 @@
+import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/260-state-accessors.js';
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 25.4 KB（25988 字节）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
@@ -90,21 +91,21 @@ export function applyDamageModifiers(unit, target, dmg, targetTeam, attackerTeam
 
         // 新增：张无忌如果有护盾，优先用护盾替队友全额挡下剩余伤害
         let absorbed = 0;
-        let shieldLeft = (zhang.state._shield || 0) + (zhang.state._permShield || 0);
+        let shieldLeft = (getStateShield(zhang) || 0) + (getStatePermShield(zhang) || 0);
         if (shieldLeft > 0 && reducedDmg > 0) {
             absorbed = Math.min(shieldLeft, reducedDmg);
             let remainAbsorb = absorbed;
 
             // 先扣临时盾
-            if (zhang.state._shield > 0) {
-                const deduct = Math.min(zhang.state._shield, remainAbsorb);
-                zhang.state._shield -= deduct;
+            if (getStateShield(zhang) > 0) {
+                const deduct = Math.min(getStateShield(zhang), remainAbsorb);
+                setStateShield(zhang, getStateShield(zhang) - (deduct));
                 remainAbsorb -= deduct;
             }
             // 再扣永久盾
-            if (remainAbsorb > 0 && zhang.state._permShield > 0) {
-                const deduct = Math.min(zhang.state._permShield, remainAbsorb);
-                zhang.state._permShield -= deduct;
+            if (remainAbsorb > 0 && getStatePermShield(zhang) > 0) {
+                const deduct = Math.min(getStatePermShield(zhang), remainAbsorb);
+                setStatePermShield(zhang, getStatePermShield(zhang) - (deduct));
                 remainAbsorb -= deduct;
             }
 
