@@ -1,6 +1,6 @@
 import { getStateButterflyHost } from '../core/218-state-keys.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 24.7 KB（约 24720 字节）
+// 预估字节数：约 25.3 KB（约 25342 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -35,7 +35,9 @@ import { getStateButterflyHost } from '../core/218-state-keys.js';
 //   改走 core/203 teamOf 统一敌我关系（不再按 camp 判敌我，魅惑/傀儡/策反场景不再判错）
 // V2.8.1 | 2026-12-28 口径回修：① 空闻业火改为敌我双方中招掉血都按受击回能（含空闻己方与空闻自身）；
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
-export const VER = 'modules/373-energy-ult.js V2.8.1';
+// V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
+//   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
+export const VER = 'modules/373-energy-ult.js V2.9.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -315,9 +317,9 @@ function onAttackAction(attacker, ctx) {
     }
 }
 
-// 受击回能（统一入口）：存活且本击真的掉血（hp>0）才随机 +hitMin~hitMax
-function addHitEnergy(target, raw) {
-    if (!target || !target.alive || target.hp <= 0) return;
+// 受击档随机回能（统一摇号出口）：存活且 hitMin~hitMax >0 才随机加能
+function addEnergyRoll(unit, raw) {
+    if (!unit || !unit.alive) return;
     const cfg = EU();
     const lo = Math.max(0, cfg.hitMin || 0);
     const hi = Math.max(lo, cfg.hitMax || 0);
@@ -325,7 +327,13 @@ function addHitEnergy(target, raw) {
     if (!(hi > 0)) return;
     const gain = getBattleRng().nextInt(lo, hi);
     if (!(gain > 0)) return;
-    gainEnergy(target, gain, raw);
+    gainEnergy(unit, gain, raw);
+}
+
+// 受击回能（统一入口）：存活且本击真的掉血（hp>0）才随机 +hitMin~hitMax
+function addHitEnergy(target, raw) {
+    if (!target || !target.alive || target.hp <= 0) return;
+    addEnergyRoll(target, raw);
 }
 
 // 攻击流程命中落地（AFTER_DAMAGE_APPLIED）：掉血才回能（全被护盾/免疫挡成 0 不回）；凌空层数已在 core/258 攻击入口扣
@@ -432,13 +440,19 @@ function installEnergyUltHooks() {
             if (data.dmg > 0 && t.alive && t.hp > 0) addHitEnergy(t, { log: null, A: _teams.A, B: _teams.B });
             return;
         }
-        if (!(data.dmg > 0) || !t.alive || t.hp <= 0) return;
+        if (!(data.dmg > 0)) return;
         const src = data.source;
         if (!src || src.uid === t.uid) return;
         const A = _teams.A;
         const B = _teams.B;
         const sameSide = (A && B) ? (teamOf(src, A, B) === teamOf(t, A, B)) : (src.camp === t.camp);
         if (sameSide) return;
+        // 周芷若·九阴白骨爪：每爪真实掉血，施法者与受击方各按受击档随机回能；受击方死亡那一下只有施法者回
+        const isBoneClaw = data.reason === '九阴白骨爪' || data.reason === '白骨爪斩杀';
+        if (isBoneClaw && hasHeroFlag(src, 'isZhouZhiruo')) {
+            addEnergyRoll(src, { log: null, A, B });
+        }
+        if (!t.alive || t.hp <= 0) return;
         addHitEnergy(t, { log: null, A, B });
     });
 }

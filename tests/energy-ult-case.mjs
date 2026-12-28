@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.2';
+export const VER = 'tests/energy-ult-case.mjs V1.0.3';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -106,7 +106,7 @@ function runBattle(allySpecs, enemySpecs, { seed = 20261226, prepare = () => {},
 const audit = {
     active: false,
     violations: [],
-    counts: { attack: 0, miss: 0, dodge: 0, hit: 0, blocked: 0, nonAttack: 0, nonAttackByReason: {}, sisterSync: 0 },
+    counts: { attack: 0, miss: 0, dodge: 0, hit: 0, blocked: 0, nonAttack: 0, nonAttackByReason: {}, sisterSync: 0, clawSrc: 0, clawTarget: 0 },
     notes: [],
     addViolation(type, detail) { if (this.violations.length < 12) this.violations.push(type + '：' + detail); this._vc = (this._vc || 0) + 1; }
 };
@@ -196,13 +196,24 @@ function installAuditHooks() {
         const tb = preTake(SIGNAL_TYPES.HP_LOSS_APPLIED, t);
         if (src && t && src.uid !== t.uid) {
             const sb = preTake(SIGNAL_TYPES.HP_LOSS_APPLIED + '#src', src);
-            if (sb !== undefined && energyOf(src) !== sb) audit.addViolation('K373d 造成非普攻伤害方不回能', `${src.name} 对 ${t.name}（${d.reason || '未标'}）变化 ${energyOf(src) - sb}`);
+            const isBoneClawReason = d.reason === '九阴白骨爪' || d.reason === '白骨爪斩杀';
+            const isZhouClaw = isBoneClawReason && src.name === '周芷若';
+            if (sb !== undefined && energyOf(src) !== sb) {
+                const sd = energyOf(src) - sb;
+                if (isZhouClaw) {
+                    audit.counts.clawSrc++;
+                    if (!(sd >= ORIG_EU.hitMin && sd <= ORIG_EU.hitMax)) audit.addViolation('K373d 白骨爪施法者回能应 3~6', `${src.name} 变化 ${sd}`);
+                } else {
+                    audit.addViolation('K373d 造成非普攻伤害方不回能', `${src.name} 对 ${t.name}（${d.reason || '未标'}）变化 ${sd}`);
+                }
+            }
         }
         const qualifies = d.reason !== '攻击伤害' && d.dmg > 0 && t.alive && t.hp > 0 && src && src.uid !== t.uid && src.camp && t.camp && src.camp !== t.camp;
         if (!qualifies || tb === undefined) return;
         audit.counts.nonAttack++;
         const reason = d.reason || '(未标)';
         audit.counts.nonAttackByReason[reason] = (audit.counts.nonAttackByReason[reason] || 0) + 1;
+        if ((reason === '九阴白骨爪' || reason === '白骨爪斩杀') && src.name === '周芷若') audit.counts.clawTarget++;
         const delta = energyOf(t) - tb;
         if (!(delta >= ORIG_EU.hitMin && delta <= ORIG_EU.hitMax)) audit.addViolation('K373d 非普攻掉血受击应 3~6', `${t.name} 因「${reason}」实际 +${delta}`);
     });
@@ -251,6 +262,9 @@ registerRoundHook(installAuditHooks);
     check('K373e 非普攻掉血来源多样（非单一来源，且来源方不回能已查）',
         Object.keys(audit.counts.nonAttackByReason).length >= 2,
         JSON.stringify(audit.counts.nonAttackByReason));
+    check('K373r 白骨爪双方回能：施法者与受击方均有真实样本且按受击档 3~6',
+        audit.counts.clawSrc > 0 && audit.counts.clawTarget > 0,
+        JSON.stringify({ src: audit.counts.clawSrc, target: audit.counts.clawTarget }));
 }
 const DUMMY = { name: '何太冲', m: 104, hp: 5000, atk: 1, def: 0 };
 const findUlt = (res, name) => res.facts.find(x => x.data.energyUlt === true && x.data.skillName === name);
