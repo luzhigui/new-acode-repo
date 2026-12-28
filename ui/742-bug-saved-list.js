@@ -1,7 +1,10 @@
 // ui/742-bug-saved-list.js — Bug 已记录列表弹层（查看/复制/编辑/删除/清空，从 ui/730 拆出）
-// 预估字节数：约 10.5 KB（10756 字节）
+// 预估字节数：约 11.2 KB
+// V1.1.0 | 2026-12-28 记录卡显示生命周期状态标签，可在游戏内逐条切状态（待处理/已确认/已修复/已加守门/不在射程/预期）
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出已记录列表业务，通过工厂注入读写与弹层零件
-export const VER = 'ui/742-bug-saved-list.js V1.0.0';
+export const VER = 'ui/742-bug-saved-list.js V1.1.0';
+
+import { bugStatusLabel, BUG_STATUSES } from '../modules/361-error-capture-data.js';
 
 export function createBugSavedList(deps) {
     const { loadSaved, fmtTime, buildBugReport, makeOverlay, makeTitle, makeBtn, makeSmallBtn, showToast, copyOrDownload, downloadText, buildSavedCopyText, buildSingleRecordText, writeSaved, openRecorder, closePanels } = deps;
@@ -42,7 +45,7 @@ function openSavedList() {
             const manual = rec.mode === 'manual';
             const errCount = (rec.entries || []).length;
             head.textContent = fmtTime(rec.createdAt) +
-                ' ｜ ' + (manual ? '手动记录' : (errCount + ' 条错误')) +
+                ' ｜ 【' + bugStatusLabel(rec.status) + '】' + (manual ? '手动记录' : (errCount + ' 条错误')) +
                 (rec.hasDetail && rec.detailBytes ? ' · 切片 ' + (rec.detailBytes / 1024).toFixed(1) + 'KB' : '');
             head.style.cssText = 'font-size:11px;color:#8d7d5f;margin-bottom:5px;';
             card.appendChild(head);
@@ -93,6 +96,21 @@ function openSavedList() {
 
             const ops = document.createElement('div');
             ops.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
+            const statusBtn = makeSmallBtn('状态：' + bugStatusLabel(rec.status));
+            statusBtn.onclick = () => {
+                const keys = BUG_STATUSES.map(x => x.key);
+                const cur = keys.indexOf(rec.status) >= 0 ? keys.indexOf(rec.status) : 0;
+                const next = keys[(cur + 1) % keys.length];
+                const arr = loadSaved();
+                const idx = arr.findIndex(x => x.id === rec.id);
+                if (idx < 0) return;
+                arr[idx].status = next;
+                arr[idx].updatedAt = new Date().toISOString();
+                if (!writeSaved(arr)) return;
+                showToast('状态已改为：' + bugStatusLabel(next));
+                _savedListScroll = { box: box.scrollTop, list: listBox.scrollTop };
+                openSavedList();
+            };
             const detailBtn = makeSmallBtn('详情');
             detailBtn.onclick = () => {
                 const open = detailBox.style.display !== 'none';
@@ -153,7 +171,7 @@ function openSavedList() {
                 _savedListScroll = { box: box.scrollTop, list: listBox.scrollTop };
                 openSavedList();
             };
-            ops.appendChild(detailBtn); ops.appendChild(copyOneBtn); ops.appendChild(editBtn); ops.appendChild(delBtn);
+            ops.appendChild(statusBtn); ops.appendChild(detailBtn); ops.appendChild(copyOneBtn); ops.appendChild(editBtn); ops.appendChild(delBtn);
             card.appendChild(ops);
             listBox.appendChild(card);
         });

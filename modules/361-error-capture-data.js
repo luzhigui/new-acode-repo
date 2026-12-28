@@ -1,7 +1,8 @@
 // modules/361-error-capture-data.js — 报错捕获数据层（错误记录/切片/报告生成/格式化），从旧报错捕获文件拆出（现 ui/730）
-// 预估字节数：约 18 KB
+// 预估字节数：约 31 KB
+// V1.1.0 | 2026-12-28 切片证据链升级：全量单位(含召唤物/uid/状态)、锚点时刻状态环形快照、锚点步完整 fact、显示轨迹/重复检测、生命周期标签辅助
 // V1.0.0 | 2026-12-23 从报错捕获旧址拆出纯数据与切片逻辑，DOM 面板与捕获挂载后迁至 ui/730
-export const VER = 'modules/361-error-capture-data.js V1.0.0';
+export const VER = 'modules/361-error-capture-data.js V1.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 
@@ -11,11 +12,50 @@ export const REPORT_MAX_CHARS = 20000;
 export const BUG_STORE_KEY = 'dsh_bug_records_v1';
 export const MAX_SAVED = 60;
 export const MAX_DETAIL_CHARS = 200000;
-export const SLICE_MAX_BYTES = 10240;
+export const SLICE_MAX_BYTES = 16384;
 export const LOG_CTX_BEFORE = 30;
 export const LOG_CTX_AFTER = 5;
 export const LOG_CTX_MIN_KEEP = 3;
 export const LOG_TAIL_LIMIT = 40;
+export const SNAP_RING_LIMIT = 120;
+export const UI_TRACE_LIMIT = 80;
+
+// Bug 记录生命周期标签（tools/8038 与后续回归台账共用同一口径）
+export const BUG_STATUSES = [
+    { key: 'open', label: '待处理' },
+    { key: 'confirmed', label: '已确认' },
+    { key: 'fixed', label: '已修复' },
+    { key: 'guarded', label: '已加守门' },
+    { key: 'out_of_scope', label: '自动化不在射程' },
+    { key: 'wontfix', label: '不修/预期' }
+];
+export function normalizeBugStatus(s) {
+    const hit = BUG_STATUSES.find(x => x.key === s);
+    return hit ? hit.key : 'open';
+}
+export function bugStatusLabel(s) {
+    const hit = BUG_STATUSES.find(x => x.key === normalizeBugStatus(s));
+    return hit ? hit.label : '待处理';
+}
+// 简单稳定的状态标签/重复判定签名：同一段描述 + 同一批角色视为同一问题
+export function bugSignature(rec) {
+    const norm = (s) => String(s == null ? '' : s).replace(/【(应该|步骤|实际)】/g, '').replace(/\s+/g, '').toLowerCase();
+    const base = norm(rec && rec.note) + '|' + (rec && Array.isArray(rec.units) ? rec.units.slice().sort().join(',') : '');
+    let h = 2166136261;
+    for (let i = 0; i < base.length; i++) {
+        h ^= base.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return 'bug-' + (h >>> 0).toString(36);
+}
+export function saveBugStatus(id, status, extra) {
+    const arr = loadSaved();
+    const i = arr.findIndex(r => r && r.id === id);
+    if (i < 0) return null;
+    arr[i] = Object.assign({}, arr[i], { status: normalizeBugStatus(status), updatedAt: nowIso() }, extra || {});
+    if (!persistSaved(arr)) return null;
+    return arr[i];
+}
 
 export function nowIso() { return new Date().toISOString(); }
 export function safeJson(v, maxLen) {
@@ -122,22 +162,276 @@ export function captureLogTail(limit) {
     }
     return { total: entries.length, from: nos.length ? nos[0] : entries.length, lines: lines, nos: nos };
 }
-// 出事单位全程时间线：已按老板要求撤掉（会抄进大量无关行），只保留用户点选锚点。
-function getBattleRoster() {
+
+// ---------- 锚点时刻证据：日志行快照环形缓冲 + 显示事件轨迹 ----------
+// 为什么在 player/504 每条日志行播放前拍快照：
+//   旧切片 units 是「保存那一刻」的 UI 十人，锚点行早已过去时血量和状态全对不上；
+//   环里同时留 before/after，既能看到锚点时刻状态，也能看出这一行到底改了什么。
+const _snapRing = [];
+const _uiTrace = [];
+function compactStateVal(v, maxLen = 80) {
+    if (v === null || v === undefined) return v;
+    if (typeof v === 'number' || typeof v === 'boolean') return v;
+    if (typeof v === 'string') return v.length > maxLen ? v.slice(0, maxLen) + '…' : v;
     try {
-        const fn = window.__BUG_UNITS__;
-        const list = typeof fn === 'function' ? fn() : [];
-        if (Array.isArray(list) && list.length) return list;
-    } catch (e) { /* 下面再取一次 */ }
+        const s = JSON.stringify(v);
+        if (s && s.length <= maxLen) return v;
+        return s ? s.slice(0, maxLen) + '…' : String(v);
+    } catch (e) { return String(v); }
+}
+function compactUnitForSnapshot(u) {
+    if (!u) return null;
+    const out = {
+        uid: u.uid != null ? u.uid : null,
+        name: u.name || '',
+        camp: u.camp != null ? u.camp : null,
+        pos: u.pos != null ? u.pos : null,
+        hp: typeof u.hp === 'number' ? u.hp : null,
+        maxHp: typeof u.maxHp === 'number' ? u.maxHp : null,
+        alive: u.alive !== false,
+        summon: !!(u.isSummon || u.isCarryEagle || u.isEagleFemale)
+    };
+    const st = (u.state && typeof u.state === 'object') ? u.state : null;
+    if (st) {
+        const state = {};
+        let n = 0;
+        for (const k of Object.keys(st)) {
+            const v = st[k];
+            if (v === null || v === undefined || v === 0 || v === false) continue;
+            if (Array.isArray(v) && !v.length) continue;
+            if (typeof v === 'function') continue;
+            state[k] = compactStateVal(v);
+            if (++n >= 14) break;
+        }
+        if (Object.keys(state).length) out.state = state;
+    }
+    return out;
+}
+function compactUnitList(units) {
+    const arr = Array.isArray(units) ? units : [];
+    return arr.map(compactUnitForSnapshot).filter(Boolean);
+}
+export function clearBugEvidence() {
+    _snapRing.length = 0;
+    _uiTrace.length = 0;
+}
+export function recordLogSnapshot(logNo, meta, units) {
+    if (typeof logNo !== 'number' || !isFinite(logNo)) return;
+    for (let i = _snapRing.length - 1; i >= 0; i--) {
+        if (_snapRing[i].logNo === logNo) _snapRing.splice(i, 1);
+    }
+    const m = meta || {};
+    _snapRing.push({
+        logNo: logNo,
+        at: Date.now(),
+        round: typeof m.round === 'number' ? m.round : null,
+        factIndex: typeof m.factIndex === 'number' ? m.factIndex : null,
+        factType: m.factType || null,
+        text: stripLogHtml(m.text || '').slice(0, 260),
+        before: compactUnitList(units),
+        after: null
+    });
+    while (_snapRing.length > SNAP_RING_LIMIT) _snapRing.shift();
+}
+export function updateLogSnapshotAfter(logNo, units) {
+    for (let i = _snapRing.length - 1; i >= 0; i--) {
+        if (_snapRing[i].logNo === logNo) {
+            _snapRing[i].after = compactUnitList(units);
+            return true;
+        }
+    }
+    return false;
+}
+function findSnapshotByText(text) {
+    const norm = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!norm) return null;
+    for (let i = _snapRing.length - 1; i >= 0; i--) {
+        const t = _snapRing[i].text;
+        if (t && (t === norm || norm.includes(t) || t.includes(norm))) return _snapRing[i];
+    }
+    return null;
+}
+export function getAnchorSnapshot(logNo) {
+    let hit = null;
+    if (typeof logNo === 'number' && isFinite(logNo)) {
+        for (let i = _snapRing.length - 1; i >= 0; i--) {
+            if (_snapRing[i].logNo === logNo) { hit = _snapRing[i]; break; }
+        }
+        if (!hit) {
+            for (let d = 1; d <= 2 && !hit; d++) {
+                for (let i = _snapRing.length - 1; i >= 0; i--) {
+                    if (Math.abs(_snapRing[i].logNo - logNo) <= d) { hit = _snapRing[i]; break; }
+                }
+            }
+        }
+    }
+    if (!hit) return null;
+    try { return JSON.parse(JSON.stringify(hit)); } catch (e) { return hit; }
+}
+export function getSnapshotRingSize() { return _snapRing.length; }
+export function recordUiTrace(evt) {
+    if (!evt || typeof evt !== 'object') return;
+    const item = {
+        t: Date.now(),
+        kind: String(evt.kind || 'float'),
+        uid: evt.uid != null ? evt.uid : null,
+        name: evt.name || null,
+        text: evt.text != null ? String(evt.text).slice(0, 60) : '',
+        value: (typeof evt.value === 'number' || typeof evt.value === 'string') ? evt.value : null,
+        logNo: typeof evt.logNo === 'number' ? evt.logNo : null,
+        domLines: typeof evt.domLines === 'number' ? evt.domLines : null
+    };
+    _uiTrace.push(item);
+    while (_uiTrace.length > UI_TRACE_LIMIT) _uiTrace.shift();
+}
+export function getUiTrace(limit) {
+    const n = limit > 0 ? limit : _uiTrace.length;
+    return _uiTrace.slice(-n).map(x => Object.assign({}, x));
+}
+export function detectDuplicateLines(lines) {
+    const out = [];
+    const arr = Array.isArray(lines) ? lines : [];
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+    for (let i = 0; i < arr.length && out.length < 5; i++) {
+        const cur = norm(arr[i]);
+        if (cur.length < 4) continue;
+        for (let gap = 1; gap <= 3 && i - gap >= 0; gap++) {
+            if (cur === norm(arr[i - gap])) {
+                out.push({ index: i, prevIndex: i - gap, gap: gap, text: cur.slice(0, 100) });
+                break;
+            }
+        }
+    }
+    return out;
+}
+export function detectDuplicateUiTrace(trace) {
+    const out = [];
+    const arr = Array.isArray(trace) ? trace : [];
+    for (let i = 1; i < arr.length && out.length < 5; i++) {
+        const a = arr[i];
+        for (let gap = 1; gap <= 2 && i - gap >= 0; gap++) {
+            const b = arr[i - gap];
+            if (!a || !b) continue;
+            const sameKind = a.kind === b.kind;
+            const sameUid = (a.uid != null && b.uid != null) ? a.uid === b.uid : a.name && a.name === b.name;
+            const sameText = String(a.text || '') === String(b.text || '');
+            const close = typeof a.t === 'number' && typeof b.t === 'number' ? Math.abs(a.t - b.t) <= 1500 : true;
+            if (sameKind && sameUid && sameText && close) {
+                out.push({ index: i, prevIndex: i - gap, kind: a.kind, uid: a.uid, name: a.name, text: a.text, gapMs: close ? Math.abs(a.t - b.t) : null });
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+// 结构化压缩 fact：优先保留归属/技能/数值/恢复行动等关键字段，不把 JSON 直接从 160 字处砍断
+const FACT_PRIORITY_KEYS = [
+    'unitName', 'unitUid', 'camp', 'skillName', 'label', 'note',
+    'attacker', 'target', 'defender', 'dodger', 'source', 'victim',
+    'heal', 'hpBefore', 'hpAfter', 'hp', 'dmg', 'damage', 'amount', 'value', 'dmgResult',
+    'floatText', 'floatUid', 'restoreActed', 'reason',
+    'summonName', 'summonUid', 'byName', 'byUid', 'unit', 'round', 'pos'
+];
+function slimFactValue(v, depth = 0) {
+    if (v === null || v === undefined) return v;
+    if (typeof v === 'string') return v.length > 140 ? v.slice(0, 140) + '…' : v;
+    if (typeof v === 'number' || typeof v === 'boolean') return v;
+    if (depth >= 2) return '[obj]';
+    if (Array.isArray(v)) return v.slice(0, 4).map(x => slimFactValue(x, depth + 1));
+    const out = {};
+    let n = 0;
+    for (const k of Object.keys(v)) {
+        if (typeof v[k] === 'function') continue;
+        out[k] = slimFactValue(v[k], depth + 1);
+        if (++n >= 10) break;
+    }
+    return out;
+}
+export function compactFactStructured(f) {
+    if (!f || !f.factType) return null;
+    const d = (f.data && typeof f.data === 'object') ? f.data : {};
+    const data = {};
+    let n = 0;
+    const used = new Set();
+    for (const k of FACT_PRIORITY_KEYS) {
+        if (!(k in d)) continue;
+        const v = d[k];
+        if (v === null || v === undefined || typeof v === 'function') continue;
+        data[k] = slimFactValue(v, 0);
+        used.add(k);
+        if (++n >= 12) break;
+    }
+    for (const k of Object.keys(d)) {
+        if (used.has(k) || typeof d[k] === 'function') continue;
+        const v = d[k];
+        if (v === null || v === undefined) continue;
+        data[k] = slimFactValue(v, 0);
+        if (++n >= 16) break;
+    }
+    return { factType: String(f.factType), data: data };
+}
+function flattenedFactForTrace(f) {
+    const s = compactFactStructured(f);
+    return s ? s : null;
+}
+
+function rosterFromUnits(list, map) {
+    for (const u of list || []) {
+        if (!u || !u.name) continue;
+        const prev = map.get(u.name);
+        if (!prev) {
+            map.set(u.name, {
+                uid: u.uid != null ? u.uid : null,
+                name: u.name,
+                camp: u.camp != null ? u.camp : prev && prev.camp,
+                summon: !!(u.isSummon || u.isCarryEagle || u.isEagleFemale || (prev && prev.summon))
+            });
+        } else if (prev.uid == null && u.uid != null) {
+            prev.uid = u.uid;
+        }
+    }
+}
+function currentStoreUnits() {
+    try {
+        const bs = GlobalStore.get('battleStore');
+        const st = bs && typeof bs.getState === 'function' ? bs.getState() : null;
+        if (st && Array.isArray(st.units)) return st.units;
+    } catch (e) { /* ignore */ }
     try {
         const ui = GlobalStore.get('UI') || {};
-        return [...(ui.allyTeam || []), ...(ui.enemyTeam || [])]
-            .filter(Boolean).map(u => ({ uid: u.uid, name: u.name, camp: u.camp }));
+        return [...(ui.allyTeam || []), ...(ui.enemyTeam || [])].filter(Boolean);
     } catch (e) { return []; }
 }
-// 建「报错点附近的日志原文」：前 8 行 + 报错点 + 之后最多 2 行，原顺序、逐字。
-//   domAnchor 有值 = 用户手指点的那一行（不猜，窗口已由 readDomAnchor 切好）；
-//   为空才退回自动推测（勾选角色 → 报错文字点名 → 最近出现的角色 → 最新行）。
+function getBattleRoster() {
+    const map = new Map();
+    try {
+        const fn = typeof window !== 'undefined' ? window.__BUG_UNITS__ : null;
+        const list = typeof fn === 'function' ? fn() : [];
+        if (Array.isArray(list)) rosterFromUnits(list, map);
+    } catch (e) { /* ignore */ }
+    rosterFromUnits(currentStoreUnits(), map);
+    if (!map.size) {
+        try {
+            const ui = GlobalStore.get('UI') || {};
+            rosterFromUnits([...(ui.allyTeam || []), ...(ui.enemyTeam || [])], map);
+        } catch (e) { /* ignore */ }
+    }
+    // 锚点时刻快照里出现过、但保存时已退场的召唤物也要认得出名字
+    for (const snap of _snapRing.slice(-30)) {
+        rosterFromUnits((snap.before || []), map);
+        rosterFromUnits((snap.after || []), map);
+    }
+    return [...map.values()];
+}
+function uniqueNames(list) {
+    const out = [];
+    for (const n of list || []) if (n && !out.includes(n)) out.push(n);
+    return out;
+}
+
+// 建「报错点附近的日志原文」：默认前 30 + 锚点 + 后 5（用户点选则窗口由 readDomAnchor 切好）。
+//   domAnchor 有值 = 用户手指点的那一行；为空才退回自动推测。
 export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) {
     const userAnchor = (domAnchor && Array.isArray(domAnchor.lines) && domAnchor.lines.length) ? domAnchor : null;
     const base = userAnchor
@@ -147,7 +441,7 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
     if (!lines.length) return null;
 
     const roster = getBattleRoster();
-    const allNames = roster.map(u => u.name).filter(Boolean);
+    const allNames = uniqueNames(roster.map(u => u.name).filter(Boolean));
     const hint = String(hintText || '');
     const len = lines.length;
 
@@ -161,11 +455,11 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         return -1;
     };
 
-    let body, bodyNos, anchorInSlice;
+    let body, bodyNos, anchorInSlice, bodyIndexBasis = base.indexBasis || 'dom';
     if (userAnchor) {
         body = lines;
-        bodyNos = base.nos;
-        anchorInSlice = base.anchor;
+        bodyNos = Array.isArray(base.nos) ? base.nos.slice() : null;
+        anchorInSlice = typeof base.anchor === 'number' ? base.anchor : 0;
     } else {
         let anchor = findLast(focus);
         if (anchor < 0) {
@@ -182,35 +476,163 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         anchorInSlice = anchor - start;
     }
 
-    // 涉及角色口径（老板 2026-11-22）：按本局实际出场单位全量列出，不再按"这段日志提到过"过滤
+    // 锚点对应的 battleLog 下标：优先 DOM 节点上由 player/510 打的 data-bug-log-no
+    let anchorLogNo = null;
+    if (typeof base.logNo === 'number' && isFinite(base.logNo)) anchorLogNo = base.logNo;
+    else if (bodyNos && typeof bodyNos[anchorInSlice] === 'number') anchorLogNo = bodyNos[anchorInSlice];
+    let anchorSnapshot = getAnchorSnapshot(anchorLogNo);
+    if (!anchorSnapshot && anchorLogNo == null && body[anchorInSlice]) {
+        const hit = findSnapshotByText(body[anchorInSlice]);
+        if (hit) {
+            anchorLogNo = hit.logNo;
+            anchorSnapshot = getAnchorSnapshot(hit.logNo);
+        }
+    }
+
+    // 把锚点时刻快照里的单位名补进名单（召唤物退场后也在）
+    if (anchorSnapshot) {
+        const snapNames = [];
+        for (const u of [...(anchorSnapshot.before || []), ...(anchorSnapshot.after || [])]) {
+            if (u && u.name && !allNames.includes(u.name)) { allNames.push(u.name); snapNames.push(u.name); }
+        }
+        void snapNames;
+    }
+
+    const anchorText = body[anchorInSlice] || '';
+    const namesInAnchor = allNames.filter(n => anchorText.includes(n));
+    if (!focus.length) focus = namesInAnchor.slice();
+    if (!focus.length) {
+        const recentNames = allNames.filter(n => body.slice(-3).some(l => l.includes(n)));
+        if (recentNames.length) focus = recentNames;
+    }
     const names = allNames.slice();
-    const unit = focus.find(n => names.includes(n)) || names[0] || focus[0] || null;
+    const unit = focus.find(n => names.includes(n) && anchorText.includes(n))
+        || namesInAnchor[0]
+        || focus.find(n => names.includes(n))
+        || names.find(n => body.some(l => l.includes(n)))
+        || names[0] || focus[0] || null;
+
+    // 锚点时刻状态：只给焦点单位/锚点行点名单位留 state，其余只留血量和存活，避免切片超预算
+    let snapshotForCtx = null;
+    if (anchorSnapshot) {
+        const detailNames = new Set([unit, ...focus, ...namesInAnchor].filter(Boolean));
+        const slimSide = (arr) => (arr || []).map(u => {
+            const out = {
+                uid: u.uid, name: u.name, camp: u.camp, pos: u.pos,
+                hp: u.hp, maxHp: u.maxHp, alive: u.alive,
+                summon: !!u.summon
+            };
+            if (detailNames.has(u.name) && u.state && Object.keys(u.state).length) out.state = u.state;
+            return out;
+        });
+        snapshotForCtx = {
+            logNo: anchorSnapshot.logNo,
+            round: anchorSnapshot.round,
+            factIndex: anchorSnapshot.factIndex,
+            factType: anchorSnapshot.factType,
+            text: anchorSnapshot.text,
+            before: slimSide(anchorSnapshot.before),
+            after: anchorSnapshot.after ? slimSide(anchorSnapshot.after) : null
+        };
+    }
+
+    // 锚点步完整 fact（结构精简，不裸截字符串）：有快照时按 factIndex 取 ±1/后2；否则退回最近 5 条
+    let anchorFacts = [];
+    let anchorFactsSource = 'none';
+    try {
+        const allFacts = GlobalStore.get('battleFacts') || [];
+        if (anchorSnapshot && typeof anchorSnapshot.factIndex === 'number' && anchorSnapshot.factIndex >= 0) {
+            const a = Math.max(0, anchorSnapshot.factIndex - 1);
+            const b = Math.min(allFacts.length, anchorSnapshot.factIndex + 3);
+            anchorFacts = allFacts.slice(a, b).map(flattenedFactForTrace).filter(Boolean);
+            if (anchorFacts.length) anchorFactsSource = 'anchor';
+            else {
+                anchorFacts = allFacts.slice(-5).map(flattenedFactForTrace).filter(Boolean);
+                anchorFactsSource = 'recent';
+            }
+        } else if (allFacts.length) {
+            anchorFacts = allFacts.slice(-5).map(flattenedFactForTrace).filter(Boolean);
+            anchorFactsSource = 'recent';
+        }
+    } catch (e) { /* ignore */ }
+
+    const trace = getUiTrace(30);
+    const duplicates = {
+        log: detectDuplicateLines(body),
+        ui: detectDuplicateUiTrace(trace)
+    };
+
+    let battleLogLen = base.total || 0;
+    try {
+        const bl = GlobalStore.get('battleLog');
+        if (Array.isArray(bl) && userAnchor && bodyIndexBasis === 'battleLog') battleLogLen = Math.max(battleLogLen, bl.length);
+    } catch (e) { /* ignore */ }
+
     return {
         src: source === 'manual' ? 'manual' : 'auto',     // 自证：这条切片是自动抓的还是手动写的
         anchorSrc: userAnchor ? 'user' : 'auto',          // 自证：锚点是用户点的还是自动推测的
+        indexBasis: userAnchor ? bodyIndexBasis : 'battleLog',
+        anchorLogNo: anchorLogNo,
         unit: unit,
         names: names,
+        focus: focus,
         from: bodyNos && bodyNos.length ? bodyNos[0] : base.from,
-        total: base.total,
+        total: battleLogLen,
         anchor: anchorInSlice,                            // 报错点在 log 数组里的位置
         nos: bodyNos,
-        log: body
+        log: body,
+        anchorSnapshot: snapshotForCtx,
+        anchorFacts: anchorFacts,
+        anchorFactsSource: anchorFactsSource,
+        uiTrace: trace,
+        duplicates: duplicates
     };
 }
 function sliceBytes(ctx) {
     try { return new Blob([JSON.stringify(ctx)]).size; }
     catch (e) { return JSON.stringify(ctx).length; }
 }
-// 降级顺序：① 先砍更早的日志行（最近 3 行不动）② 再砍单位字段 ③ 最后才压其它旁证
+// 降级顺序：① 先砍更早日志行（保留锚点行与最小窗口）② 再砍显示轨迹/锚点快照明细/锚点 facts
+//   ③ 再砍单位字段 ④ 最后才压其它旁证
 export function enforceSliceBudget(ctx) {
-    let guard = 400;
+    let guard = 600;
     while (sliceBytes(ctx) > SLICE_MAX_BYTES && guard-- > 0) {
         const lc = ctx.logCtx;
         if (lc && Array.isArray(lc.log) && lc.log.length > LOG_CTX_MIN_KEEP) {
-            lc.log.shift();
-            if (Array.isArray(lc.nos)) lc.nos.shift();
-            lc.from += 1;
-            if (lc.anchor > 0) lc.anchor -= 1;
+            if (typeof lc.anchor === 'number' && lc.anchor > 0) {
+                lc.log.shift();
+                if (Array.isArray(lc.nos)) lc.nos.shift();
+                lc.from += 1;
+                lc.anchor -= 1;
+                continue;
+            }
+            if (typeof lc.anchor === 'number' && lc.anchor < lc.log.length - 1) {
+                lc.log.pop();
+                if (Array.isArray(lc.nos)) lc.nos.pop();
+                continue;
+            }
+        }
+        if (lc && Array.isArray(lc.uiTrace) && lc.uiTrace.length) {
+            lc.uiTrace.shift();
+            continue;
+        }
+        if (lc && lc.anchorSnapshot) {
+            const snap = lc.anchorSnapshot;
+            let dropped = false;
+            for (const side of [snap.before, snap.after]) {
+                if (!Array.isArray(side)) continue;
+                for (const u of side) {
+                    if (u && typeof u === 'object' && u.state) { delete u.state; dropped = true; break; }
+                }
+                if (dropped) break;
+            }
+            if (dropped) continue;
+            if (Array.isArray(snap.before) && snap.before.length > 8) { snap.before.pop(); continue; }
+            if (Array.isArray(snap.after) && snap.after.length > 8) { snap.after.pop(); continue; }
+            if (snap.after) { delete snap.after; continue; }
+        }
+        if (lc && Array.isArray(lc.anchorFacts) && lc.anchorFacts.length > 1) {
+            lc.anchorFacts.pop();
             continue;
         }
         // ③ 单位字段：先丢非出事单位，再丢状态明细
@@ -235,6 +657,10 @@ export function enforceSliceBudget(ctx) {
         if (Array.isArray(ctx.actions) && ctx.actions.length > 6) {
             ctx.actions = ctx.actions.slice(-6); continue;
         }
+        if (lc && Array.isArray(lc.duplicates) && lc.duplicates.log && lc.duplicates.log.length) {
+            lc.duplicates.log = lc.duplicates.log.slice(0, 1); continue;
+        }
+        if (lc && lc.anchorSnapshot) { delete lc.anchorSnapshot; continue; }
         if (lc && Array.isArray(lc.names) && lc.names.length) { lc.names = []; continue; }
         if (Array.isArray(ctx.units) && ctx.units.length) { ctx.units = []; continue; }
         break;                                              // 已经没得砍了
@@ -308,4 +734,3 @@ export function formatArgs(args) {
         return String(arg);
     }).join(' ');
 }
-

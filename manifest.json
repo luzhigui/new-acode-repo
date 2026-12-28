@@ -1,5 +1,5 @@
 {
- "ver": "c28f47e44cdffc3b022deefb516f2416e7dc9797b8d58f7f538e9773e7c5f1a8",
+ "ver": "c5fce78b60f722fa691d7e2b6a1a4a67c497fec0d6d1c23451773d8080bb598f",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 286,
  "files": [
@@ -477,7 +477,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "5785ea1283cf710216393ac30016fc925f0d54ce26a0d6e5c9ceb3807a4a56f5"
+   "89f5c2c54964a6a9c61f2db2184caafcff67c9549c3ef491ce76f573ea6d18c6"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -741,7 +741,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "9f4dd4ce506247e3c728f7ba0e8b23aa0e40027f87700dd3aed1ef71a0b7e047"
+   "78e4397fce17f5b65961f93ec0ab57c630e463356b5fa47498379f3bdda7bd48"
   ],
   [
    "modules/374-songqingshu-handlers.js",

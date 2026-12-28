@@ -1,5 +1,5 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 22.3 KB（约 22800 字节）
+// 预估字节数：约 22.6 KB（约 23170 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -29,7 +29,8 @@
 // V2.4.0 | 2026-12-27 炎魔狮王改用专属奥义（modules/367 自注册，priority 10）：通用远程奥义不再匹配 BLAZE_LORD（炎魔）
 // V2.5.0 | 2026-12-28 三渡（渡厄/渡劫/渡难）统一改用奥义·职业精进（priority 5，压过防战/飞行通用奥义），按本局职业给对应职业加成
 // V2.6.0 | 2026-12-28 三渡同气连枝：任一三渡实际回复能量时，同阵营另外两渡各同时回复其 1/2（向下取整；共享回能不二次扩散）
-export const VER = 'modules/373-energy-ult.js V2.6.0';
+// V2.7.0 | 2026-12-28 新增对外统一加能出口 grantEnergy（供成昆幻影伪装成功混乱敌人后回 5 能量）
+export const VER = 'modules/373-energy-ult.js V2.7.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -278,6 +279,11 @@ function gainEnergy(unit, amount, raw, fromSanDuShare) {
             queuePendingCast(unit);
         }
     }
+}
+
+// 对外统一加能入口：供其他角色机制调用（不暴露共享能量内部参数，统一走满能释放/待发队列）
+export function grantEnergy(unit, amount, raw) {
+    gainEnergy(unit, amount, raw);
 }
 
 // 满能重试：任意带 log 的时机都试一次，把 drain 放不了的（远程/妹/姊未附身）补放掉；无 log 不试（防静默放）

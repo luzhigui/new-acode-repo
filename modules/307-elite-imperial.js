@@ -1,6 +1,7 @@
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 16.0 KB（16400 字节）
-export const VER = 'modules/307-elite-imperial.js V6.3.0';
+// 预估字节数：约 16.3 KB（约 16730 字节）
+// V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
+export const VER = 'modules/307-elite-imperial.js V6.4.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerLinkPartners } from '../core/208-registry-elite.js';
@@ -14,6 +15,9 @@ import { isImmuneTo, isUntargetable, isActed } from '../core/218-state-keys.js';
 import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
+import { grantEnergy } from './373-energy-ult.js';
+
+const PHANTOM_CONFUSE_ENERGY = 5;   // 幻影伪装成功混乱一名敌方单位 → 成昆回 5 能量
 
 // 成昆 / 鹿杖客 / 鹤笔翁 2026-12-27 线A：旧组件均为空壳，机制由 content mechanics 声明驱动，不再走 registerElite。
 
@@ -242,6 +246,8 @@ function submitPhantomDisguiseTarget(data, decl) {
             declaration.targetResult = phantomTarget;
             if (unit.state) unit.state._charmedBy = chengkun.uid;   // 魅惑施加者：被模仿者混乱，关系按施加者算
             declaration.phantomFact = { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: unit.name, deceiver: chengkun.name, targetName: phantomTarget.name, sourceSkill: '幻影伪装', voiceCue: chengkun.name === '成昆' ? { name: '成昆', event: 'confuse' } : null } };
+            // 幻影伪装成功混乱敌人 → 成昆回 5 能量（只认成昆自己的幻影伪装；同一次攻击结算只触发一次）
+            grantEnergy(chengkun, PHANTOM_CONFUSE_ENERGY, data);
             return;
         }
     }

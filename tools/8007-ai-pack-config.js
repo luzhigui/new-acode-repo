@@ -1,3 +1,4 @@
+// V6.2.27 | 2026-12-28 Bug 证据链/回归守门配套：补登 tests/bug-evidence-selftest.mjs + tests/bug-targeted-replay.mjs（均已挂 run-all OBSERVES+hard）。
 // V6.2.26 | 2026-12-28 看板 #479：补登 tests/fact-contract-behavior-probe.mjs（#451 fact 契约声明→产出→消费最小行为探针，HEAD 干净底补登、不掺并行 WIP）
 // V6.2.24 | 2026-12-28 线C 一次性审计归档：移出 5 件已迁 tests/_archive/ 的探针路径（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split），打包清单不再登记归档文件。
 // V6.2.23 | 2026-12-27 看板 #470：补登 tests/health-tier-budget.mjs（体检三层分层预算只读报表，已挂 run-all OBSERVES+hard）+ 自动补全 6 项 HEAD 已存在的漏登件
@@ -100,7 +101,7 @@
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.21 | 2026-12-26 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.25 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.26';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.27';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -568,6 +569,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/9182-hex-active-damage-heal.js', '../tests/hex-active-heal-dmg-selftest.mjs',
     // 2026-12-21 #256：普通单位同回合重复 PASS 检测
     '../tests/health-rules/9183-same-round-duplicate-pass.js', '../tests/same-round-dup-pass-selftest.mjs',
+    // 2026-12-28：Bug 切片证据链离线自检 + carry 雄鹰/雌鹰定向回放覆盖（均已挂 run-all OBSERVES+hard）
+    '../tests/bug-evidence-selftest.mjs', '../tests/bug-targeted-replay.mjs',
     // 2026-12-21 #254：治疗吸血结算 HP 与实落数值对账规则 + 离线自检
     '../tests/health-rules/9184-heal-settlement-hp-consistency.js', '../tests/heal-settlement-hp-selftest.mjs',
     // 2026-12-21 #265：伤害结算 hpLossApplied 与血量链/死亡边界对账规则 + 离线自检
