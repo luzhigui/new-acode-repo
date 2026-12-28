@@ -1,15 +1,16 @@
+// V1.0.2 | 2026-12-28 线C 一次性审计归档：移入 tests/_archive/（不再常驻 run-all OBSERVES），相对导入与根路径按归档层级修正；普查口径零改。
 // V1.0.1 | 2026-12-25 看板 #441：剥注释改为复用 _lib/static-truth-slice.mjs 唯一来源（消除第二份实现）；只读普查口径不变。
 // V1.0.0 | 2026-12-25 看板 #435：体检守门「源码文本锚点」只读普查——扫描 tests/ 下 .js/.mjs 对主代码文件:行号、旧文件编号、易变源码文本 needle 的依赖，按风险分档排序；主跑恒 EXIT=0、只读不判红、不改既有判据/阈值/基线。
 // 预估字节数：8059 字节
-export const VER = 'tests/source-anchor-census.mjs V1.0.1';
+export const VER = 'tests/_archive/source-anchor-census.mjs V1.0.2';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments } from './_lib/static-truth-slice.mjs';
+import { stripComments } from '../_lib/static-truth-slice.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 const LAYERS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
 
 function buildLayerIndex(rootDir) {

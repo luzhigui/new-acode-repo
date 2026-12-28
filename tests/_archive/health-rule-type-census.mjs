@@ -1,15 +1,16 @@
+// V1.0.1 | 2026-12-28 线C 一次性审计归档：移入 tests/_archive/（不再常驻 run-all OBSERVES），相对导入与目录路径按归档层级修正；普查口径零改。
 // V1.0.0 | 2026-12-25 看板 #438：体检规则/脚本判定类型只读普查（health-rules 按实际读取数据源与判定方式分桶；run-all CHECKS/OBSERVES 按条目脚本名与用途分桶）；只读不改判据/阈值/基线/退码。
 // 预估字节数：__BYTES__ 字节
-export const VER = 'tests/health-rule-type-census.mjs V1.0.0';
+export const VER = 'tests/_archive/health-rule-type-census.mjs V1.0.1';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments } from './_lib/health-assert-base.js';
+import { stripComments } from '../_lib/health-assert-base.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const RULES_DIR = path.join(HERE, 'health-rules');
-const RUN_ALL = path.join(HERE, 'run-all.mjs');
+const RULES_DIR = path.join(HERE, '..', 'health-rules');
+const RUN_ALL = path.join(HERE, '..', 'run-all.mjs');
 
 export function classifyRuleSource(raw, name = '') {
     const code = stripComments(String(raw ?? ''));

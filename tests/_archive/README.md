@@ -22,3 +22,11 @@
 
 > 归档件不改判据、不改阈值、不重录基线；文件内 `VER` 常量路径已改写为 `tests/_archive/…`（`ver-drift` 断言⑦ 要求 VER 路径 == 实际路径）。
 > 只归档了脚本，**没有删**：结论已在这张表与看板里，复跑随时可用。
+
+## 2026-12-28 加一退一归档（两条只读普查）
+：V1.87.1 并行新增两条 Bug 回放 OBSERVES 未同步退役，OBSERVES 97/95 超编；按「加一退一」把两份已完成普查结论的只读报表归档，抵补 2 格使总量回到 95。
+
+| 文件 | 原登记 | 结案口径 |
+|---|---|---|
+| `source-anchor-census.mjs` | #435/#441 源码文本锚点只读普查 | 已摸清 tests/ 对主代码 file:line / 旧编号 / 易变源码文本 needle 的依赖面；后续新增锚点由仍常驻 OBSERVES 的 health-rule-anchor-census.mjs 盯守。复跑：`node tests/_archive/source-anchor-census.mjs` |
+| `health-rule-type-census.mjs` | #438 体检规则判定类型只读普查 | 已给出 health-rules 与 run-all 条目的运行时/静态/元守卫/覆盖率分桶基线。复跑：`node tests/_archive/health-rule-type-census.mjs` |
