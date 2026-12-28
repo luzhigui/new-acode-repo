@@ -1,3 +1,4 @@
+// [已归档 2026-12-28 · 线C 一次性审计] 本件已迁 tests/_archive/（HEALTH_TIERS.layers.audit），结论见 tests/_archive/README.md；不进 run-all / gateSet / 打包清单，仅作证据留档。
 // tests/xinhun-death-targeted-case.mjs | V1.0.4 | 2026-10-21 第 112 轮 · 2026-10-31 第 164 轮补层
 // XIN_HUN_DEATH（宋青书·新婚致死）定向最小触发用例 —— 依据第 113 轮沙箱交接规格在主线重写。
 //
@@ -48,7 +49,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/xinhun-death-targeted-case.mjs V1.0.4';
+export const VER = 'tests/_archive/xinhun-death-targeted-case.mjs V1.0.4';
 
 // 与 stat-decl-vs-actual-check.mjs 同口径的 10 种子（含 12345：沙箱实测矛盾命中种子）
 const SEEDS = [1, 18, 37, 42, 50, 67, 999, 12345, 777, 88888];
@@ -60,18 +61,18 @@ const WRITE_BASELINE = process.argv.includes('--write-baseline');
 async function main() {
     const [{ CONFIG, loadGameData, loadHexEnhanceData, getGameData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }, { FACT_TYPES: FT, MECHANIC_TYPES: MT }] = await Promise.all([
-        import('../core/201-config-5v5.js'),
-        import('../infra/102-core-utils.js'),
-        import('../core/210-battle-round.js'),
-        import('../modules/330-battle-init.js'),
-        import('../infra/106-battle-enums.js')
+        import('../../core/201-config-5v5.js'),
+        import('../../infra/102-core-utils.js'),
+        import('../../core/210-battle-round.js'),
+        import('../../modules/330-battle-init.js'),
+        import('../../infra/106-battle-enums.js')
     ]);
-    const { tickAndPickBuffs } = await import('./_lib/buff-picker.mjs');
-    const { collectFacts } = await import('./_lib/fact-collect.mjs');
+    const { tickAndPickBuffs } = await import('../_lib/buff-picker.mjs');
+    const { collectFacts } = await import('../_lib/fact-collect.mjs');
     // carry 候选判据与主代码同口径（tickAndPickBuffs 需要，否则 buff 门控机制一场都跑不到）
-    const { hasCarryTarget } = await import('../modules/329-buff-tools.js');
+    const { hasCarryTarget } = await import('../../modules/329-buff-tools.js');
     
-    await import('./_lib/install-mechanics.mjs');
+    await import('../_lib/install-mechanics.mjs');
     await loadGameData();
     // 第 162 轮：上游把小昭.hexEnhance 整段迁到 content/002-hex-enhance.json，启动链必须一并 loadHexEnhanceData（缺口由 tests/hex-boot-chain-guard.mjs 点名）
     await loadHexEnhanceData();
@@ -266,8 +267,8 @@ async function main() {
     //   默认写 tests/.mut/（未版本化，作本轮运行快照）；只有显式 --write-baseline 才动基线文件。
     //   判据一字未动：本脚本本就不参与退码，任何断言/阈值/样本都没改。
     const outDir = WRITE_BASELINE
-        ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'baselines')
-        : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.mut');
+        ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'baselines')
+        : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.mut');
     fs.mkdirSync(outDir, { recursive: true });
     const outFile = path.join(outDir, 'xinhun-death-case.json');
     fs.writeFileSync(outFile, JSON.stringify(artifact, null, 2) + '\n', 'utf8');

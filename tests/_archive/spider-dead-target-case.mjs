@@ -1,3 +1,4 @@
+// [已归档 2026-12-28 · 线C 一次性审计] 本件已迁 tests/_archive/（HEALTH_TIERS.layers.audit），结论见 tests/_archive/README.md；不进 run-all / gateSet / 打包清单，仅作证据留档。
 // tests/spider-dead-target-case.mjs | V1.2.0 | 2026-12-09 段一静态自证改认 core/207 buildTargetCandidates 形状（302 目标池已收口到该出口，旧的 `enemySide.filter(u => u.alive && canBeTargeted)` 已不存在；判据强度不变：出口带 canBeTargeted、取值→判空之间无人改 alive）
 // V1.1.0 | 2026-10-31 夜间第 161 轮 · 第 164 轮补层 （第 164 轮：fact 采集补 data.phantomFact 层 —— 幻影 fact 与 data.entries 并列、不在 entries 里，原两层口径对它恒不可见；只补视野、不缩面、不改判据）
 // SPIDER_DEAD_TARGET（蛛袭时目标已死 · 收尾帧竞态分支）定向取证用例
@@ -40,7 +41,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 
-export const VER = 'tests/spider-dead-target-case.mjs V1.2.0';
+export const VER = 'tests/_archive/spider-dead-target-case.mjs V1.2.0';
 
 const SCAN_ONLY = process.argv.includes('--scan');
 const SEEDS_N = Number(process.env.SEEDS_N || 20);
@@ -51,8 +52,8 @@ const MIN_ENTER = 5;
 const DEAD_TARGET_BASELINE = 0;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SKILLS_SRC = path.join(here, '..', 'modules', '302-elite-skills.js');
-const TARGET_UTILS_SRC = path.join(here, '..', 'core', '207-target-strategies.js');
+const SKILLS_SRC = path.join(here, '..', '..', 'modules', '302-elite-skills.js');
+const TARGET_UTILS_SRC = path.join(here, '..', '..', 'core', '207-target-strategies.js');
 
 // ---------- 段一：静态自证 ----------
 function staticSelfProof() {
@@ -116,15 +117,15 @@ async function main() {
 
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }, { GlobalStore }, { FACT_TYPES: FT }] = await Promise.all([
-        import('../core/201-config-5v5.js'),
-        import('../infra/102-core-utils.js'),
-        import('../core/210-battle-round.js'),
-        import('../modules/330-battle-init.js'),
-        import('../infra/104-global-store.js'),
-        import('../infra/106-battle-enums.js')
+        import('../../core/201-config-5v5.js'),
+        import('../../infra/102-core-utils.js'),
+        import('../../core/210-battle-round.js'),
+        import('../../modules/330-battle-init.js'),
+        import('../../infra/104-global-store.js'),
+        import('../../infra/106-battle-enums.js')
     ]);
-    const { tickAndPickBuffs } = await import('./_lib/buff-picker.mjs');
-    await import('./_lib/install-mechanics.mjs');
+    const { tickAndPickBuffs } = await import('../_lib/buff-picker.mjs');
+    await import('../_lib/install-mechanics.mjs');
     await loadGameData();
     // 第 162 轮：上游把小昭.hexEnhance 整段迁到 content/002-hex-enhance.json，启动链必须一并 loadHexEnhanceData（缺口由 tests/hex-boot-chain-guard.mjs 点名）
     await loadHexEnhanceData();

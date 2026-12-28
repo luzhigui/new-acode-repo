@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "updated": "2026-12-27",
+  "version": "1.2.0",
+  "updated": "2026-12-28",
   "authority": "文件汇总20260730/主代码架构大方向指导（Agent执行版）-20261227.md · 问题① / 线 C",
   "status": "active",
   "approvedBy": "用户 2026-12-27「按照好的选择自己去做」→ 授权按本表收缩硬门禁",
@@ -32,9 +32,23 @@
   "layers": {
     "gate": "push 必绿，总量 ≤ gateMax（15）；新增一格必须同时退役一格，或证明它替换硬门禁层某个",
     "observe": "只出报表、不拦 push；CHECKS 里未进 gateSet 的项与 OBSERVES 全部归这层，红项人工分诊",
-    "audit": "一次性审计，结论写文档，脚本归 tests/_archive/，不进 run-all（当前 forensic:true 探针待归档）"
+    "audit": "一次性审计，结论写文档，脚本归 tests/_archive/，不进 run-all / gateSet / OBSERVES / 打包清单；当前已归档 5 件原 forensic:true 探针（2026-12-28），结论见 tests/_archive/README.md"
   },
   "retired": [
+    {
+      "date": "2026-12-28",
+      "judgement": "一次性取证探针（forensic:true）常驻 run-all OBSERVES + --forensic 开关",
+      "script": "tests/run-all.mjs（5 件探针：xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split）",
+      "reason": "线 C 三层分层：一次性审计结论写文档、脚本归 tests/_archive/，不再常驻 run-all 占预算；--forensic 开关与 forensic:true 过滤口径一并退役（OBSERVES 直接全跑）",
+      "replacedBy": "tests/_archive/ + tests/_archive/README.md（结论留档；orphan-selftest-sweep classify 增 archived 免跑分类）"
+    },
+    {
+      "date": "2026-12-28",
+      "judgement": "看板 #477 claw-hit-shield-split 反向棘轮锚点过期（RE_SHIELD_ABSORB 在 core/217 数 0 处）",
+      "script": "tests/claw-hit-shield-split.mjs",
+      "reason": "该件属一次性审计（护盾抵挡三值同源结论已成立，结算已迁 core/225-damage-settlement.js 由 9150/9185 规则守）；随 5 件 forensic 一起归档 tests/_archive/，不再判红",
+      "replacedBy": "tests/health-rules/ 9150/9185 规则（护盾抵挡回归覆盖）"
+    },
     {
       "date": "2026-12-27",
       "judgement": "看板 open 计数 ≥3 红线判据",

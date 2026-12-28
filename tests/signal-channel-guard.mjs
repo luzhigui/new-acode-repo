@@ -1,3 +1,4 @@
+// V1.3.0 | 2026-12-28 线C 一次性审计归档：③ 名单移出 3 件已迁 tests/_archive/ 的探针（phantom-confuse-brother-case / spider-dead-target-case / xinhun-death-targeted-case）；判据/阈值/基线零改。
 // V1.2.0 | 2026-12-25 看板 #429：结构拆分后锚点回源 core/227-battle-round-prep.js（clearAll）/ core/247-attack-select-target.js（BEFORE_SELECT_TARGET 发射）/ core/259-attack-group.js（phantomFact 挂点），判据/阈值不变
 // V1.1.0 | 2026-10-31 夜间第 164 轮（③ 名单由 4 个扩到全量 14 个 + kind 分类 + 反向棘轮）：node 侧信号通道守门 —— 防「探针自己没接上，却下定论的通道不通」
 //   由来：第 162 轮 phantom-confuse-brother-case 的段三在 import 阶段注册了一次 BEFORE_SELECT_TARGET
@@ -16,7 +17,7 @@
 //   ★ 这条红线是「测量方法」的红线，不是产品红线：它防的是**拿测量错误当产品缺陷**，
 //     与本轮是否放行任何核销建议无关——它决定的是「我们有没有资格下结论」。
 //   口径：只取证不放宽 —— 本件不改任何判据、不改任何基线、不替任何核销建议站台。
-export const VER = 'tests/signal-channel-guard.mjs V1.2.0';
+export const VER = 'tests/signal-channel-guard.mjs V1.3.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -233,14 +234,11 @@ async function main() {
         { rel: 'tests/fact-emission-census.mjs',         kind: 'fact-input',  why: 'fact 发射普查，全量采集' },
         { rel: 'tests/structural-dead-branch-scan.mjs',  kind: 'fact-input',  why: '结构不可达判定的唯一依据，漏层即误判死代码' },
         { rel: 'tests/rules-replay.mjs',                 kind: 'fact-input',  why: '喂给规则的 facts，少一层即规则恒不命中' },
-        { rel: 'tests/phantom-confuse-brother-case.mjs', kind: 'fact-input',  why: '兄分支惑心定向取证' },
         { rel: 'tests/fuzz-invariants.mjs',              kind: 'fact-input',  why: '大样本不变量，逐条查 fact 数值' },
         { rel: 'tests/isdead-fix-guard.mjs',             kind: 'fact-input',  why: 'isDead 修复回归护栏' },
         { rel: 'tests/fact-dead-field-scan.mjs',         kind: 'fact-input',  why: '载荷死字段普查（A/B 桶人工复核的上游）' },
         { rel: 'tests/stat-decl-vs-actual-check.mjs',    kind: 'fact-input',  why: '声明 vs 实际账本对照' },
-        { rel: 'tests/spider-dead-target-case.mjs',      kind: 'fact-input',  why: '蛛袭死目标定向取证' },
         { rel: 'tests/xiaozhao-brother-leech-case.mjs',  kind: 'fact-input',  why: '兄分支吸血定向取证' },
-        { rel: 'tests/xinhun-death-targeted-case.mjs',   kind: 'fact-input',  why: 'XIN_HUN_DEATH 定向用例' },
         { rel: 'tests/mutation-teeth.mjs',               kind: 'static-only', why: '改源码注入变异、只看体检退码，不消费战报' },
         { rel: 'tests/smoke-headless.mjs',               kind: 'static-only', why: '只加载合同与渲染器验证导出，不扫 fact' },
         { rel: 'tests/contract-guard-selftest.mjs',      kind: 'static-only', why: '纯静态自检' }

@@ -1,3 +1,4 @@
+// [已归档 2026-12-28 · 线C 一次性审计] 本件已迁 tests/_archive/（HEALTH_TIERS.layers.audit），结论见 tests/_archive/README.md；不进 run-all / gateSet / 打包清单，仅作证据留档。
 // tests/claw-hit-shield-split.mjs | V1.1.0 | 2026-11-01
 //   V1.1.0（2026-11-01）：拍板落地 —— 按 (a) 的语义走，同时保留护盾抵挡量供渲染补充：
 //     · core/217-effect-handlers.js：hit.data.dmg = hpLoss（实际掉血）；另记 data.shieldAbsorb = applied - hpLoss；
@@ -42,12 +43,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments, selfCheck as truthSelfCheck } from './_lib/static-truth-slice.mjs';
+import { stripComments, selfCheck as truthSelfCheck } from '../_lib/static-truth-slice.mjs';
 
-export const VER = 'tests/claw-hit-shield-split.mjs V1.1.0';
+export const VER = 'tests/_archive/claw-hit-shield-split.mjs V1.1.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const F_HANDLER = path.join(here, '..', 'core', '217-effect-handlers.js');
+const F_HANDLER = path.join(here, '..', '..', 'core', '217-effect-handlers.js');
 
 // 取值变量的三处机械锚点（全部要求变量是**标识符**，不接受数字常量：
 //   若有人把它写成 `hit.data.dmg = 13.4`，抽取器读不到变量 ⇒ 报「无从判定同源」，不许静默放过）
@@ -93,7 +94,7 @@ function scanConsumers() {
     const dirs = ['core', 'modules', 'render', 'fx', 'tests', 'infra'];
     const out = [];
     for (const d of dirs) {
-        const abs = path.join(here, '..', d);
+        const abs = path.join(here, '..', '..', d);
         let files = [];
         try { files = fs.readdirSync(abs); } catch { continue; }
         for (const f of files) {

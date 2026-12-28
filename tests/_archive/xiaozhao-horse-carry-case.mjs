@@ -1,3 +1,4 @@
+// [已归档 2026-12-28 · 线C 一次性审计] 本件已迁 tests/_archive/（HEALTH_TIERS.layers.audit），结论见 tests/_archive/README.md；不进 run-all / gateSet / 打包清单，仅作证据留档。
 // V1.0.0 | 2026-10-31 夜间第 165 轮：xiaoZhaoHorse / xiaoZhaoCarryApply 两条 ⑤b-2 的定向取证（新增观察项）
 //   承接第 164 轮【最高·下轮】：⑤b-2 剩 3 条（xiaoZhaoHorse / spiderDeadTarget / xiaoZhaoCarryApply）
 //   逐个配定向用例。spiderDeadTarget 上轮已由 spider-dead-target-case 实证（338 进池 / 0 命中），
@@ -28,7 +29,7 @@
 //       · ②③ 就绪 N 次而观测 0 且 N ≥ 下限 ⇒ **疑似隐匿失效**（该发没发），按第 163 轮立的规矩
 //         禁止提核销（删一条还在服役的发射点比留着危险）；
 //       · 观测 > 0 ⇒ 链条成立，须从 ⑤b-2 挪进 ⑤b-3（本件只点名，不代改 census）。
-export const VER = 'tests/xiaozhao-horse-carry-case.mjs V1.0.0';
+export const VER = 'tests/_archive/xiaozhao-horse-carry-case.mjs V1.0.0';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,7 +46,7 @@ globalThis.window = globalThis;
 globalThis.self = globalThis;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 
 const SEEDS_N = Number(process.env.SEEDS_N || 20);
 const STAGES = [1, 2, 3, 4, 5, 6, 7];
@@ -122,29 +123,29 @@ const sp = { ok: reasons.length === 0, reasons };
 // ── 段二 定向扫描 ────────────────────────────────────────────────────────
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
     { initBattleTeams }, { GlobalStore }, { FACT_TYPES: FT }, { BUFF_TYPES }] = await Promise.all([
-    import('../core/201-config-5v5.js'),
-    import('../infra/102-core-utils.js'),
-    import('../core/210-battle-round.js'),
-    import('../modules/330-battle-init.js'),
-    import('../infra/104-global-store.js'),
-    import('../infra/106-battle-enums.js'),
-    import('../infra/106-battle-enums.js')
+    import('../../core/201-config-5v5.js'),
+    import('../../infra/102-core-utils.js'),
+    import('../../core/210-battle-round.js'),
+    import('../../modules/330-battle-init.js'),
+    import('../../infra/104-global-store.js'),
+    import('../../infra/106-battle-enums.js'),
+    import('../../infra/106-battle-enums.js')
 ]);
-await import('./_lib/install-mechanics.mjs');
+await import('../_lib/install-mechanics.mjs');
 await loadGameData();
 await loadHexEnhanceData();
 
 // ★ 第 163/164 轮教训：fact 采集一律走公共件，覆盖 log 顶层 + data.entries + data.phantomFact 三层，
 //   自己再手写一遍只会再造一个新洞（第 164 轮守门点名过 7 个漏网脚本）。
-const { collectFacts } = await import('./_lib/fact-collect.mjs');
+const { collectFacts } = await import('../_lib/fact-collect.mjs');
 
-const { createSignalProbe } = await import('./_lib/signal-probe.mjs');
+const { createSignalProbe } = await import('../_lib/signal-probe.mjs');
 void createSignalProbe;
-const { tickAndPickBuffs } = await import('./_lib/buff-picker.mjs');
+const { tickAndPickBuffs } = await import('../_lib/buff-picker.mjs');
 // ★ 第 171 轮：permHas / hasActiveBuff 收口为 tests/_lib/buff-state-query.mjs 唯一来源
 //   （本文件与 phantom-confuse-brother-case 各存一份逐字相同的副本，被 second-source-scan 判为
 //    「铁证如山的第二份」；纯搬迁，行为零变化 —— 详见公共件头部）。
-const { permHas, hasActiveBuff } = await import('./_lib/buff-state-query.mjs');
+const { permHas, hasActiveBuff } = await import('../_lib/buff-state-query.mjs');
 const MAX_ROUND = CONFIG.MAX_ROUND || 35;
 
 // 逐层剥前置（回合级保守下界：一整回合只计 1 次）

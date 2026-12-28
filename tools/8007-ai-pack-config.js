@@ -1,3 +1,4 @@
+// V6.2.24 | 2026-12-28 线C 一次性审计归档：移出 5 件已迁 tests/_archive/ 的探针路径（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split），打包清单不再登记归档文件。
 // V6.2.23 | 2026-12-27 看板 #470：补登 tests/health-tier-budget.mjs（体检三层分层预算只读报表，已挂 run-all OBSERVES+hard）+ 自动补全 6 项 HEAD 已存在的漏登件
 // V6.2.22 | 2026-12-26 看板 #462：补登 tests/health-rule-anchor-census.mjs（health-rules 静态锚点只读普查，已挂 run-all OBSERVES+hard）
 // V6.2.20 | 2026-12-26 看板 #457：补登 tests/coverage-semantics-behavior-probe.mjs（覆盖率/触发率语义行为探针，已挂 run-all OBSERVES+hard）
@@ -97,7 +98,8 @@
 // V6.2.13 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.21 | 2026-12-26 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.23';
+// V6.2.25 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.25';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -404,7 +406,6 @@ export const ALL_PROJECT_FILES = [
     '../tests/fuzz-invariants.mjs', '../tests/hit-shapes-consistency.mjs', '../tests/isdead-fix-guard.mjs', '../tests/rule-binding-drift-selftest.mjs',
     '../tests/rule-branch-idle-selftest.mjs', '../tests/rule-idle-selftest.mjs', '../tests/rule-teeth-evidence-selftest.mjs', '../tests/silent-relocate-judge-selftest.mjs',
     '../tests/structural-dead-branch-scan.mjs', '../tests/translate-golden.mjs', '../tests/ver-bump-selftest.mjs', '../tests/xiaozhao-brother-leech-case.mjs',
-    '../tests/xinhun-death-targeted-case.mjs',
     // 2026-10-27 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/pack-manifest-check.mjs',
     // 2026-12-23 架构行动：T0 清单一致性守门（8007 ENGINE_HIGH_FREQ ↔ 8008 t0）
@@ -467,17 +468,14 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/layer-direction-scan.mjs', '../tests/layer-direction-baseline.json',
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/spider-dead-target-case.mjs',
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/hex-boot-chain-guard.mjs',
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/phantom-confuse-brother-case.mjs',
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/signal-channel-guard.mjs',
     // 2026-10-30 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/xiaozhao-horse-carry-case.mjs',
     // 2026-10-31 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../tests/claw-hit-shield-split.mjs', '../tests/xiaozhao-naming-guard.mjs',
+    '../tests/xiaozhao-naming-guard.mjs',
     // 2026-10-31 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/output-label-coupling-guard.mjs',
     // 2026-11-01 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
@@ -624,6 +622,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/health-assert-base.js',
     // 2026-12-26 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/_lib/board-guard-helpers.mjs', '../tests/energy-ult-case.mjs',
+    // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../tests/fact-render-audit.mjs', '../tests/params-audit.mjs',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
