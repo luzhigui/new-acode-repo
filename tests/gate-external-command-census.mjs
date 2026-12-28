@@ -1,22 +1,11 @@
-// tests/gate-external-command-census.mjs | V1.0.0 | 2026-12-28 看板 #489
-// 只读普查：扫 HEALTH_TIERS.json gateSet（push 必绿唯一真源）的 15 项脚本及其直接 tests/_lib 依赖，
-//   找出对外部二进制/命令（rg / git / python / npm / tsc 等）的调用，给可复算清单与替代形态。
-//   只报不判红、不改 gateSet/判据/阈值/基线/退码；#488 已把 fact-render-audit 从 rg 改为纯 Node。
-// 预估字节数：约 6 KB
 export const VER = 'tests/gate-external-command-census.mjs V1.0.0';
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TIERS_REL = 'tests/_registry/HEALTH_TIERS.json';
-
-// 匹配 execFileSync/execSync/spawnSync/spawn/exec 的首个命令参数（单/双引号）
 const CALL_RE = /\b(?:execFileSync|execSync|spawnSync|spawn|exec)\s*\(\s*(['"])([^'"]+)\1/g;
-// 通过 process.execPath 起 node 子进程不算外部二进制依赖
 const NODE_BIN = new Set(['node', 'process.execPath']);
-
 export function extractExternalCommands(src, stripComments = true) {
     const text = stripComments ? String(src || '').replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, '') : String(src || '');
     const out = new Map();
@@ -29,7 +18,6 @@ export function extractExternalCommands(src, stripComments = true) {
     }
     return out;
 }
-
 export function directLibImports(rel, src) {
     const out = [];
     const dir = path.dirname(rel);
@@ -39,7 +27,6 @@ export function directLibImports(rel, src) {
     }
     return [...new Set(out)];
 }
-
 export function scanGateSet(root = ROOT) {
     const tiersPath = path.join(root, TIERS_REL);
     const tiers = JSON.parse(fs.readFileSync(tiersPath, 'utf8'));
@@ -60,7 +47,6 @@ export function scanGateSet(root = ROOT) {
     }
     return { gateCount: (tiers.gateSet || []).length, rows };
 }
-
 export function selftest() {
     const bad = [];
     const pos = "import { execFileSync } from 'node:child_process';\nexecFileSync('rg', ['-o', 'x']);\n// execFileSync('python', [])\n";
@@ -74,9 +60,7 @@ export function selftest() {
     console.log('✅ gate-external-command-census --selftest 3/3 PASS');
     process.exit(0);
 }
-
 if (process.argv.includes('--selftest')) selftest();
-
 const { gateCount, rows } = scanGateSet();
 console.log('── gateSet 硬门禁外部命令依赖普查（只读） ──');
 console.log('硬门禁 ' + gateCount + ' 项 · 含外部命令 ' + rows.length + ' 项（范围：tests/ 下门禁脚本 + 直接 tests/_lib 依赖；node_modules/typescript/bin/tsc 属 package.json 显式依赖，不计 PATH 外部二进制）');

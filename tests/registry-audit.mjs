@@ -159,7 +159,6 @@ function analyze() {
         for (const m of code.matchAll(/registerRoundComponent\(\s*"([^"]+)"/g)) regs.elite.add(m[1]);
         if (!regs.cardOwner) regs.cardOwner = new Set();
         for (const m of code.matchAll(/registerAbilityCard\(\s*\{[\s\S]{0,800}?owner:\s*['"]([^'"]+)['"]/g)) regs.cardOwner.add(m[1]);
-        // Q1：技能卡 mechanicType 接管（卡自带安装/触发），静态审计视为已有实现，不再要求 219 handler
         if (!regs.cardMechanic) regs.cardMechanic = new Set();
         for (const m of code.matchAll(/mechanicType:\s*\[([^\]]+)\]/g)) {
             for (const tok of m[1].split(',')) {
