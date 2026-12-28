@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // tests/mechanic-meta-coverage.mjs — MECHANIC_META 覆盖 + 字段枚举 + 两栏真消费方守门（纯静态，只读枚举/契约/模块源码，不碰主代码）
 //
+// V1.13.7 | 2026-12-28 看板 #480：hook 多重集抽取面补统一订阅入口 subscribeSignal(bus, signal, priority, handler)（infra/101:346）；modules/374 四 handler 假不一致 4→0，自证 66→67；判据/阈值/基线/退码不变
 // 版本：V1.13.6（2026-12-25：#420 补 JSON 外置后的取样适配：angles 值写法归一化 + 能力档案 110 条从 content/005 还原；判据/阈值/退码不变）
 //   ① MECHANIC_META 已外置 content/005-mechanic-meta.json（115 为 Object.freeze(__META_DATA) 加载器）⇒ 枚举源码里解析不到时从 content/005 的 meta 段还原合成声明接在末尾；
 //   ② PASSIVE_ATTACK_POLICY 随 core/209 拆分迁 core/234-attack-extra-requests.js ⇒ 新路径优先、209 兜底；
@@ -85,7 +86,7 @@
 //   node tests/mechanic-meta-coverage.mjs --selfcheck       # 合成数据自证（覆盖 8 路 + 字段枚举 7 路，正负都有牙）
 //   node tests/mechanic-meta-coverage.mjs --update-baseline # 把基线收缩到当前缺档（只降不抬）
 //   node tests/mechanic-meta-coverage.mjs --enum=<路径>      # 负路径取证：读沙箱副本而非仓库真身
-export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.6';
+export const VER = 'tests/mechanic-meta-coverage.mjs V1.13.7';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -859,6 +860,13 @@ export function parseHookRegistrations(bodyText, env) {
         if (args.length < 2) { hooks.push({ when: null, priority: null, raw: 'eventBus.on( 参数不足', unresolved: true }); continue; }
         push(args[0], args[1]);
     }
+    // #480：业务信号订阅统一入口 subscribeSignal(bus, signal, priority, handler, key)（infra/101:346），
+    //   与 registerSettlementHook / eventBus.on 同语义（前两参即 when/priority）；modules/374 四个 handler 均走此入口。
+    for (const m of text.matchAll(/subscribeSignal\s*\(/g)) {
+        const args = callArgs(text, m.index + m[0].length - 1);
+        if (args.length < 3) { hooks.push({ when: null, priority: null, raw: 'subscribeSignal( 参数不足', unresolved: true }); continue; }
+        push(args[1], args[2]);
+    }
     return hooks;
 }
 
@@ -1394,6 +1402,13 @@ function selfCheck() {
         hookList.length === 5 && hookList[2].when === 'afterDamageApplied' && hookList[2].priority === 35
         && hookList[3].priority === 21 && hookList[4].priority === 55 && hookList.every(h => !h.unresolved),
         JSON.stringify(hookList));
+    // #480：统一订阅入口 subscribeSignal(bus, signal, priority, handler) 补进 hook 抽取面（注释不算数）
+    const subSrc = "subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, 40, (data) => {});\n"
+        + '    // subscribeSignal(eventBus, SIGNAL_TYPES.ON_DODGE, 1, () => {});\n';
+    const subList = parseHookRegistrations(subSrc, hookEnv2);
+    assert('hook·#480 subscribeSignal 统一订阅入口识别且注释不算',
+        subList.length === 1 && subList[0].when === 'onRoundStart' && subList[0].priority === 40 && !subList[0].unresolved,
+        JSON.stringify(subList));
     const inlineSrc = [{
         rel: 'modules/x.js',
         text: [
@@ -1796,7 +1811,7 @@ function main() {
         priority: parseField(e.body, 'priority')
     }]));
     const hookEnv = { signalPairs, layerConsts, metaByKey };
-    const HOOK_CALL_RE = /registerSettlementHook\s*\(|eventBus\.on\s*\(/g;
+    const HOOK_CALL_RE = /registerSettlementHook\s*\(|eventBus\.on\s*\(|subscribeSignal\s*\(/g;
     const hooksOf = key => {
         const out = [];
         for (const one of regs.get(key) || []) {
