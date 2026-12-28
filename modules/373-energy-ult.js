@@ -1,5 +1,5 @@
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 21.0 KB（约 21500 字节）
+// 预估字节数：约 21.4 KB（约 21920 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -27,7 +27,8 @@
 // V2.2.0 | 2026-12-26 阶段 3.3：5 处裸 eventBus.on 迁到 registerSettlementHook（统一结算注册入口）
 // V2.3.0 | 2026-12-26 主梁 1：专属奥义注册表从模块私有数组迁到 core/247 通用触发器名册（kind='energyUlt'），行为不变。
 // V2.4.0 | 2026-12-27 炎魔狮王改用专属奥义（modules/367 自注册，priority 10）：通用远程奥义不再匹配 BLAZE_LORD（炎魔）
-export const VER = 'modules/373-energy-ult.js V2.4.0';
+// V2.5.0 | 2026-12-28 三渡（渡厄/渡劫/渡难）统一改用奥义·职业精进（priority 5，压过防战/飞行通用奥义），按本局职业给对应职业加成
+export const VER = 'modules/373-energy-ult.js V2.5.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -347,10 +348,14 @@ function isRangedUnit(u) {
     const r = u && u.role;
     return r === ROLE_TYPES.RANGED || r === ROLE_TYPES.BUTTERFLY;
 }
+function isSanDuUnit(u) {
+    return !!(u && (u.name === '渡厄' || u.name === '渡劫' || u.name === '渡难'));
+}
 
 registerEnergyUlt({ key: 'defender', name: '奥义·固守', priority: 0, match: isDefenderUnit, cast: castDefender });
 registerEnergyUlt({ key: 'flyer', name: '奥义·凌空', priority: 0, match: isFlyerUnit, cast: castFlyer });
 registerEnergyUlt({ key: 'ranged', name: '奥义·追击', priority: 0, match: isRangedUnit, cast: castRanged, needsExtraRequests: true, needsCtx: true });
+registerEnergyUlt({ key: 'sanDuWarrior', name: '奥义·职业精进', priority: 5, match: isSanDuUnit, cast: castWarrior });
 registerEnergyUlt({ key: 'warrior', name: '奥义·职业精进', priority: -10, match: (u) => !!u, cast: castWarrior });
 
 function installEnergyUltHooks() {
