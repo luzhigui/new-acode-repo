@@ -10,7 +10,11 @@
 //      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
 //      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
 // 运行：node tests/registration-check.mjs
-// 预估字节数：约 36 KB
+// 预估字节数：约 48.8 KB（49981 字节）
+// V1.14.0 | 2026-12-28 线C/线A 回源：checkSixsectsStructure 两处口径跟上现行架构（不改判据强度、不放宽，只消假红）——
+//   ① 自注册组件识别补 core/247 技能卡 `registerAbilityCard(`（与 registerMechanicHandler/registerElite 同义的自注册，文件求值即注册）；
+//   ② 组件 import 改成传递闭包展开：组件文件自身 named/side-effect import 的其它 3xx 组件（如 342 → 367/368 二级拆分）也算挂上注册链，断链/死文件照咬。
+//   由头：第二十~二十二批 线A-3 壳卡拆真 + 三渡二级拆分后 registration-check 硬红 6 项（均为误红：自注册技能卡被当死导出、二级拆分被当死文件）。
 // V1.13.0 | 2026-12-26 看板 #452：parseRuleModuleRows 收口公共件 tests/_lib/rule-module-table.js（与 9004static-scan 双端同源；wrapper 保持 {found,rows:[{local,from,export}]} 输出不变）；判据/阈值/基线/退码零改。
 // V1.12.0 | 2026-12-23 看板 #360：删除本地 maskQuotedForParse，lexForRegDecl 复用公共 _lib/js-lex-mask.mjs 的 maskLexical；判据/阈值/基线/退码零改。
 // V1.11.0 | 2026-12-23 看板 #359：新增新方法「登记解析格式不变性」对拍自检 selfCheckFormatInvariance —— 五处登记解析器的语义等价写法变体（单双引号/缩进/Tab/尾逗号/注释/跨行）必须同结果，字符串伪声明混入必须零影响；不改判据/阈值/基线。
@@ -20,7 +24,7 @@
 // V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
 // V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
 // V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
-export const VER = 'tests/registration-check.mjs V1.13.0';
+export const VER = 'tests/registration-check.mjs V1.14.0';
 
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -42,22 +46,44 @@ export function checkSixsectsStructure(entryCode, compSources) {
 
     // 解析入口里对组件文件的 named import：远端名（as 前）+ 本地绑定名
     const imports = new Map(); // 组件文件名 -> [{ remote, local }]
-    for (const im of entryCode.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'/g)) {
-        const list = [];
-        for (const part of im[1].split(',')) {
-            const mm = part.trim().match(/^(\w+)(?:\s+as\s+(\w+))?$/);
-            if (mm) list.push({ remote: mm[1], local: mm[2] || mm[1] });
+    // V1.14.0：named / side-effect import 解析抽成 addImports(code)，入口与组件文件共用（供二级拆分闭包展开）。
+    const NAMED_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'/g;
+    const SIDE_IMPORT_RE = /import\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'\s*;/g;
+    const addImports = (code) => {
+        for (const im of code.matchAll(NAMED_IMPORT_RE)) {
+            const list = [];
+            for (const part of im[1].split(',')) {
+                const mm = part.trim().match(/^(\w+)(?:\s+as\s+(\w+))?$/);
+                if (mm) list.push({ remote: mm[1], local: mm[2] || mm[1] });
+            }
+            if (!imports.has(im[2])) imports.set(im[2], []);
+            imports.get(im[2]).push(...list);
         }
-        if (!imports.has(im[2])) imports.set(im[2], []);
-        imports.get(im[2]).push(...list);
-    // 第38轮：side-effect import（只挂载、不取导出名的那种写法）也算挂上注册链——
-    //   组件内部自行 registerMechanicHandler（如 342 三渡/炎魔狮王），不需要入口引用导出名。
-    //   老正则只认 named import，会把这类合法组件误判「死文件」。
-    //   ★ 2026-11-29：注释里不要写完整的 import 语句样例——123static-scan 的注释剥离在
-    //   遇到不成对的引号时会失步，把注释里的样例当成真 import 去查，报「./3xx-elite-... 404」假红。
-    for (const im of entryCode.matchAll(/import\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'\s*;/g)) {
-        if (!imports.has(im[1])) imports.set(im[1], []);
-    }
+        // 第38轮：side-effect import（只挂载、不取导出名的那种写法）也算挂上注册链——
+        //   组件内部自行 registerMechanicHandler（如 342 三渡/炎魔狮王），不需要入口引用导出名。
+        //   老正则只认 named import，会把这类合法组件误判「死文件」。
+        //   ★ 2026-11-29：注释里不要写完整的 import 语句样例——123static-scan 的注释剥离在
+        //   遇到不成对的引号时会失步，把注释里的样例当成真 import 去查，报「./3xx-elite-... 404」假红。
+        for (const im of code.matchAll(SIDE_IMPORT_RE)) {
+            if (!imports.has(im[1])) imports.set(im[1], []);
+        }
+    };
+    addImports(entryCode);
+    // V1.14.0：二级拆分可达性——组件文件自身 import 的另一组件（如 342 → 367/368）也算挂上注册链；
+    //   从入口出发按传递闭包逐层展开（只展开真实存在的组件源码；入口没挂到的组件仍是死文件，照被 (a) 咬住）。
+    const expanded = new Set();
+    let grew = true;
+    while (grew) {
+        grew = false;
+        for (const f of [...imports.keys()]) {
+            if (expanded.has(f)) continue;
+            expanded.add(f);
+            const src = compSources[f];
+            if (!src) continue;
+            const before = imports.size;
+            addImports(src);
+            if (imports.size !== before) grew = true;
+        }
     }
     if (imports.size === 0) problems.push('零触发守卫：入口未解析出任何组件 import（解析失配？）');
 
@@ -81,7 +107,8 @@ export function checkSixsectsStructure(entryCode, compSources) {
         const remoteNames = new Set((imports.get(f) || []).map(x => x.remote));
         // 自注册组件（文件内自行调 registerMechanicHandler 等）不需要入口引用导出名——
         //   export 只是给外部/测试用，机制已由组件在模块求值时注册；老口径会误判死导出。
-        const selfRegisters = /(?<![\w$.])register(?:MechanicHandler|Elite|LinkPartners)\s*\(/.test(code);
+        //   V1.14.0：补 core/247 技能卡 registerAbilityCard(（文件求值即注册进技能卡表，与上两者同义）。
+        const selfRegisters = /(?<![\w$.])register(?:MechanicHandler|Elite|LinkPartners|AbilityCard)\s*\(/.test(code);
         for (const name of exported) {
             if (name === 'VER') continue; // 版本元数据不算组件逻辑
             if (selfRegisters) continue;  // 自注册组件：导出面不由入口引用决定

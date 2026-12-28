@@ -1,10 +1,13 @@
+// V1.2.0 | 2026-12-28 线C 收尾（#479）：「加一退一」机器守卫——读 HEALTH_TIERS.json · freeze（CHECKS / OBSERVES 登记总量封顶），
+//   超编（或 gateSet 超 gateMax / 白名单项未挂 run-all）即 EXIT=1（非 gateSet，不拦 push，观测层显形）；未超编照旧 EXIT=0。
+//   自证 8→10 条（⑨ 冻结超编咬住 / ⑩ 干净样本带 freeze 不误报）；判据/阈值/基线零改。
 // tests/health-tier-budget.mjs | V1.1.0 | 2026-12-27 看板 #473：体检三层分层预算报表（只读）
 // 依据：文件汇总20260730/主代码架构大方向指导（Agent执行版）-20261227.md · 问题①/线 C——
 //   「硬门禁 ≤15 / 观测出报表不拦 / 一次性审计跑完归档」三层，加一格必须退一格。
 // 口径（V1.1.0）：硬门禁不再由「CHECKS 数组长度」定义，改由 tests/_registry/HEALTH_TIERS.json 的 gateSet 白名单
 //   唯一决定（run-all 按同一白名单计退码）；本报表只读比对「白名单 ↔ 实际登记」，不判红、不拦 push。
 //   V1.1.0 修 #472 误报：重复登记按 script+args 判（同脚本不同参数是两条不同执行，不是重复）。
-export const VER = 'tests/health-tier-budget.mjs V1.1.0';
+export const VER = 'tests/health-tier-budget.mjs V1.2.0';
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -75,10 +78,19 @@ export function evaluate({ lists, tiers, exists = existsSync, root = repoRoot })
     const gateMissing = gates.filter(g => g.kind !== 'npm' && !exists(path.join(root, g.script))).map(g => g.script);
     const forensic = lists.observes.filter(e => e.forensic);
     const deferred = (tiers && tiers.deferred) || [];
+    // V1.2.0：「加一退一」机器守卫——登记总量封顶（HEALTH_TIERS.json · freeze）；未配 freeze 视为不封顶（兼容旧表/自证）。
+    const fz = (tiers && tiers.freeze) || {};
+    const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? Infinity : Number(v));
+    const checksMax = num(fz.checksMax);
+    const observesMax = num(fz.observesMax);
+    const checksOver = Math.max(0, lists.checks.length - checksMax);
+    const observesOver = Math.max(0, lists.observes.length - observesMax);
+    const freezeOver = checksOver + observesOver;
 
     return {
         gateMax, gates, gatesInChecks, gatesInObserves, gatesNotRegistered, nonGateChecks,
         oversize, missingFiles, duplicates, gateMissing, forensic, deferred,
+        checksMax, observesMax, checksOver, observesOver, freezeOver,
         gateRegisteredCount: gateRegistered.length,
         checksCount: lists.checks.length, observesCount: lists.observes.length,
         observesHard: lists.observes.filter(e => e.hard).length
@@ -163,12 +175,33 @@ export function runSelfTest() {
         ok(r.oversize === 0 && r.nonGateChecks.length === 0 && r.gatesNotRegistered.length === 0 && r.missingFiles.length === 0 && r.duplicates.length === 0, '⑧ 干净样本全 0');
     }
 
+    // ⑨ 加一退一：freeze 封顶超编咬住（CHECKS 3>2、OBSERVES 2>1 → freezeOver=2）
+    {
+        const r = evaluate({
+            lists: parseEntries(raw([line('A', 'tests/a.mjs'), line('B', 'tests/b.mjs'), line('C', 'tests/c.mjs')],
+                [line('D', 'tests/d.mjs'), line('E', 'tests/e.mjs')])),
+            tiers: { gateMax: 15, gateSet: [], freeze: { checksMax: 2, observesMax: 1 } },
+            exists: () => true
+        });
+        ok(r.freezeOver === 2 && r.checksOver === 1 && r.observesOver === 1, '⑨ freeze 封顶超编 CHECKS 3/2 + OBSERVES 2/1 → 超 2');
+    }
+
+    // ⑩ 未超编（带 freeze）不误报：恰好等于封顶线 → freezeOver=0
+    {
+        const r = evaluate({
+            lists: parseEntries(raw([line('A', 'tests/a.mjs'), line('B', 'tests/b.mjs')], [line('D', 'tests/d.mjs')])),
+            tiers: { gateMax: 15, gateSet: [gate('tests/a.mjs')], freeze: { checksMax: 2, observesMax: 1 } },
+            exists: () => true
+        });
+        ok(r.freezeOver === 0 && r.oversize === 0, '⑩ 恰好等于封顶线（CHECKS 2/2 · OBSERVES 1/1）不误报');
+    }
+
     if (fails.length) {
         console.error('❌ 分层预算自证失败：\n  ' + fails.join('\n  '));
-        return { total: 8, fails };
+        return { total: 10, fails };
     }
-    console.log('✅ 分层预算自证 8/8（解析/超编/非门禁/未挂/审计候选/缺文件/重复/干净样本）');
-    return { total: 8, fails };
+    console.log('✅ 分层预算自证 10/10（解析/超编/非门禁/未挂/审计候选/缺文件/重复/干净样本/冻结超编/封顶线不误报）');
+    return { total: 10, fails };
 }
 
 function main() {
@@ -185,9 +218,11 @@ function main() {
     const tiers = JSON.parse(readFileSync(tiersPath, 'utf8'));
     const r = evaluate({ lists, tiers });
 
-    console.log('================ 体检三层分层预算（只读报表） =================');
+    console.log('================ 体检三层分层预算（只读报表 + 加一退一守卫） =================');
     console.log('· 归属表：' + tiersPath.replace(repoRoot + path.sep, '') + ' V' + tiers.version + '（' + tiers.status + '）· 依据：' + tiers.authority);
     console.log('· 硬门禁（gateSet）：' + r.gateRegisteredCount + ' 项 / 上限 ≤' + r.gateMax + ' → ' + (r.oversize ? '超 ' + r.oversize + ' 项' : '达标'));
+    const fmtCap = v => (Number.isFinite(v) ? String(v) : '未封顶');
+    console.log('· 总量冻结（加一退一）：CHECKS ' + r.checksCount + '/' + fmtCap(r.checksMax) + ' · OBSERVES ' + r.observesCount + '/' + fmtCap(r.observesMax) + ' → ' + (r.freezeOver ? '超编 ' + r.freezeOver + ' 项（加一格必须同时退役一格）' : '未超编'));
     console.log('· 门禁落在 CHECKS：' + r.gatesInChecks.length + ' / 落在 OBSERVES：' + r.gatesInObserves.length + '（白名单决定退码，不看列表位置）');
     console.log('· 白名单项未挂 run-all：' + r.gatesNotRegistered.length + ' → ' + listItems(r.gatesNotRegistered));
     console.log('· CHECKS 里非门禁（只显形不拦）：' + r.nonGateChecks.length + ' → ' + listItems(r.nonGateChecks));
@@ -196,8 +231,12 @@ function main() {
     console.log('· 暂缓接门禁（deferred）：' + r.deferred.length + ' → ' + listItems(r.deferred));
     console.log('· 登记脚本文件缺失：' + r.missingFiles.length + ' → ' + listItems(r.missingFiles));
     console.log('· 重复登记（script+args）：' + r.duplicates.length + ' → ' + listItems(r.duplicates));
-    console.log('结论：硬门禁 ' + r.gateRegisteredCount + '/' + r.gateMax + ' + 非门禁 CHECKS ' + r.nonGateChecks.length + ' + 观测 ' + r.observesCount + ' + 审计候选 ' + r.forensic.length + '；只读报表不拦 push EXIT=0');
-    process.exit(0);
+    const guardBad = r.oversize + r.freezeOver + r.gatesNotRegistered.length;
+    if (guardBad) {
+        console.log('· ❌ 加一退一守卫失守：门禁超编 ' + r.oversize + ' / 总量超编 ' + r.freezeOver + ' / 白名单未挂 ' + r.gatesNotRegistered.length + '（新增一格必须同时退役一格，或替换 gateSet 内某项）');
+    }
+    console.log('结论：硬门禁 ' + r.gateRegisteredCount + '/' + r.gateMax + ' + 非门禁 CHECKS ' + r.nonGateChecks.length + ' + 观测 ' + r.observesCount + ' + 审计候选 ' + r.forensic.length + '；' + (guardBad ? '❌ 加一退一守卫 EXIT=1（非 gateSet，不拦 push，观测层显形）' : '只读报表不拦 push EXIT=0'));
+    process.exit(guardBad ? 1 : 0);
 }
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));

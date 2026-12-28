@@ -1,3 +1,4 @@
+// V1.87.0 | 2026-12-28 线C 收尾：默认档收口为「只跑硬门禁层」——不带参数只跑 gateSet 白名单（15 项，HEALTH_TIERS.json 唯一真源），不再默认跑全量；全量走 --full（CHECKS 38 + OBSERVES 95，可叠 --quick 跳 heavy）；观测层合并报表走 --observe（非门禁观测层跑完合成一张表，只读不拦 push EXIT=0）。判据/阈值/基线/退码口径（gateFailed）零改，run-all-integrity-selftest 7 条不变量锚点原样保留。
 // V1.86.0 | 2026-12-28 线C 一次性审计归档：5 件 forensic 探针（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split）迁入 tests/_archive/，run-all 的 5 条 OBSERVES 登记 + --forensic 开关一并退役；OBSERVES 直接全跑，CHECKS 分母/退码口径/判据/阈值/基线零改。
 // V1.85.3 | 2026-12-27 看板 #470/#471：OBSERVES 增挂「体检三层分层预算(只读)」tests/health-tier-budget.mjs（读 CHECKS/OBSERVES + HEALTH_TIERS.json 归属表，出 gate≤15 迁移清单/观测/审计候选；不判红不拦 push）；按指导文件取消看板 open≥3 下限，board-state-count-guard V1.1.0 降为解析报表（不可解析才红），CHECKS 项名同步；判据/阈值/基线零改。
 // V1.85.2 | 2026-12-26 看板 #462：OBSERVES 增挂 health-rules 静态锚点只读普查 tests/health-rule-anchor-census.mjs（只报不判红、不进 CHECKS、不改退码口径；判据/阈值/基线零改）。
@@ -360,7 +361,7 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.86.0';
+export const VER = 'tests/run-all.mjs V1.87.0';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -910,9 +911,14 @@ function pickKeyLine(out, failed) {
 const QUICK = process.argv.includes('--quick');
 // V1.86.0 | 2026-12-28：5 件一次性取证探针已归档 tests/_archive/（HEALTH_TIERS.layers.audit）⇒ --forensic 开关与
 //   forensic:true 过滤一并退役；OBSERVES 直接全跑，CHECKS 分母/退码口径不变。
-const activeChecks = QUICK ? CHECKS.filter(c => c.tier !== 'heavy') : CHECKS;
-const skippedHeavy = QUICK ? CHECKS.filter(c => c.tier === 'heavy') : [];
-const activeObserves = OBSERVES;
+// V1.87.0 | 2026-12-28 线C 收尾（#479）：默认档 = 只跑硬门禁层（gateSet 白名单）；--full = 原全量；--observe = 观测层合并报表。
+//   ★ 三层分层（指导文件线 C）：硬门禁（push 必绿 ≤15）/ 观测（只出报表不拦）/ 一次性审计（tests/_archive/）。
+//   ★ gateSet 白名单仍是唯一退码真源（isGate），三种模式共用同一 gateFailed 口径，不改判据/阈值/基线。
+const FULL = process.argv.includes('--full');
+const OBSERVE_ONLY = process.argv.includes('--observe');
+const activeChecks = FULL ? (QUICK ? CHECKS.filter(c => c.tier !== 'heavy') : CHECKS) : CHECKS.filter(isGate);
+const skippedHeavy = (FULL && QUICK) ? CHECKS.filter(c => c.tier === 'heavy') : [];
+const activeObserves = FULL ? OBSERVES : OBSERVES.filter(isGate);
 
 // V1.54.0 | 2026-11-13：新增 --jobs N 并发跑（默认 1 = 顺序，行为不变）。
 //   各守门脚本彼此独立、不共享状态（不写公共 .tmp、不在仓内互踩），可安全并行；
@@ -967,15 +973,65 @@ async function runList(list, isObserve) {
         const d = done.get(c);
         if (!d) continue;
         if (isObserve) {
-            if (d.code !== 0) observeFails.push({ name: c.name, code: d.code, key: d.key, hard: !!c.hard });
+            if (d.code !== 0) observeFails.push({ name: c.name, code: d.code, key: d.key, hard: !!c.hard, gate: isGate(c) });
         } else {
             rows.push({ ok: d.code === 0, name: c.name, ms: d.ms, code: d.code, key: d.key });
         }
     }
 }
 
+// V1.87.0 | 2026-12-28 线C 收尾（#479）：观测层合并报表（--observe）——把「非门禁观测层」（非门禁 CHECKS + 非门禁 OBSERVES）
+//   跑完合成一张表（总数 / 通过 / 红项 / 归因分布）；只读报表、不拦 push，恒 EXIT=0（红项人工分诊）。
+//   不进 gateSet、不改退码口径；与默认档（只跑 gateSet）互补：默认档分钟级守住 push 底线，--observe 按需回头清观测层红项。
+async function runObserveReport() {
+    const obsChecks = CHECKS.filter(c => !isGate(c));
+    const obsObserves = OBSERVES.filter(c => !isGate(c));
+    const items = [...obsChecks.map(c => ({ c, list: 'CHECKS' })), ...obsObserves.map(c => ({ c, list: 'OBSERVES' }))];
+    const t0 = Date.now();
+    const fails = [];
+    let pass = 0;
+    let cursor = 0;
+    const workers = [];
+    for (let i = 0; i < Math.min(JOBS, items.length); i++) {
+        workers.push((async () => {
+            while (cursor < items.length) {
+                const { c, list } = items[cursor++];
+                const t1 = Date.now();
+                const r = await runChild(c.script, c.args || [], c.nodeArgs || []);
+                const ms = Date.now() - t1;
+                if (r.code === 0) pass++;
+                else fails.push({ name: c.name, code: r.code, key: pickKeyLine(r.out + '\n' + r.err, true), hard: !!c.hard, list, ms });
+            }
+        })());
+    }
+    await Promise.all(workers);
+    console.log('================ 光明顶 5v5 · 观测层合并报表（只读不拦 push） ================');
+    console.log('· 观测层 ' + items.length + ' 项（非门禁 CHECKS ' + obsChecks.length + ' + 非门禁 OBSERVES ' + obsObserves.length + '）· 并发 ' + JOBS + ' · 耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
+    console.log('· 通过 ' + pass + ' / 红 ' + fails.length + '（本层只出报表、不拦 push，红项人工分诊；硬门禁层见默认档 run-all）');
+    if (fails.length) {
+        console.log('---------------------------------------------------------');
+        console.log('【红项清单】（按 health-red-attribution 分类器归因；含 [确定型] hard:true 项）');
+        const att = formatRedRows(fails.map(f => ({ ok: false, name: f.name, code: f.code, key: f.key })));
+        const byCat = new Map();
+        for (const a of att) byCat.set(a.category, (byCat.get(a.category) || 0) + 1);
+        for (let i = 0; i < fails.length; i++) {
+            const f = fails[i];
+            const a = att[i] || { label: '?', category: '?' };
+            console.log('   · ' + (f.hard ? '[确定型] ' : '') + f.name + ' [' + f.list + ']  exit=' + f.code + ' → ' + a.label + '（' + a.category + '）  ' + f.key);
+        }
+        console.log('【归因分布】' + [...byCat.entries()].map(([k, v]) => k + ' ' + v).join(' / '));
+    }
+    console.log('结论：观测层 ' + pass + '/' + items.length + ' 通过，红 ' + fails.length + ' 项（只读报表，不拦 push）EXIT=0');
+}
+if (OBSERVE_ONLY) {
+    await runObserveReport();
+    process.exit(0);
+}
+
 console.log('================ 光明顶 5v5 · 一键全量体检 ================');
-if (QUICK) console.log('· --quick：跳过 ' + skippedHeavy.length + ' 项重型采样（' + skippedHeavy.map(c => c.name).join('、') + '）');
+if (FULL) console.log('· --full：全量 CHECKS + OBSERVES');
+else console.log('· 默认档：只跑硬门禁 gateSet（' + (activeChecks.length + activeObserves.length) + ' 项）；全量加 --full，观测层合并报表加 --observe');
+if (skippedHeavy.length) console.log('· --quick：跳过 ' + skippedHeavy.length + ' 项重型采样（' + skippedHeavy.map(c => c.name).join('、') + '）');
 if (JOBS > 1) console.log('· --jobs ' + JOBS + '：并发跑（默认 1 = 顺序）');
 const rows = [];
 const observeFails = [];
@@ -1017,7 +1073,7 @@ if (gateEntries.length) {
     console.log('硬门禁（gateSet）：' + (gateEntries.length - gateFailed) + '/' + gateEntries.length + ' 通过' + (gateFailed ? '，红 ' + gateFailed + ' 项 ← 只有这些拦 push' : '，全绿'));
 }
 console.log('结果：' + pass + '/' + activeChecks.length + ' 通过，耗时 ' + ((Date.now() - tStart) / 1000).toFixed(1) + 's'
-    + (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (QUICK ? '（--quick 精简态）' : '，全套全绿')));
+    + (failed ? '，X ' + failed + ' 项红（见上方对应行）' : (FULL ? (QUICK ? '（--quick 精简态）' : '，全套全绿') : '（默认档：CHECKS 仅硬门禁层，全量加 --full）')));
 
 // V1.85.0 看板 #456：失败汇总后仅追加只读归因提示，不改既有输出行顺序、CHECKS 分母、failed 与退码。
 const redRows = formatRedRows(rows);

@@ -1,5 +1,5 @@
 {
- "ver": "3295d40aea6f1f50a56fad290bfeda826cd4cad3fc55eec2a49c10bb150e9cc9",
+ "ver": "e98441716f0681e070f7ea4975524117234b62f79b6ef337274dc3c66ddf73a4",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 286,
  "files": [
@@ -501,7 +501,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "7e958d5c38add84fd45707b09598f812689347d7a1c6a76d730288c3993f317c"
+   "5344e654fa990aea7e937fcfbf15090f37c9799376cb356f15a09873b60c2c59"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
