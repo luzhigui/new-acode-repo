@@ -1,15 +1,12 @@
 // 回合钩子注册面四件套（core/210 英雄特判收口，老板批）：
-// 预估字节数：约 4.0 KB（4127 字节）
-export const VER = 'core/208-registry-elite.js V7.9.0';
+// 预估字节数：约 3.4 KB（3440 字节）
+// V7.10.0 | 2026-12-28 Q7：删 registerElite 死入口与 linkPartnerPairs 平行注册表（搭档改由 content characters.linkPartner 承载）
+export const VER = 'core/208-registry-elite.js V7.10.0';
 import { STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 
 const eliteRegistry = new Map();
 
-// 注册精英组件工厂：name=角色名，factory 返回 { register }
-export function registerElite(name, factory) {
-    eliteRegistry.set(name, factory);
-}
-
+// 精英/回合组件工厂统一经 registerRoundComponent 登记；getEliteFactories 只暴露既有表
 export function getEliteFactories() {
     return eliteRegistry;
 }
@@ -32,12 +29,7 @@ const buffRoundTransformers = new Map();
 export function registerBuffRoundTransformer(buffKey, fn) { buffRoundTransformers.set(buffKey, fn); }
 export function getBuffRoundTransformers() { return buffRoundTransformers; }
 
-// —— ③ 搭档连线：[nameA, nameB] 对 ——
-// 回合开始时双方在场则互写 _linkedPartnerUid。原宋青书×周芷若、鹿杖客×鹤笔翁
-// 内连线的泛化（原版仅扫敌方 B，消费方保持）。
-const linkPartnerPairs = [];
-export function registerLinkPartners(nameA, nameB) { linkPartnerPairs.push([nameA, nameB]); }
-export function getLinkPartnerPairs() { return linkPartnerPairs; }
+// —— ③ 搭档连线已迁 content characters.linkPartner（Q7 清平行注册表）——
 
 // —— ⑤ 圣火令增强判定：modules 侧注册「圣火令何时算被增强」（(A) => boolean）——
 //   原小昭姊在场判定的泛化：数值加成（applyHolyFlameBonus 的第三参）与行列重画（buff 变换器）

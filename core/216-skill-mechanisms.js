@@ -1,9 +1,10 @@
 // core/216-skill-mechanisms.js — 数据驱动技能机制的安装期校验与统一装配
-// 预估字节数：约 26.4 KB（27009 字节）
+// 预估字节数：约 27.0 KB
+// V6.13.0 | 2026-12-28 Q1：被技能卡 mechanicType 接管的 type 跳过 core/219 校验与安装，不再需要空壳 handler 占位
 // V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
 // V6.11.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V6.12.0 | 2026-12-26 主梁 3：mechanics[].blocks 参数化效果积木声明式安装（core/248 积木注册表 + modules/381 默认积木）。
-export const VER = 'core/216-skill-mechanisms.js V6.12.0';
+export const VER = 'core/216-skill-mechanisms.js V6.13.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -104,12 +105,16 @@ export function validateMechanicDeclarations(declarations) {
     for (const decl of declarations) {
         if (!decl) continue;
         if (decl.type) {
-            const handler = getMechanicHandler(decl.type);
-            if (!handler) {
-                throw new Error(`[core/216] 未知顶层机制 type "${decl.type}"（角色 ${decl.name}）：未在 core/219 注册（实现在 modules 侧 registerMechanicHandler 登记）`);
+            // 已被 core/247 技能卡 mechanicType 接管的 type：由卡自己负责参数校验与安装，不再要求 219 留空壳 handler
+            const ownerCard = getAbilityCardByMechanicType(decl.type);
+            if (!ownerCard) {
+                const handler = getMechanicHandler(decl.type);
+                if (!handler) {
+                    throw new Error(`[core/216] 未知顶层机制 type "${decl.type}"（角色 ${decl.name}）：未在 core/219 注册（实现在 modules 侧 registerMechanicHandler 登记）`);
+                }
+                const schema = handler.fields || null;
+                if (schema) checkFields(decl, schema, `角色 ${decl.name} 的顶层 ${decl.type}`);
             }
-            const schema = handler.fields || null;
-            if (schema) checkFields(decl, schema, `角色 ${decl.name} 的顶层 ${decl.type}`);
         }
         if (decl.targetRule !== undefined && !TARGET_RULE_TYPES.has(decl.targetRule)) {
             throw new Error(`[core/216] 未知 targetRule "${decl.targetRule}"（角色 ${decl.name}）：mechanics 入口只放行 ${[...TARGET_RULE_TYPES].join(' / ')}（MECHANIC_TARGET_RULES，由 installTargetRule 挂 BEFORE_SELECT_TARGET 钩子）；其余 TARGET_RULES 值不走本入口——不声明即默认选敌，癫/嘲讽等由对应机制接管`);
@@ -203,6 +208,8 @@ export function installDeclaredSkills(eventBus, A, B, log, declarations) {
     //   registerMechanicHandler 提供，core 只负责转发。
     for (const decl of declarations) {
         if (!decl || !decl.type) continue;
+        // 技能卡 mechanicType 已接管的 type：由卡安装，跳过旧 handler（原 337/338/345 的空壳占位已删）
+        if (getAbilityCardByMechanicType(decl.type)) continue;
         if (!hasMechanicHandler(decl.type)) {
             throw new Error(`[core/216] 未知机制 type "${decl.type}"（角色 ${decl.name}）：未在 core/219 注册`);
         }

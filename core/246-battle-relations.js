@@ -1,4 +1,4 @@
-import { getStatePermanentBuffs } from './260-state-accessors.js';
+import { getStatePermanentBuffs } from './218-state-keys.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 11.8 KB（12048 字节）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口

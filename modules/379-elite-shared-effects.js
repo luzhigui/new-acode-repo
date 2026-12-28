@@ -1,4 +1,4 @@
-import { getStateButterflyHost, getStatePermanentBuffs } from '../core/260-state-accessors.js';
+import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
 export const VER = 'modules/379-elite-shared-effects.js V1.0.0';

@@ -22,10 +22,10 @@
 | `8030-manifest-gen.mjs` | 生成 `manifest.json`（SW 整套预装清单 + SHA-256 指纹） | `node tools/8030-manifest-gen.mjs` | 改完代码、推送前跑一次；漏跑 `tests/manifest-fresh-selftest.mjs` 报红（它 import 本文件的 `collectFiles`/`hashFiles`）。范围不含 `tools/`，只动根散件与 8 个运行目录 |
 | `8021-auto-tuner.mjs` | 平衡参数敏感度分析（单参数扰动排行榜） | `node tools/8021-auto-tuner.mjs [--stages 2,3 --seeds 60 --delta 0.25]` | 动 content 数值前后跑。**全崩退 1 / 部分崩退 2**，异常带首个栈留档（V1.1.0 起，静默失效已修） |
 | `8022-param-lab.mjs` | 参数对照实验台（固定关×固定阵容×固定海克斯×配对 seed） | 先 `node tools/8022-param-lab.mjs --sample --stage 3 --runs 1000` 出阵容清单，再 `--stage 3 --runs 100 [--patch 补丁.json --json]` | 逻辑在 `8023-param-lab-core.js`（浏览器/node 共用），CLI 只是薄壳；补丁路径写错直接报错，防「补丁没生效」被读成「参数没影响」 |
-| `8033-fetch-pool.mjs` | 创意摸奖外部词条池维护（写 `8045-idea-pool-additions.json`） | `node tools/8033-fetch-pool.mjs --keywords` / `--add "..." --dim effect` / `--promote` / `--archive` | 手动跑；新词条默认 `tag='待确认'`，人工过目再转正 |
+| `8049-fetch-pool.mjs` | 创意摸奖外部词条池维护（写 `8053-idea-pool-additions.json`） | `node tools/8049-fetch-pool.mjs --keywords` / `--add "..." --dim effect` / `--promote` / `--archive` | 手动跑；新词条默认 `tag='待确认'`，人工过目再转正 |
 | `build-versioned-site.mjs` | 产出 `_site/` 版本化部署副本（给 import / script src / new URL 加 `?v=<sha>`） | `BUILD_V=<版本号> node tools/build-versioned-site.mjs` | 源码零改动；GitHub Pages 10 分钟缓存的解法，只在发布线用 |
 | `health_auto_check.py` | 自动体检一键（后台拉起、按预算秒/关卡/轮数扫覆盖率） | `python3 tools/health_auto_check.py 600 8 100 1` | 属体检线，判据与账本口径看 `tests/` 与 `体检条目.md`，不要拿它的数字当胜率 |
-| `8044b-server.js` | 工具链本地静态服务器（零依赖，端口 8765，起了才有 secure context） | `node tools/8044b-server.js` 或双击 `启动工具箱.bat` | 浏览器工具页的本地宿主；`file://` 双击开会让 `showDirectoryPicker` 等 API 失效 |
+| `8052-server.js` | 工具链本地静态服务器（零依赖，端口 8765，起了才有 secure context） | `node tools/8052-server.js` 或双击 `启动工具箱.bat` | 浏览器工具页的本地宿主；`file://` 双击开会让 `showDirectoryPicker` 等 API 失效 |
 
 > **一键护栏**：`npm run verify:tools` = `828` → `829` → `818` → `check-manifest --strict` 四步串（**不再等于单独跑 828**）。
 > `npm run test:health` = `tests/run-all.mjs` + `verify:tools`。当日状态：前三步全绿，第四步因 806 断链红。
@@ -89,8 +89,8 @@
 - `8046-energy-compare.js`：**能量对照评测**（顶栏按钮「⚡ 能量对照评测」，独立面板不联动备用工具），走 worker `kind:'energyAB'` 同种子配对跑「开能量 / 关能量」（关能量 = 把 `config.energyUlt` 的 `attackGain/hitMin/hitMax` 临时置 0）。V1.1.0 起出：①「关卡整体」；②「强精英单核」；③ 可选「弱精英/带技能单位」（`weakUnit` 明教侧强制带该 M 值单位，自然在场则保留）与「四职业通用奥义」（`career` 第6人模板对局、无海克斯、敌方第6人四职业轮转且开/关两臂同序列），两者默认不勾；④ **「奥义归因与能量受益」表**（`unitStats` 按 `阵营|名字` 汇总：放出率 = 至少放 1 次奥义的人次占比、场均奥义、首次奥义均回合、主放奥义名、同 uid 配对开/关场均伤害增益与回血增益），支持关卡/阵营筛选与多口径排序。奥义识别靠战报 `SKILL_ANNOUNCE` 的 `energyUlt:true` 标记（373 `announce` 发出），只读 `onStep` 日志不改战斗结算。结果存 `ming_energy_compare_v1`。命令行同口径：`node tools/8019-cli-bench.mjs energy --runs 20 [--weak all|杨逍,范遥] [--careers 1]`。
 - `8031-ablation-lab.html`：消融实验室（姊三因素归因：关姐姐海克斯 / 关乾坤衍生 / 关附身）。
   跑批在 `816 kind:'ablation'`，开关走 `globalThis.MING_ABLATION`，**只改「是否应用」不改种子公式**；分桶目前只拆第 3 关的胖远桥/宋青书（第 4 关敌方也带宋青书旗标，别乱扩，V1.22.1 崩过）。
-- `8032-md-reader.html`：MD 阅读器，dev-index「文档与准则」的文本入口，用法 `?f=<仓库根相对路径>`，手机上看长文档不缩字。
-- `8034-idea-lab.html`：创意摸奖，四类创意 × 三种摸法，合法性按 `content/001` 的 mechanics.type + 824 的 TYPE_GLOSSARY 判定。纯前端不跑战斗。
+- `8048-md-reader.html`：MD 阅读器，dev-index「文档与准则」的文本入口，用法 `?f=<仓库根相对路径>`，手机上看长文档不缩字。
+- `8050-idea-lab.html`：创意摸奖，四类创意 × 三种摸法，合法性按 `content/001` 的 mechanics.type + 824 的 TYPE_GLOSSARY 判定。纯前端不跑战斗。
 - `8035-param-scan.html`：参数扫描（A 敏感度含死参数清单 / B 贪心定向搜索），复用 822/823，不写新跑批逻辑。
 - `8041-weak-elite-eval.js`：弱精英评测（工具箱「🐦 弱精英评测」页签，2026-11-11 从 812 拆出）。算法/口径/渲染 1:1 沿用 812 的弱精英表（`kind:'weakElite'`，natural 对照臂 + 每个弱精英一条臂，同 (关,分片) 同种子），跑完自动往 `ming_elite_eval_snaps` 写一条只含 `parts.weak` 的快照，826 照旧可读。候选名单 = M104/M100/M97 且带技能的单位（按 `content/001-game-data.json` 共 15 个，明教 8 / 六大派 7）。原 `839-reflect-eval.html`（「🛡️ 弱精英测评」）**已并入本页签并删除该页面**。
 - `8043-career-log.js`：生涯记录报表与导出。运行时记账在 `modules/332-career-log.js`（**唯一真源，`player/503` 直接 import 它，不再经 tools**）；本页只读摘要，单局 2~3KB、上限 200 局，不存 steps。
@@ -127,7 +127,7 @@ node 里 import 不起来（也没有 export），要跑批照第二节骨架自
 
 - **是什么**：把仓库代码打成**一摞纯文本**、逐包粘进网页端 AI（DeepSeek 网页）对话框，让它读完再当「大脑」出「旧→新」清单。不是 zip、不是插件、不走网络上传——就是排好版的文本。
 - **唯一真源**：`8007-ai-pack-config.js` 的 `ALL_PROJECT_FILES`（当日 442 项）。`8005-toolkit.js`（打包器）与目录索引都只读这张表；表里写了磁盘却没有 → 包里那个文件显示 `[读取失败: ...]`，网页端就等于没看见这块代码。
-- **怎么发**：`node tools/8044b-server.js`（或双击 `启动工具箱.bat`）→ 开 `8004-toolkit.html` → 勾分组 → 逐包点「复制」→ 去网页端粘贴。
+- **怎么发**：`node tools/8052-server.js`（或双击 `启动工具箱.bat`）→ 开 `8004-toolkit.html` → 勾分组 → 逐包点「复制」→ 去网页端粘贴。
 - **分组**：`FILE_GROUPS` = 引擎核心（必发）/ 引擎扩展（角色渲染）/ 播放器 / UI 与特效 / 引擎低频（不随包）/ 播放器低频（不随包）/ UI 低频（不随包）/ 工具 / 体检 / 📦存档（**默认不勾**，必须排最后：803 按「第一个前缀命中即归组」，兜底会把没命中的塞进引擎核心组）。每组自带 `GROUP_PROMPTS` 主题提示词（包眉「请深入分析…收到全部代码后直接开始协助开发」+ 包尾「××代码发送完毕」）。**第 1 个包固定是「协议与规范」**（04 + 09 + 08 + 12，805 V6.5.1 起自动带，不用手动点协议按钮）。
 - **包格式**（`803:526-558` 的实际输出）：包眉 `📦 引擎 包 3/12（共 N 个文件，合计 X 字符）` + 文件清单 → 每个文件 `// ===== 路径 =====` 紧跟原文 → 超上限的文件切 `[第 i/n 片·共 X 字符]` → 包尾要求网页端回一句「收到，引擎 包 3 已完成」，**你靠这句回执数包有没有发漏**。
 - **切片阈值**：单次复制上限默认 **65000 字节**（805 V6.5.0 / 804 V6.5.0，按 UTF-8 字节判限），「填多少切多少」，超过该值的文件独占一包并按上限继续切。旧版按字符算会超发——中文注释 1 字≈3 字节，大文件字符数只有 6 万但实际 10 万字节。

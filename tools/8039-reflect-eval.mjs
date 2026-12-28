@@ -36,7 +36,7 @@ const toLoad = {
     enums: '../infra/106-battle-enums.js',
     utils: '../infra/102-core-utils.js',
     clock: '../infra/103-clock.js',
-    cfg: '../core/201-config-5v5-test.js',
+    cfg: '../core/201-config-5v5.js',
     unit: '../core/202-unit.js',
     round: '../core/210-battle-round.js',
     stateKeys: '../core/218-state-keys.js',

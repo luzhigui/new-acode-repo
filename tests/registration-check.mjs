@@ -1,52 +1,16 @@
-// 干什么：一条命令核对规则文件的四处登记是否齐全 ——
-//   tests/health-rules/*.js  ↔  9002health-monitor.js（import 装载）
-//   ↔ 9005rule-recipes.js（RULE_META 登记）↔ 9004static-scan.js（SCAN_FILES）
-//   ↔ tools/8007-ai-pack-config.js（打包清单，**只读核对**）
-// 为什么要有它：历次复盘都靠 `tests/_tmp-check.mjs` 现写、跑完即删 —— 结论随探针一起消失，
-//   下一次重新踩同样的坑（147~152 就曾整批漏登打包清单）。常驻化之后，漏登是**机器报的**不是人想起来的。
-// 退出码二分（与基线同思路，别让"我无权修的事"把红线永远染红）：
-//   ① tests/ 侧缺失（121/123/124）—— 体检侧自己能修，**硬失败 exit 1**；
-//   ② tools/106 侧 —— **106 是「复制包清单」：打包给网页端 DeepSeek 看的文件子集，
-//      按用户定调（2026-10-02）本就有意不全，新体检规则/runner 不要求往里登记，
-//      重复登记也无害**。故 106 差异只输出一行中性说明，不算待办、不计硬失败、不要去补登。
-// 运行：node tests/registration-check.mjs
-// 预估字节数：约 48.8 KB（49981 字节）
-// V1.14.0 | 2026-12-28 线C/线A 回源：checkSixsectsStructure 两处口径跟上现行架构（不改判据强度、不放宽，只消假红）——
-//   ① 自注册组件识别补 core/247 技能卡 `registerAbilityCard(`（与 registerMechanicHandler/registerElite 同义的自注册，文件求值即注册）；
-//   ② 组件 import 改成传递闭包展开：组件文件自身 named/side-effect import 的其它 3xx 组件（如 342 → 367/368 二级拆分）也算挂上注册链，断链/死文件照咬。
-//   由头：第二十~二十二批 线A-3 壳卡拆真 + 三渡二级拆分后 registration-check 硬红 6 项（均为误红：自注册技能卡被当死导出、二级拆分被当死文件）。
-// V1.13.0 | 2026-12-26 看板 #452：parseRuleModuleRows 收口公共件 tests/_lib/rule-module-table.js（与 9004static-scan 双端同源；wrapper 保持 {found,rows:[{local,from,export}]} 输出不变）；判据/阈值/基线/退码零改。
-// V1.12.0 | 2026-12-23 看板 #360：删除本地 maskQuotedForParse，lexForRegDecl 复用公共 _lib/js-lex-mask.mjs 的 maskLexical；判据/阈值/基线/退码零改。
-// V1.11.0 | 2026-12-23 看板 #359：新增新方法「登记解析格式不变性」对拍自检 selfCheckFormatInvariance —— 五处登记解析器的语义等价写法变体（单双引号/缩进/Tab/尾逗号/注释/跨行）必须同结果，字符串伪声明混入必须零影响；不改判据/阈值/基线。
-// V1.10.0 | 2026-12-23 看板 #356：parseRuleMetaKeys 改在 masked 真对象结构上扫顶层属性键、回 clean 读键原文，支持任意缩进/单双引号/合法标识符裸键，忽略字符串/正则/注释伪键与嵌套键；补正反自证，不改判据/阈值/基线。
-// V1.9.0 | 2026-12-23 看板 #354：parseRuleModuleRows 行字段（local/from/export）改在 masked 真对象区间内按 key 定位、回 clean 读单/双引号字面量，parseRuleExports 中文 name 亦核双引号/任意空白；补双引号正样本 + 字符串伪字段反例自证，与 #340 health-meta 口径对齐；不改判据/阈值/基线。
-// V1.8.0 | 2026-12-22 看板 #350：121/123/124 及 parseRuleExports 改用 masked 真声明定位（正则/字符串/注释同偏移抹空）+ 括号配平切片，防字符串内伪 RULE_MODULES/allRules/RULE_META/SCAN_FILES/rule 导出；补字符串伪声明反例自证；不改判据/阈值/基线。
-// V1.7.0 | 2026-12-22 看板 #335：121/124 解析（parseRuleModuleRows / parseAllRulesRefs / parseRuleMetaKeys）统一复用公共 stripComments 去块/行注释（不伤字符串），补块注释假冒登记正反自证；不改判据/阈值/基线。
-// V1.6.0 | 2026-12-22 看板 #333：123 SCAN_FILES 改精确解析数组字符串集合（复用公共 stripComments 去块/行注释），补块注释样例/子串正反自证；不靠全文子串假绿。
-// V1.5.0 | 2026-12-22 看板 #329：规则登记核对改为逐 ruleNNN 导出（121 RULE_MODULES+allRules / 124 RULE_META 键精确匹配），补多导出正反自证；静态守卫（*-guard.js）沿用 V1.4.1 口径只核 123、不要求 121/124。
 export const VER = 'tests/registration-check.mjs V1.14.0';
-
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 import { maskLexical } from './_lib/js-lex-mask.mjs';
 import { parseRuleModuleTable } from './_lib/rule-module-table.js';
-
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
-
-// ============ V1.3.0：modules/26 拆分结构对账（纯函数，供牙齿探针注入反例）============
-// 入参：entryCode = 308-elite-sixsects.js 源码（已剥行注释）；compSources = { '26elite-sixsects-xxx.js': 源码 }
-// 返回：问题字符串数组（空 = 一致）。判据 (a)~(e) 见文件头 V1.3.0；判据是静态源码级、非运行时。
 export function checkSixsectsStructure(entryCode, compSources) {
     const problems = [];
     const compNames = Object.keys(compSources);
-    // 零触发守卫：解析面为 0 = 正则/扫描失配，硬红（防空跑假绿）
     if (!entryCode || !entryCode.trim()) { problems.push('零触发守卫：入口源码为空'); return problems; }
     if (compNames.length === 0) { problems.push('零触发守卫：组件文件数为 0（目录扫描失效？）'); return problems; }
-
-    // 解析入口里对组件文件的 named import：远端名（as 前）+ 本地绑定名
     const imports = new Map(); // 组件文件名 -> [{ remote, local }]
-    // V1.14.0：named / side-effect import 解析抽成 addImports(code)，入口与组件文件共用（供二级拆分闭包展开）。
     const NAMED_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'/g;
     const SIDE_IMPORT_RE = /import\s*'\.\/(3\d{2}-elite-sixsects-[^']+)'\s*;/g;
     const addImports = (code) => {
@@ -59,18 +23,11 @@ export function checkSixsectsStructure(entryCode, compSources) {
             if (!imports.has(im[2])) imports.set(im[2], []);
             imports.get(im[2]).push(...list);
         }
-        // 第38轮：side-effect import（只挂载、不取导出名的那种写法）也算挂上注册链——
-        //   组件内部自行 registerMechanicHandler（如 342 三渡/炎魔狮王），不需要入口引用导出名。
-        //   老正则只认 named import，会把这类合法组件误判「死文件」。
-        //   ★ 2026-11-29：注释里不要写完整的 import 语句样例——123static-scan 的注释剥离在
-        //   遇到不成对的引号时会失步，把注释里的样例当成真 import 去查，报「./3xx-elite-... 404」假红。
         for (const im of code.matchAll(SIDE_IMPORT_RE)) {
             if (!imports.has(im[1])) imports.set(im[1], []);
         }
     };
     addImports(entryCode);
-    // V1.14.0：二级拆分可达性——组件文件自身 import 的另一组件（如 342 → 367/368）也算挂上注册链；
-    //   从入口出发按传递闭包逐层展开（只展开真实存在的组件源码；入口没挂到的组件仍是死文件，照被 (a) 咬住）。
     const expanded = new Set();
     let grew = true;
     while (grew) {
@@ -86,17 +43,12 @@ export function checkSixsectsStructure(entryCode, compSources) {
         }
     }
     if (imports.size === 0) problems.push('零触发守卫：入口未解析出任何组件 import（解析失配？）');
-
-    // (a) 死文件：组件存在但入口没 import = 拆出去了却没挂上（机制静默失效）
     for (const f of compNames) {
         if (!imports.has(f)) problems.push(`(a) 死文件：${f} 存在但入口未 import（组件没挂上注册链）`);
     }
-    // (b) 断裂：入口 import 的组件文件必须真实存在
     for (const f of imports.keys()) {
         if (!compSources[f]) problems.push(`(b) import 断裂：入口 import 的 ./${f} 不存在`);
     }
-
-    // (c) 死导出 / (e) 漏导出：逐组件文件对账导出面 ↔ 入口引用面
     for (const [f, code] of Object.entries(compSources)) {
         const exported = new Set();
         for (const m of code.matchAll(/export\s+(?:async\s+)?(?:function|const|let|class)\s+(\w+)/g)) exported.add(m[1]);
@@ -105,9 +57,6 @@ export function checkSixsectsStructure(entryCode, compSources) {
         }
         if (exported.size === 0) { problems.push(`零触发守卫：${f} 未解析出任何导出（解析失配？）`); continue; }
         const remoteNames = new Set((imports.get(f) || []).map(x => x.remote));
-        // 自注册组件（文件内自行调 registerMechanicHandler 等）不需要入口引用导出名——
-        //   export 只是给外部/测试用，机制已由组件在模块求值时注册；老口径会误判死导出。
-        //   V1.14.0：补 core/247 技能卡 registerAbilityCard(（文件求值即注册进技能卡表，与上两者同义）。
         const selfRegisters = /(?<![\w$.])register(?:MechanicHandler|Elite|LinkPartners|AbilityCard)\s*\(/.test(code);
         for (const name of exported) {
             if (name === 'VER') continue; // 版本元数据不算组件逻辑
@@ -118,8 +67,6 @@ export function checkSixsectsStructure(entryCode, compSources) {
             if (!exported.has(remote)) problems.push(`(e) 漏导出：入口 import 的 ${remote} 在 ${f} 中无 export（浏览器加载即报错）`);
         }
     }
-
-    // (d) 漏 import：入口正文引用注册 API 时必须在 import 绑定里（浏览器加载即 ReferenceError）
     const boundLocals = new Set();
     for (const im of entryCode.matchAll(/import\s*\{([^}]*)\}\s*from\s*'[^']+'/g)) {
         for (const part of im[1].split(',')) {
@@ -135,14 +82,10 @@ export function checkSixsectsStructure(entryCode, compSources) {
     }
     return problems;
 }
-
-// ============ V1.8.0：文件内真声明定位（masked：注释/字符串/正则同偏移抹空）============
 function lexForRegDecl(src) {
     const clean = stripComments(String(src || ''));
     return { clean, masked: maskLexical(clean) };
 }
-
-// 在 masked 上定位 `... = [` / `... = {` 真声明并按括号配平切片，回 clean 同偏移取回原内容。
 function readDeclPair(clean, masked, declRe, openCh, closeCh) {
     const m = declRe.exec(masked);
     if (!m) return null;
@@ -161,8 +104,6 @@ function readDeclBlock(clean, masked, declRe, openCh, closeCh) {
     const pair = readDeclPair(clean, masked, declRe, openCh, closeCh);
     return pair ? pair.cleanBlock : null;
 }
-// 在真对象区间内词法扫描 key（支持裸标识符与单/双引号键、任意空白），回读单/双引号字面量值；
-// 字符串/模板串里的伪 `key: value` 被整段跳过，不会当真字段（#354，与 #340 health-meta 口径对齐）。
 function findStrProp(clean, start, end, key, accept = () => true) {
     let i = start;
     while (i < end) {
@@ -205,12 +146,10 @@ function findStrProp(clean, start, end, key, accept = () => true) {
 function readStrProp(clean, start, end, key) {
     return findStrProp(clean, start, end, key);
 }
-
 function skipWsAt(src, i) {
     while (i < src.length && /\s/.test(src[i])) i++;
     return i;
 }
-
 function readQuotedAt(src, i) {
     const q = src[i];
     if (q !== "'" && q !== '"') return null;
@@ -224,14 +163,9 @@ function readQuotedAt(src, i) {
     }
     return null;
 }
-
 function findChineseNameProp(clean, _masked, start, end) {
     return findStrProp(clean, start, end, 'name', v => /[\u4e00-\u9fff]/.test(v));
 }
-
-// ============ V1.5.0：逐 ruleNNN 导出核对 121/124（纯函数，主流程与正反自证共用）============
-// 旧版 ruleName(code) 只抓文件里第一个 name:，多导出文件第 2 条规则漏登 121/RULE_META 仍判绿（#329 根因）。
-// 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
 export function parseRuleExports(code) {
     const { clean, masked } = lexForRegDecl(code);
     const out = [];
@@ -250,7 +184,6 @@ export function parseRuleExports(code) {
     }
     return out;
 }
-
 export function parseRuleModuleRows(src) {
     const parsed = parseRuleModuleTable(src);
     const rows = [];
@@ -264,7 +197,6 @@ export function parseRuleModuleRows(src) {
     }
     return { found: parsed.found, rows };
 }
-
 export function parseAllRulesRefs(src) {
     const { clean, masked } = lexForRegDecl(src);
     const block = readDeclBlock(clean, masked, /const\s+allRules\s*=/, '[', ']');
@@ -274,7 +206,6 @@ export function parseAllRulesRefs(src) {
     const viaB = [...block.matchAll(/B\(\s*'([\w$]+)'\s*\)/g)].map(x => x[1]);
     return idents.concat(viaB);
 }
-
 export function parseScanFilesPaths(src) {
     const { clean, masked } = lexForRegDecl(src);
     const block = readDeclBlock(clean, masked, /export\s+const\s+SCAN_FILES\s*=/, '[', ']');
@@ -283,7 +214,6 @@ export function parseScanFilesPaths(src) {
     for (const mm of block.matchAll(/['"]([^'"]+)['"]/g)) paths.add(mm[1]);
     return paths;
 }
-
 export function selfCheckScanFilesParse() {
     const good = "export const SCAN_FILES = [\n    './health-rules/9001-a.js',\n    \"./health-rules/9002-b.js\"\n];";
     const ok = parseScanFilesPaths(good);
@@ -312,9 +242,6 @@ export function selfCheckScanFilesParse() {
     console.log('SCAN_FILES 精确解析自证: 1 正样本 PASS，块注释/行注释/子串/字符串伪声明 4 类反例全拒');
     return true;
 }
-
-// 在 masked 真代码结构上扫顶层对象属性键，回 clean 读键原文（单/双引号或合法标识符裸键）；
-// 任意缩进/换行/尾逗号，字符串/正则/模板/注释里的伪键与嵌套键一律不收（#356）。
 function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked.length) {
     const keys = new Set();
     let depth = 0, expectKey = true;
@@ -358,15 +285,12 @@ function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked.length
     }
     return keys;
 }
-
 export function parseRuleMetaKeys(src) {
     const { clean, masked } = lexForRegDecl(src);
     const pair = readDeclPair(clean, masked, /export\s+const\s+RULE_META\s*=/, '{', '}');
     if (pair === null) return new Set();
     return extractTopLevelObjectKeys(pair.cleanBlock, pair.maskedBlock);
 }
-
-// V1.7.0 #335 正反自证：块注释/行注释里的假登记样例不得被 121/124 解析器当成真登记；字符串里的注释符必须原样保留。
 export function selfCheckRuleCommentParse() {
     const fakeFrom = './' + 'health-rules/9197-fake.js';
     const good = [
@@ -458,7 +382,6 @@ export function selfCheckRuleCommentParse() {
     console.log('规则登记解析自证: 1 正样本 PASS（字符串内注释符保留），块/行注释/字符串伪声明 6 类反例全拒');
     return true;
 }
-
 export function checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc, recipesSrc }) {
     const { rows } = parseRuleModuleRows(monitorSrc);
     const used = new Set(parseAllRulesRefs(monitorSrc));
@@ -483,8 +406,6 @@ export function checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc, rec
     }
     return { miss121, missArray, miss124, noName, noExports, exportCount };
 }
-
-// 正反自证：多导出文件的第 2 条规则在 121 表 / allRules / 124 任一处缺失都必须报红。
 export function selfCheckRuleExportReconcile() {
     const demoCode = "export const rule900 = {\n    group: 'x', name: '示例规则一(回归)', test() { return 'skip'; }\n};\n"
         + "export const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};";
@@ -519,8 +440,6 @@ export function selfCheckRuleExportReconcile() {
     console.log(`逐导出规则自证: 1 正样本 PASS（多导出 2 规则），${bad.length} 反例全红`);
     return true;
 }
-
-// #354 自证：121 表行字段与规则 name 支持单/双引号与任意空白，字符串内伪字段/伪 name 一律不误收。
 export function selfCheckRuleDoubleQuotes() {
     const from = './' + 'health-rules/9198-demo.js';
     const dq = 'const RULE_MODULES = [\n'
@@ -538,7 +457,6 @@ export function selfCheckRuleDoubleQuotes() {
     if (exps.length !== 2 || exps[0].name !== '示例规则一(回归)' || exps[1].name !== '示例规则二(回归)') {
         throw new Error('双引号规则 name 正样本异常: ' + JSON.stringify(exps));
     }
-    // 字符串伪字段：模块表里的字符串与规则文件里的模板字符串都不算真登记
     const pseudoRows = 'const RULE_MODULES = [\n'
         + '  "{\\"local\\": \\"rule999\\", \\"from\\": \\"' + from + '\\", \\"export\\": \\"rule999\\"}",\n'
         + '  { local: "rule900", from: "' + from + '", export: "rule900" }\n];';
@@ -554,8 +472,6 @@ export function selfCheckRuleDoubleQuotes() {
     console.log('双引号字段自证: 2 正样本（双引号/Tab/任意空白 + 混合引号）PASS，2 反例（字符串伪行字段/伪 name）全拒');
     return true;
 }
-
-// #356 自证：RULE_META 顶层键支持任意缩进/单双引号/合法标识符裸键；字符串/正则/注释伪键与嵌套键全拒。
 export function selfCheckRuleMetaKeys() {
     const good = [
         'export const RULE_META = {',
@@ -589,9 +505,6 @@ export function selfCheckRuleMetaKeys() {
     console.log('RULE_META 顶层键自证: 1 正样本（2/4 空格/Tab/单双引号/裸键/尾逗号）PASS，块注释/字符串/正则/行注释/嵌套键/坏键 6 类反例全拒');
     return true;
 }
-
-// #359 新方法：登记解析「格式不变性」对拍 —— 不改判据，只钉死「语义等价的 JS 写法必须解析出同一结果」。
-// 逐点补引号/缩进/裸键连修多轮；这道对拍让今后任何合法写法变体（及混入的字符串伪声明）都逃不过回归。
 export function selfCheckFormatInvariance() {
     const from = './' + 'health-rules/9198-demo.js';
     const groups = [
@@ -666,7 +579,6 @@ export function selfCheckFormatInvariance() {
     console.log(`登记解析格式不变性对拍: ${groups.length} 组 / ${assertions} 路 PASS（语义等价写法同结果，字符串伪声明零影响）`);
     return true;
 }
-
 async function main() {
     selfCheckRuleExportReconcile();
     selfCheckRuleDoubleQuotes();
@@ -678,52 +590,34 @@ async function main() {
     const ruleFiles = all.filter(f => f.endsWith('.js')).sort();
     const ruleCodes = {};
     for (const f of ruleFiles) ruleCodes[f] = await read('./health-rules/' + f);
-
-    // ⚠ 必须先剥行注释再匹配：负向测试实测 —— 把 import 整行注释掉后，旧版依旧认为"已登记"
-    //   （注释里的 './health-rules/xxx.js' 与 import 正则都能被匹配到），等于检查器对注释视而不见。
-    //   与第 24 轮修 123static-scan「不剥注释致误报」同源，只是这里方向相反：它是误报，这里是假绿。
     const stripLineComments = (s) => s.replace(/^\s*\/\/.*$/gm, m => ' '.repeat(m.length));
     const t121 = stripLineComments(await read('./9002health-monitor.js'));
     const t123 = stripLineComments(await read('./9004static-scan.js'));
     const t124 = stripLineComments(await read('./9005rule-recipes.js'));
-    // 只读：tools/ 按官方协议不改，这里仅核对
     const t106 = await read('../tools/8007-ai-pack-config.js');
-
     const scanPaths = parseScanFilesPaths(t123);
     const exportRecon = checkRuleExportReconcile({ ruleFiles, ruleCodes, monitorSrc: t121, recipesSrc: t124 });
     const miss121 = exportRecon.miss121, missArray = exportRecon.missArray, miss124 = exportRecon.miss124;
     const noName = exportRecon.noName, noExports = exportRecon.noExports;
     const miss123 = [], miss106 = [];
-    // 静态守卫（*-guard.js）：独立 Node 脚本，导出 scanXxx() 由 CI/手动跑，不是回放规则（无 test()、无中文 name）。
-    //   只要求 123 SCAN_FILES 登记（语法/import 覆盖），不要求 121/124 回放登记。
     const isStaticGuard = (f) => /-guard\.js$/.test(f);
     for (const f of ruleFiles) {
         if (!scanPaths.has('./health-rules/' + f)) miss123.push(f);
         if (isStaticGuard(f)) continue;
         if (!t106.includes('health-rules/' + f)) miss106.push(f);
     }
-
-    // 打包清单里的重复项（tools/106 现确有 121/122 各登记两次）
     const entries = [...t106.matchAll(/'([^']*tests\/[^']+)'/g)].map(m => m[1]);
     const seen = new Set(), dup106 = [];
     for (const e of entries) {
         if (seen.has(e)) dup106.push(e);
         seen.add(e);
     }
-    // runner / 基线类文件是否被打包清单收进去（同样只报不改）
     const runners = [
         'tests/9001test-runner.html', 'tests/9021-baseline.js', 'tests/baselines/baseline-v1.json',
         'tests/rules-replay.mjs', 'tests/smoke-headless.mjs', 'tests/registration-check.mjs',
         'tests/coverage-report.mjs'
     ];
     const missRunner = runners.filter(r => !t106.includes(r));
-
-    // ============ 第 50 轮新增：121 内部「import ↔ allRules 数组」一致性 ============
-    // 只 import 不进数组 = 浏览器侧该规则从不执行；只进数组不 import = 直接 ReferenceError。
-    // 两者都不会被旧版检查发现，故各自单列为一类硬失败。
-    // 解析 121 规则 import 的**本地绑定名**（allRules 引用的就是本地名）。
-    // 必须支持别名 `import { rule156 as rule103 }`：旧正则要求 `(rule\d+)\s*}` 紧邻花括号，
-    // 别名项隔着 ` as ` 整条漏匹配 ⇒ rule103 被误判「数组引用未 import」假红（V1.2.0，2026-10-08）。
     const imported = [];
     for (const im of t121.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/health-rules\//g)) {
         for (const part of im[1].split(',')) {
@@ -731,33 +625,19 @@ async function main() {
             if (mm) imported.push(mm[2] || mm[1]); // 有别名取本地绑定名，否则取原名
         }
     }
-    // V1.4.0（第 196 轮）：121 的规则装载改为 `const RULE_MODULES = [{ local, from, export }]` 表驱动
-    //   动态 import，静态 import 已全部移除。若只认静态 import，这里会把 123 条全判成「数组引用未 import」，
-    //   属于**守门人跟不上被守对象的合法重构**（守卫变噪音），也会掩盖真正的漏登记。
-    //   新口径三处对齐：① 表条目 = import（local 名）；② 数组 = B('local')；③ 两边互为补集。
-    //   注意：表里登记了但数组没写 = 浏览器侧从不执行；数组写了但表里没有 = B() 会抛「缺登记」。
     const tableLocals = parseRuleModuleRows(t121).rows.map(r => r.local);
     const importedUnion = [...new Set(imported.concat(tableLocals))];
-    // 兼容两种写法：直接标识符（旧）与 B('rule70')（第 196 轮起）。
-    // ⚠ parseAllRulesRefs 不去重：重复登记必须能被 dupArray 抓到（第一版这里用了 Set，把「同一规则写两遍」这条守卫
-    //   改瞎了，反向自证当场发现）。去重只用于集合比较，见下方 inArrayUniq。
     const inArray = parseAllRulesRefs(t121);
     const inArrayUniq = [...new Set(inArray)];
-    // 表驱动时 B('x') 每处都会出现一次，去重后再判重复登记；重复的本质是同一规则在数组里写两遍
     const dangling = importedUnion.filter(r => !inArrayUniq.includes(r));   // import 了但不执行
     const orphan = inArrayUniq.filter(r => !importedUnion.includes(r));     // 执行了但没 import（会崩）
     const dupArray = inArray.filter((r, i) => inArray.indexOf(r) !== i);
-
-    // ============ V1.3.0：modules/26 拆分结构对账（源码级静态，非运行时）============
     const modDir = new URL('../modules/', import.meta.url);
     const modFiles = (await readdir(modDir)).filter(f => /^3\d{2}-elite-sixsects-.+\.js$/.test(f)).sort();
     const compSources = {};
     for (const f of modFiles) compSources[f] = stripLineComments(await readFile(new URL(f, modDir), 'utf8'));
-    // 第38轮：入口同时取 308（六大派 named import）+ 301（统一装配 side-effect import）两份源码合并对账——
-    //   单看 308 会把挂在 301 的 342 误判死文件；单看 301 又会把 308 里 named 引用的组件误判死导出。
     const entry26 = stripLineComments(await read('../modules/308-elite-sixsects.js')) + '\n' + stripLineComments(await read('../modules/301-reg-mechanics.js'));
     const sixProblems = checkSixsectsStructure(entry26, compSources);
-
     const hard = [];
     if (miss121.length) hard.push(['9002health-monitor.js RULE_MODULES 未登记规则导出', miss121]);
     if (missArray.length) hard.push(['121 RULE_MODULES 已登记但 allRules 未引用', missArray]);
@@ -769,7 +649,6 @@ async function main() {
     if (noName.length) hard.push(['规则文件取不到中文 name（无法核 124）', noName]);
     if (noExports.length) hard.push(['规则文件未解析出 ruleNNN 导出（解析失配？）', noExports]);
     if (sixProblems.length) hard.push(['modules/301 拆分结构对账失败（死文件/断裂/死导出/漏 import/漏导出）', sixProblems]);
-
     console.log(`登记一致性：health-rules ${ruleFiles.length} 个文件 / 规则导出 ${exportRecon.exportCount} 条 · 打包清单含 tests 条目 ${entries.length} 条 · modules/301 入口 + ${modFiles.length} 个组件文件`);
     if (hard.length) {
         console.log(`\n[硬失败] tests/ 侧登记缺失（体检侧自修，共 ${hard.length} 类）：`);
@@ -780,17 +659,12 @@ async function main() {
     } else {
         console.log(`✅ 121 / 123 / 124 三处登记齐全（逐 ruleNNN 导出核对 ${exportRecon.exportCount} 条 + 121 内 import↔allRules 数组一致：${inArray.length} 条规则进执行数组）· modules/301 拆分结构一致（入口 + ${modFiles.length} 组件，死文件/断裂/死导出/漏 import/漏导出 均无）`);
     }
-
-    // 106 是给网页端 DeepSeek 的复制包清单，有意不全（见头部 V1.1.1 说明）：
-    // 新规则/runner 未纳入、或个别条目重复，均为预期内，不核对、不报待办、不要补登。
     const diff106 = miss106.length + missRunner.length + new Set(dup106).size;
     if (diff106 > 0) {
         console.log(`ℹ tools/806 复制包清单与 tests/ 现有 ${diff106} 处差异（新规则/runner 未纳入或重复）——复制包有意不全，属预期内，不核对`);
     }
     if (hard.length) process.exit(1);
 }
-
-// CLI 入口守卫：被牙齿探针 import 时只取 checkSixsectsStructure 纯函数，不跑 main（V1.3.0，与 contract-consistency 同口径）
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     main().catch(e => { console.error('[registration-check] 失败：', e); process.exit(1); });
 }

@@ -1,4 +1,4 @@
-import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/260-state-accessors.js';
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 13.1 KB（13412 字节）
 export const VER = 'modules/340-common-mech-disciples.js V1.4.2';
@@ -202,6 +202,5 @@ export const antiPoisonHandler = {
     }
 };
 
-registerMechanicHandler(MECHANIC_TYPES.WOODEN_DUMMY, woodenDummyHandler);
 registerMechanicHandler(MECHANIC_TYPES.DESPERATE, desperateHandler);
 registerMechanicHandler(MECHANIC_TYPES.ANTI_POISON, antiPoisonHandler);

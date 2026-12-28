@@ -19,7 +19,7 @@ globalThis.fetch = async (url) => {
     const t = fs.readFileSync(p, 'utf8');
     return { ok: true, json: async () => JSON.parse(t) };
 };
-const cfgMod = await import('../core/201-config-5v5-test.js');
+const cfgMod = await import('../core/201-config-5v5.js');
 await cfgMod.loadGameData();
 const CONFIG = cfgMod.CONFIG;
 const { HERO_FLAGS } = await import('../core/202-unit.js');

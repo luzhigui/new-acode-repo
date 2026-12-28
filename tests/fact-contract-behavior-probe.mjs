@@ -1,16 +1,4 @@
-// tests/fact-contract-behavior-probe.mjs V1.0.2 | 2026-12-27 看板 #451/#455/#461
-// 干什么：fact 契约「声明 → 产出 → 消费」最小行为探针（V3.3 从检查源码长什么样转向验证战斗行为对不对）。
-//   目标一 FACT_TYPES.ROUND_START：FACT_SPECS 声明 requiredFields:['round'] + renderFn:'renderRoundStartFact'；
-//   目标二 FACT_TYPES.ROUND_END（#455）：同窗口验证声明 → 真回放产出 → renderRoundEndFact 消费非空文本；
-//   目标三 FACT_TYPES.ENDLESS_BREATH（#461）：同窗口验证声明（requiredFields:['unitName','heal']）→ 真回放产出 → renderEndlessBreathFact 消费非空文本；
-//   真跑单场引擎回放取实际发射的 fact，再调用真正注册的渲染器消费它（不是只查注册文本是否存在）。
-//   反向样本：FACT_TYPES.XING_FEN_EXTRA_ATTACK 在同一样本窗口内「已声明但未产出」，说明判据边界（≠ 全局死代码）。
-// 用法：node tests/fact-contract-behavior-probe.mjs [--selftest]
-// 退出码：0 = 三个目标链三段全通且反向样本如实报未产出；1 = 有缺口；只读、不写盘、不录基线、不进 CHECKS。
-// 预估字节数：约 11.6 KB（11911 字节）
 export const VER = 'tests/fact-contract-behavior-probe.mjs V1.0.2';
-
-// 环境垫片（与 fact-emission-census.mjs 同源，必须在引擎 import 之前）
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
@@ -20,8 +8,7 @@ globalThis.fetch = async (url) => {
     const p = fileURLToPath(new URL(url));
     return { ok: true, status: 200, json: async () => JSON.parse(readFileSync(p, 'utf8')) };
 };
-
-import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5-test.js';
+import { CONFIG, loadGameData, loadHexEnhanceData } from '../core/201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { createRoundStepper } from '../core/210-battle-round.js';
 import { initBattleTeams } from '../modules/330-battle-init.js';
@@ -32,7 +19,6 @@ import { FACT_SPECS } from '../infra/107-fact-contract.js';
 import { getFactRenderer } from '../render/406-fact-registry.js';
 import '../render/411-facts-misc.js'; // 副作用：registerFactRenderer(ROUND_START/ROUND_END, renderRoundStartFact/renderRoundEndFact)
 import '../render/410-facts-heal.js'; // 副作用：registerFactRenderer(ENDLESS_BREATH, renderEndlessBreathFact)
-
 function* walkFacts(nodes) {
     for (const n of (nodes || [])) {
         if (!n || typeof n !== 'object') continue;
@@ -43,8 +29,6 @@ function* walkFacts(nodes) {
         if (inner) yield* walkFacts(inner);
     }
 }
-
-// 纯函数：三段链路判定（声明 / 产出 / 消费），可用合成夹具做正反自证
 export function probeChain({ factType, declared, emitted, renderer, renderOutput }) {
     const gaps = [];
     if (!declared) gaps.push(`未声明：FACT_SPECS 缺 ${factType}`);
@@ -52,14 +36,12 @@ export function probeChain({ factType, declared, emitted, renderer, renderOutput
     const valid = emitted.filter(f => required.every(k => f[k] !== undefined && f[k] !== null));
     if (emitted.length === 0) gaps.push(`未产出：回放 0 条 ${factType}`);
     else if (valid.length < emitted.length) gaps.push(`契约字段缺失：${emitted.length - valid.length} 条缺 ${required.join('/')}`);
-    // renderLog 把 fact.data 传给渲染器；渲染器返回 { type, text } 或字符串
     const textOf = (o) => (o && typeof o === 'object') ? String(o.text ?? '').trim() : String(o ?? '').trim();
     const outText = textOf(renderOutput);
     if (typeof renderer !== 'function') gaps.push(`未消费：渲染器未注册（${factType}）`);
     else if (valid.length > 0 && !outText) gaps.push('未消费：渲染器对真实 fact 返回空输出');
     return { declared: !!declared, emitted: emitted.length, consumed: typeof renderer === 'function' && !!outText, gaps };
 }
-
 export function selfCheck() {
     const cases = [];
     const add = (label, ok, detail) => cases.push({ label, ok: !!ok, detail: detail || '' });
@@ -83,7 +65,6 @@ export function selfCheck() {
     if (bad.length) { console.error(`❌ fact-contract-behavior-probe --selftest：${bad.length}/${cases.length} 失败`); process.exit(1); }
     console.log(`✅ fact-contract-behavior-probe --selftest：${cases.length}/${cases.length} PASS（${VER}）`);
 }
-
 async function main() {
     await import('./_lib/install-mechanics.mjs');
     await loadGameData();
@@ -117,7 +98,6 @@ async function main() {
         battleState = { ally: lastStep.ally.map(u => u.clone()), enemy: lastStep.enemy.map(u => u.clone()),
             round: lastStep.round + 1, activeBuffs: lastStep.activeBuffs, allAllies: lastStep.allAllies, _rng: lastStep._rng || rng };
     }
-
     const probeTarget = (factType) => {
         const emitted = (byType.get(factType) || []).map(f => f.data || {});   // 与 renderLog 同口径：渲染器消费 fact.data
         const renderer = getFactRenderer(factType);
@@ -134,7 +114,6 @@ async function main() {
     const reverseEmitted = byType.get(reverseTarget) || [];
     const reverse = probeChain({ factType: reverseTarget, declared: FACT_SPECS[reverseTarget], emitted: reverseEmitted,
         renderer: getFactRenderer(reverseTarget), renderOutput: '' });
-
     console.log(`=== fact 契约行为探针（seed=${seed} stage=${stage} 步=${steps} 结束=${winner || '未分胜负'}）===`);
     for (const t of [start, end, breath]) {
         const text = String(t.renderOutput?.text ?? t.renderOutput).slice(0, 60);
@@ -157,6 +136,5 @@ async function main() {
     console.log('✅ 三个目标契约「声明→产出→消费」全通，反向样本如实标注样本窗口边界');
     process.exit(0);
 }
-
 if (process.argv.includes('--selftest')) selfCheck();
 else main().catch(e => { console.error('❌ fact-contract-behavior-probe 异常：', e); process.exit(1); });

@@ -1,5 +1,5 @@
 // ===== ../tools/8010-hex-dashboard.js =====
-import { CONFIG, VER as ENGINE_VER, loadGameData, getGameData, loadHexEnhanceData, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5-test.js';
+import { CONFIG, VER as ENGINE_VER, loadGameData, getGameData, loadHexEnhanceData, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5.js';
 import { runParallel, getPoolSize } from './8018-shared-worker-runner.js';
 import { HEX_NAMES } from './8027-tool-registry.js';
 
@@ -42,9 +42,9 @@ export const VER = 'tools/8010-hex-dashboard.js V6.9.6';
 // V6.7.0 | 2026-10-30 模式对比表结构简化：删「强弱Δ常规」+ 三列「净」，改成四列胜率 + 四列差值
 //   （每个模式 = 该海克斯胜率 − 本模式全海克斯平均，四列各算各的，不跨模式相减）。
 // V6.6.8 | 2026-10-30 真根因修复（`Cannot read properties of null (reading 'buffs')`）：
-//           core/201-config-5v5-test V6.8.5 的 BUFFS 是 getter（= getGameData().buffs），游戏数据未加载时读它必抛 TypeError。
+//           core/201-config-5v5 V6.8.5 的 BUFFS 是 getter（= getGameData().buffs），游戏数据未加载时读它必抛 TypeError。
 //           ① 自动跑原先「先 if (!CONFIG.BUFFS) 再 await loadGameData()」顺序写反 → getter 先炸、
-//             await 永远走不到（线上堆栈：at get BUFFS core/201-config-5v5-test:290 ← HTMLButtonElement click）；
+//             await 永远走不到（线上堆栈：at get BUFFS core/201-config-5v5:290 ← HTMLButtonElement click）；
 //             改为先查 getGameData()（未加载返回 null，不抛），再无脑 await loadGameData()（幂等）。
 //           ② 详情卡 openHexDetail 同样在「未加载就点海克斯名」时炸同一句，改为先确保加载。
 // V6.6.7 | 2026-10-30 报错自证：异常块追加「版本 + 出错文件行号」，截图即可判定跑的是新版还是手机缓存旧版；
@@ -63,7 +63,7 @@ export const VER = 'tools/8010-hex-dashboard.js V6.9.6';
 const KEY = 'ming_hex_battle_log';
 // V6.9.3 记录版本标记：新战绩落「本工具 + 引擎配置」版本，同一榜混入多版本时才能显式喊出来
 const TOOL_VER = VER.replace(/^tools\/8010-hex-dashboard\.js\s*/, '');
-const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5-test\.js\s*/, '');
+const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5\.js\s*/, '');
 const REC_VER = `${TOOL_VER}｜引擎 ${ENGINE_VER_TXT}`;
 // 2026-10-14 阵容模式：战绩按模式分键存储（常规沿用旧键，历史数据不丢），切换即换榜。
 // 消费端在 116 runHexStageJob：四模式统一「拒绝采样重掷自然阵容」（sister=含姊 / brother=含妹 / none=无小昭），不设 force、同一把尺子。

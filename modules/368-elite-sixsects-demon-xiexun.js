@@ -1,4 +1,4 @@
-import { getStateShield, setStateBaseAtk, setStateShield } from '../core/260-state-accessors.js';
+import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-state-keys.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
 // 预估字节数：约 16.0 KB（约 16360 字节）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite

@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
 <!-- V6.5.5 | 2026-12-28 能量对照评测（8046）升级：面板新增可选「弱精英/带技能单位」与「四职业通用奥义」两组复选框，
      结果区新增「奥义归因与能量受益」表（放出率/场均奥义/首次均回合/伤害与回血增益），配 worker V1.26.0。
      V6.5.3 | 2026-12-26 口径纠正：平衡告警保持原名原功能移入备用工具（8026 恢复挂载）；顶栏原「平衡告警」位置新增独立「⚡ 能量对照评测」（8046）。
@@ -722,7 +722,7 @@
             grid.querySelectorAll('.tc-card').forEach(card => {
                 card.addEventListener('click', () => {
                     const key = card.dataset.tool;
-                    if (key === 'idea') { openInPage('8034-idea-lab.html', '🎲 创意摸奖'); return; }
+                    if (key === 'idea') { openInPage('8050-idea-lab.html', '🎲 创意摸奖'); return; }
                     if (key === 'balance') { callToolGlobal('openBalanceAlert'); return; }
                     if (key === 'param') { openInPage('8035-param-scan.html', '📊 参数扫描'); return; }
                     if (key === 'voice') { window.openVoicePanel(); return; }
@@ -820,7 +820,7 @@
         // V6.4.7：002-hex-enhance.json 也要预加载——小昭 hexEnhance 已迁出 200（姐妹强化/妹永久数据在 201），
         //   112/126/108 等工具与每次建队都会读，缺则整页相关功能抛「002-hex-enhance.json 缺 sister 段」。
         //   失败只 warn，由使用方各自重试（与 V6.4.6 同口径）。
-        import { loadGameData, loadHexEnhanceData } from '../core/201-config-5v5-test.js';
+        import { loadGameData, loadHexEnhanceData } from '../core/201-config-5v5.js';
         loadGameData().catch(e => console.warn('游戏数据预加载失败（使用时各工具会重试）:', e));
         loadHexEnhanceData().catch(e => console.warn('海克斯强化数据(201)预加载失败（使用时各工具会重试）:', e));
     </script>

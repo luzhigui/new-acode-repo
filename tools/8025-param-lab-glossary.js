@@ -5,7 +5,7 @@
 //   mechanics[i] 顶层的 type 只是机制大类（如 dotTick / linkAttack）。内层没有才退回顶层。
 // 维护：新增 mechanics type、新字段或新 CONFIG 键时在这里补一条，没登记的类型/字段会退化成显示原文，不报错。
 
-import { getSkillDesc } from '../core/201-config-5v5-test.js';
+import { getSkillDesc } from '../core/201-config-5v5.js';
 
 // V2.8.2 | 2026-11-08 | 002-hex-enhance 删除 sister.carry.multiTarget 后同步删表项； 补登两个新参数：duanChui.atkHalfRatio（0.5 = 攻击减半）、qianKunDerived.minReduce（乾坤减伤保底 0.5 点）。
 export const VER = 'tools/8025-param-lab-glossary.js V2.8.2';
@@ -42,7 +42,7 @@ export { UNIT };
 //   nineYang.healPct/healRatio、bloodSiphon.leechMin/leechMax、bloodDodge.minRatio/maxRatio、
 //   qianKun.*、qianKunUpgraded.*、qianKunDerived.*、spiderFly.xiaoZhaoDoubleStrikeChance、
 //   rebelStrike.dmgBonus、WARRIOR_BREAK_DEF_TIERS.chance，以及 FIELD_GLOSSARY 里 roles.fortify 的两项。
-//   这批数据已按 ÷100 改写（content/001-game-data + core/201-config-5v5-test CONFIG），引擎读取点同步改成直接使用或 ×100 还原，
+//   这批数据已按 ÷100 改写（content/001-game-data + core/201-config-5v5 CONFIG），引擎读取点同步改成直接使用或 ×100 还原，
 //   白名单因此删除 —— 现在任何百分数字段都按 pct（1 = 100%）显示、按 ÷100 落盘。
 //   若将来又冒出「10 = 10%」的字段，就在此处重建白名单，并让 unitOf 重新查它。
 

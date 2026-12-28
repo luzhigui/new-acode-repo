@@ -10,7 +10,6 @@
 export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.1';
 
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
@@ -37,11 +36,6 @@ export function hasDisguiseEffect(unit) {
     return !!(inst && (inst.rounds || 0) > 0);
 }
 
-export const doubleFaceHandler = {
-    fields: {},
-    // 2026-12-25 起双面观音由技能卡 pengYingYu.doubleFace 接管（内容表条目保留给校验/公告）
-    install() {}
-};
 
 registerAbilityCard({
     id: CARD_ID,
@@ -207,4 +201,3 @@ registerEffectBehavior(KIND, {
     }
 });
 
-registerMechanicHandler(MECHANIC_TYPES.DOUBLE_FACE, doubleFaceHandler);

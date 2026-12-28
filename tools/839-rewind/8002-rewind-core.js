@@ -6,7 +6,7 @@ export const VER = 'tools/839-rewind/8002-rewind-core.js V1.3.0';
 
 import { GlobalStore, getPlayerContext } from '../../infra/104-global-store.js';
 import { STORE_ACTION_TYPES, FLASH_TYPES, DROP_TYPES, LOG_ENTRY_TYPES } from '../../infra/106-battle-enums.js';
-import { STATE } from '../../core/201-config-5v5-test.js';
+import { STATE } from '../../core/201-config-5v5.js';
 import { getLiveRecordedSteps } from '../../player/513-battle-export.js';
 import { syncStoreFromStep, setRound } from '../../player/506-player-step-sync.js';
 import { playStepInterleaved, playSingleLogEntry } from '../../player/504-player-play-step.js';

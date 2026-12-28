@@ -1,24 +1,9 @@
-// V1.0.0 | 2026-12-28 看板 #485：过期证人/恒真下界断言家族普查（只读观察；文件：tests/witness-freshness-audit.mjs）
-// 背景：#481 实证 tests/_lib/static-truth-slice.mjs selfCheck 的 DUP_WITNESS 把已收口的 fail 标 expect:true，
-//   且下界写死 identical.length < 1 —— 真树收口越成功越假红（过期证人 + 写死真树下界）。本件把同款家族做成
-//   可复算清单：① 逐条登记（文件 + 符号锚点 + 判据形态 + 处置结论），每次运行实时解析当前行号并核对锚点是否还在；
-//   ② 新面孔扫描（未登记的 *_WITNESS 证人表 / 带「应 ≥ 数字」+失灵文案的下界断言）→ 未登记即 EXIT=1。
-// 只读观察：不改任何判据/阈值/基线/退码。
-// 用法：node tests/witness-freshness-audit.mjs [--selftest]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/witness-freshness-audit.mjs V1.0.0';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SELF = 'witness-freshness-audit.mjs';
-
-// ── 家族登记表（唯一裁决处）──────────────────────────────────────────────
-//   verdict：合成牙 = 正路径已改内存合成样本，不再靠真树留重复/留命中；
-//            保留   = 经复核属合理覆盖面下限/棘轮，不改（写明理由）；
-//            待确认 = 属计数/样本窗口快照，改动会碰阈值/基线口径，按协议挂「待确认」。
-//   in：当前应存在的锚点正则（在 file 源码里必须命中 ≥1 行；否则报「锚点漂移」待复核）
-//   gone：改造前的老写法正则（存在则说明旧病还在 → 报红）
 const FAMILY = [
     {
         id: 'F01', file: 'tests/_lib/static-truth-slice.mjs', kind: '过期证人表',
@@ -85,11 +70,9 @@ const FAMILY = [
         note: '属回放窗口样本依赖（不是自证证人表）；若主代码修完所有未跑到规则会假报缺口，改判据需拍板，先登记待确认',
     },
 ];
-
 const RE_WITNESS_DECL = /^\s*(?:export\s+)?const\s+([A-Z0-9_]+WITNESS[A-Z0-9_]*)\s*=\s*\[/;
 const RE_FLOOR_MSG = /应\s*[≥>=]+\s*\d/;
 const RE_BLIND_KW = /失灵|塌陷|塌|没点出|没报出|没识别|没抓到|一条[^'\n]{0,12}都没|一个[^'\n]{0,12}都没|恒绿|覆盖面|已收口/;
-
 export function listFiles(dir, acc = []) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
         if (ent.isDirectory()) {
@@ -101,8 +84,6 @@ export function listFiles(dir, acc = []) {
     }
     return acc;
 }
-
-/** 在给定源码文本里找锚点；返回 {line, snippet} 或 null */
 export function findAnchor(text, re) {
     const lines = text.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
@@ -110,8 +91,6 @@ export function findAnchor(text, re) {
     }
     return null;
 }
-
-/** 新面孔扫描：未登记的 *_WITNESS 表 + 「应 ≥ 数字」带失灵文案的下界断言 */
 export function scanNewFaces(sources, family = FAMILY) {
     const hits = [];
     for (const { file, text } of sources) {
@@ -132,7 +111,6 @@ export function scanNewFaces(sources, family = FAMILY) {
     }
     return hits;
 }
-
 function selfCheck() {
     const fails = [];
     const synFam = [{ id: 'T1', file: 'syn.mjs', kind: '过期证人表', in: /const OLD_WITNESS = \[/, gone: null, form: '合成样本', verdict: '合成牙', note: '自证' }];
@@ -143,7 +121,6 @@ function selfCheck() {
     const a = findAnchor(synSrc[0].text, synFam[0].in);
     if (!a || a.line !== 1) fails.push('自证：锚点行号解析错（应为第 1 行）');
     if (findAnchor(synSrc[0].text, /NOT_THERE/)) fails.push('自证：不存在的锚点竟命中');
-    // 反例：无失灵关键词的普通「应 ≥」文案不算新面孔
     const plain = scanNewFaces([{ file: 'p.mjs', text: "function selfCheck(){\n  rows.push('应 ≥ 5 条样本');\n}\n" }], synFam);
     if (plain.length) fails.push('自证：无检测失灵语义的普通断言被误报');
     if (fails.length) {
@@ -153,7 +130,6 @@ function selfCheck() {
     }
     console.log('✅ witness-freshness-audit --selftest：5/5 PASS（' + VER + '）');
 }
-
 if (process.argv.includes('--selftest')) {
     selfCheck();
 } else {

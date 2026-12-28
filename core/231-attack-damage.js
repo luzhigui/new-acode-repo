@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from './260-state-accessors.js';
+import { isStateLinkAttack } from './218-state-keys.js';
 // core/231-attack-damage.js — 攻击结算纯数值段（calcFinalDamage / resolveDodgeEffects），从 core/212 拆出
 // 预估字节数：约 13.9 KB（14185 字节）
 // V1.1.0 | 2026-12-25 resolveDodgeEffects 的 WEI_HEAL 特判迁至 modules/321，经 core/208 通用闪避效果钩子注册；core 不再点名角色/专属结算

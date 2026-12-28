@@ -1,34 +1,7 @@
-// tests/structural-dead-branch-scan.mjs | V1.1.0 | 2026-10-31 夜间第 163 轮
-//   V1.1.0：walkFacts 补 attackFact.data.phantomFact 藏匿点（同 fact-emission-census）。
-//   ★ 本件是「结构不可达 ⇒ 可按死代码核销」的唯一依据，漏看这一层就是拿零命中建议删活代码，
-//     故此处必须补；且此后若 phantomFact 再次挪位，本件的零命中结论同样自动作废（由 signal-channel-guard ③ 点名）。
-// V1.0.1 | 2026-10-25 第 123 轮：tickAndPickBuffs 九份拷贝收口为唯一来源（_lib/buff-picker.mjs），
-// 结构不可达分支扫描（静态错位通道 + 动态零命中通道）——销挂账①「三条结构不可达结论」与挂账③的合流产物。
-//
-// 要抓的假绿形态：分支代码在、语法没错、覆盖率也报"扫到了"，但**永远进不去**——
-//   守卫里读的那个字段从来不为真（死守卫），或整条分支在样本里零命中（结构性稀有）。
-//   这类缺陷覆盖率查不到（"文件被扫到"一直答是），必须分两路查：
-//     A. 静态：同一变量名 + 同一字段名，文件里既写 `obj.field` 又写 `obj.state.field`
-//        ⇒ 两处读的不是同一个对象层级，其中顶层那处恒 undefined/false（死守卫）。
-//        实证：modules/310-elite-sixsects-songqingshu.js L225 `isDead: !!zhou._pendingDeath`
-//        与紧邻 L226 `if (zhou.state._pendingDeath)` 并存 —— 真值在 state 上，顶层读恒假。
-//     B. 动态：给分支打"指纹"（factType + 载荷取值判据），跑全样本统计命中数；
-//        父 fact 发生 N 次而分支 0 次 ⇒ 结构性不可达（不是没跑到，是进不去）。
-//
-// 判据（软，只出候选名单，不自动改判据、不自动转红）：候选 ≠ 缺陷，须人工复核。
-//   静态通道只报"同变量同字段双层级读取"，动态通道只报"父 fact 有量、分支零命中"。
-//
-// 与既有工具的分工：
-//   · fact-dead-field-scan.mjs 查"字段会不会变"（值域恒定）——本脚本查"分支进不进得去"；
-//   · xinhun-death-targeted-case.mjs 单条实证——本脚本做全库普查 + 全样本计数。
-//
-// 用法：node tests/structural-dead-branch-scan.mjs [--json] [--seeds 20] [--static-only]
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { mainSourceDirs } from './_lib/static-truth-slice.mjs';
-
-// 环境 mock（不改引擎源码，Node 补浏览器能力）—— 必须在任何引擎 import 之前
 globalThis.fetch = async (url) => {
     const p = fileURLToPath(new URL(url));
     const text = fs.readFileSync(p, 'utf8');
@@ -37,29 +10,19 @@ globalThis.fetch = async (url) => {
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = globalThis;
 globalThis.self = globalThis;
-
 export const VER = 'tests/structural-dead-branch-scan.mjs V1.1.0';
-
 const argv = process.argv.slice(2);
 const argOf = (k, d) => { const i = argv.indexOf(k); return (i !== -1 && argv[i + 1]) ? Number(argv[i + 1]) : d; };
 const JSON_ONLY = argv.includes('--json');
 const STATIC_ONLY = argv.includes('--static-only');
-// --force-buff <key>：把指定海克斯强行挂进明教侧（每回合补挂），用于区分
-//   「分支代码不可达」与「样本里恰好没抽到这个海克斯」——后者是采样问题，前者才是结构不可达。
 const FORCE_BUFF = (() => { const i = argv.indexOf('--force-buff'); return (i !== -1 && argv[i + 1]) ? argv[i + 1] : null; })();
 const N_SEEDS = argOf('--seeds', 20);
 const SEEDS = Array.from({ length: N_SEEDS }, (_, i) => i + 1);
 const STAGES = [1, 2, 3, 4, 5, 6, 7];
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_DIRS = mainSourceDirs;
-// 变量名短于 2 字符或明显是命名空间的不参与（噪音源）
 const OBJ_SKIP = new Set(['state', 'data', 'this', 'globalThis', 'window', 'console', 'Math', 'JSON',
     'Object', 'Array', 'CONFIG', 'C', 'U', 'L', 'S', 'process', 'fs', 'path', 'document']);
-
-// ---------------------------------------------------------------- 通道 A：静态层级错位
-//  候选定义：同一文件内，存在 `obj.state.field` 的读法，同时存在 `obj.field` 的读法，
-//  且两处行号不同 ⇒ 顶层那处拿不到 state 上的真值，恒 undefined ⇒ 布尔上下文恒假。
 function scanStaticShadowedFields() {
     const files = [];
     const walk = (dir) => {
@@ -72,17 +35,13 @@ function scanStaticShadowedFields() {
         }
     };
     for (const d of SCAN_DIRS) walk(path.join(ROOT, d));
-
     const findings = [];
     const reState = /([A-Za-z_$][\w$]*)\.state\.([A-Za-z_$][\w$]*)/g;
-    // 顶层读法：排除紧跟在 `.state.` 之后的字段（那本身就是 state 读法，不能自我命中）。
-    //   注意不能整行跳过——同一行常同时出现 `x.state.a` 与 `x.b`（L225 即是），整行跳过会漏报。
     const reTop = /(?<!\.state\.)(?<![.\w$])([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)/g;
     for (const file of files) {
         let src = '';
         try { src = fs.readFileSync(file, 'utf8'); } catch { continue; }
         const lines = src.split('\n');
-        // state 读法：obj -> field -> 行号列表
         const stateReads = new Map();
         let m;
         reState.lastIndex = 0;
@@ -95,7 +54,6 @@ function scanStaticShadowedFields() {
             stateReads.get(k).push(line);
         }
         if (stateReads.size === 0) continue;
-        // 顶层读法
         const topReads = new Map();
         for (let i = 0; i < lines.length; i++) {
             const lineText = lines[i];
@@ -125,10 +83,6 @@ function scanStaticShadowedFields() {
     findings.sort((a, b) => (b.topCount + b.stateCount) - (a.topCount + a.stateCount));
     return findings;
 }
-
-// ---------------------------------------------------------------- 通道 B：动态分支指纹零命中
-//  指纹 = 父 factType + 载荷判据。父 fact 有量而分支零命中 ⇒ 结构不可达候选。
-//  指纹表可扩：新增一条只需加一项（判据写在这里，不写进引擎）。
 const BRANCH_FINGERPRINTS = [
     {
         id: 'XIN_HUN.isDead=true',
@@ -168,13 +122,6 @@ const BRANCH_FINGERPRINTS = [
         hit: (d) => d && d.isDead === true
     }
 ];
-
-// 递归收集 fact：声明类 fact（嗜血狂刀 / 热血奋战 / 溅射 …）由 core/10 L303-305、L382-384
-//   塞进 attack-group 的 `data.entries` 里，**不在 step.log 顶层**。只看顶层会把整批嵌套声明全部漏掉
-//   （V1.0.0 首跑即因此把 bloodthirstLeech 判成「父 fact 从未发射」，实为收集漏层，非代码不可达）。
-// ★ 第 163 轮补第三处藏匿点：幻影 fact 挂在 attackFact.data.phantomFact（core/12 buildAttackGroup），
-//   与 entries 并列、不在 entries 里。★ 本件是「结构不可达 ⇒ 可按死代码核销」的唯一依据，
-//   漏这一层的代价是把一条活发射点读成零命中并建议删掉 —— 故必须在这里补上，而且不许补了又漏 —— phantomFact 位置一旦再挪，本件的零命中结论同样作废。
 function* walkFacts(nodes) {
     for (const n of (nodes || [])) {
         if (!n || typeof n !== 'object') continue;
@@ -185,7 +132,6 @@ function* walkFacts(nodes) {
         if (inner) yield* walkFacts(inner);
     }
 }
-
 async function scanDynamicZeroHit() {
     const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper },
            { initBattleTeams }] = await Promise.all([
@@ -204,18 +150,13 @@ async function scanDynamicZeroHit() {
         next.push({ key: FORCE_BUFF, target: 'ally', remaining: 999, name: def.name || FORCE_BUFF });
         return next;
     };
-
-    
     await import('./_lib/install-mechanics.mjs');
     await loadGameData();
-    // 第 162 轮：上游把小昭.hexEnhance 整段迁到 content/002-hex-enhance.json，启动链必须一并 loadHexEnhanceData（缺口由 tests/hex-boot-chain-guard.mjs 点名）
     await loadHexEnhanceData();
     const MAX_ROUND = CONFIG.MAX_ROUND || 35;
-
     const parentCount = new Map();
     const hitCount = new Map();
     for (const fp of BRANCH_FINGERPRINTS) { parentCount.set(fp.id, 0); hitCount.set(fp.id, 0); }
-
     let battles = 0, facts = 0;
     for (const seed of SEEDS) {
         for (const stage of STAGES) {
@@ -269,13 +210,11 @@ async function scanDynamicZeroHit() {
     })).map(r => ({ ...r, unreachable: r.parent > 0 && r.hit === 0, neverEmitted: r.parent === 0 }))
       .concat([]).map(r => r);
 }
-
 async function main() {
     const staticFindings = scanStaticShadowedFields();
     const dyn = STATIC_ONLY ? [] : await scanDynamicZeroHit();
     const unreachable = dyn.filter(d => d.unreachable);
     const neverEmitted = dyn.filter(d => d.neverEmitted);
-
     const out = {
         ver: VER, generatedAt: new Date().toISOString(),
         staticShadowed: staticFindings, dynamic: dyn,
@@ -286,7 +225,6 @@ async function main() {
         }
     };
     if (JSON_ONLY) { console.log(JSON.stringify(out)); return 0; }
-
     console.log('=== 结构不可达分支扫描 ' + VER + ' ===');
     console.log(`--- 通道 A：顶层/state 层级错位（死守卫候选）：${staticFindings.length} 条 ---`);
     if (!staticFindings.length) console.log('  （无候选）');
@@ -304,5 +242,4 @@ async function main() {
     console.log('候选 ≠ 缺陷：两条通道都只出候选名单，须人工复核后再定性（本脚本不自动改任何判据、不计退码）。');
     return 0;
 }
-
 main().then(code => process.exit(code || 0)).catch(e => { console.error('结构不可达扫描运行异常：', e); process.exit(2); });

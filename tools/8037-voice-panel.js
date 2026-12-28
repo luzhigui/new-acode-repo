@@ -1,7 +1,7 @@
 // tools/8037-voice-panel.js — 语音解说设置区（已从主游戏下线，存档待用）
 // 原路径 ui/73voice-panel.js，2026-10-25 从音乐面板移除。
 // 主游戏不再 import 本文件；日后若要重接入，在 tools 页面自行接线。
-import { getVoiceCfg, setVoiceCfg, listVoices, speakTest, stopCommentary, ttsAvailable } from './8036-voice-commentary.js';
+import { getVoiceCfg, setVoiceCfg, listVoices, speakTest, stopCommentary, ttsAvailable } from './8051-voice-commentary.js';
 
 export const VER = 'tools/8037-voice-panel.js V1.2.0';
 

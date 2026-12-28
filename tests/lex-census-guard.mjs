@@ -1,20 +1,11 @@
-// tests/lex-census-guard.mjs | V1.0.0 | 2026-12-23
-// #376：词法 census 归零守门（只读静态）。用 _lib/js-lex-mask.mjs 的 censusFromSources 扫 tests/ 下 *.mjs/*.js，
-// 只要有人再手抄一份 stripComments / 手写词法状态机回流（census 命中 > 0）即判红（EXIT 1）。
-// 自带正反自证：手写 stripComments 样本必红、手写状态机样本必红、公共件薄封装不误报、注释/字符串里的伪函数不误报。
-// 用法：node tests/lex-census-guard.mjs（只读，不写盘，不改判据/阈值/基线/退码以外的任何东西）。
-
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { censusFromSources, VER as MASK_VER } from './_lib/js-lex-mask.mjs';
-
 export const VER = 'tests/lex-census-guard.mjs V1.0.0';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const SKIP_DIRS = new Set(['_out', 'baselines', 'node_modules']);
-
 function collectSources(rootDir) {
     const sources = {};
     const visit = (dir) => {
@@ -33,8 +24,6 @@ function collectSources(rootDir) {
     visit(path.join(rootDir, 'tests'));
     return sources;
 }
-
-// 正反自证样本（合成源码，不落盘）：每条都给期望命中数。
 const SAMPLES = [
     {
         label: '手写 stripComments 样本必红',
@@ -73,7 +62,6 @@ const SAMPLES = [
         want: 0,
     },
 ];
-
 function runSelfTest() {
     const fails = [];
     for (const s of SAMPLES) {
@@ -82,13 +70,11 @@ function runSelfTest() {
     }
     return { total: SAMPLES.length, fails };
 }
-
 function main() {
     const self = runSelfTest();
     const sources = collectSources(ROOT);
     const fileCount = Object.keys(sources).length;
     const hits = censusFromSources(sources);
-
     console.log(`词法 census 归零守门（#376）`);
     console.log(`  扫描 tests/ 下 *.mjs/*.js：${fileCount} 个文件 → census 命中 ${hits.length} 处（要求 0）`);
     if (hits.length) {
@@ -97,7 +83,6 @@ function main() {
     }
     console.log(`  正反自证：${self.total - self.fails.length}/${self.total} 通过`);
     for (const f of self.fails) console.log(`  ✗ 自证失败：${f}`);
-
     const ok = hits.length === 0 && self.fails.length === 0;
     console.log(`VER: ${VER} | ${MASK_VER}`);
     console.log(ok
@@ -105,5 +90,4 @@ function main() {
         : `RESULT: FAIL —— census 命中 ${hits.length} 处 / 自证失败 ${self.fails.length} 项`);
     process.exit(ok ? 0 : 1);
 }
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

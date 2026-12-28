@@ -1,4 +1,4 @@
-﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
+// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
 // 预估字节数：约 19 KB（约 19028 字节）
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
@@ -37,11 +37,6 @@ function pickTeam(decl, A, B) {
 const FAN_YAO_CARD = 'fanYao.huiRongQianFu';
 const FAN_YAO_KIND = 'fanYaoLurk';
 
-export const fanYaoLurkHandler = {
-    fields: {},
-    // 2026-12-25 起毁容潜伏由技能卡 fanYao.huiRongQianFu + 效果卡实例 fanYaoLurk 接管
-    install() {}
-};
 
 registerAbilityCard({
     id: FAN_YAO_CARD,
@@ -177,11 +172,6 @@ registerEffectBehavior(FAN_YAO_KIND, {
 // ═══════════════════════════════════════════════════════════
 // 冷谦：冷面寒铁（技能卡；只订阅出招账本 ABILITY_EXECUTED）
 // ═══════════════════════════════════════════════════════════
-export const lengQianReboundHandler = {
-    fields: {},
-    // 2026-12-25 起冷面寒铁由技能卡 lengQian.lengMianHanTie 接管
-    install() {}
-};
 
 registerAbilityCard({
     id: 'lengQian.lengMianHanTie',
@@ -323,8 +313,6 @@ export const huQingNiuFieldHandler = {
     }
 };
 
-registerMechanicHandler(MECHANIC_TYPES.FAN_YAO_LURK, fanYaoLurkHandler);
-registerMechanicHandler(MECHANIC_TYPES.LENG_QIAN_REBOUND, lengQianReboundHandler);
 registerMechanicHandler(MECHANIC_TYPES.HU_QING_NIU_FIELD, huQingNiuFieldHandler);
 
 // 范遥·毁容潜伏：每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24 口径；core/209 只发通用跳过钩子）

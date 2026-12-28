@@ -1,31 +1,11 @@
-// tests/mod-source-closure.mjs
-// 体检静态器：加成词条「来源闭环」——每个 addMod 调用点都必须当场交代
-// 「谁给的(source)、归哪组(group)、怎么算(op)、何时过期(ttl)」。
-//
-// 为什么要有它（与运行时规则 237 互补）：
-//   237 只能在回放/浏览器里扫**已经落到账本**的词条；某个调用点在样本里没被触发，
-//   它就永远绿。本器不看样本，直接扫源码里的全部调用点 ⇒ 补上「从未触发」盲区。
-//   2026-11-08 237 首轮抓到的 modules/328 两处 addMod 少传 ttl，正是这类缺陷。
-//
-// 判据（只认「能静态确定」的部分，动态参数不判）：
-//   ① 第三个参数是对象字面量 ⇒ 必须有 ttl / group / source / op 四个键；
-//   ② 第二个参数是字面量 ⇒ 必须是 atk / def / maxHp；
-//   ③ 第三个参数不是对象字面量（变量/展开/传参）⇒ 记「动态」，不算违规也不假装通过。
-//
-// 用法：node tests/mod-source-closure.mjs [--verbose]
-//   退出码 0 = 全部静态调用点齐备；1 = 有缺失；2 = 扫描失败。
-
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// 第 203 轮：属性键清单收口为唯一来源（原为本地手抄 const STATS = [...]）
 import { STAT_MOD_KEYS as STATS } from './_lib/static-truth-slice.mjs';
-
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCAN_DIRS = ['core', 'modules', 'infra', 'render', 'player', 'fx'];
 const NEED_KEYS = ['ttl', 'group', 'source', 'op'];
 const VERBOSE = process.argv.includes('--verbose');
-
 function walk(dir, out) {
     for (const name of readdirSync(dir)) {
         const p = join(dir, name);
@@ -34,8 +14,6 @@ function walk(dir, out) {
     }
     return out;
 }
-
-// 从 addMod( 的 '(' 开始，按括号深度取到配对的 ')'
 function callText(src, openIdx) {
     let depth = 0, inS = null, inT = null, inC = null;
     for (let i = openIdx; i < src.length; i++) {
@@ -51,8 +29,6 @@ function callText(src, openIdx) {
     }
     return null;
 }
-
-// 只按顶层逗号切参数
 function splitArgs(text) {
     const out = [], parts = [];
     let depth = 0, inS = null, inT = null;
@@ -70,12 +46,9 @@ function splitArgs(text) {
     out.push(parts.join('').trim());
     return out;
 }
-
 function lineOf(src, idx) { return src.slice(0, idx).split('\n').length; }
-
 const files = [];
 for (const d of SCAN_DIRS) files.push(...walk(join(ROOT, d), []));
-
 const bad = [];
 let calls = 0, dynamic = 0, literal = 0;
 for (const f of files) {
@@ -99,13 +72,11 @@ for (const f of files) {
         if (!modArg.startsWith('{')) { dynamic++; continue; }
         literal++;
         for (const key of NEED_KEYS) {
-            // 认两种写法：显式 `group: xxx` 与 ES6 简写 `group,`（简写也是齐备）
             const has = new RegExp('(^|[{,\\s])' + key + '\\s*[:,}]').test(modArg);
             if (!has) bad.push(at + ' 词条缺 ' + key + '（' + modArg.replace(/\s+/g, ' ') + '）');
         }
     }
 }
-
 console.log('=== 加成词条来源闭环（静态） V1.0.0 ===');
 console.log('扫描 ' + files.length + ' 个文件，addMod 调用点 ' + calls + ' 处：字面量 ' + literal + ' / 动态 ' + dynamic);
 if (VERBOSE) for (const b of bad) console.log('  ✗ ' + b);

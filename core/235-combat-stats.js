@@ -1,4 +1,4 @@
-import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStateOriginalPos } from './260-state-accessors.js';
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStateOriginalPos } from './218-state-keys.js';
 // core/235-combat-stats.js — 战斗统计记账与单位数值广播，从 core/214 拆出
 // 预估字节数：约 4.7 KB（4854 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出（recordCombatStat/emitFullUnitState/emitCoreEvent/emitHpChange）

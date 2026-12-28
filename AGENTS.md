@@ -26,3 +26,5 @@ Bug 回归闭环（2026-12-28 用户拍板，所有会话必须执行）：任�
 硬门禁（所有会话必须执行）：任何改动（尤其拆文件/移变量/删定义/改 import 后）提交前必须让 `node tests/undef-import-audit.mjs` 为绿（覆盖跨模块漏 import + 模块级 `_` 局部量跨文件漏传，约 0.5s；已挂 pre-commit、CI push 硬门禁与 `run-all` OBSERVES/hard）。该审计红了不得提交、不得推送、不得用 `--no-verify` 绕过；`node --check` 绿灯不代表运行期不炸。提交前同时过 ESM 语法/模块链接门禁 `.githooks/esm-syntax-check.mjs`（pre-commit 查 staged 改动 + `--link` 主代码 7 目录；CI 全量 `git ls-files '*.js' '*.mjs'` + `--link`，覆盖拆文件漏 export、导入不存在的导出名、导入目标缺失），语法/链接错同样不得提交/推送。
 
 English: This is the 光明顶 5v5 repo. For the shared health-check workflow, read `06 体检协议.md` (includes the copy-paste agent protocol), `.workbuddy/skills/guangmingding-health-run/SKILL.md`, and `tests/_registry/HEALTH_BOARD.md`.
+
+新机制四条正规路（详见 `文件汇总20260730/12 协议与准则/19 新机制入口规范.md`）：效果积木 `modules/381` + `core/248 registerEffectBlock` + `core/216` 分发；技能卡 `core/247`；效果实例 `core/248`；少量基础设施 type handler；禁止第 5 条平行注册表。覆盖口径看 `node tools/8044-declarative-coverage.mjs`（blocks ∪ 技能卡，白板单列不计分）。

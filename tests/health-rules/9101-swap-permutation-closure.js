@@ -1,29 +1,14 @@
 import { isPos } from '../_lib/health-rule-helpers.mjs';
-// tests/health-rules/9101-swap-permutation-closure.js
-// 体检规则：惑心换位置换闭合（≥2 人必须是换位环）
-//
-// 判据源 core/215 shuffleThreeSlots：
-//   · 候选 ≥2：随机顺序串成环，每个单位挪到下一个单位的原位 ⇒ 来源集合必须等于落点集合，
-//     且 uid 不重复、fromPos 不重复、toPos 不重复（全员必动、无定点）。
-//   · 候选 =1：直接挪去空位 ⇒ 允许 from≠to 的单边移动（此时来源/落点集合天然不等），不判闭合。
-// 为什么值得盯：闭合一旦破坏，会出现「两人抢同一格」或「一人没动」，
-//   后续所有站位/追打判断都建立在错的棋盘上；243/244 只看单边载荷，本条补整体置换。
-// 数据源：MIND_CONTROL_SWAP 原始 fact（swaps / allPositions）。
 export const VER = 'tests/health-rules/9101-swap-permutation-closure.js V1.0.0';
-
-
-
 export const rule250 = {
     group: '选靶与站位回归',
     name: '换位置换闭合(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         var fs = facts || [];
         if (!fs.length) return 'skip';
-
         var checked = 0;
         var singleMoves = 0;
         var errs = [];
-
         for (var i = 0; i < fs.length; i++) {
             var f = fs[i];
             if (!f || f.factType !== 'mindControlSwap') continue;
@@ -39,7 +24,6 @@ export const rule250 = {
                 }
                 continue;
             }
-
             var fromSet = [], toSet = [], uids = [], bad = [];
             for (var k = 0; k < swaps.length; k++) {
                 var s = swaps[k] || {};
@@ -56,7 +40,6 @@ export const rule250 = {
             if (a !== b) bad.push('来源/落点不闭合：[' + a + '] ≠ [' + b + ']');
             if (bad.length) errs.push('第?回合惑心换位：' + bad.join('；'));
         }
-
         if (checked === 0) return 'skip';
         if (errs.length) {
             return {

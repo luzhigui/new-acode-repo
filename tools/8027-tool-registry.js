@@ -16,7 +16,9 @@
 //   明教侧 M100 普通兵·带技能（绿档，非精英，纳入「英雄跨局表现」与精英同列）：说不得 / 周颠 / 反伤弟子。
 //     注意：武当莲舟(俞莲舟)/峨眉素问(素问)虽带技能、也被网格标绿，但属六大派侧（进 r.enemy），
 //     不在明教英雄表内；冷谦/彭莹玉等无 mechanics/skills 的纯 M100 杂兵不算「带技能」，亦不纳入。
-export const VER = 'tools/8027-tool-registry.js V1.5.0';
+export const VER = 'tools/8027-tool-registry.js V1.6.0';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 // ==================== 统计口径阈值（唯一真源） ====================
 // 812/809/826/852/814 一律从这里取，禁止再各写字面量；改阈值只改这一处。
@@ -143,3 +145,27 @@ export const HEX_NAMES = {
     kongZhiEnlighten: '顿悟成佛',
     kongXingFury: '金刚怒目'
 };
+
+// ── 工具编号唯一只读检查（Q10）：扫描 tools/ 下 .js/.mjs/.html 的 4 位编号，重复即抛
+//   .json 随附数据（如 8034-eventbus-baseline.json）不算独立工具，不参与撞号
+//   「8044b」这类带字母后缀的旧编号同样按 4 位前缀纳入检查
+import { fileURLToPath } from 'node:url';
+export function findDuplicateToolIds(dir = fileURLToPath(new URL('.', import.meta.url))) {
+    const byId = new Map();
+    for (const f of readdirSync(dir)) {
+        if (!/\.(?:js|mjs|html)$/i.test(f)) continue;
+        const m = f.match(/^(\d{4})/);
+        if (!m) continue;
+        if (!byId.has(m[1])) byId.set(m[1], []);
+        byId.get(m[1]).push(f);
+    }
+    return [...byId.entries()].filter(([, files]) => files.length > 1);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+    const dups = findDuplicateToolIds();
+    if (dups.length) {
+        console.error('❌ 工具编号撞号：' + dups.map(([id, fs]) => `${id} → ${fs.join(' / ')}`).join('；'));
+        process.exit(1);
+    }
+    console.log('✅ 工具编号唯一：tools/ 下 4 位编号无撞号');
+}

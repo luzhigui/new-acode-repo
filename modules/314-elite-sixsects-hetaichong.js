@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from '../core/260-state-accessors.js';
+import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
 // 预估字节数：约 20 KB（20500 字节）
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 heTaiChong.liangYi

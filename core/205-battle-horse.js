@@ -1,4 +1,4 @@
-import { setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from './260-state-accessors.js';
+import { setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from './218-state-keys.js';
 // core/205-battle-horse.js — 拒马的生成、销毁、空格查询与指定格召唤
 // 预估字节数：约 7.6 KB（7900 字节）
 // V6.4.0 | 2026-12-27 线B：拒马生成与固定数值召唤物属性写入收口 withStatWrite

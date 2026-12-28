@@ -1,4 +1,4 @@
-import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './260-state-accessors.js';
+import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './218-state-keys.js';
 // core/249-attack-apply-result.js — 攻击链步骤3/4：伤害计算后的目标承伤、护盾、回血与结果落账（从 core/212 拆出）
 // 预估字节数：约 13.5 KB（13811 字节）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口

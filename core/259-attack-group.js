@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from './260-state-accessors.js';
+import { isStateLinkAttack } from './218-state-keys.js';
 // core/259-attack-group.js — 攻击链步骤5：构建攻击事实组（从 core/212 拆出）
 // 预估字节数：约 7.5 KB（7673 字节）
 // V1.0.1 | 2026-12-25 #428 编号重复收口：由 core/250-attack-group.js 重命名为 core/259-attack-group.js

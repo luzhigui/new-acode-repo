@@ -1,60 +1,18 @@
 #!/usr/bin/env node
-// V1.3.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
-// tests/dead-field-constprop-selftest.mjs | V1.3.0 | 2026-12-23 #352
-// 预估字节数：约 43 KB
-// 新算法：死字段 triage 的「静态常量传播分桶」—— 把旧 triageOne 误推 B 桶的静态可证唯一值捞回来。
-//
-// V1.3.0（#352）：
-//   新增 scanFormEvidence/collectFormEvidence：±12 行窗口冒号写法在掩码行定位、值回干净行读取；
-//   对象简写字段 `field,` 单独归因 shorthandHits（只读证据、不进 forms、不改 A/B/C 判定与阈值）；
-//   C3 proof/--report 列出简写命中文件:行与命中数，补简写正例与字符串/注释/数组反例自证。
-//
-// V1.2.0（#351）：
-//   matchBrace 识别正则字面量（字符类/转义/flags），保留普通除法；collectEnumBlock 改为结构扫描：
-//   字符串/正则同偏移掩空后找键，值回 clean 同偏移读，避免正则/字符串里的伪键与花括号错配；
-//   补正则花括号/引号/除法/伪键正反自证；A/B/C 原判定与阈值零改。
-//
-// V1.1.0（#342）：
-//   ① 剥注释统一复用公共 `_lib/static-truth-slice.mjs` 的 stripComments（删掉本地 maskComments，
-//      消除与公共口径分叉；公共件已认正则字面量 /['"]/，行号仍保齐）；
-//   ② C 桶补归因：C1（代码层无发射点、仅注释提及，证据列注释文件:行）/ C2（全仓无提及）/
-//      C3（代码有提及但 ±12 行窗口未定位字段写法）；A/B/C 原判定与阈值零改；
-//   ③ 合成样本扩至 24 条，含 C1/C2/C3 正反自证与变异咬牙（故意改坏归因/常量表必须被咬住）。
-//
-// 新方法（独立判据，不改旧 triageOne 一行、不进 --enforce、不改阈值/基线/退码）：
-//   ① parseEnumLiterals：花括号平衡解析 infra/*.js 的全部 export const 枚举（含嵌套对象），
-//      得到「枚举点路径 → 字面量」静态真值表（不 eval、不 import 执行主代码，复用静态文本真源）；
-//   ② parseLocalConsts：从发射文件剥注释源码中解析 const 名 → 字面量；
-//   ③ resolveLiteral：字面量 / 枚举点路径 / 局部 const 三路可证；三元、调用、未知变量一律 dynamic；
-//   ④ classifyConstProp：全部发射写法静态可证且收敛到同一值、并等于实测唯一值 → A1/A2/A3；
-//      否则退 B1（单写法不可证/值不符）/B2（多写法异值或含不可证）/C（无发射点，细归因 C1/C2/C3）。
-//   A1 = 单字面量；A2 = 单枚举/局部常量引用；A3 = 多写法同值收敛（含注释污染清洗）。
-//
-// 用法：
-//   node tests/dead-field-constprop-selftest.mjs                       # 合成正反样本自证（默认，26 条）
-//   node tests/dead-field-constprop-selftest.mjs --report <triage.txt> # 对真树 triage 输出做升级取证
-//   --report 不硬编码任何绝对读数（抗并行漂移），只校验分桶守恒与证据闭合。
 export const VER = 'tests/dead-field-constprop-selftest.mjs V1.3.1';
-
 import fs from 'node:fs';
 import { SCAN_DIRS as MENTION_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 import { maskLexical, matchBracket } from './_lib/js-lex-mask.mjs';
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
 function skipWsAt(src, i) {
     while (i < src.length && /\s/.test(src[i])) i++;
     return i;
 }
-
-// #357：本地两份手写词法掩码/括号配平实现（maskLiteralsForEnum / matchBrace）收口到公共单点
-// _lib/js-lex-mask.mjs；保长度、正则/字符串/普通除法口径不变，判据与阈值一字不动。
 const maskLiteralsForEnum = (code) => maskLexical(code);
 const matchBrace = (masked, openIdx) => matchBracket(masked, openIdx, '{', '}');
-
 function decodeLiteral(raw) {
     const s = String(raw || '').trim();
     if (s === 'true' || s === 'false') return s;
@@ -63,7 +21,6 @@ function decodeLiteral(raw) {
     if (m) return m[2];
     return null;
 }
-
 function readEnumLiteralAt(src, pos) {
     const q = src[pos];
     if (q === "'" || q === '"' || q === '`') {
@@ -81,9 +38,6 @@ function readEnumLiteralAt(src, pos) {
     if (m) return { raw: m[1], end: pos + m[1].length, value: decodeLiteral(m[1]) };
     return null;
 }
-
-/** 递归解析一个花括号块：字面量成员 + 嵌套对象成员，产出「路径 → 字面量」。
- *  #351：键名/结构在 maskLiteralsForEnum 上扫描（字符串/正则里的伪键、花括号不参与），值回 clean 同偏移读。 */
 function collectEnumBlock(body, prefix, map) {
     const clean = stripComments(body);
     const masked = maskLiteralsForEnum(clean);
@@ -126,8 +80,6 @@ function collectEnumBlock(body, prefix, map) {
     }
     return map;
 }
-
-/** 解析若干源码中的 export const 枚举对象（含 Object.freeze 与嵌套对象）。 */
 export function parseEnumLiterals(src) {
     const clean = stripComments(src);
     const masked = maskLiteralsForEnum(clean);
@@ -143,8 +95,6 @@ export function parseEnumLiterals(src) {
     }
     return map;
 }
-
-/** 解析单个发射文件里的 const 名 → 字面量（仅剥注释后的代码）。 */
 export function parseLocalConsts(src) {
     const masked = stripComments(src);
     const map = new Map();
@@ -156,8 +106,6 @@ export function parseLocalConsts(src) {
     }
     return map;
 }
-
-/** 把一条发射点写法解析成静态可证字面量；不可证一律 dynamic。 */
 export function resolveLiteral(raw, ctx = {}) {
     const enums = ctx.enums instanceof Map ? ctx.enums : new Map();
     const localConsts = ctx.localConsts instanceof Map ? ctx.localConsts : new Map();
@@ -175,13 +123,6 @@ export function resolveLiteral(raw, ctx = {}) {
     }
     return { kind: 'dynamic', value: null, reason: '表达式不可静态证明：' + s };
 }
-
-/**
- * 新判据：输入候选的实测唯一值 + 发射点写法集（可含注释文本），给出 A1/A2/A3/B1/B2/C 分级。
- * 只有「全部代码写法均静态可证且收敛到同一值、并等于实测唯一值」才升级为 A。
- * C 桶只增细归因 sub：C1 仅注释提及（列文件:行）/ C2 主代码七层无提及 / C3 代码有提及但窗口未定位写法；
- *   cls 仍是 'C'，不改变 A/B/C 原判定。
- */
 export function classifyConstProp({ key = '', value = null, forms = [], ctx = {}, commentMentions = [], codeMentionCount = 0, shorthandHits = [] }) {
     const clean = [];
     for (const f of forms) {
@@ -246,17 +187,14 @@ export function classifyConstProp({ key = '', value = null, forms = [], ctx = {}
         key,
     };
 }
-
 function upperSnake(s) {
     return String(s || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 }
-
 function factConstMap(enumSrc) {
     const m = new Map();
     for (const mm of stripComments(enumSrc).matchAll(/([A-Z0-9_]+)\s*:\s*'([A-Za-z0-9_]+)'/g)) m.set(mm[2], mm[1]);
     return m;
 }
-
 function loadRealCtx(root) {
     const infraDir = path.join(root, 'infra');
     const files = fs.readdirSync(infraDir).filter(f => f.endsWith('.js')).sort();
@@ -264,16 +202,9 @@ function loadRealCtx(root) {
     for (const f of files) allSrc += '\n' + fs.readFileSync(path.join(infraDir, f), 'utf8');
     return { enums: parseEnumLiterals(allSrc), factConsts: factConstMap(allSrc) };
 }
-
 function linesOf(file) {
     return stripComments(fs.readFileSync(file, 'utf8')).split(/\r?\n/);
 }
-
-/**
- * #342 C 桶归因取样：原行有 constName、剥注释后同行没有 ⇒ 仅注释提及（记 file:line）；
- * 剥注释后仍有 ⇒ 代码/字符串提及（不计入 C1，防止把字符串伪提及或真代码误归成注释）。
- * files 项可传 { file, raw } 或预切好的 { file, rawLines, strippedLines }。
- */
 export function scanMentions(files, constName) {
     const codeLines = [];
     const commentMentions = [];
@@ -291,7 +222,6 @@ export function scanMentions(files, constName) {
     }
     return { codeLines, commentMentions };
 }
-
 function loadMentionFiles(root) {
     const out = [];
     const walk = (dir) => {
@@ -314,8 +244,6 @@ function loadMentionFiles(root) {
     for (const d of MENTION_DIRS) walk(path.join(root, d));
     return out;
 }
-
-// #352：判断某个标识符位置是否处在对象字面量花括号内（同行或跨行独立属性）；数组/调用参数不算。
 function insideObjectBrace(maskedLine, idx) {
     let brace = 0, bracket = 0, paren = 0;
     for (let k = idx - 1; k >= 0; k--) {
@@ -336,12 +264,6 @@ function insideObjectBrace(maskedLine, idx) {
     }
     return maskedLine.slice(0, idx).trim() === '';
 }
-
-/**
- * #352 只读取证：±12 行窗口内收集冒号写法的 form（进原 A/B/C 判定），
- * 同时单独归因对象简写字段 `field,`（只进 C3 证据，不进入 forms、不改 A/B/C 判定）。
- * lines=剥注释后的行，maskedLines=再掩空字符串/正则后的等长行（防字符串伪字段/伪简写）。
- */
 export function scanFormEvidence(lines, maskedLines, field, constName, file = '') {
     const out = { hasMention: false, forms: [], colonHits: [], shorthandHits: [] };
     const marks = [];
@@ -381,15 +303,12 @@ export function scanFormEvidence(lines, maskedLines, field, constName, file = ''
     }
     return out;
 }
-
 export function collectFormEvidence(code, field, constName, file = '') {
     const clean = stripComments(String(code || ''));
     const lines = clean.split(/\r?\n/);
     const maskedLines = maskLiteralsForEnum(clean).split(/\r?\n/);
     return scanFormEvidence(lines, maskedLines, field, constName, file);
 }
-
-/** 与 triageOne 同口径的发射点 ±12 行窗口，只取剥注释后代码里的冒号写法。 */
 export function collectForms(emitFiles, field, constName) {
     const forms = [];
     for (const f of emitFiles) {
@@ -403,7 +322,6 @@ export function collectForms(emitFiles, field, constName) {
     }
     return forms;
 }
-
 function parseTriageText(text) {
     const values = new Map();
     const buckets = new Map();
@@ -419,20 +337,17 @@ function parseTriageText(text) {
     }
     return { values, buckets };
 }
-
 function runReport(triageFile, root, jsonFile) {
     if (!triageFile || !fs.existsSync(triageFile)) {
         console.error('用法：node tests/dead-field-constprop-selftest.mjs --report <triage.txt> [scan.json]');
         process.exit(2);
     }
     const { values, buckets } = parseTriageText(fs.readFileSync(triageFile, 'utf8'));
-    // --triage 文本只列前 20 条唯一值；--json 提供全量实测唯一值，避免把缺值候选误升级
     if (jsonFile && fs.existsSync(jsonFile)) {
         const j = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
         for (const c of j.constantFields || []) values.set(c.field, c.value);
     }
     const ctx = loadRealCtx(root);
-    // 与 triageOne 同扫描面：core/ + modules/ 全部 js，缓存源码与局部 const
     const srcFiles = [];
     for (const d of ['core', 'modules']) {
         const dir = path.join(root, d);
@@ -504,7 +419,6 @@ function runReport(triageFile, root, jsonFile) {
         }
         if (r.cls === 'B2' && forms.some(f => resolveLiteral(f, baseCtx).kind !== 'dynamic')) partialStatic++;
     }
-    // 守恒与证据闭合（抗漂移：只校验结构性不变量，不硬编码任何绝对读数）
     const sum = Object.values(counts).reduce((a, b) => a + b, 0);
     if (sum !== judged || buckets.size !== judged) throw new Error('分桶守恒被破坏');
     if (counts.C !== cSubs.C1 + cSubs.C2 + cSubs.C3) throw new Error('C 桶子归因不守恒');
@@ -527,7 +441,6 @@ function runReport(triageFile, root, jsonFile) {
     console.log('✅ 分桶守恒 + C 子归因守恒 + 升级证据闭合（不进 --enforce、不改既有 triageOne 判据）');
     return 0;
 }
-
 function selfCheck() {
     const enums = parseEnumLiterals(`
         export const DAMAGE_TYPES = Object.freeze({ FORMULA: 'formula', TRUE: 'true', DOT: 'dot' });
@@ -540,7 +453,6 @@ function selfCheck() {
     `);
     const ctx = { enums, localConsts };
     const cases = [
-        // 正向：A1 / A2 / A3（含注释污染清洗）
         { name: 'A1 字符串字面量', arg: { key: 'a.op', value: 'mul', forms: ["'mul'"], ctx }, want: 'A1' },
         { name: 'A1 布尔字面量', arg: { key: 'a.alive', value: 'true', forms: ['true'], ctx }, want: 'A1' },
         { name: 'A1 数字字面量', arg: { key: 'a.ratio', value: '0.25', forms: ['0.25'], ctx }, want: 'A1' },
@@ -551,7 +463,6 @@ function selfCheck() {
         { name: 'A3 注释污染清洗（注释写的第二写法不得算数）', arg: { key: 'unityApply.op', value: 'mul', forms: ["'mul'", "/* op: 'add' | mul 乘法词条 */"], ctx }, want: 'A1' },
         { name: 'A3 枚举+字面量同值', arg: { key: 'd.damageType', value: 'formula', forms: ["'formula'", 'DAMAGE_TYPES.FORMULA'], ctx }, want: 'A3' },
         { name: 'C 发射点未定位', arg: { key: 'e.x', value: 1, forms: [], ctx }, want: 'C' },
-        // 反向：必须留在 B（不可证 / 值不符 / 多写法异值）
         { name: 'B1 枚举解析值不符', arg: { key: 'a.damageType', value: 'splash', forms: ['DAMAGE_TYPES.FORMULA'], ctx }, want: 'B1' },
         { name: 'B1 局部 const 值不符', arg: { key: 'b.op', value: 'add', forms: ['OP'], ctx }, want: 'B1' },
         { name: 'B1 未知局部变量', arg: { key: 'b.unknown', value: 'mul', forms: ['SOME_VAR'], ctx }, want: 'B1' },
@@ -562,12 +473,10 @@ function selfCheck() {
         { name: 'B2 多写法异值', arg: { key: 'a.op', value: 'mul', forms: ["'mul'", "'add'"], ctx }, want: 'B2' },
         { name: 'B2 多写法含动态', arg: { key: 'a.op', value: 'mul', forms: ["'mul'", 'x'], ctx }, want: 'B2' },
         { name: 'B2 注释撑出的唯一代码写法不算多写法', arg: { key: 'a.op', value: 'add', forms: ["'mul'", "/* 'add' */ 'mul'"], ctx }, want: 'B1' },
-        // #342 C 桶归因：C1 仅注释提及 / C2 全仓无提及 / C3 代码提及但窗口未定位（原 cls 仍为 C）
         { name: 'C1 仅注释提及（证据带文件:行）', arg: { key: 'f.x', value: 1, forms: [], ctx, commentMentions: [{ file: 'core/204-buff-system.js', line: 266, text: '// FACT_TYPES' }] }, want: 'C', wantSub: 'C1', proofHas: 'core/204-buff-system.js:266' },
         { name: 'C2 主代码七层无提及', arg: { key: 'g.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 0 }, want: 'C', wantSub: 'C2' },
         { name: 'C3 代码有提及但窗口未定位（不得冒充 C1/C2）', arg: { key: 'h.x', value: 1, forms: [], ctx, commentMentions: [{ file: 'x.js', line: 1 }], codeMentionCount: 1 }, want: 'C', wantSub: 'C3' },
         { name: 'C1 注释型 forms 误入也仍归 C1', arg: { key: 'i.x', value: 1, forms: ['// FACT_TYPES 仅注释'], ctx, commentMentions: [{ file: 'core/a.js', line: 7, text: '// FACT_TYPES 仅注释' }] }, want: 'C', wantSub: 'C1', proofHas: 'core/a.js:7' },
-        // #352 对象简写字段只读归因：仍 C3，不进 forms；证据带文件:行与命中数
         { name: 'C3 简写字段只读归因（仍 C3 不改 A/B）', arg: { key: 'j.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 2, shorthandHits: [{ file: 'core/203-battle-utils.js', line: 520 }] }, want: 'C', wantSub: 'C3', proofHas: 'core/203-battle-utils.js:520' },
         { name: 'C3 无简写命中写明 0 处', arg: { key: 'j2.x', value: 1, forms: [], ctx, commentMentions: [], codeMentionCount: 1, shorthandHits: [] }, want: 'C', wantSub: 'C3', proofHas: '简写字段命中 0 处' },
     ];
@@ -587,8 +496,6 @@ function selfCheck() {
             fail++;
         }
     }
-    // 抽取器自身也要有牙：枚举表/局部 const 抽取不得被注释骗过
-    // 嵌套枚举只认完整路径（ON_HIT.POISON）；旧 litRe 把嵌套子键同时拍平到父前缀的副产物不再保留。
     if (enums.size < 5 || enums.get('DAMAGE_TYPES.FORMULA') !== 'formula'
         || enums.get('MECHANIC_EFFECT_TYPES.ON_HIT.POISON') !== 'poison'
         || enums.has('MECHANIC_EFFECT_TYPES.POISON')) {
@@ -598,7 +505,6 @@ function selfCheck() {
     if (stripComments("const x = '/* not comment */'; // real").includes('not comment') === false) {
         console.log('  ✗ 剥注释误伤字符串字面量'); fail++;
     }
-    // #351 枚举解析正则/除法/伪键自证（去掉 matchBrace 正则跳过或回退 litRe 伪键匹配即红）
     const reEnums = parseEnumLiterals(`
         export const REGEX_ENUM = Object.freeze({
             A: 'alpha',
@@ -626,7 +532,6 @@ function selfCheck() {
     if (reEnums.get('PSEUDO_ENUM.S') !== "HIDDEN: 'hidden'") {
         console.log('  ✗ #351 字符串枚举值被正则掩码误伤: ' + JSON.stringify(reEnums.get('PSEUDO_ENUM.S'))); fail++;
     }
-    // #342 scanMentions 正反自证 + 公共 stripComments 正则保护联动（变异咬牙：改坏任一侧即红）
     const mres = scanMentions([
         {
             file: 'core/a.js',
@@ -643,7 +548,6 @@ function selfCheck() {
     if (cl !== 'core/a.js:2,core/a.js:3,core/b.js:2') { console.log(`  ✗ scanMentions 代码提及行错（实得 ${cl}）`); fail++; }
     if (mres.commentMentions.some(m => m.line === 3)) { console.log('  ✗ 字符串字面量里的提及被误归为注释（C1 会假报）'); fail++; }
     if (!mres.codeLines.some(m => m.file === 'core/b.js' && m.line === 2)) { console.log('  ✗ 正则 /[\'"]/ 后代码被吞（公共 stripComments 正则保护失效）'); fail++; }
-    // #352 对象简写字段只读取证自证：字符串/注释/数组反例不冒充，真简写给出文件:行且不进 forms
     const shEv = collectFormEvidence([
         'const growth = C.RANGED_GROWTH_ATK;',
         'const quoted = "{ growth, }";',
@@ -672,7 +576,6 @@ function selfCheck() {
         || colonEv.shorthandHits.length !== 0) {
         console.log('  ✗ #352 冒号取证被字符串/模板/数组简写污染: ' + JSON.stringify(colonEv)); fail++;
     }
-    // 变异咬牙：去掉 codeMentionCount 会把 C3 错归 C1，去掉注释证据会把 C1 错归 C2；两处都必须被上面的 case 咬住
     if (cases.length < 24) { console.log(`  ✗ 合成样本不足 24（实得 ${cases.length}）`); fail++; }
     console.log(`=== 死字段静态常量传播判据自检 ${VER} ===`);
     console.log(`合成样本 ${cases.length} 条：正向 ${cases.filter(c => c.want.startsWith('A') || c.want === 'C').length} / 反向 ${cases.filter(c => c.want.startsWith('B')).length}；抽取器+C归因+简写 6 路`);
@@ -683,7 +586,6 @@ function selfCheck() {
     console.log(`✅ 死字段静态常量传播判据自检通过（${cases.length} 条：正向零误报 / 反向全咬住 / 抽取器+C归因+简写 6 路有牙）`);
     return 0;
 }
-
 const isMain = typeof process !== 'undefined' && process.argv[1]
     && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {

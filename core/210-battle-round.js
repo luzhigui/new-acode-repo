@@ -1,4 +1,4 @@
-import { getStateButterflyHost, getStateHlsCharging } from './260-state-accessors.js';
+import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 31.9 KB（32642 字节）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额

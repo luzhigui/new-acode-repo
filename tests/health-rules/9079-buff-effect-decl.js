@@ -1,38 +1,7 @@
-// 回归规则：buff 加成声明 vs 配置真值 + 重复挂载 / 重复施加。此前只有圣火令「文案百分比」一条文本判据（149），
-// 四类乘率加成（圣火令 / 摄魂 / 背水一战 / 众志成城）的**实际声明值**从未被体检核对。
-// 机制源（core/204-buff-system.js applyHolyFlame_* / applySoulDrain / applyLastStandBonus / applyUnityBonus，
-//   core/210-battle-round.js L303-308 每回合按单位施加，core/215-buff-effects.js push*Fact 发声明）：
-//   全部 op:'mul' 乘率词条，只发 ratio、无独立增量；ratio 与 addMod 入参同值。
-// 为什么值得盯（都是"不报错、不改文案"的静默失效）：
-//   1) 小昭·姊强化接线断了 → 仍按基础值施加（圣火令 0.25 退化成 0.30、摄魂 -0.4/-0.1 退化成 -0.3/-0.05）；
-//   2) 摄魂降防的回合指数写错 → 越拖越脆的曲线静默变平；
-//   3) 同单位同属性一回合发两条声明 → addMod 累加，属性翻倍（数值类机制的老病灶）。
-// 判据（全部以 content 配置 + 002-hex-enhance 为唯一真源，不硬编码）：
-//   A. 摘要重复：同回合同阵营同 buff key 出现两条有限时长条目 = 重复挂载；
-//   B. 施加重复：同回合同 unitUid 同 field 的同类加成 > 1 条 = 重复施加；背水一战整局每 uid 只许 1 次；
-//   C. 圣火令：命中列 atk / 命中行 def 的 ratio 必须等于配置值；姊在场且本回合该阵营摘要持有时必须是姊版 0.25；
-//   D. 摄魂：atk ratio 必须落在配置/姊配置的「基础值 − 每多 1 人 × 步长」栅格上（步长随姊强化切换）；
-//       def ratio 必须等于 (1+defBonus)×(1+perRoundBonus)^(回合-1)−1；
-//   E. 背水一战：atk ratio ∈ {基础 0.10, 姊 0.25}（无姊时只许 0.10）；def ratio 必须等于 −配置 defPenalty；
-//   F. 众志成城：攻/防各自必须落在档位表里，且同单位同回合的攻防必须来自同一档。
-//   G.（V1.0.1）妹永久 carry 叠层：layers 必须落在 002 brother.carry 的
-//      「layersBase + layersPerR1×r1 + layersPerR2×r2」整数栅格且 ≥ layersBase；
-//      atk/def/maxHp 必须逐项等于 小昭.mastery 的 atkPer/defPer/hpPer × layers；同回合同 uid 只许 1 条。
-// 误报规避：
-//   - 摄魂"团队版 vs 妹永久版"用施法方该回合摘要是否持有 soulDrain 区分（团队版才吃姊强化）；
-//   - 背水一战"团队低血触发 vs 妹永久触发"无法从 fact 区分，ratio 只在「无姊」场景强制基础值；
-//   - 姊在场取「当前态（ctx.UI）或开局快照（ctx.snapshot / 位置参数）」任一有活着的姊
-//     （与 render/411 withSisterValues 同口径；回放/121 两条上下文通道都要认）；
-//   - 没有 facts 通道（浏览器体检）直接 skip；四类声明一条都没有也 skip。
-// 返回契约：{ fail:true, msg } = 失败；'skip' / 'pass' = 通过。
-// ★ V1.0.1（2026-11-08 Buff 时长与叠加域）：新增「妹永久 carry 叠层」（XIAO_ZHAO_CARRY_APPLY）。
-//   原缺口：modules/323 L253-267 的 layers = layersBase + layersPerR1×r1 + layersPerR2×r2、
-//   每层乘 小昭.mastery 的 atkPer/defPer/hpPer，此前零规则对账（238 把 xiaoZhaoCarry 白名单排除）。
 export const VER = 'tests/health-rules/9079-buff-effect-decl.js V1.0.1';
 import { FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance, getSkillParams } from '../../core/201-config-5v5.js';
 import { normCamp, sisterCfg } from '../_lib/health-rule-helpers.mjs';
-
 const EPS = 1e-9;
 function near(a, b) {
     return typeof a === 'number' && isFinite(a) && Math.abs(a - b) <= EPS;
@@ -40,14 +9,12 @@ function near(a, b) {
 function buffCfg(key) {
     try { return CONFIG.BUFFS ? (CONFIG.BUFFS[key] || null) : null; } catch (e) { return null; }
 }
-
 function brotherCfg(key) {
     try { return getBrotherHexEnhance(key) || null; } catch (e) { return null; }
 }
 function masteryParams() {
     try { return getSkillParams('小昭', 'mastery') || null; } catch (e) { return null; }
 }
-
 function unitsOf(t) {
     if (Array.isArray(t)) return t;
     if (t && Array.isArray(t.units)) return t.units;
@@ -56,21 +23,17 @@ function unitsOf(t) {
 function aliveSister(team) {
     return unitsOf(team).some(u => u && u.isXiaoZhaoSister && u.alive !== false);
 }
-
 export const rule228 = {
     group: 'buff加成对账',
     name: 'buff加成声明与配置真值(回归)',
-    // 参数：121 / rules-replay 传 (ctx, log, beforeAllies, beforeEnemies, ...)，离线用例走 ctx.beforeA/beforeE。
     test: function (ctx, log, beforeAllies, beforeEnemies) {
         const facts = ctx && Array.isArray(ctx.facts) ? ctx.facts : [];
         if (facts.length === 0) return 'skip';
-
         const fails = [];
         const entries = []; // { f, round }
         let round = 0;
         let summaryN = 0;
         let applyN = 0;
-
         for (let i = 0; i < facts.length; i++) {
             const f = facts[i];
             if (!f || typeof f !== 'object') continue;
@@ -82,8 +45,6 @@ export const rule228 = {
             entries.push({ f: f, round: round });
         }
         if (summaryN === 0) return 'skip';
-
-        // 每回合每阵营持有哪些 buff key（用于区分团队版/永久版、姊强化路径）
         const sumKeys = {}; // round|camp -> Set
         const sumSeen = {}; // round|camp|key -> count
         const aliveUids = {}; // round|camp -> Set(uid)：BUFF_SUMMARY 自带该阵营当回合存活名单
@@ -111,12 +72,6 @@ export const rule228 = {
                 fails.push(`buff加成声明：第${parts[0]}回合 ${parts[1]} 方 ${parts[2]} 摘要出现 ${sumSeen[k2]} 条（重复挂载）`);
             }
         }
-
-        // 姊在场判据：与 render/411-facts-misc.js withSisterValues 同口径——摘要用 fact 自带的
-        //   allyTeamUids（该阵营**当回合**存活 uid 名单）查有没有小昭·姊，再决定取姊版还是基础版。
-        //   旧版只读 ctx.beforeA/beforeE：回放把开局定稿放在 ctx.snapshot、121 走位置参数，
-        //   两条通道都读不到 ⇒ 恒判「无姊」⇒ 引擎按 0.25 施加反被报成「配置应 0.3」。
-        //   反过来只看终局/开局快照也不成立：姊中途阵亡的回合引擎已退回基础版，按快照判会误报。
         const sisterUids = new Set();
         function collectSisterUids(team) {
             unitsOf(team).forEach(u => {
@@ -130,7 +85,6 @@ export const rule228 = {
         function hasSister(camp, r) {
             const alive = aliveUids[r + '|' + camp];
             if (alive) return [...alive].some(uid => sisterUids.has(uid));
-            // 该阵营该回合没有带存活名单的摘要 → 退回队伍快照判定
             const cur = camp === CAMP_TYPES.ENEMY ? (ctx.UI && ctx.UI.enemyTeam) : (ctx.UI && ctx.UI.allyTeam);
             const snap = camp === CAMP_TYPES.ENEMY ? (ctx.snapshot && ctx.snapshot.enemy) : (ctx.snapshot && ctx.snapshot.ally);
             const pos = camp === CAMP_TYPES.ENEMY ? (beforeEnemies || ctx.beforeE) : (beforeAllies || ctx.beforeA);
@@ -140,11 +94,9 @@ export const rule228 = {
             const set = sumKeys[r + '|' + camp];
             return !!(set && set[key]);
         }
-
         const applyDup = {}; // round|type|uid|camp|field -> count
         const lastStandByUid = {};
         const unityPair = {}; // round|uid -> { atk, def }
-
         const HF = buffCfg(BUFF_TYPES.HOLY_FLAME);
         const SD = buffCfg(BUFF_TYPES.SOUL_DRAIN);
         const LS = buffCfg(BUFF_TYPES.LAST_STAND);
@@ -152,7 +104,6 @@ export const rule228 = {
         const HF_S = sisterCfg(BUFF_TYPES.HOLY_FLAME);
         const SD_S = sisterCfg(BUFF_TYPES.SOUL_DRAIN);
         const LS_S = sisterCfg(BUFF_TYPES.LAST_STAND);
-
         for (let i = 0; i < entries.length; i++) {
             const e = entries[i];
             const f = e.f;
@@ -175,7 +126,6 @@ export const rule228 = {
             }
             const dupKey = e.round + '|' + t + '|' + uid + '|' + camp + '|' + field;
             applyDup[dupKey] = (applyDup[dupKey] || 0) + 1;
-
             if (t === FACT_TYPES.HOLY_FLAME_APPLY) {
                 if (!HF) continue;
                 const sister = hasSister(camp, e.round);
@@ -237,7 +187,6 @@ export const rule228 = {
                 }
             }
         }
-
         for (const k in applyDup) {
             if (applyDup[k] > 1) {
                 const p = k.split('|');
@@ -257,11 +206,6 @@ export const rule228 = {
                 if (!ok) fails.push(`buff加成声明：第${pk.split('|')[0]}回合 众志成城 攻防 ${pair.atk}/${pair.def} 不同档`);
             }
         }
-
-        // ── 妹永久 carry 叠层（XIAO_ZHAO_CARRY_APPLY）────────────────────────
-        //   实现：modules/323 L253-267。layers = 002 brother.carry 三系数按「上回合/上上回合阵亡数」合成，
-        //   逐层乘 小昭.mastery 的 atkPer/defPer/hpPer，ttl:'round' 每回合重挂（无跨回合残留）。
-        //   三类静默失效：层数写死/少算（不在配置栅格）、atk·def·maxHp 与 layers 不同源、同回合重复挂账。
         const CARRY = brotherCfg('carry');
         const MAST = masteryParams();
         const carryDup = {}; // round|uid -> count
@@ -314,9 +258,7 @@ export const rule228 = {
                 fails.push(`第${p[0]}回合 妹永久carry 对 ${p[1]} 施加 ${carryDup[ck]} 条（重复挂账）`);
             }
         }
-
         if (applyN === 0 && carryN === 0) return 'skip';
-        // 返回契约：失败必须是 {fail:true,msg}（121 / rules-replay 只认对象形状，字符串会被算 pass）
         if (fails.length > 0) return { fail: true, msg: `buff加成声明与配置真值：${fails[0].slice('buff加成声明：'.length)}（共 ${fails.length} 条）` };
         return 'pass';
     }

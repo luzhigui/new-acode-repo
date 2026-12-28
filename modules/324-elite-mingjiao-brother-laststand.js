@@ -1,4 +1,4 @@
-import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } from '../core/260-state-accessors.js';
+import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';

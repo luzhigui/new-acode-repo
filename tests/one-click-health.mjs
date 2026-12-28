@@ -1,79 +1,17 @@
-// V1.6.6 | 2026-12-26 能量机制后续优化：MEANING 补「能量机制回归自证」文案（新挂 OBSERVES，保持新增未覆盖不扩大；只补呈现文案、不改判据/退码）。
-// V1.6.5 | 2026-12-23（看板 #369）：MEANING 补 1 条——本轮新挂的「公共clean口径等价性对拍」观察项补中文文案，
-//   保持「新增未覆盖=0」棘轮。只补文案、不改判据/退码。
-// V1.6.4 | 2026-12-16（看板 #201）：MEANING 补 7 条——本轮新挂的「妹继承资格×整局时长轴对账 / 两轴自证」2 条，
-//   + 夜间 370/371/372/373 四个观察桶 case 与「B类精英相位表可校验模板」5 条（并行会话挂载时漏配文案，
-//   普查报「相对基线新增未覆盖 5 条」）。只补文案、未覆盖回 0，死 key 0；不改判据/退码。
-// V1.6.3 | 2026-12-16（看板 #201）：随判据①收窄（A′）新挂的两个检查名补 MEANING 文案（保持「新增未覆盖=0」棘轮）。
-// V1.6.2 | 2026-12-16（看板 #196）：MEANING 补齐剩余 36 条人话文案——104/104 全配、未覆盖 0、死 key 0；
-//   基线 meaning-coverage-baseline.json 由 36 收缩到 0（只减）；每条文案读对应脚本头部实写 q/why/act，不写空话。
-// V1.6.1 | 2026-12-15（看板 #194）：新挂 6 条守门同步补 MEANING 文案，保持「新增未覆盖=0」的棘轮。
-// V1.6.0 | 2026-12-15（看板 #193）：MEANING 补 21 条文案——普查坐实 97 条检查名里 57 条无翻译、
-//   真红一律落「其他」（用户看到的全是"详见原始输出"）。本轮先按脚本名即语义补读得准的 21 条，
-//   其余进基线只报不判红（新件 tests/meaning-coverage-census.mjs）。纯呈现，不动判据/退码。
-// V1.5.0 | 2026-12-15（看板 #187）：报告加「参数说明表漂移」单列区——读 param-read-guard 主判据 stdout
-//   的 14 项真漂移（键/字段/类别），此前只活在命令行、用户点一键报告看不见。纯呈现，不动判据/退码/分母/tools/8025。
-//   自证 17→20（S18 解析真调用 / S19 HTML 插值 / S20 spawn 主判据非 --selftest）。
-// V1.4.3 | 2026-12-04 第95轮 #143：观察项渲染前把 hard:true（确定型守门·建议升 CHECKS）置顶，组内保持原序——20 条里 7 条最该看的散在中间。纯呈现，selfcheck 16→17（S17 真调排序）。退码/判据不动。
-// V1.4.2 | 2026-12-04 第95轮 #142：观察项明细复用 humanLine(name) 的"这项在查什么" + kindOf({raw:key}) 语义标签——#140 只是让 20 条机器输出现形，用户仍看不懂。纯呈现，selfcheck 15→16（S16 真调两函数）。退码/判据不动。
-// V1.4.1 | 2026-12-04 第95轮 #141：观察项区区分「有段且零失败」与「压根没段」——后者不得说"全部退出0"（没数据≠全绿，同 #130 教训）。加 hasObserveSection 真判定，selfcheck 14→15 证（S15 真调用三态）。纯呈现，退码/判据不动。
-// V1.4.0 | 2026-12-04 第95轮 #140：报告加「观察项（供研判，不计退码）」单列区——#139 把观察项❌剔出红卡后它们彻底隐身（第94轮实跑18项失败一个都看不到）。改用公共件 extractObserveFails 读 run-all 末尾汇总段，纯呈现不改退码/判据；selfcheck 13→14 证（S14 真调解析器+钉住HTML插值/CSS）。
-// one-click-health.mjs V1.0.0 | 2026-11-17 第25轮
-// 傻瓜式深度体检：跑 node 侧全套守门，把机器输出翻成"人话报告"并写成 HTML，双击 bat 后自动打开。
-// 为什么需要它：浏览器"全能体检"只查战中当场出错；账本对账/判据空转/基线回归这类问题
-//   打一百局也看不出来，只能靠 node 全套守门。浏览器按钮跑不了 node，故做本地双击入口。
-// 红线：只读跑现有测试，不改任何判据/阈值/基线/主代码；本报告纯呈现，不参与任何判定。
-// V1.1.2 | 2026-11-26 第193轮：递归断链——调 run-all 时下发 HEALTH_ONECLICK_DEPTH=1（让嵌套的翻译自检
-//   跳过动态段，不再二次 spawn 本脚本）；同时本脚本见到该变量直接早退，防任何路径上被套娃拉起建树。
-// V1.3.7 | 2026-12-04 第93轮 #137续：kindOf 补认「回放器抛出异常」→工具没活·数据链断（此前错落"取证前提失效"）；
-//        | 加 S13 真调 kindOf 验证 coverage 三类输出分类正确。纯呈现，不改退码/判据。
-// V1.3.6 | 2026-12-03 #136：纠正 #130 的半边判断——coverage-report 有两种 ❌：
-//   :43「没解析到任何规则结果」=数据链断/工具没活；:69「全程未触发N条」=真0触发空转。
-//   第91轮实跑恰好命中前者，证明旧文案把它误讲成"0触发"、旧 S8 断言还把"数据链断"当禁词钉死。
-//   修文案+S8(两种语义都要写清)+kindOf加"工具没活·数据链断"标签；#134 顺带补本轮唯一翻"其他"的对照器守卫自检。
-// V1.3.5 | 2026-12-03 #135：报告卡给三类"非业务红"加显眼标签（故意反向样本/取证前提失效/不可判），
-//   raw 特征识别、纯呈现——仍是红卡仍计退码，不改"这条算不算红"。selfcheck 10证→12证补 S11(标签在报告里)/S12(多key抢占禁令)。
-// V1.3.4 | 2026-12-03 #132续：本轮 run-all --quick 实跑 15 条真实红里 14 条仍翻「其他」——按真实红逐条补 MEANING，
-//   文案点出"工具没活/取证前提失效/不可判(退2)"与真业务红的区别；S10 MUST_HAVE 6→20 条。纯呈现，判据/阈值/退码未动。
-// V1.3.3 | 2026-12-03 #132：高频红项补人话——历史报告 4 条翻「其他」的真实红项(主代码陈旧引用/规则绑定键漂移/D12规则自检/D12扫描器定向用例)
-//   + 夜间固定红项(分层依赖方向/翻译层golden对照)共 6 条补 MEANING，D12扫描器文案点明"守卫前提失效=故意反向样本，不是工具坏"。
-//   selfcheck 9证→10证补 S10：这 6 条高频红项必须有文案防掉回「其他」。纯呈现，判据/阈值/退码未动。
-// V1.3.2 | 2026-12-03 #131：MEANING 死 key 清零——「版本漂移」(与"版本常量漂移"文案重复)删除、「静态快检」改名「静态扫描」
-//   (命中 run-all 真实名)。selfcheck 8证→9证补 S9：每个 MEANING key 必须至少命中一条 run-all 检查名，防死 key 回潮。
-//   12 条文案逐条核对真实脚本头部语义，语义无误；纯呈现，判据/阈值/退码未动。
-// V1.3.1 | 2026-12-03 #130：MEANING 表人话解释对齐真实语义——「覆盖率/空转红线」旧文案写"没解析到规则结果=数据链断了"，
-//   但 coverage-report 的 ❌ 实为"某规则全程触发0次=等价恒空转，退码1"，不是解析失败；「判据分支」由"整条规则死代码"
-//   收准为"分支级空转"。selfcheck 6证→8证，补 S8 两条钉死该文案不再回潮。纯呈现，判据/阈值/退码未动。
-// V1.3.0 | 2026-12-02 第84轮 #127：bugCandidates无数据时显式说「未产出」而非静默不显示。
-//   根因：coverage-report 的 ❌ 已是「触发率0」语义，不再是「规则fail」，parseBugCandidates 旧格式前提失效；
-//   不能改正则把"没跑到"误报成bug。纯呈现，判据/退码不动。
-// V1.2.0 | 2026-12-01 第77轮 #119：selfcheck 4证→6证，补 HTML 大标题分母/红数呈现契约（防 #116 式误判）。
-// V1.1.1 | 2026-11-25 第55轮：加 --selfcheck 早退分支（S6 四证），防参数被忽略导致递归建树（当晚实踩4棵残留）。
-// V1.1.0 | 2026-11-22 第44轮：陈旧 worktree 注册从只打印 console 升级为写进 HTML 报告显著提示（只报告不自动删，防误伤别的会话）。
-// V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
 export const VER = 'tests/one-click-health.mjs V1.6.6';
-
-// 递归断链（第193轮）：本脚本一旦被"自己拉起的 run-all"再调起来，就会在上一棵树旁边再建一棵，无限套娃
-//   （2026-11-26 实测 6 层嵌套 / ≈4.0 GB）。带该变量进来 = 处在这个套娃链路里，直接早退、不建树。
 if (process.env.HEALTH_ONECLICK_DEPTH) {
     console.log('[早退] 检测到 HEALTH_ONECLICK_DEPTH：当前是嵌套调用，不再建工作树（递归断链），退出。');
     process.exit(3);
 }
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { extractRedLines, parseBugCandidates, extractObserveFails, parseParamDrift } from './_lib/health-report-parse.mjs';
 import { fileURLToPath } from 'node:url';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-// 报告是产物，按用户红线①也放仓库外（与临时树同一父目录）
 const OUTER_BASE = path.resolve(ROOT, '..', '_仓库外产物');
 const OUT = path.join(OUTER_BASE, 'one-click-health-report.html');
-
-// 每项红的人话解释：查的是什么 / 红了大概意味着 / 要不要管
-//   —— 只做"翻译"，不替判据下结论；红线见上。
 const MEANING = {
     '胜负基线闸门': { q: '拿当前战斗结果和历史存档比，看平衡有没有跑偏', why: '胜率/回合数跟存档对不上，可能是平衡改动，也可能是战斗跑歪了', act: '要管：找负责人确认是有意改平衡还是真回归（基线不能随便重录）' },
     '规则回放': { q: '把战斗重放一遍，逐条跑体检规则看有没有判失败', why: '有规则在回放里判了失败，说明某条机制的实际表现不符合预期', act: '要管：看报告里具体哪条规则、什么失败' },
@@ -82,7 +20,6 @@ const MEANING = {
     '静态扫描': { q: '扫源码找 import 断裂、枚举没定义这类静态问题', why: '这类问题通常要等运行时才炸', act: '要管：都是硬错误' },
     '锚点': { q: '检查变异测试用的锚点还找得到吗', why: '锚点失效=变异牙齿咬空，测试白跑', act: '要管：更新锚点' },
     '契约': { q: '核对事实契约有没有缺字段、脏契约', why: '契约脏=事实数据不可信', act: '要管：补字段或修口径' },
-    // 第25轮实跑补充：首版报告 10 条红里 6 条翻成"其他"，下面是实际命中的项目名
     '蓄意轰拳': { q: '对账"蓄意轰拳"这个技能的伤害数值和写法口径', why: '结算块抽取失败，等于这条技能数值没人核对', act: '要管：抽取器口径要修' },
     '版本号遗忘抬升': { q: '检查改了代码有没有同步抬版本号', why: '版本没抬=追溯不到改动，别人以为没变', act: '小问题：补抬版本号' },
     '版本常量漂移': { q: '核对文件头注释的版本号和代码里的版本号对不对得上', why: '对不上说明谁改了没登记，追溯会乱', act: '小问题：补一行版本登记' },
@@ -90,14 +27,12 @@ const MEANING = {
     '恒空转自检': { q: '检查规则有没有变成"永远跳过"的死规则', why: '恒空转=规则看着在跑其实啥也不判', act: '要管：要么补样本要么撤规则' },
     '牙口证据链': { q: '核对变异测试的"牙齿"是否真能咬住问题', why: '证据链断了=变异测试白跑', act: '要管：补证据链' },
     '覆盖率/空转红线': { q: '逐条看规则在回放里到底被触发了几次，有没有哪条从头到尾一次都没跑到', why: '两种❌含义完全不同，看原始输出第一行：写"没解析到任何规则结果"=回放器崩了或输出格式变了，数据链断、工具没活，结论不作数；写"全程未触发N条"=规则真的0次触发，等于白挂着（真·空转）', act: '先分辨：数据链断就修回放输出格式、别当业务红；真0触发才补样本或撤规则' },
-    // 第89轮 #132：历史报告里真实翻成"其他"的红项 + 每轮固定红项，逐条补人话（语义读自对应脚本头部）。
     '主代码陈旧引用扫描': { q: '扫主代码里"还引用着已删编号文件"的陈旧注释/引用，存量有棘轮不许悄悄洗大', why: '扫描发现基线外新增的陈旧引用——注释指向的目标文件已不存在，照着查会扑空', act: '要管：修掉这些陈旧引用；别用 --update 把新增的洗成存量' },
     '规则绑定键漂移自检': { q: '查规则认领战报用的字面量键，在主代码里是否还在', why: '规则靠某个字面量认领战报，主代码文案改名/撤除后该键零命中 ⇒ 那条判据恒不触发（假绿）', act: '要管：把判据键跟主代码现用文案对齐' },
     'D12规则自检': { q: '给两条"守门人自检"规则喂合成源码，正反样本各验一遍', why: '有判据不成立——注意这类是拿假代码测判据本身，红说明"守门人的守门人"出问题，结论一律不作数', act: '要管：查是哪条判据的反向/正向样本没咬住' },
     'D12扫描器定向用例': { q: '用13个夹具验扫描器六类反例，并故意断掉 acorn 验守卫会不会老实报"工具没活"', why: '报"守卫前提失效：acorn 缺失"多半是**故意拦掉 acorn 的反向样本在跑**（设计内红），不是扫描器坏了；真坏了是对端正向样本红', act: '先分辨：raw 里写"守卫前提失效"=预期内，别当工具坏；正向样本红才要管' },
     '分层依赖方向': { q: '查代码的层级依赖有没有反过来（低层引用高层）', why: '分层方向被破坏会让底层依赖上层，架构约束失效', act: '要管：多为跨线分叉的历史欠账，需负责人确认后再动' },
     '翻译层golden对照': { q: '拿翻译器的输出跟存档的 golden 样本逐字对照', why: '翻译层输出与存档首差字节对不上——可能是有意改了文案没重录，也可能是翻译器真跑偏', act: '要管：先确认是有意改文案（核实后可重录）还是翻译器回归' },
-    // 第90轮 #132续：本轮 run-all 实跑真实红的 15 条里，14 条仍翻「其他」——按真实红补文案（语义读自对应脚本头部）。
     '沙箱易碎地基普查': { q: '查沙箱里体检依赖的地基文件（公共件/清单）缺不缺、能不能移植', why: '地基缺失会让一堆检查同时跑不起来，这是工具层故障不是业务红', act: '要管：补齐沙箱地基文件后重跑' },
     '第二份快照普查': { q: '查仓库里有没有换个名字重写一遍的第二份真相', why: '同一份事实被两处各存一份，改一处另一处陈旧，报告自己跟自己打架', act: '要管：收敛到唯一来源，删掉或改读' },
     '提交声称vs落盘对账': { q: '核对提交信息里声称的改动和实际落盘的文件对不对得上', why: '说改了没改、或改了没说，追溯链就断了', act: '要管：核实是哪笔提交不一致' },
@@ -112,10 +47,7 @@ const MEANING = {
     'fact 覆盖交叉自检': { q: '查引擎发射的每种事实，体检侧是不是都有对应的消费规则', why: '有发射没消费=这类事实没人判，是永久盲区；脏树上结论作废', act: '要管：干净树重跑确认；真缺口则补消费规则' },
     '蛛袭死目标定向取证': { q: '用定向样本验蛛袭打已死目标这条收尾帧竞态分支', why: '静态自证没通过=取证前提失效，这条分支的结论暂不可信', act: '要管：前提失效先修取证，别当业务回归' },
     '两本账口径自检': { q: '把回放落的规则和账本产物两本账按同一口径对账', why: '读不出回放产物=不可判（退2），不是业务红；读出来对不上才是真缺口', act: '先补回放产物再判；不可判别当红' },
-    // 第91轮 #134：本轮 run-all 实跑 15 条红里唯一翻「其他」的一条，按真实红补文案。
     '对照器守卫自检': { q: '用合成源码验对照器的契约行解析判据本身，防列名一改就解析出0条、脏契约变恒绿', why: '干净树上报"契约命中>0"=对照器自己检出脏契约，属真红；若来自脏树则结论作废', act: '要管：干净树重跑确认，再按报出的契约键查' },
-    // 第193轮 #193：新普查坐实 97 条检查名里 57 条无文案、真红一律翻「其他」。先按「脚本名即语义」
-    //   补 21 条读得准的，其余仍留「其他」并进基线（meaning-coverage-census 只报缺口，不判红）。
     '主代码编号守门': { q: '查主代码七个层里的文件编号有没有撞号、有没有文件漏了编号', why: '两个文件同号=引用必错；漏编号=引用无处可指', act: '要管：改号并同步引用' },
     '打包清单完整性(自动补全106)': { q: '检查打包清单有没有漏登 tests/ 里的文件', why: '磁盘有、清单没登记，打进包后那个规则或脚本直接不见（静默丢件）', act: '要管：让脚本自动补登，或手工补 106 清单' },
     '读参漂移守卫·抽取器自证': { q: '验「读参漂移守卫」的抽取器本身能不能正确读出参数读点', why: '抽取器自证失败=取样口径坏了，它报的漂移数一律不可信', act: '要管：先修抽取器，再谈漂移结论' },
@@ -137,7 +69,6 @@ const MEANING = {
     '静态入口解耦守门': { q: '查静态快检入口有没有反向依赖游戏运行时', why: '耦合=静态检理想跑不起来', act: '要管：解耦' },
     '覆盖率语义自检': { q: '验覆盖率报告两种 ❌ 的语义有没有被混淆', why: '语义混了会把"数据链断"当成"规则空转"', act: '要管：对齐两种语义的判定' },
     '一键报告翻译覆盖度自检': { q: '查一键报告里还有多少红项会翻成「其他」', why: '翻译表缺文案，用户看到的是"详见原始输出"，等于没翻译', act: '小问题：补 MEANING 文案' },
-    // 第194轮 #194：新挂进 run-all 观察区的 6 条，同步补文案（挂载普查的新增未覆盖必须为 0）。
     '顶层脚本挂载决策普查': { q: '把 tests 顶层脚本里没挂 run-all 的逐个归类：公共件/独立入口/一次性取证/疑似漏挂', why: '疑似漏挂=那个脚本永远不跑，它盯的问题没人知道；有自测开关却闲置也是浪费', act: '看 raw 的「疑似漏挂」清单，决定挂上去还是登记为故意不挂' },
     '词条钩子顺序守门': { q: '查词条/加成的钩子注册顺序有没有颠倒', why: '顺序反了会让先算后算结果不同，数值对不上', act: '要管：按 raw 指出的顺序点调整' },
     '回合结算顺序守门': { q: '查回合内各结算阶段的先后顺序有没有被改动', why: '结算顺序变了，同一份阵容的结果就会漂', act: '要管：确认是有意改序还是回归' },
@@ -191,19 +122,12 @@ const MEANING = {
     'B类精英相位表可校验模板': { q: '查 B 类精英手写状态机的相位表有没有可导出的机器可校验版本', why: '相位表写错只 console.warn、槽位名拼错也静默，错误要到特定场合才炸', act: '要管：按 raw 的提示补可导出/可校验的相位表' },
     '公共clean口径等价性对拍': { q: '查两份并存的公共「剥注释」口径（公共词法内核 vs static-truth-slice）在真树源码上是不是逐字等价', why: '两份口径不一致=同一份源码在两处体检里被读成两样，结论会互相打架却没人知道', act: '看 raw 的差异清单：若差异只落在注释文本上可忽略；若落在真代码上必须先统一口径' },
 };
-
-// #141：run-all 输出里到底有没有观察项段？没有就绝不能说"全部退出 0"——
-//   那跟 #130「没数据≠全绿」是同一款谎：脚本中途崩、老版本 run-all、参数裁掉观察项，
-//   都会让 extractObserveFails 返回空数组，但空数组 ≠ 全绿。
 function hasObserveSection(output) {
     return /观察项（取证类探针|⚠ 观察项 \d+ 项退出非 0/.test(String(output || ''));
 }
-
-// #143：确定型守门（hard:true）置顶，稳定排序保持组内原序——用户第一眼该看到"建议升 CHECKS"的项。
 function sortObserveFails(list) {
     return [...list].sort((a, b) => Number(!!b.hard) - Number(!!a.hard));
 }
-
 function humanLine(raw) {
     const line = String(raw || '').trim();
     for (const [key, m] of Object.entries(MEANING)) {
@@ -211,11 +135,6 @@ function humanLine(raw) {
     }
     return { key: '其他', q: '这项守门在查一个问题', why: '详见原始输出', act: '看原始输出判断', raw: line };
 }
-
-// #135：exit=1 的三种语义在报告卡上分开标注 —— 纯呈现，不碰退码/判定口径。
-//   它仍然是一张红卡、仍计入 reds（"这条算不算红"由各脚本自己决定，这里不改），
-//   只是多一枚标签：让人一眼分清"真业务红 / 工具没活 / 故意反向样本 / 不可判"。
-//   判据：只认 raw 里的特征字样，不凭 key 猜——同一脚本换样本可能落不同语义。
 function kindOf(x) {
     const raw = String(x.raw || '');
     if (/没解析到任何规则结果|回放器输出格式可能变了|回放器抛出异常/.test(raw)) return { label: '工具没活·数据链断', cls: 'kind-tool' };
@@ -224,38 +143,22 @@ function kindOf(x) {
     if (/脏树|结论作废|工具没活|前提失效/.test(raw)) return { label: '取证前提失效', cls: 'kind-tool' };
     return null;  // 没特征 = 真业务红，不加标签（原样呈现）
 }
-
-// ★ 必须在干净树上跑：共享主树常年有并行会话 WIP，规则回放会崩/失真，
-//   报出来的"脏树警告"是假红，不能给用户当结论（skill §1.5 铁律）。
-//   做法：从当前 HEAD 建一个临时 detached worktree，在里面跑，跑完即删。
-// ★ 三条红线（用户 2026-11-18 明确）：
-//   ① 临时产物一律放【仓库外】——用户指定 D 盘 new-acode-repo 的同级 `_仓库外产物/` 下；
-//      放 ROOT 内会被 git worktree 复制进去层层嵌套（第27轮踩过5层、跑批劣化到18分钟卡死）。
-//   ② 不在临时目录 git init / git clone —— 本脚本只用 `git worktree add --detach`（由主仓注册、
-//      临时树里只有一个 .git 指针文件，不是独立仓库），且路径在仓库外，主仓目录树里不会出现嵌套 .git。
-//   ③ 不设任何 ACL；所有 spawn 均 spawnSync 同步等待，脚本退出前子进程必已结束，不留句柄占目录。
 const WORKTREE = path.join(OUTER_BASE, '.tmp-oneclick-health');
-// 硬断言：临时树绝不能落在主仓目录树内（防嵌套/误跟踪）
 if (WORKTREE === ROOT || WORKTREE.startsWith(ROOT + path.sep)) {
     console.error('[红线] 临时目录必须在仓库外，当前=' + WORKTREE + ' 主仓=' + ROOT);
     process.exit(2);
 }
 fs.mkdirSync(OUTER_BASE, { recursive: true });
-// 第44轮：陈旧 worktree 注册收集——原来只 console.error，一键报告页看不到（用户只看 HTML）。
-//   只报告、不自动删（自动删有误伤别的会话的风险），把清单带进报告显著提示。
 const STALE_WORKTREES = [];
 function cleanWorktree() {
     spawnSync('git', ['worktree', 'remove', '--force', WORKTREE], { cwd: ROOT, encoding: 'utf8' });
     spawnSync('git', ['worktree', 'prune'], { cwd: ROOT, encoding: 'utf8' });
     try { fs.rmSync(WORKTREE, { recursive: true, force: true }); } catch (e) {}
-    // 不静默吞失败：目录还在 = 有子进程占句柄（用户红线③），明确报错 + 给手动清理命令
     if (fs.existsSync(WORKTREE)) {
         console.error('[清理失败] 临时目录仍被占用：' + WORKTREE);
         console.error('  可能原因：体检子进程未退出（红线③）。请确认无 node 进程后再删：');
         console.error('  rmdir /s /q "' + WORKTREE + '"');
     }
-    // 陈旧 worktree 注册检测：同名 worktree 若注册多于1条 = 历史嵌套残留。
-    //   不自动删 .git/worktrees/*（危险、可能碰别人），只报错让人处理（第27轮踩过5条陈旧注册）。
     const wl = spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
     const paths = String(wl.stdout || '').split(/\r?\n/).filter(l => l.startsWith('worktree ') && l.includes('oneclick-health'));
     if (paths.length > 1) {
@@ -266,8 +169,6 @@ function cleanWorktree() {
         STALE_WORKTREES.push(...paths);
     }
 }
-// ── S6 自证（第55轮）：防「--selfcheck 被静默忽略 → 直接跑完整体检 → 递归建树」事故 ──
-//   纯读自身源码、不建树不跑子进程，秒级。任何一项不成立即退 1。
 if (process.argv.includes('--selfcheck')) {
     const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
     const errs = [];
@@ -275,24 +176,15 @@ if (process.argv.includes('--selfcheck')) {
     if (!/STALE_WORKTREES\.push\(\.\.\.paths\)/.test(src)) errs.push('S6 警示数据未被填充');
     if (!/\$\{STALE_WORKTREES\.length \?/.test(src)) errs.push('S6 HTML 模板缺插值（警示块没进报告）');
     if (!/if \(process\.argv\.includes\('--selfcheck'\)\)/.test(src)) errs.push('S6 自证早退分支自身丢失');
-    // S7 #119：HTML 大标题必须同时含分母(passCount)和红数(reds.length)——防 #116 式误判
-    //   （第71轮我 grep 错格式就以为报告缺分母，实则一直在；这里把呈现契约钉死）。
     if (!/class="big"[^>]*>\$\{passCount/.test(src)) errs.push('S7 HTML 大标题缺分母 passCount');
     if (!/\$\{reds\.length\} 项红/.test(src)) errs.push('S7 HTML 大标题缺红数 reds.length');
-    // S8 #130 立、#136 纠正：coverage-report 实际有两种 ❌（源码 :43 解析失败 / :69 全程未触发）。
-    //   #130 只看到"0触发"一种，还把"数据链断"写成禁词钉死——第91轮实跑恰好命中解析失败那种，
-    //   证明旧断言把正确语义判成回潮。改为两种语义都必须写清，防再次只说一半。
     if (!/没解析到任何规则结果/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 why 缺"数据链断/工具没活"语义');
     if (!/全程未触发/.test(MEANING['覆盖率/空转红线'].why)) errs.push('S8 覆盖率/空转红线 why 缺"0触发空转"语义');
-    // S9 #131：MEANING 表不许有"死 key"——每个 key 必须至少命中一条 run-all 的 CHECK/OBSERVE 名，
-    //   否则 humanLine 永远走不到它，是白维护的翻译项（#28 首版就埋了「版本漂移」「静态快检」两条死 key）。
     const raSrc = fs.readFileSync(path.join(HERE, 'run-all.mjs'), 'utf8');
     const checkNames = [...raSrc.matchAll(/name: '([^']+)'/g)].map(m => m[1]);
     for (const k of Object.keys(MEANING)) {
         if (!checkNames.some(n => n.includes(k))) errs.push('S9 MEANING 死 key「' + k + '」：命中不了任何 run-all 检查名，永远不会被翻译');
     }
-    // S10 #132：历史报告里真实出现过的红项 + 每轮固定红项，必须有人话文案，不许掉回"其他"。
-    //   取证：12-02 报告里 4 条红翻成「其他」；夜间 305-309 红名单固定含「分层依赖方向」「翻译层golden对照」。
     const MUST_HAVE = ['主代码陈旧引用扫描', '规则绑定键漂移自检', 'D12规则自检', 'D12扫描器定向用例', '分层依赖方向', '翻译层golden对照',
         '沙箱易碎地基普查', '第二份快照普查', '提交声称vs落盘对账', '守门人的守门人', '输出标签耦合守门', '清单新鲜度自检',
         '编排器自身完整性守门', '机制装配收口守门', '夜间成果合入守门', '入口路径强制', '转交块交付守门', 'fact 覆盖交叉自检',
@@ -300,22 +192,17 @@ if (process.argv.includes('--selfcheck')) {
     for (const k of MUST_HAVE) {
         if (!MEANING[k]) errs.push('S10 高频红项「' + k + '」缺 MEANING 文案，会翻成"其他"');
     }
-    // S11 #135：三类"非业务红"的显眼标签必须真在报告里——只管呈现，不改"这条算不算红"。
     if (!/function kindOf\(/.test(src)) errs.push('S11 缺 kindOf 语义分类器');
     if (!/\$\{kind \?/.test(src)) errs.push('S11 HTML 卡片缺 kind 标签插值');
     if (!/\.kind-tool\{/.test(src) || !/\.kind-sample\{/.test(src)) errs.push('S11 缺 kind 标签 CSS');
-    // 只查 kindOf 函数体，不查全文件——否则把标签写进本断言的数组里就能骗过自己（同 #129「自检零调用」教训）。
     const kindBody = (src.match(/function kindOf\(x\) \{[\s\S]*?\n\}/) || [''])[0];
     for (const lbl of ['故意反向样本', '取证前提失效', '不可判·非业务红', '工具没活·数据链断']) {
         if (!kindBody.includes(lbl)) errs.push('S11 kindOf 缺语义标签「' + lbl + '」');
     }
-    // S12 #135续：humanLine 按表顺序取首个命中 key——一条检查名若命中多个 key，后面那些永远走不到（抢占）。
     for (const n of checkNames) {
         const hits = Object.keys(MEANING).filter(k => n.includes(k));
         if (hits.length > 1) errs.push('S12 检查名「' + n + '」同时命中 ' + hits.length + ' 个 key [' + hits.join(' | ') + ']，后者被抢占');
     }
-    // S13 #137：coverage 三类输出的语义标签必须真分类正确（真调 kindOf，不是查字符串）。
-    //   第93轮踩坑：脚本加了「回放器抛出异常」标签，但 kindOf 没认→落到"取证前提失效"关键词，两层语义打架。
     const covCases = [
         ['覆盖率/空转红线 ❌ [语义:工具没活/数据链断] 没解析到任何规则结果', '工具没活·数据链断'],
         ['覆盖率/空转红线 ❌ [语义:工具没活/回放器异常] 回放器抛出异常', '工具没活·数据链断'],
@@ -325,7 +212,6 @@ if (process.argv.includes('--selfcheck')) {
         const got = kindOf({ raw })?.label || null;
         if (got !== want) errs.push('S13 coverage 语义标签错配：期望「' + want + '」实得「' + got + '」← ' + raw.slice(0, 30));
     }
-    // S14 #140：观察项单列区不能"写了没接上"——真调解析器 + 钉住主流程调用与 HTML 插值/CSS。
     const obsRaw = [
         '结果：13/28 通过',
         '⚠ 观察项 1 项退出非 0（按现行 OBSERVES 口径不计退码，待人工研判）：',
@@ -337,7 +223,6 @@ if (process.argv.includes('--selfcheck')) {
     if (!/const observeFails = extractObserveFails\(out\)/.test(src)) errs.push('S14 主流程没真调 extractObserveFails');
     if (!/const observeRows = /.test(src) || !/\$\{observeRows\}/.test(src)) errs.push('S14 观察项区块没接进 HTML 模板');
     if (!/\.observes\{/.test(src)) errs.push('S14 缺观察项区块 CSS');
-    // S15 #141：有段/汇总段/无段三态必须真调 hasObserveSection，不许用 src.includes 自证自己。
     const obsSectionCases = [
         ['结果：13/28 通过\n观察项（取证类探针，结果供人工研判、不计退码）：\n  🔎 全绿项 12ms', true],
         ['结果：13/28 通过\n⚠ 观察项 1 项退出非 0（按现行 OBSERVES 口径不计退码，待人工研判）：\n   · 名 exit=1 key', true],
@@ -349,28 +234,23 @@ if (process.argv.includes('--selfcheck')) {
     if (!/const observeSection = hasObserveSection\(out\)/.test(src)) errs.push('S15 主流程没真调 hasObserveSection');
     if (!/\$\{observeTitle\}/.test(src)) errs.push('S15 HTML 标题没接三态结果');
     if (!/结论不可判/.test(src)) errs.push('S15 缺「无段不可判」文案');
-    // S16 #142：观察项明细的人话与语义标签必须真调 humanLine/kindOf（不是摆两个字符串骗自己）。
     const obsHuman = humanLine('清单新鲜度自检');
     if (obsHuman.key === '其他' || !obsHuman.q) errs.push('S16 humanLine 没认出已知观察项名');
     const obsKind = kindOf({ raw: '守卫前提失效：acorn 缺失' });
     if (!obsKind || obsKind.label !== '故意反向样本') errs.push('S16 kindOf 没给观察项 key 打语义标签');
     if (!/const m = humanLine\(f\.name\)/.test(src) || !/kindOf\(\{ raw: f\.key \}\)/.test(src)) errs.push('S16 观察项渲染没真调 humanLine/kindOf');
     if (!/\$\{esc\(m\.q\)\}/.test(src) || !/\$\{esc\(kind\.label\)\}/.test(src)) errs.push('S16 观察项 HTML 没接人话/标签');
-    // S17 #143：确定型守门置顶要真调排序函数，且组内保持原序（不许连带把非 hard 打乱）。
     const ordered = sortObserveFails([
         { name: 'A', hard: false }, { name: 'B', hard: true },
         { name: 'C', hard: false }, { name: 'D', hard: true },
     ]);
     if (ordered.map(x => x.name).join(',') !== 'B,D,A,C') errs.push('S17 hard项未置顶或组内乱序：' + ordered.map(x => x.name).join(','));
     if (!/sortObserveFails\(observeFails\)/.test(src)) errs.push('S17 主流程没真调 sortObserveFails');
-    // S18 #187：漂移区必须真调 parseParamDrift（公共件），不能摆字符串骗自己。
     const driftS = parseParamDrift('  ✗ [表陈旧（源码已不读该技能键）] eagleEye\n  ✗ [表遗漏（源码读了，表未登记）] redBlood 字段「swapHealPct」');
     if (driftS.length !== 2 || driftS[1].field !== 'swapHealPct') errs.push('S18 parseParamDrift 没真解析出2条');
     if (!/const paramDrift = parseParamDrift\(driftOut\)/.test(src)) errs.push('S18 主流程没真调 parseParamDrift');
-    // S19 HTML 必须真插值漂移区，否则解析了也不显示（#28/#140 老坑）。
     if (!/\$\{paramDrift\.length \?/.test(src)) errs.push('S19 HTML 模板缺漂移区插值');
     if (!/paramDrift\.map\(d =>/.test(src)) errs.push('S19 HTML 没渲染漂移明细行');
-    // S20 必须 spawn 主判据（无 --selftest），否则拿不到 14 项明细——这正是 #187 的根因。
     const spawnLine = src.split(/\r?\n/).find(l => /spawnSync\(process\.execPath.*param-read-guard\.mjs/.test(l)) || '';
     if (!spawnLine) errs.push('S20 没单独 spawn param-read-guard 主判据');
     if (spawnLine && /--selftest/.test(spawnLine)) errs.push('S20 漂移spawn误用--selftest(拿不到明细)');
@@ -379,7 +259,6 @@ if (process.argv.includes('--selfcheck')) {
     console.log('RESULT: PASS —— 一键体检 selfcheck 20/20（警示块4证 + HTML大标题分母/红数2证 + MEANING语义2证 + 死key 1证 + 高频红项1证 + 三类语义标签1证 + 多key抢占1证 + coverage语义分类1证 + 观察项单列区真调用1证 + 观察项段三态1证 + 观察项人话/语义真调用1证 + 确定型守门置顶1证 + 漂移区真调用/HTML插值/主判据spawn 3证）');
     process.exit(0);
 }
-
 cleanWorktree();  // 清理上次残留
 const wt = spawnSync('git', ['worktree', 'add', '--detach', WORKTREE, 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
 if (wt.status !== 0) {
@@ -392,45 +271,27 @@ let r, out, exit, driftOut = '';
 try {
     r = spawnSync(process.execPath, [path.join(WORKTREE, 'tests', 'run-all.mjs'), '--quick', '--jobs', '4'], {
         cwd: WORKTREE, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
-        // 递归断链：把"我在一键体检里"这个事实下发给子进程，嵌套的翻译自检据此跳过二次 spawn
         env: { ...process.env, HEALTH_ONECLICK_DEPTH: '1' },
     });
     out = (r.stdout || '') + (r.stderr || '');
     exit = r.status;
-    // #187：单独跑 param-read-guard 主判据（非 --selftest）拿 14 项漂移明细。
-    //   run-all 挂的是它的 --selftest，主判据输出不进上面的 out，故单独 spawn 一次。
     const dr = spawnSync(process.execPath, [path.join(WORKTREE, 'tests', 'param-read-guard.mjs')], {
         cwd: WORKTREE, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
         env: { ...process.env, HEALTH_ONECLICK_DEPTH: '1' },
     });
     driftOut = (dr.stdout || '') + (dr.stderr || '');
 } finally {
-    // 无论成败都清临时树，别留垃圾
     cleanWorktree();
 }
 const elapsed = ((Date.now() - t0) / 1000).toFixed(0);
-
-// 从汇总表里抓 "  ❌ xxx" 行（按原顺序的汇总，不含并发打印前缀）
 const redLines = extractRedLines(out);
 const rawResult = out.split(/\r?\n/).find(l => /^结果：/.test(l)) || '（未找到结果行）';
-// run-all 原文形如「结果：13/23 通过，耗时 22.1s，X 10 项红…」——"结果："重复、X 是它的字面符号
 const resultLine = rawResult.replace(/^结果：/, '').replace(/，X (\d+) 项红/, '，$1 项红');
 const passCount = (resultLine.match(/(\d+)\/(\d+)\s*通过/) || []).slice(1);
 const reds = redLines.map(humanLine);
-
-// ★ 真实 bug 候选：从 run-all 已抓的 coverage 关键行抓「规则 fail>0」（不再单独 spawn，%TEMP%下模块解析失败）。
-//   这些原本挂在"覆盖率/空转红线"名字下、只显形不计退码，用户和我都当噪声放过了——
-//   但它们才是"一茬茬 bug 没被抓到"的真相（例：伤害印数 fail=85，差 15-16 点=护盾口径不同源）。
-//   格式（coverage-report.mjs）：`  156  100.0% 71/85/0   ❌ 伤害印数与血条实落同源`
-// ★ 真实 bug 候选：用公共件解析（--selftest 7/7 可离线验证）
 const bugCandidates = parseBugCandidates(redLines);
-// #187：参数说明表漂移清单（单独 spawn 的主判据输出，非 run-all 的 --selftest）
 const paramDrift = parseParamDrift(driftOut);
-
-// 生成人话 HTML 报告（纯呈现）
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// #140：观察项单列——#139 把它们从 CHECKS 红卡剔出去后必须另给一块地方呈现，否则 18 项失败全隐身。
-//   只呈现 run-all 已经报出来的退出非0项，不改它们的退码口径、不进"X 项红"分母。
 const observeFails = extractObserveFails(out);
 const observeSection = hasObserveSection(out);
 const observeTitle = !observeSection ? '数据缺失，不可判（不是全绿）' : (observeFails.length + ' 项退出非 0');
@@ -456,7 +317,6 @@ const rows = reds.length ? reds.map((x, i) => {
       <div class="raw">原始：${esc(x.raw.slice(0, 160))}</div>
     </div>
   </div>`; }).join('') : '<div class="allgreen">这次全套守门没有报红。<br><span>注意：这不等于"主代码没毛病"，只等于"这些检查项这次没抓到"。</span></div>';
-
 const html = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>深度体检报告</title>
 <style>
 body{font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#1a1a2e;margin:0;padding:24px;}
@@ -540,10 +400,8 @@ ${STALE_WORKTREES.length ? `
 <div class="foot">本报告由 tests/one-click-health.mjs 自动生成，纯呈现、不改任何判据/阈值/基线/主代码。<br>
 "没报红"不等于"主代码没毛病"，只等于这次这些检查项没抓到——不同检查项查的是不同东西。</div>
 </div></body></html>`;
-
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html, 'utf8');
 console.log(`报告已生成：${OUT}`);
 console.log(`结果：${resultLine} · ${reds.length} 项红 · 退出码 ${exit}`);
-// 不把红项当脚本失败——报告已如实呈现，双击入口 shouldn't 弹错误窗
 process.exit(0);

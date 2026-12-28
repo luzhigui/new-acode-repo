@@ -1,46 +1,18 @@
 #!/usr/bin/env node
-// tests/no-outlet-consumer-360-case.mjs | V1.2.1 | 2026-12-13 夜间第 360 轮 · 2026-12-17 第212轮快照重录 · 2026-12-25 无出口分档按 main 重录（2 项 · L2 2）
-// 咬什么：360 只给 359 的「无出口状态键」4 项补一列「谁在读」（coverage-ledger V1.7.0 §3f，观察桶）。
-//   由头是 359 §7 下轮优先②：「三条真候选逐条量该不该有 fact 出口」。
-//   量的第一件事：359 的「无出口」说的是「没结算成 fact」，不是「没人读」。359 只扫了规则与 stat-decl 两条断言链，
-//   没扫引擎；而宋青书/杨逍的 _jinMai 在 core/214-battle-shared.js:212 就是治疗打折的取数点（ratio 直接乘进 applied）。
-//   于是按「最高一层读点」分档：L1 真盲区 / L2 引擎旁路 / L3S 跨模块自用 / L3U 模块自用+界面 / L3 仅模块自用。
-//
-// 为什么必须固定输入：读数吃「树现状」（多一行读就翻档）。固定输入把「判据行为」与「树现状」切开；
-//   真树那一路只证明「判据真接上了、名单与档位对得上」。
-//
-// 牙（每条都能独立变红）：
-//   K360a 引擎里读了该键（`st._jinMai.ratio`）⇒ L2 ★正向
-//   K360b 只有声明表形态（`_jinMai: { type: ... }`，无点号）⇒ 不算消费 ⇒ L1 ★反向
-//   K360c 只有 render/ui 读 ⇒ L3U
-//   K360d 只有别的 modules 文件读 ⇒ L3S（跨模块私用，比 L2 低一档）
-//   K360e 只有写入模块自读 ⇒ L3
-//   K360f 唯一形态是赋值左值（`st._hcStacks = next`）⇒ 不算读 ⇒ L1 ★反向（赋值不是消费）
-//   K360g 复制形态（`st._jinMai = { ...st._jinMai }`）⇒ 右值算读 ⇒ 不是 L1 ★反向
-//   K360h 真树(2026-12-25 按 main 重录)：2 项、L1 0 / L2 2 / L3 0，名单与档位固定；359 原行逐字仍在（口径不破）
-//   K360i 报告行真接上、不进 --enforce
-//   K360j 落地：两处版本一致 ≥ V1.7.0、留了 360 说明
-//
-
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
-
 export const VER = 'tests/no-outlet-consumer-360-case.mjs V1.2.1';
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
 warnIfDirty(_wtg, { label: 'no-outlet-consumer-360-case', maxShow: 6 }); // 主线约定：只警告不 exit（本仓无 exitDirtyByGuard，跨线依赖不搬）
-
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
-
-// ---------- 判据复刻（与 coverage-ledger.mjs §3f 一字对应） ----------
 const ESCAPE_RE = /[\^$.*+?()[\]{}|\\]/g;
 const escapeIdent = (s) => s.replace(ESCAPE_RE, '\\$&');
 const lineReadsKey = (ln, key) => {
@@ -50,7 +22,6 @@ const lineReadsKey = (ln, key) => {
     const rhs = ln.replace(new RegExp(`\\.${esc}\\s*=(?!=)`, 'g'), '.ASSIGNED');
     return hit.test(rhs);
 };
-// items: [{ rel, code }]；owner：写入模块的相对路径
 const tierOf = (key, owner, items) => {
     const hits = { core: 0, module: 0, ui: 0, self: 0 };
     for (const f of items) {
@@ -68,8 +39,6 @@ const tierOf = (key, owner, items) => {
     if (hits.self) return 'L3';
     return 'L1';
 };
-
-// ---------- K360a..K360g：固定输入 ----------
 {
     const owner = 'modules/310-elite-sixsects-songqingshu.js';
     const write = { rel: owner, code: 'target.state._jinMai = { rounds: 2, ratio: 0.5 };\n' };
@@ -80,7 +49,6 @@ const tierOf = (key, owner, items) => {
     const selfRead = { rel: owner, code: write.code + 'if (target.state._jinMai.rounds > 0) { /* 本模块自用 */ }\n' };
     const assignOnly = { rel: owner, code: 'target.state._hcStacks = next;\n' };
     const copySelf = { rel: owner, code: 'unit.state._jinMai = { ...unit.state._jinMai, rounds: unit.state._jinMai.rounds - 1 };\n' };
-
     check('K360a 引擎读了该键（st._jinMai.ratio 乘进 applied）⇒ L2 引擎旁路 ★正向',
         tierOf('_jinMai', owner, [write, coreRead]) === 'L2', tierOf('_jinMai', owner, [write, coreRead]));
     check('K360b 只有声明表形态（_jinMai: { type: ... }，无点号）⇒ 不算消费 ⇒ L1 ★反向',
@@ -96,8 +64,6 @@ const tierOf = (key, owner, items) => {
     check('K360g 复制形态（= { ...state._jinMai, rounds - 1 }）⇒ 右值算读 ⇒ 不是 L1 ★反向',
         tierOf('_jinMai', owner, [copySelf]) === 'L3', tierOf('_jinMai', owner, [copySelf]));
 }
-
-// ---------- K360h：真树端到端 ----------
 let realOut = '';
 {
     const run = runLedger();
@@ -110,7 +76,6 @@ let realOut = '';
         /无出口状态键（第 359 轮新增[^\n]*：2 项/.test(realOut),
         (realOut.match(/无出口状态键（第 359[^\n]*/) || ['(无)'])[0].slice(0, 100));
     const line360 = (realOut.match(/无出口键消费点分档.*/) || [''])[0];
-    // 快照随 main 树重录（§6.9，2026-12-25）：宋青书/杨逍/彭莹玉三键已补出口，只剩玄冥二老 2 项且都落 L2 → L2 4→2、L3 1→0；判据口径不动。
     check('K360h 真树 2 项且 L1 0 / L2 2 / L3 0（main树重录）',
         /：2 项/.test(line360) && /L1 真盲区 0/.test(line360) && /L2 引擎旁路 2/.test(line360) && /L3 模块侧 0/.test(line360),
         line360.slice(0, 160));
@@ -127,8 +92,6 @@ let realOut = '';
     check('K360i 新分档不进 --enforce 判定（观察桶不判红：既有缺口使 enforce 仍退 1，但与本桶无关）',
         enf.status === 1 && /判定：不服从/.test(enf.stdout || ''));
 }
-
-// ---------- K360j：落地证据 ----------
 {
     const cl = read('tests/coverage-ledger.mjs');
     const key = (m) => (Array.isArray(m) && m.length ? Number(m[1]) * 1e6 + Number(m[2]) * 1e3 + Number(m[3]) : -1);
@@ -155,3 +118,5 @@ if (fails.length) {
     console.log('✅ RESULT: PASS —— 无出口键消费点分档自证 ' + oks.length + '/' + total
         + '（分档 7 · 真树 7 · 落地 4）');
 }
+
+

@@ -1,21 +1,6 @@
-// tests/_lib/hex-key-refs.mjs | V1.0.1 | 2026-11-08
-//
-// 海克斯强化「配置键 → 消费方」静态引用的**唯一来源**。
-// 为什么抽它：同一套正则曾同时出现在 hex-enhance-wiring-guard（① 接线对账）与
-//   hex-config-closure-check（① 死键/反向）里 —— 两份各写一次，早晚一边加了
-//   「变量式访问 / BUFF_TYPES 动态派发」另一边没跟，同一份配置在两处跑出两套结论。
-//
-// 口径（与 guard V1.0.0 逐字一致，纯搬迁）：
-//   · getSisterHexEnhance('K') / getBrotherHexEnhance('K') 显式取名
-//   · getSkillParams('小昭','hexEnhance').K
-//   · const P = getSkillParams('小昭','hexEnhance') → P.K（只认 baseKeys 内的键，防同名变量噪音）
-//   · query('xiaoHexEnhance', …, BUFF_TYPES.X) → 经 infra/106 枚举表映射成键名
-//
-// 返回 { refs:{sister:{k:[文件]},brother:{…}}, problems:[…], enumMap }
 import fs from 'node:fs';
 import { readEnumsSource } from './enums-source.mjs';
 import path from 'node:path';
-
 export function scanHexKeyRefs({ root, relDirs, baseKeys }) {
     const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
     const sources = [];
@@ -29,15 +14,12 @@ export function scanHexKeyRefs({ root, relDirs, baseKeys }) {
         }
     };
     for (const d of relDirs) walk(path.join(root, d));
-
-    // BUFF_TYPES 枚举名 → 值（动态派发也算消费）
     const enumMap = {};
     try {
         const src = readEnumsSource(root);
         const mm = src.match(/export const BUFF_TYPES\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/);
         if (mm) for (const m of mm[1].matchAll(/([A-Z_]+)\s*:\s*'([^']+)'/g)) enumMap[m[1]] = m[2];
     } catch (e) { /* 枚举文件缺失由其他规则点名 */ }
-
     const refs = { sister: {}, brother: {} };
     const problems = [];
     const addRef = (section, key, where) => {

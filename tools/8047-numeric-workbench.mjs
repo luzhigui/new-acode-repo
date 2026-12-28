@@ -1,11 +1,11 @@
-// tools/8046-numeric-workbench.mjs — 正式数值工作台 CLI（线E-1）
+// tools/8047-numeric-workbench.mjs — 正式数值工作台 CLI（线E-1）
 // 预估字节数：约 4 KB
 // V1.0.0 | 2026-12-28 线E-1：把「参数旋钮清单 / 内存补丁 / 典型阵容胜率跑批」收成正式命令行工具，
 //   不再依赖一次性临时脚本；口径全部复用 tools/8023-param-lab-core.js（同引擎、同 seed 混洗、同典型阵容 medoid）。
 // 用法：
-//   node tools/8046-numeric-workbench.mjs knobs [--filter 张无忌] [--limit 40]
-//   node tools/8046-numeric-workbench.mjs bench [--stage 1] [--runs 20] [--top 3] [--base 1000] [--json]
-//   node tools/8046-numeric-workbench.mjs bench --patch patch.json   # {"set":[{"path":"...","value":...}]}
+//   node tools/8047-numeric-workbench.mjs knobs [--filter 张无忌] [--limit 40]
+//   node tools/8047-numeric-workbench.mjs bench [--stage 1] [--runs 20] [--top 3] [--base 1000] [--json]
+//   node tools/8047-numeric-workbench.mjs bench --patch patch.json   # {"set":[{"path":"...","value":...}]}
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -40,7 +40,7 @@ function opt(name, def) {
     return v && !v.startsWith('--') ? v : true;
 }
 function usage() {
-    console.log('用法: node tools/8046-numeric-workbench.mjs knobs|bench [--filter 名] [--limit N] [--stage N] [--runs N] [--top N] [--base N] [--patch file.json] [--json]');
+    console.log('用法: node tools/8047-numeric-workbench.mjs knobs|bench [--filter 名] [--limit N] [--stage N] [--runs N] [--top N] [--base N] [--patch file.json] [--json]');
 }
 
 if (cmd === 'help' || cmd === '--help' || cmd === '-h') {

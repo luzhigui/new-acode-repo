@@ -7,7 +7,7 @@ import { runBattle } from '../core/206-battle-runner.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { flushBattleEvents } from '../infra/102-core-utils.js';
-import { loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5-test.js';
+import { loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import '../modules/301-reg-mechanics.js';
 

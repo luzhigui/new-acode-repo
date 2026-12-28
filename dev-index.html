@@ -832,9 +832,9 @@
             mustSet('_bugMode', '1');
             window.location.href = 'index.html';
         });
-        // 文档入口统一走 tools/8032-md-reader.html（起点读书式阅读器）：手机上直跳 *.md 原文会缩成小字白底
+        // 文档入口统一走 tools/8048-md-reader.html（起点读书式阅读器）：手机上直跳 *.md 原文会缩成小字白底
         function openDoc(f) {
-            location.href = 'tools/8032-md-reader.html?f=' + encodeURIComponent(f);
+            location.href = 'tools/8048-md-reader.html?f=' + encodeURIComponent(f);
         }
         document.getElementById('btnReadme').addEventListener('click', () => {
             openDoc('README.md');

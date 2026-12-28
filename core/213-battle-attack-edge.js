@@ -1,4 +1,4 @@
-import { getStateButterflyHost, isStateLinkAttack } from './260-state-accessors.js';
+import { getStateButterflyHost, isStateLinkAttack } from './218-state-keys.js';
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
 // 预估字节数：约 7.8 KB（7978 字节）
 export const VER = 'core/213-battle-attack-edge.js V1.0.6';

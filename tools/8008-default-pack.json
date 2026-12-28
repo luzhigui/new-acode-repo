@@ -15,7 +15,7 @@
     "infra/111-fx-gate.js",
     "infra/112-store-schema.js",
     "infra/113-report-scope.js",
-    "core/201-config-5v5-test.js",
+    "core/201-config-5v5.js",
     "core/202-unit.js",
     "core/203-battle-utils.js",
     "core/204-buff-system.js",

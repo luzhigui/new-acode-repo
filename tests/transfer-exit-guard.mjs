@@ -1,47 +1,14 @@
 #!/usr/bin/env node
-// tests/transfer-exit-guard.mjs | V1.0.0 | 2026-11-09
-// 「转交队列出口守门」：把「只进不出」从一句抱怨变成有收缩机制、可点名、不许洗红的队列。
-//
-// 由头（2026-11-09 高视角盘点实测）：tests/known-transfers.md 有 170 条表格行、
-//   31 条已划掉、**139 条待销项，带销项条件标记的 0 条**；而 rules-replay 对转交规则
-//   不计退出码 ⇒ 登记即长期免检。文档头写着「落地后立即划掉、不会烂尾」，靠的是自觉。
-//
-// ★ 取舍（与 layer-direction-scan / entry-path-guard 同一套）：
-//   ① 存量 139 条冻结进 transfer-exit-baseline.json，**逐条不判红** —— 一次性要求全部补
-//      销项条件会刷出 139 条噪声，且多半要改措辞，属于把队列洗成另一副样子而不是给出口；
-//   ② 新增待销项只**点名**（提示补 EXIT 条件），不判红 —— 推广期不拦别人正常登记；
-//   ③ 真正咬的是三种确定性缺陷：抽取器失位 / 基线被删改坏 / 借 --update-baseline 把
-//      队列偷偷洗长（基线只降不抬，防「非调节阀」红线被绕）。
-//
-// EXIT 条件标记（可选、推荐）：在表格行内或紧邻下一行写
-//   <!-- EXIT: 主代码哪笔改动落地后可销项 -->
-//   内容去空白后须 ≥ 8 字；写了空标记属于「假装写了条件」，判红。
-//
-// 用法：
-//   node tests/transfer-exit-guard.mjs                       报告 + 硬判据
-//   node tests/transfer-exit-guard.mjs --update-baseline    还清旧账后收缩基线（只许变短）
-//   node tests/transfer-exit-guard.mjs --src=<path>         指定文档副本（自证/夜间基底）
-//   node tests/transfer-exit-guard.mjs --selftest            只跑纯内存自证
-//
-// 退码：1 = 队列守门自身失守（抽取器/基线/标记/收缩口径），属体检域确定性缺陷。
-//   挂 run-all 的 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-//
-// 本件与主代码的关系：只读 tests/ 下文档与基线，不改任何主代码文件。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/transfer-exit-guard.mjs V1.0.0';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const DOC = 'tests/known-transfers.md';
 const BASELINE = 'tests/transfer-exit-baseline.json';
-
 const EXIT_RE = /<!--\s*EXIT:\s*([^>]*?)-->/;
 const MIN_EXIT_LEN = 8;
-
-/** 规范化 key：去掉 Markdown 强调/删除线/空白与常见标点，截断到 80 字，防改空格就换身份。 */
 export function normalizeKey(s) {
     return String(s || '')
         .replace(/[~*`_#[\]()（）【】]/g, '')
@@ -228,3 +195,5 @@ function main() {
 }
 
 if (process.argv[1] && /transfer-exit-guard\.mjs$/.test(process.argv[1])) process.exit(main());
+
+

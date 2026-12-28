@@ -1,4 +1,4 @@
-import { getStatePermShield, setStatePermShield } from '../core/260-state-accessors.js';
+import { getStatePermShield, setStatePermShield } from '../core/218-state-keys.js';
 // modules/365-nine-yang-guard.js — 张无忌「九阳援护」承伤代挡钩子（从 core/214 迁出，core 只留通用钩子入口）
 // 预估字节数：约 2.0 KB
 // V1.0.0 | 2026-12-24 新建：原 core/214 absorbNineYangShield 逻辑原样迁入，模块侧注册

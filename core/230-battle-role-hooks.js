@@ -1,4 +1,4 @@
-import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } from './260-state-accessors.js';
+import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } from './218-state-keys.js';
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
 // 预估字节数：约 17.8 KB（17836 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口

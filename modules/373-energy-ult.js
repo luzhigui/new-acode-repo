@@ -1,4 +1,4 @@
-import { getStateButterflyHost } from '../core/260-state-accessors.js';
+import { getStateButterflyHost } from '../core/218-state-keys.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 24.5 KB（约 24483 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；

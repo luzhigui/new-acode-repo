@@ -103,7 +103,9 @@
 // V6.2.21 | 2026-12-26 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.25 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.29 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.29';
+import { REGISTER_MODULES } from '../modules/300-reg-module-list.js';
+// V6.2.30 | 2026-12-28 自动补全 25 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.30';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -198,7 +200,7 @@ ${[...AI_EXCLUDE].map(f => `//   ⊘ ${f.replace(/^\.\.\//, '')}`).join('\n')}
 export const ALL_PROJECT_FILES = [
     // core（核心战斗引擎）
     '../infra/101-event-bus.js',
-    '../core/201-config-5v5.js', '../core/201-config-5v5-test.js', '../core/202-unit.js',
+    '../core/201-config-5v5.js', '../core/201-config-5v5.js', '../core/202-unit.js',
     '../core/203-battle-utils.js', '../core/204-buff-system.js', '../core/205-battle-horse.js',
     '../infra/102-core-utils.js', '../infra/103-clock.js', '../infra/106-battle-enums.js',
     // 2026-12-17 补登记 3：枚举按层拆分件（106 只做聚合出口；漏登则包内 106 的 export * 断裂）
@@ -266,13 +268,15 @@ export const ALL_PROJECT_FILES = [
     // 2026-10-24 补登记：render/420-actions-defs 动态 import 的空见护罩碎裂特效
     '../fx/617-immune-shield-break.js',
     // modules（通用系统 + 精英角色组件）
-    // 2026-10-02 补登记 00reg-mechanics：机制装配统一入口（ui/702-main-5v5-test 唯一 import 点，307~328、331 经它装载）
     '../modules/301-reg-mechanics.js',
-    '../modules/302-elite-skills.js', '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js', '../modules/304-audio-manager.js',
+    ...REGISTER_MODULES.map(m => '../modules/' + m.replace(/^\.\//, '')),
+    // 2026-10-02 补登记 00reg-mechanics：机制装配统一入口（ui/702-main-5v5-test 唯一 import 点，307~328、331 经它装载）
+    
+     '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js', '../modules/304-audio-manager.js',
     // 2026-10-21 补登记 23：精英通用助手（26/27 组件共用）
     '../modules/305-elite-helpers.js',
     '../infra/104-global-store.js', '../infra/105-fx-signals.js', '../modules/330-battle-init.js', '../modules/306-battle-store.js',
-    '../modules/307-elite-imperial.js', '../modules/308-elite-sixsects.js', '../modules/317-elite-mingjiao.js',
+      
     // 2026-10-17 补登记 27 九组件：317-elite-mingjiao.js 拆成 barrel + 8 角色文件（V7.2.0 纯搬零行为）后新增
     //   寒离飒（新精英）——27 barrel 逐字 import 它们，漏登则包内明教精英全部引用断裂
     '../modules/318-elite-mingjiao-eagle.js', '../modules/319-elite-mingjiao-hanlisa.js',
@@ -280,27 +284,27 @@ export const ALL_PROJECT_FILES = [
     '../modules/322-elite-mingjiao-xiaozhao-sister.js', '../modules/323-elite-mingjiao-xiaozhao-brother.js',
     '../modules/378-xiaozhao-qiankun-derived.js',
     // 2026-10-31 补登记：妹永久背水专属组件（301-reg-mechanics.js 已 import，漏登则包内装配断链）
-    '../modules/324-elite-mingjiao-brother-laststand.js',
+    
     // 2026-10-31 补登记说不得：明教精英（26/27 同批落地，漏登则包内 import 断裂）
     '../modules/325-elite-mingjiao-shuobude.js',
     '../modules/326-elite-mingjiao-xiexun.js', '../modules/327-elite-mingjiao-yangxiao.js',
     '../modules/328-elite-mingjiao-yintianzheng.js',
     // 2026-10-13 补登记 26 六组件：308-elite-sixsects.js 拆分出的组件文件（26 入口 import 它们，漏登则包内引用断裂）
     '../modules/310-elite-sixsects-songqingshu.js', '../modules/309-elite-sixsects-zhouzhiruo.js',
-    '../modules/311-elite-sixsects-zhangsanfeng.js', '../modules/312-elite-sixsects-pangyuanqiao.js',
-    '../modules/313-elite-sixsects-miejueshitai.js', '../modules/314-elite-sixsects-hetaichong.js',
+    '../modules/311-elite-sixsects-zhangsanfeng.js', 
+    '../modules/313-elite-sixsects-miejueshitai.js', 
     // 2026-10-17 补登记：唐文亮组件文件（26 入口已 registerElite，V6.0.23 六组件批时它尚未拆出、后拆时漏登）
-    '../modules/315-elite-sixsects-tangwenliang.js',
+    
     // 2026-10-24 补登记：空见组件文件（26 入口已 import createKongJianComponent）
     '../modules/316-elite-sixsects-kongjian.js',
-    '../modules/329-buff-tools.js', '../modules/331-custom-effects.js',
+    '../modules/329-buff-tools.js', 
     '../modules/349-generic-mechanics.js', '../modules/350-single-buff-effects.js', '../modules/351-team-hex-effects.js', '../modules/352-hex-hooks-registry.js', '../modules/353-team-hex-summons.js',
     '../modules/354-ally-lineup-store.js', '../modules/355-team-hex-bonuses.js', '../modules/356-last-stand.js', '../modules/357-holy-fire-revive.js',
-    '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js', '../modules/365-nine-yang-guard.js',
+    '../modules/358-hex-effect-impls.js', '../modules/359-battle-init-finalize.js', '../modules/360-battle-init-helpers.js', '../modules/361-error-capture-data.js', 
     '../modules/364-ming-team-builder.js', '../modules/363-six-sects-team-builder.js',
     '../modules/332-career-log.js',
     // 2026-11-06 补登记：新普通兵三机制（301-reg-mechanics.js L9-11 已 import，漏登则包内装配断链）
-    '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/335-common-heal-ally.js',
+      
     // render（渲染层）
     '../render/401-fact-renderer.js', '../render/402-stage-actions.js', '../render/403-grid-render.js',
     // 2026-10-21 补登记 32 拆分件：格徽章/格单元（403-grid-render 的同批产物）
@@ -321,7 +325,7 @@ export const ALL_PROJECT_FILES = [
     '../content/004-voice-lines.json',
     '../content/005-mechanic-meta.json',
     // 2026-10-31 补登记 201：小昭 hexEnhance（姐妹强化/妹永久）已从 200 迁出到独立文件，
-    //   core/201-config-5v5-test 的 getSkillParams / getBrotherHexEnhance 与 modules/317-328、329-buff-tools 都读它，漏登则包内直接抛「缺 sister 段」。
+    //   core/201-config-5v5 的 getSkillParams / getBrotherHexEnhance 与 modules/317-328、329-buff-tools 都读它，漏登则包内直接抛「缺 sister 段」。
     '../content/002-hex-enhance.json',
     // 2026-11-11 补登记：8006-shop.html 运行时 fetch 商店配置，漏登则包内商店页读不到配置
     '../content/003-shop-config.json',
@@ -450,7 +454,7 @@ export const ALL_PROJECT_FILES = [
     '../tests/fact-contract-behavior-probe.mjs',
     // 2026-12-27 自动补全（HEAD 已存在、被引用但漏登）
     '../player/515-player-runtime.js', '../player/516-battle-finish.js', '../player/517-nonhost-entries.js',
-    '../modules/379-elite-shared-effects.js', '../modules/380-xiaozhao-brother-helpers.js', '../modules/381-effect-blocks.js',
+    '../modules/379-elite-shared-effects.js', '../modules/380-xiaozhao-brother-helpers.js', 
     // 2026-12-26 补登 #457 tests/coverage-semantics-behavior-probe.mjs（覆盖率/触发率语义行为探针，已挂 run-all OBSERVES+hard）
     '../tests/coverage-semantics-behavior-probe.mjs',
     // 2026-12-23 补登 #376 守门 tests/lex-census-guard.mjs（词法 census 归零守门，censusFromSources 扫 tests/ 非 0 判红）
@@ -627,7 +631,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/377-six-sects-position.js',
     '../modules/378-xiaozhao-qiankun-derived.js',
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../modules/373-energy-ult.js',
+    
     // 2026-12-25 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/_lib/health-assert-base.js',
     // 2026-12-26 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
@@ -635,10 +639,18 @@ export const ALL_PROJECT_FILES = [
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/fact-render-audit.mjs', '../tests/params-audit.mjs',
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
-    '../core/259-attack-hit-log.js', '../core/260-state-accessors.js',
+    '../core/259-attack-hit-log.js', '../core/218-state-keys.js',
+    // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../modules/302-elite-skills.js', '../modules/307-elite-imperial.js', '../modules/308-elite-sixsects.js', '../modules/312-elite-sixsects-pangyuanqiao.js',
+    '../modules/314-elite-sixsects-hetaichong.js', '../modules/315-elite-sixsects-tangwenliang.js', '../modules/317-elite-mingjiao.js', '../modules/324-elite-mingjiao-brother-laststand.js',
+    '../modules/331-custom-effects.js', '../modules/333-elite-mingjiao-crazy.js', '../modules/334-common-absorb.js', '../modules/337-elite-mingjiao-zhuangzheng.js',
+    '../modules/338-elite-mingjiao-pengyingyu.js', '../modules/339-elite-mingjiao-zhangzhong.js', '../modules/340-common-mech-disciples.js', '../modules/341-common-mech-kongzhi.js',
+    '../modules/342-elite-sixsects-san-du.js', '../modules/344-common-mech-poison-monk.js', '../modules/345-common-mech-ming-three.js', '../modules/346-elite-sixsects-kongxing.js',
+    '../modules/347-elite-sixsects-m97.js', '../modules/348-elite-sixsects-zongweixia.js', '../modules/365-nine-yang-guard.js', '../modules/373-energy-ult.js',
+    '../modules/381-effect-blocks.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
-    '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',
+    '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8052-server.js',
     '../tools/8009-battle-log-viewer.js', '../tools/8010-hex-dashboard.js',
     '../tools/8011-role-balance.js', '../tools/8017-role-balance-worker.js', '../tools/8018-shared-worker-runner.js', '../tools/8012-role-balance-random.html',
     '../tools/8013-elite-eval.js', '../tools/8014-stats-check.js',
@@ -655,14 +667,14 @@ export const ALL_PROJECT_FILES = [
     '../tools/8027-tool-registry.js',
     // 2026-10-19 补登记 133：dev-index V6.3.17「📖 文档与准则」文本入口的 MD 阅读器
     //（起点读书式阅读页，漏登则包内 dev-index 文档按钮点开 404）
-    '../tools/8032-md-reader.html',
+    '../tools/8048-md-reader.html',
     // 2026-10-22 补登记 134/135：创意摸奖（自带元素池 + 手动维护的外部词条池）与参数扫描
     //（135 依赖 123 V1.2.0 的 stages 多关支持；134 只读 content，不跑战斗）
-    '../tools/8034-idea-lab.html', '../tools/8045-idea-pool-additions.json',
-    // 2026-11-14 移出复制包：8033-fetch-pool.mjs（本机 node 维护脚本，网页端不加载）
+    '../tools/8050-idea-lab.html', '../tools/8053-idea-pool-additions.json',
+    // 2026-11-14 移出复制包：8049-fetch-pool.mjs（本机 node 维护脚本，网页端不加载）
     '../tools/8035-param-scan.html',
     // 2026-10-25 补登记：语音解说从主游戏下线，搬到 tools 存档（136 引擎 / 137 设置面板）
-    '../tools/8036-voice-commentary.js', '../tools/8037-voice-panel.js',
+    '../tools/8051-voice-commentary.js', '../tools/8037-voice-panel.js',
     // 2026-11-11 弱精英评测从 812 拆出，独立成 802「🐦 弱精英评测」页签（838 弱精英机制贡献单页已下线删除）
     '../tools/8041-weak-elite-eval.js',
     // 2026-11-19 精英评价收口为「⚔ 精英评级」单一入口（851 单榜：交叉对战矩阵 + Bradley-Terry 强度分）。
@@ -704,21 +716,21 @@ export const ALL_PROJECT_FILES = [
     // 2026-11-29 删 ui/8001-rewind-panel.js、ui/8002-rewind-core.js：两文件在仓库与磁盘均已不存在（僵尸条目）
     // 2026-11-14 补登记：check-manifest --strict 报出的两个 UI 新文件（海克斯生效态 / 张无忌目标选择器）
     '../ui/723-hex-active.js', '../ui/724-zhang-target-picker.js', '../ui/725-yangxiao-token-picker.js',
-    '../modules/336-elite-sixsects-yuanzhen.js', '../modules/337-elite-mingjiao-zhuangzheng.js',
-    '../modules/338-elite-mingjiao-pengyingyu.js', '../modules/339-elite-mingjiao-zhangzhong.js',
+    '../modules/336-elite-sixsects-yuanzhen.js', 
+     
     '../fx/618-fx-timeline.js', '../fx/619-skill-cues.js', '../fx/620-sword-rain.js', '../fx/621-bagua-unity.js',
     '../infra/112-store-schema.js',
     // 2026-11-29 补登漏收录：三渡独立第8关与新机制文件（清单漏登 → 文件复制器/AI 复制包都发不出去）
-    '../modules/340-common-mech-disciples.js',
-    '../modules/341-common-mech-kongzhi.js',
-    '../modules/342-elite-sixsects-san-du.js',
+    
+    
+    
     '../modules/366-sixsects-san-du-shared.js', '../modules/367-elite-sixsects-blaze-lion.js', '../modules/368-elite-sixsects-demon-xiexun.js',
     '../modules/343-common-shield-steal.js',
-    '../modules/344-common-mech-poison-monk.js',
-    '../modules/345-common-mech-ming-three.js',
-    '../modules/346-elite-sixsects-kongxing.js',
-    '../modules/347-elite-sixsects-m97.js',
-    '../modules/348-elite-sixsects-zongweixia.js',
+    
+    
+    
+    
+    
     '../infra/113-report-scope.js',
     // 2026-11-10 下线存档层：这些文件已从主代码链断开（搬进 archive/），登记在此只为让复制器
     //   能列出「📦 存档」独立组（默认不勾）。不登记则复制器里根本看不到它们，想捡回来时无从下手。
@@ -741,7 +753,7 @@ export const ALL_PROJECT_FILES = [
 export const ENGINE_LOW_FREQ = new Set([
     '../modules/309-elite-sixsects-zhouzhiruo.js',    // 空壳（由灭绝召唤入场）
     '../dev-index.html',                              // 开发入口（正式入口是 index.html）
-    '../modules/315-elite-sixsects-tangwenliang.js',  // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
+      // 31.2 KB 唐文亮七伤/冲刺（配套 fx/616 已在 UI 低频）
     '../modules/319-elite-mingjiao-hanlisa.js',       // 26.9 KB 寒离飒蓄力轰拳（配套 ui/720、fx/615 已在 UI 低频）
     '../ui/730-error-capture.js', '../ui/742-bug-saved-list.js', '../ui/739-bug-record-format.js',                // 52 KB 错误捕获面板（ui/730）（纯调试工具，改战斗逻辑用不到；
     '../modules/361-error-capture-data.js',           // 18 KB 错误捕获切片/报告数据层（ui/730 的从属件，同属纯调试工具）
@@ -811,7 +823,7 @@ export const ENGINE_HIGH_FREQ = new Set([
     '../core/219-mechanic-registry.js', '../core/220-unit-watch.js', '../core/221-registry-dodge.js',
     '../core/222-registry-calc.js', '../core/223-perf-params.js',
     '../content/001-game-data.json', '../content/002-hex-enhance.json',
-    '../modules/301-reg-mechanics.js', '../modules/302-elite-skills.js', '../modules/305-elite-helpers.js',
+      '../modules/305-elite-helpers.js',
     '../modules/306-battle-store.js', '../modules/329-buff-tools.js', '../modules/330-battle-init.js'
 ]);
 

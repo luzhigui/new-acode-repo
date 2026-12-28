@@ -1,11 +1,10 @@
-import { isStateLinkAttack } from '../core/260-state-accessors.js';
+import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
 // 预估字节数：约 16.3 KB（约 16730 字节）
 // V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
 export const VER = 'modules/307-elite-imperial.js V6.4.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
-import { registerLinkPartners } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
@@ -255,7 +254,6 @@ function submitPhantomDisguiseTarget(data, decl) {
 }
 
 // 搭档连线注册（core/210 特判收口）：玄冥二老配对知识住在英雄家
-registerLinkPartners('鹿杖客', '鹤笔翁');
 // core/15 迁移：两个机制改走 core/18 注册表（原先靠 core/15 本地安装器例外承接）
 registerMechanicHandler(MECHANIC_TYPES.LINK_ATTACK, linkAttackHandler);
 registerMechanicHandler(MECHANIC_TYPES.PHANTOM_DISGUISE, phantomDisguiseHandler);

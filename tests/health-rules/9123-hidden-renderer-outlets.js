@@ -1,25 +1,12 @@
-﻿// 隐藏渲染器（renderFn:null）出口登记守卫：账有屏无的边界必须逐类写清
-// 背景：infra/107 里有一批 fact 显式声明「不上面」（renderFn:null）。它们分两类：
-//   a. 纯账本/UI 状态（属性 apply、buff 图标），屏上由别的 fact 出；
-//   b. 真正一条结算（如 ABSORB_SUMMARY），屏上由同批 SKILL_ANNOUNCE 行出。
-// 两类都必须有「账 → 屏」的明确出口，否则就是玩家看不见的静默账。
-// 本规则是静态守卫：renderFn:null 的每个 factType 都必须在下面的白名单里登记出口，
-//   新增隐藏渲染器却不登记出口 ⇒ 直接红；白名单里的类型若已被改成可见渲染器 ⇒ 也红（防止陈旧登记）。
-// 判据来源（2026-11-08 实测 156 场）：14 类隐藏渲染器全部登记，0 条未登记。
-// V1.0.2 | 2026-12-08 第337轮：补登 M97 弟子族五条隐藏 fact 的屏上出口（sectBond/taijiPushCounter/taijiPushHeal/shaolinYijinHeal/shaolinYijinHarden）。modules/347 每条 fact 旁均有 SKILL_ANNOUNCE 报幕+飘字，出口真实存在，本笔只补白名单。判据/阈值/退码零改。
 export const VER = 'tests/health-rules/9123-hidden-renderer-outlets.js V1.0.2';
 import { FACT_SPECS } from '../../infra/107-fact-contract.js';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-
-// 隐藏渲染器判定：infra/107 声明 renderFn:null，或渲染器名以 Hidden 结尾（实现恒返回 null）
 function isHidden(type) {
     var spec = FACT_SPECS[type];
     if (!spec) return false;
     if (spec.renderFn === null) return true;
     return typeof spec.renderFn === 'string' && /Hidden$/.test(spec.renderFn);
 }
-
-// 隐藏渲染器 → 屏上出口（每条都必须写清「谁替它出画面」）
 var HIDDEN_OUTLETS = {
     [FACT_TYPES.UNIT_DEATH]: '阵亡行由击杀/攻击组结算行呈现（renderKillLineFact）',
     [FACT_TYPES.BAGUA_ARRAY]: '八卦阵数值由 translateBaguaArray 的舞台动作呈现',
@@ -43,7 +30,6 @@ var HIDDEN_OUTLETS = {
     [FACT_TYPES.SHAOLIN_YIJIN_HEAL]: 'M97 易筋经回血只记账（V1.0.2 补登），屏上由 modules/347 SKILL_ANNOUNCE 易筋经洗髓+飘字出',
     [FACT_TYPES.SHAOLIN_YIJIN_HARDEN]: 'M97 易筋经淬体只记账（V1.0.2 补登），屏上由 modules/347 SKILL_ANNOUNCE 易筋经洗髓+飘字出'
 };
-
 export const rule272 = {
     group: '战报与渲染一致性',
     name: '隐藏渲染器出口逐类登记',
@@ -60,7 +46,6 @@ export const rule272 = {
         if (missing.length > 0) {
             return { fail: true, msg: '隐藏渲染器未登记屏上出口：' + missing.join(', ') + '（新增 renderFn:null 必须写清谁替它出画面）' };
         }
-        // 陈旧登记：白名单里的类型已经不再是隐藏渲染器
         var stale = [];
         for (var t2 in HIDDEN_OUTLETS) {
             if (!Object.prototype.hasOwnProperty.call(HIDDEN_OUTLETS, t2)) continue;

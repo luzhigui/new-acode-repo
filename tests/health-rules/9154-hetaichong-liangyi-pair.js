@@ -1,22 +1,6 @@
-// tests/health-rules/9154-hetaichong-liangyi-pair.js | D2 号段 911
-// 何太冲「两仪双修」：结连一次、搭档对系、双方互指、结连公告条目齐全。
-//   主代码依据：modules/314-elite-sixsects-hetaichong.js register() 机制①
-//     he.state._liangyiPartnerUid = partner.uid；partner.state._liangyiPartnerUid = he.uid
-//     pushSkillAnnounce('两仪双修', `☯ 两仪连接：${he.name} 与 ${partner.name}`)
-//   判据：
-//     ① 每场最多一条「两仪双修」公告（连接绑定不更换）
-//     ② 公告里的双方都是本场名册里的单位，且不是同一人
-//     ③ 终局若双方都在，state._liangyiPartnerUid 必须互相指向
-//     ④ 双方未触发红血（红血会换职业）时，职业必须是对系（战士↔远程）
-// V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
 export const VER = 'tests/health-rules/9154-hetaichong-liangyi-pair.js V1.0.0';
-
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { allUnits, findByName } from '../_lib/health-rule-helpers.mjs';
-
-
-
-
 export const rule307 = {
   group: '敌方精英·何太冲',
   name: '何太冲两仪双修数值与状态(回归)',
@@ -25,10 +9,8 @@ export const rule307 = {
     const announces = fs.filter(f => f && f.factType === FACT_TYPES.SKILL_ANNOUNCE
       && (f.data && f.data.skillName === '两仪双修'));
     if (announces.length === 0) return 'skip';
-
     const msgs = [];
     if (announces.length > 1) msgs.push(`两仪双修公告 ${announces.length} 条（应最多 1 条，连接绑定不更换）`);
-
     const a = announces[0].data || {};
     const m = /两仪连接：(.+?)\s*与\s*(.+?)$/.exec(a.note || '');
     if (!m) {
@@ -38,14 +20,12 @@ export const rule307 = {
     const n1 = m[1].trim(), n2 = m[2].trim();
     if (n1 === n2) msgs.push(`两仪双修连接到自己：${n1}`);
     if (n1 !== '何太冲' && n2 !== '何太冲') msgs.push(`两仪双修缺少何太冲本人：${n1} / ${n2}`);
-
     const roster = allUnits(beforeA, beforeE);
     if (roster.length) {
       for (const n of [n1, n2]) {
         if (!findByName(roster, n)) msgs.push(`两仪双修搭档不在本场名册：${n}`);
       }
     }
-
     const final = allUnits(afterA, afterE);
     const u1 = findByName(final, n1);
     const u2 = findByName(final, n2);
@@ -66,7 +46,6 @@ export const rule307 = {
         }
       }
     }
-
     if (msgs.length) return { fail: true, msg: msgs.join(' | ') };
     return 'pass';
   }

@@ -89,7 +89,7 @@ if (typeof localStorage === 'undefined') {
         clear: () => { _ls.clear(); }
     };
 }
-import { CONFIG, loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5-test.js';
+import { CONFIG, loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5.js';
 import { applyPatchOps } from './8023-param-lab-core.js';   // 参数臂补丁（823 同款：worker 兼容已证）
 import { Unit, applyHeroFlags } from '../core/202-unit.js';
 import { NATURAL_ELITES, SOLO_FORCE_KEY, WEAK_UNIT_FLAG, ELITE_UNIT_META } from './8027-tool-registry.js';

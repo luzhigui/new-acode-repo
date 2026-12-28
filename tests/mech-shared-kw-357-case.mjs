@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-// tests/mech-shared-kw-357-case.mjs | V1.3.1 | 2026-12-13 夜间第 357 轮 · 2026-12-17 第212轮快照重录 · 第205轮：头注释落点 12→9 文案跟随
-// 咬什么：357 轮把「共享识别词」「本名占比」「命中落点」三件做成可复算读数（观察桶，均不判红）。
-//   由头是 356 §7 下轮优先③：「鹿杖客与鹤笔翁靠同一个『玄冥』拿契约命中，可量 42 项里有多少对机制共用同一个识别词」。
-//   本轮量到底：那一处契约侧代码命中是 stat-decl 的 XUAN_MING_DOT（二老共用的中毒 DoT），不是两人的招式。
-//
-// 为什么必须固定输入：这三件都吃「树现状」（多一个同名词、多一行命中就翻数）。只读真树的话，期望值随树漂，
-//   分不清是判据坏了还是树变了。固定输入把「判据行为」与「树现状」切开；真树那一路只证明「判据真接上了」。
-//
-// 牙（每条都能独立变红）：
-//   K357a 共用词只在两项都登记时成组；只有一项登记 ⇒ 不成组（不能把单侧同名算成共享）
-//   K357b 三项共用同一词 ⇒ 一组三角，成员列全（不是只记前两项）
-//   K357c 本名占比：本名 0 命中 ⇒ 借来；本名 >0 但占比 < 1/4 ⇒ 进「偏低」桶；占比 ≥1/4 ⇒ 两桶都不进
-//   K357d 「借来的覆盖」要求 full：partial 项即使本名 0 命中也不算借来（覆盖本来就不全）
-//   K357e 命中落点：本模块代码零命中但别处有命中 ⇒ 进落点桶（来源不在登记源文件）
-//   K357f 命中落点：本模块代码有命中 ⇒ 不进落点桶（不能把正常项也报出来）★反向
-//   K357g 落点桶只数代码命中：本模块只在注释里提到不算命中（与 356 去注释口径一致）
-//   K357h 真树端到端：共享组 1 组（玄冥→鹿杖客/鹤笔翁）、鹿杖客本名占比 2/18、鹤笔翁 4/20、落点 9 项
-//     （分母按所在树重录；第360轮 main 实测值，夜间树原为 1/15、3/17。观测值可随树变，判据「有共用词且本名<1/4」不变）
-//   K357i 落地证据：两处版本一致且不低于 V1.4.0、三桶真接进报告、三桶都不进 --enforce 判定
-//   K357j 反向对照：同一棵固定树，去掉共用词那一项后不再成组 —— 口径差不是空话
-//
-
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { runLedger } from './lib/coverage-ledger-run.mjs';
@@ -28,24 +6,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
 import { lexCleanCore } from './_lib/js-lex-core.js';
-
 export const VER = 'tests/mech-shared-kw-357-case.mjs V1.3.1';
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
 warnIfDirty(_wtg, { label: 'mech-shared-kw-357-case', maxShow: 6 }); // 主线约定：只警告不 exit（本仓无 exitDirtyByGuard，跨线依赖不搬）
-
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
-
-// ---------- 判据复刻（与 coverage-ledger.mjs §3b/§3c 一字对应；第 373 轮起两侧同源 import 公共词法内核 lexCleanCore） ----------
 const stripComments = lexCleanCore;
-
 const countKw = (text, kws) => kws.reduce((n, kw) => n + (text.split(kw).length - 1), 0);
-
-// 行结构：{ id, name, kws, ruleHit, contractHit, status, module }
 const buildRows = (mechs, ruleText, declText) => mechs.map((m) => {
     const kws = (m.scan && m.scan.length ? m.scan : [m.name]);
     const ruleHit = countKw(stripComments(ruleText), kws);
@@ -53,7 +23,6 @@ const buildRows = (mechs, ruleText, declText) => mechs.map((m) => {
     const status = ruleHit > 0 && contractHit > 0 ? 'full' : ruleHit > 0 || contractHit > 0 ? 'partial' : 'none';
     return { ...m, kws, ruleHit, contractHit, status };
 });
-
 const sharedGroups = (rows) => {
     const byWord = new Map();
     for (const r of rows) for (const w of r.kws) byWord.set(w, (byWord.get(w) || []).concat(r.id));
@@ -65,7 +34,6 @@ const sharedGroups = (rows) => {
     }
     return out.sort((a, b) => a.word.localeCompare(b.word));
 };
-
 const kwReport = (rows, ruleFiles) => {
     const ids = new Map();
     for (const g of sharedGroups(rows)) ids.set(g.word, g.ids);
@@ -80,13 +48,10 @@ const kwReport = (rows, ruleFiles) => {
         return { ...r, shared, exclusive, ownRuleHit, ownShare, borrowed, thin };
     });
 };
-
 const landing = (rows, moduleText) => rows.map((r) => {
     const inModule = countKw(stripComments(moduleText(r.module)), r.kws);
     return { id: r.id, name: r.name, inModule, covered: r.ruleHit > 0 || r.contractHit > 0 };
 }).filter((x) => x.inModule === 0 && x.covered);
-
-// ---------- K357a：两项登记同一词才成组 ----------
 {
     const two = buildRows([
         { id: 'a', name: '甲', scan: ['玄冥'] },
@@ -97,8 +62,6 @@ const landing = (rows, moduleText) => rows.map((r) => {
         sharedGroups(two).length === 1 && sharedGroups(two)[0].ids.length === 2 && sharedGroups(one).length === 0,
         `two=${sharedGroups(two).length} one=${sharedGroups(one).length}`);
 }
-
-// ---------- K357b：三项共用 ⇒ 成员列全 ----------
 {
     const three = buildRows([
         { id: 'a', name: '甲', scan: ['玄冥'] },
@@ -109,10 +72,7 @@ const landing = (rows, moduleText) => rows.map((r) => {
     check('K357b 三项共用同一词 ⇒ 一组三角、成员 3 个（不是只记前两项）',
         g.length === 1 && g[0].ids.length === 3 && g[0].names.join('') === '甲乙丙', JSON.stringify(g));
 }
-
-// ---------- K357c：本名占比（偏低档） ----------
 {
-    // 四行都 full：规则侧与契约侧都含「共用」（共用 5 次）；甲额外含 1 次本名，乙额外含 2 次
     const ruleText = 'const a = "共用"; const b = "共用"; const c = "共用"; const d = "共用"; const e = "共用";\n'
         + 'const f = "甲";\n';
     const declText = 'const g = "共用"; const h = "共用"; const i = "共用"; const j = "共用"; const k = "共用";\n';
@@ -135,16 +95,12 @@ const landing = (rows, moduleText) => rows.map((r) => {
         && by('c').ownRuleHit === 0 && by('c').thin === false,
         `a=${by('a').ownShare} thin=${by('a').thin} b=${by('b').ownShare} thin=${by('b').thin} c.own=${by('c').ownRuleHit}`);
 }
-
-// ---------- K357d：借来的覆盖要求 full ----------
 {
-    // 正例：两侧都有命中（full）+ 有共用词（必须两项都登记才成组）+ 本名在规则文件里 0 命中 ⇒ 判借来
     const pos = buildRows([
         { id: 'q', name: '庚', scan: ['庚', '共用'] },
         { id: 'r', name: '辛', scan: ['辛', '共用'] },
     ], 'const s = "共用"; const u = "辛";\n', 'const t = "共用";\n');
     const posRep = kwReport(pos, [{ code: '' }]).find((x) => x.id === 'q');
-    // 反例：只有规则侧命中（partial）⇒ 即使本名 0 命中也不算借来
     const neg = buildRows([
         { id: 'p', name: '戊', scan: ['戊', '共用'] },
         { id: 'r2', name: '己', scan: ['己', '共用'] },
@@ -155,8 +111,6 @@ const landing = (rows, moduleText) => rows.map((r) => {
         && negRep.status === 'partial' && negRep.borrowed === false,
         `pos=${posRep.status}/${posRep.borrowed} neg=${negRep.status}/${negRep.borrowed}`);
 }
-
-// ---------- K357e / K357f / K357g：命中落点 ----------
 {
     const rows = buildRows([
         { id: 'a', name: '甲', scan: ['甲', '寒毒'], module: 'modules/aaa.js' },
@@ -175,8 +129,6 @@ const landing = (rows, moduleText) => rows.map((r) => {
     check('K357g 落点桶只数代码命中：本模块只在注释里提到不算命中（与 356 去注释口径一致）',
         L.find((x) => x.id === 'a') && L.find((x) => x.id === 'a').inModule === 0);
 }
-
-// ---------- K357h：真树端到端 ----------
 let realOut = '';
 {
     const run = runLedger();
@@ -184,19 +136,14 @@ let realOut = '';
     check('K357h 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
     check('K357h 真树共享组 = 1 组且为 玄冥→鹿杖客/鹤笔翁', /共享识别词（第 357 轮新增，观察桶；一个证据同时撑多项机制）：1 组玄冥→鹿杖客\/鹤笔翁/.test(realOut),
         (realOut.match(/共享识别词.*/) || ['(无)'])[0].slice(0, 80));
-    // 主线融合（第360轮）：真树快照按 main 现状重录——main 树含 9000+ 号段定向规则，规则侧命中分母比夜间树大
-    //   （鹿杖客 2/18、鹤笔翁 4/20），与夜间树的 1/15、3/17 不同。这是对「树现状」的观测，不是判据；判据逻辑一字未动。
     check('K357h 真树鹿杖客/鹤笔翁本名占比偏低（分母按所在树重录，判据=有共用词且本名<1/4）',
         /鹿杖客\(2\/18=0\.11/.test(realOut) && /鹤笔翁\(4\/20=0\.20/.test(realOut),
         (realOut.match(/本名占比偏低.*/) || ['(无)'])[0].slice(0, 80));
-    // 快照随 main 树重录（§6.9）：第204轮把「本模块零命中」12 项归位 3 项 → 真树落点 12→9，判据口径不动。
     check('K357h 真树落点 9 项且在报告里显形', /命中落点（第 357 轮新增，观察桶；坐标有效但本模块代码零命中 = 覆盖不来自登记源文件）：9 项/.test(realOut),
         (realOut.match(/命中落点.*/) || ['(无)'])[0].slice(0, 60));
     check('K357h 真树借来的覆盖为「无」（只剩偏低桶，判据没有把偏低误报成借来）',
         /其中「借来的覆盖」（本名在规则文件里 0 命中 \+ 有共用词 \+ 该项为 full ⇒ 规则侧全靠共用词撑）：无/.test(realOut));
 }
-
-// ---------- K357i：落地证据 ----------
 {
     const cl = read('tests/coverage-ledger.mjs');
     const key = (m2) => (Array.isArray(m2) && m2.length ? Number(m2[1]) * 1e6 + Number(m2[2]) * 1e3 + Number(m2[3]) : -1);
@@ -238,3 +185,5 @@ if (fails.length) {
     console.log('✅ RESULT: PASS —— 共享识别词自证 ' + oks.length + '/' + total
         + '（成组 2 · 占比 1 · 借来 1 · 落点 3 · 真树 5 · 落地 4 · 反向 1）');
 }
+
+

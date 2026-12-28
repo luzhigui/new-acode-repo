@@ -1,4 +1,4 @@
-import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './260-state-accessors.js';
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
 // V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）

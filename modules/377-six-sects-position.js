@@ -1,4 +1,4 @@
-import { setStateOriginalPos } from '../core/260-state-accessors.js';
+import { setStateOriginalPos } from '../core/218-state-keys.js';
 // modules/377-six-sects-position.js — 六大派站位编排（从 modules/363 buildSixSectsTeam 拆出）：
 //   三渡锁位 / 张三丰 1 号位 / 模板凑职业与排位 / 唐文亮标枪位 / 周芷若宋青书落位 / 其余精英与随机补位。
 // 预估字节数：约 10.0 KB（10240 字节）

@@ -1,7 +1,7 @@
 // 由 tools/111-elite-power-eval.html 改造 | 跑张无忌/韦一笑/小昭姊/小昭妹 1-8关×N场（关卡由 802 复选框勾选，含第8关三渡）
 import { runParallel } from './8018-shared-worker-runner.js';
 import { NATURAL_ELITES, SOLO_ELITES as SOLO_ELITE_NAMES, BOSS_ELITES as BOSS_ELITE_NAMES, STATS_TH } from './8027-tool-registry.js';
-import { VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
+import { VER as ENGINE_VER } from '../core/201-config-5v5.js';
 
 // V3.15.4 | 2026-12-17 删除「🛡 无精英基线」整张表（按钮 / 进度 / 结果 / 派活 / 渲染 / 快照分支）：老板拍板「从来不用」。
 // V3.15.2 | 2026-11-26 默认场次下调：每关总场次 1800 → 1200，控制变量场数 300 → 200（无精英基线同步 600 → 400，恒 2× 不变）。
@@ -134,7 +134,7 @@ let latest = { elite: null, solo: null };
 
 // V3.5.0 批次元数据：每张表各自记完成时间 / 种子 / 版本，不再由快照统一盖一个 ts
 const TOOL_VER = VER.replace(/^tools\/8013-elite-eval\.js\s*/, '');
-const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5-test\.js\s*/, '');
+const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5\.js\s*/, '');
 const batchMeta = seed => ({ ts: Date.now(), seed, ver: `${TOOL_VER}｜引擎 ${ENGINE_VER_TXT}` });
 
 // V3.6.0：种子可复现——输入框填上次的 masterSeed 即按同样随机流重跑；留空才用 Date.now()

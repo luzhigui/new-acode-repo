@@ -1,44 +1,14 @@
 #!/usr/bin/env node
-// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
-// V1.1.0 | 2026-12-09 第340轮（#168）：296 报本件为无反向样本的装饰品硬闸门 ⇒ 补 in-file selfCheck（合成坏写法必须命中、干净写法不得误伤）；判据/退码口径不变。
-// V1.0.0 | 2026-11-25 第56轮：补 VER 常量与日志行（原文件无 VER，ver-drift 断言⑩判无版本孤儿）。
 export const VER = 'tests/enum-contract-check.mjs V1.1.1';
-
-// tests/enum-contract-check.mjs — 枚举契约表静态守门（秒级，纯 node 只读）
-//
-// 背景（2026-11-25）：并行会话连续两次给 UI 处理器加键、却没登记 infra/106 UI_HANDLER_KEYS，
-//   GlobalStore.setUIHandler 在模块初始化期直接 throw ⇒ ui/702 初始化中断、btnMain 监听没绑上，
-//   表现是「开局卡住 / 点什么都没反应」。同类风险遍布所有枚举契约：
-//     · content 里写了 mechanics[].type = 'xxx'，但 MECHANIC_TYPES 没注册 → core/15 安装期抛错
-//     · 代码写 MECHANIC_TYPES.SAN_DU_PASSIVE（枚举里没这个键）→ undefined 当类型用
-//     · setUIHandler('xxx') 白名单没登记
-//     · when: 'xxx' / factType: 'xxx' 字面量写错
-//   等玩家撞上再排查代价太大，这里一次性把「代码/数据用到的枚举值 ⊆ 枚举定义」做成 push 门禁。
-//
-// 判据（任一红 ⇒ 退出 1）：
-//   1) 全仓 NAME.KEY 引用（NAME ∈ infra/106、infra/107 导出的枚举）——KEY 必须在该枚举里
-//   2) content/*.json 里 mechanics[].type 必须 ∈ MECHANIC_TYPES 的值集
-//   3) 代码里 when: 'x' 必须 ∈ SIGNAL_TYPES 值集；factType: 'x' 必须 ∈ FACT_TYPES 值集
-//   4) setUIHandler('x') / getUIHandler('x') 的键必须 ∈ UI_HANDLER_KEYS 值集
-//
-// 用法：node tests/enum-contract-check.mjs
-// 退出码：0 全绿 / 1 有违约（逐条列出文件:行号）
-
 import fs from 'node:fs';
 import { SCAN_DIRS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// 106 已拆为 114/115/116 三层（106 只剩 export * 聚合），枚举源码按层逐个解析，判据不变
 const ENUM_FILES = ['infra/114-enums-core-types.js', 'infra/115-enums-mechanic-meta.js', 'infra/116-enums-signals.js', 'infra/107-battle-consts.js'];
 const SKIP_DIRS = new Set(['node_modules', '_archive', '_bak_web', '_publish', 'output']);
-
 const violations = [];
 function addViolation(msg) { violations.push(msg); }
-
-// ── 反向样本（D12 296 B1）：把「命中」与「不误伤」两路都做成可执行断言 ──
-//   夹具不落盘、只喂与主扫描同一组正则；改判定口径必然有断言变红。
 function selfCheck() {
     const bad = [
         "FACT_TYPES.NOT_A_REAL_FACT",
@@ -68,7 +38,6 @@ function selfCheck() {
     return ok;
 }
 if (process.argv.includes('--selftest')) process.exit(selfCheck() ? 0 : 1);
-
 function walk(dir, out = []) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
         if (ent.isDirectory()) {
@@ -80,10 +49,7 @@ function walk(dir, out = []) {
     }
     return out;
 }
-
 function rel(p) { return path.relative(ROOT, p).replace(/\\/g, '/'); }
-
-// ── 1. 解析枚举定义：export const NAME = Object.freeze({ KEY: 'value', ... }) ──
 const enums = new Map(); // NAME -> { keys:Set, values:Set }
 for (const f of ENUM_FILES) {
     const abs = path.join(ROOT, f);
@@ -93,8 +59,6 @@ for (const f of ENUM_FILES) {
     for (const m of src.matchAll(re)) {
         const name = m[1];
         const body = m[2];
-        // 枚举体里键一行多个、带行尾注释，还有嵌套子枚举（如 MECHANIC_EFFECT_TYPES.ON_HIT 里再嵌 LEECH）。
-        //   按「列缩进最浅的那层」认顶层键：顶层键通常是 4 空格，嵌套子键 8 空格。
         const lines = body.split(/\r?\n/).map(l => l.split('//')[0]);
         const cands = [];
         for (const line of lines) {
@@ -120,8 +84,6 @@ if (!enums.size) {
     console.error('[红] 没能从 infra/106、infra/107 解析出任何枚举（解析规则可能已失效）');
     process.exit(1);
 }
-
-// ── 2. 扫代码：NAME.KEY 引用 + 字面量 when/factType + UI 处理器键 ──
 const uiHandlers = []; // {key, loc}
 const signalLiterals = []; // {value, loc}
 const factTypeLiterals = [];
@@ -133,7 +95,6 @@ for (const dir of SCAN_DIRS) {
         let inBlock = false;
         rawLines.forEach((raw, i) => {
             const loc = `${rel(file)}:${i + 1}`;
-            // 剥掉注释（块注释跨行跟踪 + 行尾 //），注释里的示例写法（如 FACT_TYPES.XXX）不算违约
             let line = raw;
             if (inBlock) {
                 const end = line.indexOf('*/');
@@ -149,7 +110,6 @@ for (const dir of SCAN_DIRS) {
             }
             if (!line.trim()) return;
             line = line.split('//')[0];
-            // NAME.KEY（仅限已解析的枚举名 + 大写成员，避免误伤 .length / .map 之类）
             for (const m of line.matchAll(/\b([A-Z][A-Z0-9_]+)\.([A-Z][A-Z0-9_]*)\b/g)) {
                 const [full, name, key] = m;
                 const def = enums.get(name);
@@ -162,7 +122,6 @@ for (const dir of SCAN_DIRS) {
         });
     }
 }
-
 function requireEnum(name) {
     const def = enums.get(name);
     if (!def) {
@@ -171,8 +130,6 @@ function requireEnum(name) {
     }
     return def;
 }
-
-// 2a. when / factType 字面量必须是合法枚举值（有值集时）
 if (signalLiterals.length) {
     const sig = requireEnum('SIGNAL_TYPES');
     for (const s of signalLiterals) {
@@ -185,8 +142,6 @@ if (factTypeLiterals.length) {
         if (!ft.values.has(s.value)) addViolation(`[事实字面量] ${s.loc}  factType: '${s.value}' —— FACT_TYPES 里没有这个值`);
     }
 }
-
-// 2b. UI 处理器键必须已登记
 {
     const ui = requireEnum('UI_HANDLER_KEYS');
     const missing = new Map();
@@ -199,8 +154,6 @@ if (factTypeLiterals.length) {
         addViolation(`[UI 处理器键] '${key}' 未登记进 UI_HANDLER_KEYS（会 setUIHandler 抛错、整页初始化中断）  用到：${locs.slice(0, 5).join('、')}`);
     }
 }
-
-// ── 3. content 数据：mechanics[].type 必须已注册 ──
 let mechChecked = 0;
 {
     const mech = requireEnum('MECHANIC_TYPES');
@@ -234,8 +187,6 @@ let mechChecked = 0;
         }
     }
 }
-
-// ── 汇总 ──
 const uniq = [...new Set(violations)];
 if (uniq.length) {
     console.error(`[红] 枚举契约违约 ${uniq.length} 处：`);
@@ -245,7 +196,6 @@ if (uniq.length) {
     console.error('修法：补齐 infra/106（或 107）里对应枚举的键/值；数据里的 type 必须在 MECHANIC_TYPES 注册后才能被 core/15 安装。');
     process.exit(1);
 }
-
 const enumSummary = [...enums.entries()].map(([k, v]) => `${k}(${v.keys.size})`).join(' ');
 console.log(`[绿] 枚举契约全部成立：${enumSummary}`);
 console.log(`      静态扫描：${uiHandlers.length} 处 UI 键、${signalLiterals.length} 处 when 字面量、${factTypeLiterals.length} 处 factType 字面量、content 机制类型 ${mechChecked} 条全部已注册`);

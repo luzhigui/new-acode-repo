@@ -11,12 +11,14 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const ENTRY = path.join(ROOT, 'modules/301-reg-mechanics.js');
+const MANIFEST = path.join(ROOT, 'modules/300-reg-module-list.js');
 const SRC = fs.readFileSync(ENTRY, 'utf8');
 const REGISTERED_RE = /^\s*(?:export\s+)?register(?:MechanicHandler|AbilityCard|EffectBehavior|EffectBlock|RoundHook|StateTransition|Elite|RoundComponent|BuffRoundTransformer|HolyFlameEnhancer)\s*\(/m;
 
-const m = SRC.match(/export\s+const\s+REGISTER_MODULES\s*=\s*\[([\s\S]*?)\];/);
+const MANIFEST_SRC = fs.readFileSync(MANIFEST, 'utf8');
+const m = MANIFEST_SRC.match(/export\s+const\s+REGISTER_MODULES\s*=\s*\[([\s\S]*?)\];/);
 if (!m) {
-    console.error('❌ 8036：modules/301 未找到 REGISTER_MODULES 清单');
+    console.error('❌ 8036：modules/300-reg-module-list 未找到 REGISTER_MODULES 清单');
     process.exit(1);
 }
 const listed = [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map(x => x[1]);

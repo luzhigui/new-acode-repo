@@ -1,48 +1,14 @@
-// tests/mutation-freshness-tripwire.mjs | V1.0.0 | 2026-11-02 夜间第 176 轮
-//
-// ★ 立它的由头（第 174 轮备忘，第 175 轮沿用）：
-//     「变异树每四轮没跑就没人喊 —— 它是观察项、不进分母、也不进体检调度，只有人记得才会跑。」
-//
-// ★ 病根不在「变异树跑得勤不勤」，在**那道守门只在门被推开时才检查门有没有锁**：
-//     mutation-teeth.mjs 的 V2.9.0 新鲜度守卫（六项：VER / MUTFP / RULEFP / ENGFP / mtime / 自 mtime）
-//     只在 `--report` 时才跑。不跑变异树 ⇒ 不进那个函数 ⇒ 陈旧结论安安静静躺在
-//     tests/.mut/teeth-results.txt 里，而体检 25 项一项都不喊。第 170~173 轮连续四轮如此。
-//
-// ★ 本件的定位（关键取舍，别改宽也别改窄）：
-//     · 守卫管「结果**对不对**」（指纹级正确性）—— 被动，只在跑变异树时触发，本件**不重复实现**；
-//     · 本件管「结果**有多久没产出了**」（时间维度）—— 主动，每轮随 run-all 秒级自动跑。
-//   ⇒ 两者互补、不重叠。刻意不把指纹逻辑抄一份进来：抄了就有两处判据，两处早晚分叉
-//     （第 173 轮「第二份快照」那条教训）。本件只在结论里指路：要指纹级校验请跑 --report。
-//
-// ★ 三栏输出，各管一个失效面：
-//     ① 本地实时：tests/.mut/teeth-results.txt 的 #META HEAD 相对当前 HEAD 落后几笔提交
-//        （.mut 被 gitignore ⇒ 换机器/重克隆后这一栏必然是「无迹可寻」，如实报，不假装新鲜）；
-//     ② 跨机器：tests/体检迭代日志.md 里最后一次「本轮跑过变异树」的轮次 vs 已记录最新轮次
-//        （日志进版本库 ⇒ 这一栏是白天会话唯一看得见的证据，故必须把匹配到的**原文行**摊出来
-//          供人工核验 —— 启发式认错了，人一眼能看出来，这是本栏不撒谎的前提）；
-//     ③ 结论：PASS / TRIP。
-//
-// ★ 只点名、不收口（沿用第 152 / 173 / 175 轮取舍）：本件是观察项、不进分母、不计退码。
-//   它要解决的正是「没人喊」，而**每轮自动出现在体检输出里**本身就是喊 —— 不必靠加红。
-//   哪天拍板要开红，把它从 OBSERVES 挪到 CHECKS 即可，脚本逻辑一个字不用改。
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-
 export const VER = 'tests/mutation-freshness-tripwire.mjs V1.1.0';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
 const RESULTS = path.join(HERE, '.mut', 'teeth-results.txt');
 const LOG = path.join(HERE, '体检迭代日志.md');
-
-// 落后多少笔提交算「太久没跑」：第 170~173 轮连续四轮未跑才被人翻出来 ⇒ 取 4。
 export const STALE_COMMITS = 4;
-// 轮差阈值同口径。
 export const STALE_ROUNDS = 4;
-
 function git(args) {
     try {
         return execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).trim();
@@ -50,9 +16,6 @@ function git(args) {
         return null;
     }
 }
-
-// ---- ① 本地实时栏 ----------------------------------------------------------
-// 抽成纯函数，喂字符串即可判定 ⇒ 双向牙可以直接构造输入，不必碰真实 .mut 文件。
 export function assessResultFile(txt, headNow) {
     if (typeof txt !== 'string' || txt.length === 0) {
         return { ok: false, reason: '无结果文件（或内容为空）' };
@@ -68,7 +31,6 @@ export function assessResultFile(txt, headNow) {
     }
     const cnt = git(['rev-list', `${meta.HEAD}..HEAD`, '--count']);
     if (cnt === null) {
-        // 跨机器 clone 时旧 HEAD 可能压根不在本仓库里：这不是「新鲜」，是「无从判断」，如实报。
         return {
             ok: false,
             metaAt: meta.AT || '(无)',
@@ -86,34 +48,9 @@ export function assessResultFile(txt, headNow) {
         stale: behind > STALE_COMMITS,
     };
 }
-
-// ---- ② 跨机器栏 ------------------------------------------------------------
-// 日志里「本轮跑过变异树」的正面表述。★ 刻意要求「变异树」+ 动作词同时出现，且排除「未跑」类：
-// 只看「变异树」三个字会把「本轮未跑」「先收口再跑」全部误判成产出（第 175 轮「假候选」同款病）。
-// V1.1.0（第 189 轮）：第 186/188 两轮确实全量重跑过（`--emit-prep` → `--emit-run` → `--report`），
-// 但日志原文写作「按既有三步全量重跑 48 棵树」「变异树恢复：全量重跑 47 棵树」「收尾跑 mutation-teeth 的 --report 复核」，
-// 三条都不满足旧口径（前两条「变异树」与动作词不相邻，后一条只有命令行没有「变异树」），
-// 于是识别不出，第 189 轮开场误报「轮差 5 > 4」。
-// ★ 这是「识别器字面清单不全」的漏报（把产出读成没产出），与 Z6/Z7 防的「假绿」方向相反；
-//   修法只能是**补三条独立成词的正字面**，绝不放宽 RE_NEGATIVE，也绝不让「未跑」类靠近闸门。
-//   ★ 三条正面字面各自独立、互不借力，任一条成立即算产出：
-//     P1 「变异树」+ 动作词（近距离，≤40 字）—— 原口径，不变；
-//     P2 「<数字> 棵树」+ 动作词（近距离，≤12 字）—— 日志写「全量重跑 48 棵树」这种把主语写成树数的措辞；
-//     P3 三连命令 `--emit-prep` 与 `--emit-run` 同现 —— 这两个子命令存在的唯一用途就是跑变异树，
-//        只跑 --report 不算（report 只读旧结果，不产出新证据）；
-//        ★ V1.1.0 同轮追加的边界：**表格行与反引号内的引用式提及不算**。由头是本轮自证——日志在
-//          解释 P1/P2/P3 时自己引用了 `--emit-prep` 与 `--emit-run`（表格里并列写着「同现」），
-//          这种「谈论命令」的行被 P3 当成了「执行命令」。判据改为：必须是一行**真命令行**
-//          （`node tests/mutation-teeth.mjs ...` 或 `--emit-prep` 裸在正文里，且不是 `|` 开头的表格行、
-//           不是反引号包着的行内代码片段）。宁可漏认一条措辞，也不许把「谈论」读成「执行」。
-//   ★ 负面优先不受影响：RE_NEGATIVE 仍先判，命中即跳过（Z6/Z7/Z12）。
 const RE_POSSITIVE = /变异树[^。\n]{0,40}(?:重跑|已做|重建|恢复|跑了|全量)/;
 const RE_POSSITIVE_TREES = /[0-9二三四五六七八九十]{1,3}\s*棵树[^。\n]{0,12}(?:重跑|已跑|跑完|恢复|emit-run|全量)/;
 const RE_NEGATIVE = /变异树[^。\n]{0,60}(?:未跑|没跑|未做|未重跑)/;
-
-// P3 专用：判断这一行是不是「真的在跑命令」，而不是「在谈论命令」。
-// 三条否据：① Markdown 表格行（以 | 开头 / 含 |...| 结构）；② 整行被反引号包成行内代码；
-//          ③ 两个命令都被反引号包着且同行出现「同现」「不算」「只有」这类讨论词（本轮自证的表格行形态）。
 function looksLikeRealCommandLine(line) {
     const t = line.trim();
     if (t.startsWith('|')) return false;                        // 表格行
@@ -282,3 +219,5 @@ if (process.argv.includes('--selftest')) {
     process.exit(selftest());
 }
 main();
+
+

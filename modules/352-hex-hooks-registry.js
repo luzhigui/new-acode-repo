@@ -1,4 +1,4 @@
-import { getStatePermanentBuffs } from '../core/260-state-accessors.js';
+import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/352-hex-hooks-registry.js — 海克斯 219 注册面（团队加成/效果安装器/回合钩子/选人/窗口/属性钩子），从 modules/331 拆出
 // 预估字节数：约 12.3 KB（12578 字节）
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入

@@ -1,11 +1,4 @@
-// tests/bug-evidence-selftest.mjs — Bug 现场切片新证据链离线自检（不跑战斗、不碰 DOM）
-// 覆盖：结构化 fact 保关键字段 / 锚点时刻前后快照 / 全量名单含召唤物 / 日志与飘字重复检测 / 锚点 facts 窗口
-// 跑法：node tests/bug-evidence-selftest.mjs → 全部 PASS EXIT=0；任一不符 EXIT=1。
-// 预估字节数：约 5.5 KB
-// V1.0.0 | 2026-12-28 新增：2026-12 切片升级（召唤物/锚点快照/fact结构/显示轨迹/重复检测）回归自证
 export const VER = 'tests/bug-evidence-selftest.mjs V1.0.0';
-
-// 361 → 104 顶层会挂 window.GlobalStore，故先做无头垫片，再动态 import
 globalThis.window = globalThis;
 globalThis.localStorage = {
     _d: new Map(),
@@ -13,7 +6,6 @@ globalThis.localStorage = {
     setItem(k, v) { this._d.set(k, String(v)); },
     removeItem(k) { this._d.delete(k); }
 };
-
 const mod = await import('../modules/361-error-capture-data.js');
 const { GlobalStore } = await import('../infra/104-global-store.js');
 const { FACT_TYPES } = await import('../infra/106-battle-enums.js');
@@ -21,7 +13,6 @@ const fs = await import('node:fs');
 const path = await import('node:path');
 const { fileURLToPath } = await import('node:url');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
 let ok = 0, bad = 0;
 function check(name, cond) {
     if (cond) { ok++; console.log('  ✅ ' + name); }
@@ -37,7 +28,6 @@ function units() {
           isEagleFemale: true, state: {} }
     ];
 }
-
 console.log('bug-evidence-selftest ' + mod.VER + ' / ' + VER);
 {
     const f = mod.compactFactStructured({
@@ -67,7 +57,6 @@ console.log('bug-evidence-selftest ' + mod.VER + ' / ' + VER);
     check('锚点快照含召唤物（雄鹰/雌鹰）与 uid', !!snap && snap.before.some(u => u.name === '雌鹰' && u.uid === 'f1' && u.summon === true));
     const near = mod.getAnchorSnapshot(101);
     check('锚点快照允许 ±2 行容错命中', !!near && near.logNo === 100);
-
     GlobalStore.set('battleFacts', [
         { factType: 'roundStart', data: { round: 3 } },
         { factType: 'attack', data: { attacker: { uid: 'u1', name: '寒离飒' }, target: { uid: 'e1', name: '雄鹰' }, dmgResult: 12 } },
@@ -75,7 +64,6 @@ console.log('bug-evidence-selftest ' + mod.VER + ' / ' + VER);
         { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { unitName: '雄鹰', unitUid: 'e1', floatUid: 'u1', skillName: '雄鹰', note: '🦅 雄鹰振翅！寒离飒 恢复行动力', restoreActed: true } },
         { factType: 'heal', data: { unitName: '寒离飒', unitUid: 'u1', label: '左拳·九阳回复', heal: 19, hpBefore: 109, hpAfter: 128 } }
     ]);
-
     const lc = mod.buildLogContext('manual', '雌鹰为什么恢复行动力', ['寒离飒'], null, {
         total: 120, from: 100, anchor: 0, logNo: 100, indexBasis: 'battleLog',
         nos: [100, 101, 102],
@@ -100,8 +88,6 @@ console.log('bug-evidence-selftest ' + mod.VER + ' / ' + VER);
     check('显示事件轨迹记录飘字并按 kind+uid+text 检出重复', t.length === 2 && dup.length === 1 && dup[0].kind === 'healFloat' && dup[0].uid === 'u1');
 }
 {
-    // 回放时序回归静态守门（2026-12-28 召唤/死亡提前剧透修复 27fb149e）：
-    //   召唤必须按日志行 revealSummonedUnit、整步 syncStoreFromStep 必须在日志循环之后，防止以后又被挪回步首。
     const play = fs.readFileSync(path.join(ROOT, 'player/504-player-play-step.js'), 'utf8');
     const sync = fs.readFileSync(path.join(ROOT, 'player/506-player-step-sync.js'), 'utf8');
     const loopIdx = play.indexOf('for (let i = 0; i < log.length; i++)');

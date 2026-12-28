@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from '../core/260-state-accessors.js';
+import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：狮吼/狂暴/群狮血誓
 // 预估字节数：约 19 KB（19400 字节）
 // V2.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 xieXun.shiHou

@@ -1,4 +1,4 @@
-import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './260-state-accessors.js';
+import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/202-unit.js — 单位实体构造、克隆、身份标记与职业加成
 // 预估字节数：约 14.9 KB（约 15300 字节）
 // V6.6.0 | 2026-12-25 阶段 1.3：新增 getUnitFsmState/isUnitInFsmState，收口单位状态机外部直读

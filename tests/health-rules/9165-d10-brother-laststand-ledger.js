@@ -1,30 +1,9 @@
-// tests/health-rules/9165-d10-brother-laststand-ledger.js
-// 体检规则：妹永久背水的账本 vs 配置/职业真值（词条装备与套装域 D14）
-//
-// 为什么要有这条：
-//   modules/324 的三组词条此前零规则对账（覆盖总账点名「brotherLastStand /
-//   brotherLastStandWarrior / brotherLastStandWarriorGrow 无契约」）。它们不走任何 fact，
-//   只写账本，所以只能从单位终局快照反查；写错完全静默：
-//     背水乘率写成 0.15 → 攻防曲线全偏；
-//     战士加成写成「一次总和」而不是每层一份 → 无限叠层变固定值；
-//     三件不同源（atk/def/maxHp 层数不一致）→ 面板肉度与攻防脱节。
-//
-// 判据（真源 = CONFIG.BUFFS.lastStand + getRoleBonus(WARRIOR)，不硬编码）：
-//   A. brotherLastStand：atk mul 恰 1 条且 == cfg.atkBonus；def mul 恰 1 条且 == −defPenalty；
-//   B. brotherLastStandWarrior：atk/def/maxHp 各恰 1 条，逐项 == 战士加成；
-//   C. brotherLastStandWarriorGrow：每条 == 战士加成（一层一份），atk/def/maxHp 条数必须相同。
-// 误报规避：
-//   - 终局没有这三组词条直接 skip（妹没触发/没带妹）；
-//   - 不校验 isXiaoZhaoBrother 标记（快照里未必序列化，防误伤）；
-//   - 层数不设上限（机制就是无限叠），只判同源与三件一致。
 export const VER = 'tests/health-rules/9165-d10-brother-laststand-ledger.js V1.0.0';
 import { CONFIG } from '../../core/201-config-5v5.js';
 import { getRoleBonus } from '../../core/202-unit.js';
 import { ROLE_TYPES } from '../../infra/106-battle-enums.js';
-
 const EPS = 1e-9;
 const near = (a, b) => typeof a === 'number' && isFinite(a) && Math.abs(a - b) <= EPS;
-
 export const rule322 = {
     group: '词条装备与套装',
     name: '妹背水词条vs配置与职业真值',
@@ -33,7 +12,6 @@ export const rule322 = {
         if (!tail.some((u) => u && u._mods)) return 'skip';
         const LS = (() => { try { return CONFIG.BUFFS ? CONFIG.BUFFS.lastStand : null; } catch (e) { return null; } })();
         const W = (() => { try { return getRoleBonus(ROLE_TYPES.WARRIOR) || null; } catch (e) { return null; } })();
-
         const bad = [];
         let scannedUnits = 0;
         for (const u of tail) {
@@ -53,8 +31,6 @@ export const rule322 = {
             }
             if (!seen) continue;
             scannedUnits++;
-
-            // A
             if (Object.keys(groups.brotherLastStand).length) {
                 if (!LS) { bad.push('CONFIG.BUFFS.lastStand 缺失，妹背水无法对账'); }
                 else {
@@ -69,8 +45,6 @@ export const rule322 = {
                     }
                 }
             }
-
-            // B
             const wv = groups.brotherLastStandWarrior;
             if (Object.keys(wv).length) {
                 if (!W) { bad.push('getRoleBonus(WARRIOR) 取不到，战士加成无法对账'); }
@@ -85,8 +59,6 @@ export const rule322 = {
                     }
                 }
             }
-
-            // C
             const gw = groups.brotherLastStandWarriorGrow;
             if (Object.keys(gw).length) {
                 if (!W) { bad.push('getRoleBonus(WARRIOR) 取不到，成长叠层无法对账'); }

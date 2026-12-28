@@ -1,33 +1,6 @@
-// tests/stats-pipeline-audit.mjs | 跑批统计口径体检
-// 职责：只审「tools/ 跑批工具产出的统计可不可信」，不碰任何主代码。
-//   覆盖：胜率/输出/承伤/存活口径、样本量与置信区间标注、按变体/阵容拆桶是否取自真实抽签、
-//   新旧数据能否分辨、统计结果能否反过来验证战斗逻辑。
-//
-// 两条腿：
-//   ① 静态审计：读 tools/809/812/813/808/814/815/816/826/852 源码，比对口径写法（不改文件，只点名缺口）。
-//   ② 动态审计：真跑引擎（与 tools/816 的 stats job 同参数），用「固定初值 + 补齐尾部事件」
-//      的第二本账与 813 的记账法逐单位对账，量化它少算了多少；同时验胜负↔存活、拆桶漂移、
-//      同名合并、同 seed 可复现。
-//
-// 用法：
-//   node tests/stats-pipeline-audit.mjs                 // 默认 3 个种子 × 1/3/5 关
-//   SEEDS=1,3,5,7 STAGES=1,3,5,7 node tests/stats-pipeline-audit.mjs
-//   退出码：发现确定的统计错误（少算/负差额/胜负矛盾/拆桶漂移/不可复现）→ 1；其余只点名不拦。
-//
-// ★ 本件是新文件，未登记进 tests/run-all.mjs：该文件由并行会话共用，避免抢改冲突；
-//   需要入册时由编排方在 OBSERVES 加一行即可。
-// V1.2.0 | 2026-11-08 S7 改为静态复核：816 有 unrecDmg 累计且 813 有跳过写法 → 转 ✅ 备注，未修才报缺口。
-// V1.3.0 | 2026-11-08 S14 支持阈值收口：持有者引用 827 的 STATS_TH.<KEY> 时只核对数值，不再要求旧字面量。
-// V1.4.0 | 2026-11-08 多工具口径对齐：S3 判据改为按 parts[k] 字段核对（原正则匹配不上 V3.5.0 写法 → 假红）；
-//   新增 S15 胜负三态（同一场平局在 812/808/816/813/826/852 各记成什么）、
-//   S16 关卡变体桶键（812 只第 3 关拆变体 vs 826 按每关×3 变体算覆盖 → 恒报假缺口）、
-//   S17 全无版本的旧快照（三处混版本判据都在 vers.length>0 短路）、D9 同批战斗的胜负分母对照。
 export const VER = 'tests/stats-pipeline-audit.mjs V1.4.0';
-
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-
-// --- 环境垫片：引擎零 DOM，但启动链会碰浏览器 API / localStorage ---
 globalThis.fetch = async (url) => {
     const fs = await import('node:fs');
     const p = fileURLToPath(new URL(url));
@@ -45,7 +18,6 @@ if (typeof globalThis.localStorage === 'undefined') {
         clear: () => ls.clear()
     };
 }
-
 const HERE = new URL('.', import.meta.url);
 const { CONFIG, loadGameData, loadHexEnhanceData } = await import('../core/201-config-5v5.js');
 const { SeededRNG, onBattleEvents, flushBattleEvents } = await import('../infra/102-core-utils.js');
@@ -59,15 +31,10 @@ const { STATS_THRESHOLDS } = await import('./_lib/stats-thresholds.mjs');
 await import('./_lib/install-mechanics.mjs');
 await loadGameData();
 await loadHexEnhanceData();
-
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1, 3, 5];
 const STAGES = process.env.STAGES ? process.env.STAGES.split(',').map(Number) : [1, 3, 5];
 const BASE_SEED = 20261108;
 const T0 = Date.now();
-
-// ---------------------------------------------------------------------------
-// 工具源码读取（只读，不改）
-// ---------------------------------------------------------------------------
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const read = (rel) => {
     try { return readFileSync(REPO + '/' + rel, 'utf8'); } catch (e) { return ''; }
@@ -83,17 +50,14 @@ const SRC = {
     baseline: read('tools/8015-baseline-compare.js'),
     lineup: read('tools/8016-lineup-search.js')
 };
-
 function fnBody(src, name) {
     const start = src.indexOf('function ' + name + '(');
     if (start < 0) return '';
     const next = src.indexOf('\nfunction ', start + 10);
     return src.slice(start, next < 0 ? src.length : next);
 }
-
 const staticFindings = [];
 const staticNotes = [];
-
 function extractFunction(src, name) {
     const i = src.indexOf('function ' + name + '(');
     if (i < 0) return '';
@@ -104,7 +68,6 @@ function extractFunction(src, name) {
     }
     return '';
 }
-
 function trueWilson(p, n, z = 1.96) {
     if (!(n > 0)) return null;
     const denom = 1 + z * z / n;
@@ -112,12 +75,9 @@ function trueWilson(p, n, z = 1.96) {
     const half = (z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom;
     return [Math.max(0, center - half), Math.min(1, center + half)];
 }
-
-// S8 区间公式一致性：809 / 826 / 852 各有一份 Wilson，抽出来用固定样本算，必须同解
 let ciCheck = '✅ 809/826/852 三份 Wilson 同解';
 {
     const fixtures = [[50, 100], [0, 10], [10, 10], [3, 8], [1, 3]];
-    // 入参口径不同：809/852 收「胜场」，826 收「胜率」；两者都要和标准 Wilson 同解。
     const targets = [
         ['809 职业平衡', SRC.roleBalance, 'wilson95', 'wins'],
         ['826 平衡告警', SRC.alert, 'wilson', 'prob'],
@@ -142,20 +102,12 @@ let ciCheck = '✅ 809/826/852 三份 Wilson 同解';
         if (ciCheck.startsWith('❌')) break;
     }
 }
-
 function addFinding(kind, id, title, detail) {
     staticFindings.push({ kind, id, title, detail });
 }
 function addNote(id, title, detail) {
     staticNotes.push({ id, title, detail });
 }
-
-// ---------------------------------------------------------------------------
-// ① 静态审计
-// ---------------------------------------------------------------------------
-
-// S1 拆桶取的是「终局阵容」还是「真实抽签（开战阵容）」？
-//    816 V1.20.0 已改为 teams.enemyTeam 开战快照；本检查防回退（重新用 res.enemy 分桶即报红）。
 {
     const body = fnBody(SRC.worker, 'runEliteStageJob');
     const fixed = /teams\.enemyTeam\.some\(u => u\.isPangYuanQiao\)/.test(body);
@@ -170,8 +122,6 @@ function addNote(id, title, detail) {
             'res.ally / res.enemy 只按 uid 取终局数值，不参与分桶与入样判定。');
     }
 }
-
-// S2 813 的 hp 记账：第一笔 HP_CHANGE 是否还在被吃掉（V1.20.0 已改用开战初值，本检查防回退）
 let s2Regressed = false;
 {
     const body = fnBody(SRC.worker, 'runStatsStageJob');
@@ -188,9 +138,6 @@ let s2Regressed = false;
             '不再用首笔 HP_CHANGE 的变化后血量。');
     }
 }
-
-// S3 812 快照：每张表是否各自带 ts / seed / 版本（V3.5.0 已落，本检防回退）
-//    旧判据按「parts 与 seed 同行」匹配，V3.5.0 把三者拆成独立行写法后一直假红——改为按 parts[k] 块内字段核对。
 {
     const src = SRC.evaluate;
     const anchor = src.indexOf('parts[k] = {');
@@ -210,8 +157,6 @@ let s2Regressed = false;
             '（版本 = 工具版本 + 引擎版本）。旧快照缺字段时由 metaLine 显示「未记录」，不伪造。');
     }
 }
-
-// S4 808 长期榜：每条记录只有 ts，没有 seed / 版本；只按 14 天年龄提示旧数据
 {
     const src = SRC.dashboard;
     const recTs = /for \(const rec of records\) if \(rec && !rec\.ts\) rec\.ts = now/.test(src);
@@ -222,8 +167,6 @@ let s2Regressed = false;
             '「最新一条是否超过 14 天」判断新旧。主代码数值改了但榜是两周内跑的，照样会被当成当前口径。');
     }
 }
-
-// S5 胜率口径：平局到底算不算分母
 addNote('S5', '平局在分母里，但页面不显示',
     '引擎 MAX_ROUND（core/210 L679）把 winner 设成字符串「平局」，永远不是 null；' +
     '所以 816 里 `if (!res.winner) continue` 是死守卫，平局整场照样进分母、只是不算赢。' +
@@ -233,14 +176,10 @@ addFinding('REQ', 'S9', '平局被静默计入胜率分母',
     '816 精英/单挑/弱精英/无精英的 `if (!res.winner) continue` 因 winner 恒有值而永不生效；' +
     '平局算进 runs 但不进 wins，812 的「胜率」实际是「胜场/全部场（平局算负）」且没标平局数。' +
     '要么把 winner===平局 显式排除并单列，要么在表头写明分母含平局并显示平局场数。');
-
-// S6 样本量与置信区间
 addNote('S6', '排名/结论缺不确定性标注',
     '812 精英评估每格有样本数 + 小于 200 标「样本少」，但「实战评分」排名没有置信区间；' +
     '809 职业平衡显示 n（8/16）但同一格里没有 CI；810 配对局、826 平衡告警有 CI。' +
     '建议排名类表至少标注 ±区间，或把 n<阈值的行降级为「仅参考」。');
-
-// S10 812 排名与样本量
 {
     const ev = SRC.evaluate;
     const has70 = /t\.wins\s*\/\s*t\.runs\s*\*\s*0\.7/.test(ev) && /\*\s*0\.3\)\s*\*\s*100/.test(ev);
@@ -260,8 +199,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             `${noSeedStored ? '另：masterSeed=Date.now() 不经 latest/快照落盘，同一张表无法复现。' : ''}`);
     }
 }
-
-// S11 809 循环赛配对与胜率
 {
     const rb = SRC.roleBalance;
     const paired = /pairedSeed:\s*true/.test(rb);
@@ -287,8 +224,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             `${rolePos ? '第 6 人格位池按职业不同（近战限位开启后防战/战士仅 [3,6]）→ 职业比较混入站位可用性。' : ''}`);
     }
 }
-
-// S12 826 告警阈值：判读线是否落在噪声区（数值一律从台账取，避免检查自己再写一份硬编码）
 {
     const al = SRC.alert;
     const th = {
@@ -305,7 +240,6 @@ addNote('S6', '排名/结论缺不确定性标注',
     const tautology = /const diffSum = rows\.reduce\(\(s, r\) => s \+ r\.diff, 0\)/.test(al);
     const clusterHeur = /const cluster = st\.buffSlots \/ st\.total/.test(al);
     const heroMin = STATS_THRESHOLDS.heroMinGames.value;
-    // 最小可辨差异（双侧 95%，n=300）：cluster=1 与 cluster=3 各算一条
     const mde = (p, n, cluster) => 1.96 * Math.sqrt(p * (1 - p) / n) * Math.sqrt(cluster) * 100;
     const mde1 = mde(th.NATURAL, th.MIN, 1), mde3 = mde(th.NATURAL, th.MIN, 3);
     const z5 = (th.BAND * 100) / (Math.sqrt(th.NATURAL * (1 - th.NATURAL) / th.MIN) * Math.sqrt(3) * 100);
@@ -322,8 +256,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             (bandLiteral.test(al) ? '' : '另：826 的 BAND 写法已偏离台账。'));
     }
 }
-
-// S14 阈值台账对账：工具里散落的硬编码是否仍与 tests/_lib/stats-thresholds.mjs 一致
 {
     const ownerSrc = {
         'tools/8013-elite-eval.js': SRC.evaluate,
@@ -333,8 +265,6 @@ addNote('S6', '排名/结论缺不确定性标注',
         'tools/8015-baseline-compare.js': SRC.baseline
     };
     const missingSrc = [], drift = [];
-    // V1.3.0：允许「已收口」——持有者改为引用 827 的 STATS_TH.<KEY> 时，
-    //   只要 827 的数值与台账一致即算对齐；仍写旧字面量的按原文核对。
     const { STATS_TH } = await import('../tools/8027-tool-registry.js');
     for (const [key, t] of Object.entries(STATS_THRESHOLDS)) {
         const src = ownerSrc[t.owner];
@@ -357,8 +287,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             `${Object.keys(STATS_THRESHOLDS).length} 项阈值（样本线/判读线/着色线）全部能在持有者源码里找到台账写法。`);
     }
 }
-
-// S13 852 / 814 / 815 新工具口径一致性
 {
     const career = SRC.career;
     const recordSrc = read('modules/332-career-log.js');
@@ -381,10 +309,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             (nowSeed ? '815 每场用 Date.now()+… 做主种子，采样不可复现。' : ''));
     }
 }
-
-// S15 胜负三态：同一场「平局」在 812/808/816/813/826/852 各被记成什么
-//    引擎 winner 恒为 '明教' / '六大派' / '平局'（core/210），永远不会是空值；
-//    于是所有 `if (!res.winner)` 分支都是死代码——包括累计平局数的那一个。
 {
     const w = SRC.worker;
     const deadContinue = (w.match(/if \(!res\.winner\) continue;/g) || []).length;
@@ -414,8 +338,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             ' 同一份样本，平局在 808/852 是独立一项、在 812/826 是胜率分母里的负场、在 813 记成 0 且不显示。');
     }
 }
-
-// S16 关卡变体桶键：812 只在第 3 关拆变体行，826 却按「每关 × 3 变体」算覆盖
 {
     const ev = SRC.evaluate;
     const variantStage = /const VARIANT_STAGE = 3/.test(ev);
@@ -441,10 +363,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             '修法：826 的期望格子按 812 呈现口径展开（第 3 关 3 变体、其余关合并成 1 行）。');
     }
 }
-
-// S17 版本字段缺失的旧快照是否纳入判定
-//    812 / 826 / 808 三处的「混版本」判据都是 `vers.length > 1 || (vers.length > 0 && 无版本项 > 0)`：
-//    当整份快照/整条榜**一条版本都没有**时 vers.length === 0，整个条件短路成 false → 静默放行。
 {
     const ev = SRC.evaluate;
     const snapMixedBody = extractFunction(ev, 'snapVerMixed');
@@ -466,10 +384,6 @@ addNote('S6', '排名/结论缺不确定性标注',
             '或至少把无版本项强制按「旧数据」降级（不进排名/不参与判读）。');
     }
 }
-
-// ---------------------------------------------------------------------------
-// ② 动态审计（真跑引擎，与 816 stats job 同参数）
-// ---------------------------------------------------------------------------
 function clearGlobals() {
     eventBus.clearAll();
     for (const k of ['forceZhang', 'forceWei', 'forceXiaoZhao', 'forceXieXun', 'forcePang',
@@ -478,12 +392,9 @@ function clearGlobals() {
     }
     flushBattleEvents();
 }
-
 function newStat() {
     return { hp: null, maxHp: null, battleDmg: 0, battleHeal: 0, reallocDmg: 0, reallocHeal: 0, seen: 0, maxHpChanged: false };
 }
-
-// 与 816 runStatsStageJob 同款：事件流记账；区别只在本件的「第二本账」用开战初值 + 收尾部事件。
 function makeTracker(initHp, useInit) {
     const t = {};
     return {
@@ -518,24 +429,20 @@ function makeTracker(initHp, useInit) {
         data: t
     };
 }
-
 function runOne(seed, stage) {
     clearGlobals();
     const initRng = new SeededRNG(seed);
     const teams = initBattleTeams(stage, initRng);
     const ally = teams.allyTeam.map(u => u.clone());
     GlobalStore.set('battleHasZhang', ally.some(u => u.isZhang));
-
     const initHp = new Map();
     for (const u of [...ally, ...teams.enemyTeam]) {
         initHp.set(u.uid, { hp: u.hp, maxHp: u.maxHp, name: u.name, camp: u.camp });
     }
-
     const oldT = makeTracker(initHp, false);   // V1.20.0 前的旧写法（用于量化历史缺口）
     const fixT = makeTracker(initHp, true);    // 现行写法（开战初值）
     const offOld = onBattleEvents(evs => oldT.feed(evs));
     const offFix = onBattleEvents(evs => fixT.feed(evs));
-
     const res = runBattle({
         ally,
         enemy: teams.enemyTeam,
@@ -543,26 +450,19 @@ function runOne(seed, stage) {
         hexPicker: null,
         collectFacts: false
     });
-
-    // 813 在战斗结束后立刻 off()，尾部缓冲不再交给它；这里先让旧账离场，
-    // 再 flush 一次，把尾部事件补给第二本账（并统计旧账因此又漏了多少笔）。
     offOld();
     const tail = flushBattleEvents();
     offFix();
     let tailHp = 0;
     for (const ev of tail) if (ev.eventType === UNIT_EVENT_TYPES.HP_CHANGE) tailHp++;
-
     return { seed, stage, res, initHp, oldT: oldT.data, fixT: fixT.data, tailHp, teams };
 }
-
 const sample = [];
 for (const seed of SEEDS) {
     for (const stage of STAGES) {
         sample.push(runOne(BASE_SEED + stage * 131 + (seed - 1) * 7919, stage));
     }
 }
-
-// D1/D2：逐单位对账
 let unitsAudited = 0;
 let firstLostUnits = 0;
 let firstLostAmount = 0;
@@ -594,9 +494,6 @@ for (const b of sample) {
                 lossExamples.push(`seed=${b.seed} ${b.stage}关 ${u.name}：813 记 ${oldLoss.toFixed(1)}，真实 ${fixLoss.toFixed(1)}，少 ${mLoss.toFixed(1)}`);
             }
         }
-        // 承伤负差额：引擎 dmgTaken 是减免前全额，只应 >= 真实净扣血；小于就是漏记。
-        // ★ 只在「本场 maxHp 从未变过」的单位上判：maxHp 缩水会把 hp 直接压下去（不是承伤），
-        //   计入就会造出假负差（能耐变/上限永久削减都踩过这个坑，宁漏勿误）。
         if (fix && !fix.maxHpChanged) {
             const gap = (u.dmgTaken || 0) - fix.battleDmg;
             if (gap < -0.5) {
@@ -607,10 +504,6 @@ for (const b of sample) {
         }
     }
 }
-
-// D3：胜负 ↔ 终局存活
-// 口径必须跟引擎一致：① 平局是字符串「平局」不是 null；② 敌方活着的全带「不争」(noContend) 时，
-// 引擎合法判明教胜（core/210 L607-616，如场上多个张三丰）；③ 马不算战力（isHorse）。
 const aliveFighters = (arr) => (arr || []).filter(u => u.alive && !u.isHorse);
 let winMismatch = 0;
 let draws = 0;
@@ -647,12 +540,6 @@ for (const b of sample) {
         }
     }
 }
-
-// D9：同一份样本、同一批战斗，各工具的「胜负分母」各是什么
-//    812：runs = 全部场（平局进分母、不算胜）→ 胜率 = 明教胜 / 全部
-//    826：同 812（st.total 含平局）
-//    808 / 852：明教胜 / 六大派胜 / 平局 三态独立计数
-//    816 → 813：battles = 全部场，allyWins / enemyWins 有，draws 走死守卫恒 0
 let emptyWinner = 0, allyWins = 0, enemyWins = 0;
 for (const b of sample) {
     const w = b.res.winner;
@@ -660,8 +547,6 @@ for (const b of sample) {
     else if (w === '明教') allyWins++;
     else if (w === '六大派') enemyWins++;
 }
-
-// D4：同名合并风险（统计按「阵营·名字」聚合，同名不同个体会被并成一行）
 let dupRows = 0;
 let dupExamples = [];
 for (const b of sample) {
@@ -676,8 +561,6 @@ for (const b of sample) {
         }
     }
 }
-
-// D5：拆桶漂移（开战时的单位 uid 有没有跑到对面阵营 / 消失）
 let driftRows = 0;
 let driftExamples = [];
 for (const b of sample) {
@@ -698,8 +581,6 @@ for (const b of sample) {
         }
     }
 }
-
-// D7：同 seed 同 stage 再跑一次，胜负与终局血量必须一致
 let determinismBad = 0;
 for (const b of sample.slice(0, 3)) {
     const again = runOne(b.seed, b.stage);
@@ -710,9 +591,6 @@ for (const b of sample.slice(0, 3)) {
         console.log(`  ✗ 不可复现：seed=${b.seed} ${b.stage}关 第一次 ${b.res.winner}/${b.res.rounds} 回合，第二次 ${again.res.winner}/${again.res.rounds} 回合`);
     }
 }
-
-// D8：809 配对实测 —— 同 seed 下只换 ally 第 6 人职业，敌方阵容是否逐场一致
-// 配对若成立，敌方 6 人的名字/站位/血量应完全相同（base 5 人应不变，第 6 人只换职业）。
 const BASE_TEMPLATE_W = { 1: ROLE_TYPES.DEFENDER, 2: ROLE_TYPES.WARRIOR, 5: ROLE_TYPES.FLYER, 7: ROLE_TYPES.RANGED, 9: ROLE_TYPES.RANGED };
 const ALL_POS = { [ROLE_TYPES.DEFENDER]: [3, 4, 6, 8], [ROLE_TYPES.WARRIOR]: [3, 4, 6, 8], [ROLE_TYPES.FLYER]: [3, 4, 6, 8], [ROLE_TYPES.RANGED]: [3, 4, 6, 8] };
 function probeUnit(role, camp, rng) {
@@ -753,15 +631,6 @@ for (let i = 0; i < 3; i++) {
         }
     }
 }
-
-
-// ---------------------------------------------------------------------------
-// ③ 汇总输出
-// ---------------------------------------------------------------------------
-// D2 的负差额不判红：引擎把「自伤/主动扣血」用 record=false 直改 hp（七伤拳自损 modules/315、
-// 乾坤自伤 modules/302），这部分本来就不进 dmgTaken；813 拿「承伤 − 净扣血」当漏记会假红。
-// V1.2.0（2026-11-08）：816 用「真实 hp 变化 − 记账增量」标出 unrec*，813 跳过这些单位。
-// 静态复核两处写法防回退；只有未修时才列成工具侧口径缺口（S7）。
 {
     const wBody = fnBody(SRC.worker, 'runStatsStageJob');
     const s7Fixed = /unrecDmg/.test(wBody) && /unrecDmg/.test(SRC.stats) && /跳过/.test(SRC.stats);
@@ -781,13 +650,11 @@ for (let i = 0; i < 3; i++) {
         });
     }
 }
-
 const hardFails = [];
 if (firstLostUnits > 0 && s2Regressed) hardFails.push('D1');
 if (winMismatch > 0) hardFails.push('D3');
 if (driftRows > 0) hardFails.push('D5');
 if (determinismBad > 0) hardFails.push('D7');
-
 console.log('');
 console.log('=== 跑批统计口径体检 ===');
 console.log(`样本：${SEEDS.length} 种子 × ${STAGES.length} 关 = ${sample.length} 场（${((Date.now() - T0) / 1000).toFixed(1)}s）`);

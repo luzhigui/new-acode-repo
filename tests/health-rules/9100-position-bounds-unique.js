@@ -1,18 +1,5 @@
 import { isPos } from '../_lib/health-rule-helpers.mjs';
-// tests/health-rules/9100-position-bounds-unique.js
-// 体检规则：站位快照在界 + 同阵营同格双占
-//
-// 判据：
-//   ① 硬判：任何出场快照（attack/miss/dodge 的 attacker/target、pass 的 unit）的 pos
-//      必须是 1~9 的整数。越界＝棋格渲染会落到棋盘外，属于结构性错误。
-//   ② 观察：同一阵营内，两个仍存活单位「最后已知位置」不得同格。快照是稀疏的，
-//      中间若发生不发位移条目的静默 relocate，会伪造同格——所以先只观察、不染红；
-//      等实测误报率归零再升硬判。
-//   数据源全部是原始 fact（快照位置 + death 收口），不读渲染文本。
 export const VER = 'tests/health-rules/9100-position-bounds-unique.js V1.0.0';
-
-
-
 function snapOut(f, out) {
     var d = f.data || {};
     if (f.factType === 'attack' || f.factType === 'miss' || f.factType === 'dodge') {
@@ -22,21 +9,18 @@ function snapOut(f, out) {
         out.push(d.unit);
     }
 }
-
 export const rule249 = {
     group: '选靶与站位回归',
     name: '站位快照在界与同格双占(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         var fs = facts || [];
         if (!fs.length) return 'skip';
-
         var last = Object.create(null);   // uid → {pos, camp, name, alive}
         var round = null;
         var checked = 0;
         var outOfRange = [];
         var dupKeys = Object.create(null);
         var dups = [];
-
         for (var i = 0; i < fs.length; i++) {
             var f = fs[i];
             if (!f || !f.factType) continue;
@@ -46,7 +30,6 @@ export const rule249 = {
                 if (last[d.uid]) last[d.uid].alive = false;
                 continue;
             }
-
             var snaps = [];
             snapOut(f, snaps);
             for (var k = 0; k < snaps.length; k++) {
@@ -57,7 +40,6 @@ export const rule249 = {
                     outOfRange.push('第' + (round == null ? '?' : round) + '回合 ' + (s.name || s.uid) + ' 位置 ' + s.pos);
                     continue;
                 }
-                // 同阵营同格：和「最后一个仍存活」的占位者比
                 for (var uid in last) {
                     var o = last[uid];
                     if (uid === String(s.uid)) continue;
@@ -71,7 +53,6 @@ export const rule249 = {
                 last[s.uid] = { pos: s.pos, camp: s.camp, name: s.name, alive: s.alive !== false };
             }
         }
-
         if (checked === 0) return 'skip';
         if (outOfRange.length) {
             return {

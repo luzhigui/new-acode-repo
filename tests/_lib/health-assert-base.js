@@ -1,24 +1,15 @@
-// V1.0.1 | 2026-12-25 看板 #441：stripComments 改为共享词法内核 lexCleanCore 的薄别名（消除第二份剥注释实现），接口与判据不变。
-// V1.0.0 | 2026-12-25 看板 #437：防假绿公共断言底座（零 node 依赖，Node/浏览器规则共用）——词法剥注释、非空下限、相等且非空、空列表判定、反向咬牙样板；不改任何既有判据/阈值/基线。
-// 预估字节数：__BYTES__ 字节
 export const VER = 'tests/_lib/health-assert-base.js V1.0.1';
-
 import { lexCleanCore } from './js-lex-core.js';
-
-// 词法剥注释：复用共享 js-lex-core 的 clean 视图（唯一实现，保字符串/正则与换行）。
 export const stripComments = (src) => lexCleanCore(String(src ?? ''));
-
 export function isEmptyList(value) {
     return value == null || value.length === 0;
 }
-
 export function assertNonEmpty(value, label = 'value') {
     if (value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0)) {
         throw new Error(`非空下限失败：${label} 为空（${JSON.stringify(value)}）`);
     }
     return value;
 }
-
 function sameValue(a, b) {
     if (Object.is(a, b)) return true;
     if (typeof a !== typeof b) return false;
@@ -27,7 +18,6 @@ function sameValue(a, b) {
     }
     return false;
 }
-
 export function assertEqualNonEmpty(actual, expected, label = 'value') {
     assertNonEmpty(expected, `${label}.expected`);
     if (!sameValue(actual, expected)) {
@@ -35,8 +25,6 @@ export function assertEqualNonEmpty(actual, expected, label = 'value') {
     }
     return true;
 }
-
-// 反向咬牙样板：默认每个示例都必须抛错；expect:'pass' 表示正样本必须不抛错。
 export function runTeeth(cases) {
     const fails = [];
     let pass = 0;
@@ -51,13 +39,11 @@ export function runTeeth(cases) {
     }
     return { pass, total: cases.length, fails };
 }
-
 export function assertTeeth(cases) {
     const r = runTeeth(cases);
     if (r.fails.length > 0) throw new Error(`咬牙失败：${r.fails.join(' | ')}`);
     return r;
 }
-
 function selftest() {
     const fails = [];
     let total = 0;
@@ -106,7 +92,6 @@ function selftest() {
     console.log(`── 自证结论：${total - fails.length}/${total} ${fails.length ? 'FAIL' : 'PASS'} ──`);
     if (fails.length) process.exitCode = 1;
 }
-
 if (typeof process !== 'undefined' && process.argv && process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('/health-assert-base.js')) {
     selftest();
 }

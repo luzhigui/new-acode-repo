@@ -1,4 +1,4 @@
-import { setStateLinkAttack } from '../core/260-state-accessors.js';
+import { setStateLinkAttack } from '../core/218-state-keys.js';
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
 // 预估字节数：约 21.5 KB
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 zhuangZheng.duanChui + 效果卡实例 duanChuiForm。
@@ -10,7 +10,6 @@ export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.2.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, SKILL_CUE_KINDS, STATE_CHANGE_TYPES, DAMAGE_TYPES, ROLE_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { applyLastStandBonus } from './355-team-hex-bonuses.js';
 import { hasBuff, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
@@ -89,11 +88,6 @@ function triggerDuanChui(ctx, self) {
     return lastStandPending;
 }
 
-export const duanChuiHandler = {
-    fields: {},
-    // 2026-12-25 起断锤三式由技能卡 zhuangZheng.duanChui 接管（内容表条目保留给校验/公告）
-    install() {}
-};
 
 registerAbilityCard({
     id: 'zhuangZheng.duanChui',
@@ -276,4 +270,3 @@ registerEffectBehavior(FORM_KIND, {
     }
 });
 
-registerMechanicHandler(MECHANIC_TYPES.DUAN_CHUI, duanChuiHandler);

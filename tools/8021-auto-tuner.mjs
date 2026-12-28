@@ -70,7 +70,7 @@ const ARGS = parseArgs(process.argv.slice(2));
 // --- 引擎加载（顺序同 tests/rules-replay.mjs）---
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { initBattleTeams }, { SeededRNG }, { createRoundStepper }] =
     await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../modules/330-battle-init.js'),
         import('../infra/102-core-utils.js'),
         import('../core/210-battle-round.js')

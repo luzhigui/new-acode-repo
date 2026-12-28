@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from './260-state-accessors.js';
+import { isStateLinkAttack } from './218-state-keys.js';
 // V7.0.0 | 2026-12-28 线D-1：静默回血审计与 AFTER_ATTACK 声明条目落组拆至 core/259-attack-hit-log.js，主文件只留阶段编排
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
 // 预估字节数：约 44.1 KB（45110 字节）

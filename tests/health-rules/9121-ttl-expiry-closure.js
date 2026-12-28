@@ -1,18 +1,5 @@
-// tests/health-rules/9121-ttl-expiry-closure.js
-// 体检规则：词条过期闭包盘点（观察项，只报数字不判红）
-//
-// 为什么要有这条：
-//   词条按 ttl 三档清理：permanent 永不过期、round 每回合开头由 core/210 的 removeModsByTTL 清掉、
-//   attached 随宿主生命周期。清理点只对存活单位执行（core/210:56 的 if (u.alive)），所以阵亡单位终局
-//   残留 round 条目是已知风险点（复活残留当事例见规则 241 + known-transfers）。
-//   本规则量化终局 ttl 分布与残留规模，给「清理点要不要改成不论生死都清」提供数据；不判红（避免与 241 重复）。
-//
-// 实测（2026-11-08，48 场）：permanent 占绝大多数；阵亡单位残留 round 条目只在「阵亡当回合的挂载」出现。
-// V1.0.1 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批——TTLS 三档改从公共件 import（原为本地手抄），取值与顺序一字未改，判据未动。
 import { MOD_TTLS as TTLS } from '../_lib/static-truth-slice.mjs';
-
 export const VER = 'tests/health-rules/9121-ttl-expiry-closure.js V1.0.1';
-
 export const rule270 = {
     group: '属性与加成账本',
     name: '词条过期闭包盘点(加成账本)',

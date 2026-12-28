@@ -18,7 +18,7 @@ const [{ CONFIG, loadGameData, loadHexEnhanceData }, { Unit, baseHeroName }, { i
     { createRoundStepper }, { GlobalStore }, { CAMP_TYPES, BUFF_TYPES }, { eventBus },
     { filterAvailableBuffs }] =
     await Promise.all([
-        import('../core/201-config-5v5-test.js'),
+        import('../core/201-config-5v5.js'),
         import('../core/202-unit.js'),
         import('../modules/330-battle-init.js'),
         import('../infra/102-core-utils.js'),

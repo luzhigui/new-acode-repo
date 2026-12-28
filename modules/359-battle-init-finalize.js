@@ -1,4 +1,4 @@
-import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/260-state-accessors.js';
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/218-state-keys.js';
 // modules/359-battle-init-finalize.js — 建队收尾：存档还原、dev 强制补挂、fixedStats 锁值、两仪/站位校正与存档单位重建
 // 预估字节数：约 10 KB
 // V1.1.0 | 2026-12-27 线B：建队属性直写收口 withStatWrite（两处）。原 V1.0.0 2026-12-23 从 modules/330-battle-init.js 拆出收尾段（RNG 消耗顺序与原地逐字一致）

@@ -1,4 +1,4 @@
-import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core/260-state-accessors.js';
+import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）

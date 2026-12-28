@@ -1,4 +1,4 @@
-import { getStateButterflyHost } from './260-state-accessors.js';
+import { getStateButterflyHost } from './218-state-keys.js';
 // core/238-position-ops.js — 单位换位/位移/击退眩晕统一判定，从 core/214 拆出
 // 预估字节数：约 5.6 KB（5713 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；控制位移免疫与战报口径不变

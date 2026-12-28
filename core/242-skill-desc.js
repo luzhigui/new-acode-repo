@@ -47,6 +47,8 @@ function getMechanicField(characterName, type, field) {
             if (!Array.isArray(arr)) continue;
             for (const el of arr) {
                 if (el && el.type === type && el[field] !== undefined) return el[field];
+                // Q5：参数化效果已并轨 blocks（{ key, params:{kind,...} }），按 kind 兼容取字段
+                if (el && el.params && el.params.kind === type && el.params[field] !== undefined) return el.params[field];
             }
         }
     }

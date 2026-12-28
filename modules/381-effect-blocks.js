@@ -1,20 +1,32 @@
 // modules/381-effect-blocks.js — 参数化效果积木实现（主梁 3：core/248 积木注册表的默认实现集）
 // 预估字节数：约 7.5 KB
+// V1.2.0 | 2026-12-28 Q4/Q5：新增 beforeDamage / attributeMod / onHit / dodgeRule / sectBond / woodenDummy 积木，内容表内层数组与同门/木桩迁入积木声明
 // V1.0.0 | 2026-12-26 主梁 3：把「伤害/治疗/词条/护盾/眩晕/击退/位移/能量/公告/记账」十类最小效果原语
 //   注册成 core/248 积木；content 的 mechanics[].blocks 或业务模块只需写 { key, params } 即可复用。
 //   不引入新机制、不改任何既有数值/RNG；积木只调用 core/214、core/218、core/247、core/248 已有写入窗口。
-export const VER = 'modules/381-effect-blocks.js V1.1.0';
+export const VER = 'modules/381-effect-blocks.js V1.2.0';
 
 import { registerEffectBlock, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { applyStatChange, addMod, grantTimedShield, emitHpChange, getStat, resolvePushOrStun, moveUnitPosition } from '../core/214-battle-shared.js';
-import { isCCImmune, setStunnedFlag } from '../core/218-state-keys.js';
+import { isCCImmune, isImmuneTo, setStunnedFlag } from '../core/218-state-keys.js';
 import { writeState, noteEffect } from '../core/247-ability-context.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { isPendingDeath } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { teamOf as _teamOf203 } from '../core/203-battle-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
-import { FACT_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
+import { EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
+import { fmtHp } from '../infra/102-core-utils.js';
+import { previewHeal, poisonBlockedByHook, refreshMaxHp } from '../core/214-battle-shared.js';
+import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
+import { getVoiceCue } from '../core/202-unit.js';
+import { getGameData, CONFIG } from '../core/201-config-5v5.js';
+import { readAttackSettlement } from '../core/225-damage-settlement.js';
+import { canStackWith, teamOfDecl } from '../core/203-battle-utils.js';
+import { registerDodgeRule } from '../core/221-registry-dodge.js';
+import { registerTargetFilter } from '../core/207-target-strategies.js';
+import { requireSkillParams, requireField, pushFact } from './305-elite-helpers.js';
 
 function pickUnit(ctx, which) {
     const c = ctx || {};
@@ -243,5 +255,198 @@ registerEffectBlock('healAllyOnHit', {
             else if (healed > 0) pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 回复 ${fmtNum(healed)} 点生命`, { floatText: defFloat, floatUid: pick.uid });
             else if (overflow > 0) pushSkillAnnounce(log, self, '妙手回春', `🌿 ${self.name} ${reason}触发妙手回春：${pick.name} 满血，溢出 ${fmtNum(overflow)} 转防御`, { floatText: defFloat, floatUid: pick.uid });
         }
+    }
+});
+
+// 14) 伤害前声明类效果（原 core/216 beforeDamageEffects 内层数组迁入；ctx.data 为 BEFORE_DAMAGE_CALC 载荷）
+registerEffectBlock('beforeDamage', {
+    label: '伤害前效果',
+    fields: { kind: 'string' },
+    run(ctx, params) {
+        const d = ctx.data || {};
+        const unit = d.unit, target = d.target;
+        if (!unit || unit.name !== (ctx.decl && ctx.decl.name)) return false;
+        if (!d.declarations) d.declarations = [];
+        if (params.kind === 'ignoreDef') {
+            d.declarations.push({ type: EFFECT_TYPES.IGNORE_DEF, value: params.ratio, source: unit });
+        } else if (params.kind === 'damageMultiplierIfPoisoned') {
+            if (target && target.state && target.state._xuanmingPoison && target.state._xuanmingPoison.remaining > 0) {
+                d.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: 1 + params.bonus, source: unit, label: params.label || '鹿角杖法' });
+            }
+        } else if (params.kind === 'bonusLostHp') {
+            const bonus = Math.floor((unit.maxHp - unit.hp) * params.ratio);
+            if (bonus > 0) d.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: bonus, source: unit, label: params.label || '额外伤害' });
+        } else if (params.kind === 'bonusTargetCurrentHp') {
+            const trueDmg = target ? Math.floor(target.hp * params.ratio) : 0;
+            if (trueDmg > 0) d.declarations.push({ type: EFFECT_TYPES.BONUS_DMG, value: trueDmg, source: unit, label: params.label || '额外伤害' });
+        } else return false;
+        return true;
+    }
+});
+
+// 15) 属性词条类效果（原 attributeMods 内层数组迁入；开局安装一次，给同名单位写状态）
+registerEffectBlock('attributeMod', {
+    label: '属性词条·开局',
+    fields: { kind: 'string' },
+    run(ctx, params) {
+        const unit = ctx.unit;
+        if (!unit || !unit.alive || unit.name !== (ctx.decl && ctx.decl.name)) return false;
+        if (params.kind === 'fortifyIncrementMul') {
+            Object.assign(unit.state, { _fortifyIncrement: CONFIG.FORTIFY_INCREMENT * params.mult, _fortifyCap: CONFIG.FORTIFY_CAP * params.mult });
+            return true;
+        }
+        return false;
+    }
+});
+
+// 16) 命中类效果（原 onHitEffects 内层数组迁入；ctx.data 为 HIT_CONFIRMED 载荷）
+registerEffectBlock('onHit', {
+    label: '命中触发效果',
+    fields: { kind: 'string' },
+    run(ctx, params) {
+        const d = ctx.data || {};
+        const unit = d.unit, target = d.target;
+        if (!unit || !unit.alive || unit.name !== (ctx.decl && ctx.decl.name)) return false;
+        const dmg = readAttackSettlement(d, '381 积木 onHit').dmg;
+        const hasDamage = dmg > 0;
+        if (params.kind === 'leech') {
+            if (!hasDamage) return false;
+            const lostPct = (unit.maxHp - unit.hp) / unit.maxHp;
+            const ratio = params.minRatio + (params.maxRatio - params.minRatio) * lostPct;
+            const rawHeal = Math.max(1, Math.floor(dmg * ratio));
+            const heal = previewHeal(unit, rawHeal, true);
+            const newMaxHp = getStat(unit, 'maxHp') + heal;
+            if (!d.declarations) d.declarations = [];
+            d.declarations.push({ type: EFFECT_TYPES.LEECH, value: rawHeal, source: unit, maxHp: newMaxHp, maxHpGain: heal, factType: FACT_TYPES.WEI_LEECH, factData: { unitName: unit.name, heal, newMaxHp: Math.floor(newMaxHp), unitUid: unit.uid, voiceCue: getVoiceCue(unit, 'leech') } });
+            return true;
+        }
+        if (params.kind === 'healMaxHpPct') {
+            const rawNominal = Math.floor(unit.maxHp * params.pct);
+            const nominal = previewHeal(unit, rawNominal, true);
+            const heal = previewHeal(unit, Math.min(rawNominal, Math.max(0, unit.maxHp - unit.hp)));
+            if (!d.declarations) d.declarations = [];
+            d.declarations.push({ type: EFFECT_TYPES.HEAL, value: rawNominal, source: unit, factType: FACT_TYPES.HEAL, auditGroup: 'nineYangHeal', auditSource: '九阳神功治疗', overflowToShield: true, overflowValue: nominal, overflowLabel: '九阳神功', overflowIcon: '☀️', factData: { unitName: unit.name, heal, hpBefore: fmtHp(unit.hp), hpAfter: fmtHp(unit.hp + heal), unitUid: unit.uid, maxHp: unit.maxHp, stacks: 1, icon: '☀️', label: '九阳神功回复', mode: 'plusTrail', anchorVerb: '回复' } });
+            return true;
+        }
+        if (params.kind === 'poison') {
+            if (isImmuneTo(target, 'poison')) {
+                poisonBlockedByHook(target, { stateKey: '_xuanmingPoison', declarations: d.declarations, log: d.log, A: d.A, B: d.B });
+                const blockedLine = { type: 'info', text: `<span class="purple">❄️ ${unit.name} 的玄冥神掌：${target.name} 免疫毒素，寒毒未附着</span>` };
+                if (d.group && d.group.data && Array.isArray(d.group.data.entries)) d.group.data.entries.push(blockedLine);
+                else if (d.log) d.log.push(blockedLine);
+                return false;
+            }
+            const prev = target.state._xuanmingPoison;
+            const stackDecision = canStackWith(STACK_RULES.STACK, prev);
+            const stacks = stackDecision.stacks;
+            Object.assign(target.state, { _xuanmingPoison: { remaining: params.duration, dotPercents: [...params.dotPercents], stacks } });
+            const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: params.dotPercents, stacks, voiceCue: getVoiceCue(unit, 'poison') } };
+            if (d.log) {
+                const group = d.group;
+                if (group) { const idx = d.log.indexOf(group); if (idx >= 0) d.log.splice(idx + 1, 0, poisonFact); else d.log.push(poisonFact); }
+                else d.log.push(poisonFact);
+            }
+            return true;
+        }
+        return false;
+    }
+});
+
+// 17) 闪避规则（原 dodgeRules 内层数组迁入；无 when，安装时注册规则）
+registerEffectBlock('dodgeRule', {
+    label: '闪避规则',
+    fields: { kind: 'string', max: 'number' },
+    run(ctx, params) {
+        if (params.kind !== 'lostHpPercent') return false;
+        const name = ctx.decl && ctx.decl.name;
+        registerDodgeRule((unit) => {
+            if (!unit || unit.name !== name || !unit.alive) return 0;
+            const lostPct = (unit.maxHp - unit.hp) / unit.maxHp;
+            return lostPct * params.max;
+        });
+        return true;
+    }
+});
+
+// 18) 同门同心（原 modules/347 sectBondHandler 迁入；通用积木，内容 skills.sectBond 取参）
+registerEffectBlock('sectBond', {
+    label: '同门同心',
+    fields: {},
+    run(ctx) {
+        const self = ctx.unit;
+        const A = ctx.A || [], B = ctx.B || [];
+        if (!self || !self.alive || !self.state || self.name !== (ctx.decl && ctx.decl.name) || self.state._sectBondApplied) return false;
+        const chars = getGameData()?.characters || {};
+        const sect = (chars[self.name] || {}).sect;
+        if (!sect) return false;
+        const team = teamOfDecl(ctx.decl, A, B) || [];
+        const allies = team.filter(u => {
+            if (!u || !u.alive || u === self) return false;
+            const cfg = chars[u.name];
+            return !!(cfg && cfg.named && (cfg.poolTier || 0) >= 100 && cfg.sect === sect);
+        });
+        if (allies.length === 0) return false;
+        const p = requireSkillParams(self.name, 'sectBond');
+        const stacks = Math.min(p.maxStacks != null ? p.maxStacks : 2, allies.length);
+        const atkGain = requireField(p, 'atkPerAlly', 'sectBond') * stacks;
+        const defGain = requireField(p, 'defPerAlly', 'sectBond') * stacks;
+        const hpGain = requireField(p, 'hpPerAlly', 'sectBond') * stacks;
+        self.state._sectBondApplied = true;
+        self.state._sectBondStacks = stacks;
+        if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
+        if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
+        if (hpGain) { addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' }); refreshMaxHp(self, null, '同门同心'); emitHpChange(self); }
+        const eAtk = requireField(p, 'eliteAtkPerAlly', 'sectBond');
+        const eDef = requireField(p, 'eliteDefPerAlly', 'sectBond');
+        const eHp = requireField(p, 'eliteHpPerAlly', 'sectBond');
+        const eliteGained = [];
+        for (const ally of allies) {
+            if (!ally.state || ally.state._sectBondAllyGiven) continue;
+            ally.state._sectBondAllyGiven = true;
+            if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' });
+            if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' });
+            if (eHp) { addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' }); refreshMaxHp(ally, null, '同门同心'); emitHpChange(ally); }
+            eliteGained.push(ally.name);
+        }
+        if (ctx.log) {
+            pushFact(ctx.log, FACT_TYPES.SECT_BOND, { unitName: self.name, sect, stacks, allies: allies.map(a => a.name), eliteGains: { names: eliteGained, atk: eAtk, def: eDef, hp: eHp } });
+            pushSkillAnnounce(ctx.log, self, '同门同心', `🤝 同门同心：${self.name} 得同门 ${allies.map(a => a.name).join('、')} 相助，攻+${atkGain}/防+${defGain}/生命上限+${hpGain}（${stacks} 层）${eliteGained.length ? `；${eliteGained.join('、')} 各+${eAtk}/+${eDef}/+${eHp}` : ''}`);
+        }
+        return true;
+    }
+});
+
+// 19) 木桩弟子（原 modules/340 woodenDummyHandler 迁入；面板转换 + 同列代受筛选）
+registerEffectBlock('woodenDummy', {
+    label: '木桩代受',
+    fields: {},
+    run(ctx) {
+        const A = ctx.A || [], B = ctx.B || [];
+        const decl = ctx.decl || {};
+        const myTeam = teamOfDecl(decl, A, B) || [];
+        const selves0 = myTeam.filter(u => u.name === decl.name);
+        const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
+        for (const dummy of selves0) {
+            if (!dummy || !dummy.state || dummy.state._woodenDummyConverted) continue;
+            dummy.state._woodenDummyConverted = true;
+            const atk = getStateBaseAtk(dummy) ?? getStat(dummy, 'atk');
+            setStateBaseAtk(dummy, 0);
+            setStateBaseDef(dummy, (getStateBaseDef(dummy) ?? getStat(dummy, 'def')) + atk * P.defConvert);
+            setStateBaseMaxHp(dummy, (getStateBaseMaxHp(dummy) ?? getStat(dummy, 'maxHp')) + atk * P.hpConvert);
+            refreshMaxHp(dummy);
+        }
+        registerTargetFilter('woodenDummyShare', (unit, candidates) => {
+            const team = teamOfDecl(decl, A, B) || [];
+            const pool = Array.isArray(candidates) ? candidates : [];
+            const dummies = team.filter(u => u && u.name === decl.name && u.alive && u.pos != null && pool.some(c => c && c.uid === u.uid));
+            const self = dummies.find(d => pool.some(c => c && c !== d && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
+            if (!self) return null;
+            const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
+            if (sameCol.length === 0) return null;
+            const replaced = sameCol.filter(c => c && pool.includes(c));
+            if (replaced.length > 0) self.state._woodShareFor = replaced.map(c => c.name).join('、');
+            return pool.map(c => sameCol.includes(c) ? self : c);
+        });
+        return true;
     }
 });

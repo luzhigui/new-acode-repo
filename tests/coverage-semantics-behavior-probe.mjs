@@ -1,26 +1,12 @@
-// tests/coverage-semantics-behavior-probe.mjs V1.0.0 | 2026-12-26 看板 #454
-// 干什么：覆盖率/触发率语义守门的运行期行为取证（V3.3：从检查源码文本转向验证战斗行为对不对）。
-//   目标守门：tests/coverage-report.mjs（#438 覆盖率/其他桶；#84 教训：触发率 0=没跑到 曾与 规则判失败 混淆）。
-//   做法：真实启动最小引擎回放（SEEDS=1 STAGES=1，17 场）并让 coverage-report 产出报告，同时读取
-//   RULE_STATS_OUT 机器统计，逐条对账「回归规则统计 → 报告行」并验证两类语义：
-//     · 未跑到：pass=0 fail=0 skip>0 ⇒ 触发 0、列入「真0触发/空转」段；
-//     · 判失败：fail>0（含 pass=0 fail>0 边界）⇒ 归 failed，不能归为未跑到。
-//   反向边界：单 seed/单关样本窗口只证语义分类，不证覆盖充分；只读、不碰既有判据/阈值/基线/退码。
-// 用法：node tests/coverage-semantics-behavior-probe.mjs [--selftest]
-// 退出码：0 = 正反语义样本均被真实回放与报告印证；1 = 有缺口；临时文件仅落 os.tmpdir() 并清理。
-// 预估字节数：约 10.5 KB
 export const VER = 'tests/coverage-semantics-behavior-probe.mjs V1.0.0';
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const COVERAGE_REPORT = path.join(HERE, 'coverage-report.mjs');
-
 export function classifyTriggerStats(stat) {
     const pass = Number(stat && stat.pass) || 0;
     const fail = Number(stat && stat.fail) || 0;
@@ -28,7 +14,6 @@ export function classifyTriggerStats(stat) {
     if (fail > 0) return 'failed';
     return 'passed';
 }
-
 export function normalizeRuleName(name) {
     let s = String(name == null ? '' : name).trim();
     s = s.replace(/\s*(?:❌|⚠️?)\s*$/u, '').trim();
@@ -36,7 +21,6 @@ export function normalizeRuleName(name) {
     s = s.replace(/\s*[（(]回归[)）]\s*$/u, '').trim();
     return s;
 }
-
 export function parseReportRows(output) {
     const rows = [];
     for (const line of String(output || '').split(/\r?\n/)) {
@@ -50,7 +34,6 @@ export function parseReportRows(output) {
     }
     return rows;
 }
-
 export function parseZeroSection(output) {
     const lines = String(output || '').split(/\r?\n/);
     const start = lines.findIndex(l => l.includes('真0触发/空转'));
@@ -64,7 +47,6 @@ export function parseZeroSection(output) {
     }
     return names;
 }
-
 export function selfCheck() {
     const cases = [];
     const add = (label, ok, detail) => cases.push({ label, ok: !!ok, detail: detail || '' });
@@ -93,7 +75,6 @@ export function selfCheck() {
     }
     console.log(`✅ coverage-semantics-behavior-probe --selftest：${cases.length}/${cases.length} PASS（${VER}）`);
 }
-
 function main() {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmd-cov-probe-'));
     const statsPath = path.join(tmpDir, 'stats.json');
@@ -115,7 +96,6 @@ function main() {
     } finally {
         try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* 临时目录清理失败不影响结论 */ }
     }
-
     const all = Object.entries(stats.agg || {}).map(([rawName, stat]) => ({
         rawName, baseName: normalizeRuleName(rawName), stat,
         isRegression: /[（(]回归[)）]\s*$/.test(rawName),
@@ -127,7 +107,6 @@ function main() {
     const rows = parseReportRows(out);
     const zeroSection = parseZeroSection(out);
     const gaps = [];
-
     if (!(stats.cases > 0 && stats.ruleCount > 0)) gaps.push(`回放统计无效：cases=${stats.cases} ruleCount=${stats.ruleCount}`);
     if (rows.length !== regression.length) gaps.push(`报告行数 ${rows.length} ≠ 回归规则数 ${regression.length}`);
     const rowByName = new Map(rows.map(r => [r.name, r]));
@@ -164,7 +143,6 @@ function main() {
         }
     }
     const failZeroPass = all.filter(x => x.cls === 'failed' && (Number(x.stat.pass) || 0) === 0);
-
     console.log(`=== 覆盖率/触发率语义行为探针（${VER}）===`);
     console.log(`目标守门：tests/coverage-report.mjs · 真实回放 SEEDS=1 STAGES=1 → ${stats.cases} 场 / ${stats.ruleCount} 条规则（报告列出 ${rows.length} 条回归规则）`);
     if (zeroEx) {
@@ -187,7 +165,6 @@ function main() {
     console.log('✅ 覆盖率语义运行期取证通过（未跑到 ≠ 判失败）');
     process.exit(0);
 }
-
 if (process.argv.includes('--selftest')) selfCheck();
 else {
     try { main(); }

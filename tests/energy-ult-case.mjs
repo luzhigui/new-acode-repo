@@ -1,24 +1,10 @@
 #!/usr/bin/env node
-// tests/energy-ult-case.mjs | V1.0.0 | 2026-12-26 能量机制正式回归用例（用户「能量机制后续优化」四项之一）
-// 覆盖：
-//   K373a-e 回能规则真实对局差分审计（max 调大禁放奥义，逐信号量能量前后差）：
-//     出手（命中/未命中/被闪避）+10、附身姊同步 +10、普攻掉血受击 3~6、被盾挡 0、
-//     非攻击伤害掉血受击 3~6（来源方不回能）、闪避方本身不回能；跑 30 局全量事件 0 违规。
-//   K373f-l 五专属奥义 + 四通用职业奥义真触发、公告 energyUlt 标记、效果与能量清零。
-//   K373m 小昭·姊满能无宿主：满能待发 _energyHold=true、能量保留、克隆后标记仍在。
-//   K373n render/407 奥义公告渲染醒目行；普通公告不受影响。
-//   K373o --no-energy 对应引擎开关：attackGain/hitMin/hitMax 全 0 时对局无回能、无 RNG 异常。
-//   K373p 静态接线：--no-energy / energy-hold / 提示 title / CSS 均在实际文件。
-// 跑法：node tests/energy-ult-case.mjs
 export const VER = 'tests/energy-ult-case.mjs V1.0.0';
-
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const U = (p) => pathToFileURL(join(ROOT, p)).href;
-
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 globalThis.localStorage = { _d: new Map(), getItem(k) { return this._d.has(k) ? this._d.get(k) : null; }, setItem(k, v) { this._d.set(k, String(v)); }, removeItem(k) { this._d.delete(k); } };
@@ -31,11 +17,9 @@ globalThis.fetch = async (url) => {
     const text = readFileSync(p, 'utf8');
     return { ok: true, status: 200, json: async () => JSON.parse(text) };
 };
-
 const fails = [];
 const oks = [];
 const check = (name, cond, detail = '') => (cond ? oks.push(name) : fails.push(name + (detail ? ' —— ' + detail : '')));
-
 const cfgMod = await import(U('core/201-config-5v5.js'));
 const { Unit } = await import(U('core/202-unit.js'));
 const { setUnitKind, UNIT_KINDS } = await import(U('core/232-unit-kind.js'));
@@ -52,13 +36,11 @@ const game = await cfgMod.loadGameData();
 if (cfgMod.loadHexEnhanceData) await cfgMod.loadHexEnhanceData();
 const EU = () => game.config.energyUlt;
 const ORIG_EU = { max: EU().max, attackGain: EU().attackGain, hitMin: EU().hitMin, hitMax: EU().hitMax };
-
 function roleOf(name, rng) {
     const tags = (game.characters[name] || {}).tags || [];
     const hit = tags.find(t => C.ROLES.includes(t));
     return hit || C.ROLES[rng.nextInt(0, C.ROLES.length - 1)];
 }
-
 function buildUnit(spec, camp, idx, rng) {
     const m = spec.m != null ? spec.m : 104;
     const role = spec.role || roleOf(spec.name, rng);
@@ -83,13 +65,11 @@ function buildUnit(spec, camp, idx, rng) {
     u.pos = idx + 1;
     return u;
 }
-
 function makeBattle(allySpecs, enemySpecs, rng) {
     const ally = allySpecs.map((s, i) => buildUnit(s, CAMP_TYPES.ALLY, i, rng));
     const enemy = enemySpecs.map((s, i) => buildUnit(s, CAMP_TYPES.ENEMY, i, rng));
     return { ally, enemy };
 }
-
 function runBattle(allySpecs, enemySpecs, { seed = 20261226, prepare = () => {}, maxRounds = 4, stopOn = null } = {}) {
     const rng = new SeededRNG(seed);
     const { ally, enemy } = makeBattle(allySpecs, enemySpecs, rng);
@@ -122,8 +102,6 @@ function runBattle(allySpecs, enemySpecs, { seed = 20261226, prepare = () => {},
         initOf(uid) { return initA.find(u => u.uid === uid) || null; }
     };
 }
-
-// ---------- K373a-e 回能规则差分审计 ----------
 const audit = {
     active: false,
     violations: [],
@@ -143,8 +121,6 @@ function installAuditHooks() {
         return b;
     };
     const preSave = (sig, u) => { if (u && u.uid != null) pre.set(key(sig, u.uid), energyOf(u)); };
-
-    // 出手三信号：出手者 +10，被闪避方本身 0；宿主出手时附身中的小昭·姊同步 +10
     const unitsIn = (d) => {
         const set = new Set();
         for (const arr of [d && d.allySide, d && d.enemySide, d && d.A, d && d.B]) {
@@ -185,8 +161,6 @@ function installAuditHooks() {
             }
         });
     }
-
-    // 普攻主伤害：掉血才 3~6；被盾/免疫挡成 0 不回；出手方不因造成伤害回能
     eventBus.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 32, (d) => {
         if (!d) return;
         preSave(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, d.target);
@@ -210,8 +184,6 @@ function installAuditHooks() {
             if (delta !== 0) audit.addViolation('K373c 被挡成 0 掉血不回能', `${t.name} 实际 +${delta}`);
         }
     });
-
-    // 非攻击伤害（HP_LOSS_APPLIED）：掉血受击 3~6，来源方 0
     eventBus.on(SIGNAL_TYPES.HP_LOSS_APPLIED, 32, (d) => {
         if (!d) return;
         preSave(SIGNAL_TYPES.HP_LOSS_APPLIED, d.target);
@@ -235,7 +207,6 @@ function installAuditHooks() {
     });
 }
 registerRoundHook(installAuditHooks);
-
 {
     EU().max = 1000000;   // 禁放奥义，只观察回能原始差分
     audit.active = true;
@@ -280,11 +251,8 @@ registerRoundHook(installAuditHooks);
         Object.keys(audit.counts.nonAttackByReason).length >= 2,
         JSON.stringify(audit.counts.nonAttackByReason));
 }
-
-// ---------- K373f-l 专属奥义 + 通用职业奥义真触发 / 效果 ----------
 const DUMMY = { name: '何太冲', m: 104, hp: 5000, atk: 1, def: 0 };
 const findUlt = (res, name) => res.facts.find(x => x.data.energyUlt === true && x.data.skillName === name);
-
 async function testUlt(label, allySpecs, expectSkill, verify) {
     const targetSpec = allySpecs[0];
     const res = runBattle(allySpecs, [DUMMY], {
@@ -308,7 +276,6 @@ async function testUlt(label, allySpecs, expectSkill, verify) {
         Object.values(conds).every(Boolean),
         Object.entries(conds).filter(([, v]) => !v).map(([k]) => k).join(',') + (fact ? '' : '（未触发）'));
 }
-
 await testUlt('张无忌·九阳大成', [{ name: '张无忌', m: 104 }], '奥义·九阳大成', (res, fact, snap) => {
     const hasGroup = (stat) => !!snap && !!(snap._mods && (snap._mods[stat] || []).some(m => m.group === 'energyUltZhang'));
     return {
@@ -343,10 +310,7 @@ await testUlt('通用·飞行凌空', [{ name: '防化弟子', m: 104 }], '奥�
 await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥义·追击', (res, fact) => ({
     note: !!fact && String(fact.data.note || '').includes('再攻击一次')
 }));
-
-// ---------- K373m 满能待发（小昭·姊有宿主但尚未附身时被打满）：_energyHold=true、保留满能、克隆保留 ----------
 {
-    // 敌军先手（core/210 默认 firstSide=ENEMY）打中尚未附身的 99 能姊 → 满 100 但 cast 无宿主失败 → 入待发队列
     let holdRes = null, holdSeed = 0;
     for (let s = 0; s < 12 && !holdRes; s++) {
         const seed = 20261226 + s;
@@ -370,8 +334,6 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
         !!holdRes && !!holdRes.res.last && holdRes.snap._energyHold === true,
         holdRes ? `seed=${holdSeed}` : '无待发快照');
 }
-
-// ---------- K373n render/407 公告渲染正反 ----------
 {
     const energyFactData = { unitName: '张无忌', unitUid: 1, camp: CAMP_TYPES.ALLY, skillName: '奥义·九阳大成', note: '☀ 战士加成 +1 层', energyUlt: true, needsSeparator: true, separatorForce: true };
     const r1 = renderLog(FACT_TYPES.SKILL_ANNOUNCE, energyFactData);
@@ -383,8 +345,6 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     const r3 = renderLog(FACT_TYPES.SKILL_ANNOUNCE, { unitName: '张无忌', unitUid: 1, camp: CAMP_TYPES.ALLY, skillName: '奥义·九阳大成', note: '☀ 效果', energyUlt: true, line: false });
     check('K373n line:false 的奥义公告仍不落行（返回 null）', r3 === null);
 }
-
-// ---------- K373o --no-energy 引擎开关：三参数全 0 时无回能 ----------
 {
     EU().max = ORIG_EU.max; EU().attackGain = 0; EU().hitMin = 0; EU().hitMax = 0;
     let ok = false, detail = '';
@@ -400,8 +360,6 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     EU().attackGain = ORIG_EU.attackGain; EU().hitMin = ORIG_EU.hitMin; EU().hitMax = ORIG_EU.hitMax;
     check('K373o attackGain/hitMin/hitMax 全 0：对局正常跑完、全体能量恒 0、无奥义', ok, detail);
 }
-
-// ---------- K373p 静态接线 ----------
 {
     const s373 = readFileSync(join(ROOT, 'modules/373-energy-ult.js'), 'utf8');
     const s403 = readFileSync(join(ROOT, 'render/403-grid-render.js'), 'utf8');
@@ -420,8 +378,6 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
         s202.includes('if (typeof this._energyHold === \'boolean\') c._energyHold = this._energyHold;')
         && s8019.includes('--no-energy') && s8019.includes('MF818_NO_ENERGY') && s8019.includes('eu.attackGain = 0') && s8019.includes('eu.hitMin = 0') && s8019.includes('eu.hitMax = 0'));
 }
-
-// ---------- 输出 ----------
 console.log('==== 能量机制回归自证 ====');
 for (const o of oks) console.log('  ✅ ' + o);
 for (const f of fails) console.log('  ❌ ' + f);

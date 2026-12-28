@@ -1,24 +1,11 @@
-// tests/health-rules/9167-d6-butterfly-host-cleanup.js | 2026-11-08（体检总框架 D6·召唤物与附身窗口）
-// 附身窗口关闭后宿主蝶变词条必须清干净，尤其「宿主阵亡关窗 → 圣火不熄复活」这条最容易永久吃加成的路径：
-//   ① 窗口因宿主阵亡关闭（BUTTERFLY_HOST_DEAD）后，终局快照里该宿主不得再挂 `group='butterfly'` /
-//      `source='蝶变附身'` 的 atk/def/maxHp 词条——死亡态残留的 maxHp 还会抬高全队总上限；
-//   ② 若该宿主随后被圣火不熄复活（healUnitUid 命中该宿主 uid），残留词条 = 复活后永久吃附身攻/防/血上限，硬判红；
-//   ③ 宿主已死亡但未被复活时只计数观察（同一根因另见 262 判据⑤，不重复染红）。
-// 实测口径（156 场）：364 次附身 / 23 次宿主阵亡；残留词条 26 具全部走 death 分支，复活 0 具。
-// 根因（转交主代码，tests/known-transfers.md）：modules/322 `_executeReturn` 的 host-alive 分支有
-//   `removeModsByGroup(host,'butterfly')`，宿主死亡分支没有 ⇒ 死亡宿主词条不清。
-// V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
 export const VER = 'tests/health-rules/9167-d6-butterfly-host-cleanup.js V1.0.0';
-
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-
 export const rule325 = {
     group: '附身窗口',
     name: '附身关窗后宿主蝶变词条清理(回归)',
     test: function (ctx, log, beforeA, beforeE, afterA, afterE) {
         const facts = ctx && Array.isArray(ctx.facts) ? ctx.facts : [];
         if (facts.length === 0) return 'skip';
-
         let round = 0, attachN = 0;
         const open = new Map();          // sisterUid -> hostUid
         const deathClosed = [];          // {sisterUid, hostUid, round}
@@ -52,7 +39,6 @@ export const rule325 = {
             }
         }
         if (attachN === 0) return 'skip';
-
         const hasButterflyMod = (u) => {
             if (!u || !u._mods) return false;
             for (const stat in u._mods) {
@@ -76,7 +62,6 @@ export const rule325 = {
                 fails.push(`宿主 ${host.name || '?'}(${w.hostUid}) 第${w.round}回合阵亡关窗、后被圣火不熄复活，仍带蝶变词条（复活后永久吃攻/防/血上限）`);
             }
         }
-
         const observe = `附身 ${attachN} 次 / 宿主阵亡关窗 ${deathClosed.length} 次 / 全场圣火复活 ${revived.size} 具 / 死亡宿主残留蝶变词条 ${residual} 具（复活后仍残留 ${residualRevived} 具）`;
         if (fails.length) return { fail: true, msg: fails.slice(0, 3).join('；') };
         return { fail: false, observe: observe };

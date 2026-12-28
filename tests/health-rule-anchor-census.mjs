@@ -1,23 +1,15 @@
-// V1.1.0 | 2026-12-27 看板 #467：新增第 4 类只读普查「探针 case 文件名硬编码」（fileURLToPath(new URL('…*-probe-case.mjs…', import.meta.url)) 形态，文件+符号+计数），--selftest 补正反样本；只读不判红、不改判据/阈值/基线/退码。
-// V1.0.0 | 2026-12-26 看板 #462：health-rules 静态锚点三类只读普查（① srcOf helper 依赖 ② 硬编码相对路径读取 ③ 注释·行号 needle）——输出「文件(规则符号)×计数」可复算清单，供后续逐批行为化迁移选件；只读不判红、主跑恒 EXIT=0、不改判据/阈值/基线/退码。
-// 预估字节数：__BYTES__ 字节
 export const VER = 'tests/health-rule-anchor-census.mjs V1.1.0';
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RULES_DIR = path.join(HERE, 'health-rules');
-
 function countMatches(text, re) {
     const g = new RegExp(re.source, re.flags.replace('g', '') + 'g');
     const m = text.match(g);
     return m ? m.length : 0;
 }
-
-// 规则符号：优先 export const ruleNNN，其次首个导出函数名。
 export function extractRuleSymbol(raw) {
     const code = String(raw ?? '');
     const rule = /export\s+const\s+(rule\d+)\b/.exec(code);
@@ -25,8 +17,6 @@ export function extractRuleSymbol(raw) {
     const fn = /export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/.exec(code);
     return fn ? fn[1] : '(未识别)';
 }
-
-// 注释文案 needle：代码字符串/正则里锚定「// 中文」形态的注释文案；.replace(x, '// 说明') 这类 selftest 输入数据不算。
 export function countCommentNeedles(code) {
     const re = /(?:\\?\/){2}\s*[\u4e00-\u9fff]/g;
     let n = 0, m;
@@ -38,8 +28,6 @@ export function countCommentNeedles(code) {
     }
     return n;
 }
-
-// 纯函数：对单条健康规则源码做三类静态锚点计数（剥注释后再数，注释里提到不算）。
 export function analyzeRuleSource(raw) {
     const code = stripComments(String(raw ?? ''));
     return {
@@ -110,3 +98,4 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+

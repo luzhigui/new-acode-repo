@@ -14,7 +14,6 @@ import './331-custom-effects.js';
 import './324-elite-mingjiao-brother-laststand.js';
 import './333-elite-mingjiao-crazy.js';
 import './334-common-absorb.js';
-import './335-common-heal-ally.js';
 import './337-elite-mingjiao-zhuangzheng.js';
 import './338-elite-mingjiao-pengyingyu.js';
 import './339-elite-mingjiao-zhangzhong.js';
@@ -31,34 +30,9 @@ import './365-nine-yang-guard.js';         // 张无忌九阳援护：承伤代�
 import './373-energy-ult.js';              // 能量条 + 自动奥义（出手+10 / 受击随机 3~6 / 满 100 自动释放）
 import './381-effect-blocks.js';           // 参数化效果积木实现集（core/248 registerEffectBlock 默认积木）
 
-// 有序清单镜像（与上方静态 import 一一对应；8036 负责闭环校验，新增模块必须两处同步）
-export const REGISTER_MODULES = [
-    './307-elite-imperial.js',
-    './308-elite-sixsects.js',
-    './312-elite-sixsects-pangyuanqiao.js',
-    './314-elite-sixsects-hetaichong.js',
-    './315-elite-sixsects-tangwenliang.js',
-    './317-elite-mingjiao.js',
-    './331-custom-effects.js',
-    './324-elite-mingjiao-brother-laststand.js',
-    './333-elite-mingjiao-crazy.js',
-    './334-common-absorb.js',
-    './335-common-heal-ally.js',
-    './337-elite-mingjiao-zhuangzheng.js',
-    './338-elite-mingjiao-pengyingyu.js',
-    './339-elite-mingjiao-zhangzhong.js',
-    './340-common-mech-disciples.js',
-    './341-common-mech-kongzhi.js',
-    './342-elite-sixsects-san-du.js',
-    './344-common-mech-poison-monk.js',
-    './345-common-mech-ming-three.js',
-    './346-elite-sixsects-kongxing.js',
-    './347-elite-sixsects-m97.js',
-    './348-elite-sixsects-zongweixia.js',
-    './302-elite-skills.js',
-    './365-nine-yang-guard.js',
-    './373-energy-ult.js',
-    './381-effect-blocks.js'
-];
+// 有序清单唯一真源见 modules/300-reg-module-list.js（与上方静态 import 逐项同序一致，8036 强制校验）
+import { REGISTER_MODULES } from './300-reg-module-list.js';
+export { REGISTER_MODULES };
+// 8050 之后的新模块：两处同步（300 清单 + 本文件静态 import）
 
 export const VER = 'modules/301-reg-mechanics.js V2.1.0';

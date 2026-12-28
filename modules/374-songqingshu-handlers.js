@@ -1,4 +1,4 @@
-import { getStatePermShield, getStateShield } from '../core/260-state-accessors.js';
+import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
 // 预估字节数：约 25.1 KB（25734 字节）
 // V1.0.1 | 2026-12-26 白骨爪击杀奖励：击杀（直接击杀或斩杀）时给宋青书永久 +songMaxHpOnKill 生命上限（ROUND_STAT_GRANT maxHp 通道）

@@ -1,4 +1,4 @@
-import { isStateLinkAttack } from '../core/260-state-accessors.js';
+import { isStateLinkAttack } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // 预估字节数：约 16.8 KB（17255 字节）

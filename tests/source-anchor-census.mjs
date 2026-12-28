@@ -1,17 +1,11 @@
-// V1.0.1 | 2026-12-25 看板 #441：剥注释改为复用 _lib/static-truth-slice.mjs 唯一来源（消除第二份实现）；只读普查口径不变。
-// V1.0.0 | 2026-12-25 看板 #435：体检守门「源码文本锚点」只读普查——扫描 tests/ 下 .js/.mjs 对主代码文件:行号、旧文件编号、易变源码文本 needle 的依赖，按风险分档排序；主跑恒 EXIT=0、只读不判红、不改既有判据/阈值/基线。
-// 预估字节数：8059 字节
 export const VER = 'tests/source-anchor-census.mjs V1.0.1';
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
-
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const LAYERS = ['core', 'modules', 'render', 'ui', 'fx', 'infra', 'player'];
-
 function buildLayerIndex(rootDir) {
     const fullFiles = new Map();
     const numbered = new Set();
@@ -29,7 +23,6 @@ function buildLayerIndex(rootDir) {
     }
     return { fullFiles, numbered };
 }
-
 function walkTests(dir, out = []) {
     if (!fs.existsSync(dir)) return out;
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -43,7 +36,6 @@ function walkTests(dir, out = []) {
     }
     return out;
 }
-
 function countNumberRefs(text, index) {
     let count = 0;
     const numRe = /\b(core|modules|render|ui|fx|infra|player)\/(\d{1,4})(?![\w.-])/g;
@@ -52,7 +44,6 @@ function countNumberRefs(text, index) {
     }
     return count;
 }
-
 export function analyzeSource(src, index) {
     const code = stripComments(src);
     const lineHits = [];
@@ -85,7 +76,6 @@ export function analyzeSource(src, index) {
     else if (lineRefs > 0 || textNeedles > 0 || commentStaleRefs > 0 || mainPaths >= 6) tier = 'MEDIUM';
     return { score, tier, lineRefs, outOfRange, missingFiles, staleCodeRefs, commentStaleRefs, textNeedles, mainPaths };
 }
-
 function selftest() {
     const index = {
         fullFiles: new Map([['core/227-battle-round-prep.js', 200]]),
@@ -110,7 +100,6 @@ function selftest() {
     console.log(`── 自测结论：${pass}/${cases.length} ${pass === cases.length ? 'PASS' : 'FAIL'} ──`);
     return pass === cases.length;
 }
-
 function main() {
     if (process.argv.includes('--selftest')) {
         process.exit(selftest() ? 0 : 1);
@@ -147,5 +136,4 @@ function main() {
         });
     }
 }
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

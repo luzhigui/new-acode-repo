@@ -1,4 +1,4 @@
-import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../core/260-state-accessors.js';
+import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../core/218-state-keys.js';
 // modules/376-hanlisa-burst.js — 寒离飒「蓄意轰拳」回合末爆发结算（从 modules/319 拆出）：
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 13.6 KB（13920 字节）

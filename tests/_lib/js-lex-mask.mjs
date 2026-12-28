@@ -1,54 +1,25 @@
-// tests/_lib/js-lex-mask.mjs | V1.5.1 | 2026-12-23 看板 #370
-// 干什么：给「靠正则扫 JS 源码做静态判据」的体检脚本提供**唯一一份**保长度词法掩码 + 顶层块/属性键扫描。
-// 为什么要有它：#337/#338/#340/#341/#349/#350/#351/#353/#354/#355/#356 连续 11 轮都在给不同脚本逐一补
-//   「剥注释 + 单双引号 + 正则字面量 + 括号配平」，同一款假绿修一家另一家复发，口径还互不一致。
-//   本件只统一**取样面**（字符串/模板/正则/注释同偏移抹空、保长度保换行、普通除法不误判），
-//   不碰任何调用方的判据、阈值、基线或退码。
-// 用法：
-//   import { maskLexical, scanTopLevelBlock, extractTopLevelObjectKeys } from './_lib/js-lex-mask.mjs';
-//   const masked = maskLexical(src);
-//   const { found, cleanBlock, maskedBlock } = scanTopLevelBlock(src, /const\s+X\s*=/, '{', '}');
-// 自证：node tests/_lib/js-lex-mask.mjs
-// 只读普查：node tests/_lib/js-lex-mask.mjs --census
-// 伪登记溯源：node tests/_lib/js-lex-mask.mjs --why <file> <token>
-// V1.5.1 | 2026-12-23 看板 #370：新增 scanTopLevelBlocks(src, specs) 多声明批量定位（一次 maskLexical 返回 { key: {found, cleanBlock, maskedBlock, open, close} }），与逐个 scanTopLevelBlock 结果同形逐字一致；不改任何调用方判据/阈值/基线/退码。
-// V1.5.0 | 2026-12-23 看板 #367/#372：词法内核抽到无 node 依赖的 tests/_lib/js-lex-core.js（浏览器双用 9004 也可同源 import），
-//   本件只留 census/--why 的 node:* 读盘导入；模板串改用显式上下文栈修嵌套模板盲区（${ `...` }）；
-//   census 排除 core 自身，isThinWrapper 认 lexScanCore/lexCleanCore 薄封装；判据/阈值/基线/退码零改。
-// V1.1.0 | 2026-12-23 看板 #361：新增 maskLexicalWithOwner（逐字符归属 C/S/R/M）与 explainHits / --why 只读溯源，回答「疑似登记落在真代码还是注释/字符串/正则」。
 export const VER = 'tests/_lib/js-lex-mask.mjs V1.5.1';
-
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { lexScanCore } from './js-lex-core.js';
-
 const REGEX_PUNCT = '(,=:[!&|?{};+-*%^<>~';
 const REGEX_KEYWORDS = new Set([
     'return', 'throw', 'case', 'delete', 'void', 'typeof', 'new', 'in', 'of',
     'instanceof', 'yield', 'await', 'else', 'do',
 ]);
-
 export const OWNER_LABEL = { C: '真代码', S: '字符串/模板', R: '正则字面量', M: '注释' };
-
-// 保长度词法扫描内核已抽到 tests/_lib/js-lex-core.js（V1.0.0，#372）：零 node 依赖，浏览器双用 9004 同源引用同一份
-//   masked/owners 实现（#367）。此处只做函数签名适配：{ mask, owners }。
 function lexScan(src, withOwner = false) {
     const r = lexScanCore(String(src ?? ''), { withOwner });
     return { mask: r.masked, owners: r.owners };
 }
-
 export function maskLexical(src) {
     return lexScan(src, false).mask;
 }
-
-// #361：与 maskLexical 同源、同长度，额外给出每个字符的词法归属，供「伪登记溯源」只读报告。
 export function maskLexicalWithOwner(src) {
     return lexScan(src, true);
 }
-
-// 列出 token 在源码中的每处命中及其词法归属（行/列/归属/源码行），纯只读、不改判据。
 export function explainHits(src, token, owners = null) {
     const s = String(src ?? ''), t = String(token ?? '');
     if (!t) return [];
@@ -66,8 +37,6 @@ export function explainHits(src, token, owners = null) {
     }
     return hits;
 }
-
-// 在已掩码的源码上按括号配平找闭合位置；找不到返回 -1。
 export function matchBracket(masked, openIdx, openCh = '{', closeCh = '}') {
     const s = String(masked ?? '');
     let depth = 0;
@@ -77,8 +46,6 @@ export function matchBracket(masked, openIdx, openCh = '{', closeCh = '}') {
     }
     return -1;
 }
-
-// 在已掩码的源码上按已命中的声明正则 m 切出块；scanTopLevelBlock / scanTopLevelBlocks 共用同一份取样口径。
 function blockResult(clean, masked, m, openCh = '{', closeCh = '}') {
     if (!m) return { found: false, cleanBlock: null, maskedBlock: null, open: -1, close: -1 };
     const open = masked.indexOf(openCh, m.index + m[0].length - 1);
@@ -91,18 +58,12 @@ function blockResult(clean, masked, m, openCh = '{', closeCh = '}') {
         open, close,
     };
 }
-
-// 在 maskLexical 上定位真声明并按括号配平切片；clean 与 masked 保持同偏移，便于回读字面量原文。
 export function scanTopLevelBlock(src, declRe, openCh, closeCh) {
     const clean = String(src ?? '');
     const masked = maskLexical(clean);
     const re = new RegExp(declRe.source, declRe.flags.replace('g', ''));
     return blockResult(clean, masked, re.exec(masked), openCh, closeCh);
 }
-
-// #370：多声明批量定位——整份源码只做一次 maskLexical，返回 { 声明名: { found, cleanBlock, maskedBlock, open, close } }。
-//   specs 可传数组 [{ key, declRe, openCh = '{', closeCh = '}' }] 或对象 { key: { declRe, openCh, closeCh } }；
-//   每个声明都与逐个 scanTopLevelBlock 同形一致；同名多声明取首个（同 scanTopLevelBlock）；不改任何调用方判据。
 export function scanTopLevelBlocks(src, specs) {
     const clean = String(src ?? '');
     const masked = maskLexical(clean);
@@ -117,12 +78,10 @@ export function scanTopLevelBlocks(src, specs) {
     }
     return out;
 }
-
 export function skipWsAt(src, i) {
     while (i < src.length && /\s/.test(src[i])) i++;
     return i;
 }
-
 export function readQuotedAt(src, i) {
     const q = src[i];
     if (q !== "'" && q !== '"') return null;
@@ -136,9 +95,6 @@ export function readQuotedAt(src, i) {
     }
     return null;
 }
-
-// 在 masked 真代码结构上扫顶层对象属性键，回 clean 读键原文（单/双引号/模板/合法标识符裸键）；
-// 任意缩进/换行/尾逗号，字符串/正则/模板/注释里的伪键与嵌套键一律不收（#356 口径上提）。
 export function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked.length) {
     const keys = new Set();
     let depth = 0, expectKey = true;
@@ -182,9 +138,6 @@ export function extractTopLevelObjectKeys(clean, masked, start = 0, end = masked
     }
     return keys;
 }
-
-// #364：本地手写掩码 vs 公共 maskLexical 的逐样本等价性对拍器（纯只读，返回差异清单）。
-// 每条样本比对「输出逐字一致 + 长度一致」，差异项给出首个不同下标与上下文，供收口前取证。
 export function assertMaskEquivalent(localFn, samples) {
     const diffs = [];
     const list = (samples || []).map((x, i) => typeof x === 'string' ? { label: `样本${i + 1}`, src: x } : { label: x.label || `样本${i + 1}`, src: String(x.src ?? '') });
@@ -206,8 +159,6 @@ export function assertMaskEquivalent(localFn, samples) {
     }
     return diffs;
 }
-
-// #368：一次掩码查多个 token，逐 token 给命中与 C/S/R/M 归属分布（纯只读）。
 export function explainHitsMulti(src, tokens, owners = null) {
     const own = owners || maskLexicalWithOwner(src).owners;
     const uniq = [...new Set((Array.isArray(tokens) ? tokens : String(tokens || '').split(','))
@@ -219,14 +170,11 @@ export function explainHitsMulti(src, tokens, owners = null) {
         return { token, hits, counts };
     });
 }
-
 const CENSUS_NAMES = new Set([
     'maskQuotedForParse', 'maskLiteralsForEnum', 'stripCommentsPreserving',
     'stripComments', 'matchBrace', 'maskComments', 'lexImportSource',
 ]);
 const STATE_MACHINE_RE = /\bregexPunct\s*=|\bregexAllowed\s*\(|\bprevSig\b/;
-
-// 薄封装：函数体只做一次公共件调用（无分支/循环/状态变量），不算手写扫描点（#366）。
 function isThinWrapper(body) {
     const core = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').trim();
     if (/\b(?:if|for|while|switch|try|regexAllowed|regexPunct|prevSig)\b/.test(core)) return false;
@@ -235,8 +183,6 @@ function isThinWrapper(body) {
     return new RegExp('^(?:return\\s+)?(?:const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*)?'
         + '(?:maskLexical|maskLexicalWithOwner|stripCommentsMapped|stripCommentsPreserving|stripComments|lexScanCore|lexCleanCore|maskLexicalCore|maskLexicalWithOwnerCore)\\s*\\([\\s\\S]*\\)\\s*;?$', 's').test(core);
 }
-
-// 纯函数版只读普查：区分「仅转发公共件的薄封装」与「真手写状态机」，字符串/注释里的伪函数不算。
 export function censusFromSources(sources) {
     const out = [];
     for (const [rel, src0] of Object.entries(sources)) {
@@ -273,8 +219,6 @@ export function censusFromSources(sources) {
     }
     return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 }
-
-// 只读普查：列出 tests/ 下仍保留手写掩码/同体正则词法的扫描点，不改任何被调用方。
 export async function census(rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')) {
     const sources = {};
     const visit = async (dir) => {
@@ -293,7 +237,6 @@ export async function census(rootDir = path.resolve(path.dirname(fileURLToPath(i
     await visit(path.join(rootDir, 'tests'));
     return censusFromSources(sources);
 }
-
 export function selfCheck() {
     const fails = [];
     let total = 0;
@@ -314,14 +257,12 @@ export function selfCheck() {
     eq('⑨ 正则 /[\'\"]/ 抹空', masked.includes("['\"]"), false);
     eq('⑩ 真代码保留', masked.includes('const a = 1 / 2;'), true);
     eq('⑪ 引号后代码保留', masked.includes('const s ='), true);
-
     const division = 'const x = a / b; const y = b?.c / d; return /re/g;';
     const dm = maskLexical(division);
     eq('⑫ 普通除法 a / b 保留', dm.includes('a / b'), true);
     eq('⑬ 可选链除法保留', dm.includes('b?.c / d'), true);
     eq('⑭ return 后正则识别', dm.includes('/re/g'), false);
     eq('⑮ 正则后语句保留', dm.includes('const y ='), true);
-
     const regexCases = [
         ['⑯ 字符类 /[}/]/', 'const r = /[}/]/; const k = 1;', 'const k = 1;'],
         ['⑰ 正则 flags /re/gimsuy', 'const r = /re/gimsuy; const k = 1;', 'const k = 1;'],
@@ -333,11 +274,9 @@ export function selfCheck() {
     for (const [label, code, keep] of regexCases) {
         eq(label, maskLexical(code).includes(keep), true);
     }
-
     eq('㉒ matchBracket 正则 /}/ 不截断', matchBracket(maskLexical('const O = { A: /}/g, B: 2 };'), 10), 26);
     eq('㉓ matchBracket 字符串 } 不截断', matchBracket(maskLexical('const O = { A: "}", B: 2 };'), 10), 25);
     eq('㉔ matchBracket 未闭合返回 -1', matchBracket(maskLexical('const O = { A: 1;'), 10), -1);
-
     const blockSrc = 'const X = { A: 1, B: /}/ }; const note = "const X = { FAKE: 1 };";';
     const b1 = scanTopLevelBlock(blockSrc, /const\s+X\s*=/, '{', '}');
     eq('㉕ scanTopLevelBlock 真声明命中', b1.found, true);
@@ -346,7 +285,6 @@ export function selfCheck() {
     eq('㉗ scanTopLevelBlock 块注释伪声明不命中', b2.found, false);
     const b3 = scanTopLevelBlock('const t = `const X = { FAKE: 1 };`;', /const\s+X\s*=/, '{', '}');
     eq('㉘ scanTopLevelBlock 字符串伪声明不命中', b3.found, false);
-
     const meta = 'export const META = {\n'
         + "\t'规则一(回归)': { tag: 'x', url: 'http://a/b', re: /}/, note: '伪键: 1' },\n"
         + '  "规则二(回归)": { tag: 2 },'
@@ -356,8 +294,6 @@ export function selfCheck() {
     const mb = scanTopLevelBlock(meta, /export\s+const\s+META\s*=/, '{', '}');
     const keys = [...extractTopLevelObjectKeys(mb.cleanBlock, mb.maskedBlock)];
     eq('㉙ extractTopLevelObjectKeys 顶层键集合', JSON.stringify(keys), JSON.stringify(['规则一(回归)', '规则二(回归)', 'bareKey']));
-
-    // #361：逐字符归属 + --why 只读溯源自证（12 路）
     const ownSrc = "const a = 1 / 2; // 行注释 TOKEN\nconst s = '字符串 TOKEN';\nconst t = `模板 TOKEN`;\n/* 块注释 TOKEN */\nconst r = /正则TOKEN/g;\nconst REAL = MECHANIC_TYPES.TOKEN;\n";
     const ow = maskLexicalWithOwner(ownSrc);
     eq('㉚ 归属数组与源码等长', ow.owners.length, ownSrc.length);
@@ -374,8 +310,6 @@ export function selfCheck() {
     eq('㊵ 普通除法两段归属 C', ownSrc.slice(ow.owners.findIndex(o => o === 'C'), ownSrc.indexOf(';')).includes('1 / 2'), true);
     eq('㊶ 归属标签非空', Object.keys(OWNER_LABEL).length, 4);
     eq('㊷ 空 token 返回空', explainHits(ownSrc, '').length, 0);
-
-    // #366：census 薄封装排除 / 手写状态机收录正反自证（11 路）
     const censusSamples = {
         'tests/a-thin.mjs': [
             'import { stripCommentsMapped } from \'./_lib/static-truth-slice.mjs\';',
@@ -413,8 +347,6 @@ export function selfCheck() {
     eq('㊿ 手写状态机不算薄封装', isThinWrapper(' const regexPunct = "x"; return maskLexical(src); '), false);
     eq('㊿¹ 普查行号按源码计', censusHits.find(h => h.symbol === 'maskQuotedForParse').line, 1);
     eq('㊿² 公共件自身不进普查', censusHits.some(h => h.file === 'tests/_lib/js-lex-mask.mjs'), false);
-
-    // #364：assertMaskEquivalent 等价性对拍正反自证（10 路）
     const eqSamples = [
         'const a = 1 / 2; // 行注释\nconst u = "http://a/b";',
         "const r = /a\\/\\/b/gi; const s = /}/; const c = /['\"]/;",
@@ -484,11 +416,9 @@ export function selfCheck() {
     const dupSrc = 'const A = { one: 1 }; const A = { two: 2 };';
     eq('blocks⑭ 同名多声明取首个', scanTopLevelBlocks(dupSrc, [{ key: 'A', declRe: /const\s+A\s*=/ }]).A.cleanBlock, ' one: 1 ');
     eq('blocks⑮ 缺声明键仍给 found=false 占位 / 空 specs 返回空对象', (() => { const r = scanTopLevelBlocks('const A = { x: 1 };', [{ key: 'A', declRe: /const\s+A\s*=/ }, { key: 'Z', declRe: /const\s+Z\s*=/ }]); return r.A.found === true && r.Z.found === false && JSON.stringify(scanTopLevelBlocks('x', [])) === '{}'; })(), true);
-
     fails.total = total;
     return fails;
 }
-
 const isMain = process.argv[1] && import.meta.url === new URL(`file:///${path.resolve(process.argv[1]).replace(/\\/g, '/')}`).href;
 if (isMain) {
     if (process.argv[2] === '--census') {

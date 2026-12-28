@@ -1,4 +1,4 @@
-import { getStatePermShield, setStatePermShield } from '../core/260-state-accessors.js';
+import { getStatePermShield, setStatePermShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。

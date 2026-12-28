@@ -10,7 +10,7 @@
 //   直改血的单位本就不进 dmgTaken/healDone，判红是假红。816 用「真实 hp 变化 − 记账增量」标出 unrec*，
 //   本页改为跳过这些单位（不计数、行级显示「— 跳过」），并在表头注明口径。
 import { runParallel } from './8018-shared-worker-runner.js';
-import { VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
+import { VER as ENGINE_VER } from '../core/201-config-5v5.js';
 
 const startBtn = document.getElementById('scStartBtn');
 const runsInput = document.getElementById('scRunsInput');
@@ -126,7 +126,7 @@ function renderResult(agg, stages, runs, meta) {
     let metaTxt = '';
     if (meta && meta.masterSeed != null) {
         const d = new Date(meta.ts || Date.now()), p2 = n => String(n).padStart(2, '0');
-        metaTxt = `｜种子 masterSeed=${meta.masterSeed}｜${(meta.ver || '').replace(/^core\/201-config-5v5-test\.js\s*/, '引擎 ')}`
+        metaTxt = `｜种子 masterSeed=${meta.masterSeed}｜${(meta.ver || '').replace(/^core\/201-config-5v5\.js\s*/, '引擎 ')}`
             + `｜完成 ${p2(d.getHours())}:${p2(d.getMinutes())}`;
     }
     let html = `<button class="copy-res-btn" style="background:#444;color:#eee;border:none;border-radius:6px;padding:4px 12px;font-weight:bold;cursor:pointer;font-family:monospace;margin:2px 0 6px;">📋 复制结果</button>`

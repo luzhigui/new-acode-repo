@@ -1,14 +1,5 @@
-// tests/_lib/rule-module-table.js | V1.0.0 | 2026-12-26 看板 #452
-// 干什么：121 RULE_MODULES 表解析的唯一公共实现，供浏览器双用 9004static-scan.js 与 Node 侧 registration-check.mjs 同源引用。
-// 为什么单拆：两份曾各自手写正则/掩码解析（9004 只认固定字段顺序与单行；registration-check 支持双引号/空白/伪字段拒收），
-//   同源后消除「同表两套取样」漂移；本件零 node:* 依赖，浏览器可直接 import（浏览器加载边界同 js-lex-core.js）。
-// 输出：{ found, rows }，rows 每项 { local, from(原始字面量), fromPath(去 ./ 归一), export }；注释/字符串内伪声明与伪行字段不参与。
-// 自证：node tests/_lib/rule-module-table.js
-// 预估字节数：约 7.7 KB（7735 字节）
 export const VER = 'tests/_lib/rule-module-table.js V1.0.0';
-
 import { lexScanCore, skipWs } from './js-lex-core.js';
-
 function readQuotedAt(src, i) {
     const q = src[i];
     if (q !== "'" && q !== '"') return null;
@@ -22,8 +13,6 @@ function readQuotedAt(src, i) {
     }
     return null;
 }
-
-// 在清理后的对象区间内定位 key: '字面量' / key: "字面量"（支持裸键与带引号键、任意空白），跳过字符串/模板里的伪字段。
 function findStrProp(clean, start, end, key) {
     let i = start;
     while (i < end) {
@@ -63,8 +52,6 @@ function findStrProp(clean, start, end, key) {
     }
     return null;
 }
-
-// 定位顶层 RULE_MODULES 数组的 span（masked 上按符号找到数组开头，再按括号配平；注释/字符串伪声明/嵌套函数内声明不算）。
 function findRuleModulesSpan(masked) {
     const re = /\b(?:export\s+)?const\s+RULE_MODULES\s*=\s*\[/g;
     let m;
@@ -85,7 +72,6 @@ function findRuleModulesSpan(masked) {
     }
     return null;
 }
-
 export function parseRuleModuleTable(source) {
     const raw = String(source ?? '');
     const { clean, masked } = lexScanCore(raw, { withClean: true });
@@ -109,7 +95,6 @@ export function parseRuleModuleTable(source) {
     }
     return { found: true, rows };
 }
-
 export function selfCheckRuleModuleTable() {
     const fails = [];
     let total = 0;
@@ -146,7 +131,6 @@ export function selfCheckRuleModuleTable() {
     fails.total = total;
     return fails;
 }
-
 const isMain = typeof process !== 'undefined' && process.argv[1] && /rule-module-table\.js$/.test(process.argv[1]);
 if (isMain) {
     const fails = selfCheckRuleModuleTable();

@@ -1,36 +1,13 @@
-// 干什么：health-rules 目录 ↔ 四处元数据（9002 RULE_MODULES+allRules / 9004 SCAN_FILES /
-//   9005 RULE_META / tests/_registry/rule-domains.json）逐文件、**逐 ruleNNN 导出**对账，漏登直接点名到文件+导出名。
-// 为什么要有它：registration-check 只核文件存在且不核 rule-domains；旧版本件每个文件只取首个导出
-//   （byFile Map + ruleName 单条），导致 9052/9054/9055/9058/9135 的 13 个次级导出漏登 121/RULE_META 仍判绿。
-// 预估字节数：约 28 KB
-// V2.6.0 | 2026-12-23 看板 #362：删除本地 maskStringsForDecl（含手写 regexPunct），统一复用 _lib/js-lex-mask.mjs 的 maskLexical；不改判据/阈值/基线/退码。
-// V2.5.0 | 2026-12-22 看板 #349：ruleExports/hasExport/collectGuardNames 改为 masked 真导出定位，object 括号配平/name: 关键字在 masked 找位并回 clean 读字面量（防模板字符串伪导出/伪守卫）；补字符串伪导出与伪守卫正反自证；不改判据/阈值/基线。
-// V2.4.0 | 2026-12-22 看板 #345/#346/#347/#348：新增 lexForDecl（公共 stripComments + 正则/字符串同偏移掩码），
-//   parseMonitor/parseScanPaths 在掩码副本上定位真声明并用括号配平截取数组（防字符串内伪声明与 `];` 截断）；
-//   maskStringsForDecl 补正则字面量保护，extractTopLevelObjectKeys 的括号深度/顶层逗号切分改走 masked；补正反自证；不改判据/阈值/基线。
-// V2.3.0 | 2026-12-22 看板 #340：parseMetaKeys 改为顶层对象属性扫描（任意缩进/单双引号/合法标识符裸键；字符串内 fake: 1 与注释/坏键不误收），parseMonitor 支持单/双引号字段与 allRules B("...")；补 2 正样本 + 3 反例自证；不改判据/阈值/基线。
-// V2.2.0 | 2026-12-22 看板 #338：元数据解析统一复用 `_lib/static-truth-slice.mjs` 的公共 stripComments（剥块/行注释不伤字符串），ruleExports/hasExport 也先剥注释；补块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例 + 正样本自证；不改判据/阈值/基线。
-// V2.1.0 | 2026-12-22 看板 #336：checkFourWay 增补 RULE_META 孤儿键审计清单（只报不判红；不对应任何规则 name/静态守卫名，
-//   不改 issues/counts/退出码），补“规则名/静态守卫名不误报 + 孤儿键上报但不判红”正反自证；判据/阈值/基线零改。
-// V2.0.0 | 2026-12-21 #277：改为逐 ruleNNN 导出对账（121 RULE_MODULES 按 from+export 匹配、allRules 按 local 引用、
-//   124 RULE_META 按每个导出对象的 name 匹配），补多导出正样本与漏次级导出反例自证；判据/阈值/基线零改。
-// 运行：node tests/health-meta-reconcile.mjs
 export const VER = 'tests/health-meta-reconcile.mjs V2.6.0';
-
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { stripComments } from './_lib/static-truth-slice.mjs';
 import { maskLexical } from './_lib/js-lex-mask.mjs';
 import { skipWs } from './_lib/js-lex-core.js';
-
 function lexForDecl(src) {
     const clean = stripComments(String(src || ''));
     return { clean, masked: maskLexical(clean) };
 }
-
-// 在 masked（字符串/正则/注释已同偏移抹空）上定位声明与数组括号，再从 clean 同偏移取回内容。
-
-
 function readQuotedValue(src, i) {
     const q = src[i];
     if (q !== "'" && q !== '"') return null;
@@ -44,7 +21,6 @@ function readQuotedValue(src, i) {
     }
     return null;
 }
-
 function findMatchingBrace(masked, open) {
     let depth = 0;
     for (let i = open; i < masked.length; i++) {
@@ -56,8 +32,6 @@ function findMatchingBrace(masked, open) {
     }
     return -1;
 }
-
-// 在 masked 上定位 name: 属性关键字（字符串/正则/注释已抹空），再回 clean 同偏移读中文名字面量。
 function findChineseNameProp(clean, masked, start, end) {
     const re = /(?:^|[\s,])name\s*:/g;
     re.lastIndex = start;
@@ -70,7 +44,6 @@ function findChineseNameProp(clean, masked, start, end) {
     }
     return null;
 }
-
 function readDeclArray(clean, masked, declRe) {
     const m = declRe.exec(masked);
     if (!m) return '';
@@ -86,9 +59,6 @@ function readDeclArray(clean, masked, declRe) {
     }
     return '';
 }
-
-// 规则文件里每个顶层 ruleNNN 导出及其中文 name（只认含非 ASCII 中文字面的字面 name）。
-// #349：导出声明与 name: 关键字都在 masked 上定位，字符串/模板里的伪导出/伪 name 不参与。
 export function ruleExports(code) {
     const { clean, masked } = lexForDecl(code);
     const out = [];
@@ -103,13 +73,10 @@ export function ruleExports(code) {
     }
     return out;
 }
-
-// 兼容旧调用：取文件首个规则导出的中文名。
 export function ruleName(code) {
     const list = ruleExports(code);
     return list.length ? list[0].name : null;
 }
-
 function parseMonitor(src) {
     const { clean, masked } = lexForDecl(src);
     const tableBlock = readDeclArray(clean, masked, /const\s+RULE_MODULES\s*=/);
@@ -137,7 +104,6 @@ function parseMonitor(src) {
     for (const m of withoutB.matchAll(/\b(rule\d+)\b/g)) used.add(m[1]);
     return { rowsByFile, used };
 }
-
 function parseScanPaths(src) {
     const { clean, masked } = lexForDecl(src);
     const block = readDeclArray(clean, masked, /export\s+const\s+SCAN_FILES\s*=/);
@@ -145,13 +111,6 @@ function parseScanPaths(src) {
     for (const m of block.matchAll(/['"]([^'"]+)['"]/g)) paths.add(m[1]);
     return paths;
 }
-
-// 掩码统一走公共件 _lib/js-lex-mask.mjs 的 maskLexical（#362），此处不再保留第二份手写状态机。
-
-// #340：按顶层属性切分 object 字面量——键支持任意缩进、单/双引号、合法标识符裸键；
-//   字符串值里的 `fake: 1`、注释与 `123:`/`bad-key:` 这类坏键不会被误收。
-// #348：括号深度与顶层逗号切分全部在 masked 副本上做（正则/字符串/注释同偏移抹空），再从 clean 同偏移切片，
-//   对象值里出现 `/['"}],/` 或模板插值也不会把深度带偏或提前截断。
 function extractTopLevelObjectKeys(clean, declRe) {
     const masked = maskLexical(clean);
     const dm = declRe.exec(masked);
@@ -189,11 +148,9 @@ function extractTopLevelObjectKeys(clean, declRe) {
     }
     return keys;
 }
-
 function parseMetaKeys(src) {
     return extractTopLevelObjectKeys(stripComments(String(src || '')), /export\s+const\s+RULE_META\s*=\s*\{/);
 }
-
 function hasExport(code, name) {
     if (!name) return false;
     const { masked } = lexForDecl(code);
@@ -201,9 +158,6 @@ function hasExport(code, name) {
     return new RegExp('\\bexport\\s+(?:async\\s+)?(?:function|const|let|class)\\s+' + n + '\\b').test(masked)
         || new RegExp('\\bexport\\s*\\{[^}]*\\b' + n + '\\b').test(masked);
 }
-
-// 静态守卫名：守卫文件名（含/不含 .js）、导出的函数/常量名、以及守卫对象里的 name 字面量。
-// #349：导出关键字与 name: 属性都在 masked 上定位，字符串/模板里的伪守卫不误收。
 function collectGuardNames(ruleFiles, ruleCodes) {
     const names = new Set();
     for (const f of ruleFiles) {
@@ -224,10 +178,6 @@ function collectGuardNames(ruleFiles, ruleCodes) {
     }
     return names;
 }
-
-// 纯函数：入参全部是源码/数据，供主流程与正反自证共用。
-// 返回 { issues: [{ file, missing: [...] }], counts: { r121, r123, r124, domain }, guards, exportsTotal, orphanMetaKeys }
-// orphanMetaKeys 只做审计清单（只报不判红）：不对应任何规则 name/静态守卫名的 RULE_META 键，不影响 issues/counts/退出码。
 export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, recipesSrc, domains }) {
     const monitor = parseMonitor(monitorSrc);
     const scanPaths = parseScanPaths(staticSrc);
@@ -246,15 +196,12 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
     const counts = { r121: 0, r123: 0, r124: 0, domain: 0 };
     let guards = 0;
     let exportsTotal = 0;
-
     for (const f of ruleFiles) {
         const missing = [];
         const guard = /-guard\.js$/.test(f);
         if (guard) guards++;
-
         if (!scanPaths.has('./health-rules/' + f)) missing.push('123 SCAN_FILES');
         else counts.r123++;
-
         if (!guard) {
             const code = ruleCodes[f] || '';
             const exps = ruleExports(code);
@@ -280,15 +227,12 @@ export function checkFourWay({ ruleFiles, ruleCodes, monitorSrc, staticSrc, reci
                 else counts.r124++;
             }
         }
-
         if (!Object.prototype.hasOwnProperty.call(domFiles, f)) missing.push('rule-domains 映射');
         else counts.domain++;
-
         if (missing.length) issues.push({ file: f, missing });
     }
     return { issues, counts, guards, exportsTotal, orphanMetaKeys };
 }
-
 export function selftest() {
     const demoCode = "export const rule900 = {\n    group: 'x', name: '示例规则(回归)', test() { return 'skip'; }\n};\n"
         + "export const rule901 = {\n    group: 'x', name: '示例规则二(回归)', test() { return 'skip'; }\n};";
@@ -326,7 +270,6 @@ export function selftest() {
     if (orphanCase.issues.length !== 0 || orphanCase.counts.r121 !== ok.counts.r121 || orphanCase.counts.r124 !== ok.counts.r124) {
         throw new Error('孤儿键反向判红/改计数: ' + JSON.stringify({ issues: orphanCase.issues, counts: orphanCase.counts }));
     }
-    // #338 块注释假冒四类元数据反例：RULE_MODULES/SCAN_FILES/RULE_META/rule 导出均不得被当真。
     const blockCommented = {
         ...base,
         ruleCodes: {
@@ -345,7 +288,6 @@ export function selftest() {
     if (fakeRuleExps.length !== 2 || fakeRuleExps.some(e => e.export === 'rule999' || e.name === '假规则(回归)')) {
         throw new Error('块注释里的假 rule 导出被 ruleExports 当成真: ' + JSON.stringify(fakeRuleExps));
     }
-    // #340 正样本 2：2空格/Tab+双引号/bare key 的 RULE_META；parseMonitor 单双引号等价。
     const dqMonitor = checkFourWay({ ...base, monitorSrc: base.monitorSrc.replace(/'/g, '"') });
     if (dqMonitor.issues.length !== 0 || dqMonitor.counts.r121 !== 2) {
         throw new Error('parseMonitor 双引号支持失败: ' + JSON.stringify({ issues: dqMonitor.issues, counts: dqMonitor.counts }));
@@ -355,12 +297,10 @@ export function selftest() {
     if ([...metaPos].sort().join('|') !== metaWant) {
         throw new Error('parseMetaKeys 格式正样本漏键/多键: ' + JSON.stringify([...metaPos]));
     }
-    // 反例 3 类：字符串内伪键、注释伪键、坏键（数字开头/连字符）。
     const metaNeg = parseMetaKeys("export const RULE_META = {\n    /* '注释伪键(回归)': { tag: 'x' }, */\n    '真规则(回归)': { note: '字符串内伪键(回归): 1', tag: 'x' },\n    123: { tag: 'x' },\n    bad-key: { tag: 'x' },\n};");
     if (metaNeg.size !== 1 || !metaNeg.has('真规则(回归)')) {
         throw new Error('parseMetaKeys 反例误收（字符串/注释/坏键）: ' + JSON.stringify([...metaNeg]));
     }
-    // #345/#346：字符串里的伪 RULE_MODULES/allRules/SCAN_FILES 声明不得抢在真声明前被解析。
     const monitorPseudo = [
         "const note = `const RULE_MODULES = [",
         "    { local: 'ruleFake', from: './health-rules/9198-fake.js', export: 'ruleFake' },",
@@ -377,13 +317,11 @@ export function selftest() {
     if (ps.issues.length !== 0 || ps.counts.r123 !== 2) {
         throw new Error('#346 字符串伪 SCAN_FILES 抢解析: ' + JSON.stringify({ issues: ps.issues, counts: ps.counts }));
     }
-    // #347：maskStringsForDecl 认正则字面量，正则里的引号不吞后续代码、普通除法不被误当正则。
     const mSrc = "const RE = /['\"]/;\nconst q = a / b; // tail\nconst T = `x`;";
     const mOut = maskLexical(mSrc);
     if (mOut.length !== mSrc.length || !mOut.includes('a / b') || !mOut.includes('const RE = ') || mOut.includes('tail')) {
         throw new Error('#347 maskStringsForDecl 正则/除法保护失败: ' + JSON.stringify(mOut));
     }
-    // #348：RULE_META 值里含正则/模板（可能带引号、}、逗号）时，顶层键仍能完整切出；字符串伪声明不抢真声明。
     const metaRegex = parseMetaKeys(
         "const note = 'export const RULE_META = { fake: 1 }';\n"
         + "export const RULE_META = {\n"
@@ -394,7 +332,6 @@ export function selftest() {
     if (metaRegex.size !== 2 || !metaRegex.has('规则甲(回归)') || !metaRegex.has('规则乙(回归)')) {
         throw new Error('#348 RULE_META 含正则/模板时顶层键切分错: ' + JSON.stringify([...metaRegex]));
     }
-    // #349：模板字符串里的伪 rule 导出 / 伪守卫导出与 name 属性不得被当真；真导出/中文名/注释隔断仍正常。
     const pseudoRuleCode = "const note = `export const rule999 = {\n    group: 'x', name: '伪规则(回归)',\n};`;\n" + demoCode;
     const pseudoExps = ruleExports(pseudoRuleCode);
     if (pseudoExps.length !== 2 || pseudoExps.some(x => x.export === 'rule999' || x.name === '伪规则(回归)')) {
@@ -442,7 +379,6 @@ export function selftest() {
     console.log(`正反自证: 1 正样本 PASS（含多导出两规则 + 静态守卫名免报孤儿），${bad.length} 反例全红；孤儿键审计: 孤儿键只报不判红 PASS；块注释假冒 RULE_MODULES/SCAN_FILES/RULE_META/rule 导出 4 类反例全拒 PASS；格式解析: parseMonitor 双引号 PASS，parseMetaKeys 2 正样本(4空格/2空格/Tab+双引号/bare key) + 3 反例(字符串/注释/坏键) PASS；V2.4.0: 字符串伪 RULE_MODULES/SCAN_FILES 定位 PASS，maskStringsForDecl 正则/除法保护 PASS，RULE_META 含正则/模板顶层键切分 PASS；V2.5.0: ruleExports/hasExport/collectGuardNames 字符串伪导出/伪守卫拒绝 + 真导出/中文名/注释隔断 PASS`);
     return true;
 }
-
 async function main() {
     selftest();
     const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
@@ -469,7 +405,6 @@ async function main() {
     }
     console.log(`✅ 元数据四方对账一致：121 RULE_MODULES+allRules ${res.counts.r121} · 123 SCAN_FILES ${res.counts.r123} · 124 RULE_META ${res.counts.r124} · rule-domains ${res.counts.domain}`);
 }
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     main().catch(e => { console.error('[health-meta-reconcile] 失败：', e); process.exit(1); });
 }

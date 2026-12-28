@@ -1,11 +1,6 @@
-// tests/hp-loss-settlement-selftest.mjs | V1.0.0 | 2026-12-21 #265
-// 干什么：给 tests/health-rules/9185-hp-loss-settlement-consistency.js 的判据装离线正反自检。
-// 退出码：0 = 全部断言通过；1 = 有断言不符（判据被改坏或改松）。
 export const VER = 'tests/hp-loss-settlement-selftest.mjs V1.0.0';
-
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { auditHpLossSettlementFacts } from './health-rules/9185-hp-loss-settlement-consistency.js';
-
 const atk = (dr = {}, snap = {}) => ({
     factType: FACT_TYPES.ATTACK,
     data: {
@@ -15,7 +10,6 @@ const atk = (dr = {}, snap = {}) => ({
         snap: { targetHpAfterReal: 80, ...snap }
     }
 });
-
 const CASES = [
     ['正向·常规命中', atk(), 'pass'],
     ['正向·护盾全吸收', atk({ hpAfterHit: 100, hpLossApplied: 0, shieldAbsorbed: 20, displayDamage: 20 }, { targetHpAfterReal: 100 }), 'pass'],
@@ -30,7 +24,6 @@ const CASES = [
     ['反向·展示不守恒', atk({ shieldAbsorbed: 5, displayDamage: 30 }), 'fail'],
     ['反向·快照血量不一致', atk({}, { targetHpAfterReal: 95 }), 'fail'],
 ];
-
 let pass = 0, fail = 0;
 for (const [name, fact, want] of CASES) {
     const r = auditHpLossSettlementFacts([fact]);

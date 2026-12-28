@@ -1,21 +1,11 @@
-// tests/health-rules/9172-log-push-guard.js
-// V1.1.0 | 2026-11-30 第68轮：补 VER 常量与日志行（原文件无 VER，ver-drift 断言⑩判无版本孤儿）。
 export const VER = 'tests/health-rules/9172-log-push-guard.js V1.1.0';
-// 规则：core/ modules/ player/ render/ 里禁止新增「裸 log.push({ factType ... })」，
-//   统一走 pushFact(log, FACT_TYPES.X, data)。
-// 存量基线（115 条，只减不增）：按「相对路径|该行 trim 的 sha1 前 10 位」记账，行号漂移不误报。
-// 放行：该行内写 `// log-guard:allow` 即跳过。
-// 跑法：node tests/health-rules/9172-log-push-guard.js   （违规退出码 1）
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const DIRS = ['core', 'modules', 'player', 'render'];
-
-// ── 存量基线（只减不增）：新增裸 push 请改用 pushFact；确属合法的加 `// log-guard:allow` ──
 const BASE_KEYS = new Set([
     'core/203-battle-utils.js|c55398cea7',
     'core/204-buff-system.js|04573cf6e2', 'core/204-buff-system.js|0f94a4f132',
@@ -88,17 +78,14 @@ const BASE_KEYS = new Set([
     'modules/326-elite-mingjiao-xiexun.js|ed341e83d6',
     'modules/331-custom-effects.js|c37a8d1969',
     'modules/334-common-absorb.js|e7afeb08c5',
-    'modules/335-common-heal-ally.js|5c258ceb70',
     'modules/339-elite-mingjiao-zhangzhong.js|5c258ceb70',
     'modules/340-common-mech-disciples.js|a030f088d4',
     'modules/340-common-mech-disciples.js|e7afeb08c5',
     'modules/343-common-shield-steal.js|5c258ceb70',
 ]);
-
 function lineKey(rel, line) {
     return rel + '|' + crypto.createHash('sha1').update(line.trim()).digest('hex').slice(0, 10);
 }
-
 export function scanLogPush() {
     const violations = [];
     for (const d of DIRS) {
@@ -120,7 +107,6 @@ export function scanLogPush() {
     }
     return violations;
 }
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const bad = scanLogPush();
     if (bad.length) {

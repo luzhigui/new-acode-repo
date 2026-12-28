@@ -1,4 +1,4 @@
-import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/260-state-accessors.js';
+import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp, setStateOriginalPos } from '../core/218-state-keys.js';
 // modules/364-ming-team-builder.js — 明教侧阵容生成（概率分层/精英与普通兵抽取/站位），从 modules/330 拆出
 // 预估字节数：约 23 KB
 // V1.0.1 | 2026-12-24 编号由 362 改为 364，消除与 362-voice-lines.js 同号

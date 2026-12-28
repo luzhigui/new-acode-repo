@@ -1,7 +1,8 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
 // 预估字节数：约 12.1 KB（约 12100 字节）
+// V2.18.0 | 2026-12-28 Q6：并入 core/260 的 11 个高频 state._ 语义读写 accessor（原 260 退为 re-export 壳）
 // V2.17.0 | 2026-12-26 阶段 1.2：新增 _acted/_isDead/_stunned 语义读写函数（isActed/setActed 等）
-export const VER = 'core/218-state-keys.js V2.17.0';
+export const VER = 'core/218-state-keys.js V2.18.0';
 import { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS } from './233-state-schema-data.js';
 export { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS };
 
@@ -261,3 +262,28 @@ export function assertStateFullyRegistered(state, context) {
         );
     }
 }
+
+// ── 高频 state._ 字段统一语义读写（Q6 自 core/260 并入；底层字段名不变，兼容快照/回放）──
+const _S = u => (u && u.state) || null;
+const _GET = (key, def) => (u) => { const s = _S(u); return s && s[key] !== undefined ? s[key] : def; };
+const _SET = (key) => (u, v) => { const s = _S(u); if (s) s[key] = v; return v; };
+export const getStateOriginalPos = _GET('_originalPos', undefined);
+export const setStateOriginalPos = _SET('_originalPos');
+export const getStatePermShield = _GET('_permShield', 0);
+export const setStatePermShield = _SET('_permShield');
+export const getStateShield = _GET('_shield', 0);
+export const setStateShield = _SET('_shield');
+export const getStatePermanentBuffs = _GET('_permanentBuffs', undefined);
+export const setStatePermanentBuffs = _SET('_permanentBuffs');
+export const getStateBaseMaxHp = _GET('_baseMaxHp', undefined);
+export const setStateBaseMaxHp = _SET('_baseMaxHp');
+export const getStateBaseAtk = _GET('_baseAtk', undefined);
+export const setStateBaseAtk = _SET('_baseAtk');
+export const getStateBaseDef = _GET('_baseDef', undefined);
+export const setStateBaseDef = _SET('_baseDef');
+export const isStateLinkAttack = (u) => !!_GET('_isLinkAttack', false)(u);
+export const setStateLinkAttack = _SET('_isLinkAttack');
+export const getStateButterflyHost = _GET('_butterflyHost', null);
+export const setStateButterflyHost = _SET('_butterflyHost');
+export const getStateHlsCharging = _GET('_hlsCharging', 0);
+export const setStateHlsCharging = _SET('_hlsCharging');

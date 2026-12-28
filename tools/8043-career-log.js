@@ -4,7 +4,7 @@
 //   完整战报单局几百 KB 到 2MB，只有「保存战报」按钮按需导出单局时才用。
 // 摘要单局约 2~3KB，上限 200 局约 600KB。
 // 写入失败（配额满/隐私模式）静默跳过，不打断战斗。
-import { CONFIG } from '../core/201-config-5v5-test.js';
+import { CONFIG } from '../core/201-config-5v5.js';
 // 运行时读写唯一真源：modules/332-career-log.js（player/503-player-core 直接 import 它，不再经 tools）。
 import { getCareerRecords, getCareerMeta, CAREER_MAX_RECORDS, getCareerModeCounts } from '../modules/332-career-log.js';
 // 兼容旧调用面（dev-index 动态 import 本文件）：运行时函数原样转出。

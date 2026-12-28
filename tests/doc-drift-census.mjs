@@ -1,30 +1,10 @@
 #!/usr/bin/env node
-// tests/doc-drift-census.mjs | V1.0.0 | 2026-12-15（看板 #191）
-// 咬什么：「文档说的数字 != 实物」散落多处且无人机器盯——run-all 头注释版本序列倒挂
-//   （V1.69→V1.71→V1.70）、domains.json note 自称「9 大机制域」实到 D15、
-//   9001test-runner.html 写「160 条规则」实为 173。ver-drift 只盯 export const VER 常量与版本日志，
-//   不管这些头注释/注记文案——属不同真源，本件补这个空档。
-//
-// ★ 为什么不判红：这些是「描述性文案与实物不同步」，不影响判据/退码，但会误导读代码的人
-//   （以为版本顺序是 V1.69→V1.70→V1.71、以为只有 9 域/160 规则）。一刀切判红会让历史快照行
-//   （如 run-all:294 的 V1.20.0 ~4400 bytes 内嵌旧头）被误报——本件只查「活注记」（文件首部连续注释块），
-//   历史内嵌注释不查，缺注记时明说「无注记可查」而不是硬报漂移。只报不判红、不进 --enforce。
-//
-// 四项可机器确证的查法：
-//   ① run-all 首部连续 `// Vx.y.z` 行的版本号是否单调不降（倒挂=漂移）
-//   ② run-all 首行若有 `~N bytes` 注记，与实际文件字节数对比（无注记=跳过，不硬报）
-//   ③ domains.json 的 note 里「N 大机制域」与文件内最大 D 编号对比
-//   ④ 9001test-runner.html 与 tests/体检迭代日志.md 里的「M 条规则」与 health-rules/*.js 实数对比
-// 自证：离线夹具验四查正反路径 + 缺注记不误报 + 历史内嵌注释不纳入；咬牙把一份单调序列倒挂⇒显形。
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/doc-drift-census.mjs V1.0.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-
 const cmpVer = (a, b) => {
     const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
     for (let i = 0; i < 3; i++) {
@@ -32,8 +12,6 @@ const cmpVer = (a, b) => {
     }
     return 0;
 };
-
-// 纯函数：从文件首部连续 // 注释行里取版本号序列（遇到非 // 行即停）
 export function leadingVersions(text) {
     const out = [];
     for (const line of String(text || '').split(/\r?\n/)) {
@@ -43,17 +21,12 @@ export function leadingVersions(text) {
     }
     return out;
 }
-
-// ① 版本序列「首行是否最新」：run-all 头注释是「最新在上、历史降序」排列，
-//   历史区间本就倒序，不能逐对判倒挂（判据抓宽自伤）。真语义只有一条：首行必须是全序列最大值。
 export function versionRegression(versions) {
     if (!versions.length) return null;
     const max = versions.reduce((m, v) => cmpVer(v, m) > 0 ? v : m, versions[0]);
     if (cmpVer(versions[0], max) < 0) return { prev: max, cur: versions[0], index: 0 };
     return null;
 }
-
-// ② 首行字节注记（只在首部注释块内找，避免历史内嵌注记误报）
 export function statedBytes(text) {
     for (const line of String(text || '').split(/\r?\n/).slice(0, 20)) {
         if (!/^\s*\/\//.test(line)) break;
@@ -62,8 +35,6 @@ export function statedBytes(text) {
     }
     return null;
 }
-
-// ③ domains.json note 里的「N 大机制域」与最大 D 编号
 export function domainCount(text, jsonObj) {
     const m = String(text || '').match(/(\d+)\s*大机制域/);
     const stated = m ? Number(m[1]) : null;
@@ -71,10 +42,6 @@ export function domainCount(text, jsonObj) {
     const actual = ids.reduce((mx, x) => Math.max(mx, Number(x.slice(1))), 0);
     return { stated, actual };
 }
-
-// ④ 文案里「在册规则总数」与实测 ruleCount。
-//   ★ 只认明确的「总数声明」句式（装载中（N 条）/ 在册 N 条规则 / 共 N 条规则），
-//   不认日志里「2 条规则报失败」「24 条规则逐条一致」这类叙述数字——判据抓宽会自伤（§7）。
 export function statedRuleCounts(texts) {
     const out = [];
     for (const [src, text] of texts) {
@@ -86,7 +53,6 @@ export function statedRuleCounts(texts) {
     }
     return out;
 }
-
 function selfCheck() {
     const rows = [];
     const add = (label, ok, detail) => rows.push({ label, ok, detail });
@@ -112,7 +78,6 @@ function selfCheck() {
     }
     console.log(`✅ doc-drift-census 自证 ${rows.length}/${rows.length} PASS（VER ${VER}；含咬牙倒挂显形）`);
 }
-
 function main() {
     const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
     const findings = [];
@@ -130,8 +95,6 @@ function main() {
     const dc = domainCount(domRaw, dom);
     if (dc.stated !== null && dc.stated !== dc.actual) findings.push({ item: 'domains.json 域数注记与实物不符', detail: `note 称 ${dc.stated} 域，实际 D${dc.actual}`, evidence: 'tests/_registry/domains.json note' });
     const ruleCount = fs.readdirSync(path.join(ROOT, 'tests', 'health-rules')).filter(f => f.endsWith('.js')).length;
-    // ★ 只认 9001 runner 的「装载中（N 条）」UI 总数声明。体检迭代日志里「共 11 条规则的××问题」
-    //   是叙述数字、不是总数声明，纳入即假阳（判据抓宽自伤，§7）——故不作为源。
     const texts = [];
     try { texts.push(['tests/9001test-runner.html', read('tests/9001test-runner.html')]); } catch (e) {}
     for (const r of statedRuleCounts(texts)) {
@@ -147,6 +110,5 @@ function main() {
     }
     console.log('本件只报结构事实、不判红、不进 --enforce。改文案或注记由人决定，不动判据/阈值/基线。');
 }
-
 if (process.argv.includes('--selftest')) selfCheck();
 else main();

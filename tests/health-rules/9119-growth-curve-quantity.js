@@ -1,21 +1,4 @@
-// tests/health-rules/9119-growth-curve-quantity.js
-// 体检规则：成长曲线量化（每回合 / 每次击杀 / 每次受击）——观察项，只报数字不判红
-//
-// 为什么要有这条：
-//   成长类机制（飞行猎杀、幼狮成长、振奋、莽撞受击、远程成长、流星溅射、苦练、精通…）会随战斗进程
-//   累积词条。规则 267 只核「声明与账本同源」，本规则回答「到底长了多少次、长成什么形状、给了谁」，
-//   为「要不要给成长设上限」这类主代码待定项提供真实回放数据（本规则不自作主张设限）。
-//
-// 分类口径（按机制语义，非拍脑袋）：
-//   · 每次击杀：flyerKill（飞行·猎杀）
-//   · 每次受击：rageOnHit（胖远桥·莽撞）
-//   · 每回合/周期性：lionGrow（幼狮成长，回合开始）、lionInspire（振奋）、spiderMastery（精通）、
-//     kuLian（苦练）、endlessBreath（生生不息）、duanChuiGrow（断锤三式，每次出手）
-//   · 每次命中/溅射：rangedGrowth、meteorSplashGrowth
-//
-// 实测（2026-11-08，48 场）：逐条打印各成长来源的次数 / 总量 / 峰值 / 受益单位，无红。
 export const VER = 'tests/health-rules/9119-growth-curve-quantity.js V1.0.0';
-
 const CATS = [
     { group: 'flyerKill', label: '每次击杀' },
     { group: 'rageOnHit', label: '每次受击' },
@@ -31,7 +14,6 @@ const CATS = [
     { group: 'leechMaxHp', label: '吸血上限' },
     { group: 'weiLeech', label: '韦一笑吸血' }
 ];
-
 export const rule268 = {
     group: '属性与加成账本',
     name: '成长曲线量化(加成账本)',

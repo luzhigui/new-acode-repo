@@ -1,28 +1,15 @@
-// tests/health-rules/9173-state-key-tag-guard.js
-// V1.1.1 | 2026-12-26 看板 #453：声明定位改复用公共词法内核 locateExportDeclBlock（按导出符号定位声明块，零手写 declRe；输出/判据零改）
-// V1.1.0 | 2026-12-26 看板 #447：锚点行为化——字段清单改从 core/218 导出的 ROUND_STATE_SCHEMA / BATTLE_STATE_SCHEMA 读取，
-//   声明文件按导出符号在七层主代码目录内定位（不再写死 218/233 路径与 4 空格盲扫）；新增 --selftest 活牙自证。
-// V1.0.0 | 2026-11-30 新建：218 字段分类强制加标（[STATE]/[FLAG]/[COEF]/[AUX]）。
-// 规则：ROUND_STATE_SCHEMA / BATTLE_STATE_SCHEMA 每个字段定义行尾，必须带 [STATE] / [FLAG] / [COEF] / [AUX] 之一
-//   （语义见字段 schema 文件头分类说明）。漏标 = 新增字段没想清归属，报错提示「状态字段 XXX 未标注分类」。
-// 放行：该行内写 `// tag-guard:allow`。
-// 跑法：node tests/health-rules/9173-state-key-tag-guard.js   （违规退出码 1）；--selftest（自证 EXIT=0）
-// 预估字节数：约 8.2 KB（8196 字节）
 export const VER = 'tests/health-rules/9173-state-key-tag-guard.js V1.1.1';
-
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA } from '../../core/218-state-keys.js';
 import { SCAN_DIRS } from '../_lib/health-scan-dirs.mjs';
 import { locateExportDeclBlock } from '../_lib/js-lex-core.js';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const SYMBOLS = ['ROUND_STATE_SCHEMA', 'BATTLE_STATE_SCHEMA'];
 const TAGS = /\[(STATE|FLAG|COEF|AUX)\]/;
 const DEF = /^\s{4}(_\w+):\s*\{\s*type:\s*STATE_FIELD_TYPES\./;
-
 function walkJs(dir, out = []) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
         const abs = path.join(dir, ent.name);
@@ -31,8 +18,6 @@ function walkJs(dir, out = []) {
     }
     return out;
 }
-
-// 按导出符号在七层主代码目录内定位 schema 声明文件（拆文件/改编号/挪行号不失效）。
 export function locateSchemaDeclarations(root = ROOT) {
     const found = {};
     for (const dir of SCAN_DIRS) {
@@ -53,8 +38,6 @@ export function locateSchemaDeclarations(root = ROOT) {
     }
     return found;
 }
-
-// 纯判定内核：schemas = [{ symbol, schema, rel, raw }]，返回 { bad, defCount, keyCount }。
 export function auditStateKeyTags(schemas) {
     const bad = [];
     const seenViolations = new Set();
@@ -94,11 +77,9 @@ export function auditStateKeyTags(schemas) {
             }
         }
     }
-    // 自证：一条字段定义行都没扫到 ⇒ 判据已腐烂，不许静默通过
     if (defCount === 0) bad.push('（自证失败）未解析到任何状态字段定义行，判据腐烂');
     return { bad, defCount, keyCount };
 }
-
 export function scanStateKeyTags(root = ROOT, schemaMap = { ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA }) {
     const found = locateSchemaDeclarations(root);
     const schemas = [];
@@ -114,7 +95,6 @@ export function scanStateKeyTags(root = ROOT, schemaMap = { ROUND_STATE_SCHEMA, 
     const { bad } = auditStateKeyTags(schemas);
     return [...missing, ...bad];
 }
-
 export function runSelftest() {
     const src = [
         'export const ROUND_STATE_SCHEMA = Object.freeze({',
@@ -155,7 +135,6 @@ export function runSelftest() {
     console.log(`── 自测结论：${pass}/${teeth.length} ${pass === teeth.length ? 'PASS' : 'FAIL'} ──`);
     return pass === teeth.length;
 }
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     if (process.argv.includes('--selftest')) {
         process.exit(runSelftest() ? 0 : 1);

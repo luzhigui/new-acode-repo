@@ -34,7 +34,7 @@ export const VER = 'tools/8042-elite-bench.js V1.1.4';
 //   现在 skills 或 mechanics 任一非空即算精英。pickGeneric 同步排除 mechanics 单位，避免空智被当普通兵替身。
 
 import { runParallel } from './8018-shared-worker-runner.js';
-import { loadGameData, getGameData } from '../core/201-config-5v5-test.js';
+import { loadGameData, getGameData } from '../core/201-config-5v5.js';
 
 const startBtn = document.getElementById('ebStartBtn');
 const runsInput = document.getElementById('ebRuns');

@@ -1,4 +1,4 @@
-import { getStateHlsCharging } from '../core/260-state-accessors.js';
+import { getStateHlsCharging } from '../core/218-state-keys.js';
 // modules/329-buff-tools.js — 海克斯池过滤、生成、计时与通用海克斯工具函数
 // 预估字节数：约 16.2 KB（16572 字节）
 // V6.5.0 | 2026-12-22 新增 explainBuffPool（海克斯池可解释诊断），过滤判定抽成 buffPoolBlockReason 单点，与 filterAvailableBuffs 共用

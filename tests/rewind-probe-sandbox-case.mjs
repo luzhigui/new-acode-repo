@@ -1,35 +1,11 @@
-// tests/rewind-probe-sandbox-case.mjs — 倒针域探针共用件（node 直跑；本域定向用例复用）
-// 本件只做四件事：
-//   ① 最小 DOM / 浏览器桩：ui/727 要 document.getElementById('log')、document.body.classList、
-//      location/localStorage（isRewindEnabled 读）；
-//   ② 假 battleStore：吃 SET_UNITS / SET_ROUND / REMOVE_UNIT / SET_FLASH / SET_VISUAL /
-//      CLEAR_UNIT_FLASH，让 syncStoreFromStep 的落账可观测；
-//   ③ 录制桩：真调 player/513 的 startBattleRecording / feedBattleStep（回看数据源同款接口）；
-//   ④ 变异体工厂：把 ui/727 的**真源码**改坏 → 写到系统临时目录 → 相对 import 改写成绝对
-//      file:// URL → 动态 import。于是「反向样本」跑的是被改坏的真代码，不是假造的结果。
-// 子进程约定：设 HC_PROBE_MUT=<变异名> 时，本进程只跑变异体（父进程用它验「反向样本真的红」）；
-//   不设时跑原版（正路径）。
-// ★ 本件是倒针域的合成动态探针，不挂 run-all 常规链（需要桩环境），由本域手动/里程碑跑。
-// V1.0.1 | 2026-12-27 看板 #474：installDom() 起手装 file:// fetch 垫片——主代码 modules/372-voice-catalog.js
-//   顶层 await fetch(new URL('../content/004-voice-lines.json', import.meta.url)) 在 Node 20/22 不支持 file://
-//   ⇒ 5 个倒针探针（254/315~318）在 Node 22 一进来就 TypeError: fetch failed。判据/断言零改。
-// V1.0.0 | 2026-11-21 第36轮：补 VER 常量与版本日志行（原文件无 VER，ver-drift 断言⑩判为无版本孤儿）。
 export const VER = 'tests/rewind-probe-sandbox-case.mjs V1.0.1';
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REWIND_SRC = path.join(REPO, 'tools', '839-rewind', '8002-rewind-core.js');
-
-// ---------- ⓪ file:// fetch 垫片（看板 #474）----------
-// 主代码 modules/372-voice-catalog.js 顶层 `await fetch(new URL('../content/004-voice-lines.json', import.meta.url))`：
-//   浏览器（http）下成立，Node 20/22 不支持 fetch(file://) ⇒ 子进程一 import 到 362/372 就 TypeError: fetch failed。
-// tests/ 里 38 个用例都自带同款垫片（样板见 fact-contract-behavior-probe.mjs 顶部）；本件是倒针域 5 个探针
-//   的唯一共用入口，在这里装一次，原版与变异体子进程都吃得到。只接管 file://，其余 URL 原样交回原生 fetch。
 export function installFileFetchShim() {
     if (globalThis.__hcFileFetchShim) return false;
     const orig = globalThis.fetch;
@@ -45,8 +21,6 @@ export function installFileFetchShim() {
     globalThis.__hcFileFetchShim = true;
     return true;
 }
-
-// ---------- ① DOM / 浏览器桩 ----------
 export function installDom() {
     installFileFetchShim();
     function fakeEl(id) {
@@ -73,8 +47,6 @@ export function installDom() {
     globalThis.location = { search: '' };
     return logEl;
 }
-
-// ---------- ② 假 battleStore ----------
 export function makeFakeStore() {
     return {
         _state: { units: [], round: 1 },
@@ -97,10 +69,7 @@ export function makeFakeStore() {
         setState(s) { this._state = Object.assign({}, this._state, s); }
     };
 }
-
-// ---------- ③ 录制桩 ----------
 export function mkUnit(uid, alive) {
-    // _mods 必须是三数组齐全的形状：player/506 的 syncStoreFromStep 会做 [...u._mods.atk] 展开
     return { uid, alive: alive !== false, hp: 100, maxHp: 100, atk: 10, def: 5, pos: 1, role: 'warrior', name: uid, _mods: { atk: [], def: [], maxHp: [] } };
 }
 export function mkStep(allyUids, opts) {
@@ -113,21 +82,12 @@ export function mkStep(allyUids, opts) {
         stageActions: o.stageActions || [], frozenValues: {}
     };
 }
-
-// ---------- ④ 变异体工厂 ----------
-// mutations: { 变异名: (src: string) => string }，每个函数必须真的改到源码（否则视为打空，报错）。
 export function makeMutantFile(mutName, mutations) {
     const fn = mutations[mutName];
     if (!fn) throw new Error('未知变异名 ' + mutName + '（可用：' + Object.keys(mutations).join('/') + '）');
-    // 统一成 LF 再改：仓库文件是 CRLF，变异串按 '\n' 拼的话会打空（打空 = 反向样本假绿）
     const src = fs.readFileSync(REWIND_SRC, 'utf8').replace(/\r\n/g, '\n');
     const out = fn(src);
     if (out === src) throw new Error('变异 ' + mutName + ' 没改到任何字符 ⇒ 反向样本无效（打空了）');
-    // 相对 import（'../infra/xxx.js' / '../../infra/xxx.js'）改写成绝对 file:// URL：变异体住在系统临时目录里，
-    // 相对路径会指到 temp，必须改写成仓库绝对地址才能 import 到同一批模块。
-    // ★ 2026-12-27 看板 #475：旧写法只剥一层 '../' 再拼 REPO，`../../infra/…` 会被拼成「仓库上一级/infra/…」
-    //   ⇒ 变异体一加载就 ERR_MODULE_NOT_FOUND（崩了不算报红），4 个探针的反向样本因此集体假绿。
-    //   改为按源文件所在目录 path.resolve 逐级解析，单层/多层相对路径都对；引号单双都认。
     const srcDir = path.dirname(REWIND_SRC);
     const rewritten = out.replace(/from\s+(['"])((?:\.\.\/)+[^'"]+)\1/g, (_m, q, rel) => {
         const abs = path.resolve(srcDir, rel);
@@ -138,16 +98,12 @@ export function makeMutantFile(mutName, mutations) {
     fs.writeFileSync(file, rewritten, 'utf8');
     return { file, dir, cleanup() { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* ignore */ } } };
 }
-
-/** 载入原版或变异体 ui/727（mutName 为空 ⇒ 原版）。 */
 export async function loadRewind(mutName, mutations) {
     if (!mutName) return await import(pathToFileURL(REWIND_SRC).href);
     const m = makeMutantFile(mutName, mutations);
     try { return await import(pathToFileURL(m.file).href); }
     finally { m.cleanup(); }
 }
-
-/** 以子进程跑本用例的变异体，返回 { code, out }（父进程用来自证「反向样本真的红」）。 */
 export function runMutantChild(selfPath, mutName) {
     const r = spawnSync(process.execPath, [selfPath], {
         cwd: REPO, encoding: 'utf8', timeout: 120000,
@@ -155,8 +111,6 @@ export function runMutantChild(selfPath, mutName) {
     });
     return { code: typeof r.status === 'number' ? r.status : 1, out: (r.stdout || '') + (r.stderr || '') };
 }
-
-// ---------- 断言与汇总 ----------
 export function check(list, name, cond, detail) {
     list.push({ name, ok: !!cond, detail: detail || '' });
     console.log((cond ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
@@ -171,25 +125,11 @@ export function summarize(list, label) {
     console.log('RESULT: PASS (' + list.length + ' 条断言全过) · ' + (label || ''));
     return true;
 }
-
-// ---------------------------------------------------------------------------
-// 第二轮追加（2026-11-12 · D13 第二棒）：闸门环境守卫 + 时钟/日志保真 + 子进程失败识别
-// ---------------------------------------------------------------------------
-
-/** 「守卫前提失效」的统一措辞：规则、探针、日志、交付都用这一句，便于搜。 */
 export const ENV_SKIP_REASON = '守卫前提失效：环境不允许起子进程';
-
-/** 系统级「起不来子进程」的 errno 集合：这些不是主代码缺陷，是环境前提失效。 */
 export const SPAWN_ENV_FAIL_CODES = new Set([
     'EPERM', 'ENOENT', 'EACCES', 'EAGAIN', 'EBUSY', 'EIO', 'EMFILE', 'ENFILE',
     'ENOMEM', 'ENOSPC', 'ENOSYS', 'ENOTDIR', 'EFAULT', 'EINVAL', 'EPIPE', 'EDEADLK'
 ]);
-
-/**
- * 判断一次 spawn 失败是不是「环境不允许起子进程」。
- * ★ 关键分辨：子进程**跑完了并退码非 0**（err.status 是数字）= 探针真的报红 ⇒ 必须算 fail；
- *   只有「压根没起来」（ENOENT/EPERM…）才是环境问题 ⇒ 只能 skip，不能误报红。
- */
 export function isSpawnEnvFailure(err) {
     if (!err || typeof err !== 'object') return false;
     if (typeof err.status === 'number') return false;
@@ -198,16 +138,12 @@ export function isSpawnEnvFailure(err) {
     if (err.syscall === 'spawn' || err.syscall === 'spawnSync') return true;
     return false;
 }
-
-/** 探针自己宣告「环境前提失效」：规则据此返回 skip，而不是误报红。 */
 export function envSkipMarker(reason) {
     return 'RESULT: SKIP-ENV (' + (reason || ENV_SKIP_REASON) + ')';
 }
 export function isEnvSkipOutput(out) {
     return /RESULT:\s*SKIP-ENV/.test(String(out || ''));
 }
-
-/** 起一个子进程并回报「是不是压根没起来」（spawnError 非空 ⇒ 环境问题）。 */
 export function runChildWithEnv(selfPath, env, timeoutMs) {
     const r = spawnSync(process.execPath, [selfPath], {
         cwd: REPO, encoding: 'utf8', timeout: timeoutMs || 180000,
@@ -219,9 +155,6 @@ export function runChildWithEnv(selfPath, env, timeoutMs) {
         spawnError: r.error ? (r.error.code || r.error.message || 'SPAWN_FAILED') : null
     };
 }
-
-/** rAF 桩 + 启动时钟：infra/103 的 clock 靠 requestAnimationFrame 推进，
- *  没有它 clock.wait()/waitReal() 永远不 resolve ⇒ 探针里的播放路径会挂死。 */
 export async function installClockShim() {
     globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
     globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
@@ -229,9 +162,6 @@ export async function installClockShim() {
     clock.start();
     return clock;
 }
-
-/** 让 log 元素的 innerHTML ↔ children 联动：真 DOM 里 innerHTML='' 会清空子节点，
- *  旧桩只存字符串 ⇒ 「清空真账本」这类改动在桩上根本看不见。 */
 export function upgradeLogDomFidelity() {
     const el = globalThis.document && globalThis.document.getElementById('log');
     if (!el) return false;

@@ -1,4 +1,4 @@
-import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAttack, setStateHlsCharging, setStatePermShield, setStateShield } from '../core/260-state-accessors.js';
+import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAttack, setStateHlsCharging, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）

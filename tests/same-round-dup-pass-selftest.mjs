@@ -1,26 +1,15 @@
-// tests/same-round-dup-pass-selftest.mjs
-// 干什么：9183 rule338「普通单位同回合重复PASS」正反定向自证（纯 fact 夹具，不跑引擎回放）。
-// 跑法：node tests/same-round-dup-pass-selftest.mjs  → 全部 PASS EXIT=0；任一不符 EXIT=1。
-// 预估字节数：约 4.0 KB
-// V1.1.0 | 2026-12-28 补雄鹰振翅来源归属正反自证（最近攻击者=雄鹰放行；雌鹰/队友命中触发的错误广播判红）
-// V1.0.1 | 2026-12-21 补 export const VER 常量（ver-drift 断言⑩：测试文件需可追溯版本）
-// V1.0.0 | 2026-12-21 #256 新增
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { rule338, VER as RULE_VER } from './health-rules/9183-same-round-duplicate-pass.js';
-
 export const VER = 'tests/same-round-dup-pass-selftest.mjs V1.1.0';
-
 const F = (factType, data) => ({ factType, data });
 const pass = (uid, name) => F(FACT_TYPES.PASS, { unit: { uid, name: name || uid }, reason: '被遮挡' });
 const rs = (round) => F(FACT_TYPES.ROUND_START, { round });
-
 let ok = 0, bad = 0;
 function check(name, cond) {
     if (cond) { ok++; console.log('  ✅ ' + name); }
     else { bad++; console.log('  ❌ ' + name); }
 }
 function run(facts) { return rule338.test({}, [], null, null, null, null, facts); }
-
 console.log('same-round-dup-pass-selftest ' + RULE_VER + ' / ' + VER);
 {
     const r = run([rs(1), pass('u1', '甲'), pass('u2', '乙')]);

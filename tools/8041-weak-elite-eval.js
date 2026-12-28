@@ -24,7 +24,7 @@ export const VER = 'tools/8041-weak-elite-eval.js V1.2.5';
 //   ④ 默认场次 400 → 100；快照仍写 parts.weak 一条（结构与 826 读取口径一致，第 3 关变体合并进「标准」桶）。
 
 import { runParallel } from './8018-shared-worker-runner.js';
-import { loadGameData, loadHexEnhanceData, VER as ENGINE_VER } from '../core/201-config-5v5-test.js';
+import { loadGameData, loadHexEnhanceData, VER as ENGINE_VER } from '../core/201-config-5v5.js';
 
 const M_TIERS = [104, 100, 97];
 const CHUNK = 50; // 每片局数：细粒度分片——填满线程池无尾部空转；种子用 startIndex 口径，分片粗细不改采样
@@ -45,7 +45,7 @@ let game = null;
 const SNAP_KEY = 'ming_elite_eval_snaps';
 const SNAP_LIMIT = 10;                                     // 与 812 共用同一个存储、同一个上限
 const TOOL_VER = VER.replace(/^tools\/8041-weak-elite-eval\.js\s*/, '');
-const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5-test\.js\s*/, '');
+const ENGINE_VER_TXT = ENGINE_VER.replace(/^core\/201-config-5v5\.js\s*/, '');
 const batchMeta = seed => ({ ts: Date.now(), seed, ver: `${TOOL_VER}｜引擎 ${ENGINE_VER_TXT}` });
 
 // 双海克斯开关：本页签的 #weakEliteEnemyHex（缺失 = 不勾）

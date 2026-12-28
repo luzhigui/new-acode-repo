@@ -1,36 +1,16 @@
 #!/usr/bin/env node
-// V1.2.0 | 2026-11-11：开工菜单显示 session-scope.json 里的 activeSessions（本轮已开工会话、
-//   锁定 tip、各自占用的域与号段），防止第三个会话又去抢同一个号段。
-// V1.1.0 | 2026-11-10：补「不带参数跑 = 输出开工菜单」，并明确写清
-//   「光跑命令不会让别的会话自动知道规矩，必须把输出整段粘到新会话第一条消息」。
-//   用户问「下次去哪里复制这个命令」⇒ 命令不该靠记：无参入口 + tests/多会话开工.md 固定落点。
-// tests/session-start.mjs | V1.0.0 | 2026-11-10
-// 「按角色生成可直接粘的会话启动提示词」。内容全部从 session-scope.json 生成，
-// 不手写第二份清单 —— 守门与提示词共用同一份真值，改边界只改一处。
-//
-// 用法：
-//   node tests/session-start.mjs --role=domain --domain=D9 --base=<锁定 tip>
-//   node tests/session-start.mjs --role=framework --base=<锁定 tip>
-//   node tests/session-start.mjs --role=merge --base=<锁定 tip>
-//
-// 本件只读不写、不跑体检、不改任何文件；输出的是给下一个会话的开场白。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/session-start.mjs V1.2.0';
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const SCOPE = 'tests/_registry/session-scope.json';
-
 function loadScope() {
     const p = path.join(ROOT, SCOPE);
     if (!fs.existsSync(p)) throw new Error('找不到 ' + SCOPE + '（守门与提示词共用它）');
     return JSON.parse(fs.readFileSync(p, 'utf8'));
 }
-
-/** 生成提示词文本（纯函数，便于自证：两边清单必须来自同一份 JSON）。 */
 export function buildPrompt({ scope, role, domain, base, worktree }) {
     const cfg = scope.roles && scope.roles[role];
     if (!cfg) throw new Error('未知角色 ' + role + '（合法：' + Object.keys(scope.roles || {}).join(' / ') + '）');
@@ -42,7 +22,6 @@ export function buildPrompt({ scope, role, domain, base, worktree }) {
     const deny = (scope.commonHardDeny || []).map(x => '  - ' + x).join('\n');
     const temp = (scope.stagedTempDeny || []).map(x => '  - ' + x).join('\n');
     const framework = (scope.frameworkOnly || []).map(x => '  - ' + x).join('\n');
-
     const roleExtra = role === 'domain'
         ? `- 你的域是 ${domain}。写规则前先在 tests/_registry/requests/${domain}.json 登记号段申请；新号不许自己占。
 - 下面「框架面独占」清单里的文件你一个都不许改；需要改就把 before/after 转交块写进对话，交给框架面会话落地。
@@ -54,7 +33,6 @@ export function buildPrompt({ scope, role, domain, base, worktree }) {
             : `- 你负责三方合并、双推、写独占整行的合入登记（<!-- NIGHTLY-MERGED: N --> 格式由合入守门识别）。
 - 只合 tests/ 侧增量；主代码/基线改动先核实来源，别把分支内部的回滚当成果带进主线。
 - 推完核对 gh-ssh 与 gitee 两端 tip 一致。`;
-
     return `# 体检并行会话启动提示词（${role}${domain ? ' / ' + domain : ''}）
 
 你是「${role}」角色，只负责下面划定的文件范围。同一时间还有别的 AI 会话在改同一仓库。
@@ -116,8 +94,6 @@ ${role === 'merge' ? '合流角色负责双推；其他角色不要自己 push �
 session-scope-guard.mjs 只负责在你提交前兜底拦越界，不负责教会话怎么干。
 `;
 }
-
-/** 不带参数时的开工菜单：不用记命令，跑一下就能看到三条可复制的命令。 */
 export function buildMenu(scope) {
     const roles = Object.keys(scope.roles || {});
     const act = scope.activeSessions;
@@ -152,7 +128,6 @@ ${activeBlock}
 改规矩只改三处：所有权表 tests/_registry/session-scope.json、守门、本脚本。
 `;
 }
-
 function main() {
     const argv = process.argv.slice(2);
     const arg = (k) => (argv.find(a => a.startsWith('--' + k + '=')) || '').slice(('--' + k + '=').length);
@@ -162,7 +137,6 @@ function main() {
     const worktree = arg('worktree');
     try {
         const scope = loadScope();
-        // 不带参数 = 开工菜单（不用记命令）。只有显式给了角色才生成提示词。
         if (!role) { process.stdout.write(buildMenu(scope)); return 0; }
         process.stdout.write(buildPrompt({ scope, role, domain, base, worktree }));
         return 0;
@@ -172,5 +146,4 @@ function main() {
         return 1;
     }
 }
-
 if (process.argv[1] && /session-start\.mjs$/.test(process.argv[1])) process.exit(main());

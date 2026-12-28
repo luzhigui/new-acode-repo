@@ -2,7 +2,7 @@
 //   index.html 不再加载本文件；要临时调试回看，手动把它当 module 引入即可（?rewind=0 可彻底关掉）。
 export const VER = 'tools/839-rewind/8001-rewind-panel.js V1.1.0';
 import { GlobalStore } from '../../infra/104-global-store.js';
-import { STATE } from '../../core/201-config-5v5-test.js';
+import { STATE } from '../../core/201-config-5v5.js';
 import {
     isRewindEnabled, isActive, getView, enterReview, exitReview,
     prevStep, nextStep, prevCue, nextCue, pausePlay, resumePlay, fastForward

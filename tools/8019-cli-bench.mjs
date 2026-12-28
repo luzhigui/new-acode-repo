@@ -70,7 +70,7 @@ async function runChild() {
     }
     // --no-energy：数据加载完后把能量获取参数置 0（模块 373 已对 0 早退，不会把 0 范围丢给 RNG）
     if (process.env.MF818_NO_ENERGY === '1') {
-        const cfgMod = await import(pathToFileURL(path.join(ROOT, 'core/201-config-5v5-test.js')).href);
+        const cfgMod = await import(pathToFileURL(path.join(ROOT, 'core/201-config-5v5.js')).href);
         const eu = cfgMod.getGameData && cfgMod.getGameData() && cfgMod.getGameData().config && cfgMod.getGameData().config.energyUlt;
         if (eu) { eu.attackGain = 0; eu.hitMin = 0; eu.hitMax = 0; }
     }

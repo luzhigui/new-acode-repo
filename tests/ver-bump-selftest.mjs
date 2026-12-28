@@ -1,26 +1,9 @@
-// tests/ver-bump-selftest.mjs — 版本号遗忘抬升绊线（第140轮立，第139轮夜检修正口径）
-//   （跳过 // 与 * 开头的注释行，防示例文本被提拔）；hold 改为三条件放行，且白名单**唯一来源**
-// 捕获「头注释写了 Vx 但 export const VER 还停在 Vy」的漏改（夜检 135 立线前已复发 ≥3 次）。
-//   本轮初扫出 tests/ 下 16 处头/常量漂移（含上一轮自分的三处）；此线落地后，任何文件只抬一头都会退码 1。
-//
-// 机制：扫描 tests/ 下所有 .mjs / .js，对每个文件：
-//   ① 头部版本：前 40 行里**所有**形如 V\d+.\d+.\d+ 的标记取**最高**（兼容版本号不在第 1 行、以及
-//      首行是「文件名 | Vx | 日期」而后续日志更高这两种写法）
-//   ② 常量版本：**行首**的 `const VER = '...Vx.y.z...'` / `export const VER = ...`（导出或局部均可），
-//      跳过注释行 —— 否则说明文字里的示例会被当成真声明。多处声明取最高。
-//   若两者都存在且版本不一致 → 红（遗忘抬升）；若 VER 常量里根本没版本号 → 红（彻底漏标）。
-//   只校验「声明了就一致」：仅一端有版本信息的文件跳过（不误报）。
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/ver-bump-selftest.mjs V1.2.0';
 const here = dirname(fileURLToPath(import.meta.url));
 const testDir = here;
-
-// ★ 头版本口径同样**唯一来源**自 ver-drift-selftest.mjs：只认它登记的四种版本行写法（A/B/C/D），
-//   而不是「前 N 行里任意 Vx.y.z」—— 注释正文里大量引用别的文件版本号（如 V6.8.5、V6.1.13），
-//   取任意 V 号的最高值必然是假漂移（第 133 轮口径：注释里常出现 V6.8.5 这类引用，取 max 即假漂移）。
 const SRC_DRIFT = join(here, 'ver-drift-selftest.mjs');
 const DRIFT_SRC = (function () { try { return readFileSync(SRC_DRIFT, 'utf8'); } catch (e) { return ''; } })();
 const HEAD_LOG_WINDOW = (function () {
@@ -32,12 +15,7 @@ const LOG_PATTERNS = (function () {
     if (!m) return [];
     try { return new Function('return ' + m[1] + ';')(); } catch (e) { return []; }
 })();
-
-// hold 标记（与 ver-drift-selftest.mjs 完全同口径：注释行行首，允许 ★ > * - 等项目符号）
 const RE_HOLD = /^\s*\/\/\s*(?:[★>*\-•]\s*)*VER-HOLD-DECL\b/;
-
-// ★ hold 白名单唯一来源：直接解析 ver-drift-selftest.mjs 里的 HOLD_WHITELIST 键，不另抄一份。
-//   两处各存一份必然分叉（第 124 轮「静默位移白名单收口为唯一来源」同一条通规）。
 const HOLD_WHITELIST = (function parseHoldWhitelist() {
     const out = [];
     try {
@@ -48,7 +26,6 @@ const HOLD_WHITELIST = (function parseHoldWhitelist() {
     } catch (e) { /* 读不到就返回空集，由断言⑨负责报红 */ }
     return out;
 })();
-
 function cmpVer(a, b) {
     const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
     for (let i = 0; i < 3; i++) {
@@ -56,9 +33,6 @@ function cmpVer(a, b) {
     }
     return 0;
 }
-
-// ① 头版本：只认 LOG_PATTERNS 登记的四种版本行写法，取其中**最高**（V1.1.0 修正：原先取首个；
-//   且先改成「任意 V 号取最高」实测把注释里引用的别的文件版本号也提拔了，故最终与 ver-drift 同口径）
 function headerVersion(src) {
     const lines = src.split('\n');
     let best = null;
@@ -74,8 +48,6 @@ function headerVersion(src) {
     }
     return best;
 }
-
-// ② 常量版本：**行首**真实声明；跳过 // * 开头的注释行（V1.1.0 修正：原正则吃注释里的示例）
 function verConstVersion(src) {
     let raw = null, best = null;
     for (const ln of src.split('\n')) {
@@ -89,41 +61,27 @@ function verConstVersion(src) {
     }
     return { raw, ver: best };
 }
-
 function hasHold(src) {
     return src.split('\n').some(ln => RE_HOLD.test(ln));
 }
-
-// ——— 自证断言（⑦ ⑧ ⑨）：本文件自己的抽取器一旦腐烂，先把自己报红 ———
 const SELF = [];
 function check(label, ok, msg) { if (!ok) SELF.push('断言' + label + '：' + msg); }
-
-// ⑦ 注释里的示例声明不得被当成真声明（V1.0.0 的 bug：ver-drift-selftest 因此凭空多一处漂移）
 const SAMPLE_A = [
     "// 脚下有一个 export const VER = 'tests/fake.mjs V9.9.9' 常量（这是说明文字里的示例）",
     "export const VER = 'tests/fake.mjs V1.0.0'"
 ].join('\n');
 check('⑦', verConstVersion(SAMPLE_A).ver === '1.0.0',
     '注释里的示例声明被当成了真声明（抽到 ' + verConstVersion(SAMPLE_A).ver + '，应为 1.0.0）');
-// ⑧ 头版本必须取最高而非首个（V1.0.0 的 bug：首行「文件名 | V1.0.1」压住后面真正的 V2.0.0）
 const SAMPLE_B = [
     '// tests/fake.mjs | V1.0.1 | 2026-10-25 第 133 轮',
     '// V2.0.0 | 2026-10-26 第 139 轮：说明'
 ].join('\n');
 check('⑧', headerVersion(SAMPLE_B) === '2.0.0',
     '头版本取了首个而非最高（抽到 ' + headerVersion(SAMPLE_B) + '，应为 2.0.0）');
-// ⑨ hold 白名单与四种版本行写法都必须解析得到 —— 解析正则腐烂会让白名单/写法集静默变空，
-//   前者把真 hold 全判成「私自挂 hold」、后者让头版本恒为 null（⇒ 全部跳过 ⇒ 空集出绿）
 check('⑨', HOLD_WHITELIST.length > 0,
     '从 ver-drift-selftest.mjs 解析 HOLD_WHITELIST 得到 0 条（解析正则腐烂或该文件已改结构）');
 check('⑩', LOG_PATTERNS.length >= 4 && HEAD_LOG_WINDOW > 0,
     `从 ver-drift-selftest.mjs 解析 LOG_PATTERNS 得到 ${LOG_PATTERNS.length} 条 / HEAD_LOG_WINDOW=${HEAD_LOG_WINDOW}（应 ≥4 条且窗口 >0）`);
-
-// 递归收集 tests/ 下所有 .mjs/.js（含子目录 health-rules/、_lib/ 等），
-// 但排除：① .mut/（变异冻结副本，扫它会把冻结旧版的 VER 头当漂移炮制一堆假红）；
-//   ② _tmp-* / _verify-*（并行会话落下的临时验证脚本，转瞬即逝、无版本可追溯，扫进来自爆）。
-//   此前只扫 tests/ 顶层 ⇒ health-rules/ 下 48 个健康规则 + _lib/ 10 个辅助文件
-//   完全不在版本绊线守护范围内（守护守护者自己漏守）—— 第 177+ 轮迭代发现，V1.2.0 修正。
 function walk(dir, rel, out) {
     for (const ent of readdirSync(dir, { withFileTypes: true })) {
         const name = ent.name;
@@ -137,7 +95,6 @@ function walk(dir, rel, out) {
     }
     return out;
 }
-
 function main() {
     if (SELF.length) {
         console.log('=== 版本号遗忘抬升绊线 ' + VER + ' ===');
@@ -169,7 +126,6 @@ function main() {
                     fail.push(`${f}: 头 V${hv} ≠ VER V${verV}（遗忘抬升）`);
                 }
             } else if (hold) {
-                // 落差消失却还挂着标记 ⇒ hold 已过期（与 ver-drift 断言⑥同口径）
                 fail.push(`${f}: VER 已归位到 ${verV}（与头注释一致），hold 已过期 —— 必须删除 VER-HOLD 标记与白名单条目`);
             }
         } else if (verRaw && !verV) {

@@ -347,5 +347,4 @@ export const shaolinYiJinHandler = {
 registerMechanicHandler(MECHANIC_TYPES.TAIJI_PUSH, taijiPushHandler);
 registerMechanicHandler(MECHANIC_TYPES.KONGTONG_QI_SHANG, kongtongQiShangHandler);
 registerMechanicHandler(MECHANIC_TYPES.EMEI_SWORD_INTENT, emeiSwordIntentHandler);
-registerMechanicHandler(MECHANIC_TYPES.SECT_BOND, sectBondHandler);
 registerMechanicHandler(MECHANIC_TYPES.SHAOLIN_YI_JIN, shaolinYiJinHandler);

@@ -1,39 +1,15 @@
-// V1.1.1 | 2026-12-24 看板 #380：扫描目录清单收口——本地手写 7 目录数组改为 import tests/_lib/health-scan-dirs.mjs 唯一来源（目录集合/判定/退码不变）
-// tests/old-code-ref-guard.mjs | 预估 ~8.1 KB
-// 干什么：主代码七层（core/infra/modules/player/render/ui/fx）的注释里，禁止再出现已退役的旧短编号
-//   （判定：按 dd099cb0 rename 表各层新号段下界，core/<200、infra/<100、modules/<300、player/<500、
-//    render/<400、ui/<700、fx/<600 → 旧号；新号段 201+/101+/301+/501+/401+/701+/601+ 合法）。
-//   只扫注释（// 行注释、/* */ 块注释）；不扫代码与字符串字面量（不误伤 import 路径、断言文案、模板串）。
-// 为什么有它：重编号后注释老指针已全量清账（core/modules 226 处；其它五层 196 处）；
-//   没有守门就回潮——清账期间并行会话拷入旧注释就把旧号带回来 15 处。本件防回潮。
-// 口径：
-//   - 基线 = 0：清账落地后主代码七层注释里旧短号应归零（迁移说明除外）。
-//   - 迁移说明白名单：同一注释内带「迁 / 搬 / 原」字样（如「原 core/11 的…」「从 core/15 搬出」）视为历史档案，
-//     计入 exempt 不判红。
-//   - 扫描范围只限主代码七层；tests/、tools/、文档不在射程（其断言消息/文档里的旧号另案）。
-// 用法：node tests/old-code-ref-guard.mjs            （exit 0 = 干净；exit 1 = 命中旧号）
-//       node tests/old-code-ref-guard.mjs --selftest （自证：注释命中红 / 字符串与代码内不误报 / 迁移说明豁免）
-// V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；补可解析版本日志行（#244）。
-// 版本：V1.1.0 | 2026-12-19 扩到七层（其它五层旧短号清账同日，阈值按 rename 表 dd099cb0）；
-//       V1.0.0 | 2026-12-19 新建（core/modules 旧编号注释全量清账同日）。
 export const VER = 'tests/old-code-ref-guard.mjs V1.1.1';
-
 import { readdirSync, readFileSync } from 'node:fs';
 import { SCAN_DIRS as LAYERS } from './_lib/health-scan-dirs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 const REF_RE = /\b(core|infra|modules|player|render|ui|fx)\/(\d+)(?!\d)/g;
 const HIST_RE = /迁|搬|原/;
-// 各层新号段下界（取自 dd099cb0 rename 表：core 201 起 / infra 101 / modules 301 / player 501 / render 401 / ui 701 / fx 601）；旧号 < 下界
 const OLD_LIMIT = { core: 200, infra: 100, modules: 300, player: 500, render: 400, ui: 700, fx: 600 };
-
 function isOldRef(layer, num) {
     const lim = OLD_LIMIT[layer];
     return lim !== undefined && num < lim;
 }
-
-// 只取注释：逐字符扫，跳过单/双引号串、模板串（含 ${} 也整串跳过，不深挖）、正则字面量；只收集 // 与 /* */。
 function commentsOf(src) {
     const out = [];
     const n = src.length;
@@ -71,7 +47,6 @@ function commentsOf(src) {
             i = j + 1; lastSig = '`'; continue;
         }
         if (c === '/') {
-            // 正则启发式：前一个有效字符属于「期待表达式」集合 ⇒ / 起正则，跳到闭合 /（尊重 [] 字符类）
             if (/[=(,:[!&|?{};+\-*%^~<>\n]/.test(lastSig) || lastSig === '') {
                 let j = i + 1, cls = false;
                 while (j < n && src[j] !== '\n') {
@@ -90,7 +65,6 @@ function commentsOf(src) {
     }
     return out;
 }
-
 function scanSource(src) {
     const hits = [], exempt = [];
     for (const cm of commentsOf(src)) {
@@ -105,7 +79,6 @@ function scanSource(src) {
     }
     return { hits, exempt };
 }
-
 function walk(dir, out) {
     let ents;
     try { ents = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
@@ -116,9 +89,7 @@ function walk(dir, out) {
     }
     return out;
 }
-
 const here = path.dirname(fileURLToPath(import.meta.url));
-
 if (process.argv.includes('--selftest')) {
     const src = [
         "// 旧注释核心 core/12 选敌 core/10",           // 2 旧号 → 应命中
@@ -138,7 +109,6 @@ if (process.argv.includes('--selftest')) {
     console.log(`selftest: ${ok ? 'PASS' : 'FAIL'} | 命中=[${got}] exempt=${exempt.length}`);
     process.exit(ok ? 0 : 1);
 }
-
 const root = path.resolve(here, '..');
 let files = 0, hitCount = 0, exemptCount = 0;
 const bad = [];
@@ -154,7 +124,6 @@ for (const layer of LAYERS) {
         }
     }
 }
-
 if (hitCount > 0) {
     console.log(`❌ 主代码注释里仍有旧短编号 ${hitCount} 处（只看注释，基线 0）：`);
     for (const l of bad) console.log('  ' + l);

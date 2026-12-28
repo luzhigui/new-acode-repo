@@ -327,7 +327,8 @@
           "峨眉可不是好惹的！"
         ],
         "kill": []
-      }
+      },
+      "linkPartner": "宋青书"
     },
     "宋青书": {
       "named": true,
@@ -354,11 +355,16 @@
       "mechanics": [
         {
           "targetRule": "highestHpPct",
-          "beforeDamageEffects": [
+          "blocks": [
             {
-              "type": "bonusTargetCurrentHp",
-              "ratio": 0.16,
-              "label": "叛逆突袭"
+              "key": "beforeDamage",
+              "when": "BEFORE_DAMAGE_CALC",
+              "priority": 30,
+              "params": {
+                "ratio": 0.16,
+                "label": "叛逆突袭",
+                "kind": "bonusTargetCurrentHp"
+              }
             }
           ]
         },
@@ -445,7 +451,8 @@
           "就这点本事？"
         ],
         "kill": []
-      }
+      },
+      "linkPartner": "周芷若"
     },
     "胖远桥": {
       "named": true,
@@ -965,17 +972,23 @@
       ],
       "mechanics": [
         {
-          "beforeDamageEffects": [
+          "blocks": [
             {
-              "type": "bonusLostHp",
-              "ratio": 0.2,
-              "label": "混元霹雳劲"
-            }
-          ],
-          "attributeMods": [
+              "key": "attributeMod",
+              "params": {
+                "kind": "fortifyIncrementMul",
+                "mult": 2
+              }
+            },
             {
-              "type": "fortifyIncrementMul",
-              "mult": 2
+              "key": "beforeDamage",
+              "when": "BEFORE_DAMAGE_CALC",
+              "priority": 30,
+              "params": {
+                "ratio": 0.2,
+                "label": "混元霹雳劲",
+                "kind": "bonusLostHp"
+              }
             }
           ]
         },
@@ -1055,13 +1068,18 @@
       },
       "mechanics": [
         {
-          "onHitEffects": [
+          "blocks": [
             {
-              "type": "poison",
-              "duration": 3,
-              "dotPercents": [
-                0.04
-              ]
+              "key": "onHit",
+              "when": "HIT_CONFIRMED",
+              "priority": 40,
+              "params": {
+                "kind": "poison",
+                "duration": 3,
+                "dotPercents": [
+                  0.04
+                ]
+              }
             }
           ]
         },
@@ -1104,7 +1122,8 @@
           "你们这些蝼蚁！"
         ],
         "kill": []
-      }
+      },
+      "linkPartner": "鹤笔翁"
     },
     "鹤笔翁": {
       "named": true,
@@ -1127,14 +1146,24 @@
       ],
       "mechanics": [
         {
-          "beforeDamageEffects": [
+          "blocks": [
             {
-              "type": "ignoreDef",
-              "ratio": 0.3
+              "key": "beforeDamage",
+              "when": "BEFORE_DAMAGE_CALC",
+              "priority": 30,
+              "params": {
+                "ratio": 0.3,
+                "kind": "ignoreDef"
+              }
             },
             {
-              "type": "damageMultiplierIfPoisoned",
-              "bonus": 0.3
+              "key": "beforeDamage",
+              "when": "BEFORE_DAMAGE_CALC",
+              "priority": 30,
+              "params": {
+                "bonus": 0.3,
+                "kind": "damageMultiplierIfPoisoned"
+              }
             }
           ]
         },
@@ -1170,7 +1199,8 @@
           "敢接我一杖吗？"
         ],
         "kill": []
-      }
+      },
+      "linkPartner": "鹿杖客"
     },
     "空见": {
       "named": true,
@@ -1565,10 +1595,15 @@
       },
       "mechanics": [
         {
-          "onHitEffects": [
+          "blocks": [
             {
-              "type": "healMaxHpPct",
-              "pct": 0.16
+              "key": "onHit",
+              "when": "HIT_CONFIRMED",
+              "priority": 40,
+              "params": {
+                "kind": "healMaxHpPct",
+                "pct": 0.16
+              }
             }
           ]
         }
@@ -1670,17 +1705,23 @@
       "mechanics": [
         {
           "targetRule": "lowestHp",
-          "onHitEffects": [
+          "blocks": [
             {
-              "type": "leech",
-              "minRatio": 0.1,
-              "maxRatio": 0.35
-            }
-          ],
-          "dodgeRules": [
+              "key": "dodgeRule",
+              "params": {
+                "kind": "lostHpPercent",
+                "max": 0.65
+              }
+            },
             {
-              "type": "lostHpPercent",
-              "max": 0.65
+              "key": "onHit",
+              "when": "HIT_CONFIRMED",
+              "priority": 40,
+              "params": {
+                "kind": "leech",
+                "minRatio": 0.1,
+                "maxRatio": 0.35
+              }
             }
           ]
         }
@@ -2210,7 +2251,11 @@
       },
       "mechanics": [
         {
-          "type": "woodenDummy"
+          "blocks": [
+            {
+              "key": "woodenDummy"
+            }
+          ]
         }
       ],
       "taunts": {
@@ -3446,7 +3491,11 @@
           "type": "taijiPush"
         },
         {
-          "type": "sectBond"
+          "blocks": [
+            {
+              "key": "sectBond"
+            }
+          ]
         }
       ]
     },
@@ -3508,7 +3557,11 @@
           "type": "emeiSwordIntent"
         },
         {
-          "type": "sectBond"
+          "blocks": [
+            {
+              "key": "sectBond"
+            }
+          ]
         }
       ]
     },
@@ -3587,7 +3640,11 @@
           "type": "kongtongQiShang"
         },
         {
-          "type": "sectBond"
+          "blocks": [
+            {
+              "key": "sectBond"
+            }
+          ]
         }
       ]
     },
@@ -3648,7 +3705,11 @@
           "type": "shaolinYiJin"
         },
         {
-          "type": "sectBond"
+          "blocks": [
+            {
+              "key": "sectBond"
+            }
+          ]
         }
       ]
     },

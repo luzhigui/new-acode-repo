@@ -1,19 +1,5 @@
-// tests/fuzz-invariants.mjs | ~10800 bytes | V1.0.1 | 2026-10-09
-// 大样本通用不变量模糊测试（一键全量体检第 8 项）。
-// 为什么要有它：rules-replay 的不变量套件有牙，但固定只跑 20 seed×7 关=140 场，
-//   小概率时序（如灭绝延迟召唤周芷若落位格被当回合新生拒马占走→两个活人同格）走不到就漏。
-//   本探针不针对任何具体机制，默认扫 300 seed×7 关=2100 场，专撞引擎级事故：
-//   stepper 崩溃 / NaN·Infinity 污染 / 负或爆属性 / hp 越界 / 空血活死人 / 同格 / 同 uid /
-//   fact 数值非有限 / 伤害字段为负 / winner 与存活矛盾 / 打满 MAX_ROUND 无胜负。
-// 用法：node tests/fuzz-invariants.mjs                 （默认 seed 1..300）
-//      node tests/fuzz-invariants.mjs 1 60             （自定义区间，约 5s）
-//      STAGES=7 node tests/fuzz-invariants.mjs 1 300   （只跑灭绝关）
-// 口径：硬伤（高可信）去重后逐条列、退出码 1；可疑项只计数+样本，需人工定性，不单独判红。
 import { fileURLToPath } from 'node:url';
-
 export const VER = 'tests/fuzz-invariants.mjs V1.0.2';
-
-// --- 环境垫片：引擎零 DOM，但 import 链上会碰浏览器 API ---
 globalThis.fetch = async (url) => {
     const fs = await import('node:fs');
     const p = fileURLToPath(new URL(url));
@@ -22,7 +8,6 @@ globalThis.fetch = async (url) => {
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = globalThis;
 globalThis.self = globalThis;
-
 const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
     { createStore, battleReducer }, { createInitialState }, { GlobalStore },
     { STORE_ACTION_TYPES, CAMP_TYPES, BUFF_TYPES }, { getStat }, { hasCarryTarget }] = await Promise.all([
@@ -40,31 +25,22 @@ const [{ CONFIG, loadGameData, loadHexEnhanceData }, { SeededRNG }, { createRoun
     const { tickAndPickBuffs } = await import('./_lib/buff-picker.mjs');
 await import('./_lib/install-mechanics.mjs');
 await loadGameData();
-// 第 162 轮：上游把小昭.hexEnhance 整段迁到 content/002-hex-enhance.json，启动链必须一并 loadHexEnhanceData（缺口由 tests/hex-boot-chain-guard.mjs 点名）
 await loadHexEnhanceData();
-
 const MAX_ROUND = CONFIG.MAX_ROUND || 35;
 const argv = process.argv.slice(2);
 const seedFrom = Number(argv[0] || process.env.SEED_FROM || 1);
 const seedTo = Number(argv[1] || process.env.SEED_TO || 300);
 const STAGES = process.env.STAGES ? process.env.STAGES.split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7];
-
-
-
 const hard = new Set();       // 硬伤（高可信真问题）
 const suspect = new Map();    // 可疑（计数 + 样本，需人工定性）
 const timeouts = [];
 function addHard(m) { if (!hard.has(m)) hard.add(m); }
 function addSuspect(k, sample) { const e = suspect.get(k) || { n: 0, sample }; e.n++; suspect.set(k, e); }
-
 function walkFacts(arr, cb, depth) {
     for (const f of arr || []) {
         if (!f || typeof f !== 'object') continue;
         cb(f);
         if (depth < 6) {
-
-            // ★ 第 164 轮补层：幻影类 fact 挂在 data.phantomFact，与 data.entries 并列**而不在 entries 里**
-            //   ⇒ 只扫 entries 的写法对它恒不可见（第 163 轮在 census / rules-replay 里已实锤）
             if (f.data && f.data.phantomFact) walkFacts([f.data.phantomFact], cb, depth + 1);
             walkFacts(f.data && f.data.entries, cb, depth + 1);
             walkFacts(f.entries, cb, depth + 1);
@@ -85,7 +61,6 @@ function checkFacts(stepLog, tag) {
         }
     }, 0);
 }
-
 function checkUnits(units, seed, stage, round) {
     const tag = `[s=${seed} 关${stage} r${round}] `;
     const seenPos = new Map(), seenUid = new Map();
@@ -115,7 +90,6 @@ function checkUnits(units, seed, stage, round) {
         }
     }
 }
-
 function runCase(seed, stage) {
     const rng = new SeededRNG(seed);
     const store = createStore({ ...createInitialState(), units: [] }, battleReducer);
@@ -161,10 +135,8 @@ function runCase(seed, stage) {
         timeouts.push(`s=${seed} 关${stage} 打满${MAX_ROUND}回合无胜负（明教活${aAlive}/对方活${eAlive}）`);
     }
 }
-
 let cases = 0;
 for (let s = seedFrom; s <= seedTo; s++) for (const st of STAGES) { runCase(s, st); cases++; }
-
 console.log('============ fuzz 不变量：' + cases + ' 场（seed ' + seedFrom + '..' + seedTo + ' × 关 ' + STAGES.join(',') + '） ============');
 console.log('硬伤种类数 = ' + hard.size);
 [...hard].slice(0, 50).forEach(m => console.log('  X ' + m));

@@ -1,8 +1,8 @@
 import { getAllAbilityCards } from './247-ability-context.js';
 // core/227-battle-round-prep.js — 回合前期子函数（阶段1~6：清理/召唤/安装/摄魂/团队加成），从 core/210 拆出
 // 预估字节数：约 16.7 KB（17058 字节）
-// V1.1.1 | 2026-12-24 角色结算钩子注册改从 core/230 引入
-export const VER = 'core/227-battle-round-prep.js V1.1.1';
+// V1.2.0 | 2026-12-28 Q7：技能卡 roundComponents 改为工厂循环本地快照合并，不回写 208 共享 Map
+export const VER = 'core/227-battle-round-prep.js V1.2.0';
 
 import { getGameData } from './201-config-5v5.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -191,16 +191,17 @@ export function installRoundMechanics(A, B, state, ctx, ds) {
 
     // 工厂循环：回合组件标记在 modules 侧注册（core/208 注册面），引擎按「工厂名+camp」识别——
     //   每轮首个存活同名单位实例化一次、每个同名单位都 register，实例保留供主循环相位调度（不收 declarations）。
-    // 线A-4：技能卡声明的回合相位组件（小昭·蝶蛛双形）并入本回合工厂表，去掉独立身份占位卡
+    // 线A-4：技能卡声明的回合相位组件（小昭·蝶蛛双形）与本回合显式注册表做本地快照合并，
+    //   不回写 208 共享 Map（Q7：避免跨回合/跨局污染共享注册表）
+    const factories = new Map(getEliteFactories());
+    const roundCompSpecs = new Map(getRoundComponentNames());
     for (const card of getAllAbilityCards()) {
         for (const rc of (card.roundComponents || [])) {
             if (!rc || !rc.factoryName || typeof rc.factory !== 'function') continue;
-            getEliteFactories().set(rc.factoryName, rc.factory);
-            getRoundComponentNames().set(rc.factoryName, rc.camp);
+            factories.set(rc.factoryName, rc.factory);
+            roundCompSpecs.set(rc.factoryName, rc.camp);
         }
     }
-    const factories = getEliteFactories();
-    const roundCompSpecs = getRoundComponentNames();
     const roundComps = [];
     const roundCompByName = new Map();
     const allUnits = [...A, ...B];
