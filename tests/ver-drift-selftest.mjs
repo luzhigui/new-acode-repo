@@ -1,4 +1,4 @@
-export const VER = 'tests/ver-drift-selftest.mjs V1.5.44';
+export const VER = 'tests/ver-drift-selftest.mjs V1.5.45';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -249,7 +249,7 @@ for (const rel of holds) {
     }
 }
 const scanned = recs.length;
-const driftFree = recs.filter(r => r.logMax && cmpVer(r.logMax, r.verNum) === 0).length;
+const driftFree = recs.filter(r => r.logMax && r.verNum && cmpVer(r.logMax, r.verNum) === 0).length;
 const holded = recs.filter(r => r.hold).length;
 if (bad.length) {
     console.log('❌ 版本常量漂移自检失败：');

@@ -1,5 +1,5 @@
 {
- "ver": "cc3d285dd7fd8095ab5013953cd7dbcc81f57185a2779318653074bff9ac00d0",
+ "ver": "4a1438cbaffc48f7643f575bd359397b0997b83a50544b5a9f1bdb1d8beae40c",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -261,7 +261,7 @@
   ],
   [
    "core/260-state-accessors.js",
-   "4dc04e2890b4a258b52661c4e8914332b5bbbdc9f28e28065140cae9283153f3"
+   "e9249a1cdbf9f3103314d4c0a1e6072ba975a4a43306f60c0d6fd53e9e322add"
   ],
   [
    "fx/601-danmaku.js",

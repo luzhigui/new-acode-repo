@@ -1,4 +1,4 @@
-export const VER = 'tests/stats-pipeline-audit.mjs V1.4.0';
+export const VER = 'tests/_archive/archived-20261228/stats-pipeline-audit.mjs V1.4.0';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (url) => {
