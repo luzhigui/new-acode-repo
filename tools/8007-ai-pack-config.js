@@ -1,3 +1,4 @@
+// V6.2.28 | 2026-12-28 看板 #485：补登 tests/witness-freshness-audit.mjs（过期证人/恒真下界断言家族普查，只读观察、未挂 run-all）
 // V6.2.27 | 2026-12-28 Bug 证据链/回归守门配套：补登 tests/bug-evidence-selftest.mjs + tests/bug-targeted-replay.mjs（均已挂 run-all OBSERVES+hard）。
 // V6.2.26 | 2026-12-28 看板 #479：补登 tests/fact-contract-behavior-probe.mjs（#451 fact 契约声明→产出→消费最小行为探针，HEAD 干净底补登、不掺并行 WIP）
 // V6.2.24 | 2026-12-28 线C 一次性审计归档：移出 5 件已迁 tests/_archive/ 的探针路径（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split），打包清单不再登记归档文件。
@@ -101,7 +102,8 @@
 // V6.2.17 | 2026-12-25 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.21 | 2026-12-26 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 // V6.2.25 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.27';
+// V6.2.29 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.29';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -464,6 +466,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/health-scan-dirs.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/second-source-scan.mjs',
+    // 2026-12-28 补登 #485 tests/witness-freshness-audit.mjs（过期证人/恒真下界断言家族普查，只读观察、未挂 run-all）
+    '../tests/witness-freshness-audit.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/commit-claim-audit.mjs',
     // 2026-10-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
@@ -630,6 +634,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/_lib/board-guard-helpers.mjs', '../tests/energy-ult-case.mjs',
     // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../tests/fact-render-audit.mjs', '../tests/params-audit.mjs',
+    // 2026-12-28 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../core/259-attack-hit-log.js', '../core/260-state-accessors.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8044b-server.js',

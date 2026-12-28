@@ -1,5 +1,5 @@
 // tests/_lib/static-truth-slice.mjs | V1.1.0 | 2026-10-28 夜间第 146 轮：新增第五样东西
-// 预估字节数：约 103 KB
+// 预估字节数：约 108 KB
 //   ⑤ auditAnchorSites —— 给「在源文件里正则抠锚点」这一类取样做同一个体检：
 //      这个锚点到底落在真代码里，还是只活在注释里？
 //      背景（本轮第三/第四个受体的发现点）：param-read-guard 报「命中 getSkillParams 的文件 N 个」，
@@ -130,12 +130,13 @@
 // V2.5.0 | 2026-11-10 夜间第 204 轮：「一事一源」收口第三批首批——TTLS 三档（237 ⇄ 270，取值全等零分叉）
 //   收成公共件 MOD_TTLS，两处改 import；族数 5 → 4、清单常量 67 → 65。收口棘轮同步补两格（MOD_TTLS 在册 +
 //   取值钉死 permanent/round/attached + 纯字面量导出形态），防止回抄或静默改档。阈值一字未动。
+// V2.8.0 | 2026-12-28 看板 #485：过期证人/写死真树下界清理——auditStripCopies 抽出纯函数 classifyStripRecs、auditSharedLiteralSets 抽出纯函数 classifyLiteralSets，自证正路径改内存合成牙（删掉「真树必须留 ≥1 份已收口」「真树必须还留一对改名重复 MAIN_DIRS⇄CORPUS_DIRS」两处写死下界/证人）；真树只留上界棘轮与覆盖面下限；生产判据/阈值/基线/退码零改。
 // V2.7.0 | 2026-12-28 看板 #481：DUP_WITNESS 的 fail 证人核销（三份自检入口已改写为同名异体、identical=0），identical 下界改由 expect:true 证人推导，抽出 classifyDupGroups 纯函数并补内存合成正/负/排除三牙；生产判据/阈值/基线/退码零改。
 // V2.6.0 | 2026-12-22 看板 #353：stripCommentsPreserving 改等长扫描器，补字符串/模板/正则保护与普通除法判定，注释逐字符换空格/换行原样保留；补 http://、/a\/\/b/、真注释放空、等长/换行自证；判据/阈值/基线零改。
 // V2.5.2 | 2026-12-22 看板 #344：codeMask 同步正则字面量保护（/['"]/ 不再让引号把后续行误标 comment）。
 // V2.5.1 | 2026-12-22 看板 #341：stripComments 补正则字面量保护（9057 的 `/['"]/` 不再让引号吞后续注释/代码）。
 //   只增正则识别与上下文判定；字符串/模板/注释剥离与块注释留空格契约不变，不动任何判据/阈值/基线。
-export const VER = 'tests/_lib/static-truth-slice.mjs V2.7.0';
+export const VER = 'tests/_lib/static-truth-slice.mjs V2.8.0';
 
 // ---------------------------------------------------------------------------
 // ⓪ 主代码目录清单（唯一来源，2026-11-10 第 202 轮收口）
@@ -535,31 +536,34 @@ export const STRIP_COPY_ALLOWLIST = [
 /** 未收口条数棘轮上限（只降不抬；要抬须拍板并写明理由） */
 export const STRIP_COPY_RATCHET = 1;
 
+// V2.8.0 #485：把「读盘 → 已收口/未收口分桶」的判定壳抽成纯函数 classifyStripRecs，
+//   自证改用内存合成样本证明正/负路径（删掉「真树里必须留 ≥1 份已收口」的写死下界，收口越干净越假红的病根）。
+export function classifyStripRecs(recs) {
+    const closed = [], open = [];
+    for (const r of recs) {
+        if (r.skip) continue;
+        const hits = [...r.src.matchAll(RE_STRIP_DEF)].map(m => m[1]);
+        if (hits.length === 0) continue;
+        const rec = { file: r.file, fns: hits };
+        if (isClosedOnTruth(r.src)) closed.push(rec); else open.push(rec);
+    }
+    return { closed, open };
+}
+
 export function auditStripCopies(dir) {
     const self = path.basename(fileURLToPath(import.meta.url));
-    const names = fs.readdirSync(dir).filter(f => f.endsWith('.js') || f.endsWith('.mjs'));
-    const closed = [], open = [];
-    for (const f of names) {
-        const src = fs.readFileSync(path.join(dir, f), 'utf8');
-        const hits = [...src.matchAll(RE_STRIP_DEF)].map(m => m[1]);
-        if (hits.length === 0) continue;
-        const rec = { file: f, fns: hits };
-        if (f === self) continue;
-        if (isClosedOnTruth(src)) { closed.push(rec); continue; }
-        open.push(rec);
+    const recs = [];
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') || f.endsWith('.mjs'))) {
+        recs.push({ file: f, src: fs.readFileSync(path.join(dir, f), 'utf8'), skip: f === self });
     }
     for (const d of [dir + '/_lib', dir + '/health-rules']) {
         if (!fs.existsSync(d)) continue;
         for (const f of fs.readdirSync(d).filter(x => x.endsWith('.js') || x.endsWith('.mjs'))) {
-            const src = fs.readFileSync(path.join(d, f), 'utf8');
-            const hits = [...src.matchAll(RE_STRIP_DEF)].map(m => m[1]);
-            if (hits.length === 0) continue;
             const rel = path.basename(d) + '/' + f;
-            if (rel === '_lib/' + self) continue;
-            const rec = { file: rel, fns: hits };
-            if (isClosedOnTruth(src)) closed.push(rec); else open.push(rec);
+            recs.push({ file: rel, src: fs.readFileSync(path.join(d, f), 'utf8'), skip: rel === '_lib/' + self });
         }
     }
+    const { closed, open } = classifyStripRecs(recs);
     const allow = new Set(STRIP_COPY_ALLOWLIST.map(a => a.file));
     const unnamed = open.filter(o => !allow.has(o.file));
     const fails = [];
@@ -732,6 +736,12 @@ export function auditSharedLiteralSets(dir) {
             }
         }
     }
+    return { items, ...classifyLiteralSets(items) };
+}
+
+// V2.8.0 #485：把「清单两两比对 → renamed/divergent + 族聚合」抽成纯函数 classifyLiteralSets，
+//   自证可用内存合成样本证明正/负/阈值边界，不再靠「真树里必须还留一对重复清单」这种会过期的证人。
+export function classifyLiteralSets(items) {
     const renamed = [], divergent = [];
     for (let i = 0; i < items.length; i++) {
         for (let j = i + 1; j < items.length; j++) {
@@ -780,7 +790,7 @@ export function auditSharedLiteralSets(dir) {
         // ★ 只留下"真的抄了多份"的族（≥2 处声明）；单份声明的清单不构成重复
         .filter(f => f.decls.length >= 2)
         .sort((x, y) => y.decls.length - x.decls.length || y.vals.length - x.vals.length);
-    return { items, renamed, divergent, renamedFamilies, fails: [] };
+    return { renamed, divergent, renamedFamilies, fails: [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -1227,14 +1237,25 @@ function runSelfChecks(fails) {
     if (!m4.code.includes("a\\'b//c")) {
         fails.push('stripCommentsMapped 没正确跳过转义引号（字符串边界判错 ⇒ 后面整段错位）');
     }
-    // ⑮ auditStripCopies 必须能在"给一个无关文件加一份手写实现"时把它点出来
-    //    （牙二就是咬这里：把受体 A 改回手写版，本条必须报，否则机制形同虚设）
+    // ⑮ auditStripCopies 判据自证（V2.8.0 #485：正路径改内存合成样本，不再要求真树必须留 ≥1 份「已收口」；
+    //    收口越干净越假红的写死下界已删，检测是否失灵的牙改由合成样本咬住）
     const testsDir = path.dirname(path.dirname(fileURLToPath(import.meta.url))); // tests/_lib -> tests
     try {
-        const a9 = auditStripCopies(testsDir);
-        if (!Array.isArray(a9.closed) || a9.closed.length === 0) {
-            fails.push('auditStripCopies 一条"已收口"都没点出来（两个受体都已改用公共件，closed 应 ≥ 1；实为 0 说明 import 检测失灵）');
+        const syn15 = classifyStripRecs([
+            { file: 'closed.mjs', src: "import { stripComments } from './static-truth-slice.mjs';\nfunction stripCommentsFake(s) { return s; }\n" },
+            { file: 'open.mjs', src: "function stripCommentsFake(s) { return s; }\n" },
+            { file: 'plain.mjs', src: "const x = 1;\n" },
+        ]);
+        if (syn15.closed.length !== 1 || syn15.closed[0].file !== 'closed.mjs') {
+            fails.push('⑮ 合成正路径：带真 import 的剥注释实现没被判成「已收口」⇒ closed 桶检测失灵');
         }
+        if (syn15.open.length !== 1 || syn15.open[0].file !== 'open.mjs') {
+            fails.push('⑮ 合成负路径：没 import 的第二份没被判成「未收口」⇒ open 桶检测失灵');
+        }
+        if (syn15.closed.length + syn15.open.length !== 2) {
+            fails.push('⑮ 合成边界：无剥注释定义的文件被误计入分桶 ⇒ 过滤口径失灵');
+        }
+        const a9 = auditStripCopies(testsDir);
         if (a9.open.length > STRIP_COPY_RATCHET) {
             fails.push('auditStripCopies 未收口条数 ' + a9.open.length + ' 已超棘轮上限 ' + STRIP_COPY_RATCHET + '（有人在公共件之外又写了第二份）');
         }
@@ -1379,23 +1400,35 @@ function runSelfChecks(fails) {
     } catch (e) {
         fails.push('auditDupFnNames 排除名单校验抛异常（' + (e && e.message ? e.message : String(e)) + '）');
     }
-    // ㉑ 第三条线索（auditSharedLiteralSets）双向自证 —— 与 ⑲ 同一款双向写法。
-    //   ★ 单向的老写法只盯「该点出的没点出」，于是另一侧（检测器把什么都算成重复）烂掉没人管。
-    //   ⇒ 两侧都要：仍在册的已知改名对**必须**被点出（缺 ⇒ 检测器失灵，盲区又回来了）；
-    //     检测器又必须**不是**把全部 36 条清单都判成重复（那等于噪音淹没，点名没人看）。
-    const LITERAL_WITNESS = [
-        { a: 'MAIN_DIRS', b: 'CORPUS_DIRS', why: '第 202 轮实测仍在册：relay-drift-guard 的 MAIN_DIRS 与 rule-binding-drift-selftest 的 CORPUS_DIRS 都写全 8 个目录（含 content/tests，比主代码扫面多两个），取值全等却各叫各的名字 —— 第三条线索要兜的就是这一款' },
-    ];
+    // ㉑ 第三条线索（auditSharedLiteralSets）自证（V2.8.0 #485：正路径改内存合成牙）——
+    //   ★ 老写法把「真树里必须还留着一对改名重复常量（MAIN_DIRS ⇄ CORPUS_DIRS）」当正路径证人，
+    //     一旦有人把这对收口，检测器没坏也会假红（与 #481 DUP_WITNESS 同款病根：收口越成功越假红）。
+    //   ⇒ 正/负/阈值边界全用内存合成样本咬住；真树只保留上界棘轮（族数 / 单族份数 / 覆盖面下限）。
     try {
-        const d11 = auditSharedLiteralSets(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-        const pairKey = r => r.a.name + '|' + r.b.name;
-        const hit = new Set(d11.renamed.concat(d11.divergent).map(pairKey));
-        for (const w of LITERAL_WITNESS) {
-            if (!hit.has(w.a + '|' + w.b) && !hit.has(w.b + '|' + w.a)) {
-                fails.push('auditSharedLiteralSets 没点出已知的改名重复常量 ' + w.a + ' ⇄ ' + w.b
-                    + '（' + w.why + ' ⇒ 第三条线索的检测已失灵，第 172 轮那个盲区又回来了）');
-            }
+        const syn21 = classifyLiteralSets([
+            { file: 'a.mjs', name: 'MAIN_DIRS', vals: ['core', 'modules', 'ui'] },
+            { file: 'b.mjs', name: 'CORPUS_DIRS', vals: ['modules', 'ui', 'core'] },
+            { file: 'c.mjs', name: 'PARTIAL_DIRS', vals: ['core', 'modules'] },
+            { file: 'd.mjs', name: 'UNRELATED', vals: ['x1', 'x2'] },
+        ]);
+        if (syn21.renamed.length !== 1 || !syn21.renamed[0].exact
+            || syn21.renamed[0].a.name !== 'MAIN_DIRS' || syn21.renamed[0].b.name !== 'CORPUS_DIRS') {
+            fails.push('㉑ 合成正路径：两份取值全等、名字不同的清单没被点成 renamed ⇒ 第三条线索检测已瞎');
         }
+        if (syn21.divergent.length !== 2) {
+            fails.push('㉑ 合成部分重叠路径：应恰好产出 2 对 divergent（实得 ' + syn21.divergent.length + '）⇒ 口径分叉识别失灵');
+        }
+        if (syn21.renamedFamilies.length !== 1 || syn21.renamedFamilies[0].decls.length !== 2) {
+            fails.push('㉑ 合成族聚：全等改名对没聚成 1 族 / 2 份声明 ⇒ 族数闸门会被笛卡尔积刷爆');
+        }
+        const syn21n = classifyLiteralSets([
+            { file: 'e.mjs', name: 'LONE_A', vals: ['p1', 'p2'] },
+            { file: 'f.mjs', name: 'LONE_B', vals: ['p1', 'q2'] },
+        ]);
+        if (syn21n.renamed.length || syn21n.divergent.length) {
+            fails.push('㉑ 合成负路径：共享不足 / 重叠度低于阈值的两份清单竟被判成重复 ⇒ 判据退化成"什么都算重复"');
+        }
+        const d11 = auditSharedLiteralSets(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
         // 反向：检测器不许退化成"什么都算重复"。
         // V2.1.0（第 201 轮）：从「对数 > 12」改为「**族数** > 12」。
         //   老写法用全等对数当闸门，实测被"同一份清单抄 N 遍"刷爆：本轮 27 对里
