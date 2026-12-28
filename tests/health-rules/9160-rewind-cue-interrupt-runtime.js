@@ -22,7 +22,7 @@
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
 // ★ 环境起不来子进程（EPERM/ENOENT…）时返回 skip（守卫前提失效），不误报红 —— 详见共用沙箱
 //   的 isSpawnEnvFailure；真缺陷（探针跑完报红）仍然照红不误。
-// VV1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+// V1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
 export const VER = 'tests/health-rules/9160-rewind-cue-interrupt-runtime.js V1.1.1';
 
 import { execFileSync } from 'node:child_process';

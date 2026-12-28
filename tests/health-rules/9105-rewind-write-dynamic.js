@@ -10,7 +10,6 @@
 //     ③ 退出后两份账本按「引用」还原、isRewinding 复位 false、重复进出不抛异常。
 // 为什么是子进程：探针要自建 document/window/localStorage 桩，不能污染本 runner 的运行时；
 //   进程隔离 + 结果缓存（156 场只跑一次，约 6 秒），失败信息原样带回。
-// VV1.2.0 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
 export const VER = 'tests/health-rules/9105-rewind-write-dynamic.js V1.2.0';
 
 import { execFileSync } from 'node:child_process';

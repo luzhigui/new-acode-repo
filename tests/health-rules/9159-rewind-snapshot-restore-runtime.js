@@ -22,7 +22,7 @@
 //   探针自带 4 条反向样本（改坏 ui/727 真源码重跑必须红），保证上面每条判据都真会咬。
 // 为什么是子进程：探针要自建 document/window/localStorage 桩，不能污染本 runner 的运行时；
 //   进程隔离 + 结果缓存（156 场只跑一次），失败信息原样带回。
-// VV1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
+// V1.1.1 | 2026-12-27 看板 #475：加「被测前提」守卫——player 侧已无倒针挂点（8002 头注声明仅作归档参考）时 return skip，特性恢复自动恢复判定；判据/断言零改。
 export const VER = 'tests/health-rules/9159-rewind-snapshot-restore-runtime.js V1.1.1';
 
 import { execFileSync } from 'node:child_process';
