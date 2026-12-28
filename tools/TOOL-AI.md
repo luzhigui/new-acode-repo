@@ -86,7 +86,7 @@
 - `820-param-lab.html`（已下线，2026-12-02）：人工调参 UI 并入 831 消融实验室；底层 `8023-param-lab-core.js` + `8022-param-lab.mjs`（`--patch` 改参数）+ `8024-param-lab-worker.js` + `8025-param-lab-glossary.js` 全部保留，AI 仍可用 821 跑任意数值。
   **新增 mechanics type / 新 CONFIG 字段要补 824**，否则页面退化成显示原文，且 `tests/param-read-guard.mjs` 会报引擎真读字段漂移。
 - `8026-balance-alert.js`：平衡主动告警，入口在备用工具卡片「🚨 平衡告警」，保持原功能（读 108 榜 + 112 快照生成告警清单）。
-- `8046-energy-compare.js`：**能量对照评测**（顶栏按钮「⚡ 能量对照评测」，原平衡告警按钮位），走 worker `kind:'energyAB'` 同种子配对跑「开能量 / 关能量」，出「关卡整体」+「强精英单核」两张表（开/关胜率、Δ、翻盘 +/−、配对判读、分关 Δ）。
+- `8046-energy-compare.js`：**能量对照评测**（顶栏按钮「⚡ 能量对照评测」，独立面板不联动备用工具），走 worker `kind:'energyAB'` 同种子配对跑「开能量 / 关能量」（关能量 = 把 `config.energyUlt` 的 `attackGain/hitMin/hitMax` 临时置 0）。V1.1.0 起出：①「关卡整体」；②「强精英单核」；③ 可选「弱精英/带技能单位」（`weakUnit` 明教侧强制带该 M 值单位，自然在场则保留）与「四职业通用奥义」（`career` 第6人模板对局、无海克斯、敌方第6人四职业轮转且开/关两臂同序列），两者默认不勾；④ **「奥义归因与能量受益」表**（`unitStats` 按 `阵营|名字` 汇总：放出率 = 至少放 1 次奥义的人次占比、场均奥义、首次奥义均回合、主放奥义名、同 uid 配对开/关场均伤害增益与回血增益），支持关卡/阵营筛选与多口径排序。奥义识别靠战报 `SKILL_ANNOUNCE` 的 `energyUlt:true` 标记（373 `announce` 发出），只读 `onStep` 日志不改战斗结算。结果存 `ming_energy_compare_v1`。命令行同口径：`node tools/8019-cli-bench.mjs energy --runs 20 [--weak all|杨逍,范遥] [--careers 1]`。
 - `8031-ablation-lab.html`：消融实验室（姊三因素归因：关姐姐海克斯 / 关乾坤衍生 / 关附身）。
   跑批在 `816 kind:'ablation'`，开关走 `globalThis.MING_ABLATION`，**只改「是否应用」不改种子公式**；分桶目前只拆第 3 关的胖远桥/宋青书（第 4 关敌方也带宋青书旗标，别乱扩，V1.22.1 崩过）。
 - `8032-md-reader.html`：MD 阅读器，dev-index「文档与准则」的文本入口，用法 `?f=<仓库根相对路径>`，手机上看长文档不缩字。
@@ -97,7 +97,7 @@
 
 **跑批真身都在 worker 里**——`822`/`827` 是纯逻辑，node 侧可直接 import；`816`/`817`/`823` 是浏览器 worker 脚本，
 node 里 import 不起来（也没有 export），要跑批照第二节骨架自己组，别硬套：
-- `8017-role-balance-worker.js`：多 kind 分发，现有 `balance / elite / soloElite / noElite / weakElite / weakContrib / stats / hex / random / paired / ablation / baseline / energyAB` 13 种。**它没有 export**（worker 脚本），node 侧要跑批请照第 2 节自己组，或直接借 `822`。
+- `8017-role-balance-worker.js`：多 kind 分发，现有 `balance / elite / soloElite / noElite / weakElite / weakContrib / stats / hex / random / paired / ablation / baseline / energyAB` 13 种。改版后必须把 `8018`（`SHARED_WORKER_URL`）、`8011`、`8031-ablation-lab.html` 三处 `?v=V1_26_0` 一起抬。
 - `8018-shared-worker-runner.js`：SharedWorker 池调度，`runParallel({ jobs, kind, nextJobMsg, onJobDone, onAllDone, poolSize, workerUrl })`。默认吃满全部逻辑核；想给系统留核：控制台 `localStorage.setItem('battle_pool_size', 6)`，下次点击生效。
 - `822`/`823`：参数实验室的纯逻辑层与专属 worker（`823` 走 `817` 的 `workerUrl` 覆盖，不改 `816`）。
 - `8027-tool-registry.js`：**工具箱共用名单与文案表单一真源**（`NATURAL_ELITES / SOLO_ELITES / BOSS_ELITES / WEAK_ELITES / ENEMY_VARIANTS / SOLO_FORCE_KEY / WEAK_UNIT_FLAG / ELITE_UNIT_META / HEX_NAMES / STATS_TH`）。加精英/海克斯只改这里，812/813/814/815/816/826/808 自动跟上，改完跑 828 验漂移。
