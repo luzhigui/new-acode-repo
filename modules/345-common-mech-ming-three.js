@@ -1,13 +1,14 @@
 ﻿// modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 16 KB
+// 预估字节数：约 19 KB（约 19028 字节）
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
 //     不再订阅 SKILL_ACTIVATED，也不再要求各技能手动喊一声。
 //   · 范遥 → 技能卡 fanYao.huiRongQianFu + 效果卡实例 fanYaoLurk（潜伏/血仇/现身）：脱离 A._fanYaoFx 登记表与
 //     _fanYaoRevealed / _fanYaoFeudCount / _stolenFanYaoActive 私有字段，偷学到期后潜伏效果照常走完自身寿命。
 //   · 胡青牛（见死不救）保持原机制安装路径（空智偷它仍走 mechanics 路径）。
+// V1.5.1 | 2026-12-28 范遥血仇/冷谦反噬/胡青牛护盾三处敌我判断改走 core/203 teamOf 统一关系（不再按 camp 判）
 import { isActed, setActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/345-common-mech-ming-three.js V1.5.0';
+export const VER = 'modules/345-common-mech-ming-three.js V1.5.1';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -151,13 +152,17 @@ registerEffectBehavior(FAN_YAO_KIND, {
                 const params = requireSkillParams(owner, 'huiRongQianFu');
                 const feudReveal = params.feudReveal;
                 const dead = (data && data.deadUnits) || [];
-                const ownDead = dead.filter(d => d && d.uid !== u.uid && d.camp === u.camp);
-                if (ownDead.length > 0) {
-                    updateEffectInstance(u, FAN_YAO_KIND, { feudCount: (inst.feudCount || 0) + ownDead.length });
-                }
                 const A2 = (data && data.A) || c.A;
                 const B2 = (data && data.B) || c.B;
                 const ownTeam = teamOf(u, A2, B2);
+                const ownDead = dead.filter(d => {
+                    if (!d || d.uid === u.uid) return false;
+                    if (A2 && B2) return teamOf(d, A2, B2) === ownTeam;
+                    return d.camp === u.camp;
+                });
+                if (ownDead.length > 0) {
+                    updateEffectInstance(u, FAN_YAO_KIND, { feudCount: (inst.feudCount || 0) + ownDead.length });
+                }
                 const aliveOwn = (ownTeam || []).filter(o => o && o.alive).length;
                 if ((inst.feudCount || 0) >= feudReveal) {
                     revealUnit(c, data, `血仇积满 ${feudReveal} 层`);
@@ -204,7 +209,10 @@ registerAbilityCard({
                 if (isPendingDeath(self)) { if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[拦] pendingDeath ${self.name} skillKey=${data && data.abilityId}`); return; }
                 const unit = data && data.unit;   // 施法者（出招账本的持有者）
                 if (!unit || unit.uid === self.uid || !unit.alive) return;   // 排除自己
-                if (unit.camp === self.camp) return;   // 只咬敌方施法者
+                const sameSide = (ctx && ctx.A && ctx.B)
+                    ? (teamOf(unit, ctx.A, ctx.B) === teamOf(self, ctx.A, ctx.B))
+                    : (unit.camp === self.camp);
+                if (sameSide) return;   // 只咬敌方施法者
                 const LENG_QIAN = requireSkillParams(ctx.owner, 'lengMianHanTie');
                 const biteRate = LENG_QIAN.biteRate;
                 const growPicks = LENG_QIAN.growPicks;
@@ -286,7 +294,7 @@ export const huQingNiuFieldHandler = {
             handler: (data) => {
                 if (!self.alive) return;
                 const dead = (data && data.deadUnits) || [];
-                const targets = (selfTeam || []).filter(u => u && u.alive && u.camp === self.camp);
+                const targets = (selfTeam || []).filter(u => u && u.alive);
                 if (!dead.length || !targets.length) return;
                 const grantLines = [];
                 const perUid = new Map();
