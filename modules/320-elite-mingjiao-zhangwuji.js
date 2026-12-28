@@ -1,14 +1,15 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 30.3 KB（31058 字节）
+// 预估字节数：约 30.7 KB（约 31410 字节）
 // V2.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V2.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
+// V2.1.1 | 2026-12-28 补回迁移技能卡时丢失的专属奥义「奥义·九阳大成」registerEnergyUlt 注册（修复 energy-ult-case 张无忌用例基线红）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.0';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -414,5 +415,24 @@ registerAbilityCard({
                     group.data.entries.push({ factType: FACT_TYPES.RONG_HUI_BONUS, data: { unitName: unit.name, extra, targetUid: target.uid, targetAlive: target.alive, targetAtk: Math.floor(getStat(target, 'atk')), targetDef: Math.floor(getStat(target, 'def')) } });
                 }
             }
+    }
+});
+// 能量奥义·九阳大成（2026-12-25 V2.0.0 自 modules/373 迁回本模块，经 registerEnergyUlt 自注册）
+// V2.1.1 恢复：91017c09 技能卡迁移误删本段，导致张无忌满能无专属奥义可放
+registerEnergyUlt({
+    key: 'zhang', name: '奥义·九阳大成', priority: 10,
+    match: (u) => !!(u && hasHeroFlag(u, 'isZhang')),
+    cast: (unit, ctx, api) => {
+        const p = api.EU().zhang;
+        api.addMod(unit, 'atk', { source: '奥义·九阳大成', value: p.atk, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'def', { source: '奥义·九阳大成', value: p.def, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.addMod(unit, 'maxHp', { source: '奥义·九阳大成', value: p.maxHp, ttl: 'permanent', group: 'energyUltZhang', op: 'add', kind: 'growth' });
+        api.refreshMaxHp(unit, null, '奥义·九阳大成');
+        const maxHpNow = api.getStat(unit, 'maxHp');
+        const healRaw = Math.max(1, Math.round(maxHpNow * p.healPct));
+        api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·九阳大成');
+        api.emitHpChange(unit);
+        api.announce(`☀ 战士加成 +1 层（攻+${p.atk} 防+${p.def} 血+${p.maxHp}）+ 九阳回血 ${Math.round(p.healPct * 100)}%（+${healRaw}）`);
+        return true;
     }
 });

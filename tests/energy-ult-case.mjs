@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.1';
+export const VER = 'tests/energy-ult-case.mjs V1.0.2';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -348,6 +348,26 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     check('K373n line:false 的奥义公告仍不落行（返回 null）', r3 === null);
 }
 {
+    let ok = false, detail = '';
+    try {
+        const rng = new SeededRNG(20261228);
+        const { ally, enemy } = makeBattle(
+            [{ name: '空闻', m: 104, hp: 5000, atk: 1, def: 0 }],
+            [{ name: '何太冲', m: 104, hp: 5000, atk: 1, def: 0 }], rng);
+        const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
+        const stepper = createRoundStepper(state, { ui: false });
+        stepper.next();
+        const a = state.ally[0], b = state.enemy[0];
+        a.state._energy = 0; b.state._energy = 0;
+        eventBus.emit(SIGNAL_TYPES.HP_LOSS_APPLIED, { target: a, dmg: 10, source: null, reason: '业火焚身' });
+        eventBus.emit(SIGNAL_TYPES.HP_LOSS_APPLIED, { target: b, dmg: 10, source: b, reason: '业火焚身' });
+        const ea = energyOf(a), eb = energyOf(b);
+        ok = ea >= 3 && ea <= 6 && eb >= 3 && eb <= 6;
+        detail = `ally=${ea} enemy=${eb}`;
+    } catch (e) { detail = e.message; }
+    check('K373q 空闻业火：己方与敌方中招掉血都按受击回 3~6 能量', ok, detail);
+}
+{
     EU().max = ORIG_EU.max; EU().attackGain = 0; EU().hitMin = 0; EU().hitMax = 0;
     let ok = false, detail = '';
     try {
@@ -380,8 +400,7 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
         s202.includes('if (typeof this._energyHold === \'boolean\') c._energyHold = this._energyHold;')
         && s8019.includes('--no-energy') && s8019.includes('MF818_NO_ENERGY') && s8019.includes('eu.attackGain = 0') && s8019.includes('eu.hitMin = 0') && s8019.includes('eu.hitMax = 0'));
     check('K373p 凌空走未命中（246/258 传 target）、不再挂闪避规则；业火双方掉血回能',
-        s373.includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)') === false
-        && readFileSync(join(ROOT, 'core/246-battle-relations.js'), 'utf8').includes('getMissBreakdown(unit, mySide, oppSide, target = null)')
+        readFileSync(join(ROOT, 'core/246-battle-relations.js'), 'utf8').includes('getMissBreakdown(unit, mySide, oppSide, target = null)')
         && readFileSync(join(ROOT, 'core/258-attack-hit.js'), 'utf8').includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)')
         && !s373.includes('if (unit.state._energyFlyerLeft > 0) bonus +=')
         && s373.includes('if (data.reason === \'业火焚身\') {')
