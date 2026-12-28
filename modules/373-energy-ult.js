@@ -1,6 +1,6 @@
 import { getStateButterflyHost } from '../core/260-state-accessors.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 22.6 KB（约 23170 字节）
+// 预估字节数：约 24.5 KB（约 24483 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
 //   五个专属奥义：张无忌·九阳大成 / 韦一笑·青翼幻影 / 小昭·姊·蝶附双飞 / 小昭·妹·天罗地网 / 空智·醍醐灌顶。
 // V1.1.0 | 2026-12-25 无专属奥义的角色按职业给通用奥义：
@@ -31,14 +31,16 @@ import { getStateButterflyHost } from '../core/260-state-accessors.js';
 // V2.5.0 | 2026-12-28 三渡（渡厄/渡劫/渡难）统一改用奥义·职业精进（priority 5，压过防战/飞行通用奥义），按本局职业给对应职业加成
 // V2.6.0 | 2026-12-28 三渡同气连枝：任一三渡实际回复能量时，同阵营另外两渡各同时回复其 1/2（向下取整；共享回能不二次扩散）
 // V2.7.0 | 2026-12-28 新增对外统一加能出口 grantEnergy（供成昆幻影伪装成功混乱敌人后回 5 能量）
-export const VER = 'modules/373-energy-ult.js V2.7.0';
+// V2.8.0 | 2026-12-28 空闻业火修复：业火焚身不再给任何一方回能（此前只喂敌方充电）；回能过滤与三渡同气连枝
+//   改走 core/203 teamOf 统一敌我关系（不再按 camp 判敌我，魅惑/傀儡/策反场景不再判错）
+export const VER = 'modules/373-energy-ult.js V2.8.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { pushFact } from '../infra/102-core-utils.js';
-import { resolveTargetRelation } from '../core/203-battle-utils.js';
+import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerRoundInstallHook, registerRoundFactDrainHook } from '../core/219-mechanic-registry.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
@@ -263,9 +265,13 @@ function gainEnergy(unit, amount, raw, fromSanDuShare) {
         const share = Math.floor(gained / 2);
         if (share > 0) {
             const seen = new Set();
+            const A = _teams.A;
+            const B = _teams.B;
             for (const u of allUnitsOf(raw)) {
                 if (!u || !u.alive || u.uid === unit.uid || seen.has(u.uid)) continue;
-                if (u.camp !== unit.camp || !isSanDuUnit(u)) continue;
+                if (!isSanDuUnit(u)) continue;
+                const sameSide = (A && B) ? (teamOf(u, A, B) === teamOf(unit, A, B)) : (u.camp === unit.camp);
+                if (!sameSide) continue;
                 seen.add(u.uid);
                 gainEnergy(u, share, raw, true);
             }
@@ -425,10 +431,16 @@ function installEnergyUltHooks() {
         if (!data || !data.target) return;
         const t = data.target;
         if (data.reason === '攻击伤害') return;
+        // 空闻业火：全场无差别灼烧，不算「敌方出手」→ 敌我双方都不因业火回能（此前敌方白拿 3~6 能量）
+        if (data.reason === '业火焚身') return;
         if (!(data.dmg > 0) || !t.alive || t.hp <= 0) return;
         const src = data.source;
-        if (!src || src.uid === t.uid || !src.camp || !t.camp || src.camp === t.camp) return;
-        addHitEnergy(t, { log: null, A: _teams.A, B: _teams.B });
+        if (!src || src.uid === t.uid) return;
+        const A = _teams.A;
+        const B = _teams.B;
+        const sameSide = (A && B) ? (teamOf(src, A, B) === teamOf(t, A, B)) : (src.camp === t.camp);
+        if (sameSide) return;
+        addHitEnergy(t, { log: null, A, B });
     });
 }
 

@@ -43,6 +43,14 @@
   "retired": [
     {
       "date": "2026-12-28",
+      "judgement": "一次性只读普查（源码文本锚点普查 / 体检规则判定类型普查）常驻 run-all OBSERVES",
+      "script": "tests/source-anchor-census.mjs + tests/health-rule-type-census.mjs",
+      "reason": "线 C 加一退一：两份普查结论已写文档/看板，脚本归档 tests/_archive/ 留档，不再常驻 OBSERVES 占预算（抵补 V1.87.1 新增两条 Bug 回放守门，OBSERVES 97→95）",
+      "replacedBy": "tests/_archive/README.md + V1.87.1 Bug证据链切片自检 / Bug定向回放覆盖（仍需复跑可 node tests/_archive/<文件名>.mjs）"
+    },
+    {
+      "date": "2026-12-28",
+
       "judgement": "一次性取证探针（forensic:true）常驻 run-all OBSERVES + --forensic 开关",
       "script": "tests/run-all.mjs（5 件探针：xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split）",
       "reason": "线 C 三层分层：一次性审计结论写文档、脚本归 tests/_archive/，不再常驻 run-all 占预算；--forensic 开关与 forensic:true 过滤口径一并退役（OBSERVES 直接全跑）",

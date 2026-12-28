@@ -1,3 +1,4 @@
+// V1.87.2 | 2026-12-28 线C 加一退一守卫回绿：退役已结案归档的「源码文本锚点只读普查」「体检规则判定类型普查」两条 OBSERVES（移入 tests/_archive/），抵补 V1.87.1 新增的两条 Bug 回放守门，OBSERVES 97→95 回到 freeze 上限；判据/阈值/基线/退码零改。
 // V1.87.1 | 2026-12-28 Bug 证据链/回归守门配套：OBSERVES 增挂「Bug证据链切片自检」tests/bug-evidence-selftest.mjs +「Bug定向回放覆盖」tests/bug-targeted-replay.mjs（只读离线/定向回放，不进 CHECKS，不改退码口径/判据/阈值/基线）。
 // V1.87.0 | 2026-12-28 线C 收尾：默认档收口为「只跑硬门禁层」——不带参数只跑 gateSet 白名单（15 项，HEALTH_TIERS.json 唯一真源），不再默认跑全量；全量走 --full（CHECKS 38 + OBSERVES 95，可叠 --quick 跳 heavy）；观测层合并报表走 --observe（非门禁观测层跑完合成一张表，只读不拦 push EXIT=0）。判据/阈值/基线/退码口径（gateFailed）零改，run-all-integrity-selftest 7 条不变量锚点原样保留。
 // V1.86.0 | 2026-12-28 线C 一次性审计归档：5 件 forensic 探针（xinhun-death-targeted-case / spider-dead-target-case / phantom-confuse-brother-case / xiaozhao-horse-carry-case / claw-hit-shield-split）迁入 tests/_archive/，run-all 的 5 条 OBSERVES 登记 + --forensic 开关一并退役；OBSERVES 直接全跑，CHECKS 分母/退码口径/判据/阈值/基线零改。
@@ -362,7 +363,7 @@ import { formatRedRows, formatObserveRows } from './health-red-attribution.mjs';
 //   本件只做机械静态判定（读内容表阈值 + 读主代码判定序列 + 合成穷举），**不改主代码一行**，
 //   判红与否属拍板权 ⇒ 挂 OBSERVES + hard: true（确定型守门），不改 CHECKS 分母、不改退码口径。
 // V1.80.7 | 2026-12-23 看板 #369：挂「公共clean口径等价性对拍」取证脚本到 OBSERVES（不改 CHECKS 分母、不改退码口径）。
-export const VER = 'tests/run-all.mjs V1.87.1';
+export const VER = 'tests/run-all.mjs V1.87.2';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -869,9 +870,7 @@ const OBSERVES = [
     // V1.83.0 | 2026-12-25 看板 #417：注册面 6 条硬判据逐一内存造红自测（R03 契约真源回源 core/240 后 6/6 PASS、1.4s、基线 0 硬违规）；
     //   纯静态只读不写盘 ⇒ 挂 OBSERVES + hard:true，不改 CHECKS 分母/退码口径。
     { name: '注册面6条硬判据自测(静态)', script: 'tests/registry-audit.mjs', args: ['--selftest'], hard: true },
-    // V1.83.2 | 2026-12-25 看板 #444：两条只读普查挂 OBSERVES + hard:true（只报不判红，不进 CHECKS，退码口径不变）。
-    { name: '源码文本锚点只读普查', script: 'tests/source-anchor-census.mjs', args: [], hard: true },
-    { name: '体检规则判定类型普查(只读)', script: 'tests/health-rule-type-census.mjs', args: [], hard: true },
+    // V1.87.2 | 2026-12-28 加一退一：源码文本锚点普查 / 体检规则判定类型普查 已结案归档 tests/_archive/，退役两条 OBSERVES 给 Bug 证据链/定向回放两条让位。
     // V1.84.0 | 2026-12-26 看板 #449：红项归因分类器自证挂 OBSERVES + hard:true（只读不判红，不进 CHECKS，退码口径不变）。
     { name: '体检红项归因分类器自检(只读)', script: 'tests/health-red-attribution.mjs', args: ['--selftest'], hard: true },
     // V1.84.1 | 2026-12-26 能量机制后续优化：新增能量回归用例挂 OBSERVES + hard:true（只加覆盖，不动 CHECKS 分母/退码）。
