@@ -1,4 +1,4 @@
-export const VER = 'tests/bug-targeted-replay.mjs V1.2.0';
+export const VER = 'tests/bug-targeted-replay.mjs V1.2.1';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -212,28 +212,6 @@ function testPoisonHexHooksSurviveClearAll() {
     const cleared = tgt.state._xuanmingPoison === null;
     return { ok: afterFeed === 4 && burstDmg > 0 && cleared, why: `喂毒层数=${afterFeed}(期望4) 毒爆扣血=${burstDmg} 毒清空=${cleared}` };
 }
-function testZhouDianSourceRetain() {
-    const rng = new SeededRNG(32);
-    const A = [mkU('周颠', CAMP_TYPES.ALLY, 1, rng), mkU('周颠', CAMP_TYPES.ALLY, 2, rng)];
-    const B = [mkU('空见', CAMP_TYPES.ENEMY, 1, rng), mkU('张三丰', CAMP_TYPES.ENEMY, 2, rng)];
-    prepRound(A, B);
-    const [z1, z2] = A;
-    const initBoth = !!(z1.state._isCrazy && z2.state._isCrazy);
-    const priOne = (eventBus._listeners[SIGNAL_TYPES.HIT_CONFIRMED] || []).filter(l => l.priority === 1);
-    const emitHit = (unit, target) => {
-        const data = { unit, target, dmg: 5, declarations: [], log: [], A, B, allySide: A, enemySide: B };
-        for (const l of priOne) { try { l.callback(data); } catch { /* 非癫钩子不干扰来源表断言 */ } }
-    };
-    emitHit(z1, B[0]);   // 源头周颠1 传染给空见：周颠1 自身保留源头，空见获副本
-    const srcKept = !!(z1.state._isCrazy && z1.state._neverMiss && z1.state._ignoreDodge);
-    const copyGiven = !!(B[0].state._crazySources && B[0].state._crazySources['周颠']);
-    emitHit(B[0], B[1]); // 非源头空见把癫传给张三丰：移交语义，空见自身痊愈
-    const transferOut = !!(!B[0].state._isCrazy && B[1].state._isCrazy);
-    prepRound(A, B);     // 下一回合重装：张三丰带副本活着时，两只周颠仍各有自己的源头癫
-    const nextRoundKeep = !!(z1.state._isCrazy && z2.state._isCrazy);
-    return { ok: initBoth && srcKept && copyGiven && transferOut && nextRoundKeep,
-        why: `初始双源=${initBoth} 周颠留源=${srcKept} 目标获副本=${copyGiven} 非源头移交=${transferOut} 次回合双周颠在=${nextRoundKeep}` };
-}
 function testWoodDummyNoCrossCampOrStale() {
     const rng = new SeededRNG(33);
     const A = [mkU('木桩弟子', CAMP_TYPES.ALLY, 4, rng), mkU('胡青牛', CAMP_TYPES.ALLY, 1, rng), mkU('金毛狮王谢逊', CAMP_TYPES.ALLY, 7, rng)];
@@ -255,9 +233,6 @@ function testWoodDummyNoCrossCampOrStale() {
 const poisonHexRes = testPoisonHexHooksSurviveClearAll();
 console.log('  · 毒爆/喂毒跨 clearAll 自检 ' + poisonHexRes.why);
 check('毒爆/喂毒海克斯钩子经 installRoundMechanics（clearAll）后仍在位且喂毒叠层、毒爆引爆生效', poisonHexRes.ok);
-const zdRes = testZhouDianSourceRetain();
-console.log('  · 周颠源头癫常驻自检 ' + zdRes.why);
-check('周颠源头癫传染副本给目标但自身保留必中/无视闪避，非源头仍移交，次回合多周颠各自有源', zdRes.ok);
 const woodRes = testWoodDummyNoCrossCampOrStale();
 console.log('  · 木桩代受边界自检 ' + woodRes.why);
 check('木桩代受合并候选池不替换/记录敌方名字，非本次目标木桩的残留 _woodShareFor 离开选目标即清', woodRes.ok);

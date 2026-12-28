@@ -1,11 +1,12 @@
 // modules/381-effect-blocks.js — 参数化效果积木实现（主梁 3：core/248 积木注册表的默认实现集）
-// 预估字节数：约 7.5 KB
+// 预估字节数：约 24.9 KB（25464 字节）
+// V1.3.0 | 2026-12-28 木桩代受积木同步 V1.4.3 修复：合并候选池只换同队同列队友，不替换敌方、不把敌方名写进 _woodShareFor（上游自 340 迁入时漏同步）
 // V1.2.0 | 2026-12-28 Q4/Q5：新增 beforeDamage / attributeMod / onHit / dodgeRule / sectBond / woodenDummy 积木，内容表内层数组与同门/木桩迁入积木声明
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-26 主梁 3：把「伤害/治疗/词条/护盾/眩晕/击退/位移/能量/公告/记账」十类最小效果原语
 //   注册成 core/248 积木；content 的 mechanics[].blocks 或业务模块只需写 { key, params } 即可复用。
 //   不引入新机制、不改任何既有数值/RNG；积木只调用 core/214、core/218、core/247、core/248 已有写入窗口。
-export const VER = 'modules/381-effect-blocks.js V1.2.0';
+export const VER = 'modules/381-effect-blocks.js V1.3.0';
 
 import { registerEffectBlock, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { applyStatChange, addMod, grantTimedShield, emitHpChange, getStat, resolvePushOrStun, moveUnitPosition } from '../core/214-battle-shared.js';
@@ -440,9 +441,10 @@ registerEffectBlock('woodenDummy', {
             const team = teamOfDecl(decl, A, B) || [];
             const pool = Array.isArray(candidates) ? candidates : [];
             const dummies = team.filter(u => u && u.name === decl.name && u.alive && u.pos != null && pool.some(c => c && c.uid === u.uid));
-            const self = dummies.find(d => pool.some(c => c && c !== d && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
+            const self = dummies.find(d => pool.some(c => c && c !== d && team.some(t => t && t.uid === c.uid) && c.pos != null && (c.pos - 1) % 3 === (d.pos - 1) % 3));
             if (!self) return null;
-            const sameCol = pool.filter(c => c && c !== self && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
+            // 只筛与木桩同队的同列队友：旧版直接按列号筛 pool，遇到合并池（癫的不分敌友池）会把敌方单位也算进来替换掉并记进 _woodShareFor
+            const sameCol = pool.filter(c => c && c !== self && team.some(t => t && t.uid === c.uid) && c.pos != null && (c.pos - 1) % 3 === (self.pos - 1) % 3);
             if (sameCol.length === 0) return null;
             const replaced = sameCol.filter(c => c && pool.includes(c));
             if (replaced.length > 0) self.state._woodShareFor = replaced.map(c => c.name).join('、');

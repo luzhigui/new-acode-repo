@@ -1,5 +1,5 @@
 {
- "ver": "31b86962fda5c55323dc9b086feaa2a66d18fa86645149d9ecd2e89f8a1b5134",
+ "ver": "cc3d285dd7fd8095ab5013953cd7dbcc81f57185a2779318653074bff9ac00d0",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -589,7 +589,7 @@
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
-   "734b89326857a2f0e7343c8cd14c2ec447d66fa1a9386a905ceacd14e71f0cd1"
+   "a4ade988cd1194a331433a8c2592a81a11c8ee0c9a9cdb564f12dc40e15e48cd"
   ],
   [
    "modules/334-common-absorb.js",
@@ -777,7 +777,7 @@
   ],
   [
    "modules/381-effect-blocks.js",
-   "48aef2e37b64a29802b29b5e1a0913aa28d4b03e26687016e9b7392ffa580531"
+   "9481a2e678f8b5811a89b679869591b76710785db375ef413e1000c900965642"
   ],
   [
    "player/501-player-text.js",
