@@ -1,5 +1,6 @@
 // modules/317-elite-mingjiao.js — 明教精英注册入口（barrel；组件实现在 27elite-mingjiao-*.js）
-// 预估字节数：约 5.6 KB（5700 字节）
+// 预估字节数：约 6.1 KB（6263 字节）
+// V7.7.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V7.7.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V7.6.0 | 2026-12-27 线A：雄鹰迁技能卡 eagle.zhenChi
 export const VER = 'modules/317-elite-mingjiao.js V7.7.0';
 

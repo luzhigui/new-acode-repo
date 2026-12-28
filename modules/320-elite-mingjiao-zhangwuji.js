@@ -1,7 +1,8 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/260-state-accessors.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
-// 预估字节数：约 27.0 KB（27693 字节）
+// 预估字节数：约 30.3 KB（31058 字节）
+// V2.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V2.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
 // V1.7.0 | 2026-12-25 圣火令掉落修饰（holyTokenLuck 倍率/首杀必掉/圣火令门控 + 武学奇才必掉）改由本模块经 core/208 registerTokenDropModifier 注册
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配

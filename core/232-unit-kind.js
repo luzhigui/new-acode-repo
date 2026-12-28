@@ -1,5 +1,6 @@
 // core/232-unit-kind.js — 单位形态标记统一访问层（拒马/幼狮/小昭·妹），兼容旧序列化字段
-// 预估字节数：约 2.5 KB（2590 字节）
+// 预估字节数：约 2.9 KB（2953 字节）
+// V1.2.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.2.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.1.0 | 2026-12-24 收编 isSisterHexEnhanced（原 core/214 的姐强化判定，源码未变）
 // V1.0.0 | 2026-12-24 形态判定收口到 helper；isHorse/isLionCub/isXiaoZhaoBrother 旧字段保持可枚举写入，golden 快照不变
 export const VER = 'core/232-unit-kind.js V1.2.0';

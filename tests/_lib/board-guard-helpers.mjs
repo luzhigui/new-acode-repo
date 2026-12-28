@@ -1,6 +1,8 @@
 // tests/_lib/board-guard-helpers.mjs — 看板守卫公共件（second-source-scan ⑦ 铁证收编：
 //   parseTaskRow/firstOccurrenceState/countOpen 在 board-open-seed-guard 与 board-state-count-guard
 //   逐字重复/仅差注释，抽唯一来源；调用方改为 import，逻辑零动。2026-12-26）
+// V1.0.0 | 2026-12-26 看板守卫公共件收编（parseTaskRow/firstOccurrenceState/countOpen 唯一来源；逻辑零动）
+export const VER = 'tests/_lib/board-guard-helpers.mjs V1.0.0';
 export const TASK_ROW_RE = /^\|\s*(\d+)\s*\|/;
 
 export function parseTaskRow(line) {
