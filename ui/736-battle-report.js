@@ -1,11 +1,11 @@
 // ui/736-battle-report.js — 战报弹窗（战斗统计展示+导出，从 ui/705 拆出）
-// 预估字节数：约 12.3 KB（12636 字节）
+// 预估字节数：约 11.8 KB（12071 字节）
+// V1.0.2 | 2026-12-28 战报按钮改名「复制统计」并复用统一统计文案（同名单位带①②）
 // V1.0.1 | 2026-12-27 标题/复制文案兼容平局（不再显示「平局获胜」）
 // V1.0.0 | 2026-12-25 从 ui/705-main-dialogs.js 拆出 showBattleReport，705 保留兼容转口
-
-export const VER = 'ui/736-battle-report.js V1.0.1';
+export const VER = 'ui/736-battle-report.js V1.0.2';
 import { hasHeroFlag } from '../core/202-unit.js';
-import { showModal, showAlert, copyLogToClipboard } from './701-main-utils.js';
+import { showModal, showAlert, copyLogToClipboard, buildStatsSummaryText } from './701-main-utils.js';
 import { AudioManager } from '../modules/304-audio-manager.js';
 import { GlobalStore, getPlayerContext } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -161,18 +161,10 @@ export function showBattleReport(battleResultForInfo) {
     attachSaveBattleReportButton(btnDiv, () => getBattleRecording());
 
     let copyBtn = document.createElement('button');
-    copyBtn.textContent = '📋 复制战报';
+    copyBtn.textContent = '📋 复制统计';
     copyBtn.style.cssText = 'background:#4caf50;color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-weight:bold;';
     copyBtn.onclick = () => {
-        let text = '战斗结果：' + (winner === '平局' ? '平局' : winner + '获胜') + '\n\n';
-        text += '--- 明教 ---\n';
-        ally.forEach(u => {
-            text += `${u.name}(${u.role}) 输出${Math.round(u.dmgDealt||0)} 承伤${Math.round(u.dmgTaken||0)} 治疗${Math.round(u.healDone||0)} 闪避${Math.round(u.dodgeCount||0)} 暴击${Math.round(u.critCount||0)} ${u.alive?'存活':'阵亡'}\n`;
-        });
-        text += '\n--- 六大派 ---\n';
-        enemy.forEach(u => {
-            text += `${u.name}(${u.role}) 输出${Math.round(u.dmgDealt||0)} 承伤${Math.round(u.dmgTaken||0)} 治疗${Math.round(u.healDone||0)} 闪避${Math.round(u.dodgeCount||0)} 暴击${Math.round(u.critCount||0)} ${u.alive?'存活':'阵亡'}\n`;
-        });
+        const text = buildStatsSummaryText(ally, enemy, winner);
         // 终极兼容方案：Clipboard API 失败则降级为 execCommand
         const fallbackCopy = (txt) => {
             const ta = document.createElement('textarea');
@@ -183,7 +175,7 @@ export function showBattleReport(battleResultForInfo) {
             ta.select();
             try {
                 const ok = document.execCommand('copy');
-                if (ok) showAlert('战报已复制');
+                if (ok) showAlert('统计已复制');
                 else showAlert('复制失败，请长按文本手动复制');
             } catch (e) {
                 showAlert('复制失败，请长按文本手动复制');
@@ -191,7 +183,7 @@ export function showBattleReport(battleResultForInfo) {
             document.body.removeChild(ta);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => showAlert('战报已复制')).catch(() => fallbackCopy(text));
+            navigator.clipboard.writeText(text).then(() => showAlert('统计已复制')).catch(() => fallbackCopy(text));
         } else {
             fallbackCopy(text);
         }

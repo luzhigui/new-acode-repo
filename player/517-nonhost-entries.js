@@ -1,6 +1,7 @@
 // player/517-nonhost-entries.js — 联网从机入口 + 战报回放入口，与 player/503 共享 player/515 运行时
-// 预估字节数：约 13.2 KB（13500 字节）
-export const VER = 'player/517-nonhost-entries.js V1.0.0';
+// 预估字节数：约 9.6 KB（9860 字节）
+// V1.0.1 | 2026-12-28 从机战报录制补开局阵容快照（复制日志头部「初始阵容」用）
+export const VER = 'player/517-nonhost-entries.js V1.0.1';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { setBattleRng, setPresentationRng } from '../core/214-battle-shared.js';
@@ -60,7 +61,11 @@ export async function playBattleGuest() {
     let isBattleOver = false, finalWinner = null, finalStep = null, firstStep = true;
 
     // 战报导出：从机也录一份（step 是房主发来的净化数据，喂回去即可）
-    startBattleRecording({ stage: null, mode: 'pvp-guest', seed: null });
+    const guestLineup = [
+        ...((c.UI && c.UI.allyTeam) || []).map(u => ({ uid: u.uid, name: u.name, role: u.role, pos: u.pos, camp: 'ally' })),
+        ...((c.UI && c.UI.enemyTeam) || []).map(u => ({ uid: u.uid, name: u.name, role: u.role, pos: u.pos, camp: 'enemy' }))
+    ];
+    startBattleRecording({ stage: null, mode: 'pvp-guest', seed: null, lineup: guestLineup });
 
     while (!isBattleOver) {
         if (abortSig.aborted) return;
