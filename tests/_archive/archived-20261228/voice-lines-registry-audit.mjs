@@ -1,4 +1,4 @@
-export const VER = 'tests/voice-lines-registry-audit.mjs V1.1.0';
+export const VER = 'tests/_archive/archived-20261228/voice-lines-registry-audit.mjs V1.1.0';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

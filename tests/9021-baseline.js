@@ -1,3 +1,4 @@
+// VER-HOLD-DECL 第 136 轮：VER 刻意保持 V1.7.1，不追到 V1.7.2（Q10 瘦身误删标记，本次恢复；基线耦合说明见 ver-drift HOLD_WHITELIST）
 export const VER = 'tests/9021-baseline.js V1.7.1';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (url) => {

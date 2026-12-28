@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/d6-summon-case.mjs V1.0.0';
+export const VER = 'tests/_archive/archived-20261228/d6-summon-case.mjs V1.0.0';
 import { FACT_TYPES as FT } from '../infra/106-battle-enums.js';
 import { rule325 } from './health-rules/9167-d6-butterfly-host-cleanup.js';
 import { rule326 } from './health-rules/9168-d6-butterfly-window-payload.js';
