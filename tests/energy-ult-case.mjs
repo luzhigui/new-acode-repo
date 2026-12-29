@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.3';
+export const VER = 'tests/energy-ult-case.mjs V1.0.4';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,6 +28,8 @@ const { createRoundStepper } = await import(U('core/210-battle-round.js'));
 const { CAMP_TYPES, FACT_TYPES, SIGNAL_TYPES } = await import(U('infra/106-battle-enums.js'));
 const { eventBus } = await import(U('infra/101-event-bus.js'));
 const { getMissBreakdown } = await import(U('core/203-battle-utils.js'));
+const { resolveAttackHit } = await import(U('core/258-attack-hit.js'));
+const { setBattleRng } = await import(U('core/239-battle-runtime-context.js'));
 const { registerRoundHook } = await import(U('core/208-registry-elite.js'));
 const { renderLog } = await import(U('render/406-fact-registry.js'));
 await import(U('render/407-facts-attack.js'));   // 注册 SKILL_ANNOUNCE 等 fact 渲染器
@@ -395,6 +397,32 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     } catch (e) { detail = e.message; }
     EU().attackGain = ORIG_EU.attackGain; EU().hitMin = ORIG_EU.hitMin; EU().hitMax = ORIG_EU.hitMax;
     check('K373o attackGain/hitMin/hitMax 全 0：对局正常跑完、全体能量恒 0、无奥义', ok, detail);
+}
+{
+    // K373s 凌空 3 层：伪 RNG 固定掷 20（地面基础未命中 6 + 凌空 30 = 36），每次都应判定未命中并扣 1 层
+    let ok = true, detail = '';
+    try {
+        const rng = new SeededRNG(20261229);
+        const { ally, enemy } = makeBattle(
+            [{ name: '张无忌', m: 104, role: '飞行', hp: 5000, atk: 10, def: 0 }, DUMMY, DUMMY, DUMMY, DUMMY],
+            [{ name: '何太冲', m: 104, role: '战士', hp: 5000, atk: 10, def: 0 }, DUMMY, DUMMY, DUMMY, DUMMY], rng);
+        const target = ally[0], attacker = enemy[0];
+        target.state._energyFlyerLeft = 3;
+        const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
+        const rig = new SeededRNG(20261229);
+        rig.nextInt = () => 20;
+        setBattleRng(rig);
+        const trace = [];
+        for (let i = 0; i < 3; i++) {
+            const before = target.state._energyFlyerLeft;
+            const res = resolveAttackHit(attacker, target, {}, { dodgeBonus: 0 }, eventBus, { A: ally, B: enemy, log: [], state });
+            trace.push(`${before}->${target.state._energyFlyerLeft}:${res && res.skipped ? 'miss' : 'hit'}`);
+            if (!res || res.skipped !== true || target.state._energyFlyerLeft !== before - 1) ok = false;
+        }
+        if (target.state._energyFlyerLeft !== 0) ok = false;
+        detail = trace.join(' ');
+    } catch (e) { ok = false; detail = e && e.stack ? e.stack.split('\n')[0] : String(e); }
+    check('K373s 凌空 3 层每层都吃 +30% 未命中且判定后再扣层', ok, detail);
 }
 {
     const s373 = readFileSync(join(ROOT, 'modules/373-energy-ult.js'), 'utf8');

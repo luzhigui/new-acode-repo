@@ -1,9 +1,10 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：七伤拳/回春术/冲刺/同归于尽
-// 预估字节数：约 28 KB（28500 字节）
+// 预估字节数：约 19 KB（约 19500 字节）
+// V8.1.1 | 2026-12-29 同归于尽反噬：先读凌空当前层数算未命中，再扣 1 层
 // V8.0.0 | 2026-12-27 线 A「卡 + 专属舞台」：从 legacy registerElite 回合组件迁成 core/247 技能卡 tangWenLiang.qiShangQuan
 //   （8 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    专属冲刺舞台仍由 fact 载荷 dash + fx/616 负责，卡只产机制逻辑与载荷；allowDead 保同归于尽阵亡反噬与旧组件一致）。
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.1.0';
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.1.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getEffectInstance } from '../core/248-effect-instances.js';
 
@@ -290,8 +291,8 @@ registerAbilityCard({
                 const deadSide = deadOnA ? data.allySide : data.enemySide;
                 const victimSide = resolveTargetRelation(victim, data.allySide || []) !== 'enemy' ? data.allySide : data.enemySide;
                 const rng = getBattleRng();
-                if (victim.state && victim.state._energyFlyerLeft > 0) victim.state._energyFlyerLeft--;
                 const missChance = getMissBreakdown(dead, deadSide, victimSide, victim).total;
+                if (victim.state && victim.state._energyFlyerLeft > 0) victim.state._energyFlyerLeft--;
                 if (missChance > 0 && rng.nextInt(1, 100) <= missChance) {
                     if (data.log) pushSkillAnnounce(data.log, dead, '同归于尽', `💥 唐文亮·同归于尽：阵亡反噬 ${victim.name} → 打空了`, { floatText: '💥', floatUid: dead.uid });
                     return;

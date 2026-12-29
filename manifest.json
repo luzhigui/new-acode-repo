@@ -1,5 +1,5 @@
 {
- "ver": "e8e90dec51f86f93f0c3f0f5d909ffc4cba615b5148b45373d64de8c4c088f03",
+ "ver": "4ed4e97b059e575742f2d8767192aa181897483a40afad962ffd8ba9bbb64609",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -249,7 +249,7 @@
   ],
   [
    "core/258-attack-hit.js",
-   "91b54efa2ca4cbb3562f65510e3a0cd39399e45e7881497a7f51e3c8a8268296"
+   "bb84e5aa49d579ff149170c0ffbba2e6beeedf6185ed86b2d6fc3436065f8928"
   ],
   [
    "core/259-attack-group.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "06d3c06155669fe4ed274f6d103765ca56e34c3017d9da8e7dc4a354a1038c57"
+   "f4a6d021071b24a48ef0de62aa93290febe5221d927cf50ca634af58a1aad283"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
