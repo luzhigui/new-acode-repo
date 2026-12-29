@@ -18,9 +18,9 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 
 import { findSelf, syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_DEF_BONUS, SAN_DU_HP_BONUS, SAN_DU_FORTIFY_REBOUND, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
-import { blazeLionKingHandler } from './367-elite-sixsects-blaze-lion.js';
+import './367-elite-sixsects-blaze-lion.js';
 import { demonXiexunHandler } from './368-elite-sixsects-demon-xiexun.js';
-export { blazeLionKingHandler, demonXiexunHandler };
+export { demonXiexunHandler };
 
 // ── 三大高僧的固定被动 ──
 // 三渡本尊名单：阵位技（2 号位严阵以待 / 受击反弹）只认三渡本人，
@@ -225,5 +225,4 @@ export const monkFixedBuffHandler = {
 };
 
 registerMechanicHandler(MECHANIC_TYPES.MONK_FIXED_BUFF, monkFixedBuffHandler);
-registerMechanicHandler(MECHANIC_TYPES.BLAZE_LION_KING, blazeLionKingHandler);
 registerMechanicHandler(MECHANIC_TYPES.DEMON_XIEXUN, demonXiexunHandler);

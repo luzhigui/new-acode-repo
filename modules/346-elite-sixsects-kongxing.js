@@ -1,15 +1,16 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 预估字节数：约 7.7 KB（7861 字节）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.3.3';
+// 预估字节数：约 8.1 KB
+// V2.4.0 | 2026-12-29 线A-6：空性·以武会友由 type handler 迁移为 core/247 技能卡（KONG_XING_CLAW 由 mechanicType 接管）
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.4.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, refreshMaxHp, getBattleRng, getStat, applyStatChange, emitHpChange } from '../core/214-battle-shared.js';
 import { fmtHp, getAdjacentPositions } from '../infra/102-core-utils.js';
 import { CONFIG } from '../core/201-config-5v5.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
-import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
+import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
+import { registerAbilityCard } from '../core/247-ability-context.js';
 
 const KONG_XING_SKILL = 'kongXingClaw';
 
@@ -33,35 +34,37 @@ const pushMaxHpHeal = (log, unit, hpBefore, atkGain, defGain, hpGain) => {
     });
 };
 
-export const kongXingClawHandler = {
-    fields: {},
-    install({ A, B, decl }) {
-        const selfTeam = teamOfDecl(decl, A, B);
-        const P = requireSkillParams(decl.stolenFrom || decl.name, KONG_XING_SKILL);
+const KONG_XING_META = MECHANIC_META[MECHANIC_TYPES.KONG_XING_CLAW];
 
-        const meta = MECHANIC_META[MECHANIC_TYPES.KONG_XING_CLAW];
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[0]],
-            priority: meta.priority[0],
-            handler: (data) => {
-                // 同名多实例：认本次实际出手的那只空性
-                const self = data.unit;
-                if (!self || !self.alive || self.name !== decl.name) return;
+// 2026-12-29 线A-6：空性·以武会友由 type handler 迁移为 core/247 真技能卡（mechanicType 接管 KONG_XING_CLAW）
+//   两个触发器与原 handler 逐条等价：HIT_CONFIRMED 成长 / 金刚怒目邻格真伤；ctx.holder 认主。
+registerAbilityCard({
+    id: 'kongXing.yiWuHuiYou',
+    owner: '空性',
+    label: '以武会友',
+    mechanicType: [MECHANIC_TYPES.KONG_XING_CLAW],
+    triggers: [
+        {
+            when: SIGNAL_TYPES[KONG_XING_META.signalKeys[0]],
+            priority: KONG_XING_META.priority[0],
+            handler(ctx, data) {
+                const self = ctx.holder;
+                if (!self || !self.alive) return;
                 const target = data.target;
-                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (!target || !target.alive) return;
+                const P = requireSkillParams(ctx.card.owner, KONG_XING_SKILL);
+                const log = data.log || ctx.log;
 
-                // 目标：+4攻 +4防 +10血上限（2026-12-02 老板拍板与自身同档）
+                // 目标：+4攻 +4防 +10血上限（与自身同档）
                 addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
-                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add' , kind: 'growth' });
-                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add' , kind: 'growth' });
+                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
+                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
                 const foeHpBefore = target.hp;
                 refreshMaxHp(target, null, '以武会友');
-                pushMaxHpHeal(data.log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
+                pushMaxHpHeal(log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
 
-                // 自己 + 随机一名存活队友：+4攻 +4防 +10血上限
-                // 队友全死光（只剩自己）→ 自己那份翻倍：+8攻 +8防 +20血上限
-                const myTeam = (selfTeam || []).filter(u => u && u.alive);
+                // 自己 + 随机一名存活队友；队友全死光时自身加成翻倍
+                const myTeam = (teamOf(self, ctx.A, ctx.B) || []).filter(u => u && u.alive);
                 const others = myTeam.filter(u => u.uid !== self.uid);
                 const selfMul = others.length === 0 ? 2 : 1;
                 const blessTargets = [self];
@@ -70,30 +73,24 @@ export const kongXingClawHandler = {
                 }
                 for (const t of blessTargets) {
                     const mul = (t.uid === self.uid) ? selfMul : 1;
-                    addMod(t, 'atk', { source: '以武会友', value: P.selfAtk * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
-                    addMod(t, 'def', { source: '以武会友', value: P.selfDef * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
-                    addMod(t, 'maxHp', { source: '以武会友', value: P.selfHp * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add' , kind: 'growth' });
+                    addMod(t, 'atk', { source: '以武会友', value: P.selfAtk * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add', kind: 'growth' });
+                    addMod(t, 'def', { source: '以武会友', value: P.selfDef * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add', kind: 'growth' });
+                    addMod(t, 'maxHp', { source: '以武会友', value: P.selfHp * mul, ttl: 'permanent', group: 'kongXingSelf', op: 'add', kind: 'growth' });
                     const hpBefore = t.hp;
                     refreshMaxHp(t, null, '以武会友');
-                    pushMaxHpHeal(data.log, t, hpBefore, P.selfAtk * mul, P.selfDef * mul, P.selfHp * mul);
+                    pushMaxHpHeal(log, t, hpBefore, P.selfAtk * mul, P.selfDef * mul, P.selfHp * mul);
                 }
-
-                // 汇总行已删（2026-12-01）：三条 HEAL 各自 customText 已写全名字/攻防/血量，不再重复一条
             }
-        });
-
-        // ── 金刚怒目（空性专属海克斯，2026-12-07）──
-        //   命中后对「目标相邻格」的每个敌人额外造成 空性当前攻击 × splashRatio 真实伤害。
-        //   优先级 29（以武会友 27 之后、SHIELD_DEFEND 30 之前）；相邻格统一走 infra/102 getAdjacentPositions。
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[1]],
-            priority: meta.priority[1],
-            handler: (data) => {
-                const self = data.unit;
-                if (!self || !self.alive || self.name !== decl.name) return;
+        },
+        {
+            when: SIGNAL_TYPES[KONG_XING_META.signalKeys[1]],
+            priority: KONG_XING_META.priority[1],
+            handler(ctx, data) {
+                const self = ctx.holder;
+                if (!self || !self.alive) return;
                 const target = data.target;
-                // 2026-12-15 信号即语义：本 hook 挂 HIT_CONFIRMED = 命中事实已成立，不再用 dmg 反推命中（护罩挡成 0 也算打中）
                 if (!target) return;
+                const selfTeam = teamOf(self, ctx.A, ctx.B);
                 if (!((selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_XING_FURY))) return;
                 const cfg = CONFIG.BUFFS[BUFF_TYPES.KONG_XING_FURY] || {};
                 const ratio = cfg.splashRatio;
@@ -101,7 +98,7 @@ export const kongXingClawHandler = {
                 const dmg = Math.floor(getStat(self, 'atk') * ratio);
                 if (dmg <= 0) return;
                 const adj = getAdjacentPositions(target.pos);
-                const foeTeam = enemyTeamOfDecl(decl, A, B);
+                const foeTeam = enemyTeamOf(self, ctx.A, ctx.B);
                 const hitNames = [];
                 for (const u of foeTeam) {
                     if (!u || !u.alive || !adj.includes(u.pos)) continue;
@@ -109,12 +106,11 @@ export const kongXingClawHandler = {
                     emitHpChange(u);
                     hitNames.push(u.name);
                 }
-                if (hitNames.length > 0 && data.log) {
-                    pushSkillAnnounce(data.log, self, '金刚怒目', `👁️ 金刚怒目：波及 ${hitNames.join('、')}，各 ${dmg} 点真实伤害`, { floatText: '👁️', floatUid: self.uid });
+                const log = data.log || ctx.log;
+                if (hitNames.length > 0 && log) {
+                    pushSkillAnnounce(log, self, '金刚怒目', `👁️ 金刚怒目：波及 ${hitNames.join('、')}，各 ${dmg} 点真实伤害`, { floatText: '👁️', floatUid: self.uid });
                 }
             }
-        });
-    }
-};
-
-registerMechanicHandler(MECHANIC_TYPES.KONG_XING_CLAW, kongXingClawHandler);
+        }
+    ]
+});

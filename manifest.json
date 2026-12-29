@@ -1,5 +1,5 @@
 {
- "ver": "2d543d5547905d478b0fc762b2bdf66728c7bf67f8fb01f1dc2a2889095823dc",
+ "ver": "214562793770b19145e7b88889df90e709775003573382713f5625d0e8127d1c",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -621,7 +621,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "f967aeaaa708f33951b924806eb85f83ea9833145ec6dd938a27e8159af53603"
+   "f66af5917e6b77e928efb80daf52d1f0898fa290f4335a9a108a02fd9c9decc8"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -637,7 +637,7 @@
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
-   "d6aa569ddbef98c599b7953af78db798e22fd10bf4c2f0602387e1ff1741a6e5"
+   "403c3e3116232e92bd73871ccbd143e276c90ee8203fac0838320349bcf4a6a2"
   ],
   [
    "modules/347-elite-sixsects-m97.js",
@@ -721,7 +721,7 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "52c15e2e14c5271cefd4824bd81c4ee5f92a43064ab3604868c60cc91e6a5b70"
+   "d2c0a14dc3fddc07ac3fe3ce1c7bdca157ebd028ab2c7ceb300c1d13ff8890b2"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",

@@ -3,18 +3,19 @@
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 // V1.1.0 | 2026-12-27 新增炎魔狮王专属能量奥义「奥义·炎爆·过载」：满能额外轰一发 28 点炎爆，
 //          不影响原有蓄力循环，轰完立刻蓄力（_blazeCharged=true），等于额外多打一下
+// V1.3.0 | 2026-12-29 线A-6：炎魔狮王由 type handler 迁移为 core/247 技能卡（BLAZE_LION_KING 由 mechanicType 接管）
 // V1.2.0 | 2026-12-28 奥义·炎爆·过载的额外一发改为必中（普通回合两发炎爆仍可闪避）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.2.0';
+export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.3.0';
 
-import { registerSettlementHook } from '../infra/101-event-bus.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { applyStatChange, getBattleRng, recordCombatStat, emitHpChange } from '../core/214-battle-shared.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
-import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
+import { teamOf } from '../core/203-battle-utils.js';
+import { registerAbilityCard } from '../core/247-ability-context.js';
 import { registerEnergyUlt } from './373-energy-ult.js';
 
 const BLAZE_BURST_DMG = 28;
@@ -70,72 +71,57 @@ function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallb
 
 // ── 炎魔狮王：被金刚伏魔圈锁死 ──
 // V2.1.0：免疫控制；双发炎爆——回合开始固定 28 点，轮到自己蓄力，回合收尾（ROUND_SETTLED）再打 28 点
-export const blazeLionKingHandler = {
-    fields: {},
-    install({ A, B, decl }) {
-        const selves = (teamOfDecl(decl, A, B) || []).filter(u => u && u.alive && u.name === decl.name);
-        if (selves.length === 0) return;
-        // 同名多实例：每只炎魔狮王各自装炎爆/蓄力钩子
-        for (const self of selves) {
-        // 炎魔免疫控制（2026-11-22 老板口径）：眩晕/击退/换位一律不吃
+// 2026-12-29 线A-6：炎魔狮王由 type handler 迁移为 core/247 技能卡（mechanicType 接管 BLAZE_LION_KING）
+//   三触发器与原 handler 逐条等价：回合开始固定炎爆+眩晕 / 轮到自己蓄力 / 回合收尾蓄满发射；ctx.holder 认主。
+const BLAZE_META = MECHANIC_META[MECHANIC_TYPES.BLAZE_LION_KING];
+registerAbilityCard({
+    id: 'blazeLionKing.jinGangLock',
+    owner: '炎魔狮王',
+    label: '炎魔狮王',
+    mechanicType: [MECHANIC_TYPES.BLAZE_LION_KING],
+    onInstall(ctx) {
+        const self = ctx.holder;
+        if (!self || !self.alive) return;
         self.state._ctrlImmune = true;
-
-        // 普通炎爆统一走模块级 fireBlazeBurst，保持原有 RNG / 演出 / 战报口径不变
-        const fireBurst = (dmg, data, title, forceSeparator) => fireBlazeBurst(self, dmg, data, title, forceSeparator, A, B);
-
-        const meta = MECHANIC_META[MECHANIC_TYPES.BLAZE_LION_KING];
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[0]],
-            priority: meta.priority[0],
-            handler: (data) => {
-                if (!self.alive) return;
-                // 永久无法行动：_stunned 每回合被重置，这里每回合重新压上（跳过出手/行动）
+    },
+    triggers: [
+        {
+            when: SIGNAL_TYPES[BLAZE_META.signalKeys[0]],
+            priority: BLAZE_META.priority[0],
+            handler(ctx, data) {
+                const self = ctx.holder;
+                if (!self || !self.alive) return;
                 setStunnedFlag(self, true);
                 self.state._blazeCharged = false;
-                // 回合开始固定一发 28（V2.7.14 老板口径：18 取消，统一按 28 打）
-                fireBurst(BLAZE_BURST_DMG, data, '炎爆', true);
+                fireBlazeBurst(self, BLAZE_BURST_DMG, data, '炎爆', true, ctx.A, ctx.B);
             }
-        });
-
-        // 蓄力循环（V2.7.16 老板口径：炎魔狮王不挨打引爆）：
-        //   回合开始固定一发 28 → 轮到自己行动时进入蓄力 → 回合收尾蓄力完成打一发 28。
-        //   「被攻击立刻引爆」只属于魔化谢逊，炎魔不挂该钩子。
-        function enterCharge(data, label) {
-            if (self.state._blazeCharged) return;
-            self.state._blazeCharged = true;
-            pushSkillAnnounce(data && data.log, self, '蓄力',
-                `🔥 ${label}烈焰凝聚，蓄力待发…`,
-                { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
-        }
-        function fireCharged(data, label) {
-            if (!self.state._blazeCharged) return;
-            self.state._blazeCharged = false;
-            fireBurst(BLAZE_BURST_DMG, data, label);
-        }
-
-        // 「轮到自己」：炎魔被眩晕跳过，走的是 PASS 分支的 ON_UNIT_ACTED，这里只负责开始蓄力
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[1]],
-            priority: meta.priority[1],
-            handler: (data) => {
-                if (!self.alive || !data || data.unit !== self) return;
-                enterCharge(data, '炎魔狮王');
+        },
+        {
+            when: SIGNAL_TYPES[BLAZE_META.signalKeys[1]],
+            priority: BLAZE_META.priority[1],
+            handler(ctx, data) {
+                const self = ctx.holder;
+                if (!self || !self.alive || !data || data.unit !== self) return;
+                if (self.state._blazeCharged) return;
+                self.state._blazeCharged = true;
+                pushSkillAnnounce(data.log || ctx.log, self, '蓄力',
+                    `🔥 炎魔狮王烈焰凝聚，蓄力待发…`,
+                    { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
             }
-        });
-
-        // 回合收尾（所有单位行动完、回合结束结算前）：蓄着就炸出去
-        //   ⚠️ 不能挂 ON_ROUND_END——那是每次出手后广播，会一回合打很多次。
-        registerSettlementHook({
-            when: SIGNAL_TYPES[meta.signalKeys[2]],
-            priority: meta.priority[2],
-            handler: (data) => {
-                if (!self.alive) return;
-                fireCharged(data, '炎爆');
+        },
+        {
+            when: SIGNAL_TYPES[BLAZE_META.signalKeys[2]],
+            priority: BLAZE_META.priority[2],
+            handler(ctx, data) {
+                const self = ctx.holder;
+                if (!self || !self.alive) return;
+                if (!self.state._blazeCharged) return;
+                self.state._blazeCharged = false;
+                fireBlazeBurst(self, BLAZE_BURST_DMG, data, '炎爆', false, ctx.A, ctx.B);
             }
-        });
         }
-    }
-};
+    ]
+});
 
 // 专属能量奥义（2026-12-27 老板口径）：满 100 能量额外再轰一发 28 点炎爆，不影响原有蓄力循环；
 // 轰完后立刻蓄力（_blazeCharged=true），回合收尾照常再炸一发，等于额外多打一下。
