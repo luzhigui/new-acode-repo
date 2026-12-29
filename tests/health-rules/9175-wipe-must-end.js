@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.1';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.2';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -64,6 +64,9 @@ export const rule333 = {
             }
             if (f.factType === FACT_TYPES.ATTACK) {
                 const a = d.attacker;
+                // V1.1.2：胜负在回合末统一判定（core/210-battle-round.js:439），另一侧当回合内收尾出手属现行设计，
+                // 不算「团灭后继续」；只判被团灭阵营自己继续行动。
+                if (a && a.camp && a.camp !== camp) continue;
                 return {
                     fail: true,
                     msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 团灭（最后死亡@' + ld.idx + '）之后仍有单位出手'
@@ -72,6 +75,7 @@ export const rule333 = {
             }
             if (f.factType === FACT_TYPES.PASS) {
                 const un = d.unit;
+                if (un && un.camp && un.camp !== camp) continue;
                 return {
                     fail: true,
                     msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 团灭（最后死亡@' + ld.idx + '）之后仍有单位行动'
