@@ -1,5 +1,5 @@
 // modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 18.4 KB（18832 字节）
+// 预估字节数：约 17.8 KB（18216 字节）
 // 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
@@ -11,7 +11,8 @@
 import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
 // V1.6.0 | 2026-12-29 线A-6：胡青牛·见死不救由 type handler 迁为 core/247 技能卡（HU_QING_NIU_FIELD 由 mechanicType 接管）
 // V1.5.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
-export const VER = 'modules/345-common-mech-ming-three.js V1.6.0';
+// V1.6.1 | 2026-12-29 范遥潜伏跳行动加攻改为 50% 概率触发（lurkAtkChance）
+export const VER = 'modules/345-common-mech-ming-three.js V1.6.1';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -308,11 +309,14 @@ registerAbilityCard({
     ]
 });
 
-// 范遥·毁容潜伏：每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24 口径；core/209 只发通用跳过钩子）
+// 范遥·毁容潜伏：每因潜伏跳过一次行动，有 lurkAtkChance 概率永久攻击 +lurkAtkPerSkip（2026-12-29 口径；core/209 只发通用跳过钩子）
 registerActionSkipHook(ACTION_GATE_CODES.LURKING, (unit) => {
     if (!unit || !unit.alive || !unit.state || isActed(unit)) return;
-    const lurkGain = (getSkillParams('范遥', 'huiRongQianFu') || {}).lurkAtkPerSkip || 0;
+    const params = getSkillParams('范遥', 'huiRongQianFu') || {};
+    const lurkGain = params.lurkAtkPerSkip || 0;
     if (!(lurkGain > 0)) return;
+    const lurkChance = params.lurkAtkChance == null ? 0.5 : params.lurkAtkChance;
+    if (lurkChance < 1 && getBattleRng().next() >= lurkChance) return;
     addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });
     emitHpChange(unit);
 });
