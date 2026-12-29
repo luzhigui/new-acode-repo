@@ -4,9 +4,14 @@
 // V8.0.0 | 2026-12-27 线 A「卡 + 专属舞台」：从 legacy registerElite 回合组件迁成 core/247 技能卡 tangWenLiang.qiShangQuan
 //   （8 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    专属冲刺舞台仍由 fact 载荷 dash + fx/616 负责，卡只产机制逻辑与载荷；allowDead 保同归于尽阵亡反噬与旧组件一致）。
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.1.2';
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.2.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
-import { getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+function addSelfDamageDebt(u, amt) {
+    const d = getEffectInstance(u, 'selfDamageDebt');
+    if (d) updateEffectInstance(u, 'selfDamageDebt', { amount: (d.amount || 0) + amt });
+    else addEffectInstance(u, 'selfDamageDebt', { owner: u.name, label: '伤己累计', rounds: 0, amount: amt });
+}
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -73,7 +78,7 @@ function doDash(tw, A, B, dash, hc, target, outLog) {
     const targetHpAfter = target.hp;
     const twHpBefore = tw.hp;
     const toSelf = Math.max(0, Math.min(Math.round(tw.hp * dash.selfDmgRatio), Math.floor(tw.hp) - 1));
-    if (toSelf > 0) { applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false, true, false, false, DAMAGE_TYPES.SELF); tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + toSelf; }
+    if (toSelf > 0) { applyStatChange(tw, 'hp', -toSelf, null, '冲刺·七伤齐发自损', false, true, false, false, DAMAGE_TYPES.SELF); addSelfDamageDebt(tw, toSelf); }
     const twHpAfter = tw.hp;
 
     addRoleBonus(tw, ROLE_TYPES.WARRIOR, '冲刺·转战士');
@@ -158,7 +163,7 @@ registerAbilityCard({
                 let idxInCycle = 0;
                 if (real > 0) {
                     applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
-                    tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + real;
+                    addSelfDamageDebt(tw, real);
                     idxInCycle = ((tw.state._qiShangCount - 1) % dash.cycle) + 1;
                     tw.state._qiShangDmg = real;
                 }
@@ -185,7 +190,7 @@ registerAbilityCard({
                 const real = Math.min(want, Math.max(0, Math.floor(tw.hp) - 1));
                 if (real > 0) {
                     applyStatChange(tw, 'hp', -real, null, '七伤拳自损', false, true, false, false, DAMAGE_TYPES.SELF);
-                    tw.state._selfDamageLastRound = (tw.state._selfDamageLastRound || 0) + real;
+                    addSelfDamageDebt(tw, real);
                 }
                 pushSkillAnnounce(data.log, tw, '七伤拳',
                     `👊 唐文亮七伤拳（被击）：自损 ${real} 点（伤己 ${((n - 1) % dash.cycle) + 1}/${dash.cycle}）`,
@@ -247,8 +252,9 @@ registerAbilityCard({
                 if (!tw.alive) return;
                 const team = teamOf(tw, data.A, data.B);
                 if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.TANG_SELF_DAMAGE_SHIELD)) return;
-                const amt = Math.floor(tw.state._selfDamageLastRound || 0);
-                tw.state._selfDamageLastRound = 0;
+                const debtInst = getEffectInstance(tw, 'selfDamageDebt');
+                const amt = Math.floor((debtInst && debtInst.amount) || 0);
+                if (debtInst) removeEffectInstance(tw, 'selfDamageDebt');
                 if (amt <= 0) return;
                 for (const u of team.filter(x => x.alive)) grantTimedShield(u, amt, 1);
                 if (data.log) pushSkillAnnounce(data.log, tw, '伤己养众', `💉 伤己养众：${tw.name} 上回合自损 ${amt} 点，化为全队护盾 ${amt} 点（1 回合）`, { floatText: '💉', floatUid: tw.uid });

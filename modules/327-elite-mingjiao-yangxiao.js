@@ -14,9 +14,9 @@ import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite
 import { isCCImmune, isActed, setActed } from '../core/218-state-keys.js';
 import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
-import { addEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.1';
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 const CARD_ID = 'yangXiao.tanZhiShenTong';
@@ -176,8 +176,11 @@ registerAbilityCard({
                 const team = teamOf(u, data.A, data.B);
                 const buffs = (team && team._activeBuffs) || [];
                 if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) return;
-                u.state._tokenCount = (u.state._tokenCount || 0) + 1;
-                if (data.log) pushSkillAnnounce(data.log, u, '左使令牌', `👟 左使令牌：${u.name} 生成令牌（剩余 ${u.state._tokenCount} 枚）`, { floatText: '👟', floatUid: u.uid });
+                const tok = getEffectInstance(u, 'yangxiaoToken');
+                const nextCount = (tok && tok.count || 0) + 1;
+                if (tok) updateEffectInstance(u, 'yangxiaoToken', { count: nextCount });
+                else addEffectInstance(u, 'yangxiaoToken', { owner: u.name, label: '左使令牌', rounds: 0, count: nextCount });
+                if (data.log) pushSkillAnnounce(data.log, u, '左使令牌', `👟 左使令牌：${u.name} 生成令牌（剩余 ${nextCount} 枚）`, { floatText: '👟', floatUid: u.uid });
             }
         },
         // 令牌过期清零：回合开始队伍没有 YANGXIAO_TOKEN buff → 未分配令牌作废
@@ -191,7 +194,7 @@ registerAbilityCard({
                 const team = teamOf(yangxiao, (data && data.A) || ctx.A, (data && data.B) || ctx.B);
                 const buffs = (team && team._activeBuffs) || [];
                 if (!buffs.some(b => b && b.key === BUFF_TYPES.YANGXIAO_TOKEN)) {
-                    yangxiao.state._tokenCount = 0;
+                    removeEffectInstance(yangxiao, 'yangxiaoToken');
                 }
             }
         }

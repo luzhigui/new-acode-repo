@@ -1,5 +1,5 @@
 {
- "ver": "fcbc0e7327485a429b334d235cd835c1c1d1fe947a1a89e21a6cc8c3b5ee07d8",
+ "ver": "0ff85b7aab96f5eb429a642b591b3f31e54e758b8cfe43efe7860a2bc1302573",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "8aaa98e964107838e550e8d0eaac38725640ed664acdb00927ef9054cc432aa1"
+   "5d9436c3b5b6eb7ba6e9b2a9d88705dc0d1eeebf839f53b7ecead636222b605f"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "47fd710caa62fe577a4c46e8fd13b960ff96dc1cdda7320fc5a1160e64d077a1"
+   "7257b1cc75a7bac7636f077d0fd4c6b1b902466b7d9a2cde627e8cb405b3639d"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -565,7 +565,7 @@
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
-   "27058402da9d51ef95fcec791bd35466e76e1f5d9e382a504962ea798af881c9"
+   "fc623c16c93016d15a925712a5b06ad09c465a0981d4cab08f23fd73ddf9cf1f"
   ],
   [
    "modules/328-elite-mingjiao-yintianzheng.js",
@@ -661,7 +661,7 @@
   ],
   [
    "modules/352-hex-hooks-registry.js",
-   "f8aa160e73ad93521fa770ae42cd61755e24b3ec9f633f89646712f3d06c5169"
+   "7eb67250a1545719243f5349e1075786994e678b49cd31f60d8eb7d0fad5084f"
   ],
   [
    "modules/353-team-hex-summons.js",
