@@ -1,6 +1,8 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 31.9 KB（32642 字节）
+// 预估字节数：约 33.5 KB（约 34300 字节）
+// V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
+//   drain 前记待死数，drain 后变多立即 resolveDeaths 落地（死亡事实进 logs、死亡事件并进本步 evs），不留跨步悬空
 // V6.11.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.11.4（本轮核心改动为架构迁移/拆分收口）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
@@ -8,8 +10,8 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
-import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.4';
+import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
+export const VER = 'core/210-battle-round.js V6.12.0';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -102,7 +104,14 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 圣火令主动：每步开头消费队列。
         consumeHexActions(A, B, logs);
         // 背水一战实时触发产生的 fact：本步收口（数值早已生效，这里只补战报）
+        const pendingBeforeDrain = [...A, ...B].filter(u => isPendingDeath(u) && u.alive).length;
         for (const fn of getRoundFactDrainHooks()) fn(logs);
+        // 2026-12-29 方案A：drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场把人打到 0 血——
+        //   与攻击后同口径收口：本步内 resolveDeaths 把新挂的待死落地，死亡事件并进本步 evs，不留跨步悬空
+        if ([...A, ...B].filter(u => isPendingDeath(u) && u.alive).length > pendingBeforeDrain) {
+            resolveDeaths(A, B, logs);
+            if (Array.isArray(evs)) evs.push(...flushBattleEvents());
+        }
         const frozenValues = {};
         for (const u of [...A, ...B]) {
             frozenValues[u.uid] = {
