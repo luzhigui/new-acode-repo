@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9176-death-has-show.js V1.1.1';
+export const VER = 'tests/health-rules/9176-death-has-show.js V1.1.2';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { isEmptyList } from '../_lib/health-assert-base.js';
 const FRAME_BOUNDARY = new Set([
@@ -46,7 +46,7 @@ export const rule334 = {
                 if (isBookkeepingDeath(dth.reason)) continue;
                 if (!mentionUids.has(dth.uid)) {
                     errs.push('死亡无演出：' + (dth.name || dth.uid) + '（uid ' + dth.uid + '）的 UNIT_DEATH@'
-                        + dth.idx + ' 同一 step 内找不到任何受击/演出事实');
+                        + dth.idx + '（原因 ' + (dth.reason || '?') + '）同一 step 内找不到任何受击/演出事实');
                 }
             }
             mentionUids = new Set();

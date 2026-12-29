@@ -3,8 +3,9 @@ import { setStateOriginalPos } from '../core/218-state-keys.js';
 //   三渡锁位 / 张三丰 1 号位 / 模板凑职业与排位 / 唐文亮标枪位 / 周芷若宋青书落位 / 其余精英与随机补位。
 // 预估字节数：约 10.0 KB（10240 字节）
 // V1.0.1 | 2026-12-25 #419 附带修复：恢复调用方传入 template/currentStage，去掉与形参冲突的重复 let template 声明（结构优化二十五漏搬）
+// V1.0.3 | 2026-12-29 随机精英关（第1关）周芷若/宋青书不在固定池也被当普通兵排位：改从 allUnits 提前摘出，统一走专属落位优先表
 // V1.0.2 | 2026-12-25 修 zhouPriority 块作用域泄漏（ReferenceError: zhouPriority is not defined）：提到 if 外层
-export const VER = 'modules/377-six-sects-position.js V1.0.2';
+export const VER = 'modules/377-six-sects-position.js V1.0.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { baseHeroName } from '../core/202-unit.js';
@@ -27,7 +28,11 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
         // template 由调用方 modules/363 算好传入（结构优化二十五漏搬计算式，此处不再重复声明）
         if (template && Object.keys(template).length === 0) template = null;
         let eliteUnits = allUnits.filter(u => C.ELITE_POOL && C.ELITE_POOL[currentStage] && C.ELITE_POOL[currentStage].some(e => e.name === u.name));
-        let normalUnits = allUnits.filter(u => !eliteUnits.includes(u));
+        // 第1关随机精英关（encounters.randomEliteStages）：周芷若/宋青书不在本关固定池，仍必须走专属落位优先表，
+        //   否则会被当普通兵按模板/随机塞到 1 号位（体检 9135 实证）。先从 normalUnits 摘出，后面统一按身份落位。
+        const zhou = allUnits.find(u => u.isZhouZhiruo);
+        const song = allUnits.find(u => hasHeroFlag(u, 'isSongQingshu'));
+        let normalUnits = allUnits.filter(u => !eliteUnits.includes(u) && u !== zhou && u !== song);
         // 张三丰固定1号位：普通兵排位之前先锁，其他单位不许占
         //   识别范围必须是 allUnits 而非 eliteUnits：eliteUnits 只收「本关固定池」的精英，
         //   张三丰按 M107 混入第 3~7 关时不在池里，旧版就此当普通兵走模板/随机位（实证 seed7 s7 落 9 号位）。
@@ -88,8 +93,7 @@ export function placeSixSectsUnits({ allUnits, template, currentStage, enemyPosS
                 if (!enemyPosSet.has(p)) { twJavelin.pos = p; setStateOriginalPos(twJavelin, p); enemyPosSet.add(p); break; }
             }
         }
-        const zhou = eliteUnits.find(u => u.isZhouZhiruo);
-        const song = eliteUnits.find(u => hasHeroFlag(u, 'isSongQingshu'));
+        // zhou/song 已在函数开头从 allUnits 取好（含随机精英关）
         // V1.0.2：zhouPriority 提到外层——原先声明在 if(zhou && pos==null) 块内，周芷若已占位/不在场时
         //   宋青书落位段读到未定义变量抛 ReferenceError（xiaozhao 两用例崩在 buildSixSectsTeam）。
         const zhouPriority = C.ENEMY_ELITE_POS_FLAGS_MAP.isZhouZhiruo;

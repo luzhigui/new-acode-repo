@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.6';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.7';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -53,6 +53,7 @@ export const rule333 = {
                     fail: true,
                     msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 第 ' + ld.round + ' 回合已团灭（最后死亡 uid '
                         + (ld.uid != null ? ld.uid : '?') + ' @' + ld.idx + '），之后又进入第 ' + r + ' 回合'
+                        + '，区间序列 ' + fs.slice(ld.idx, i + 1).map(x => x && x.factType).join('>')
                 };
             }
             // V1.1.6：BUFF_SUMMARY 只是回合开始「当前生效词条播报」（render/411），不是选 Buff 弹窗。
