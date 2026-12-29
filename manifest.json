@@ -1,7 +1,7 @@
 {
- "ver": "a591f7b0fc206b14ab88fdf03396f3855cec549ee04589b0f9d34c9236e352be",
+ "ver": "19e40315f3ea6c725add1a61f3f89f1d40e174bdf03a323c812bf8f807cb1711",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 289,
+ "count": 290,
  "files": [
   [
    "content/001-game-data.json",
@@ -109,7 +109,7 @@
   ],
   [
    "core/223-perf-params.js",
-   "cb51f7a2a7278dd384dfdce1273ed8ab909524363ef1ffc1f1506d44ca8993ff"
+   "bfb0d1efe192f05cb0cccd1e38a0ae8bc03c1a0a869ae44bc631d794a79ac5ee"
   ],
   [
    "core/224-hex-actions.js",
@@ -396,6 +396,10 @@
    "c49fb60251e514c03ca3932b85791a8abd0b4b90795a4f24a002cc6a20bec163"
   ],
   [
+   "fx/626-ult-cutin.js",
+   "415d006258deaea132ec623a2649e7947a1c000579fcfc8d401145500af1d18c"
+  ],
+  [
    "index.html",
    "bfc8167ad897353cc99096309ea793063f781056133bb658f5b21619249a83ce"
   ],
@@ -445,7 +449,7 @@
   ],
   [
    "infra/112-store-schema.js",
-   "c5c507b903f58386c38d3edbcf0303be63aa13cbfed71f1ef2e5fe85221e8e30"
+   "6b644df4dd9baebd1a8fe05a6b2a59787940015f9f06ae159fdd55e6eb47b11f"
   ],
   [
    "infra/113-report-scope.js",
@@ -957,7 +961,7 @@
   ],
   [
    "render/426-actions-special.js",
-   "888e90503828b0f761b47dd9c4e7b58d31a74b0cde1ecfdef98df6b4d1320cfe"
+   "dec40de0d46d5853db53af01a11ad14b2fd7215ab9b60363110f197251fbfc5a"
   ],
   [
    "render/427-actions-tail.js",
@@ -993,7 +997,7 @@
   ],
   [
    "ui/704-main-state.js",
-   "8ccbdd2122db03bf2bccb01eb3774add6728f11eab1d4a46f316175359c09db0"
+   "f66a21cf9f20d95126b240cd51d2d745f1f5a96d2866320d05b89f5e4e7b19bb"
   ],
   [
    "ui/705-main-dialogs.js",
@@ -1009,7 +1013,7 @@
   ],
   [
    "ui/708-fx-trigger.js",
-   "ba17d31ec5ce2356030e8e75e7b6618f606d1ed3823d819c6b49005628308d77"
+   "444ae4e221cee106a689c86247d8343a0ff49b75a46fc7e16731b6f2a63aa33b"
   ],
   [
    "ui/709-ui-controls.js",
