@@ -34,6 +34,7 @@
 | 2026-12-28 | 已加守门 | 飞行·凌空奥义被错误接进闪避规则：实际给闪避率 +30%，且只在命中/闪避时扣层，与设计「敌方下三次攻击未命中 +30%、每次攻击都消耗一层」不符 | 通用奥义 / `core/246-battle-relations.js` `core/258-attack-hit.js` `modules/373-energy-ult.js` `modules/315-elite-sixsects-tangwenliang.js` | `tests/energy-ult-case.mjs V1.0.2`：getMissBreakdown 带 target 得「凌空×3」+30%、258 传 target 并在攻击入口扣层、373 不再挂闪避规则；唐文亮同归于尽反噬同步按层算未命中并扣层 | `c58e626a` | 整份用例 24/24 全绿 |
 | 2026-12-28 | 已加守门 | 空闻业火焚身不给任何一方回能（上轮口径过度）；应为敌我双方中招掉血都按受击回 3~6 能量（含空闻自己） | 空闻 / `modules/373-energy-ult.js` | `tests/energy-ult-case.mjs V1.0.2` K373q 动态守门：真实回合钩子下 `HP_LOSS_APPLIED` 业火焚身对己方空闻与敌方中招掉血都回 3~6 能量 | `c58e626a` | 修复+动态回归 |
 | 2026-12-28 | 已加守门 | 张无忌专属奥义「九阳大成」注册在技能卡迁移时被误删（仅剩未使用 import），满 100 能量无专属奥义可放，energy-ult-case 张无忌用例基线红 | 张无忌 / `modules/320-elite-mingjiao-zhangwuji.js` | `tests/energy-ult-case.mjs V1.0.2`「K373 张无忌·九阳大成」真触发 + 公告标记 + 醒目渲染 + 能量清零；全套 24/24 全绿；`manifest.json` 同步指纹 | `9e8761c7` | 修复+守门 |
+| 2026-12-29 | 已加守门 | 周芷若白骨爪寒毒命中未致死的明教单位后下回合防化弟子不回血：① 挂毒前不查毒素免疫、不调拦毒记账，免疫目标被硬挂 `_baiGuHanDu`，回血要拖到再下一回合「拦毒补给」才兑；② 防化「解毒转化」清毒名单漏 `_baiGuHanDu` | 周芷若/防化弟子 `modules/374-songqingshu-handlers.js` `modules/340-common-mech-disciples.js` | `bug-targeted-replay.mjs V1.2.2` 白骨爪寒毒×防化自检（免疫目标不挂毒+未附着公告+当场拦毒记账+下回合拦毒补给回血；解毒转化能清 `_baiGuHanDu`；已咬红旧代码判红） | `5cf5e6a7` | 修复+守门 |
 ## 使用说明（给后续会话）
 
 - 用户报 Bug → 先保存记录（带切片）→ 在 8038 标 `待处理/已确认` → 定位修复 → 补最小回归（规则/自检/静态守门，或写明不在射程）→ 标 `已加守门/自动化不在射程` 并填 `fixCommit`、`guard` → 8038「导出回归台账」贴回本文件。
