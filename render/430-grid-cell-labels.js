@@ -1,7 +1,8 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
+// V1.2.1 | 2026-12-29 成昆幻影名字与图标改读 core/248 效果实例 phantomTarget（原 _phantomTarget）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.2.0';
+export const VER = 'render/430-grid-cell-labels.js V1.2.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -24,9 +25,10 @@ export function resolveGridCellIdentity(unit, { isStunned = false, isDead = fals
     if (unit.isMieJueShiTai) displayName = '灭绝';
     let displayTierM = unit.m || 0;
     let phantomGiven = false;   // 幻影伪装是否真的接管了名字（目标找不到时不接管，回落成昆）
-    if (hasHeroFlag(unit, 'isChengKun') && unit.state && unit.state._phantomTarget) {
+    const phantomInst = getEffectInstance(unit, 'phantomTarget');
+    if (hasHeroFlag(unit, 'isChengKun') && phantomInst && phantomInst.targetUid) {
         const allUnits = getSideUnits(ctx, 'allyTeam').concat(getSideUnits(ctx, 'enemyTeam'));
-        const mimicTarget = allUnits.find(u => u.uid === unit.state._phantomTarget);
+        const mimicTarget = allUnits.find(u => u.uid === phantomInst.targetUid);
         if (mimicTarget) {
             displayName = displayNameOf(mimicTarget);
             displayTierM = mimicTarget.m || 0;
@@ -106,7 +108,7 @@ export function buildGridCellNameHtml({
         const sisterHost = allyTeam.find(a => hasHeroFlag(a, 'isXiaoZhaoSister') && a.alive && a.state._butterflyHost === unit.uid);
         if (sisterHost) eliteSkillIcon = ' 🦋';
     }
-    if (hasHeroFlag(unit, 'isChengKun') && unit.state && unit.state._phantomTarget) eliteSkillIcon += ' 🎭';
+    if (hasHeroFlag(unit, 'isChengKun') && getEffectInstance(unit, 'phantomTarget')) eliteSkillIcon += ' 🎭';
     // 寒毒统一图标（2026-11-19 老板拍板）：玄冥毒 / 寒离飒寒冰神掌 / 蹦蹦寒毒三种来源可同时挂，
     //   格子上只出一个 ❄️（旧版每源各拼一个，会看到两三个雪花）
     if ((() => { const p = getPoisonPayload(unit, '_xuanmingPoison'); return p && p.remaining > 0; })()

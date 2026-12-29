@@ -1,5 +1,6 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
 // 预估字节数：约 14 KB
+// V1.3.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.1（本轮核心改动为架构迁移/拆分收口）
 // V1.3.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 kongJian.jinGangBuHuai（owner 空见）
 //   · 开局挂护罩 / 首次受伤 / 友方阵亡 / 大成续杯 / 渡人渡己 全部是这张卡的触发器与 onInstall；
 //   · 挂护罩这个「实际改变状态」的动作由账本记账（writeState / addMod 自动记）→ 统一广播 ABILITY_EXECUTED；

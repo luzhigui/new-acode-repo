@@ -1,6 +1,7 @@
 import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // core/252-effect-heal-handlers.js — 内置额外伤害/吸血/回血 Effect Handler 与回血原因清单（从 core/241 拆出）
 // 预估字节数：约 11.9 KB（12205 字节）
+// V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 

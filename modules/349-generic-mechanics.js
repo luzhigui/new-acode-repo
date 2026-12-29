@@ -1,5 +1,6 @@
 // modules/349-generic-mechanics.js — 通用机制处理器（dotTick 毒 / damageReflect 反伤），从 modules/331 拆出
 // 预估字节数：约 9.1 KB（9310 字节）
+// V1.3.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.0（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 裸 log.push 改走 pushFact
 export const VER = 'modules/349-generic-mechanics.js V1.3.0';
 

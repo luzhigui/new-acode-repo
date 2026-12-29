@@ -4,7 +4,7 @@
 // V1.2.0 | 2026-12-25 新增 getUnitShieldTotal：四池合计（蓄力 _shield + 强化独立池 _shieldExtra + 九阳永久 _permShield + 限时盾）统一口径，供 UI 实时刷盾/斩杀有效血/快照共用
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect 记账
 // V1.0.0 | 2026-12-24 从 core/214 拆出：护盾/承伤代挡独立成文件，214 保留 re-export 兼容调用方
-export const VER = 'core/229-battle-shield-ops.js V1.2.1';
+export const VER = 'core/229-battle-shield-ops.js V1.3.0';
 
 import { getDamageAbsorbHooks } from './219-mechanic-registry.js';
 import { noteEffect } from './247-ability-context.js';

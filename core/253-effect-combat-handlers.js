@@ -1,6 +1,7 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './218-state-keys.js';
 // core/253-effect-combat-handlers.js — 内置溅射/反弹/属性变更/斩杀/连锁爪 Effect Handler（从 core/241 拆出）
 // 预估字节数：约 18.8 KB（19259 字节）
+// V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 

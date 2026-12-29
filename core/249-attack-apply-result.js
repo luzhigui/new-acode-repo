@@ -1,6 +1,7 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './218-state-keys.js';
 // core/249-attack-apply-result.js — 攻击链步骤3/4：伤害计算后的目标承伤、护盾、回血与结果落账（从 core/212 拆出）
 // 预估字节数：约 14.2 KB（14507 字节）
+// V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.3 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.0.3，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 // V1.0.2 | 2026-12-25 承伤结果补 _shieldTotal（四池即时合计），供播放到伤害/护盾行时立刻刷格子护盾条

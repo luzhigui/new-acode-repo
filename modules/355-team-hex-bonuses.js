@@ -1,5 +1,6 @@
 // modules/355-team-hex-bonuses.js — 团队海克斯增益实现（圣火令/严阵以待/摄魂/carry 加成/背水回合判定/众志成城），从 modules/351 拆出
 // 预估字节数：约 19.0 KB（19456 字节）
+// V1.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
 export const VER = 'modules/355-team-hex-bonuses.js V1.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';

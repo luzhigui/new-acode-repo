@@ -2,6 +2,7 @@ import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAtt
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）
+// V3.2.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 3.2.1（本轮核心改动为架构迁移/拆分收口）
 // V3.1.1 | 2026-12-28 修同名复制体双监听：onInstall 认 self（ctx.holder），不再 findAlive 取第一只寒离飒；众志补员召出第二只时各绑各的实例
 // V3.1.0 | 2026-12-28 技能卡化（registerAbilityCard 玄冥黑煞），行为不变
 // V2.6.2 | 2026-12-25 寒离飒每次刷盾/护盾溢出后回填当条 _entryFrozen.shield，护盾条与播报同帧刷新（不再等下一步）

@@ -106,7 +106,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 杨逍·左使令牌（2026-12-06）：拖拽窗口回写目标 uid（用完即删）
     _tokenTargetUid:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _isDead:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _phantomTarget:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _phantomTarget:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：成昆幻影目标改存 core/248 效果实例 phantomTarget
     // 显示名覆盖（圆真现原形→成昆）：内部 name 仍按机制声明克隆用，渲染层只读这一层
     _displayName:            { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _xuanmingPoison:         { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：玄冥毒改存 core/248 效果实例 xuanmingPoison（经 getPoisonPayload/setPoisonPayload 读写）
@@ -405,7 +405,7 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsAim:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _hlsAimHoldMs:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]（预留·N1：寒离飒蓄力时长，当前只写不读）
     // 说不得·布袋：null 表示没装人；否则 { targetUid, mode: 'protect'|'capture', casterUid, casterName }
-    _inBag:                  { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _inBag:                  { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：布袋状态改存 core/248 效果实例 bagTrap
     // 说不得·布袋：本回合是否已报过「袋中已有人」（一次攻击多笔结算，只提示一次）
     _bagWarned:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 周颠·癫：多来源共存（周颠自带一份、空智偷学一份…），state._crazySources 记 { 来源键: 显示名 }；

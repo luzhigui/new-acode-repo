@@ -1,5 +1,6 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 // 预估字节数：约 20.4 KB（20924 字节）
+// V1.10.7 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.10.7（本轮核心改动为架构迁移/拆分收口）
 // V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 import { getEffectInstance } from '../core/248-effect-instances.js';

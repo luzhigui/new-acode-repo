@@ -1,5 +1,6 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
 // 预估字节数：约 13.8 KB（14136 字节）
+// V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.2 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
 export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.6.0';
 
