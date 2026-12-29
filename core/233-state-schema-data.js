@@ -126,7 +126,7 @@ export const BATTLE_STATE_SCHEMA = {
     _counterProbBonus:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 唐文亮·七伤拳计数（整场）：战报行「伤己 x/7」7 档一循环；重做后改为「每次出手」计数
     //   （AFTER_SELECT_TARGET 递增，命中/闪避都计），满 7 触发冲刺·七伤齐发
-    _qiShangCount:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _qiShangCount:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：七伤计数改存 core/248 效果实例 qiShangDamage.count
     // 唐文亮·回春术层数（整场，可叠加）：数组每项=该层剩余回合数；
     //   行动完那一刻（ON_UNIT_ACTED）每层回自身已损生命的 lostHpPct（血 <30% 时 lostHpPctLow），
     //   减 1 回合、归零即移除。本回合是否已 tick 由 _hcTickedThisTurn 防双回血（冲刺后赠送攻击 vs 正常行动）
@@ -168,7 +168,7 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsTaunt:               { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _hlsTrueAbsorb:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 最近三回合承伤（每回合一个桶，回合开始滚动；蓄力真伤 = 桶和）
-    _hlsTaken:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _hlsTaken:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] // 已退役：寒离飒承伤桶改存 core/248 效果实例 hlsTakenWindow.items
     // 寒冰神掌寒毒（结构同 _xuanmingPoison：{remaining, dotPercents}，modules/319 组件自结算）
     _hlsHanDu:               { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：寒离飒寒毒改存 core/248 效果实例 hlsHanDu（经 getPoisonPayload/setPoisonPayload 读写）
     // 寒离飒/带 firstKillToken 英雄的本局首杀标记（2026-11-17 老板拍板首杀必掉令）
@@ -408,10 +408,10 @@ export const BATTLE_STATE_SCHEMA = {
     _inBag:                  { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：布袋状态改存 core/248 效果实例 bagTrap
     // 说不得·布袋：本回合是否已报过「袋中已有人」（一次攻击多笔结算，只提示一次）
     _bagWarned:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    // 周颠·癫：多来源共存（周颠自带一份、空智偷学一份…），state._crazySources 记 { 来源键: 显示名 }；
+    // 周颠·癫：多来源共存（周颠自带一份、空智偷学一份…），效果实例 crazyState.sources 记 { 来源键: 显示名 }；
     //   _isCrazy 由来源表非空派生，只读不直接写。传染时目标已带癫 → 互斥不覆盖
-    _isCrazy:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _crazySources:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _isCrazy:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：癫标记改由效果实例 crazyState 是否存在派生
+    _crazySources:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：癫来源表改存 core/248 效果实例 crazyState.sources
     // 组内报幕暂存：模块在 BEFORE_ACTION_SELECT / ON_UNIT_ACTED 时机写入 { skillName, note, extra? }，
     //   core/209 buildAttackGroup 之后 unshift 到本击攻击组开头并清空。
     //   旧路径：模块在攻击组外直接 log.push，报幕游离在上一击尾巴与本击分隔符之间，读起来像上一击触发的

@@ -1,5 +1,6 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // 预估字节数：约 13.8 KB（14100 字节）
+// V7.0.2 | 2026-12-29 胖元桥癫联动改判读 crazyState 效果实例
 // V7.0.1 | 2026-12-27 体检 #476：莽撞·挨打加攻的公告调用修实参——原把 `data.group` 当 log 传给 pushSkillAnnounce
 //   （形参错位，group 对象没有 push ⇒ EventBus 监听器抛 TypeError 并吞掉后续 stealAtkFrom 偷攻），改为
 //   pushGroupTailAnnounce(data.group, pang, … , undefined, data.log)：公告按「结果类」进本组组尾、偷攻恢复执行；
@@ -7,7 +8,7 @@
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 pangYuanQiao.mangZhuang
 //   （10 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    per-round pendingDecl 改存模块级 WeakMap<inst, decl>，不新增 state 字段）。
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.1';
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -19,6 +20,7 @@ import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+import { hasEffectInstance } from '../core/248-effect-instances.js';
 
 // 胖远桥（六大派·武当·战士）：莽撞 / 正义国字脸 / 年轻气盛
 // 三个技能全在本技能卡闭环：击退/眩晕复用 core/214 的公共 fact；出手声明走 SKILL_ANNOUNCE（出手帧落行），
@@ -103,7 +105,7 @@ registerAbilityCard({
                 if (clumsyRoll < clumsyProb) {
                     const steps = Math.round((young.dmgMultMax - young.dmgMultMin) / young.dmgMultStep) + 1;
                     pang.state._clumsyMult = Math.round((young.dmgMultMin + rng.nextInt(0, steps - 1) * young.dmgMultStep) * 10) / 10;
-                    if (!pang.state._isCrazy) {
+                    if (!hasEffectInstance(pang, 'crazyState')) {
                         const pool = buildTargetCandidates(pang, [data.enemySide], { rng });
                         if (pool.length === 0) return;
                         data.declaration.targetResult = pool[rng.nextInt(0, pool.length - 1)];

@@ -2,6 +2,7 @@ import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAtt
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）
+// V3.2.2 | 2026-12-29 寒离飒承伤窗口桶（原 _hlsTaken）迁入效果实例 hlsTakenWindow.items
 // V3.2.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 3.2.1（本轮核心改动为架构迁移/拆分收口）
 // V3.1.1 | 2026-12-28 修同名复制体双监听：onInstall 认 self（ctx.holder），不再 findAlive 取第一只寒离飒；众志补员召出第二只时各绑各的实例
 // V3.1.0 | 2026-12-28 技能卡化（registerAbilityCard 玄冥黑煞），行为不变
@@ -10,7 +11,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.1';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.2';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -201,7 +202,7 @@ registerAbilityCard({
             ctx.on(SIGNAL_TYPES.HP_LOSS_APPLIED, 50, (data) => {
                 if (data.target !== hls) return;
                 if (!(data.dmg > 0)) return;
-                const arr = hls.state._hlsTaken;
+                const arr = (getEffectInstance(hls, 'hlsTakenWindow') || {}).items;
                 if (Array.isArray(arr) && arr.length > 0) {
                     arr[arr.length - 1] += Math.floor(data.dmg * (hls.state._hlsTrueAbsorb ? 1 : xl.bucketConvert));
                 }
@@ -254,7 +255,7 @@ registerAbilityCard({
                 data.declaration.skip = true;
                 // 2026-11-18 老板拍板：轮到行动（虽不出手）往承伤桶记一笔自己的攻击力——全额入桶，不吃 bucketConvert 折扣
                 const addAtkEntry = () => {
-                    const arr = hls.state._hlsTaken;
+                    const arr = (getEffectInstance(hls, 'hlsTakenWindow') || {}).items;
                     if (Array.isArray(arr) && arr.length > 0) arr[arr.length - 1] += Math.floor(getStat(hls, 'atk'));
                 };
                 if (xl.shieldPct == null) throw new Error('缺技能参数: 寒离飒.xuLi.shieldPct');
@@ -317,9 +318,10 @@ registerAbilityCard({
                 });
 
                 // 承伤桶滚动：保留最近 3 桶，新桶承载本回合
-                const arr = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken : [];
+                const prevTw = getEffectInstance(hls, 'hlsTakenWindow');
+                const arr = prevTw && Array.isArray(prevTw.items) ? prevTw.items.slice() : [];
                 arr.push(0);
-                hls.state._hlsTaken = arr.slice(-3);
+                addEffectInstance(hls, 'hlsTakenWindow', { owner: hls.name, label: '承伤窗口', items: arr.slice(-3), rounds: 0 });
                 hls.state._shieldAbsorbed = 0;
             });
 

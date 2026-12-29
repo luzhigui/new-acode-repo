@@ -1,6 +1,7 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 31.9 KB（32642 字节）
+// V6.11.5 | 2026-12-29 回合内癫宿主判定改读 crazyState 实例，七伤角标改读 qiShangDamage 实例
 // V6.11.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.11.4（本轮核心改动为架构迁移/拆分收口）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
@@ -9,7 +10,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.4';
+export const VER = 'core/210-battle-round.js V6.11.5';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -119,7 +120,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
                 badge: {
                     attackCount: (u.state && u.state._attackCount) || 0,
-                    qiShangCount: (u.state && u.state._qiShangCount) || 0,
+                    qiShangCount: (getEffectInstance(u, 'qiShangDamage') || { count: 0 }).count,
                     nearAtk: u.nearAtkCount || 0,
                     duJiActive: (() => {
                         const dj = getEffectInstance(u, 'duJiPoison');
@@ -193,7 +194,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             const myHostUids = u.camp === CAMP_TYPES.ALLY ? doubleStrikeUnitUids : enemyDoubleStrikeUids;
             const isMeleeBlockExempt = getMeleeBlockExemptHooks().some(fn => fn(u, fullAllySide, { doubleStrikeUids: myHostUids }));
             // 带「癫」的角色无视遮挡，强行参战
-            const isCrazyHost = !!(u.state && u.state._isCrazy);
+            const isCrazyHost = hasEffectInstance(u, 'crazyState');
 
             // 可行动判据唯一入口 core/203 getActionBlock：受控 / 零攻 / 生生不息 / 飞天附身 / 遮挡全在那一处判
             const block = getActionBlock(u, {

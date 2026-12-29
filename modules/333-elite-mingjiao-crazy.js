@@ -1,7 +1,8 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
 // 预估字节数：约 15.9 KB（16253 字节）
+// V1.4.3 | 2026-12-29 癫多来源表与癫标记（原 _crazySources/_isCrazy）迁入效果实例 crazyState，保留派生必中闪避同步
 // V1.4.2 | 2026-12-28 回退 V1.4.1 误修：老板定调「周颠把癫传出去后自己没有了」是正确设计，恢复 moveCrazy 整体移交与 sourceExists 补发判断
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.2';
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -11,19 +12,23 @@ import { canBeTargeted } from '../core/203-battle-utils.js';
 import { buildTargetCandidates, pickTargetByRule } from '../core/207-target-strategies.js';
 import { pushSkillAnnounce, emitHpChange } from './305-elite-helpers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
+import { getEffectInstance, hasEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
-// 多来源「癫」：state._crazySources = { [来源键]: 显示名 }，如 { 周颠: '周颠' } / { 空智: '偷·空智' }。
-//   来源键=首个持有者名字（稳定去重），显示名给战报/格子看。_isCrazy/_neverMiss/_ignoreDodge 由「来源表非空」派生，
-//   现有读点（core/210 遮挡豁免、core/203 必中、render/403 图标、modules/311/312）零改动照用。
+// 多来源「癫」：存 core/248 效果实例 crazyState.sources = { [来源键]: 显示名 }，如 { 周颠: '周颠' } / { 空智: '偷·空智' }。
+//   来源键=首个持有者名字（稳定去重），显示名给战报/格子看。实例存在即带癫（crazyState 替代原 _isCrazy），
+//   _neverMiss/_ignoreDodge 由「来源表非空」派生供 core/203 必中与闪避读取。
 function crazySources(unit) {
-    const s = unit && unit.state && unit.state._crazySources;
-    return (s && typeof s === 'object') ? s : null;
+    const inst = unit ? getEffectInstance(unit, 'crazyState') : null;
+    const s = inst && inst.sources;
+    return (s && typeof s === 'object' && Object.keys(s).length > 0) ? s : null;
 }
 function syncCrazyFlags(unit) {
     const has = !!crazySources(unit);
-    unit.state._isCrazy = has;
     unit.state._neverMiss = has;
     unit.state._ignoreDodge = has;
+}
+function syncCrazyStore(unit) {
+    emitHpChange(unit, { _effects: unit.state._effects, _neverMiss: unit.state._neverMiss, _ignoreDodge: unit.state._ignoreDodge });
 }
 // 供 311/日志读：当前身上所有癫的来源显示名（0 个=没癫）
 export function crazyLabels(unit) {
@@ -34,26 +39,27 @@ export function crazyLabels(unit) {
 export function grantCrazy(unit, sourceKey, label) {
     if (!unit || !unit.alive) return;
     const key = sourceKey || unit.name;
-    unit.state._crazySources = { ...(crazySources(unit) || {}), [key]: label || key };
+    addEffectInstance(unit, 'crazyState', { owner: unit.name, label: '癫', sources: { ...(crazySources(unit) || {}), [key]: label || key }, rounds: 0 });
     syncCrazyFlags(unit);
     // 当帧刷格子 🤪：store 只在步末整份同步，同一步内传染后立刻打队友会看不到来源
-    emitHpChange(unit, { _crazySources: unit.state._crazySources });
+    syncCrazyStore(unit);
 }
 // 撤一份来源（不传 sourceKey = 全撤）
 export function revokeCrazy(unit, sourceKey) {
     if (!unit) return;
     const cur = crazySources(unit);
     if (!cur || !sourceKey) {
-        unit.state._crazySources = null;
+        removeEffectInstance(unit, 'crazyState');
         syncCrazyFlags(unit);
-        emitHpChange(unit, { _crazySources: null });
+        syncCrazyStore(unit);
         return;
     }
     const next = { ...cur };
     delete next[sourceKey];
-    unit.state._crazySources = Object.keys(next).length > 0 ? next : null;
+    if (Object.keys(next).length > 0) addEffectInstance(unit, 'crazyState', { owner: unit.name, label: '癫', sources: next, rounds: 0 });
+    else removeEffectInstance(unit, 'crazyState');
     syncCrazyFlags(unit);
-    emitHpChange(unit, { _crazySources: unit.state._crazySources });
+    syncCrazyStore(unit);
 }
 // 传染出口：目标已带任意癫 → 不覆盖（互斥），返回 false；否则把自己的全部来源整体搬过去。
 export function moveCrazy(from, to) {
@@ -118,7 +124,7 @@ export const crazyHandler = {
             //   lowestHp/highestHpPct（PANG_TAUNT_FORCE-1≈17）之后，让韦一笑/宋青书先定目标。
             priority: meta.priority[0],
             handler: (data) => {
-                if (!data.unit || !data.unit.alive || !data.unit.state._isCrazy) return;
+                if (!data.unit || !data.unit.alive || !crazySources(data.unit)) return;
                 
                 // 每次出手前确保必中和无视闪避（防止被额外攻击/连环机制重置）
                 data.unit.state._neverMiss = true;
@@ -158,7 +164,7 @@ export const crazyHandler = {
             priority: meta.priority[1], // 最开始处理，免得死人
             handler: (data) => {
                 const unit = data.unit;
-                if (!unit || !unit.alive || !unit.state._isCrazy) return;
+                if (!unit || !unit.alive || !crazySources(unit)) return;
                 // 开场白已在 BEFORE_SELECT_TARGET 选完目标时推送（见 ①），此处不再重复推
                 // 2026-11-25 老板口径：任何带「癫」的单位出手（去打人）之后，在场的周颠随机 +1 攻 / +1 防，
                 //   永久累加、无上限；周颠本人带癫出手同样算。同名多只时每只在场周颠各自成长。
@@ -192,7 +198,7 @@ export const crazyHandler = {
             priority: meta.priority[2],
             handler: (data) => {
                 const unit = data.unit;
-                if (!unit || !unit.alive || !unit.state._isCrazy) return;
+                if (!unit || !unit.alive || !crazySources(unit)) return;
                 if (isManualAimed(unit)) return;   // 手动指定目标：不播「不分敌友」（2026-11-23 定调）
                 if (isCCImmune(unit) || unit.state._ownTargetRule) return;   // 自带机制凌驾于癫（2026-11-25）
                 // 免疫分支不建攻击组，公告无组可依；打分隔线让它自成一段（同 337 断锤公告）。
@@ -206,7 +212,7 @@ export const crazyHandler = {
             priority: meta.priority[3],
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
-                    if (!dead.state._isCrazy) continue;
+                    if (!crazySources(dead)) continue;
                     const deadLabels = crazyLabels(dead).join('/');
                     const deadSources = { ...(crazySources(dead) || {}) };
                     revokeCrazy(dead);
