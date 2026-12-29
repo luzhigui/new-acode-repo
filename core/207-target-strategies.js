@@ -1,7 +1,8 @@
 // core/207-target-strategies.js
 // 预估字节数：约 12.6 KB（12871 字节）
 import { isActed } from './218-state-keys.js';
-export const VER = 'core/207-target-strategies.js V1.3.6';
+import { getEffectInstance } from './248-effect-instances.js';
+export const VER = 'core/207-target-strategies.js V1.3.7';
 import { isHorseUnit } from './232-unit-kind.js';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
@@ -169,7 +170,7 @@ registerTargetRuleHandler(TARGET_RULES.EAGLE_EYE, (unit, validTargets, ctx) => {
     const rng = ctx.rng;
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
     const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
-    const hasJinMai = (e) => !!(e.state && e.state._jinMai && e.state._jinMai.rounds > 0);
+    const hasJinMai = (e) => { const j = getEffectInstance(e, 'jinMai'); return !!(j && j.rounds > 0); };
     const tier1 = pool.filter(e => !isActed(e) && !hasCd(e) && !hasJinMai(e));
     if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
     const tier2 = pool.filter(e => !isActed(e) && !hasCd(e));

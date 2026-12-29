@@ -173,7 +173,7 @@ export function buildGridCellNameHtml({
     if (unit.state._liangyiPartnerUid && getSideUnits(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === unit.state._liangyiPartnerUid)) logoList.push('☯');
     if ((unit._mods && unit._mods.atk ? unit._mods.atk : []).some(m => m.group === 'soulDrain')) logoList.push('🔻');
     // 杨逍改版：点穴眩晕走角色图标 😵（getRoleIcon），此处只挂 ❌ 禁疗（截脉中：治疗/吸血回复减半）
-    if (unit.state._jinMai && unit.state._jinMai.rounds > 0) logoList.push('❌');
+    { const jm = getEffectInstance(unit, 'jinMai'); if (jm && jm.rounds > 0) logoList.push('❌'); }
 
     // 名字颜色分档收口：
     //   绿档 = 带有技能的 M100 角色（说不得、周颠、武当莲舟、峨眉素问等）

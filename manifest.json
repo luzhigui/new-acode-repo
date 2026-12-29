@@ -1,5 +1,5 @@
 {
- "ver": "19789a1b274b153acf798c6598704a735935e21b6cbb85661c9b90331ae876c4",
+ "ver": "ea840d55318b1d52d29605237541acefaf600a4ad0bfbd5c503100d4a532d70f",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -49,7 +49,7 @@
   ],
   [
    "core/207-target-strategies.js",
-   "b13f60228d687f2b3973bef65e6887999b9523859ee4a3373967c3654091fc06"
+   "21cf994585ac728bba8abd848981f209928605a83a5a8472096969d796ac38cd"
   ],
   [
    "core/208-registry-elite.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "59baa17f099845264b4f61848abc59079ae0d9f49db8343598c10215d34174c3"
+   "b764a9765bcf3f0fa5ea77cd99ba5f8863b44e5f5b7cc34d0dbd1030bde5e9be"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -165,7 +165,7 @@
   ],
   [
    "core/237-battle-state-ops.js",
-   "2a674e8321da7fe4a32d92f52c2ffbc83bb08db6defc506d5bfbcb427e43173c"
+   "94464a7990c8322051427970af0a2fc553f5bd48e72830ddb3bd7c32b7e0e3c4"
   ],
   [
    "core/238-position-ops.js",
@@ -225,7 +225,7 @@
   ],
   [
    "core/252-effect-heal-handlers.js",
-   "b3e2ef11b7cb7d3590257be018edf1aef36122271250c7bc281dfcab564dce8c"
+   "134c59c86152ea352a779e5468f6808654877c885589236a2a0b55a4332e82f1"
   ],
   [
    "core/253-effect-combat-handlers.js",
@@ -565,7 +565,7 @@
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
-   "ed4072809d1bb59ba5c5bfbc3920e5fe09269d130d3ed0f22da524eefd597473"
+   "27058402da9d51ef95fcec791bd35466e76e1f5d9e382a504962ea798af881c9"
   ],
   [
    "modules/328-elite-mingjiao-yintianzheng.js",
@@ -965,7 +965,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "97ff96279d2a6d6962d0058d1e324485fe8c09983bb4485cbf236a3297565c3c"
+   "0e1a0fb755762c5e9d3ae6a5eb5d640ce5428a7701f0f46a3fc358159581000e"
   ],
   [
    "tsconfig.json",
