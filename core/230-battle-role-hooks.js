@@ -251,6 +251,18 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 || data.phantomFact || null;
             const confusionSource = (phantom && phantom.data) ? phantom.data.sourceSkill : null;
             const friendlyConfused = !!(unit && target && target.camp === unit.camp);
+            // 声明了选敌规则的单位（宋青书 highestHpPct / 韦一笑 lowestHp）：连击也按各自规则重新挑，
+            //   不锁上一击目标（2026-12-29 老板报：宋青书连击也应该打血最多的——第一击挑完连击时血量
+            //   已变，锁原目标会违背其声明规则；重走选敌链经 257 BEFORE_SELECT_TARGET 自动生效）。
+            // 普通单位（无声明）照旧锁定原目标=追打语义不变。
+            const unitHasTargetRule = (() => {
+                try {
+                    const c = getGameData().characters[unit.name];
+                    const mech = (c && c.mechanics) || [];
+                    for (const m of mech) { if (m && m.targetRule) return true; }
+                } catch (e) { /* 读不到声明=无规则 */ }
+                return false;
+            })();
             data.extraRequests.push({
                 unit,
                 // 补 _pendingDeath：原目标同击致死后 alive 仍是 true（死亡结算才清），
@@ -258,7 +270,8 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 //   V6.5.9 再补可选性：蜘蛛飞天/蝶变附身/装袋中同样不可锁（与主路径 canBeTargeted 同口径），
                 //   否则锁定.uid 传下去虽被 core/209 拦下伤害，战报仍宣称「造成N伤害」/「锁定目标已阵亡」。
                 //   判 null 后走正常选目标流程（概率连击改打别人）。
-                targetUid: (target && canBeTargeted(target)) ? target.uid : null,
+                targetUid: unitHasTargetRule ? null
+                    : ((target && canBeTargeted(target)) ? target.uid : null),
                 friendlyFallback: friendlyConfused
                     ? ((confusionSource === '幻影伪装' || confusionSource === '蛛舞迷心') ? 'enemy' : 'sameSide')
                     : undefined,
