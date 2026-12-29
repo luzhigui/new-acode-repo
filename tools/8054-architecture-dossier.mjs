@@ -88,12 +88,12 @@ const HANDLER_TARGET = {
     // 专属复杂舞台 / 技能卡候选（改卡不改核心）
     CRAZY: ['专属舞台/卡', '周颠癫传导，多段状态舞台'],
     SUMMON_BENGBENG: ['专属舞台/卡', '召唤蹦蹦，跨回合召唤舞台'],
-    HU_QING_NIU_FIELD: ['专属舞台/卡', '胡青牛见死不救场地'],
+    HU_QING_NIU_FIELD: ['已迁技能卡', '2026-12-29 迁为 huQingNiu.jianSiBuJiu（mechanicType 接管）'],
     KONG_WEN_FIRE: ['专属舞台/卡', '空闻业火焚身多阶段'],
     BAN_SHU_XIAN_POISON: ['专属舞台/卡', '半熟仙毒专属流程'],
-    BLAZE_LION_KING: ['专属舞台/卡', '炎魔狮王首领舞台'],
+    BLAZE_LION_KING: ['已迁技能卡', '2026-12-29 迁为 blazeLionKing.jinGangLock（mechanicType 接管）'],
     DEMON_XIEXUN: ['专属舞台/卡', '魔化谢逊魔王舞台'],
-    KONG_XING_CLAW: ['专属舞台/卡', '空性龙爪手专属流程'],
+    KONG_XING_CLAW: ['已迁技能卡', '2026-12-29 迁为 kongXing.yiWuHuiYou（mechanicType 接管）'],
     // 伴侣/特殊单位内部机制
     CRAZY_PENDING: ['专属舞台/卡', '占位']
 };

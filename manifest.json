@@ -1,5 +1,5 @@
 {
- "ver": "7791cc3ce1ecdca908fd2bf92acc2f36e3900db40dd6c9fcd6f205df3210e62c",
+ "ver": "03f82c471b85ad703460cb25659e41033032e094e59f7e50e3ab64d1bad0e6c5",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -633,7 +633,7 @@
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "f81736c4d7bd382d642829d4057326ce3adca5117ab5e1bde91036b38fd52b80"
+   "d0c63ba16fa49c9f8e1ab0742ffb3c159aeb02ea4d7bc4f8b73373f96834f7e3"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
