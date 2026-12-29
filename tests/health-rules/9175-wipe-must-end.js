@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.2';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.3';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -58,8 +58,9 @@ export const rule333 = {
             if (f.factType === FACT_TYPES.BUFF_SUMMARY) {
                 return {
                     fail: true,
-                    msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 团灭（最后死亡@' + ld.idx + '）之后仍弹选 Buff'
-                        + '（buffSummary@' + i + '）'
+                    msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 第 ' + ld.round + ' 回合团灭（最后死亡@' + ld.idx
+                        + '，原因 ' + (ld.reason || '?') + '）之后仍弹选 Buff（buffSummary@' + i
+                        + '，buff=' + ((d.buff && d.buff.key) || '?') + '，存活名单 ' + ((d.allyTeamUids || []).length) + '）'
                 };
             }
             if (f.factType === FACT_TYPES.ATTACK) {
