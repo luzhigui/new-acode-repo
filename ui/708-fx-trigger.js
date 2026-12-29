@@ -7,7 +7,8 @@ import { GlobalStore } from '../infra/104-global-store.js';
 export const FX_ITEMS = [
     { key: 'fxDodgeBullet', label: '闪避反击·子弹时间' },
     { key: 'fxHanlisaAim', label: '寒离飒·蓄意轰拳瞄准' },
-    { key: 'fxDashSlow', label: '唐文亮·冲刺子弹时间' }
+    { key: 'fxDashSlow', label: '唐文亮·冲刺子弹时间' },
+    { key: 'fxUltAnim', label: '奥义·全屏动画' }
 ];
 
 function anyOn() {

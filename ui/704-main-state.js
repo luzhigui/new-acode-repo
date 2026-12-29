@@ -35,6 +35,7 @@ GlobalStore.set('currentStage', 1);
 GlobalStore.set('fxDodgeBullet', true);
 GlobalStore.set('fxHanlisaAim', true);
 GlobalStore.set('fxDashSlow', true);
+GlobalStore.set('fxUltAnim', true);
 GlobalStore.set('dodgeEffectEnabled', true);
 GlobalStore.set('selectedBuffIndex', -1);
 GlobalStore.set('currentDoubleStrikeUid', null);
