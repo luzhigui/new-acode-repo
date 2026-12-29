@@ -1,11 +1,11 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.1.0';
+export const VER = 'render/430-grid-cell-labels.js V1.2.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
-import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, getPoisonPayload } from '../core/248-effect-instances.js';
 import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
 import { CONFIG } from '../core/201-config-5v5.js';
 import { getSideUnits } from '../infra/104-global-store.js';
@@ -109,10 +109,10 @@ export function buildGridCellNameHtml({
     if (hasHeroFlag(unit, 'isChengKun') && unit.state && unit.state._phantomTarget) eliteSkillIcon += ' 🎭';
     // 寒毒统一图标（2026-11-19 老板拍板）：玄冥毒 / 寒离飒寒冰神掌 / 蹦蹦寒毒三种来源可同时挂，
     //   格子上只出一个 ❄️（旧版每源各拼一个，会看到两三个雪花）
-    if ((unit.state._xuanmingPoison && unit.state._xuanmingPoison.remaining > 0)
-        || (unit.state._hlsHanDu && unit.state._hlsHanDu.remaining > 0)
-        || (unit.state._bengHanDu && unit.state._bengHanDu.remaining > 0)
-        || (unit.state._baiGuHanDu && unit.state._baiGuHanDu.remaining > 0)) {
+    if ((() => { const p = getPoisonPayload(unit, '_xuanmingPoison'); return p && p.remaining > 0; })()
+        || (() => { const p = getPoisonPayload(unit, '_hlsHanDu'); return p && p.remaining > 0; })()
+        || (() => { const p = getPoisonPayload(unit, '_bengHanDu'); return p && p.remaining > 0; })()
+        || (() => { const p = getPoisonPayload(unit, '_baiGuHanDu'); return p && p.remaining > 0; })()) {
         eliteSkillIcon += ' ❄️';
     }
     // 防化弟子：拦毒补给 aura 单位 → 🧪 常驻徽标；任一单位 1 秒内被奶过 → 闪 🧪（2026-12-01）

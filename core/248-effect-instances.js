@@ -3,7 +3,7 @@
 // V1.0.0 | 2026-12-25 技能交互骨架第 1 期
 // V1.1.0 | 2026-12-26 主梁 3：新增参数化效果积木注册表（registerEffectBlock / validateEffectBlocks / runEffectBlocks），
 //   纯数据机制可用「积木 key + 参数」组合，不必再写 registerMechanicHandler；积木实现由 modules/381 等模块侧注册。
-export const VER = 'core/248-effect-instances.js V1.1.0';
+export const VER = 'core/248-effect-instances.js V1.2.0';
 //
 // 为什么要有独立一层「效果卡实例」：
 //   技能卡是「谁还能放什么」（持有者）；效果卡实例是「已经落在谁身上、还要活几回合」（载体）。
@@ -63,6 +63,37 @@ export function addEffectInstance(unit, kind, data) {
     }
     noteEffect('effect', { targetUid: unit.uid, targetName: unit.name, effectKind: kind });
     return inst;
+}
+
+// 毒类负载映射：历史 stateKey 只作「机制寻址键」保留给 dotTick/poisonBlockedByHook，数据本体存 core/248 效果实例。
+export const POISON_KIND_BY_STATE_KEY = {
+    _xuanmingPoison: 'xuanmingPoison',
+    _hlsHanDu: 'hlsHanDu',
+    _bengHanDu: 'bengHanDu',
+    _baiGuHanDu: 'baiGuHanDu'
+};
+
+/** 读毒负载：返回效果实例（含 remaining/dotPercents/stacks），无则 null */
+export function getPoisonPayload(unit, stateKey) {
+    const kind = POISON_KIND_BY_STATE_KEY[stateKey];
+    if (kind) return getEffectInstance(unit, kind);
+    return (unit && unit.state) ? (unit.state[stateKey] || null) : null;
+}
+
+/** 写/清毒负载：data 为 null/undefined 时移除实例；否则写入并同步 rounds = remaining */
+export function setPoisonPayload(unit, stateKey, data, ownerName) {
+    const kind = POISON_KIND_BY_STATE_KEY[stateKey];
+    if (!kind) {
+        if (unit && unit.state) unit.state[stateKey] = data || null;
+        return;
+    }
+    if (!data) { removeEffectInstance(unit, kind); return; }
+    const prev = getEffectInstance(unit, kind);
+    addEffectInstance(unit, kind, Object.assign({}, data, {
+        owner: (prev && prev.owner) || ownerName || '毒素',
+        label: (prev && prev.label) || '毒素',
+        rounds: data.remaining || 0
+    }));
 }
 
 /** 局部更新实例；有字段真变了才记一笔 */

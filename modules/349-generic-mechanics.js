@@ -1,7 +1,7 @@
 // modules/349-generic-mechanics.js — 通用机制处理器（dotTick 毒 / damageReflect 反伤），从 modules/331 拆出
 // 预估字节数：约 9.1 KB（9310 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
-export const VER = 'modules/349-generic-mechanics.js V1.2.0';
+export const VER = 'modules/349-generic-mechanics.js V1.3.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -11,7 +11,7 @@ import { CONFIG } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
-import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 // dotTick：通用 DOT tick 原语（每回合按剩余数取档扣血）。
 // 声明形态（type 值见 MECHANIC_TYPES.DOT_TICK）：
@@ -36,16 +36,16 @@ registerMechanicHandler(MECHANIC_TYPES.DOT_TICK, {
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒不结算——直接抹掉，连抑疗一起消失；
                     //   回调 core/214 钩子，供防化弟子（modules/340）按「拦一次毒回一次奶」记账
                     if (isImmuneTo(u, 'poison')) {
-                        const it = u.state[decl.stateKey];
+                        const it = getPoisonPayload(u, decl.stateKey);
                         if (it && it.remaining > 0) {
-                            u.state[decl.stateKey] = null;
+                            setPoisonPayload(u, decl.stateKey, null);
                             poisonBlockedByHook(u, { stateKey: decl.stateKey, declarations: data.declarations, log: data.log, A: data.A, B: data.B });
                         }
                         return;
                     }
-                    const st = u.state[decl.stateKey];
+                    const st = getPoisonPayload(u, decl.stateKey);
                     if (!st || st.remaining <= 0) return;
-                    st.remaining--;
+                    setPoisonPayload(u, decl.stateKey, Object.assign({}, st, { remaining: st.remaining - 1 }));
                     // 不衰减 + 可叠加：固定取首档 pct，按 stacks 倍乘（无上限）
                     const stacks = st.stacks || 1;
                     const pct = (st.dotPercents[0] || 0) * stacks;

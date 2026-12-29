@@ -109,7 +109,7 @@ export const BATTLE_STATE_SCHEMA = {
     _phantomTarget:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 显示名覆盖（圆真现原形→成昆）：内部 name 仍按机制声明克隆用，渲染层只读这一层
     _displayName:            { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
-    _xuanmingPoison:         { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _xuanmingPoison:         { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：玄冥毒改存 core/248 效果实例 xuanmingPoison（经 getPoisonPayload/setPoisonPayload 读写）
     _kuaiLeStack:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 已退役：周芷若快乐层改存 core/248 效果实例 kuaiLe.stacks（保留字段兼容旧快照）
     _xingFenPenaltyCount:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _kuLianActive:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -170,13 +170,13 @@ export const BATTLE_STATE_SCHEMA = {
     // 最近三回合承伤（每回合一个桶，回合开始滚动；蓄力真伤 = 桶和）
     _hlsTaken:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 寒冰神掌寒毒（结构同 _xuanmingPoison：{remaining, dotPercents}，modules/319 组件自结算）
-    _hlsHanDu:               { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _hlsHanDu:               { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：寒离飒寒毒改存 core/248 效果实例 hlsHanDu（经 getPoisonPayload/setPoisonPayload 读写）
     // 寒离飒/带 firstKillToken 英雄的本局首杀标记（2026-11-17 老板拍板首杀必掉令）
     _firstTokenDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 蹦蹦寒毒（2026-11-10 毒归挂毒方：结构同 _hlsHanDu 多一个 stacks，modules/339 自结算，与寒离飒无关）
-    _bengHanDu:              { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _bengHanDu:              { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：蹦蹦寒毒改存 core/248 效果实例 bengHanDu（经 getPoisonPayload/setPoisonPayload 读写）
     // 白骨爪寒毒（周芷若）：与寒离飒/蹦蹦分桶，走 modules/331 dotTick 公共原语结算，不依赖寒离飒在场
-    _baiGuHanDu:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _baiGuHanDu:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：白骨爪寒毒改存 core/248 效果实例 baiGuHanDu（经 getPoisonPayload/setPoisonPayload 读写）
     // 金刚不坏护罩（空见）：{ sourceUid, sourceName }，免疫一次伤害；被正规攻击/溅射消耗后置 null
     _immuneShield:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 空见：已发出护罩次数 / 待发数量 / 五条件标记（opening/allyHurt/allyDead/selfHurt/selfLow）/ 升级标记

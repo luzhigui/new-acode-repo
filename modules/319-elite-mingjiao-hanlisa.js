@@ -9,7 +9,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.1.1';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.0';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -26,6 +26,7 @@ import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-b
 import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
+import { getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 registerAbilityCard({
     id: 'hanLiSa.xuanMingHeiSha',
@@ -167,11 +168,11 @@ registerAbilityCard({
                             pushInfo(data, `<span class="gold">❄️ 寒离飒右拳·寒冰：${target.name} 免疫寒气（断锤形态）</span>`);
                             announceFloat(data, '右拳·寒冰', '🚫 免疫寒气');
                         } else {
-                            const prev = target.state._hlsHanDu;
+                            const prev = getPoisonPayload(target, '_hlsHanDu');
                             const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
                             const hbDuration = requireField(hb, 'duration', '寒离飒.hanBingShenZhang');
                             const hbDots = requireField(hb, 'dotPercents', '寒离飒.hanBingShenZhang');
-                            target.state._hlsHanDu = { remaining: hbDuration, dotPercents: [...hbDots], stacks };
+                            setPoisonPayload(target, '_hlsHanDu', { remaining: hbDuration, dotPercents: [...hbDots], stacks }, hls.name);
                             const pctText = Math.round((hbDots[0] || 0) * 100);
                             pushInfo(data, `<span class="gold">❄️ 寒离飒右拳·寒冰：${target.name} 寒气入体（${hbDuration} 回合，每回合 ${pctText}%×${stacks} 层最大生命）</span>`);
                             announceFloat(data, '右拳·寒冰', '❄️ 右拳·寒冰');
@@ -293,14 +294,14 @@ registerAbilityCard({
                     if (!u.alive) return;
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒抹掉（抑疗随之消失），回调防化记账
                     if (isImmuneTo(u, 'poison')) {
-                        const it = u.state._hlsHanDu;
+                        const it = getPoisonPayload(u, '_hlsHanDu');
                         if (it && it.remaining > 0) {
-                            u.state._hlsHanDu = null;
+                            setPoisonPayload(u, '_hlsHanDu', null);
                             poisonBlockedByHook(u, { stateKey: '_hlsHanDu', declarations: data.declarations, log: data.log, A: data.A, B: data.B });
                         }
                         return;
                     }
-                    const st = u.state._hlsHanDu;
+                    const st = getPoisonPayload(u, '_hlsHanDu');
                     if (!st || st.remaining <= 0) return;
                     st.remaining--;
                     // 不衰减 + 可叠加：固定首档 pct × stacks

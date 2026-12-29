@@ -4,7 +4,7 @@ import { isStateLinkAttack } from '../core/218-state-keys.js';
 // V6.4.2 | 2026-12-29 幻影伪装补「被模仿者本人打成昆 ×1.1 伤害」：识破时进 BEFORE_DAMAGE_CALC 声明倍率（content revealDmgMul）
 // V6.4.1 | 2026-12-28 修复毒爆/喂毒海克斯钩子裸挂模块顶层、第1回合 eventBus.clearAll() 后被清光整局失效：包入 installXuanmingHexHooks 经 registerRoundHook 每回合重挂
 // V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
-export const VER = 'modules/307-elite-imperial.js V6.4.2';
+export const VER = 'modules/307-elite-imperial.js V6.5.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerRoundHook } from '../core/208-registry-elite.js';
@@ -19,6 +19,7 @@ import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, UN
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
 import { grantEnergy } from './373-energy-ult.js';
+import { getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 const PHANTOM_CONFUSE_ENERGY = 5;   // 幻影伪装成功混乱一名敌方单位 → 成昆回 5 能量
 
@@ -41,13 +42,13 @@ registerSettlementHook({
         if (!target || !target.alive || target.camp === unit.camp) return;
         const team = teamOf(unit, data.A, data.B);
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LU_POISON_BURST)) return;
-        const p = target.state && target.state._xuanmingPoison;
+        const p = getPoisonPayload(target, '_xuanmingPoison');
         if (!p || !(p.remaining > 0) || !(p.stacks > 0)) return;
         const stacks = p.stacks;
         const burst = Math.floor(stacks * getStat(target, 'maxHp') * 0.04 * 2);
         if (burst <= 0) return;
         applyStatChange(target, 'hp', -burst, unit, '毒爆·引爆', true, true);
-        target.state._xuanmingPoison = null;
+        setPoisonPayload(target, '_xuanmingPoison', null);
         pushSkillAnnounce(data.log, unit, '毒爆', `💥 毒爆：引爆 ${stacks} 层，造成 ${burst} 点真实伤害`, { floatText: `💥-${burst}`, floatUid: target.uid, voiceCue: { name: '鹿杖客', event: 'burst' } });
     }
 });
@@ -66,12 +67,12 @@ registerSettlementHook({
         if (isImmuneTo(target, 'poison')) return;   // 免疫毒不叠（与 216 上毒口径一致）
         const team = teamOf(unit, data.A, data.B);
         if (!team || !(team._activeBuffs || []).some(b => b.key === BUFF_TYPES.HE_FEED_POISON)) return;
-        const prev = target.state._xuanmingPoison;
+        const prev = getPoisonPayload(target, '_xuanmingPoison');
         // 时长/毒率从本 buff 自己的配置读（不耦合鹿杖客玄冥毒），2026-12-07 解耦
         const poisonDuration = requireBuffField('heBiWengFeedPoison', 'poisonDuration');
         const poisonDotPercents = requireBuffField('heBiWengFeedPoison', 'poisonDotPercents');
         const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-        target.state._xuanmingPoison = { remaining: poisonDuration, dotPercents: (prev && prev.dotPercents) || poisonDotPercents, stacks };
+        setPoisonPayload(target, '_xuanmingPoison', { remaining: poisonDuration, dotPercents: (prev && prev.dotPercents) || poisonDotPercents, stacks }, unit.name);
         pushSkillAnnounce(data.log, unit, '喂毒', `🐍 喂毒：${target.name} 玄冥毒 +1 层（当前 ${stacks} 层）`, { floatText: '🐍', floatUid: target.uid, voiceCue: { name: '鹤笔翁', event: 'hit' } });
     }
 });

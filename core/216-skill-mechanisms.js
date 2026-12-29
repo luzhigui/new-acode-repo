@@ -4,7 +4,7 @@
 // V6.11.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：未归技能卡的旧机制安装时套 core/247 存量出招单作用域（自动记账广播，数值/RNG 零改动）
 // V6.11.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V6.12.0 | 2026-12-26 主梁 3：mechanics[].blocks 参数化效果积木声明式安装（core/248 积木注册表 + modules/381 默认积木）。
-export const VER = 'core/216-skill-mechanisms.js V6.13.0';
+export const VER = 'core/216-skill-mechanisms.js V6.14.0';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { EXECUTION_LAYER as L, EFFECT_TYPES, registerSettlementHook } from '../infra/101-event-bus.js';
@@ -19,7 +19,7 @@ import { canStackWith, teamOfDecl } from './203-battle-utils.js';
 import { isImmuneTo } from './218-state-keys.js';
 import { installMechanicByType, hasMechanicHandler, getMechanicHandler } from './219-mechanic-registry.js';
 import { getAbilityCardByMechanicType, withLegacyAbilityScope } from './247-ability-context.js';
-import { validateEffectBlocks, runEffectBlocks } from './248-effect-instances.js';
+import { validateEffectBlocks, runEffectBlocks, getPoisonPayload, setPoisonPayload } from './248-effect-instances.js';
 
 /**
  * mechanics 条目声明形状（content/001 characters.*.mechanics[] / 拍平后带 name 的声明）。
@@ -289,7 +289,8 @@ function submitBeforeDamageEffects(data, decls) {
             if (eff.type === MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.IGNORE_DEF) {
                 data.declarations.push({ type: EFFECT_TYPES.IGNORE_DEF, value: eff.ratio, source: data.unit });
             } else if (eff.type === MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.DAMAGE_MULTIPLIER_IF_POISONED) {
-                if (data.target.state._xuanmingPoison && data.target.state._xuanmingPoison.remaining > 0) {
+                const xp = getPoisonPayload(data.target, '_xuanmingPoison');
+                if (xp && xp.remaining > 0) {
                     data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: 1 + eff.bonus, source: data.unit, label: '鹿角杖法' });
                 }
             } else if (eff.type === MECHANIC_EFFECT_TYPES.BEFORE_DAMAGE.BONUS_LOST_HP) {
@@ -389,10 +390,10 @@ function submitOnHitEffects(data, onHitDecls) {
                 }
                 // 不衰减 + 可叠加 + 无上限：每命中 stacks+1、remaining 刷新为 duration。
                 //   每回合伤害 = maxHp × dotPercents[0] × stacks（结算见 modules/331 dotTick）
-                const prev = target.state._xuanmingPoison;
+                const prev = getPoisonPayload(target, '_xuanmingPoison');
                 const stackDecision = canStackWith(STACK_RULES.STACK, prev);
                 const stacks = stackDecision.stacks;
-                Object.assign(target.state, { _xuanmingPoison: { remaining: eff.duration, dotPercents: [...eff.dotPercents], stacks } });
+                setPoisonPayload(target, '_xuanmingPoison', { remaining: eff.duration, dotPercents: [...eff.dotPercents], stacks }, unit.name);
                 const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: eff.dotPercents, stacks, voiceCue: getVoiceCue(unit, 'poison') } };
                 if (data.log) {
                     const group = data.group;

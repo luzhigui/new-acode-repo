@@ -6,9 +6,9 @@
 // V1.0.0 | 2026-12-26 主梁 3：把「伤害/治疗/词条/护盾/眩晕/击退/位移/能量/公告/记账」十类最小效果原语
 //   注册成 core/248 积木；content 的 mechanics[].blocks 或业务模块只需写 { key, params } 即可复用。
 //   不引入新机制、不改任何既有数值/RNG；积木只调用 core/214、core/218、core/247、core/248 已有写入窗口。
-export const VER = 'modules/381-effect-blocks.js V1.3.0';
+export const VER = 'modules/381-effect-blocks.js V1.4.0';
 
-import { registerEffectBlock, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerEffectBlock, addEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 import { applyStatChange, addMod, grantTimedShield, emitHpChange, getStat, resolvePushOrStun, moveUnitPosition } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo, setStunnedFlag } from '../core/218-state-keys.js';
 import { writeState, noteEffect } from '../core/247-ability-context.js';
@@ -272,7 +272,8 @@ registerEffectBlock('beforeDamage', {
         if (params.kind === 'ignoreDef') {
             d.declarations.push({ type: EFFECT_TYPES.IGNORE_DEF, value: params.ratio, source: unit });
         } else if (params.kind === 'damageMultiplierIfPoisoned') {
-            if (target && target.state && target.state._xuanmingPoison && target.state._xuanmingPoison.remaining > 0) {
+            const xp = getPoisonPayload(target, '_xuanmingPoison');
+            if (xp && xp.remaining > 0) {
                 d.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: 1 + params.bonus, source: unit, label: params.label || '鹿角杖法' });
             }
         } else if (params.kind === 'bonusLostHp') {
@@ -338,10 +339,10 @@ registerEffectBlock('onHit', {
                 else if (d.log) d.log.push(blockedLine);
                 return false;
             }
-            const prev = target.state._xuanmingPoison;
+            const prev = getPoisonPayload(target, '_xuanmingPoison');
             const stackDecision = canStackWith(STACK_RULES.STACK, prev);
             const stacks = stackDecision.stacks;
-            Object.assign(target.state, { _xuanmingPoison: { remaining: params.duration, dotPercents: [...params.dotPercents], stacks } });
+            setPoisonPayload(target, '_xuanmingPoison', { remaining: params.duration, dotPercents: [...params.dotPercents], stacks }, unit.name);
             const poisonFact = { factType: FACT_TYPES.XUAN_MING_POISONED, data: { attackerName: unit.name, targetName: target.name, dotPercents: params.dotPercents, stacks, voiceCue: getVoiceCue(unit, 'poison') } };
             if (d.log) {
                 const group = d.group;
