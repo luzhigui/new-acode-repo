@@ -1,6 +1,8 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 // 预估字节数：约 6.2 KB（6376 字节）
-export const VER = 'render/404-grid-badges.js V1.1.2';
+export const VER = 'render/404-grid-badges.js V1.1.4';
+// V1.1.4 | 2026-12-29 灭绝出手角标兜底改读 miejueAttackCount 实例
+// V1.1.3 | 2026-12-29 七伤角标兜底改读 qiShangDamage 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
@@ -10,6 +12,7 @@ import { getDodgeRules } from '../core/221-registry-dodge.js';
 import { computeBuffStats } from '../core/204-buff-system.js';
 import { isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { getUnitCol, getUnitRow } from '../infra/102-core-utils.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
 // 计数技能进度徽章：进度型（凑 N 次触发）在角色名后显示「当前档/N」小胶囊，
 //   不用头顶大红数字（旧版被否）；当前档随计数推进，满档触发后回到 1。
@@ -18,14 +21,14 @@ export function buildCountBadge(unit) {
     // V1.1.2：计数改读本步真值 _frozen.badge（210 makeStep 冻结）——原先读快照 state，
     //   计数推进后胶囊要等下一家行动才跟着变（与护盾/图标同源问题）
     const bd = unit._frozen && unit._frozen.badge;
-    // 灭绝师太·三击：state._attackCount=打中次数（含反击/跟随被动出手），3 档循环
+    // 灭绝师太·三击：效果实例 miejueAttackCount.count=打中次数（含反击/跟随被动出手），3 档循环
     if (unit.isMieJueShiTai) {
-        const n = (bd ? bd.attackCount : unit.state._attackCount) || 0;
+        const n = (bd ? bd.attackCount : (getEffectInstance(unit, 'miejueAttackCount') || {}).count) || 0;
         if (n > 0) return `<span class="count-badge count-mj">${((n - 1) % 3) + 1}/3</span>`;
     }
-    // 唐文亮·七伤：state._qiShangCount=七伤自损累计，7 档循环
+    // 唐文亮·七伤：效果实例 qiShangDamage.count=七伤自损累计，7 档循环
     if (unit.isTangWenLiang) {
-        const n = (bd ? bd.qiShangCount : unit.state._qiShangCount) || 0;
+        const n = (bd ? bd.qiShangCount : (getEffectInstance(unit, 'qiShangDamage') || { count: 0 }).count) || 0;
         if (n > 0) return `<span class="count-badge count-tw">${((n - 1) % 7) + 1}/7</span>`;
     }
     // 张无忌·融会进度：命中累计到 3（ZHANG_NEAR_ATK_LIMIT）转融会贯通。

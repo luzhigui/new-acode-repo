@@ -1,7 +1,8 @@
 // modules/356-last-stand.js — 背水一战实时触发与飞行职业再生，从 modules/351 拆出
 // 预估字节数：约 5.8 KB（5890 字节）
+// V1.0.1 | 2026-12-29 飞行再生智取后缀改读并清除 zhiQuNote 效果实例
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出背水实时触发与飞行再生
-export const VER = 'modules/356-last-stand.js V1.0.0';
+export const VER = 'modules/356-last-stand.js V1.0.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -15,6 +16,7 @@ import { findFreePos } from '../core/205-battle-horse.js';
 
 const C = CONFIG;
 import { applyLastStandBonus } from './355-team-hex-bonuses.js';
+import { getEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 // 背水一战·实时触发：受伤扣血后，若跌破阈值立即原地触发（回合开始逻辑保留作为初始/毒发兜底）
 //   自 V6.9.7（2026-11-19 老板拍板）：改挂 applyStatChange 的掉血即时钩子——旧版只挂 AFTER_DAMAGE_APPLIED，
 //   反击/白骨爪/寒毒/圣火令/反弹这些窄通道不发那条信号，跌破阈值只能拖到下一回合开始才触发。
@@ -65,16 +67,17 @@ export function onUnitDeathFlyerRegen(data, A, B, log) {
             const healed = Math.max(0, u.hp - before);
             const fd = { unitName: u.name, unitUid: u.uid, heal: healed, deadCount: dead.length };
             // 智取后缀（341 写 _zhiQuNote）挂到本行，读后即清
-            if (u.state && u.state._zhiQuNote) {
-                fd.healMods = [u.state._zhiQuNote];
-                fd.healNominal = want;
-                delete u.state._zhiQuNote;
+            const zqFly = u ? getEffectInstance(u, 'zhiQuNote') : null;
+            if (zqFly && zqFly.text) {
+            fd.healMods = [zqFly.text];
+            fd.healNominal = want;
             }
+            if (zqFly) removeEffectInstance(u, 'zhiQuNote');
             pushFact(log, FACT_TYPES.FLYER_REGEN, fd);
             // 审计账本：value 与 fact heal 同一个 healed，保精确相等
             recordHpAudit(u, 'flyerRegen', healed, '飞行再生');
-        } else if (u.state && u.state._zhiQuNote) {
-            delete u.state._zhiQuNote;   // 没落账（满血/被免疗）时清掉，防后缀残留到下一次回血行
+        } else if (u && getEffectInstance(u, 'zhiQuNote')) {
+        removeEffectInstance(u, 'zhiQuNote');
         }
         // 动作行（飞行再生）已落地，再补智取副作用；没落动作行时也要并回，抢走的血不能凭空消失
         if (deferredHealFacts) log.push(...deferredHealFacts);

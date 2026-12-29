@@ -1,9 +1,10 @@
 // render/426-actions-special.js — 舞台动作定义分片 SPECIAL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 27.4 KB（28077 字节）
+// 预估字节数：约 28.4 KB（29080 字节）
+// V1.2.0 | 2026-12-29 能量奥义接入全屏角色出招动画（fx/626-ult-cutin，开关 fxUltAnim 默认开，舞台 await 播完再落伤害）
 // V1.1.1 | 2026-12-26 能量奥义释放反馈加强版：格子短促金光 + 两圈金环 + 顶部金色横幅 1.2s + 现成 sfx_fly/sfx_melee 叠播（经 infra/117）
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
-export const VER = 'render/426-actions-special.js V1.1.1';
+export const VER = 'render/426-actions-special.js V1.2.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { clock } from '../infra/103-clock.js';
@@ -17,6 +18,7 @@ import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
+import { showUltCutin } from '../fx/626-ult-cutin.js';
 
 // 业火浮层清屏令牌：只在本文件 BURN_FIELD.fx 内递增/比较（422 不引用，不能留在 422）
 let _burnToken = 0;
@@ -363,7 +365,7 @@ export const SPECIAL_ACTION_DEFS = {
         //   fx/610 复用「灭绝计数」的任意文本头顶上飘通道（showMiejueCountFloat），不另造字形。
         //   timing 允许动作自报：女装「不忍下手」要抢在攻击文本之前飘（默认仍是文本后）。
         grid: 'none', log: 'sync', timing: (action) => (action && action.timing) || 'afterText',
-        fx: (c, action) => {
+        fx: async (c, action) => {
             // 说不得·布袋：装袋/放生都用 🛍️ 飘字。格子里的布袋标记要跟着这一行立刻出现，
             //   不能等整段播完、下一次 store 同步才刷（老板 2026-11-23：效果拖到全部打完才勉强装一下）。
             //   在这里强制重推一次单位快照（state 对象与引擎共享，_inBag 已经是新值）。
@@ -385,6 +387,14 @@ export const SPECIAL_ACTION_DEFS = {
                     }
                 }
                 if (action.energyUlt) {
+                    // 奥义全屏角色出招动画：舞台队列 await 此处，动画播完（或点击跳过/快进打断/片源不可用）后再落后续伤害与文本，
+                    // 避免动画没播完伤害数字就先跳完。开关关/快进中直接零等待跳过，片源缺失 3.5s 内兜底放行。
+                    if (GlobalStore.get('fxUltAnim') && !isFxSkipped() && !GlobalStore.get('fastForwardActive')) {
+                        await showUltCutin(unit, action.skillName, {
+                            isCancelled: () => isFxSkipped() || !!GlobalStore.get('fastForwardActive')
+                        });
+                    }
+                    if (isFxSkipped()) return;
                     const cell = document.querySelector(`#allyGrid [data-uid="${unit.uid}"], #enemyGrid [data-uid="${unit.uid}"]`);
                     showEnergyUltCastFx(cell, unit.name, action.skillName);
                     // 加强版音效：先用仓库现有 sfx_fly + sfx_melee 错 90ms 叠播（与 demo 一致，经 infra/117 端口）

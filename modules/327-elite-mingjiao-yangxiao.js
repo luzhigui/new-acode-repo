@@ -1,5 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：弹指神通 / 先机 / 左使令牌
 // 预估字节数：约 13.5 KB
+// V1.3.3 | 2026-12-29 弹指神通点脉冷却（原 _dianXueCd）迁入效果实例 dianXueCd.rounds
 // V1.3.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.2（本轮核心改动为架构迁移/拆分收口）
 // V1.3.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 yangXiao.tanZhiShenTong（owner 杨逍）
 //   · 点穴/截脉真正落到目标身上（眩晕/冷却/禁脉）走统一状态写入 writeState → 账本自动记账，冷谦据此咬；
@@ -17,7 +18,7 @@ import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.2';
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 const CARD_ID = 'yangXiao.tanZhiShenTong';
@@ -43,8 +44,9 @@ function rollDianXue(ctx, data) {
     if (!target || !target.alive) return;
     const dian = requireSkillParams(ctx.owner, 'dianXueShenTong');
     const jie = requireSkillParams(ctx.owner, 'dianXueJieMai');
-    if (target.state._dianXueCd > 0) {                // 冷却中：cdRounds 回合内不再被点（失败也要有动静）
-        if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `👆 ${unit.name} 弹指神通：${target.name} 穴道还麻着（冷却 ${target.state._dianXueCd} 回合），本次未发动`);
+    const cdInst = getEffectInstance(target, 'dianXueCd');
+                if (cdInst && cdInst.rounds > 0) {                // 冷却中：cdRounds 回合内不再被点（失败也要有动静）
+        if (data.log) pushSkillAnnounce(data.log, unit, '弹指神通', `👆 ${unit.name} 弹指神通：${target.name} 穴道还麻着（冷却 ${cdInst.rounds} 回合），本次未发动`);
         return;
     }
     const dianHit = getBattleRng().next() < dian.prob;
@@ -58,7 +60,7 @@ function rollDianXue(ctx, data) {
     }
     if (dianHit) {
         writeState(target, '_stunned', true, 'stun');
-        writeState(target, '_dianXueCd', dian.cdRounds, 'state');
+        addEffectInstance(target, 'dianXueCd', { owner: unit.name, label: '点脉冷却', rounds: dian.cdRounds });
         emitHpChange(target, { _stunned: true });
         emitStateChange(target, STATE_CHANGE_TYPES.STUNNED, {}, data.log);
     }
@@ -137,7 +139,8 @@ registerAbilityCard({
                     if (jm && jm.rounds > 0) {
                         updateEffectInstance(u, 'jinMai', { rounds: jm.rounds - 1 });
                     }
-                    if (u.state._dianXueCd > 0) u.state._dianXueCd -= 1;
+                    const cdTick = getEffectInstance(u, 'dianXueCd');
+                if (cdTick && cdTick.rounds > 0) { const left = cdTick.rounds - 1; if (left > 0) updateEffectInstance(u, 'dianXueCd', { rounds: left }); else removeEffectInstance(u, 'dianXueCd'); }
                 }
             }
         },

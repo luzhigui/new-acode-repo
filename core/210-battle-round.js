@@ -1,8 +1,11 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 33.5 KB（约 34300 字节）
+// 预估字节数：约 34.0 KB（约 34800 字节）
 // V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
 //   drain 前记待死数，drain 后变多立即 resolveDeaths 落地（死亡事实进 logs、死亡事件并进本步 evs），不留跨步悬空
+// V6.11.7 | 2026-12-29 被动回血智取后缀改读 zhiQuNote 效果实例
+// V6.11.6 | 2026-12-29 灭绝出手角标改读 miejueAttackCount 实例
+// V6.11.5 | 2026-12-29 回合内癫宿主判定改读 crazyState 实例，七伤角标改读 qiShangDamage 实例
 // V6.11.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.11.4（本轮核心改动为架构迁移/拆分收口）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
@@ -127,8 +130,8 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 // 徽章/状态图标同源冻结（2026-12-16）：计数胶囊（3击/七伤/融会）与 🦠毒 / 🌿回春 / 👗女装
                 //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
                 badge: {
-                    attackCount: (u.state && u.state._attackCount) || 0,
-                    qiShangCount: (u.state && u.state._qiShangCount) || 0,
+                    attackCount: (getEffectInstance(u, 'miejueAttackCount') || { count: 0 }).count || 0,
+                    qiShangCount: (getEffectInstance(u, 'qiShangDamage') || { count: 0 }).count,
                     nearAtk: u.nearAtkCount || 0,
                     duJiActive: (() => {
                         const dj = getEffectInstance(u, 'duJiPoison');
@@ -202,7 +205,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             const myHostUids = u.camp === CAMP_TYPES.ALLY ? doubleStrikeUnitUids : enemyDoubleStrikeUids;
             const isMeleeBlockExempt = getMeleeBlockExemptHooks().some(fn => fn(u, fullAllySide, { doubleStrikeUids: myHostUids }));
             // 带「癫」的角色无视遮挡，强行参战
-            const isCrazyHost = !!(u.state && u.state._isCrazy);
+            const isCrazyHost = hasEffectInstance(u, 'crazyState');
 
             // 可行动判据唯一入口 core/203 getActionBlock：受控 / 零攻 / 生生不息 / 飞天附身 / 遮挡全在那一处判
             const block = getActionBlock(u, {
@@ -324,11 +327,12 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 if (log.length > stealLogStart) deferredHealFacts = log.splice(stealLogStart);
             }
             const passFact = { unit: { uid: unit.uid, name: unit.name, camp: unit.camp, pos: unit.pos, hp: unit.hp }, reason, hpBefore, hpAfter, actualHeal, events: [] };
-            if (unit.state && unit.state._zhiQuNote) {
-                passFact.zhiQuNote = unit.state._zhiQuNote;
-                passFact.healNominal = restWant;
-                delete unit.state._zhiQuNote;
+            const zqPass = unit ? getEffectInstance(unit, 'zhiQuNote') : null;
+            if (zqPass && zqPass.text) {
+            passFact.zhiQuNote = zqPass.text;
+            passFact.healNominal = restWant;
             }
+            if (zqPass) removeEffectInstance(unit, 'zhiQuNote');
             passFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.PASS, data: passFact });
             // 动作播报（PASS 行）已落地，再补智取副作用，保证「先动作、后被动结果」

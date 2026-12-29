@@ -1,7 +1,8 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.0';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.1';
+// V1.0.1 | 2026-12-29 妹背水后团队海克斯豁免判定改读 brotherLastStandUsed 实例
 
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -14,12 +15,13 @@ import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
+import { hasEffectInstance } from '../core/248-effect-instances.js';
 // 永久海克斯 — 仅小昭·妹可用（isXiaoZhaoBrother）；姊走 hexEnhance 增强路线，不继承永久效果
 
 export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) {
     if (!xiaoZhao || !isXiaoZhaoBrotherUnit(xiaoZhao)) return;
     // 背水触发后永不继承（老板拍板 2026-11-10）：账本只保留背水一张，其他永久海克斯一律不再收
-    if (xiaoZhao.state._brotherLastStandTriggered && buffKey !== BUFF_TYPES.LAST_STAND) return;
+    if (hasEffectInstance(xiaoZhao, 'brotherLastStandUsed') && buffKey !== BUFF_TYPES.LAST_STAND) return;
     if (!CONFIG.XIAO_ZHAO_PERMANENT_BUFFS.includes(buffKey)) return;
     if (!getStatePermanentBuffs(xiaoZhao)) Object.assign(xiaoZhao.state, { _permanentBuffs: [] });
     if (getStatePermanentBuffs(xiaoZhao).some(b => b.key === buffKey)) return;

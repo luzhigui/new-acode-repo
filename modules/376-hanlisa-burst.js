@@ -3,7 +3,8 @@ import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../cor
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 13.6 KB（13920 字节）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/376-hanlisa-burst.js V1.0.1';
+export const VER = 'modules/376-hanlisa-burst.js V1.0.2';
+// V1.0.2 | 2026-12-29 寒离飒爆发结算改读 hlsTakenWindow 效果实例
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { enemyTeamOf } from '../core/203-battle-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -29,7 +30,8 @@ export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     removeEffectInstance(hls, 'hlsChargeBonus');   // 额外基数用完清零，下一轮蓄力重新累计
     const decls = [];   // ROUND_END 无 declarations 通道，本地攒齐后统一走 core/217 应用器
     const enemies = enemyTeamOf(hls, A, B);
-    const buckets = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken.slice(-xl.recentRounds) : [];
+    const twItems = (getEffectInstance(hls, 'hlsTakenWindow') || {}).items;
+    const buckets = Array.isArray(twItems) ? twItems.slice(-xl.recentRounds) : [];
     // N = 最近 recentRounds 回合承伤桶总和 + 蓄力期被雄鹰恢复累加的额外基数（攻击力原值，真伤）。
     { const hb = getEffectInstance(hls, 'hlsChargeBonus'); var extraBase = (hb && hb.amount) || 0; }
     const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + extraBase);

@@ -1,8 +1,9 @@
 // ui/720-hanlisa-aim.js — 蓄意轰拳子弹时间（弹窗编排入口；音效/舞台/工具/卡面已按职责拆到 ui/726~729）
 // 预估字节数：约 24 KB
+// V3.6.2 | 2026-12-29 寒离飒预瞄面板改读 hlsTakenWindow 效果实例
 // V3.6.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 3.6.1（本轮核心改动为架构迁移/拆分收口）
 // V3.6.0 | 2026-12-24 拆出 726 音效 / 727 几何工具 / 728 舞台 / 729 视图；hitShapeOf/dmgMapFor 保留本文件供静态守卫抽取
-export const VER = 'ui/720-hanlisa-aim.js V3.6.1';
+export const VER = 'ui/720-hanlisa-aim.js V3.6.2';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -86,7 +87,8 @@ export function showHanlisaAim(c, hls, payload, resolve) {
     }
     if (xl.recentRounds == null) throw new Error('缺技能参数: 寒离飒.xuLi.recentRounds');
     // 与 modules/319 结算同口径：窗口取 recentRounds（不是固定 3）、且必含蓄力期额外基数 _hlsExtraBonus
-    const buckets = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken.slice(-xl.recentRounds) : [];
+    const twItems = (getEffectInstance(hls, 'hlsTakenWindow') || {}).items;
+    const buckets = Array.isArray(twItems) ? twItems.slice(-xl.recentRounds) : [];
     const hbInst = getEffectInstance(hls, 'hlsChargeBonus');
         const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + ((hbInst && hbInst.amount) || 0));
 

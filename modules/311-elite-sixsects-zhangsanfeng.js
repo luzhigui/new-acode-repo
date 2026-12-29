@@ -1,7 +1,8 @@
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.1.0';
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.1.1';
+// V7.1.1 | 2026-12-29 张三丰太挤改判读 crazyState 效果实例
 import { subscribeSignal, eventBus } from '../infra/101-event-bus.js';
 import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
@@ -16,6 +17,7 @@ import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, pushFact } from
 import { moveCrazy, crazyLabels } from './333-elite-mingjiao-crazy.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
+import { hasEffectInstance } from '../core/248-effect-instances.js';
 // 张三丰（六大派·防战）：不攻击的续航核心
 // 技能1 生生不息 / 技能3 八卦阵 / 技能5 第三回合严阵以待
 // 技能4 不争（仅剩一人判负）在 core/210 的胜负判定里
@@ -287,7 +289,7 @@ registerAbilityCard({
                 }
                 addMod(actor, 'atk', { source: '生生不息', value: -s.atkCost, ttl: 'permanent', group: 'endlessBreathCost', op: 'add' , kind: 'growth' });
                 // 持癫分支：付费回血变全场乱灌+传染（见 triggerCrazyBreath 注释）
-                if (actor.state && actor.state._isCrazy) triggerCrazyBreath(actor, data.log, s.atkCost);
+                if (hasEffectInstance(actor, 'crazyState')) triggerCrazyBreath(actor, data.log, s.atkCost);
                 else triggerEndlessBreath(actor, data.log, s.atkCost);
             });
 

@@ -1,11 +1,12 @@
 import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // core/252-effect-heal-handlers.js — 内置额外伤害/吸血/回血 Effect Handler 与回血原因清单（从 core/241 拆出）
 // 预估字节数：约 11.9 KB（12205 字节）
+// V1.0.5 | 2026-12-29 回血原因智取后缀改读并清除 zhiQuNote 效果实例
 // V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.4';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.5';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -15,7 +16,7 @@ import { isImmuneTo } from './218-state-keys.js';
 import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
-import { getEffectInstance, getPoisonPayload } from './248-effect-instances.js';
+import { getEffectInstance, getPoisonPayload, removeEffectInstance } from './248-effect-instances.js';
 
 registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     const executed = [];
@@ -130,7 +131,7 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
         }
         if (decl.factData) {
             writeHealFactData(decl.factData, settled, { writeNominal: capped > 0 });
-            delete decl.source.state._zhiQuNote;   // 智取后缀一次性，读后即清（防残留到下一次回血行）
+            removeEffectInstance(decl.source, 'zhiQuNote');   // 智取后缀一次性，读后即清（防残留到下一次回血行）
         }
         // 审计账本：与 factData.heal 同源（同一个 settled.actual）。声明期只发预演的声明（core/216 九阳、
         //   modules/319 左拳九阳已改为声明只带 auditGroup/auditSource），记账统一收口到这里，
@@ -161,7 +162,8 @@ export function healModReasons(unit) {
         mods.push(`反伤抑疗（回复-${pct}%）`);
     }
     const xp = getPoisonPayload(unit, '_xuanmingPoison'), hd = getPoisonPayload(unit, '_hlsHanDu'), bd = getPoisonPayload(unit, '_bengHanDu');
-    if (st._zhiQuNote) mods.push(st._zhiQuNote);   // 智取抢血后缀（341 写入，本函数消费）
+    const zqInst = getEffectInstance(unit, 'zhiQuNote');
+    if (zqInst && zqInst.text) mods.push(zqInst.text);   // 智取抢血后缀（341 写入，本函数消费）
     const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
         || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
         || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0);
