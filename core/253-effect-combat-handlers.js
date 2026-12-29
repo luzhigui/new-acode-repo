@@ -4,7 +4,7 @@ import { getStatePermShield, getStateShield, setStatePermShield, setStateShield 
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/253-effect-combat-handlers.js V1.1.0';
+export const VER = 'core/253-effect-combat-handlers.js V1.1.1';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -15,6 +15,7 @@ import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
 import { applyAllDamageLeech } from './252-effect-heal-handlers.js';
+import { getExtraShieldPool, setExtraShieldPool } from './229-battle-shield-ops.js';
 registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
@@ -41,9 +42,9 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                     const a = Math.min(getStateShield(st), splashLoss);
                     setStateShield(st, getStateShield(st) - (a)); splashLoss -= a;
                 }
-                if (splashLoss > 0 && st.state._shieldExtra > 0) {
-                    const a = Math.min(st.state._shieldExtra, splashLoss);
-                    st.state._shieldExtra -= a; splashLoss -= a;
+                if (splashLoss > 0 && getExtraShieldPool(st) > 0) {
+                    const a = Math.min(getExtraShieldPool(st), splashLoss);
+                    setExtraShieldPool(st, getExtraShieldPool(st) - a); splashLoss -= a;
                 }
                 if (splashLoss > 0 && getStatePermShield(st) > 0) {
                     const a = Math.min(getStatePermShield(st), splashLoss);
@@ -188,9 +189,9 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
                 setStateShield(chainTarget, getStateShield(chainTarget) - (a));
                 hpLoss -= a;
             }
-            if (chainTarget.state._shieldExtra > 0) {   // 20% 独立池与 core/212 同序：普通盾 → 独立池 → 永久盾
-                const a = Math.min(chainTarget.state._shieldExtra, hpLoss);
-                chainTarget.state._shieldExtra -= a;
+            if (getExtraShieldPool(chainTarget) > 0) {   // 20% 独立池与 core/212 同序：普通盾 → 独立池 → 永久盾
+                const a = Math.min(getExtraShieldPool(chainTarget), hpLoss);
+                setExtraShieldPool(chainTarget, getExtraShieldPool(chainTarget) - a);
                 hpLoss -= a;
             }
             if (getStatePermShield(chainTarget) > 0) {
@@ -220,7 +221,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             if (shieldAbsorb > 0) hit.data.shieldAbsorb = shieldAbsorb;
             hit.data.hpAfter = chainTarget.hp;
             hit.data._shield = getStateShield(chainTarget) || 0;
-            hit.data._shieldExtra = chainTarget.state._shieldExtra || 0;
+            hit.data._shieldExtra = getExtraShieldPool(chainTarget);
             hit.data._permShield = getStatePermShield(chainTarget) || 0;
             hit._events = flushBattleEvents();
             if (hit._events && hit._events.length) decl._events.push(...hit._events);

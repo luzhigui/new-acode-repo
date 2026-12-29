@@ -1,12 +1,13 @@
 // ui/722-buff-tooltip.js — buff 槽点击弹窗（名称 / 剩余回合 / 效果说明；圣火令附带 3×3 命中示意）
 // 预估字节数：约 12.9 KB（13207 字节）
-export const VER = 'ui/722-buff-tooltip.js V1.1.0';
+export const VER = 'ui/722-buff-tooltip.js V1.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
 import { CAMP_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { buffsOfCamp } from '../modules/329-buff-tools.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
 let _overlay = null;
 let _bound = false;
@@ -126,9 +127,10 @@ function getGridData(buff) {
         for (let p = 1; p <= 9; p++) {
             const u = allUnits.find(x => x.alive && x.camp === targetCamp && x.pos === p);
             // 实时判断：受击方单位身上有没有 'soulDrain' 词条，或者被妹永久点名
+            const sdInst = u ? getEffectInstance(u, 'soulDrain') : null;
             const hasDebuff = u && (
-                (u._mods && u._mods.atk && u._mods.atk.some(m => m.group === 'soulDrain')) || 
-                (u.state && u.state._soulDrainRounds > 0)
+                (u._mods && u._mods.atk && u._mods.atk.some(m => m.group === 'soulDrain')) ||
+                (sdInst && sdInst.rounds > 0)
             );
             cells.push({ pos: p, color: '#e040fb', title: hasDebuff ? '已中摄魂' : '', active: hasDebuff });
         }

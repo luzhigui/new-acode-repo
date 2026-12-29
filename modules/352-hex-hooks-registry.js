@@ -6,7 +6,7 @@ import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffec
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
 import { isActed, setActed } from '../core/218-state-keys.js';
-export const VER = 'modules/352-hex-hooks-registry.js V1.1.2';
+export const VER = 'modules/352-hex-hooks-registry.js V1.1.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 const HEX = createLifecycleRegistrar();
@@ -58,8 +58,8 @@ HEX.install('lastStandTeams', ({ A, B }) => setLastStandTeams(A, B));
 HEX.install('flyerRegen', ({ eventBus: bus, A, B }) => { subscribeSignal(bus, SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); }); });
 
 HEX.prep('permanentSoulDrain', ({ A, B, rng }) => {
-    A.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
-    B.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
+    A.forEach(u => { const sd = getEffectInstance(u, 'soulDrain'); if (sd && sd.rounds > 0) updateEffectInstance(u, 'soulDrain', { rounds: sd.rounds - 1 }); });
+    B.forEach(u => { const sd = getEffectInstance(u, 'soulDrain'); if (sd && sd.rounds > 0) updateEffectInstance(u, 'soulDrain', { rounds: sd.rounds - 1 }); });
     preparePermanentSoulDrain(A, B, { rng });
     preparePermanentSoulDrain(B, A, { rng });
 });

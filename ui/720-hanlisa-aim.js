@@ -1,7 +1,7 @@
 // ui/720-hanlisa-aim.js — 蓄意轰拳子弹时间（弹窗编排入口；音效/舞台/工具/卡面已按职责拆到 ui/726~729）
 // 预估字节数：约 24 KB
 // V3.6.0 | 2026-12-24 拆出 726 音效 / 727 几何工具 / 728 舞台 / 729 视图；hitShapeOf/dmgMapFor 保留本文件供静态守卫抽取
-export const VER = 'ui/720-hanlisa-aim.js V3.6.0';
+export const VER = 'ui/720-hanlisa-aim.js V3.6.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -10,6 +10,7 @@ import { chargeSfxStart, chargeSfxStop, setChargeSfxLevel, boomSfx } from './726
 import { clamp, TAU } from './727-hanlisa-aim-geom.js';
 import { CHARGE_MAX, BURST_MS, VAMP_MS, makeStage } from './728-hanlisa-aim-stage.js';
 import { hpCls, hpBar, cardHtml, liveLook, liveOrder, tierName } from './729-hanlisa-aim-view.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
 /* 九位九形：唯一数据源 = content 寒离飒.xuLi.hitShapes（引擎 modules/319 也读这张表）；
    本地不再抄一份——两份数据要同步维护，改一处另一处不跟会错位。
@@ -85,7 +86,8 @@ export function showHanlisaAim(c, hls, payload, resolve) {
     if (xl.recentRounds == null) throw new Error('缺技能参数: 寒离飒.xuLi.recentRounds');
     // 与 modules/319 结算同口径：窗口取 recentRounds（不是固定 3）、且必含蓄力期额外基数 _hlsExtraBonus
     const buckets = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken.slice(-xl.recentRounds) : [];
-    const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + (hls.state._hlsExtraBonus || 0));
+    const hbInst = getEffectInstance(hls, 'hlsChargeBonus');
+        const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + ((hbInst && hbInst.amount) || 0));
 
     // 阵容（图标/分档色从战场活格现查）
     const ENEMY = {}, ALLY = {};

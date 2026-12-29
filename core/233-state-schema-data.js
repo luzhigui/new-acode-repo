@@ -150,7 +150,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 永久护盾（九阳满血溢出）：与蓄力临时护盾分家——蓄力爆发结算只清 _shield，不清本字段
     _permShield:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 独立护盾池（寒离飒强化 20%）：先扣普通盾后扣本池，爆发时随 _shield 一并清零
-    _shieldExtra:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _shieldExtra:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 extraShieldPool.amount（原字段保留兼容旧快照）
     _shieldAbsorbed:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 寒离飒：本局「九阳 / 寒毒」各触发过一次后解锁蓄力
     _hlsJiuYangDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -160,7 +160,7 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsCharging:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 蓄力期被雄鹰恢复行动力时，把攻击力原值累加到这里（真伤，值多少加多少）；
     //   轰拳爆发时并入基数 N，爆发结算后清 0。多次恢复即多次累加。
-    _hlsExtraBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    _hlsExtraBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF] // 已退役：改存 core/248 效果实例 hlsChargeBonus.amount（原字段保留兼容旧快照）
     // 寒离飒低血双拳：已取消每回合次数上限（字段保留兼容旧快照）
     _hlsDoubleFired:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 寒离飒专属海克斯「寒离飒强化」：本局已触发过（一场一次）/ 本回合嘲讽 / 本回合承伤按攻击力计入 / 本回合已加行动盾
@@ -180,16 +180,16 @@ export const BATTLE_STATE_SCHEMA = {
     // 金刚不坏护罩（空见）：{ sourceUid, sourceName }，免疫一次伤害；被正规攻击/溅射消耗后置 null
     _immuneShield:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     // 空见：已发出护罩次数 / 待发数量 / 五条件标记（opening/allyHurt/allyDead/selfHurt/selfLow）/ 升级标记
-    _kongJianUsed:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _kongJianUsed:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.used（原字段保留兼容旧快照）
     // 唐文亮·伤己养众（2026-12-07）：上回合自损累计，回合开始时转护盾后清零
     _selfDamageLastRound:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：唐文亮自损累计改存 core/248 效果实例 selfDamageDebt.amount（保留字段兼容旧快照）
     // 空见·渡人渡己（2026-12-07）：选到时的次数快照（即时加成按它算，之后不再变）
-    _kongJianSalvationSnapshot: { type: STATE_FIELD_TYPES.OBJECT, default: null },   // [STATE]
+    _kongJianSalvationSnapshot: { type: STATE_FIELD_TYPES.OBJECT, default: null },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.salvationSnapshot（原字段保留兼容旧快照）
     // 班淑娴·大度（2026-12-07）：召唤的 M97 峨眉弟子归属 uid（只有它出手/休息才触发何太冲回血）
     _daDuOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
-    _kongJianPending:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _kongJianPending:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.pending（原字段保留兼容旧快照）
+    _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.flags（原字段保留兼容旧快照）
+    _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：改存 core/248 效果实例 kongJianLedger.upgraded（原字段保留兼容旧快照）
     _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE]
     // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/203 三个特效声明按它放行）
     _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
@@ -200,7 +200,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 箭靶标记 🎯 剩余回合数（0 = 无标记；何太冲命中刷新为 3）
     _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：何太冲箭靶标记改存 core/248 效果实例 heMark（保留字段兼容旧快照）
     // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/210 每回合开始先 -1、再随机点名置 2）
-    _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 soulDrain.rounds（原字段保留兼容旧快照）
     _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderTriggered70:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderTriggered40:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -380,9 +380,9 @@ export const BATTLE_STATE_SCHEMA = {
     //   （不能进 ROUND_SCHEMA：_lurking/_untargetable 是装袋 325 跨回合关押的共享字段）
     _stolenFanYaoActive:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 武痴（空智）：顿悟累计闪避加成（0~1 比例，跨回合累计；modules/341 写、闪避规则表读）
-    _wuChiDodgeBonus:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    _wuChiDodgeBonus:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF] // 已退役：改存 core/248 效果实例 wuChiBonus.dodge（原字段保留兼容旧快照）
     // 武痴（空智）：顿悟累计命中加成（百分点，跨回合累计；modules/341 写、core/203 未命中率抵扣）
-    _wuChiHitBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    _wuChiHitBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF] // 已退役：改存 core/248 效果实例 wuChiBonus.hit（原字段保留兼容旧快照）
     // 能量条（2026-12-25）：出手 +10 / 受击随机 3~6，满 100 自动放奥义并清零；modules/373 写、render/403 读
     _energy:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 韦一笑奥义·青翼幻影：永久闪避加成（0~1 比例；modules/373 写、221 闪避规则表读）
@@ -448,7 +448,7 @@ export const BATTLE_STATE_SCHEMA = {
     _fanYaoFeudCount:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _huQingNiuField:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _huQingNiuAnnounced:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX]
+    _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX] // 已退役：改存 core/248 效果实例 timedShields.items（原字段保留兼容旧快照）
     _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 成昆专属「召唤谢逊」（core/204 写、跨回合克隆保留）：反噬倒计时 / 召唤物 uid / 成昆出手那一刻生命快照
     _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]

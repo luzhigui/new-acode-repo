@@ -10,7 +10,8 @@ import { SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.0';
+import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.1';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -22,6 +23,15 @@ const CONSUME_PRIORITY = 110;
 const CARD_ID = 'kongJian.jinGangBuHuai';
 const ARMOR = '金刚不坏';
 const SELF_SECT = { name: '空见', skill: 'jinGangBuHuai' };
+
+const freshKjFlags = () => ({ opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false });
+function ensureKjLedger(kj, reset = false) {
+    const cur = getEffectInstance(kj, 'kongJianLedger');
+    if (cur && !reset) return cur;
+    addEffectInstance(kj, 'kongJianLedger', { owner: kj.name, label: '金刚不坏账本', used: 0, pending: 0, flags: freshKjFlags(), upgraded: false, salvationSnapshot: null });
+    return getEffectInstance(kj, 'kongJianLedger');
+}
+const kjUsed = (kj) => ensureKjLedger(kj).used || 0;
 
 function paramsOf(ctx) {
     const skill = requireSkillParams(SELF_SECT.name, SELF_SECT.skill);
@@ -40,13 +50,13 @@ function grantOneShield(ctx, outLog, tag) {
     const rng = getBattleRng();
     const pick = candidates[rng.nextInt(0, candidates.length - 1)];
     writeState(pick, '_immuneShield', { sourceUid: kj.uid, sourceName: kj.name }, 'shield');
-    writeState(kj, '_kongJianUsed', (kj.state._kongJianUsed || 0) + 1, 'state');
-    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kj.state._kongJianUsed})`);
+    updateEffectInstance(kj, 'kongJianLedger', { used: kjUsed(kj) + 1 });
+    if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kjUsed(kj)})`);
     // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
     addMod(kj, 'def', { source: ARMOR, value: 1, op: 'add', ttl: 'permanent', group: 'jinGangBuHuai', kind: 'mechanic' });
     if (outLog) {
         const maxUses = paramsOf(ctx).maxUses;
-        const nth = kj.state._kongJianUpgraded ? '' : `（第 ${kj.state._kongJianUsed}/${maxUses} 次）`;
+        const nth = ensureKjLedger(kj).upgraded ? '' : `（第 ${kjUsed(kj)}/${maxUses} 次）`;
         pushSkillAnnounce(outLog, kj, ARMOR, `🛡️ 金刚不坏：${kj.name} 为 ${pick.name} 加持护罩${nth}（${tag}），自身防御+1`, { floatText: '🛡️', floatUid: kj.uid, voiceCue: { name: '空见', event: 'shield' } });
     }
     return true;
@@ -54,10 +64,10 @@ function grantOneShield(ctx, outLog, tag) {
 
 function checkUpgrade(ctx, outLog) {
     const kj = ctx.holder;
-    if (kj.state._kongJianUpgraded) return;
+    if (ensureKjLedger(kj).upgraded) return;
     const maxUses = paramsOf(ctx).maxUses;
-    if ((kj.state._kongJianUsed || 0) < maxUses) return;
-    kj.state._kongJianUpgraded = true;
+    if (kjUsed(kj) < maxUses) return;
+    updateEffectInstance(kj, 'kongJianLedger', { upgraded: true });
     if (outLog) {
         pushSkillAnnounce(outLog, kj, '逗你玩', `🎭 逗你玩！${kj.name} 金刚不坏神功大成——「只能用五次」是逗你玩的，此后每回合自动加持护罩`, { voiceCue: { name: '空见', event: 'trick' } });
     }
@@ -67,11 +77,13 @@ function checkUpgrade(ctx, outLog) {
 function trigger(ctx, flagKey, outLog, reason) {
     const kj = ctx.holder;
     const maxUses = paramsOf(ctx).maxUses;
-    if (kj.state._kongJianUpgraded) return;
-    if ((kj.state._kongJianUsed || 0) + (kj.state._kongJianPending || 0) >= maxUses) return;
-    if (kj.state._kongJianFlags[flagKey]) return;
-    kj.state._kongJianFlags[flagKey] = true;
-    kj.state._kongJianPending = (kj.state._kongJianPending || 0) + 1;
+    if (ensureKjLedger(kj).upgraded) return;
+    const kjL0 = ensureKjLedger(kj);
+    if ((kjL0.used || 0) + (kjL0.pending || 0) >= maxUses) return;
+    const kjFlags = kjL0.flags || freshKjFlags();
+    if (kjFlags[flagKey]) return;
+    updateEffectInstance(kj, 'kongJianLedger', { flags: Object.assign({}, kjFlags, { [flagKey]: true }) });
+    updateEffectInstance(kj, 'kongJianLedger', { pending: (ensureKjLedger(kj).pending || 0) + 1 });
     if (outLog) {
         pushSkillAnnounce(outLog, kj, ARMOR, `🛡️ ${reason}：金刚不坏神功发动`, { line: false, floatText: '🔔', floatUid: kj.uid });
     }
@@ -102,17 +114,12 @@ registerAbilityCard({
         const kj = ctx.holder;
         if (ctx.inst.stolen) {
             // 偷来的卡当回合是全新入口（只借一回合，不继承上次偷学的条件标记/次数）
-            kj.state._kongJianFlags = { opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false };
-            kj.state._kongJianUsed = 0;
-            kj.state._kongJianPending = 0;
-            kj.state._kongJianUpgraded = false;
+            ensureKjLedger(kj, true);
         }
-        if (!kj.state._kongJianFlags) {
-            kj.state._kongJianFlags = { opening: false, allyHurt: false, allyDead: false, selfHurt: false, selfLow: false };
-        }
+        const kjFlags = ensureKjLedger(kj).flags || freshKjFlags();
         // 条件0：开局（直接发出，此时没有攻击在跑）
-        if (!kj.state._kongJianFlags.opening) {
-            kj.state._kongJianFlags.opening = true;
+        if (!kjFlags.opening) {
+            updateEffectInstance(kj, 'kongJianLedger', { flags: Object.assign({}, kjFlags, { opening: true }) });
             grantOneShield(ctx, ctx.log, '开局');
         }
     },
@@ -141,18 +148,18 @@ registerAbilityCard({
             priority: 30,
             handler(ctx, data) {
                 const kj = ctx.holder;
-                if (!kj.state._kongJianFlags || kj.state._kongJianFlags.allyDead) return;
+                const kjL = ensureKjLedger(kj);
+                if (!kjL.flags || kjL.flags.allyDead) return;
                 const myTeam = teamOf(kj, ctx.A, ctx.B);
                 const myDead = (data.deadUnits || []).filter(u => myTeam.includes(u));
                 if (myDead.length === 0) return;
-                kj.state._kongJianFlags.allyDead = true;
-                kj.state._kongJianPending = (kj.state._kongJianPending || 0) + 1;
+                updateEffectInstance(kj, 'kongJianLedger', { flags: Object.assign({}, kjL.flags, { allyDead: true }), pending: (kjL.pending || 0) + 1 });
                 const selfDead = myDead.some(u => u.uid === kj.uid);
                 if (selfDead) {
                     // 自己阵亡：立即发出（pending 没人处理）
-                    while (kj.state._kongJianPending > 0) {
+                    while ((ensureKjLedger(kj).pending || 0) > 0) {
                         if (!grantOneShield(ctx, data.log, `${kj.name} 阵亡`)) break;
-                        kj.state._kongJianPending--;
+                        updateEffectInstance(kj, 'kongJianLedger', { pending: Math.max(0, (ensureKjLedger(kj).pending || 0) - 1) });
                     }
                     checkUpgrade(ctx, data.log);
                 } else if (data.log) {
@@ -166,14 +173,14 @@ registerAbilityCard({
             priority: FLUSH_PRIORITY,
             handler(ctx, data) {
                 const kj = ctx.holder;
-                if ((kj.state._kongJianPending || 0) <= 0) return;
+                if ((ensureKjLedger(kj).pending || 0) <= 0) return;
                 let sent = 0;
-                while (kj.state._kongJianPending > 0) {
+                while ((ensureKjLedger(kj).pending || 0) > 0) {
                     if (!grantOneShield(ctx, data.log, '触发')) break;
-                    kj.state._kongJianPending--;
+                    updateEffectInstance(kj, 'kongJianLedger', { pending: Math.max(0, (ensureKjLedger(kj).pending || 0) - 1) });
                     sent++;
                 }
-                kj.state._kongJianPending = 0;   // 候选为空：本次作废，不跨轮保留
+                updateEffectInstance(kj, 'kongJianLedger', { pending: 0 });   // 候选为空：本次作废，不跨轮保留
                 if (sent > 0) checkUpgrade(ctx, data.log);
             }
         },
@@ -184,7 +191,7 @@ registerAbilityCard({
             handler(ctx, data) {
                 const kj = ctx.holder;
                 if (!kj.alive) return;
-                if (!kj.state._kongJianUpgraded) return;
+                if (!ensureKjLedger(kj).upgraded) return;
                 grantOneShield(ctx, data.log, '大成');
             }
         },
@@ -202,12 +209,12 @@ registerAbilityCard({
                 const foeTeam = enemyTeamOf(kj, data.A, data.B);
 
                 // ① 选到那一回合：一次性（补齐护罩 + 即时加成 + 锁存快照），本回合不叠加
-                if (!kj.state._kongJianSalvationSnapshot) {
+                if (!ensureKjLedger(kj).salvationSnapshot) {
                     // 2026-12-15 老板口径：已发护罩总数只按前 5 次计——逗你玩大成后自动续杯灌的计数不算
-                    const usesAtPick = Math.min(kj.state._kongJianUsed || 0, maxUses);
-                    kj.state._kongJianSalvationSnapshot = { uses: usesAtPick };
+                    const usesAtPick = Math.min(kjUsed(kj), maxUses);
+                    updateEffectInstance(kj, 'kongJianLedger', { salvationSnapshot: { uses: usesAtPick } });
                     let filled = 0;
-                    while ((kj.state._kongJianUsed || 0) < maxUses) {
+                    while (kjUsed(kj) < maxUses) {
                         if (!grantOneShield(ctx, data.log, '渡人渡己补齐')) break;
                         filled++;
                     }
@@ -220,7 +227,7 @@ registerAbilityCard({
                         refreshMaxHp(kj, null, '渡人渡己');
                     }
                     emitHpChange(kj);
-                    if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：选到时已发 ${kj.state._kongJianUsed || 0} 次护罩（按前 ${maxUses} 次计）→ 防御+${defBonus}、生命上限+${hpBonus}，护罩补齐至 ${maxUses} 次`, { floatText: '🪷', floatUid: kj.uid });
+                    if (data.log) pushSkillAnnounce(data.log, kj, '渡人渡己', `🪷 渡人渡己：选到时已发 ${kjUsed(kj)} 次护罩（按前 ${maxUses} 次计）→ 防御+${defBonus}、生命上限+${hpBonus}，护罩补齐至 ${maxUses} 次`, { floatText: '🪷', floatUid: kj.uid });
                     return;
                 }
 

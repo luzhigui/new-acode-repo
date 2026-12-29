@@ -9,7 +9,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.0';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.1';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -26,7 +26,8 @@ import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-b
 import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
-import { getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
+import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 
 registerAbilityCard({
     id: 'hanLiSa.xuanMingHeiSha',
@@ -104,7 +105,7 @@ registerAbilityCard({
                     `🌀 寒离飒强化：立刻起蓄，获得 ${fmtNum(powerShield)} 点护盾（${Math.round(powerShieldPct * 100)}%）与 ${fmtNum(powerExtraShield)} 点独立护盾（${Math.round(powerExtraPct * 100)}%）；嘲讽全场敌人本回合只攻击他（实际掉血全额计入轰拳）`,
                     { floatText: '🌀强化', floatUid: hls.uid });
                 setStateShield(hls, stealShieldHalf(hls, powerShield, A, B, { log: data.log }));
-                hls.state._shieldExtra = stealShieldHalf(hls, powerExtraShield, A, B, { log: data.log });   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
+                setExtraShieldPool(hls, stealShieldHalf(hls, powerExtraShield, A, B, { log: data.log }));   // 独立池同样过偷盾（343 规则对称，2026-11-19 补）
                 patchEntryFrozenShield(powerEntry, hls);
             });
 
@@ -275,7 +276,7 @@ registerAbilityCard({
                     chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 蓄力中（本回合不行动，攻击力记入轰拳基数，护盾刷新）`);
                 } else {
                     const atkBonus = Math.floor(getStat(hls, 'atk'));
-                    hls.state._hlsExtraBonus = (hls.state._hlsExtraBonus || 0) + atkBonus;
+                    { const hb = getEffectInstance(hls, 'hlsChargeBonus'); addEffectInstance(hls, 'hlsChargeBonus', { owner: hls.name, label: '寒冰额外基数', amount: ((hb && hb.amount) || 0) + atkBonus, rounds: 0 }); }
                     chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 被恢复行动力，继续蓄力：攻击力 +${fmtNum(atkBonus)} 计入轰拳基数，护盾刷新`);
                 }
                 // 动作播报已落地，最后才刷盾（343 智取在刷盾时 push，天然排在本动作之后）；刷完回填快照让护盾条同帧刷新

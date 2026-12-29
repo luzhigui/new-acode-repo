@@ -126,14 +126,38 @@ function roleDossier(name) {
 
 function collectEffectKinds() {
     const map = new Map();
+    const push = (kind, loc) => {
+        if (!kind || kind.includes("'") || kind.includes('"')) return;
+        if (!map.has(kind)) map.set(kind, []);
+        const arr = map.get(kind);
+        if (!arr.includes(loc)) arr.push(loc);
+    };
+    const poisonMap = {};
+    const c248 = srcFiles.find(x => x.file.includes('248-effect-instances'));
+    if (c248) {
+        const pm = c248.src.match(/POISON_KIND_BY_STATE_KEY\s*=\s*\{([\s\S]*?)\}/);
+        if (pm) {
+            for (const m of pm[1].matchAll(/(_\w+)\s*:\s*['"]([^'"]+)['"]/g)) poisonMap[m[1]] = m[2];
+        }
+    }
     for (const { file, src } of srcFiles) {
-        const re = /(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*['"]([^'"]+)['"]/g;
-        let m;
-        while ((m = re.exec(src))) {
-            const kind = m[1];
-            if (!map.has(kind)) map.set(kind, []);
-            const line = src.slice(0, m.index).split('\n').length;
-            map.get(kind).push(`${file}:${line}`);
+        const consts = {};
+        for (const cm of src.matchAll(/(?:const|let)\s+([A-Z][A-Z0-9_]*)\s*=\s*['"]([^'"]+)['"]/g)) consts[cm[1]] = cm[2];
+        const lineOf = (idx) => `${file}:${src.slice(0, idx).split('\n').length}`;
+        for (const m of src.matchAll(/(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*['"]([^'"]+)['"]/g)) {
+            push(m[1], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*([A-Z][A-Z0-9_]*)\s*[,)]/g)) {
+            if (consts[m[1]]) push(consts[m[1]], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/registerEffectBehavior\s*\(\s*['"]([^'"]+)['"]/g)) {
+            push(m[1], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/(?:getPoisonPayload|setPoisonPayload)\s*\(\s*[^,]+,\s*['"](_\w+)['"]/g)) {
+            if (poisonMap[m[1]]) push(poisonMap[m[1]], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/getPoisonPayload|setPoisonPayload/g)) {
+            if (poisonMap[m[0]]) push(poisonMap[m[0]], lineOf(m.index));
         }
     }
     return [...map.entries()].sort((a, b) => b[1].length - a[1].length).map(([kind, refs]) => ({ kind, refs }));

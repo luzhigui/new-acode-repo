@@ -9,7 +9,7 @@
 // V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
 //          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
 import { setActed, setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/341-common-mech-kongzhi.js V1.8.1';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.8.2';
 import { registerEnergyUlt } from './373-energy-ult.js';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -21,7 +21,7 @@ import { getGameData } from '../core/201-config-5v5.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { withAbilityFrame, grantAbilityCard, withInstallScope, getAbilityCardsByOwner, getAbilityCardByMechanicType } from '../core/247-ability-context.js';
-import { hasEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
@@ -45,11 +45,16 @@ function permanentStat(unit, stat) {
     return Math.max(0, (base + addSum) * (1 + mulSum));
 }
 
+const addWuChiBonus = (unit, dDodge, dHit, cap) => {
+    const cur = getEffectInstance(unit, 'wuChiBonus') || { dodge: 0, hit: 0 };
+    addEffectInstance(unit, 'wuChiBonus', { owner: '空智', label: '武痴顿悟', dodge: Math.min(cap, (cur.dodge || 0) + dDodge), hit: (cur.hit || 0) + dHit });
+};
+
 export const wuChiHandler = {
     fields: {},
     install({ A, B, decl }) {
         // 武痴顿悟的闪避加成接闪避规则表（221）：210 每回合先 clearEliteDodgeRules 再重装，不会重复叠加
-        registerDodgeRule((target) => (target && target.alive && target.state && target.state._wuChiDodgeBonus) || 0);
+        registerDodgeRule((target) => { const wb = target && target.alive ? getEffectInstance(target, 'wuChiBonus') : null; return (wb && wb.dodge) || 0; });
         // 每回合 install 重跑（210 每回合 clearAll + 重建 A/B 克隆），快照自然是当回合基线
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'wuChi');
         const lastStats = new Map();
@@ -83,11 +88,11 @@ export const wuChiHandler = {
                     return '恢复行动力';
                 case 5:
                     // 闪避加成接 221 规则表真正生效（0~1 比例，跨回合累计，封顶 75%）
-                    unit.state._wuChiDodgeBonus = Math.min(P.dodgeCap, (unit.state._wuChiDodgeBonus || 0) + P.dodgePer);
+                    addWuChiBonus(unit, P.dodgePer, 0, P.dodgeCap);
                     return '闪避+1%';
                 case 6:
                     // 命中加成在 203 getMissBreakdown 里抵扣未命中率（百分点，跨回合累计）
-                    unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + P.hitPer;
+                    addWuChiBonus(unit, 0, P.hitPer, Infinity);
                     return '命中+1%';
                 default:
                     setStunnedFlag(unit, true);
@@ -373,8 +378,7 @@ registerEnergyUlt({
         const healRaw = Math.max(1, Math.round(api.getStat(unit, 'maxHp') * p.healPct));
         api.applyStatChange(unit, 'hp', healRaw, unit, '奥义·醍醐灌顶');
         setActed(unit, false);   // 恢复行动力（与武痴「恢复行动力」同口径）
-        unit.state._wuChiDodgeBonus = Math.min(p.dodgeCap, (unit.state._wuChiDodgeBonus || 0) + p.dodge);
-        unit.state._wuChiHitBonus = (unit.state._wuChiHitBonus || 0) + p.hit;
+        addWuChiBonus(unit, p.dodge, p.hit, p.dodgeCap);
         api.emitHpChange(unit);
         api.announce(`🧘 七项顿悟全拿：攻+${p.atk} 防+${p.def} 血+${p.maxHp} 回血 ${healRaw} 恢复行动力 闪避+${Math.round(p.dodge * 100)}% 命中+${p.hit}%`);
         return true;
