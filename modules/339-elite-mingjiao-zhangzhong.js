@@ -1,7 +1,8 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
 // 预估字节数：约 13.8 KB（14136 字节）
+// V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.2 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.5.2';
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.6.0';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -12,6 +13,7 @@ import { isImmuneTo, isPendingDeath } from '../core/218-state-keys.js';
 
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
+import { getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 export const summonBengBengHandler = {
     fields: {},
@@ -149,9 +151,9 @@ export const summonBengBengHandler = {
 
                 const duration = requireField(params, 'poisonDuration', '张中.summonBengBeng');
                 const dotPercents = requireField(params, 'poisonDot', '张中.summonBengBeng');
-                const prev = victim.state._bengHanDu;
+                const prev = getPoisonPayload(victim, '_bengHanDu');
                 const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-                victim.state._bengHanDu = { remaining: duration, dotPercents: [...dotPercents], stacks };
+                setPoisonPayload(victim, '_bengHanDu', { remaining: duration, dotPercents: [...dotPercents], stacks }, unit.name);
 
                 if (log) {
                     const beng = unit.isBengBeng ? unit : target;
@@ -174,14 +176,14 @@ export const summonBengBengHandler = {
                     if (!u.alive) return;
                     // 免疫毒素（庄铮·断锤形态/防化弟子）：毒抹掉（抑疗随之消失），回调防化记账
                     if (isImmuneTo(u, 'poison')) {
-                        const it = u.state._bengHanDu;
+                        const it = getPoisonPayload(u, '_bengHanDu');
                         if (it && it.remaining > 0) {
-                            u.state._bengHanDu = null;
+                            setPoisonPayload(u, '_bengHanDu', null);
                             poisonBlockedByHook(u, { stateKey: '_bengHanDu', declarations: data.declarations, log: data.log, A: data.A, B: data.B });
                         }
                         return;
                     }
-                    const st = u.state._bengHanDu;
+                    const st = getPoisonPayload(u, '_bengHanDu');
                     if (!st || st.remaining <= 0) return;
                     st.remaining--;
                     const stacks = st.stacks || 1;
@@ -214,9 +216,9 @@ export const summonBengBengHandler = {
                     if (isImmuneTo(killer, 'poison')) continue;
                     const duration = requireField(params, 'poisonDuration', '张中.summonBengBeng');
                     const dotPercents = requireField(params, 'poisonDot', '张中.summonBengBeng');
-                    const prev = killer.state._bengHanDu;
+                    const prev = getPoisonPayload(killer, '_bengHanDu');
                     const stacks = (prev && prev.remaining > 0 && prev.stacks > 0 ? prev.stacks : 0) + 1;
-                    killer.state._bengHanDu = { remaining: duration, dotPercents: [...dotPercents], stacks };
+                    setPoisonPayload(killer, '_bengHanDu', { remaining: duration, dotPercents: [...dotPercents], stacks }, self.name);
                     if (data.log) pushSkillAnnounce(data.log, dead, '蹦蹦寒气',
                         `❄️ ${killer.name} 击杀蹦蹦，寒气反噬（${stacks} 层）`,
                         { floatText: '❄️', floatUid: killer.uid });

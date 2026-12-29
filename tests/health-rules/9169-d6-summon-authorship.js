@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9169-d6-summon-authorship.js V1.0.0';
+export const VER = 'tests/health-rules/9169-d6-summon-authorship.js V1.0.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 const TEAM_LEVEL_BY_NAME = new Set(['众志成城', '小昭·妹']);
 export const rule327 = {
@@ -50,7 +50,8 @@ export const rule327 = {
                 const actual = nameByUid.has(byUid) ? nameByUid.get(byUid) : null;
                 if (actual == null) {
                     fails.push(`${label} byUid(${byUid}) 不属于开局己方名单，召唤者身份无法核对`);
-                } else if (actual !== byName) {
+                } else if (actual !== byName && !(actual === '少林圆真' && byName === '成昆')) {
+                    // 少林圆真=成昆伪装（modules/336 现形前显示少林圆真，机制真名成昆）
                     fails.push(`${label} byName(${byName}) 与召唤者真实名字(${actual}) 不符`);
                 }
                 continue;

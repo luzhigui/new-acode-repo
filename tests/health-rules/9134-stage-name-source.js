@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9134-stage-name-source.js V1.0.1';
+export const VER = 'tests/health-rules/9134-stage-name-source.js V1.0.2';
 import { CONFIG as C, loadGameData } from '../../core/201-config-5v5.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
 import { getSixSectsWeakElitePools } from '../../modules/330-battle-init.js';
@@ -50,6 +50,8 @@ export const rule287 = {
         var stage = ctx && ctx.currentStage;
         var E = beforeE || (ctx && ctx.snapshot && ctx.snapshot.enemy) || [];
         if (!E.length) return 'skip';
+        // 第1关随机精英关（encounters.randomEliteStages=[1]）：所有具名六大派精英均为合法来源。
+        if (Array.isArray(C.RANDOM_ELITE_STAGES) && C.RANDOM_ELITE_STAGES.indexOf(stage) !== -1) return 'skip';
         var poolTier = C.ENEMY_POOL_TIER || {};
         var allowed = squadNamesOfStage(stage);
         var forced = null;

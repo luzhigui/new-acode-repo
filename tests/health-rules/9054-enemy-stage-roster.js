@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9054-enemy-stage-roster.js V1.0.0';
+export const VER = 'tests/health-rules/9054-enemy-stage-roster.js V1.0.1';
 import { CONFIG as C, getGameData, loadGameData } from '../../core/201-config-5v5.js';
 import { GlobalStore } from '../../infra/104-global-store.js';
 import { squadsOfStage } from '../_lib/health-rule-helpers.mjs';
@@ -39,6 +39,8 @@ export const rule178 = {
         var stage = ctx && ctx.currentStage;
         var E = beforeE || (ctx && ctx.snapshot && ctx.snapshot.enemy) || [];
         if (!E.length) return 'skip';
+        // 第1关是随机精英关（content encounters.randomEliteStages=[1]）：M100~M115 全开放，任意具名精英都可出，解锁闸不适用。
+        if (Array.isArray(C.RANDOM_ELITE_STAGES) && C.RANDOM_ELITE_STAGES.indexOf(stage) !== -1) return 'skip';
         var data;
         try { data = getGameData(); } catch (e) { return 'skip'; }
         var pools = C.ELITE_POOL || {};

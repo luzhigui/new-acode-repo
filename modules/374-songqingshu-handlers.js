@@ -1,8 +1,9 @@
 import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
 // 预估字节数：约 26.4 KB（27055 字节）
+// V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.2 | 2026-12-29 白骨爪寒毒挂毒前查毒素免疫：免疫目标当场拦毒记账（poisonBlockedByHook）+播「寒毒未附着」不写毒，不再先播「寒毒入体」
-export const VER = 'modules/374-songqingshu-handlers.js V1.1.0';
+export const VER = 'modules/374-songqingshu-handlers.js V1.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
@@ -18,7 +19,7 @@ import { BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
-import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 // ========== 宋青书机制（从 modules/310-elite-sixsects-songqingshu.js 拆出，走 registerMechanicHandler 注册） ==========
 
@@ -211,9 +212,9 @@ export const chainClawHandler = {
                             `❄️ 白骨爪寒毒未附着：${target.name} 免疫毒素`,
                             { floatText: '🛡️', floatUid: target.uid });
                     } else {
-                        const prev = target.state._baiGuHanDu;
+                        const prev = getPoisonPayload(target, '_baiGuHanDu');
                         const stacks = (prev && prev.remaining > 0 ? (prev.stacks || 1) : 0) + 1;
-                        target.state._baiGuHanDu = { remaining: 3, dotPercents: [0.04], stacks };
+                        setPoisonPayload(target, '_baiGuHanDu', { remaining: 3, dotPercents: [0.04], stacks }, unit.name);
                         pushSkillAnnounce(data.log, unit, '九阴白骨爪',
                             `❄️ 白骨爪寒毒入体：${target.name} 每回合损失 4% 生命（3回合${stacks > 1 ? `，×${stacks}层` : ''}）`,
                             { floatText: '❄️', floatUid: target.uid });

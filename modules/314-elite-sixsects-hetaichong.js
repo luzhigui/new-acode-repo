@@ -1,6 +1,7 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
 // 预估字节数：约 20 KB（20500 字节）
+// V7.1.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 7.1.0（本轮核心改动为架构迁移/拆分收口）
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 heTaiChong.liangYi
 //   （4 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；安装期两仪连接 + 标记计时递减迁到 onInstall，
 //    数值/公告/写入窗口零改动；辅助函数改显式传参，不再依赖 register 闭包）。

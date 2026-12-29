@@ -6,6 +6,7 @@
 //   node tools/8054-architecture-dossier.mjs 张无忌
 //   node tools/8054-architecture-dossier.mjs --handlers
 //   node tools/8054-architecture-dossier.mjs --state
+//   node tools/8054-architecture-dossier.mjs --effects
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -123,6 +124,45 @@ function roleDossier(name) {
     };
 }
 
+function collectEffectKinds() {
+    const map = new Map();
+    const push = (kind, loc) => {
+        if (!kind || kind.includes("'") || kind.includes('"')) return;
+        if (!map.has(kind)) map.set(kind, []);
+        const arr = map.get(kind);
+        if (!arr.includes(loc)) arr.push(loc);
+    };
+    const poisonMap = {};
+    const c248 = srcFiles.find(x => x.file.includes('248-effect-instances'));
+    if (c248) {
+        const pm = c248.src.match(/POISON_KIND_BY_STATE_KEY\s*=\s*\{([\s\S]*?)\}/);
+        if (pm) {
+            for (const m of pm[1].matchAll(/(_\w+)\s*:\s*['"]([^'"]+)['"]/g)) poisonMap[m[1]] = m[2];
+        }
+    }
+    for (const { file, src } of srcFiles) {
+        const consts = {};
+        for (const cm of src.matchAll(/(?:const|let)\s+([A-Z][A-Z0-9_]*)\s*=\s*['"]([^'"]+)['"]/g)) consts[cm[1]] = cm[2];
+        const lineOf = (idx) => `${file}:${src.slice(0, idx).split('\n').length}`;
+        for (const m of src.matchAll(/(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*['"]([^'"]+)['"]/g)) {
+            push(m[1], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*([A-Z][A-Z0-9_]*)\s*[,)]/g)) {
+            if (consts[m[1]]) push(consts[m[1]], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/registerEffectBehavior\s*\(\s*['"]([^'"]+)['"]/g)) {
+            push(m[1], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/(?:getPoisonPayload|setPoisonPayload)\s*\(\s*[^,]+,\s*['"](_\w+)['"]/g)) {
+            if (poisonMap[m[1]]) push(poisonMap[m[1]], lineOf(m.index));
+        }
+        for (const m of src.matchAll(/getPoisonPayload|setPoisonPayload/g)) {
+            if (poisonMap[m[0]]) push(poisonMap[m[0]], lineOf(m.index));
+        }
+    }
+    return [...map.entries()].sort((a, b) => b[1].length - a[1].length).map(([kind, refs]) => ({ kind, refs }));
+}
+
 function printRole(d) {
     console.log(`══ 角色机制档案：${d.name} ══`);
     console.log(`技能键（${d.skills.length}）：${d.skills.join('、') || '无'}`);
@@ -158,6 +198,14 @@ if (args.includes('--handlers')) {
         const unknown = rows.filter(r => r.category === '未分类');
         if (unknown.length) { console.error(`⚠ 未分类 handler ${unknown.length} 个`); process.exitCode = 1; }
     }
+} else if (args.includes('--effects')) {
+    const kinds = collectEffectKinds();
+    if (json) console.log(JSON.stringify(kinds, null, 2));
+    else {
+        console.log(`core/248 效果实例 kind 使用清单（${kinds.length} 个）`);
+        console.log('kind\t引用数\t位置（前 6 处）');
+        for (const k of kinds) console.log(`${k.kind}\t${k.refs.length}\t${k.refs.slice(0, 6).join('、')}`);
+    }
 } else if (args.includes('--state')) {
     const counter = new Map();
     for (const { src } of srcFiles) {
@@ -181,9 +229,10 @@ if (args.includes('--handlers')) {
     const handlers = parseHandlers();
     const classified = handlers.filter(h => HANDLER_TARGET[h.type]);
     const cards = parseCards();
-    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length };
+    const kinds = collectEffectKinds();
+    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length, effectInstanceKinds: kinds.length };
     if (json) console.log(JSON.stringify(summary, null, 2));
-    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）`);
+    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）· 效果实例 kind ${summary.effectInstanceKinds}`);
 } else {
     const target = args.find(a => !a.startsWith('--'));
     if (target) {
@@ -202,6 +251,6 @@ if (args.includes('--handlers')) {
             if (!tags.length && !d.skills.length) tags.push('白板');
             console.log(`${n}\t${tags.join('+') || 'skill参数'}\t${d.files.length} 文件`);
         }
-        console.log('用法：node tools/8054-architecture-dossier.mjs <角色名> | --handlers | --state | --summary [--json]');
+        console.log('用法：node tools/8054-architecture-dossier.mjs <角色名> | --handlers | --state | --effects | --summary [--json]');
     }
 }

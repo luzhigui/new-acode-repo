@@ -1,10 +1,11 @@
 import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // core/252-effect-heal-handlers.js — 内置额外伤害/吸血/回血 Effect Handler 与回血原因清单（从 core/241 拆出）
 // 预估字节数：约 11.9 KB（12205 字节）
+// V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.3';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.4';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -14,7 +15,7 @@ import { isImmuneTo } from './218-state-keys.js';
 import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
-import { getEffectInstance } from './248-effect-instances.js';
+import { getEffectInstance, getPoisonPayload } from './248-effect-instances.js';
 
 registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     const executed = [];
@@ -159,7 +160,7 @@ export function healModReasons(unit) {
         const pct = Math.round((1 - (reflectJinMai.ratio ?? 1)) * 100);
         mods.push(`反伤抑疗（回复-${pct}%）`);
     }
-    const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;
+    const xp = getPoisonPayload(unit, '_xuanmingPoison'), hd = getPoisonPayload(unit, '_hlsHanDu'), bd = getPoisonPayload(unit, '_bengHanDu');
     if (st._zhiQuNote) mods.push(st._zhiQuNote);   // 智取抢血后缀（341 写入，本函数消费）
     const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
         || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)

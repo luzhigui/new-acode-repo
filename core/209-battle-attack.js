@@ -1,11 +1,12 @@
 import { isStateLinkAttack } from './218-state-keys.js';
+// V7.0.1 | 2026-12-29 护罩保底消费与免疫回退改读写 kongJianShield 效果实例并同步 _effects
 // V7.0.0 | 2026-12-28 线D-1：静默回血审计与 AFTER_ATTACK 声明条目落组拆至 core/259-attack-hit-log.js，主文件只留阶段编排
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
 // 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 import { setActed, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/209-battle-attack.js V7.0.0';
+export const VER = 'core/209-battle-attack.js V7.0.1';
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5.js';
@@ -34,6 +35,7 @@ import { createSilentHealAuditor, appendAfterAttackEntries } from './259-attack-
 import { runExtraAttackRequests } from './234-attack-extra-requests.js';
 import { prepareAttackTarget } from './256-attack-target-prep.js';
 import { settleAndRecordAttack } from './250-attack-settle.js';
+import { getEffectInstance, removeEffectInstance } from './248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -155,9 +157,9 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   render/420 的 IMMUNE fx 按 reason.indexOf('金刚不坏') 分流播不播飞撞/飞箭。
     //   旧 reason 是 `🛡️ ${sourceName}：护罩挡下这一击`（含空见名、不含「金刚不坏」），
     //   空见活着时走 316 正常，死后走本保底 → fx 分支整段跳过 → 偶发「打着打着没有飞撞飞箭」。
-    if (target.state && target.state._immuneShield && !immuneDeclarations.some(d => d.immune)) {
+    if (target.state && getEffectInstance(target, 'kongJianShield') && !immuneDeclarations.some(d => d.immune)) {
         immuneDeclarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
-        target.state._immuneShield = null;
+        removeEffectInstance(target, 'kongJianShield');
     }
 
     // 免疫回退只退「本次实际扣掉的血」（hpBeforeApply − 现血），不按 dmgCalc.dmg 全额补回：
@@ -186,10 +188,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             rawAmount: 0,
             actualAmount: hpLossApplied
         });
-        // 护罩已在本击 BEFORE_DAMAGE_APPLY 消费（modules/316 置 null），但 HP_CHANGE payload 原先
-        // 只带血量字段，store 里 _immuneShield 还挂着旧对象，render/403 会一直渲 🔔 到步末
-        // syncStoreFromStep 整份覆盖才掉。这里把当前值一并带上（此时为 null），护罩当帧消失。
-        emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: target.atk, def: target.def, _immuneShield: target.state._immuneShield || null });
+        // 护罩已在本击 BEFORE_DAMAGE_APPLY 消费（效果实例 kongJianShield 已移除），HP_CHANGE 带上最新 _effects，护罩当帧消失。
+        emitEvent(target, UNIT_EVENT_TYPES.HP_CHANGE, { hp: target.hp, maxHp: target.maxHp, alive: target.alive, atk: target.atk, def: target.def, _effects: target.state._effects });
 
         const immuneHpPctBefore = Math.floor((Math.min(hpBeforeApply, target.maxHp) / target.maxHp) * 100);
         const immuneHpPctAfter = Math.floor((target.hp / target.maxHp) * 100);

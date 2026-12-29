@@ -1,10 +1,12 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './218-state-keys.js';
 // core/253-effect-combat-handlers.js — 内置溅射/反弹/属性变更/斩杀/连锁爪 Effect Handler（从 core/241 拆出）
 // 预估字节数：约 18.8 KB（19259 字节）
+// V1.1.2 | 2026-12-29 溅射破护罩改读写 kongJianShield 效果实例（原 _immuneShield）
+// V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/253-effect-combat-handlers.js V1.1.0';
+export const VER = 'core/253-effect-combat-handlers.js V1.1.2';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -15,6 +17,8 @@ import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
 import { applyAllDamageLeech } from './252-effect-heal-handlers.js';
+import { getExtraShieldPool, setExtraShieldPool } from './229-battle-shield-ops.js';
+import { getEffectInstance, removeEffectInstance } from './248-effect-instances.js';
 registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
@@ -22,9 +26,10 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
         for (const st of decl.targets) {
             if (!st.alive) continue;
             // 金刚不坏护罩（空见）：吸收一次伤害——不扣血、不发 SPLASH_DAMAGED（被挡=没受伤，不触发"友方受伤"）
-            if (st.state && st.state._immuneShield) {
-                const sh = st.state._immuneShield;
-                st.state._immuneShield = null;
+            const kjShield = st.state ? getEffectInstance(st, 'kongJianShield') : null;
+            if (kjShield) {
+                const sh = kjShield;
+                removeEffectInstance(st, 'kongJianShield');
                 if (ctx.log) ctx.log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
                     unitName: sh.sourceName || '金刚不坏', unitUid: sh.sourceUid || st.uid, camp: st.camp,
                     skillName: '金刚不坏', note: `🛡️ 金刚不坏：${st.name} 的护罩挡下溅射`,
@@ -41,9 +46,9 @@ registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
                     const a = Math.min(getStateShield(st), splashLoss);
                     setStateShield(st, getStateShield(st) - (a)); splashLoss -= a;
                 }
-                if (splashLoss > 0 && st.state._shieldExtra > 0) {
-                    const a = Math.min(st.state._shieldExtra, splashLoss);
-                    st.state._shieldExtra -= a; splashLoss -= a;
+                if (splashLoss > 0 && getExtraShieldPool(st) > 0) {
+                    const a = Math.min(getExtraShieldPool(st), splashLoss);
+                    setExtraShieldPool(st, getExtraShieldPool(st) - a); splashLoss -= a;
                 }
                 if (splashLoss > 0 && getStatePermShield(st) > 0) {
                     const a = Math.min(getStatePermShield(st), splashLoss);
@@ -188,9 +193,9 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
                 setStateShield(chainTarget, getStateShield(chainTarget) - (a));
                 hpLoss -= a;
             }
-            if (chainTarget.state._shieldExtra > 0) {   // 20% 独立池与 core/212 同序：普通盾 → 独立池 → 永久盾
-                const a = Math.min(chainTarget.state._shieldExtra, hpLoss);
-                chainTarget.state._shieldExtra -= a;
+            if (getExtraShieldPool(chainTarget) > 0) {   // 20% 独立池与 core/212 同序：普通盾 → 独立池 → 永久盾
+                const a = Math.min(getExtraShieldPool(chainTarget), hpLoss);
+                setExtraShieldPool(chainTarget, getExtraShieldPool(chainTarget) - a);
                 hpLoss -= a;
             }
             if (getStatePermShield(chainTarget) > 0) {
@@ -220,7 +225,7 @@ registerEffectHandler(EFFECT_TYPES.CLAW_CHAIN, (ctx) => {
             if (shieldAbsorb > 0) hit.data.shieldAbsorb = shieldAbsorb;
             hit.data.hpAfter = chainTarget.hp;
             hit.data._shield = getStateShield(chainTarget) || 0;
-            hit.data._shieldExtra = chainTarget.state._shieldExtra || 0;
+            hit.data._shieldExtra = getExtraShieldPool(chainTarget);
             hit.data._permShield = getStatePermShield(chainTarget) || 0;
             hit._events = flushBattleEvents();
             if (hit._events && hit._events.length) decl._events.push(...hit._events);

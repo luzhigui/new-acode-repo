@@ -15,7 +15,8 @@ export const rule179 = {
         var names = {};
         E.forEach(function (u) { if (u && u.name) names[u.name] = true; });
         var bothXuanming = !!(names['鹿杖客'] && names['鹤笔翁']);
-        var extra = (stage === 5 && bothXuanming) ? 1 : 0;
+        // 玄冥二老配对组占 1 坑出 2 人（modules/363 L98-103）：第1关随机精英关同样会 5 坑出 6 人，不能只按第5关算。
+        var extra = bothXuanming ? 1 : 0;
         var lenOk = squads.some(function (sq) { return E.length === sq.length + extra; });
         if (!lenOk) {
             return { fail: true, msg: '复发：额外混入导致增员 — 第' + stage + '关敌方阵容 ' + E.length + ' 人（变体长度 ' + squads.map(function (s) { return s.length; }).join('/') + (extra ? ' +1玄冥补员' : '') + '，额外混入只许替换不增员）' };

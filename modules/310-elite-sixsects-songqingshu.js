@@ -1,5 +1,6 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（技能卡：苦练成痴/舔狗专属海克斯；四项机制处理器在 modules/374）
 // 预估字节数：约 5.8 KB（5900 字节）
+// V7.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 7.0.1（本轮核心改动为架构迁移/拆分收口）
 // V7.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 songQingShu.kuLianChi（6 个触发器等价）
 export const VER = 'modules/310-elite-sixsects-songqingshu.js V7.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';

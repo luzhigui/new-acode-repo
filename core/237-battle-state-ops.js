@@ -1,19 +1,21 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.2.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.2.4（本轮核心改动为架构迁移/拆分收口）
 // V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）
 // V1.1.1 | 2026-12-25 HP_CHANGE 事件补传 _shieldExtra，四池护盾变更状态账完整
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.2';
+export const VER = 'core/237-battle-state-ops.js V1.2.4';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
-import { getEffectInstance } from './248-effect-instances.js';
+import { getEffectInstance, getPoisonPayload } from './248-effect-instances.js';
+import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
 
@@ -64,7 +66,7 @@ export function previewHeal(target, raw, rawOnly = false) {
     const reflectJinMai = getEffectInstance(target, 'reflectJinMai');
     if (reflectJinMai && reflectJinMai.rounds > 0) applied = Math.round(applied * reflectJinMai.ratio);
     if (st) {
-        const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;
+        const xp = getPoisonPayload(target, '_xuanmingPoison'), hd = getPoisonPayload(target, '_hlsHanDu'), bd = getPoisonPayload(target, '_bengHanDu');
         const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
             || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
             || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
@@ -148,9 +150,9 @@ export function applyStatChange(target, field, delta, source, reason, record = t
                 applied = applied * reflectJinMai.ratio;
             }
             if (target.state) {
-                const xp = target.state._xuanmingPoison;
-                const hd = target.state._hlsHanDu;
-                const bd = target.state._bengHanDu;
+                const xp = getPoisonPayload(target, '_xuanmingPoison');
+                const hd = getPoisonPayload(target, '_hlsHanDu');
+                const bd = getPoisonPayload(target, '_bengHanDu');
                 const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
                     || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
                     || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
@@ -223,7 +225,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         leechDone: target.leechDone, dodgeCount: target.dodgeCount,
         critCount: target.critCount, survivedRounds: target.survivedRounds,
         _baseAtk: getStateBaseAtk(target), _baseDef: getStateBaseDef(target), _baseMaxHp: getStateBaseMaxHp(target),
-        _shield: getStateShield(target) || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: getStatePermShield(target) || 0
+        _shield: getStateShield(target) || 0, _shieldExtra: getExtraShieldPool(target), _permShield: getStatePermShield(target) || 0
     });
     return isPendingDeath(target) || false;
 }

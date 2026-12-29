@@ -1,12 +1,13 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from './218-state-keys.js';
 // core/249-attack-apply-result.js — 攻击链步骤3/4：伤害计算后的目标承伤、护盾、回血与结果落账（从 core/212 拆出）
 // 预估字节数：约 14.2 KB（14507 字节）
+// V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.3 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.0.3，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 // V1.0.2 | 2026-12-25 承伤结果补 _shieldTotal（四池即时合计），供播放到伤害/护盾行时立刻刷格子护盾条
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 
-export const VER = 'core/249-attack-apply-result.js V1.0.3';
+export const VER = 'core/249-attack-apply-result.js V1.0.4';
 import { isHorseUnit } from './232-unit-kind.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
@@ -26,6 +27,7 @@ import { hasBrotherPermanent } from './203-battle-utils.js';
 import { isControlled, isCCImmune, isDeadFlag, setPendingDeath } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getTokenDropModifiers } from './208-registry-elite.js';
+import { getExtraShieldPool, setExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
 
@@ -58,10 +60,10 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         hpLoss -= a;
     }
     // 独立护盾池（寒离飒强化 20%，2026-11-18 老板拍板）：先扣普通蓄力盾，吃完才轮到本池，再轮永久池
-    const extraLeft = target.state._shieldExtra || 0;
+    const extraLeft = getExtraShieldPool(target);
     if (extraLeft > 0 && hpLoss > 0) {
         const a = Math.min(extraLeft, hpLoss);
-        target.state._shieldExtra = extraLeft - a;
+        setExtraShieldPool(target, extraLeft - a);
         shieldAbsorbed += a;
         hpLoss -= a;
     }
@@ -209,5 +211,5 @@ export function applyAttackResult(unit, target, dmgCalc, attackerBuffStats, defe
         }
     }
 
-    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, displayDamage, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: getStateShield(target) || 0, _shieldExtra: target.state._shieldExtra || 0, _permShield: getStatePermShield(target) || 0, _shieldTotal: getUnitShieldTotal(target) };
+    return { dmg, dead, cappedLoss, hpLossApplied, shieldAbsorbed, displayDamage, hpAfterHit: hpAfter, horseReboundDeclarations, reboundEntry, bonusEntries, hpBefore, defReduction, waveTaunt, waveUnit, rawFormula, atkAct, defAct, hpBonus, fortifyDeclarations, _shield: getStateShield(target) || 0, _shieldExtra: getExtraShieldPool(target), _permShield: getStatePermShield(target) || 0, _shieldTotal: getUnitShieldTotal(target) };
 }

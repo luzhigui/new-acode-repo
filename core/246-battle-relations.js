@@ -2,9 +2,10 @@ import { getStatePermanentBuffs } from './218-state-keys.js';
 import { getEffectInstance } from './248-effect-instances.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 12.1 KB（约 12380 字节）
+// V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
 // V1.1.0 | 2026-12-28 getMissBreakdown 新增可选 target：目标带凌空层数时未命中 +30%（来源记「凌空×N」）；三参旧调用兼容
-export const VER = 'core/246-battle-relations.js V1.1.0';
+export const VER = 'core/246-battle-relations.js V1.1.1';
 import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
@@ -140,7 +141,8 @@ export function getMissBreakdown(unit, mySide, oppSide, target = null) {
         sources.push({ label: '鹰眼', value: v });
     }
     // 武痴（空智）顿悟：命中 +N 个百分点，直接抵扣未命中率（地面单位基础为 0，抵扣后仍被 clamp 回 0）
-    const wuChiHit = (unit.state && unit.state._wuChiHitBonus) || 0;
+    const wuChiInst = getEffectInstance(unit, 'wuChiBonus');
+    const wuChiHit = (wuChiInst && wuChiInst.hit) || 0;
     if (wuChiHit > 0) {
         total -= wuChiHit;
         sources.push({ label: '武痴·命中', value: -wuChiHit });

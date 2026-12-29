@@ -1,15 +1,16 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
+// V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.5.0';
+export const VER = 'modules/340-common-mech-disciples.js V1.6.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
-import { removeEffectInstance } from '../core/248-effect-instances.js';
+import { removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -158,9 +159,9 @@ export const antiPoisonHandler = {
                 if (!u || !u.alive || !u.state) continue;
                 let touched = false;
                 for (const f of POISON_STATE_FIELDS) {
-                    if (u.state[f]) { u.state[f] = null; touched = true; }
-                    if (f === POISON_STATE_FIELDS[0] && removeEffectInstance(u, 'duJiPoison')) touched = true;
+                    if (getPoisonPayload(u, f)) { setPoisonPayload(u, f, null); touched = true; }
                 }
+                if (removeEffectInstance(u, 'duJiPoison')) touched = true;
                 if (touched) names.push(u.name);
             }
             return names;
