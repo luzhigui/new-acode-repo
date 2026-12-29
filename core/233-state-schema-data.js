@@ -130,7 +130,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 唐文亮·回春术层数（整场，可叠加）：数组每项=该层剩余回合数；
     //   行动完那一刻（ON_UNIT_ACTED）每层回自身已损生命的 lostHpPct（血 <30% 时 lostHpPctLow），
     //   减 1 回合、归零即移除。本回合是否已 tick 由 _hcTickedThisTurn 防双回血（冲刺后赠送攻击 vs 正常行动）
-    _hcStacks:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _hcStacks:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 已退役：回春术改存 core/248 效果实例 huiChun.stacks（保留字段兼容旧快照）
     _hcTickedThisTurn:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 崆峒弟子·七伤拳层数（整场累计 0~7，满层保持不清零；出手/被击各 +1，modules/347 写）
     _ktStacks:               { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]

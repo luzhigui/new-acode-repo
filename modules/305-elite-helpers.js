@@ -3,6 +3,7 @@
 // V1.1.0 | 2026-12-26 阶段 2.3：findAlive/selfOrFindAlive 支持谓词 matcher，旧字符串字段名兼容过渡
 // V2.2.0 | 2026-12-25 战报时刻快照补 shield（四池合计 getUnitShieldTotal）；pushInfo/pushSkillAnnounce/pushGroupTailAnnounce 返回条目；新增 patchEntryFrozenShield 供「先播报后刷盾」即时回填，护盾条当行刷新不再等下一步
 import { getRoleBonus } from '../core/202-unit.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit, getUnitShieldTotal } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：回春术战报要写「回复 N（点穴截脉（回复-33%），原 M）」
@@ -21,7 +22,7 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.2.0';
+export const VER = 'modules/305-elite-helpers.js V2.3.0';
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -248,14 +249,16 @@ export function patchEntryFrozenShield(entry, unit) {
 }
 
 // ---------- 回春术（唐文亮 / 崆峒弟子共用一套，禁止各写一份） ----------
-// 叠层：只累加 _hcStacks（remaining 起始 = rounds），不立即回血。
+// 叠层：存于 core/248 效果实例 huiChun.stacks（每层 remaining 起始 = rounds），不立即回血。
 //   回血统一由 tickHuiChun 在「行动完那一刻」（ON_UNIT_ACTED）结算。
 export function addHuiChunStack(unit, rounds, outLog) {
-    const prev = unit.state._hcStacks || [];
+    const inst = getEffectInstance(unit, 'huiChun');
+    const prev = (inst && Array.isArray(inst.stacks)) ? inst.stacks : [];
     const stackDecision = canStackWith(STACK_RULES.STACK, prev);
     if (!stackDecision.apply) return;
-    const stacks = [...prev, rounds];
-    unit.state._hcStacks = stacks.filter(r => r > 0);
+    const stacks = [...prev, rounds].filter(r => r > 0);
+    if (inst) updateEffectInstance(unit, 'huiChun', { stacks, rounds: 0 });
+    else addEffectInstance(unit, 'huiChun', { owner: '唐文亮', label: '回春术', rounds: 0, stacks });
     if (outLog) pushSkillAnnounce(outLog, unit, '回春术',
         `🌿 ${unit.name} 回春术 +1 层（${stacks.length} 层）`,
         { floatText: '🌿', floatUid: unit.uid });
@@ -264,7 +267,8 @@ export function addHuiChunStack(unit, rounds, outLog) {
 // 结算：逐层按「回血前」的已损血比回一次，每层 remaining-1，归零移除。
 export function tickHuiChun(unit, hc, outLog) {
     if (!unit || !unit.alive) return;
-    const stacks = unit.state._hcStacks || [];
+    const inst = getEffectInstance(unit, 'huiChun');
+    const stacks = (inst && Array.isArray(inst.stacks)) ? inst.stacks : [];
     if (stacks.length === 0) return;
     let vhp = unit.hp;
     let total = 0;
@@ -275,7 +279,8 @@ export function tickHuiChun(unit, hc, outLog) {
         if (healed > 0) { total += healed; vhp = Math.min(unit.maxHp, vhp + healed); }
         if (remain - 1 > 0) next.push(remain - 1);
     }
-    unit.state._hcStacks = next;
+    if (next.length > 0) updateEffectInstance(unit, 'huiChun', { stacks: next, rounds: 0 });
+    else removeEffectInstance(unit, 'huiChun');
     if (total <= 0) return;
     const hpBefore = Math.floor(unit.hp);
     const actualTotal = previewHeal(unit, total);

@@ -3,8 +3,9 @@
 // V8.0.0 | 2026-12-27 线 A「卡 + 专属舞台」：从 legacy registerElite 回合组件迁成 core/247 技能卡 tangWenLiang.qiShangQuan
 //   （8 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    专属冲刺舞台仍由 fact 载荷 dash + fx/616 负责，卡只产机制逻辑与载荷；allowDead 保同归于尽阵亡反噬与旧组件一致）。
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.0.0';
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.1.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, applyStatChange, emitEvent, getBattleRng, getStat, moveUnitPosition, refreshMaxHp, recordHpAudit, previewHeal, grantTimedShield } from '../core/214-battle-shared.js';
@@ -261,7 +262,8 @@ registerAbilityCard({
                 if (data.unit !== tw || !tw.alive) return;
                 if (isPendingDeath(tw)) return;
                 if (tw.state._hcTickedThisTurn) return;
-                if (!Array.isArray(tw.state._hcStacks) || tw.state._hcStacks.length === 0) return;
+                const hcInst = getEffectInstance(tw, 'huiChun');
+                if (!hcInst || !Array.isArray(hcInst.stacks) || hcInst.stacks.length === 0) return;
                 const hc = requireSkillParams('唐文亮', 'huiChunShu');
                 tickHuiChun(tw, hc, data.log);
                 tw.state._hcTickedThisTurn = true;

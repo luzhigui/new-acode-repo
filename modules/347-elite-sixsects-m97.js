@@ -2,7 +2,8 @@
 // 预估字节数：约 20.4 KB（20924 字节）
 // V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.6';
+import { getEffectInstance } from '../core/248-effect-instances.js';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.7';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -185,7 +186,8 @@ export const kongtongQiShangHandler = {
                 if (!self || self.name !== decl.name || !self.alive) return;
                 if (isPendingDeath(self)) return;
                 if (self.state._hcTickedThisTurn) return;
-                if (!Array.isArray(self.state._hcStacks) || self.state._hcStacks.length === 0) return;
+                const hcInst = getEffectInstance(self, 'huiChun');
+                if (!hcInst || !Array.isArray(hcInst.stacks) || hcInst.stacks.length === 0) return;
                 tickHuiChun(self, hc, data.log || null);
                 self.state._hcTickedThisTurn = true;
             }

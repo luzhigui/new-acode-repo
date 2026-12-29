@@ -1,5 +1,5 @@
 {
- "ver": "03f82c471b85ad703460cb25659e41033032e094e59f7e50e3ab64d1bad0e6c5",
+ "ver": "19789a1b274b153acf798c6598704a735935e21b6cbb85661c9b90331ae876c4",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "92bbdfee8479aaaf243e40263c1af29f28de3afd4741186a1bbf6054a1d5e2e6"
+   "39a36f931b045f9b294068742f1532893c18bfd35b617dd82cd03f70718ca3b8"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "c4c9548bced9a5bbaf337b3ba9915644d65b9ce9c5e643892587130c43b9c66a"
+   "59baa17f099845264b4f61848abc59079ae0d9f49db8343598c10215d34174c3"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -477,7 +477,7 @@
   ],
   [
    "modules/305-elite-helpers.js",
-   "a93eca9ce2731ef29f53abbfce2a4462e555e7bc77b8f8fa1f972af29b8e50fb"
+   "c41810d518d49d386dd1764094033dc7fc8bbe9c72af4e3895cecd244e2b0395"
   ],
   [
    "modules/306-battle-store.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "d380107d576a742c21739ce2e3f692bf0ac8e0687bb3138a120ec0f470865a99"
+   "06d3c06155669fe4ed274f6d103765ca56e34c3017d9da8e7dc4a354a1038c57"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -641,7 +641,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "ba70476f61ae83b3b2f089ca575de51293bdb23f4d1d689c5539eceedb70b2fa"
+   "e45ccba23fc22083cb9c1939b8be4263d1d38331d45e17a8b96b2092f71d8f39"
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
@@ -965,7 +965,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "605275c7c7f80c78ac2c0a14a1f921dc41027fafb397e16c36b1f21693c14856"
+   "97ff96279d2a6d6962d0058d1e324485fe8c09983bb4485cbf236a3297565c3c"
   ],
   [
    "tsconfig.json",
