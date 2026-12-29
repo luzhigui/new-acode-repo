@@ -5,7 +5,7 @@ import { isStateLinkAttack } from '../core/218-state-keys.js';
 //   （4 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；安装期两仪连接 + 标记计时递减迁到 onInstall，
 //    数值/公告/写入窗口零改动；辅助函数改显式传参，不再依赖 register 闭包）。
 import { isActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.0.0';
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.1.0';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -16,6 +16,7 @@ import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TY
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 // ========== 何太冲（六大派·昆仑·远程；「两仪双修」型弱精英） ==========
 // 机制① 两仪连接：开局即与一名对系队友（远程连战士、战士连远程）结连（☯）
@@ -145,7 +146,11 @@ registerAbilityCard({
         }
         // ── 箭靶标记 🎯 计时：每回合开始递减 ──
         for (const u of [...(ctx.A || []), ...(ctx.B || [])]) {
-            if (u.state._heMarkRounds > 0) u.state._heMarkRounds -= 1;
+            const hm = getEffectInstance(u, 'heMark');
+            if (hm && hm.rounds > 0) {
+                if (hm.rounds - 1 > 0) updateEffectInstance(u, 'heMark', { rounds: hm.rounds - 1 });
+                else removeEffectInstance(u, 'heMark');
+            }
         }
     },
     triggers: [
@@ -164,7 +169,8 @@ registerAbilityCard({
                     data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: red.soloMult, source: he, label: '两仪独修' });
                 }
                 const t = data.target;
-                if (!t || !t.state || !(t.state._heMarkRounds > 0)) return;
+                const hm = getEffectInstance(t, 'heMark');
+                if (!t || !t.state || !(hm && hm.rounds > 0)) return;
                 const p = partnerOf(team, he);
                 const isCarrier = unit.uid === he.uid || !!(p && unit.uid === p.uid);
                 const mult = isCarrier ? mark.carrierMult : mark.allyMult;
@@ -208,13 +214,14 @@ registerAbilityCard({
                 const t = data.target;
                 if (!t || !t.alive || !t.state) return;
                 if (t.camp === he.camp) return;
-                const consumed = t.state._heMarkRounds > 0;
-                if (consumed) t.state._heMarkRounds = 0;
+                const prevHm = getEffectInstance(t, 'heMark');
+                const consumed = !!(prevHm && prevHm.rounds > 0);
+                if (consumed) removeEffectInstance(t, 'heMark');
                 if (consumed && data.group && data.group.data) data.group.data.markBurst = true;
                 const partner = partnerOf(team, he);
                 const isCarrier = unit.uid === he.uid || (partner && unit.uid === partner.uid);
                 if (!isCarrier) return;
-                t.state._heMarkRounds = mark.rounds;
+                addEffectInstance(t, 'heMark', { owner: '何太冲', label: '箭靶标记', rounds: mark.rounds });
                 if (consumed) {
                     if (data.log) pushGroupTailAnnounce(data.group, unit, '箭靶标记', `🎯 ${unit.name} 重新标记 ${t.name}`, { camp: he.camp, voiceCue: { name: '何太冲', event: 'mark' } }, data.log);
                 } else if (data.log) {

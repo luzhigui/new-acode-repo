@@ -198,7 +198,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 何太冲·红血额度（每局限一次；血量回升也不再触发）
     _redBloodUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 箭靶标记 🎯 剩余回合数（0 = 无标记；何太冲命中刷新为 3）
-    _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：何太冲箭靶标记改存 core/248 效果实例 heMark（保留字段兼容旧快照）
     // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/210 每回合开始先 -1、再随机点名置 2）
     _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]

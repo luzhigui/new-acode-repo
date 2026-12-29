@@ -1,5 +1,5 @@
 {
- "ver": "3afac462d1f5976ef87a71a0d2e95e5adde80e1f414da7dd66a935ec383a31c0",
+ "ver": "e8e90dec51f86f93f0c3f0f5d909ffc4cba615b5148b45373d64de8c4c088f03",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "910d497bdedeba07b96a99b422366399c7df351775e7f746d8523bdd46d03291"
+   "d4c204ee523bc946d85553744f79aad6a6497fe3a85e603f3c174a98b861ebc9"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -513,7 +513,7 @@
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
-   "b1981cb20c8fc2808e7f2725ac5d69db57e5d87f72e901425ae9b3e8b7753bd3"
+   "1693211b2c9f02c09e40b03f68eec35ea7ec80c0a0d991dd7c2e11b584f84920"
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
@@ -965,7 +965,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "0e1a0fb755762c5e9d3ae6a5eb5d640ce5428a7701f0f46a3fc358159581000e"
+   "bd3a85766608a4b9fb3ff0804b5a01cd7b860b998f1fe243424564b0cdde15e8"
   ],
   [
    "tsconfig.json",

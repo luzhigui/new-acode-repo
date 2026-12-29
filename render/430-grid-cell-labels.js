@@ -169,7 +169,7 @@ export function buildGridCellNameHtml({
     //   ① 🎯 箭靶标记：带标单位（_heMarkRounds > 0，何太冲命中挂标/刷新，整场存活 3 回合）；
     //   ② ☯ 两仪连接：已结连且搭档仍在场的一方（_liangyiPartnerUid 指向存活同伴）。
     //   ③ 🔻 摄魂降攻：挂有 group:'soulDrain' 的 atk 词条（ttl:'round' 每回合重挂），随降攻生灭。
-    if (unit.state._heMarkRounds > 0) logoList.push('🎯');
+    { const hm = getEffectInstance(unit, 'heMark'); if (hm && hm.rounds > 0) logoList.push('🎯'); }
     if (unit.state._liangyiPartnerUid && getSideUnits(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === unit.state._liangyiPartnerUid)) logoList.push('☯');
     if ((unit._mods && unit._mods.atk ? unit._mods.atk : []).some(m => m.group === 'soulDrain')) logoList.push('🔻');
     // 杨逍改版：点穴眩晕走角色图标 😵（getRoleIcon），此处只挂 ❌ 禁疗（截脉中：治疗/吸血回复减半）
