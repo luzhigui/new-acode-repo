@@ -1,6 +1,7 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 31.9 KB（32642 字节）
+// 预估字节数：约 33.7 KB（33690 字节）
+// V6.11.8 | 2026-12-29 步末死亡统一走 resolveDeaths 落 UNIT_DEATH，去掉 finalizeDeaths 静默杀导致的漏死亡事实
 // V6.11.7 | 2026-12-29 被动回血智取后缀改读 zhiQuNote 效果实例
 // V6.11.6 | 2026-12-29 灭绝出手角标改读 miejueAttackCount 实例
 // V6.11.5 | 2026-12-29 回合内癫宿主判定改读 crazyState 实例，七伤角标改读 qiShangDamage 实例
@@ -12,7 +13,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.7';
+export const VER = 'core/210-battle-round.js V6.11.8';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -22,7 +23,7 @@ import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -432,8 +433,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
         }
 
-        finalizeDeaths(A);
-        finalizeDeaths(B);
+        resolveDeaths(A, B, log);
         const endStateTransitions = [];
         eventBus.emit(SIGNAL_TYPES.ON_ROUND_END, { A, B, log, forced: false, declarations: endStateTransitions });
         for (const decl of endStateTransitions) {

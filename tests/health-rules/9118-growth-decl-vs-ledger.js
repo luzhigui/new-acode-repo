@@ -1,7 +1,7 @@
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-export const VER = 'tests/health-rules/9118-growth-decl-vs-ledger.js V1.0.0';
+export const VER = 'tests/health-rules/9118-growth-decl-vs-ledger.js V1.0.1';
 const EPS = 1e-6;
-const UID_GROUPS = new Set(['lionGrow', 'lionInspire']);
+const UID_GROUPS = new Set(['lionGrow', 'lionInspire', 'kuLian']);
 const DECLS = [
     {
         group: 'rangedGrowth', fact: FACT_TYPES.RANGED_GROWTH,
@@ -30,9 +30,9 @@ const DECLS = [
     {
         group: 'kuLian', fact: FACT_TYPES.KU_LIAN,
         pick: d => (d.targets || []).flatMap(t => [
-            { name: t.unitName, field: 'atk', value: t.atkDelta },
-            { name: t.unitName, field: 'def', value: t.defDelta },
-            { name: t.unitName, field: 'maxHp', value: t.maxHpDelta }
+            { uid: t.unitUid, name: t.unitName, field: 'atk', value: t.atkDelta },
+            { uid: t.unitUid, name: t.unitName, field: 'def', value: t.defDelta },
+            { uid: t.unitUid, name: t.unitName, field: 'maxHp', value: t.maxHpDelta }
         ])
     }
 ];

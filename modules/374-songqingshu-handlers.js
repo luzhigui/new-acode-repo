@@ -1,9 +1,10 @@
 import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
-// 预估字节数：约 26.4 KB（27055 字节）
+// 预估字节数：约 27.9 KB（27908 字节）
+// V1.1.2 | 2026-12-29 苦练 KU_LIAN targets 补 unitUid，供体检按 uid 对账（成昆现形改名后不再错位）
 // V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.2 | 2026-12-29 白骨爪寒毒挂毒前查毒素免疫：免疫目标当场拦毒记账（poisonBlockedByHook）+播「寒毒未附着」不写毒，不再先播「寒毒入体」
-export const VER = 'modules/374-songqingshu-handlers.js V1.1.1';
+export const VER = 'modules/374-songqingshu-handlers.js V1.1.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
@@ -266,7 +267,7 @@ export const kuLianHandler = {
                 addMod(u, 'def', { source: '苦练', value: defDelta, ttl: 'permanent', group: 'kuLian', op: 'add' , kind: 'growth' });
                 addMod(u, 'maxHp', { source: '苦练', value: maxHpDelta, ttl: 'permanent', group: 'kuLian', op: 'add' , kind: 'growth' });
                 refreshMaxHp(u, null, '苦练');
-                kuLianTargets.push({ unitName: u.name, atkDelta, defDelta, maxHpDelta });
+                kuLianTargets.push({ unitUid: u.uid, unitName: u.name, atkDelta, defDelta, maxHpDelta });
             }
             data.log.push({ factType: FACT_TYPES.KU_LIAN_PRIORITY, data: { unitName: kuLianSong.name, voiceCue: kuLianSong.name === '宋青书' ? { name: '宋青书', event: 'strike' } : null } });
             // 数值声明 fact：原字段（unitName/atkBonus/defBonus/hpBonus）保留给渲染不动画面；

@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9162-d10-mod-mul-truth.js V1.0.0';
+export const VER = 'tests/health-rules/9162-d10-mod-mul-truth.js V1.0.1';
 import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { sisterCfg } from '../_lib/health-rule-helpers.mjs';
 const EPS = 1e-9;
@@ -29,9 +29,10 @@ export const rule319 = {
             for (let n = 0; n <= 20; n++) soulAtk.push(SD_S.atkBonus - SD_S.perUnitBonus * n);
         }
         const soulDef = [];
+        const maxSoulRound = Math.max(100, (CONFIG.MAX_ROUND || 35));
         for (const c of [SD, SD_S]) {
             if (!c || typeof c.defBonus !== 'number' || typeof c.perRoundBonus !== 'number') continue;
-            for (let r = 1; r <= 20; r++) {
+            for (let r = 1; r <= maxSoulRound; r++) {
                 soulDef.push((1 + c.defBonus) * Math.pow(1 + c.perRoundBonus, r - 1) - 1);
             }
         }

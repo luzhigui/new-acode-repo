@@ -1,7 +1,8 @@
 import { getStat } from '../../core/214-battle-shared.js';
 import { STAT_MOD_KEYS as STATS } from '../_lib/static-truth-slice.mjs';
-export const VER = 'tests/health-rules/9093-stat-closure.js V1.0.1';
+export const VER = 'tests/health-rules/9093-stat-closure.js V1.0.2';
 const BASE_KEY = { atk: '_baseAtk', def: '_baseDef', maxHp: '_baseMaxHp' };
+const MUL_FACTOR_FLOOR = 0.05;   // 与 core/236-stat-mods.js getStat 同口径（2026-12-09 方案 A）
 export const rule242 = {
     group: '属性与加成账本',
     name: '头尾属性闭环(加成账本)(回归)',
@@ -28,17 +29,25 @@ export const rule242 = {
             for (const stat of STATS) {
                 const base = (u.state && u.state[BASE_KEY[stat]] != null) ? u.state[BASE_KEY[stat]] : null;
                 if (base == null || typeof base !== 'number') continue;
-                let add = 0, mul = 0;
+                let add = 0, mulFactor = 1;
                 for (const m of (u._mods[stat] || [])) {
                     if (!m) continue;
                     entries++;
                     if (typeof m.value !== 'number' || !isFinite(m.value)) { add = NaN; break; }
-                    if (m.op === 'mul') mul += m.value; else add += m.value;
+                    if (m.op === 'mul') mulFactor *= (1 + m.value); else add += m.value;
                 }
-                const calc = Math.max(0, (base + add) * (1 + mul));
+                if (stat === 'maxHp' && u.state && typeof u.state._maxHpLock === 'number' && u.state._maxHpLock > 0) {
+                    const calcLock = Math.max(u.state._maxHpLock, 1, (u.state._maxHpLock + add) * Math.max(MUL_FACTOR_FLOOR, mulFactor));
+                    const gLock = getStat(u, stat);
+                    if (!isFinite(calcLock) || !isFinite(gLock) || Math.abs(calcLock - gLock) > 1e-6) {
+                        bad.push('终局 ' + (u.name || u.uid) + ' ' + stat + ' 重算' + calcLock + ' vs getStat' + gLock + '（锁定上限' + u.state._maxHpLock + '/加' + add + '/乘' + mulFactor + '）');
+                    }
+                    continue;
+                }
+                const calc = Math.max(0, (base + add) * Math.max(MUL_FACTOR_FLOOR, mulFactor));
                 const g = getStat(u, stat);
                 if (!isFinite(calc) || !isFinite(g) || Math.abs(calc - g) > 1e-6) {
-                    bad.push('终局 ' + (u.name || u.uid) + ' ' + stat + ' 重算' + calc + ' vs getStat' + g + '（基准' + base + '/加' + add + '/乘' + mul + '）');
+                    bad.push('终局 ' + (u.name || u.uid) + ' ' + stat + ' 重算' + calc + ' vs getStat' + g + '（基准' + base + '/加' + add + '/乘' + mulFactor + '）');
                 }
             }
         }

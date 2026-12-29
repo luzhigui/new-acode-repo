@@ -1,3 +1,4 @@
+// V6.2.34 | 2026-12-29 看板 #508：补登阶段契约与事实切片公共探针（tests/_lib/stage-fact-slice-probe.mjs + 9186 规则 + 自检）
 // V6.2.31 | 2026-12-28 看板 #489：补登 tests/gate-external-command-census.mjs（gateSet 外部命令依赖只读普查，未挂 run-all）
 // V6.2.30 | 2026-12-28 线C 加一退一：移出已归档 tests/_archive/ 的 source-anchor-census.mjs / health-rule-type-census.mjs 两条打包路径。
 // V6.2.28 | 2026-12-28 看板 #485：补登 tests/witness-freshness-audit.mjs（过期证人/恒真下界断言家族普查，只读观察、未挂 run-all）
@@ -108,7 +109,7 @@
 import { REGISTER_MODULES } from '../modules/300-reg-module-list.js';
 // V6.2.32 | 2026-12-28 合并：保留 Q2 从 300 派生 modules 清单 + 远端 V6.2.31 打包清单更新
 // V6.2.33 | 2026-12-29 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.33';
+export const VER = 'tools/8007-ai-pack-config.js V6.2.34';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -583,6 +584,8 @@ export const ALL_PROJECT_FILES = [
     '../tests/health-rules/9184-heal-settlement-hp-consistency.js', '../tests/heal-settlement-hp-selftest.mjs',
     // 2026-12-21 #265：伤害结算 hpLossApplied 与血量链/死亡边界对账规则 + 离线自检
     '../tests/health-rules/9185-hp-loss-settlement-consistency.js', '../tests/hp-loss-settlement-selftest.mjs',
+    // 2026-12-29 #508：阶段契约与事实切片公共探针 + 规则 + 自检
+    '../tests/_lib/stage-fact-slice-probe.mjs', '../tests/health-rules/9186-stage-fact-slice-contract.js', '../tests/stage-fact-slice-probe-selftest.mjs',
     // 2026-12-22 #334：死字段 triage 静态常量传播新算法 + 离线自检
     '../tests/dead-field-constprop-selftest.mjs',
     // 2026-12-12 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错

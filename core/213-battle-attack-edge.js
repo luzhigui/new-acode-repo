@@ -1,7 +1,8 @@
 import { getStateButterflyHost, isStateLinkAttack } from './218-state-keys.js';
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
-// 预估字节数：约 7.8 KB（7978 字节）
-export const VER = 'core/213-battle-attack-edge.js V1.0.6';
+// 预估字节数：约 9.0 KB（8964 字节）
+// V1.0.7 | 2026-12-29 死亡结算统一收口：hp<=0 但未挂 _pendingDeath 的单位也纳入，避免 finalizeDeaths 静默杀漏 UNIT_DEATH
+export const VER = 'core/213-battle-attack-edge.js V1.0.7';
 import { hasHeroFlag } from './202-unit.js';
 import { isHorseUnit, isSummonUnit } from './232-unit-kind.js';
 
@@ -126,7 +127,7 @@ export function resolveAfterDamageEffects(declarations, unit, target, group, all
 // 死亡结算边裁
 export function resolveDeaths(allySide, enemySide, log) {
     const allUnits = [...allySide, ...enemySide];
-    const pending = allUnits.filter(u => isPendingDeath(u) && u.alive);
+    const pending = allUnits.filter(u => u && u.alive && (isPendingDeath(u) || u.hp <= 0));
     if (pending.length === 0) return;
     // 2026-12-23 修：死亡行落账前先倒出实时触发类延迟 fact（背水一战等），
     //   否则同一步连击打死人时，背水提示会排在阵亡行后面（读起来像死人触发）

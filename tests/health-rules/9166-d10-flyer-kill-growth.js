@@ -1,7 +1,8 @@
-export const VER = 'tests/health-rules/9166-d10-flyer-kill-growth.js V1.2.0';
+export const VER = 'tests/health-rules/9166-d10-flyer-kill-growth.js V1.2.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
 import { CONFIG } from '../../core/201-config-5v5.js';
+import { statMulFactor } from '../../core/236-stat-mods.js';
 const EPS = 1e-9;
 const FLYER_ATK_GROW = CONFIG.FLY_BLOOD_AURA_ATK;       // modules/302 每击杀 atk 成长（现 3）
 export const rule323 = {
@@ -39,8 +40,11 @@ export const rule323 = {
             declN++;
             if (d.unitUid != null) declar[d.unitUid] = (declar[d.unitUid] || 0) + 1;
             const delta = d.atkAfter - d.atkBefore;
-            if (!(Math.abs(delta - FLYER_ATK_GROW) <= EPS)) {
-                bad.push(`飞行·猎杀 ${d.unitName} 攻击 ${fmtNum(d.atkBefore)}→${fmtNum(d.atkAfter)}（+${fmtNum(delta)}），每次击杀应 +${FLYER_ATK_GROW}`);
+            const killer = tail.find((u) => u && (u.uid === d.unitUid || String(u.uid) === String(d.unitUid)));
+            const mulFactor = killer ? statMulFactor(killer, 'atk') : 1;
+            const expectDelta = FLYER_ATK_GROW * mulFactor;
+            if (!(Math.abs(delta - expectDelta) <= Math.max(EPS, Math.abs(expectDelta) * 1e-6))) {
+                bad.push(`飞行·猎杀 ${d.unitName} 攻击 ${fmtNum(d.atkBefore)}→${fmtNum(d.atkAfter)}（+${fmtNum(delta)}），每次击杀应 +${FLYER_ATK_GROW}×攻击乘区${fmtNum(mulFactor)}=+${fmtNum(expectDelta)}`);
             }
             if (typeof d.missDelta === 'number' && Math.abs(d.missDelta) > EPS) {
                 bad.push(`飞行·猎杀 ${d.unitName} missDelta=${d.missDelta}，未命中成长已取消应为 0`);

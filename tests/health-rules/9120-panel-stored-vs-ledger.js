@@ -1,5 +1,5 @@
 import { getStat } from '../../core/214-battle-shared.js';
-export const VER = 'tests/health-rules/9120-panel-stored-vs-ledger.js V1.0.2';
+export const VER = 'tests/health-rules/9120-panel-stored-vs-ledger.js V1.0.3';
 const EPS = 1e-6;
 const DUMMY_UNITS = new Set(['木桩弟子']);
 export const rule269 = {
@@ -13,6 +13,9 @@ export const rule269 = {
         for (const u of tail) {
             if (!u || !u._mods) continue;
             if (DUMMY_UNITS.has(u.name)) continue;
+            // refreshMaxHp 首行对已阵亡单位直接 return（core/237：尸体不刷新面板），
+            //   终局阵亡单位的面板停在其死亡时点属设计态；只核对存活单位。
+            if (u.alive === false) continue;
             const st = u.state || {};
             if (!(st._baseAtk > 0) || !(st._baseDef > 0)) continue;
             checked++;
