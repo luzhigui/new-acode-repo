@@ -1,8 +1,9 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
+// V1.2.2 | 2026-12-29 护罩 🔔 图标改读 kongJianShield 效果实例
 // V1.2.1 | 2026-12-29 成昆幻影名字与图标改读 core/248 效果实例 phantomTarget（原 _phantomTarget）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.2.1';
+export const VER = 'render/430-grid-cell-labels.js V1.2.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -146,7 +147,7 @@ export function buildGridCellNameHtml({
 
     let logoList = [];
     // 金刚不坏护罩优先占位（状态性，可挂在任意单位身上；放最前避免被 buff 图标挤掉）
-    if (unit.state && unit.state._immuneShield) logoList.push('🔔');
+    if (hasEffectInstance(unit, 'kongJianShield')) logoList.push('🔔');
     // 周颠·癫：强制置顶（只要预算>0就绝对能看到）；多来源共存时带份数（周颠一份 / 偷·空智一份…）
     if (unit.state._isCrazy) {
         const crazyCount = Object.keys(unit.state._crazySources || {}).length;

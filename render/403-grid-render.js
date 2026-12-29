@@ -1,5 +1,6 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
 // 预估字节数：约 25.3 KB（约 25950 字节）
+// V7.2.4 | 2026-12-29 护罩高亮 class 改读 kongJianShield 效果实例
 // V7.2.3 | 2026-12-29 布袋格渲染改读 core/248 效果实例 bagTrap（原 _inBag）
 // V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
 //   原先读界面快照里的旧盾，寒离飒蓄力刷盾那一步不刷新，要等下一家行动才补上
@@ -10,7 +11,7 @@
 // V7.2.0 | 2026-12-25 结构优化十八：单位身份/别名/名字色档/状态图标/海克斯图标裁剪拆至 render/430-grid-cell-labels.js
 // V7.2.2 | 2026-12-26 能量条区分「满 100 可立即释放」（energy-ready 金色脉冲）与「满能待发」（unit._energyHold，
 //   energy-hold 静态金边，如小昭·姊等待附身/远程等待攻击时机），两种状态都带 hover title 说明；满能格加对应类
-export const VER = 'render/403-grid-render.js V7.2.3';
+export const VER = 'render/403-grid-render.js V7.2.4';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
@@ -296,7 +297,7 @@ export function renderGrid(id, camp) {
         if (readyClass && hasEffectInstance(unit, 'doubleFaceDisguise', { live: true })) div.style.background = '#ffe4ec';
         // 金刚不坏护罩：淡金罩子由 CSS 伪元素画，随格子重绘自动跟随（state 清空即消失）
         // 死亡格不画罩子：毒/反伤/自损不走免疫分支，护罩没被消耗人却死了——红底✕外罩金圈很怪
-        if (unit.state && unit.state._immuneShield && !isDead) div.classList.add('has-immune-shield');
+        if (hasEffectInstance(unit, 'kongJianShield') && !isDead) div.classList.add('has-immune-shield');
         // 消费抖动：只播动画、不续 deadline（等价原内联 runGridShake(div, shakeRemain)）；
         //   若改用 markGridShake 会每帧续 deadline → 抖动在连续 store 重绘下永不停
         if (shakeRemain > 0) applyGridShake(div, shakeRemain);

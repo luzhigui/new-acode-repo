@@ -1,8 +1,9 @@
 // render/425-actions-status.js — 舞台动作定义分片 STATUS_ACTION_DEFS，从 render/420 拆出
 // 预估字节数：约 14.8 KB（约 15100 字节）
+// V1.0.2 | 2026-12-29 IMMUNE 破护罩 store 同步改从 _effects 移除 kongJianShield
 // V1.0.1 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
-export const VER = 'render/425-actions-status.js V1.0.1';
+export const VER = 'render/425-actions-status.js V1.0.2';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -97,15 +98,14 @@ export const STATUS_ACTION_DEFS = {
         grid: 'none', log: 'sync',
         // 函数式：动作自带 timing 优先（溅射破罩要 afterText，跟箭雨同步）；不带的维持 beforeText 原行为
         timing: (action) => (action && action.timing) || 'beforeText',
-        // 金刚不坏护罩消费：store 里的 _immuneShield 必须当帧清掉。
-        //   引擎侧已置 null，但 HP_CHANGE / SKILL_ANNOUNCE 都不带这个字段，
-        //   碎裂动画结束后任何一次 renderGrid 都会按 store 旧值把 🔔 挂回来——
-        //   「有时残留有时不残留」就是这段窗口内有没有重绘决定的。
-        //   正规攻击免疫、溅射破罩两条路最终都翻译成 IMMUNE 且 reason 含「金刚不坏」，这里一处覆盖两路。
+        // 金刚不坏护罩消费：store 里 kongJianShield 效果实例必须当帧清掉（正规攻击免疫、溅射破罩两路统一覆盖）。
         store: (c, action) => {
             if (!c.store || !action || action.targetUid == null) return;
             if (!action.reason || action.reason.indexOf('金刚不坏') < 0) return;
-            c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: action.targetUid, _immuneShield: null });
+            const st = typeof c.store.getState === 'function' ? c.store.getState() : null;
+            const tu = st && st.units ? st.units.find(u => u && u.uid === action.targetUid) : null;
+            const nextEffects = ((tu && tu.state && Array.isArray(tu.state._effects)) ? tu.state._effects : []).filter(e => e && e.kind !== 'kongJianShield');
+            c.store.dispatch({ type: STORE_ACTION_TYPES.SET_VISUAL, uid: action.targetUid, _effects: nextEffects });
         },
         fx: async (c, action) => {
             if (isFxSkipped()) return;

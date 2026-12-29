@@ -1,5 +1,5 @@
 {
- "ver": "da9b209e4a704e6b9a6f7c9929f512952e7be75ac9d24a892ed6e9466e4b251b",
+ "ver": "1b79b42d6d3e06d8a621585aa0ba1d7933f44d017b1eabc780ab08bee0f5d33f",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 289,
  "files": [
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "0f92f594596fb42cd193def0f5a5d57c5ab5026b9b78d4febfd585380b256886"
+   "ad74fc43d782639eadf6b80c4740961c5a6ea2d079a39151c31e256b6854e5da"
   ],
   [
    "core/210-battle-round.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "9ba9e6dba552077a8a832f103efb4e314ed94db6e068cac3e13e6f4023c38cf7"
+   "212144e423babb1f53e35d8a8ccd6880676bab887cd73a4ecb2bc310975e4327"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -229,7 +229,7 @@
   ],
   [
    "core/253-effect-combat-handlers.js",
-   "149abfe616d95b20bd3580c0e6e795c627438fd44e00297e77176f62ef067273"
+   "306f328b4958d3d9d108c9d3ca3b2ddef74d01f5def63ce6a029b255849ddd91"
   ],
   [
    "core/254-effect-round-handlers.js",
@@ -493,7 +493,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "e0ca70d314dccde1a7c3d0e6a2e78fd34dd5e197596fbc74c62c1c93f00a84df"
+   "a592fe0336b277d5bc22a54518694e02d2d374bff304dc0999080fd07c207823"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -529,7 +529,7 @@
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
-   "8c4257fefa4ad886c9573881eddf0f70809f18dd049944867aae1c699f5e07f8"
+   "f18eb3895e135812d938c035606f7bc75d6d96c80f8f85b59068f4ae5118d710"
   ],
   [
    "modules/317-elite-mingjiao.js",
@@ -565,7 +565,7 @@
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
-   "8c78b80f3b183b184e050c482c270cc68e40b709ddbaf69e4cabbde079dd54dd"
+   "7f65acae29f4ead416e8c850b7d59521cf11b48e82d973fdda3b539e687a482b"
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
@@ -865,7 +865,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "0797ccbc09e601cf4da9ff50706f624d52c366086e6b20b14924de0022d95556"
+   "245525627a7788c5db8876d5538f6e2837d102cc3d7e69f80a95904172afaa00"
   ],
   [
    "render/404-grid-badges.js",
@@ -953,7 +953,7 @@
   ],
   [
    "render/425-actions-status.js",
-   "3467fc1df95a4f6ff20c72a68d964d577843e6d609727f22813025b0768483c5"
+   "350abea28a1156c0603e6ba30f6485e5fd559bc40f9acc31821f9ea1eeaedea7"
   ],
   [
    "render/426-actions-special.js",
@@ -973,7 +973,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "4d6792933ab2e325acce780081a84767f9aa6c6793bd60d2f7ff42dfdbdfcc29"
+   "1d9a41fb889ac07c8d67d84d9b0576755c1b8f59e6a29b50a1f0e782b7d1c468"
   ],
   [
    "tsconfig.json",

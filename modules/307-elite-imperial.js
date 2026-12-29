@@ -1,17 +1,18 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
 // 预估字节数：约 18.0 KB（18392 字节）
+// V6.5.2 | 2026-12-29 幻影目标失效时同步 HP_CHANGE._effects
 // V6.5.1 | 2026-12-29 成昆幻影目标（原 _phantomTarget）迁入 core/248 效果实例 phantomTarget，HP_CHANGE 同步 _effects
 // V6.4.2 | 2026-12-29 幻影伪装补「被模仿者本人打成昆 ×1.1 伤害」：识破时进 BEFORE_DAMAGE_CALC 声明倍率（content revealDmgMul）
 // V6.4.1 | 2026-12-28 修复毒爆/喂毒海克斯钩子裸挂模块顶层、第1回合 eventBus.clearAll() 后被清光整局失效：包入 installXuanmingHexHooks 经 registerRoundHook 每回合重挂
 // V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
-export const VER = 'modules/307-elite-imperial.js V6.5.1';
+export const VER = 'modules/307-elite-imperial.js V6.5.2';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { emitEvent, getBattleRng, applyStatChange, getStat } from '../core/214-battle-shared.js';
+import { emitEvent, getBattleRng, applyStatChange, getStat, emitHpChange } from '../core/214-battle-shared.js';
 import { canBeTargeted, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { buildTargetCandidates } from '../core/207-target-strategies.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
@@ -140,6 +141,7 @@ function registerPhantomWatcher(chengkun, target, allySide) {
         (stillTargetable) => {
             if (!stillTargetable && getPhantomUid(chengkun) === targetUid) {
                 setPhantomUid(chengkun, null);
+                emitHpChange(chengkun, { _effects: chengkun.state._effects });
             }
         }
     );
