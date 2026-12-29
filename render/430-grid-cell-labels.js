@@ -125,10 +125,10 @@ export function buildGridCellNameHtml({
     // V7.1.25：毒/回春/女装三个图标改读本步真值 _frozen.badge（210 makeStep 冻结），
     //   原先读快照 state，图标同样会晚一步（与护盾同源问题）
     const badgeFrozen = latestUnit._frozen?.badge;
-    const duJiState = unit.state._duJiPoison;
+    const duJiInst = getEffectInstance(unit, 'duJiPoison');
     const duJiActive = badgeFrozen ? badgeFrozen.duJiActive
-        : !!(duJiState && ((duJiState.defDown && duJiState.defDown.rounds > 0)
-            || (duJiState.atkDown && duJiState.atkDown.rounds > 0)));
+        : !!(duJiInst && ((duJiInst.defDown && duJiInst.defDown.rounds > 0)
+            || (duJiInst.atkDown && duJiInst.atkDown.rounds > 0)));
     if (duJiActive) eliteSkillIcon += ' 🦠';
     // 唐文亮·回春术层标记（老板需求）：🌿——不然看不出他攒着回血；层数不再显示（格子放不下），
     //   具体几层看战报行「回春术+N」

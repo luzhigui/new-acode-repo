@@ -252,7 +252,7 @@ export const BATTLE_STATE_SCHEMA = {
     _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 班淑娴·妒心奇毒（modules/344 写）：{ defDown: {layers, rounds}, atkDown: {layers, rounds} }
-    _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：班淑娴妒心奇毒改存 core/248 效果实例 duJiPoison（保留字段兼容旧快照）
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
     _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 枯禅回血已取消每回合上限（保留兼容）
     _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊格子不显示 😴 休息标记（342 写 / render 读）

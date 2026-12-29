@@ -2,13 +2,14 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, s
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.4.4';
+export const VER = 'modules/340-common-mech-disciples.js V1.5.0';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
+import { removeEffectInstance } from '../core/248-effect-instances.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -97,7 +98,7 @@ export const woodenDummyHandler = {
 // ---------- 防化弟子：全场毒素无效化 + 敌方毒素转化为己方治疗 ----------
 //   方案 A（2026-11-29 老板拍板）：每回合开始把【己方身上来自敌方的】毒清空（敌施我受），每清掉一个中毒单位，
 //   明教全体各回 params.healPct 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
-const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_baiGuHanDu', '_duJiPoison'];
+const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_baiGuHanDu'];
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
@@ -158,6 +159,7 @@ export const antiPoisonHandler = {
                 let touched = false;
                 for (const f of POISON_STATE_FIELDS) {
                     if (u.state[f]) { u.state[f] = null; touched = true; }
+                    if (f === POISON_STATE_FIELDS[0] && removeEffectInstance(u, 'duJiPoison')) touched = true;
                 }
                 if (touched) names.push(u.name);
             }

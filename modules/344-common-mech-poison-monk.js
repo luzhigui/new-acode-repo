@@ -2,7 +2,7 @@
 // 预估字节数：约 25.7 KB（26349 字节）
 // V1.5.8 | 2026-12-27 空闻业火取消同帧防重入（允许套娃：业火只烧当前生命 10%，本身烧不死人）
 // V1.5.7 | 2026-12-24 补版本日志行（VER 早已抬到 1.5.7，日志只到 1.5.6，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-export const VER = 'modules/344-common-mech-poison-monk.js V1.5.8';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.6.0';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -14,6 +14,7 @@ import { isImmuneTo } from '../core/218-state-keys.js';   // 免疫唯一入口�
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
+import { getEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.yeHuo / duJi 的 params 在 install 时注入（不再代码写死）
@@ -229,10 +230,10 @@ export const banShuXianPoisonHandler = {
         DU_JI_ROUNDS = DU_JI.rounds;
         DU_JI_RAGE_ATK = DU_JI.rageAtk;
 
-        // _duJiPoison 形如 { defDown: {layers, rounds}, atkDown: {layers, rounds} }
+        // core/248 效果实例 duJiPoison 形如 { defDown: {layers, rounds}, atkDown: {layers, rounds} }
         const readDuJi = (u) => {
-            const raw = u && u.state && u.state._duJiPoison;
-            return raw && typeof raw === 'object' ? raw : {};
+            const raw = u ? getEffectInstance(u, 'duJiPoison') : null;
+            return raw || {};
         };
 
         // 按当前层数重挂限时词条：ttl:'round' 回合末会被引擎清掉，毒要跨回合，所以漫游时重挂
@@ -260,8 +261,7 @@ export const banShuXianPoisonHandler = {
             const cur = readDuJi(target);
             const slot = cur[kind] || { layers: 0, rounds: 0 };
             const layers = slot.layers + 1;
-            // OBJECT 字段浅拷贝：按项目惯例整对象换新，别就地改
-            target.state._duJiPoison = { ...cur, [kind]: { layers, rounds: DU_JI_ROUNDS } };
+            addEffectInstance(target, 'duJiPoison', { owner: self.name, label: '妒心奇毒', rounds: 0, defDown: cur.defDown || null, atkDown: cur.atkDown || null, [kind]: { layers, rounds: DU_JI_ROUNDS } });
             syncMods(target);
             const statName = kind === DU_JI_KIND.DEF ? '防御' : '攻击';
             pushSkillAnnounce(data && data.log, self, '妒心奇毒',
@@ -300,18 +300,18 @@ export const banShuXianPoisonHandler = {
                     if (!u || !u.alive) return;
                     const cur = readDuJi(u);
                     let layers = 0;
-                    const next = { ...cur };
+                    const next = { defDown: null, atkDown: null };
                     for (const kind of Object.values(DU_JI_KIND)) {
                         const slot = cur[kind];
                         if (!slot || slot.rounds <= 0) continue;
                         layers += slot.layers;
-                        next[kind] = { ...slot, rounds: slot.rounds - 1 };
+                        if (slot.rounds - 1 > 0) next[kind] = { ...slot, rounds: slot.rounds - 1 };
                     }
                     if (layers <= 0) return;
-                    // 到期的毒层清掉；都没了就整块置空
+                    // 到期的毒层清掉；都没了就移除效果实例
                     const rest = Object.values(DU_JI_KIND).filter(k => next[k] && next[k].rounds > 0);
-                    if (rest.length === 0) u.state._duJiPoison = null;
-                    else u.state._duJiPoison = next;
+                    if (rest.length === 0) removeEffectInstance(u, 'duJiPoison');
+                    else addEffectInstance(u, 'duJiPoison', next);
 
                     const dmg = Math.floor(u.maxHp * DU_JI_DOT_RATE * layers);
                     if (dmg > 0) {

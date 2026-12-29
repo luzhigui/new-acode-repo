@@ -1,5 +1,5 @@
 {
- "ver": "d67ea3d313fc2bf0330a93bd2cc1f4d7efcbd7af4c8a111bf88aeb6f08d43034",
+ "ver": "fcbc0e7327485a429b334d235cd835c1c1d1fe947a1a89e21a6cc8c3b5ee07d8",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "74b7ea7cbc519c30f668635f918598f26d9d224f08b3e4e1dc1378d37ac10522"
+   "0f65df2c6ceaa53642627c5ed921480fd097005667489dbcc17bcaba48a424c2"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "2b007c87bc882f9019ef6ef287007b86014e72631ea7f13cdb06c40c300921f9"
+   "8aaa98e964107838e550e8d0eaac38725640ed664acdb00927ef9054cc432aa1"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -613,7 +613,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "626fc8585029e8342fba07d752d84c2f78382c961643a0b773b2608dd3dcd6b4"
+   "b51ad3bb4e461c0fabadf9a3561c9f353ba31d6c88d327b31b36bf97bb6d8fc3"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -629,7 +629,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "d2bfdef1ee3c7afd664a77665e675c4b3ffd4c73cdf58dba6395c62ab42d8f5d"
+   "ba10526b98742b0b97e944551cd9af493d5eb42bb983dc0558bd62a91e0ed755"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -965,7 +965,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "17ebfe87e523cd44b18cdaf8888297f9d1092bf501a2f4842395fac99bee5079"
+   "32f1f1436872071ab267759b8c075d6e5a80e792aa462b3bb350cb00c7db794c"
   ],
   [
    "tsconfig.json",

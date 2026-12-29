@@ -8,7 +8,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.3';
+export const VER = 'core/210-battle-round.js V6.11.4';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -120,9 +120,10 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                     attackCount: (u.state && u.state._attackCount) || 0,
                     qiShangCount: (u.state && u.state._qiShangCount) || 0,
                     nearAtk: u.nearAtkCount || 0,
-                    duJiActive: !!(u.state && u.state._duJiPoison
-                        && ((u.state._duJiPoison.defDown && u.state._duJiPoison.defDown.rounds > 0)
-                            || (u.state._duJiPoison.atkDown && u.state._duJiPoison.atkDown.rounds > 0))),
+                    duJiActive: (() => {
+                        const dj = getEffectInstance(u, 'duJiPoison');
+                        return !!(dj && ((dj.defDown && dj.defDown.rounds > 0) || (dj.atkDown && dj.atkDown.rounds > 0)));
+                    })(),
                     hasHcStacks: !!(u.state && getEffectInstance(u, 'huiChun') && getEffectInstance(u, 'huiChun').stacks.length > 0),
                     crossdress: hasEffectInstance(u, 'doubleFaceDisguise', { live: true })   // 2026-12-25：女装改读效果卡实例（core/248）
                 }
