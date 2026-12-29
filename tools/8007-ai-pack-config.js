@@ -107,7 +107,8 @@
 // V6.2.29 | 2026-12-28 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
 import { REGISTER_MODULES } from '../modules/300-reg-module-list.js';
 // V6.2.32 | 2026-12-28 合并：保留 Q2 从 300 派生 modules 清单 + 远端 V6.2.31 打包清单更新
-export const VER = 'tools/8007-ai-pack-config.js V6.2.32';
+// V6.2.33 | 2026-12-29 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.33';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -647,6 +648,8 @@ export const ALL_PROJECT_FILES = [
     '../modules/342-elite-sixsects-san-du.js', '../modules/344-common-mech-poison-monk.js', '../modules/345-common-mech-ming-three.js', '../modules/346-elite-sixsects-kongxing.js',
     '../modules/347-elite-sixsects-m97.js', '../modules/348-elite-sixsects-zongweixia.js', '../modules/365-nine-yang-guard.js', '../modules/373-energy-ult.js',
     '../modules/381-effect-blocks.js',
+    // 2026-12-29 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../core/261-mechanic-decl-schema.js', '../core/262-declared-blocks-installer.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8052-server.js',
