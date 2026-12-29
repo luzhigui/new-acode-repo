@@ -1,4 +1,5 @@
-export const VER = 'tests/health-rules/9155-hetaichong-mark-lifecycle.js V1.0.0';
+export const VER = 'tests/health-rules/9155-hetaichong-mark-lifecycle.js V1.0.1';
+// V1.0.1 | 2026-12-29 两仪搭档 uid 查找改读 liangyiLink.partnerUid（判据不变）
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const MARK_ROUNDS = 2; // content/001 何太冲 attackMark.rounds=2（挂标当回合 + 下一回合，共 2 回合）
 function unitsOf(a, b) { return [...(a || []), ...(b || [])]; }
@@ -33,7 +34,7 @@ export const rule308 = {
     const finalUnits = unitsOf(afterA, afterE);
     let partnerUid = null;
     if (heUid != null) {
-      const byLink = finalUnits.find(u => u && u.uid !== heUid && u.state && u.state._liangyiPartnerUid === heUid);
+      const byLink = finalUnits.find(u => u && u.uid !== heUid && u.state && ((((u.state && u.state._effects) || []).find(e => e && e.kind === 'liangyiLink') || {}).partnerUid) === heUid);
       if (byLink) partnerUid = byLink.uid;
     }
     if (partnerUid == null && partnerName && byName.get(partnerName)) partnerUid = byName.get(partnerName).uid;

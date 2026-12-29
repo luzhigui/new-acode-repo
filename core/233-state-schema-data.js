@@ -100,7 +100,7 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
 export const BATTLE_STATE_SCHEMA = {
     // 谢逊幼狮归属（多实例化）：召唤时写召唤者 uid，成长/振奋/随动按此认主——整场级，跨回合克隆保留
     // scope:'create' = 创建期字段（跨局复用时保留，不归零）
-    _lionOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null, scope: 'create' },   // [STATE]
+    _lionOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null, scope: 'create' },   // [STATE] // 已退役：狮子归属 uid 改存效果实例 lionOwner.ownerUid
     // 杨逍·左使令牌（2026-12-06）：未分配令牌数（跨回合累计，无 buff 时回合开始清零）
     _tokenCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：左使令牌数改存 core/248 效果实例 yangxiaoToken.count（保留字段兼容旧快照）
     // 杨逍·左使令牌（2026-12-06）：拖拽窗口回写目标 uid（用完即删）
@@ -192,9 +192,9 @@ export const BATTLE_STATE_SCHEMA = {
     _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：改存 core/248 效果实例 kongJianLedger.upgraded（原字段保留兼容旧快照）
     _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE]
     // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/203 三个特效声明按它放行）
-    _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] // 已退役：双修职业列表改存效果实例 liangyiLink.dualSchools
     // 何太冲·两仪连接对象 uid（建立即绑定不更换；搭档阵亡即视为断连）
-    _liangyiPartnerUid:      { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _liangyiPartnerUid:      { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：两仪搭档 uid 改存效果实例 liangyiLink.partnerUid
     // 何太冲·红血额度（每局限一次；血量回升也不再触发）
     _redBloodUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 箭靶标记 🎯 剩余回合数（0 = 无标记；何太冲命中刷新为 3）
@@ -208,11 +208,11 @@ export const BATTLE_STATE_SCHEMA = {
     // 本次飞天档位（'70' / '40' / 'death' / 'hatch'）：落地回血依此选 landHealRatio / landHealRatioDeath
     _spiderLandTier:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 小昭·妹蜘蛛卵：毒/反伤致死绕过飞天 → 原地结茧；卵期计满 2 回合末孵化
-    _spiderEgg:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _spiderEggUsed:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _spiderEggRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _spiderEgg:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：结茧标记改存效果实例 spiderEggState.inEgg
+    _spiderEggUsed:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：结茧已用标记改存效果实例 spiderEggState.used
+    _spiderEggRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：结茧回合计数改存效果实例 spiderEggState.rounds
     // 孵化过（保留 40% 血）：落地回血跳过、三档全作废，本局再死=真死
-    _spiderEggHatch:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _spiderEggHatch:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：破茧孵化标记改存效果实例 spiderEggState.hatch
     _untargetable:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.UNTARGETABLE] },   // [FLAG]
     // 布袋装袋中（325 写）：前排/遮挡判定要当「被忽略」，否则袋中人仍挡住身后单位（2026-12-09）
     _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.BAGGED] },   // [FLAG]
@@ -419,7 +419,7 @@ export const BATTLE_STATE_SCHEMA = {
     _pendingAnnounce:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
 
     // 少林圆真·现原形（modules/336）：已现形 / 开局那一次概率已掷过（整场级，跨回合克隆保留）
-    _yuanzhenRevealed:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _yuanzhenRevealed:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：圆真现形标记改存效果实例 yuanZhenReveal
     _yuanzhenOpenRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 改名前的原名（modules/336 现形时写 '少林圆真'）：core/216 withRuntimeCamp 按 content 声明名查不到本体时
     //   靠它反查阵营（2026-12-14 删机制级 camp 后，阵营只能从运行时 unit.camp 取）

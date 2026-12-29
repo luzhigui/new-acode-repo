@@ -1,11 +1,12 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：狮吼/狂暴/群狮血誓
 // 预估字节数：约 19 KB（19400 字节）
+// V2.0.1 | 2026-12-29 狮子归属 uid（原 _lionOwnerUid）迁入效果实例 lionOwner.ownerUid
 // V2.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 xieXun.shiHou
 //   （7 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    多实例按 ctx.holder 认主，比旧 selfOrFindAlive 更精确；不含安装期掷骰）。
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V2.0.0';
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V2.0.1';
 import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -18,6 +19,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES } fr
 import { pushInfo, pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
 const VOW_SHARE_RATIO = 0.5;   // 与 content buffs.lionVow.shareRatio 同值
 const _hasVow = (team) => (team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LION_VOW);
@@ -36,7 +38,7 @@ registerAbilityCard({
                 const xiexun = ctx.holder;
                 const myTeam = teamOf(xiexun, ctx.A, ctx.B);
                 const summon = requireSkillParams('金毛狮王谢逊', 'summonLion');
-                const cubs = myTeam.filter(u => isLionCubUnit(u) && u.alive && u.pos && u.state._lionOwnerUid === xiexun.uid);
+                const cubs = myTeam.filter(u => isLionCubUnit(u) && u.alive && u.pos && (getEffectInstance(u, 'lionOwner') || {}).ownerUid === xiexun.uid);
                 const growRng = getBattleRng();
                 for (const cub of cubs) {
                     if (growRng.next() >= summon.grow.prob) continue;
@@ -84,7 +86,7 @@ registerAbilityCard({
                 const cub = spawnUnit(myTeam, summon.cub.name, summon.cub.m, summon.cub.role, pos,
                     { atk: summon.cub.atk, def: summon.cub.def, maxHp: summon.cub.maxHp, skipRoleBonus: summon.cub.skipRoleBonus },
                     xiexun.camp);
-                cub.state._lionOwnerUid = xiexun.uid;
+                addEffectInstance(cub, 'lionOwner', { owner: xiexun.name, label: '狮群归属', ownerUid: xiexun.uid, rounds: 0 });
                 xiexun.state._xieSummonMiss = 0;
                 addMod(xiexun, 'maxHp', { source: '召唤狮子', value: hpBonus, ttl: 'permanent', group: 'xieXunSummonHp', op: 'add', kind: 'passive' });
                 refreshMaxHp(xiexun, null, '召唤狮子');
@@ -104,7 +106,7 @@ registerAbilityCard({
                 const inspire = requireSkillParams('金毛狮王谢逊', 'lionInspire');
                 const lion = data.unit;
                 if (!lion || !lion.isLionMale || !lion.alive) return;
-                if (lion.state._lionOwnerUid !== xiexun.uid) return;
+                if ((getEffectInstance(lion, 'lionOwner') || {}).ownerUid !== xiexun.uid) return;
                 const gain = inspire.atkPerHit;
                 const targets = getBenefitTargets(myTeam).filter(u => !isLionCubUnit(u));
                 if (targets.length === 0) return;
@@ -130,7 +132,7 @@ registerAbilityCard({
                 const myTeam = teamOf(xiexun, ctx.A, ctx.B);
                 const lioness = data.unit;
                 if (!lioness || !lioness.isLioness || !lioness.alive) return;
-                if (lioness.state._lionOwnerUid !== xiexun.uid) return;
+                if ((getEffectInstance(lioness, 'lionOwner') || {}).ownerUid !== xiexun.uid) return;
                 if (isStateLinkAttack(lioness)) return;
                 const target = data.target;
                 if (!target || !target.alive || isPendingDeath(target)) return;
@@ -184,7 +186,7 @@ registerAbilityCard({
                     if (spec.name === '幼狮') setUnitKind(lion, UNIT_KINDS.LION_CUB);
                     else if (spec.name === '雄狮') lion.isLionMale = true;
                     else lion.isLioness = true;
-                    lion.state._lionOwnerUid = xiexun.uid;
+                    addEffectInstance(lion, 'lionOwner', { owner: xiexun.name, label: '狮群归属', ownerUid: xiexun.uid, rounds: 0 });
                     if (data.log) pushSkillAnnounce(data.log, xiexun, '群狮血誓', `🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！`, { floatText: '🦁', floatUid: xiexun.uid, voiceCue: { name: '金毛狮王谢逊', event: 'summon' } });
                     else pushInfo(data, `<span class="gold">🦁 群狮血誓：${xiexun.name} 召唤 ${spec.name}！</span>`);
                 }

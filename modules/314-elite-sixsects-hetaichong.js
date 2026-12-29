@@ -1,17 +1,18 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
 // 预估字节数：约 20 KB（20500 字节）
+// V7.1.1 | 2026-12-29 两仪搭档 uid 与双修职业（原 _liangyiPartnerUid/_dualSchools）迁入效果实例 liangyiLink
 // V7.1.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 7.1.0（本轮核心改动为架构迁移/拆分收口）
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 heTaiChong.liangYi
 //   （4 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；安装期两仪连接 + 标记计时递减迁到 onInstall，
 //    数值/公告/写入窗口零改动；辅助函数改显式传参，不再依赖 register 闭包）。
 import { isActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.1.0';
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.1.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
+import { applyRoleBonusMods, switchRoleOnly, pushSkillAnnounce, pushGroupTailAnnounce, findAlive, requireSkillParams, requireField, emitHpChange } from './305-elite-helpers.js';
 import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, ROLE_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES, BUFF_TYPES, CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -26,7 +27,8 @@ import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffec
 
 // 连接搭档（存活才算；阵亡 / 未连接 → null，即单人态）
 function partnerOf(team, u) {
-    return (u && team && u.state._liangyiPartnerUid) ? team.find(p => p.alive && p.uid === u.state._liangyiPartnerUid) : null;
+    const link = u ? getEffectInstance(u, 'liangyiLink') : null;
+    return (u && team && link && link.partnerUid != null) ? team.find(p => p.alive && p.uid === link.partnerUid) : null;
 }
 function addRoleBonus(unit, role, label, pendingGrants) {
     const bonus = applyRoleBonusMods(unit, role, label, 'heTaichongRed');
@@ -128,7 +130,8 @@ registerAbilityCard({
         if (!he) return;
         const team = teamOf(he, ctx.A, ctx.B) || ctx.B;
         // ── 机制① 两仪连接（建立一次即绑定，不更换） ──
-        if (he.state._liangyiPartnerUid == null) {
+        const heLink = getEffectInstance(he, 'liangyiLink');
+        if (!heLink || heLink.partnerUid == null) {
             const isWarriorSchool = (r) => r === ROLE_TYPES.WARRIOR;
             const isRangedSchool = (r) => r === ROLE_TYPES.RANGED;
             let candidates = [];
@@ -140,8 +143,10 @@ registerAbilityCard({
             if (candidates.length > 0) {
                 const partner = candidates[getBattleRng().nextInt(0, candidates.length - 1)];
                 const bothSchools = [ROLE_TYPES.WARRIOR, ROLE_TYPES.RANGED];
-                Object.assign(he.state, { _liangyiPartnerUid: partner.uid, _dualSchools: bothSchools.slice() });
-                Object.assign(partner.state, { _liangyiPartnerUid: he.uid, _dualSchools: bothSchools.slice() });
+                addEffectInstance(he, 'liangyiLink', { owner: he.name, label: '两仪连接', partnerUid: partner.uid, dualSchools: bothSchools.slice(), rounds: 0 });
+                addEffectInstance(partner, 'liangyiLink', { owner: partner.name, label: '两仪连接', partnerUid: he.uid, dualSchools: bothSchools.slice(), rounds: 0 });
+                emitHpChange(he, { _effects: he.state._effects });
+                emitHpChange(partner, { _effects: partner.state._effects });
                 if (log) pushSkillAnnounce(log, he, '两仪双修', `☯ 两仪连接：${he.name} 与 ${partner.name}`);
             }
         }

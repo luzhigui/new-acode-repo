@@ -1,8 +1,9 @@
 // modules/357-holy-fire-revive.js — 圣火不熄复活实现（记名额/落位复活/回合兜底/注册），从 modules/351 拆出
 // 预估字节数：约 11.6 KB（11926 字节）
+// V1.0.1 | 2026-12-29 圣火复活清卵修正判定改读 isInSpiderEgg
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出圣火不熄复活
 import { setActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/357-holy-fire-revive.js V1.0.0';
+export const VER = 'modules/357-holy-fire-revive.js V1.0.1';
 import { isHorseUnit, isXiaoZhaoBrotherUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -13,6 +14,7 @@ import { getRoleBonus } from '../core/202-unit.js';
 import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, teamOf, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
+import { isInSpiderEgg } from './380-xiaozhao-brother-helpers.js';
 
 const C = CONFIG;
 // 圣火不熄（海克斯·死亡交互）：每局首次己方（非巨马）单位阵亡 → 该单位原地复活。
@@ -101,7 +103,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
         if (landPos == null) return;   // 9 格全被活人占：放弃本次复活，保持阵亡
     }
     // 以蜘蛛卵形态阵亡（卵被打碎＝真死）时先清掉卵的攻防修正，避免 0 攻/卵防复活
-    if (u.state._spiderEgg) removeModsByGroup(u, 'spiderEgg');
+    if (isInSpiderEgg(u)) removeModsByGroup(u, 'spiderEgg');
     u.pos = landPos;
     u.alive = true;
     Object.assign(u.state, { _isDead: false, _pendingDeath: false, _deathTime: 0 });

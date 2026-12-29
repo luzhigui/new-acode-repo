@@ -5,9 +5,11 @@ import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/
 import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
-export const VER = 'render/414-role-cards.js V2.1.6';
+export const VER = 'render/414-role-cards.js V2.1.7';
+// V2.1.7 | 2026-12-29 结茧名片标记改读 spiderEggState.inEgg
 import { hasHeroFlag } from '../core/202-unit.js';   // 预估约 9.6 KB
 import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
 // 显示名唯一出口（#16，老板 2026-11 定调）：数据名 / 机制键 / 归属判据一律不动，
 //   只把展示用的全名换算成短名 —— 金毛狮王谢逊 →「金毛狮王」（格子、幻影、战报/日志同源）。
@@ -70,7 +72,7 @@ export const ROLE_CARDS = [
     { id: 'horse', name: '拒马', match: u => !!isHorseUnit(u), icon: () => '🐴', popupMark: '🐴', logTag: '[拒马]' },
     {
         id: 'spiderEgg', name: '蜘蛛卵',
-        match: u => !!(isXiaoZhaoBrotherUnit(u) && u.state && u.state._spiderEgg),
+        match: u => !!(isXiaoZhaoBrotherUnit(u) && u.state && (getEffectInstance(u, 'spiderEggState') || {}).inEgg),
         icon: () => '🥚'
     }
 ];

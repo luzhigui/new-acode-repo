@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.0';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.1';
+// V1.4.1 | 2026-12-29 蛛卵生命周期判定改读/写 spiderEggState 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -20,7 +21,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg } from './380-xiaozhao-brother-helpers.js';
+import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -99,7 +100,7 @@ export function createXiaoZhaoBrotherComponent() {
                 if (u.state._noFlyNoEgg) return;
                 const ufsm = u._fsm;
                 if (!ufsm || ufsm.is('flying')) return;
-                if (u.state._spiderEgg) return;
+                if (isInSpiderEgg(u)) return;
                 const fp = requireSkillParams('小昭', 'spiderFly');
                 const hpAfter = Math.max(0, u.hp - (data.dmg || 0));
                 const tier = decideSpiderTier(u.state, u.maxHp, u.hp, hpAfter, fp);
@@ -118,7 +119,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const u = data.unit;
                 if (!u || !isXiaoZhaoBrotherUnit(u) || !u.alive) return;
                 const ufsm = u._fsm;
-                if ((ufsm && ufsm.is('flying')) || u.state._spiderEgg) {
+                if ((ufsm && ufsm.is('flying')) || isInSpiderEgg(u)) {
                     data.declaration.skip = true;
                 }
             }
@@ -168,7 +169,7 @@ export function createXiaoZhaoBrotherComponent() {
                     while (rows.length < hf.defRows) { const r = rng.nextInt(1, 3); if (!rows.includes(r)) rows.push(r); }
                     Object.assign(bro.state, { _xiaoHolyFlame: { cols: cols.sort((x, y) => x - y), rows: rows.sort((x, y) => x - y) } });
                 }
-                if (bro.state._spiderEgg) return;
+                if (isInSpiderEgg(bro)) return;
                 // 妹永久众志的召唤已挪到 core/204 的 spawnBrotherPermanentUnityRecruit（prepareRoundSpawns 阶段），
                 //   早于工厂循环，召出来的单位当回合就能挂上精英技能（原在此处 ON_ROUND_START 会当回合白板）。
                 if (bro._fsm && bro._fsm.is('normal')) bro._fsm.transition('transforming');
@@ -264,7 +265,8 @@ export function createXiaoZhaoBrotherComponent() {
                     // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
                     // 妹永久背水触发后本局永久禁变卵（modules/324 置 _noFlyNoEgg）
                     if (u.state._noFlyNoEgg) continue;
-                    if (u.state._spiderEgg || u.state._spiderEggUsed || u.state._spiderTriggeredDeath) continue;
+                    const eggCk = getSpiderEggState(u);
+        if (eggCk.inEgg || eggCk.used || u.state._spiderTriggeredDeath) continue;
                     toSpiderEgg(u, data.log);
                 }
             });
@@ -275,9 +277,11 @@ export function createXiaoZhaoBrotherComponent() {
                 if (!data.forced) return;
                 // 每个卵各计时各孵化（召唤体的卵同样算，V1.2.8 起）
                 for (const u of A) {
-                    if (!u || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderEgg) continue;
-                    u.state._spiderEggRounds = (u.state._spiderEggRounds || 0) + 1;
-                    if (u.state._spiderEggRounds >= 2) hatchSpiderEgg(u, data.log || log, u._fsm);
+                    if (!u || !isXiaoZhaoBrotherUnit(u) || !isInSpiderEgg(u)) continue;
+                    const eggRounds = (getSpiderEggState(u).rounds || 0) + 1;
+                    setSpiderEggState(u, { rounds: eggRounds });
+                    emitHpChange(u, { _effects: u.state._effects });
+                    if (eggRounds >= 2) hatchSpiderEgg(u, data.log || log, u._fsm);
                 }
             });
             subscribeSignal(eventBus, SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.SPIDER_TRANSFORM, (data) => {
@@ -301,7 +305,7 @@ export function createXiaoZhaoBrotherComponent() {
             }});
         },
         executeFly(unit, incomingDmg, A, log) {
-            if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive || unit.state._spiderEgg) return false;
+            if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive || isInSpiderEgg(unit)) return false;
             const fsm = unit._fsm;
             if (!fsm || !fsm.is('normal')) return false;
             const fp = requireSkillParams('小昭', 'spiderFly');

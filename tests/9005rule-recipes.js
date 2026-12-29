@@ -1,4 +1,5 @@
-export const VER = 'tests/9005rule-recipes.js V1.3.9';
+export const VER = 'tests/9005rule-recipes.js V1.3.10'
+// V1.3.10 | 2026-12-29 两仪双修说明文案同步 liangyiLink 实例键名（判据不变）;
 export const RULE_META = {
     '张无忌九阳神功回复量(回归)': { tag: 'hero:张无忌', force: 'forceZhang' },
     '宋青书新婚快乐链路(回归)': { tag: 'enemy:宋青书', note: '需宋青书+周芷若同场，敌方随机出阵，需连打多局碰出' },
@@ -126,7 +127,7 @@ export const RULE_META = {
     '控制解除后状态清理(回归)': { tag: 'mechanic:惑心', note: '控制结束必须清理目标/宿主状态，不得残留 _untargetable 等窗口（D11）' },
     '反伤弟子反弹数值与归属自洽(回归)': { tag: 'mechanic:反伤', note: '反弹=floor(DAMAGE_REFLECT 实落伤害×reflectRatio)、归属进攻者、战报印数同源（D1）' },
     '眩晕定身控制窗口一致(回归)': { tag: 'mechanic:控制', note: '_stunned 为回合级字段（每回合开始 resetStateFields 清零）：定身当回合不得出手、不得跨回合残留（D1）' },
-    '何太冲两仪双修数值与状态(回归)': { tag: 'enemy:何太冲', note: '两仪连接只建一次、双方互指 _liangyiPartnerUid、职业对系（D2）' },
+    '何太冲两仪双修数值与状态(回归)': { tag: 'enemy:何太冲', note: '两仪连接只建一次、双方互指 liangyiLink.partnerUid（存效果实例）、职业对系（D2）' },
     '何太冲箭靶标记生命周期(回归)': { tag: 'enemy:何太冲', note: '挂标人只能是何太冲或两仪搭档、目标须异阵营、content rounds=2 不得提前重挂、乘区 1.3/1.1 两档（D2）' },
     '何太冲红血两仪互换账实一致(回归)': { tag: 'enemy:何太冲', note: '互换双方必是连接对、swap 载荷与文案一致、血量均摊/位置合法、加血行须有前置红血行（D2）' },
     '伤害印数与血条实落同源(回归)': { tag: 'generic:伤害', note: '伤害行印数（8993cb73 起 = dmg − hpBonus）必须等于 hpBefore−hpAfterReal；1 点级差异按显示颗粒度放过（断锤·耗血静默自损 1 点不判）；护盾吸收/斩杀/血量截断豁免（D1）' },
