@@ -1,5 +1,5 @@
 {
- "ver": "5130042e9d7363ee9c71aa97c94017d825d1bc452d59833c3d8a5008a8d7aaf8",
+ "ver": "3afac462d1f5976ef87a71a0d2e95e5adde80e1f414da7dd66a935ec383a31c0",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "b764a9765bcf3f0fa5ea77cd99ba5f8863b44e5f5b7cc34d0dbd1030bde5e9be"
+   "910d497bdedeba07b96a99b422366399c7df351775e7f746d8523bdd46d03291"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -165,7 +165,7 @@
   ],
   [
    "core/237-battle-state-ops.js",
-   "94464a7990c8322051427970af0a2fc553f5bd48e72830ddb3bd7c32b7e0e3c4"
+   "3fea7635d518a09ca4b3d341a5e1c690ecd918e9c2f85a4e1dc35f22013c4233"
   ],
   [
    "core/238-position-ops.js",
@@ -225,7 +225,7 @@
   ],
   [
    "core/252-effect-heal-handlers.js",
-   "134c59c86152ea352a779e5468f6808654877c885589236a2a0b55a4332e82f1"
+   "4d7236c0ef93a25d9ed35d4a65f496a8cec0e749c467e4ccf326e31ee39fc164"
   ],
   [
    "core/253-effect-combat-handlers.js",
@@ -649,7 +649,7 @@
   ],
   [
    "modules/349-generic-mechanics.js",
-   "418efedf839d47185917bb5a25410c7a50693fd47d93371fee07d1da56d2dbf4"
+   "2f08c3d03e2d74b0b22914e48327ab3f835958673aba374edbd834a4ccbd99c9"
   ],
   [
    "modules/350-single-buff-effects.js",

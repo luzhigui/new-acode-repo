@@ -4,7 +4,7 @@ import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.2';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.3';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -153,9 +153,10 @@ export function healModReasons(unit) {
         const pct = Math.round((1 - (jinMai.ratio ?? 1)) * 100);
         mods.push(`点穴截脉（回复-${pct}%）`);
     }
-    // 反伤弟子抑疗（独立字段，见 core/218 _reflectJinMai）
-    if (st._reflectJinMai && st._reflectJinMai.rounds > 0) {
-        const pct = Math.round((1 - (st._reflectJinMai.ratio ?? 1)) * 100);
+    // 反伤弟子抑疗（独立效果实例 reflectJinMai）
+    const reflectJinMai = getEffectInstance(unit, 'reflectJinMai');
+    if (reflectJinMai && reflectJinMai.rounds > 0) {
+        const pct = Math.round((1 - (reflectJinMai.ratio ?? 1)) * 100);
         mods.push(`反伤抑疗（回复-${pct}%）`);
     }
     const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;

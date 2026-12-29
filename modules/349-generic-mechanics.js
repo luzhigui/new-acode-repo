@@ -1,7 +1,7 @@
 // modules/349-generic-mechanics.js — 通用机制处理器（dotTick 毒 / damageReflect 反伤），从 modules/331 拆出
 // 预估字节数：约 9.1 KB（9310 字节）
 // V1.1.0 | 裸 log.push 改走 pushFact
-export const VER = 'modules/349-generic-mechanics.js V1.1.0';
+export const VER = 'modules/349-generic-mechanics.js V1.2.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -11,6 +11,7 @@ import { CONFIG } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 // dotTick：通用 DOT tick 原语（每回合按剩余数取档扣血）。
 // 声明形态（type 值见 MECHANIC_TYPES.DOT_TICK）：
@@ -105,10 +106,10 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                 }
                 // 抑疗属控制类削弱：免疫控制者（寒离飒等）不挂，反弹伤害与防御-4 照常
                 if (unit && unit.state && jinRounds > 0 && !isCCImmune(unit)) {
-                    // 独立字段（不与杨逍截脉共用 _jinMai）：剩余回合取较大值刷新，不叠加
-                    const cur = unit.state._reflectJinMai;
+                    // 独立效果实例 reflectJinMai（不与杨逍截脉共用 jinMai）：剩余回合取较大值刷新，不叠加
+                    const cur = getEffectInstance(unit, 'reflectJinMai');
                     const curR = cur && cur.rounds > 0 ? cur.rounds : 0;
-                    unit.state._reflectJinMai = { rounds: Math.max(curR, jinRounds), ratio: CONFIG.HEAL_REDUCE_MULT };
+                    addEffectInstance(unit, 'reflectJinMai', { owner: '反伤弟子', label: '抑疗', rounds: Math.max(curR, jinRounds), ratio: CONFIG.HEAL_REDUCE_MULT });
                     sideEffects.push(`抑疗${Math.round((1 - CONFIG.HEAL_REDUCE_MULT) * 100)}%`);
                 }
                 if (!data.declarations) data.declarations = [];
@@ -133,9 +134,10 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
                     if (!u || !u.alive || !u.state) return;
                     if (u.state._reflectJinMaiTicked) return;
                     u.state._reflectJinMaiTicked = true;
-                    const jm = u.state._reflectJinMai;
+                    const jm = getEffectInstance(u, 'reflectJinMai');
                     if (!jm || !(jm.rounds > 0)) return;
-                    u.state._reflectJinMai = jm.rounds - 1 > 0 ? { ...jm, rounds: jm.rounds - 1 } : null;
+                    if (jm.rounds - 1 > 0) updateEffectInstance(u, 'reflectJinMai', { rounds: jm.rounds - 1 });
+                    else removeEffectInstance(u, 'reflectJinMai');
                 });
             }
         });

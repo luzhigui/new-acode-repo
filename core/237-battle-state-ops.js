@@ -6,7 +6,7 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.1';
+export const VER = 'core/237-battle-state-ops.js V1.2.2';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
@@ -60,8 +60,9 @@ export function previewHeal(target, raw, rawOnly = false) {
     const st = target.state;
     const jinMai = getEffectInstance(target, 'jinMai');
     if (jinMai && jinMai.rounds > 0) applied = Math.round(applied * jinMai.ratio);
-    // 反伤弟子抑疗（独立字段，由 modules/331 挂/递减，见 core/218 _reflectJinMai）
-    if (st && st._reflectJinMai && st._reflectJinMai.rounds > 0) applied = Math.round(applied * st._reflectJinMai.ratio);
+    // 反伤弟子抑疗（独立效果实例，由 modules/349 挂/递减）
+    const reflectJinMai = getEffectInstance(target, 'reflectJinMai');
+    if (reflectJinMai && reflectJinMai.rounds > 0) applied = Math.round(applied * reflectJinMai.ratio);
     if (st) {
         const xp = st._xuanmingPoison, hd = st._hlsHanDu, bd = st._bengHanDu;
         const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
@@ -141,9 +142,10 @@ export function applyStatChange(target, field, delta, source, reason, record = t
             if (jinMai && jinMai.rounds > 0) {
                 applied = applied * jinMai.ratio;
             }
-            // 反伤弟子抑疗（独立字段，与截脉互不影响）
-            if (target.state && target.state._reflectJinMai && target.state._reflectJinMai.rounds > 0) {
-                applied = applied * target.state._reflectJinMai.ratio;
+            // 反伤弟子抑疗（独立效果实例，与截脉互不影响）
+            const reflectJinMai = getEffectInstance(target, 'reflectJinMai');
+            if (reflectJinMai && reflectJinMai.rounds > 0) {
+                applied = applied * reflectJinMai.ratio;
             }
             if (target.state) {
                 const xp = target.state._xuanmingPoison;

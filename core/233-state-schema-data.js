@@ -325,7 +325,7 @@ export const BATTLE_STATE_SCHEMA = {
     _jinMai:                 { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：杨逍截脉改存 core/248 效果实例 jinMai（保留字段兼容旧快照）
     // 反伤弟子：反伤挂上的抑疗（与截脉同乘数）。独立字段——截脉只由 327 递减，
     //   共用会让反伤挂的永不递减，或与杨逍双递减。
-    _reflectJinMai:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _reflectJinMai:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：反伤弟子抑疗改存 core/248 效果实例 reflectJinMai（保留字段兼容旧快照）
     // 不可闪避：仅一次攻击内有效，由 core/209 额外攻击循环置/清
     _ignoreDodge:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 被动出手伤害系数（反击×0.8/跟随×0.6）：仅一次攻击内有效，由 core/209 额外攻击循环置/清，
