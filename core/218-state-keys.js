@@ -1,8 +1,9 @@
 // core/218-state-keys.js — 单位状态字段 schema 定义与标签化（受控/免控/不可选/待死）
 // 预估字节数：约 12.1 KB（约 12100 字节）
+// V2.18.1 | 2026-12-29 线B：补 setUntargetable 语义写入口，迁移剩余直写 _untargetable/_originalPos/_base* 写入点
 // V2.18.0 | 2026-12-28 Q6：并入 core/260 的 11 个高频 state._ 语义读写 accessor（原 260 退为 re-export 壳）
 // V2.17.0 | 2026-12-26 阶段 1.2：新增 _acted/_isDead/_stunned 语义读写函数（isActed/setActed 等）
-export const VER = 'core/218-state-keys.js V2.18.0';
+export const VER = 'core/218-state-keys.js V2.18.1';
 import { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS } from './233-state-schema-data.js';
 export { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS };
 
@@ -121,6 +122,10 @@ export function setStunnedFlag(unitOrState, value) {
 /** 不可被选中（正在飞天/附身/布袋等标记窗口） */
 export function isUntargetable(unitOrState) {
     return hasStateTag(unitOrState, STATE_TAGS.UNTARGETABLE);
+}
+export function setUntargetable(unitOrState, value) {
+    const st = _stateOf(unitOrState);
+    if (st) st._untargetable = !!value;
 }
 
 /**

@@ -1,10 +1,11 @@
 // modules/325-elite-mingjiao-shuobude.js — 说不得·布袋（M100 普通兵机制，数据驱动）
 // 预估字节数：约 13.0 KB（13294 字节）
+// 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
 // 触发：说不得每次攻击命中后按 triggerChance 触发布袋（连击/反击等额外出手独立触发）。
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
 // V1.3.1 | 2026-12-23 补版本日志行（VER 早已抬到 1.3.1，日志只到 1.3.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.1';
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.2';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -14,7 +15,7 @@ import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES, UN
 import { fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 // 免疫查询统一入口：袋子问「你免疫装袋吗」，免疫就换下一个（不各处硬拦）
-import { isImmuneTo, isActed, setActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
+import { isImmuneTo, isActed, setActed, setStunnedFlag, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
 
 // 布袋参数：缺段/缺子键当场报错，不回落硬编码（与海克斯「缺哪键报哪键」同口径）
 function getBagTrapParams() {
@@ -223,7 +224,7 @@ export const bagTrapHandler = {
                         // 目标重新上锁（不 emit 事件，UI 侧格子显示的是布袋，不需要 😵 标记）
                         const target = all.find(t => t.uid === bag.targetUid);
                         if (target && target.alive) {
-                            target.state._untargetable = true;
+                            setUntargetable(target, true);
                             setStunnedFlag(target, true);
                             target.state._bagged = true;
                         }

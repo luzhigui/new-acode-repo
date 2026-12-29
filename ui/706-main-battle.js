@@ -1,7 +1,9 @@
 // ui/706-main-battle.js — UI 层战斗管理（阵容生成、Buff 选择弹窗、小昭形态切换、中止战斗）
 // 预估字节数：约 22.3 KB（22866 字节）
-export const VER = 'ui/706-main-battle.js V6.2.6';
+// 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
+export const VER = 'ui/706-main-battle.js V6.2.7';
 import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
+import { setStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateOriginalPos } from '../core/218-state-keys.js';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { SeededRNG, fmtHpText, fmtAtk, fmtNum } from '../infra/102-core-utils.js';
@@ -198,11 +200,11 @@ function createXiaoZhaoForm(form, pos) {
     applyHeroFlags(unit);
     unit.initXiaoZhao();
     unit.applyBonus(true);   // true = 不吃职业加成（与 pushElite 一致）
-    unit.state._baseMaxHp = unit.maxHp;
-    unit.state._baseAtk = unit.atk;
-    unit.state._baseDef = unit.def;
+    setStateBaseMaxHp(unit, unit.maxHp);
+    setStateBaseAtk(unit, unit.atk);
+    setStateBaseDef(unit, unit.def);
     unit.pos = pos;
-    unit.state._originalPos = pos;
+    setStateOriginalPos(unit, pos);
     return unit;
 }
 
@@ -226,7 +228,7 @@ export function switchXiaoZhaoForm() {
     }
     // 保持位置与锁定标记（小昭在 modules/330 里是固定位，切换不能丢）
     nextUnit.pos = cur.pos;
-    nextUnit.state._originalPos = cur.pos;
+    setStateOriginalPos(nextUnit, cur.pos);
     nextUnit.fixed = cur.fixed;
 
     // 当前存备份，替换进 team
@@ -314,7 +316,7 @@ export function switchDisciple(name, uid) {
     unit.init(new SeededRNG((_baseSeed ^ discipleSeedSalt(name)) >>> 0));
     unit.applyBonus();                        // 与 330 同口径：掷完点再吃职业加成
     unit.pos = cur.pos;
-    unit.state._originalPos = cur.pos;
+    setStateOriginalPos(unit, cur.pos);
     unit.fixed = cur.fixed;
     const idx = team.indexOf(cur);
     if (idx >= 0) team[idx] = unit;

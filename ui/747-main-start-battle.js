@@ -1,6 +1,8 @@
 // ui/747-main-start-battle.js — 「开始战斗」全自动/手动共用启动流程（从 ui/702 DOMContentLoaded 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
-export const VER = 'ui/747-main-start-battle.js V1.0.0';
+// 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
+export const VER = 'ui/747-main-start-battle.js V1.0.1';
+import { setStateOriginalPos } from '../core/218-state-keys.js';
 export function createStartBattle(ctx) {
     const {
         GlobalStore, getState, setState, clearLogExceptFirst, fadeBGMTo, logTeamInfo, stepCountdown,
@@ -95,8 +97,8 @@ export function createStartBattle(ctx) {
                 let enemyList = getState.UI().enemyTeam.map(u => u.clone());
                 for (let unit of enemyList) {
                     if (unit.pos === -1 || unit.pos == null) {
-                        if (freePositions.length > 0) { unit.pos = freePositions[_randLocal(0, freePositions.length - 1)]; unit.state._originalPos = unit.pos; freePositions = freePositions.filter(p => p !== unit.pos); }
-                        else { unit.pos = 1 + _randLocal(0, 8); unit.state._originalPos = unit.pos; }
+                        if (freePositions.length > 0) { unit.pos = freePositions[_randLocal(0, freePositions.length - 1)]; setStateOriginalPos(unit, unit.pos); freePositions = freePositions.filter(p => p !== unit.pos); }
+                        else { unit.pos = 1 + _randLocal(0, 8); setStateOriginalPos(unit, unit.pos); }
                     }
                 }
                 // 冻结副本，不能冻 enemyList 本身：它紧接着要交给 UI，

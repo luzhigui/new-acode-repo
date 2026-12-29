@@ -1,5 +1,6 @@
 // modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
 // 预估字节数：约 19 KB（约 19028 字节）
+// 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
 //     不再订阅 SKILL_ACTIVATED，也不再要求各技能手动喊一声。
@@ -7,8 +8,8 @@
 //     _fanYaoRevealed / _fanYaoFeudCount / _stolenFanYaoActive 私有字段，偷学到期后潜伏效果照常走完自身寿命。
 //   · 胡青牛（见死不救）保持原机制安装路径（空智偷它仍走 mechanics 路径）。
 // V1.5.1 | 2026-12-28 范遥血仇/冷谦反噬/胡青牛护盾三处敌我判断改走 core/203 teamOf 统一关系（不再按 camp 判）
-import { isActed, setActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/345-common-mech-ming-three.js V1.5.1';
+import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
+export const VER = 'modules/345-common-mech-ming-three.js V1.5.2';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -60,7 +61,7 @@ registerAbilityCard({
         if (!inst.revealed) {
             // 安装期立即补挂潜伏（早于首回合 ON_ROUND_START 选敌）
             u.state._lurking = true;
-            u.state._untargetable = true;
+            setUntargetable(u, true);
             ensureEffectMounted(u, FAN_YAO_KIND, ctx.A, ctx.B, ctx.log);
         }
     }
@@ -77,7 +78,7 @@ registerEffectBehavior(FAN_YAO_KIND, {
         const hang = () => {
             if (!u || !u.alive || !live()) return;
             u.state._lurking = true;
-            u.state._untargetable = true;
+            setUntargetable(u, true);
         };
         // 每回合重挂潜伏（同时覆盖本回合技能持有者与偷学效果延续者）
         hang();
@@ -99,7 +100,7 @@ registerEffectBehavior(FAN_YAO_KIND, {
             const isStolen = !!inst.stolenBy && inst.stolenBy !== owner;
             updateEffectInstance(u, FAN_YAO_KIND, { revealed: true });
             u.state._lurking = false;
-            u.state._untargetable = false;
+            setUntargetable(u, false);
             if (!hasModGroup(u, 'atk', 'fanYaoReveal')) {
                 addMod(u, 'atk', {
                     source: '毁容潜伏', value: revealAtk,

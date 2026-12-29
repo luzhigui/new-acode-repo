@@ -1,7 +1,8 @@
 // player/503-player-core.js — 战斗播放入口（单机/从机/回放）+ clock 桥接（收尾结算已外置 player/516）
 // 预估字节数：约 14.6 KB（14949 字节）
-import { setActed, setDeadFlag } from '../core/218-state-keys.js';
-export const VER = 'player/503-player-core.js V7.2.1';
+// 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
+import { setActed, setDeadFlag, setStatePermanentBuffs } from '../core/218-state-keys.js';
+export const VER = 'player/503-player-core.js V7.2.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -184,7 +185,7 @@ export async function playBattle() {
                 const ledger = GlobalStore.get('xiaoZhaoPermanentBuffs') || [];
                 const allyOnly = ledger.filter(b => b && (b.target === CAMP_TYPES.ALLY || !b.target));
                 if (allyOnly.length > 0) {
-                    engineXiaoZhao.state._permanentBuffs = allyOnly.map(b => ({ ...b }));
+                    setStatePermanentBuffs(engineXiaoZhao, allyOnly.map(b => ({ ...b })));
                 }
             }
         }
