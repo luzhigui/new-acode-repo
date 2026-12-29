@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.2';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.6';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -55,13 +55,10 @@ export const rule333 = {
                         + (ld.uid != null ? ld.uid : '?') + ' @' + ld.idx + '），之后又进入第 ' + r + ' 回合'
                 };
             }
-            if (f.factType === FACT_TYPES.BUFF_SUMMARY) {
-                return {
-                    fail: true,
-                    msg: '团灭后仍继续：' + SIDE_CN[camp] + ' 团灭（最后死亡@' + ld.idx + '）之后仍弹选 Buff'
-                        + '（buffSummary@' + i + '）'
-                };
-            }
+            // V1.1.6：BUFF_SUMMARY 只是回合开始「当前生效词条播报」（render/411），不是选 Buff 弹窗。
+            //   实测区间 unitDeath>skillAnnounce[癫]>buffSummary 且同回合无 ROUND_START：死亡发生在回合开始的词条/DOT 结算里，
+            //   播报紧接其后属同一回合收尾；真正的「团灭后继续」由下一回合 ROUND_START 或本阵营再行动捕获。
+            if (f.factType === FACT_TYPES.BUFF_SUMMARY) continue;
             if (f.factType === FACT_TYPES.ATTACK) {
                 const a = d.attacker;
                 // V1.1.2：胜负在回合末统一判定（core/210-battle-round.js:439），另一侧当回合内收尾出手属现行设计，
