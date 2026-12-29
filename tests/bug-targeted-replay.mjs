@@ -1,4 +1,4 @@
-export const VER = 'tests/bug-targeted-replay.mjs V1.2.2';
+export const VER = 'tests/bug-targeted-replay.mjs V1.2.3';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -169,7 +169,7 @@ console.log('  · 双寒离飒自检 ' + hlsDup.why);
 check('同名双寒离飒：各绑各的实例，单次命中至多一份九阳回血且不串到另一只', hlsDup.ok);
 const { installRoundMechanics, prepareRoundSpawns } = await import('../core/227-battle-round-prep.js');
 const { eventBus } = await import('../infra/101-event-bus.js');
-const { setBattleRng, getBattleRng } = await import('../core/214-battle-shared.js');
+const { setBattleRng, getBattleRng, getStat } = await import('../core/214-battle-shared.js');
 const { buildTargetCandidates } = await import('../core/207-target-strategies.js');
 const { prepareAttackTarget } = await import('../core/256-attack-target-prep.js');
 const prevBattleRng = getBattleRng();
@@ -300,6 +300,59 @@ function testBaiGuHanDuAntiPoison() {
         why: `①未附着公告=${blockedAnnounce} 仍播入体=${attachedAnnounce} 免疫身上有寒毒=${poisonOnImmune} 拦毒记账=${creditsSeen} 下回合拦毒补给回血=${cashoutHeal} 回合数=${roundsPlayed}；②解毒转化公告=${clearedTalk} 回血=${clearedHeal} 仍在=${stillThere}`
     };
 }
+function testKongXingOnlyOwnHit() {
+    // 2026-12-29：空性·以武会友/金刚怒目迁移技能卡丢了出手人判断 → 全场任意命中都会触发
+    const rng = new SeededRNG(41);
+    const A = [mkU('空性', CAMP_TYPES.ALLY, 1, rng), mkU('冷谦', CAMP_TYPES.ALLY, 2, rng)];
+    const B = [mkU('少林弟子', CAMP_TYPES.ENEMY, 1, rng), mkU('崆峒弟子', CAMP_TYPES.ENEMY, 2, rng)];
+    prepRound(A, B);
+    const listeners = (eventBus._listeners[SIGNAL_TYPES.HIT_CONFIRMED] || []).filter(l => String(l.key || '').includes('kongXing'));
+    if (!listeners.length) return { ok: false, why: 'HIT_CONFIRMED 未找到空性技能卡监听' };
+    const fireHit = (unit, target) => {
+        const data = { unit, target, log: [], A, B, allySide: unit.camp === CAMP_TYPES.ALLY ? A : B, enemySide: target.camp === CAMP_TYPES.ALLY ? A : B, declarations: [], extraRequests: [] };
+        for (const l of listeners) l.callback(data);
+        return data;
+    };
+    const victim = B[0];
+    const atkBefore = getStat(victim, 'atk'), defBefore = getStat(victim, 'def');
+    const other = fireHit(A[1], victim);   // 冷谦命中：不该触发空性的技能
+    const untouched = getStat(victim, 'atk') === atkBefore && getStat(victim, 'def') === defBefore;
+    const nextVictim = B[1];
+    const nAtkBefore = getStat(nextVictim, 'atk'), nDefBefore = getStat(nextVictim, 'def');
+    const own = fireHit(A[0], nextVictim);   // 空性本人命中：应正常成长
+    const grown = getStat(nextVictim, 'atk') === nAtkBefore + 4 && getStat(nextVictim, 'def') === nDefBefore + 4;
+    const hasGrowFact = (own.log || []).some(f => f && f.factType === FACT_TYPES.HEAL && String((f.data && f.data.label) || '').includes('以武会友'));
+    return { ok: untouched && grown && hasGrowFact && !(other.log || []).length, why: `他人命中不触发=${untouched} 空性命中成长=${grown} 成长日志=${hasGrowFact}` };
+}
+function testChengKunRevealBonus() {
+    // 2026-12-29：被成昆模仿的人本人攻击成昆识破时，本次伤害 ×1.1（content revealDmgMul）
+    const rng = new SeededRNG(43);
+    const A = [mkU('冷谦', CAMP_TYPES.ALLY, 1, rng)];
+    const B = [mkU('成昆', CAMP_TYPES.ENEMY, 2, rng)];
+    prepRound(A, B);
+    const hook = (eventBus._listeners[SIGNAL_TYPES.BEFORE_DAMAGE_CALC] || []).find(l => l.key === 'phantomRevealBonus');
+    if (!hook) return { ok: false, why: '缺 phantomRevealBonus 钩子' };
+    const chengkun = B[0], victim = A[0];
+    chengkun.state._phantomTarget = victim.uid;
+    const d1 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
+    hook.callback(d1);
+    const hit = d1.declarations.find(d => d && d.type === 'dmgMultiplier');
+    const matched = !!hit && hit.value === 1.1 && hit.label === '识破幻影';
+    chengkun.state._phantomTarget = 999999;
+    const d2 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
+    hook.callback(d2);
+    const noFalse = d2.declarations.length === 0;
+    chengkun.state._phantomTarget = victim.uid;
+    const d3 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
+    // 目标不是成昆本人（例如模仿关系指向别的单位）时不触发
+    const otherTarget = mkU('少林弟子', CAMP_TYPES.ENEMY, 3, rng);
+    otherTarget.state._phantomTarget = victim.uid;
+    const d4 = { unit: victim, target: otherTarget, declarations: [], log: [], A, B, allySide: A, enemySide: B };
+    hook.callback(d4);
+    const nameGuard = d4.declarations.length === 0;
+    void d3;
+    return { ok: matched && noFalse && nameGuard, why: `识破倍率=${hit && hit.value} 标签=${hit && hit.label} 非模仿对象不触发=${noFalse} 非成昆不触发=${nameGuard}` };
+}
 const poisonHexRes = testPoisonHexHooksSurviveClearAll();
 console.log('  · 毒爆/喂毒跨 clearAll 自检 ' + poisonHexRes.why);
 check('毒爆/喂毒海克斯钩子经 installRoundMechanics（clearAll）后仍在位且喂毒叠层、毒爆引爆生效', poisonHexRes.ok);
@@ -309,6 +362,12 @@ check('木桩代受合并候选池不替换/记录敌方名字，非本次目标
 const baiguRes = testBaiGuHanDuAntiPoison();
 console.log('  · 白骨爪寒毒×防化自检 ' + baiguRes.why);
 check('白骨爪寒毒打免疫目标不挂毒、当场拦毒记账、下回合拦毒补给回血；解毒转化能清 _baiGuHanDu', baiguRes.ok);
+const kongXingRes = testKongXingOnlyOwnHit();
+console.log('  · 空性·以武会友出手人守卫自检 ' + kongXingRes.why);
+check('空性·以武会友/金刚怒目只认空性本人命中，他人命中不再触发成长', kongXingRes.ok);
+const chengKunRes = testChengKunRevealBonus();
+console.log('  · 成昆·识破幻影×1.1 自检 ' + chengKunRes.why);
+check('被成昆模仿者本人打正在模仿他的成昆时，伤害声明带 ×1.1（识破幻影）', chengKunRes.ok);
 if (prevBattleRng) setBattleRng(prevBattleRng);
 console.log(`结果：${ok} PASS / ${bad} FAIL`);
 if (bad > 0) process.exit(1);

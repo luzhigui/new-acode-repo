@@ -1,9 +1,10 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/307-elite-imperial.js — 元朝朝廷精英：成昆（幻影伪装）/ 鹿杖客·鹤笔翁（玄冥联动）
-// 预估字节数：约 16.9 KB（17343 字节）
+// 预估字节数：约 18.0 KB（18392 字节）
+// V6.4.2 | 2026-12-29 幻影伪装补「被模仿者本人打成昆 ×1.1 伤害」：识破时进 BEFORE_DAMAGE_CALC 声明倍率（content revealDmgMul）
 // V6.4.1 | 2026-12-28 修复毒爆/喂毒海克斯钩子裸挂模块顶层、第1回合 eventBus.clearAll() 后被清光整局失效：包入 installXuanmingHexHooks 经 registerRoundHook 每回合重挂
 // V6.4.0 | 2026-12-28 成昆「幻影伪装」每次成功混乱一名敌方单位时，成昆回复 5 点能量（统一走 373 grantEnergy）
-export const VER = 'modules/307-elite-imperial.js V6.4.1';
+export const VER = 'modules/307-elite-imperial.js V6.4.2';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { registerRoundHook } from '../core/208-registry-elite.js';
@@ -144,7 +145,7 @@ function registerPhantomWatcher(chengkun, target, allySide) {
 }
 
 export const phantomDisguiseHandler = {
-    fields: { healRatio: 'number', baseChance: 'number', per10pctLost: 'number' },
+    fields: { healRatio: 'number', baseChance: 'number', per10pctLost: 'number', revealDmgMul: 'number' },
     install({ A, B, decl }) {
         // 每回合重新登记已有模仿的观察（clearAllWatchers 已在上游清空，且 A/B 每回合是新克隆）
         // 同名多实例：每只已伪装的成昆都重新登记观察（敌我双方都认，兼容众志成城召出的己方成昆）
@@ -183,6 +184,22 @@ export const phantomDisguiseHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[4]],
             priority: meta.priority[4],
             handler: (data) => { submitPhantomRerollAfterAttack(data, decl); }
+        });
+        // 被模仿者本人识破幻影、攻击正在模仿他的成昆 → 本次伤害 ×revealDmgMul（2026-12-29 老板口径 1.1）
+        registerSettlementHook({
+            when: SIGNAL_TYPES.BEFORE_DAMAGE_CALC,
+            priority: L.BEFORE_DAMAGE_CALC.PHANTOM_REVEAL_MULT,
+            key: 'phantomRevealBonus',
+            handler: (data) => {
+                const { unit, target, declarations } = data || {};
+                if (!unit || !target || !declarations) return;
+                if (!unit.alive || !target.alive) return;
+                if (target.name !== decl.name) return;
+                if (!target.state || target.state._phantomTarget !== unit.uid) return;
+                const mul = decl.revealDmgMul;
+                if (!(mul > 1)) return;
+                declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: mul, source: unit, label: '识破幻影' });
+            }
         });
     }
 };

@@ -1005,7 +1005,8 @@
           "type": "phantomDisguise",
           "baseChance": 0.3,
           "per10pctLost": 0.06,
-          "healRatio": 0.06
+          "healRatio": 0.06,
+          "revealDmgMul": 1.1
         }
       ],
       "skills": {
@@ -1022,7 +1023,7 @@
         },
         "phantomDisguise": {
           "name": "幻影伪装",
-          "desc": "攻击后模仿一名敌方单位并回复已损失生命{healRatio}%×敌方存活数；被模仿者本人攻击时识破，其他敌人攻击时{baseChance}%概率混乱（每损失10%生命+{per10pctLost}%）并转打被模仿者",
+          "desc": "攻击后模仿一名敌方单位并回复已损失生命{healRatio}%×敌方存活数；被模仿者本人攻击时识破并造成 1.1 倍伤害，其他敌人攻击时{baseChance}%概率混乱（每损失10%生命+{per10pctLost}%）并转打被模仿者",
           "descTruth": {
             "baseChance": {
               "type": "phantomDisguise",

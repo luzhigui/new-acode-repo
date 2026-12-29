@@ -1,11 +1,11 @@
 {
- "ver": "818b13f95c292310f662ecab842e003c5a9db3cbe6bffad140f779ea9aef8755",
+ "ver": "c7ba35a4becff08d7aab3a0b3f172eb88c648e1d81a95899400c951f2f933ce6",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 288,
  "files": [
   [
    "content/001-game-data.json",
-   "b0204b0f475dea3be83b69fc5dd74ae72fae93c0b67d59f8506a523ce8a6318d"
+   "f8afdf71f59c63ec34cd3c446244e8f1f77c0819752225309b164db0484f4890"
   ],
   [
    "content/002-hex-enhance.json",
@@ -397,7 +397,7 @@
   ],
   [
    "infra/101-event-bus.js",
-   "00e45c32dda2310dc61ff86c56d5d3a87ce30fab9045cd42ccf8565667b24399"
+   "0a470f20bbf66132bc856b434bfca41b103a89da32ccad619cb69b6d08cd4142"
   ],
   [
    "infra/102-core-utils.js",
@@ -489,7 +489,7 @@
   ],
   [
    "modules/307-elite-imperial.js",
-   "9033524e828ec3e5fb5a1ba7ee80076e47ad817f9daa8400f8ae8d3dd249c11c"
+   "dc438a153136e7e0da70478cdf1b42fe6ac8fdf1f16824a517a6872ce1bb8ad6"
   ],
   [
    "modules/308-elite-sixsects.js",
@@ -641,7 +641,7 @@
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
-   "403c3e3116232e92bd73871ccbd143e276c90ee8203fac0838320349bcf4a6a2"
+   "60df9198d8c8dc6406d96615d05f2147ea4448d4670f7f937848f6e3b461883b"
   ],
   [
    "modules/347-elite-sixsects-m97.js",
