@@ -9,12 +9,12 @@
 //   · 胡青牛（见死不救）保持原机制安装路径（空智偷它仍走 mechanics 路径）。
 // V1.5.1 | 2026-12-28 范遥血仇/冷谦反噬/胡青牛护盾三处敌我判断改走 core/203 teamOf 统一关系（不再按 camp 判）
 import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
+// V1.6.0 | 2026-12-29 线A-6：胡青牛·见死不救由 type handler 迁为 core/247 技能卡（HU_QING_NIU_FIELD 由 mechanicType 接管）
 // V1.5.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
-export const VER = 'modules/345-common-mech-ming-three.js V1.5.2';
+export const VER = 'modules/345-common-mech-ming-three.js V1.6.0';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { registerActionSkipHook } from '../core/208-registry-elite.js';
 import { ACTION_GATE_CODES, teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -242,80 +242,71 @@ registerAbilityCard({
 // ═══════════════════════════════════════════════════════════
 // 胡青牛：见死不救（保持原机制安装路径）
 // ═══════════════════════════════════════════════════════════
-let HU_QING_NIU_SHIELD_RATE;
-let HU_QING_NIU_SHIELD_ROUNDS;
-
-export const huQingNiuFieldHandler = {
-    fields: {},
-    // 见死不救：偷学后按持有者自身阵营生效，不再用静态 stealable 标记排除
-    install({ A, B, decl }) {
-        const selfTeam = pickTeam(decl, A, B);
-        const selves = (selfTeam || []).filter(u => u && u.alive && u.name === decl.name);
-        if (selves.length === 0) return;
-        const HU_QING_NIU = requireSkillParams(decl.stolenFrom || decl.name, 'jianSiBuJiu');
-        HU_QING_NIU_SHIELD_RATE = HU_QING_NIU.shieldRate;
-        HU_QING_NIU_SHIELD_ROUNDS = HU_QING_NIU.shieldRounds;
-        const all = [...(A || []), ...(B || [])];
-        // 同名多实例：每只胡青牛各自坐诊、各自给阵亡护盾
-        for (const self of selves) {
-
-        // 全场减疗：每回合先把所有人标记清掉，胡青牛活着再全场重挂（死后 aura 自然消失）
-        const hang = (data) => {
-            for (const u of all) if (u && u.state) u.state._huQingNiuField = false;
-            if (!self.alive) return;
-            for (const u of all) if (u && u.alive && u.state) u.state._huQingNiuField = true;
-            if (!self.state._huQingNiuAnnounced) {
-                self.state._huQingNiuAnnounced = true;
-                pushSkillAnnounce(data && data.log, self, '见死不救',
-                    '💊 胡青牛坐诊：全场治疗效果 -33%', { floatText: '💊', floatUid: self.uid, needsSeparator: true });
-            }
-        };
-        hang(null);
-
-        const metaField = MECHANIC_META[MECHANIC_TYPES.HU_QING_NIU_FIELD];
-        registerSettlementHook({
-            when: SIGNAL_TYPES[metaField.signalKeys[0]],
-            priority: metaField.priority[0],
-            handler: hang
-        });
-
-        // 任一角色阵亡 → 明教全体存活者获得「阵亡者最大生命 20%」限时护盾（2 回合，每笔独立记账）
-        registerSettlementHook({
-            when: SIGNAL_TYPES[metaField.signalKeys[1]],
-            priority: metaField.priority[1],
-            handler: (data) => {
-                if (!self.alive) return;
-                const dead = (data && data.deadUnits) || [];
-                const targets = (selfTeam || []).filter(u => u && u.alive);
-                if (!dead.length || !targets.length) return;
-                const grantLines = [];
-                const perUid = new Map();
-                for (const d of dead) {
-                    const amt = Math.floor((d.maxHp || 0) * HU_QING_NIU_SHIELD_RATE);
-                    if (amt <= 0) continue;
-                    for (const u of targets) {
-                        grantTimedShield(u, amt, HU_QING_NIU_SHIELD_ROUNDS);
-                        perUid.set(u.uid, (perUid.get(u.uid) || 0) + amt);
-                    }
-                    // 公告写清每人拿到多少（老板点名：不能只说「全体获得护盾」不给数值）
-                    grantLines.push(`${d.name} 阵亡 → ${targets.map(u => `${u.name} +${amt}`).join('、')}`);
-                }
-                if (!grantLines.length) return;
-                pushSkillAnnounce(data.log, self, '见死不救',
-                    `🛡️ 见死不救：明教全体获得限时护盾（${HU_QING_NIU_SHIELD_ROUNDS} 回合）｜${grantLines.join('；')}`,
-                    { floatText: '🛡️', floatUid: self.uid, needsSeparator: true });
-                // 每人头上再飘一个 +N（只飘字不占日志行，2026-11-29 老板点名要数值）
-                for (const u of targets) {
-                    const gain = perUid.get(u.uid) || 0;
-                    if (gain > 0) pushSkillAnnounce(data.log, self, '见死不救', '', { line: false, floatText: `+${gain}`, floatUid: u.uid, floatSmall: true });
-                }
-            }
-        });
-        }
+// 2026-12-29 线A-6：胡青牛·见死不救由 type handler 迁移为 core/247 真技能卡（mechanicType 接管 HU_QING_NIU_FIELD）
+//   全场减疗光环 + 阵亡限时护盾两触发器逐条等价；ctx.holder 认主，多实例各自挂光环/各自结算。
+function huQingNiuHang(self, ctx, data) {
+    if (!self) return;
+    const all = [...(ctx.A || []), ...(ctx.B || [])];
+    for (const u of all) if (u && u.state) u.state._huQingNiuField = false;
+    if (!self.alive) return;
+    for (const u of all) if (u && u.alive && u.state) u.state._huQingNiuField = true;
+    if (!self.state._huQingNiuAnnounced) {
+        self.state._huQingNiuAnnounced = true;
+        pushSkillAnnounce(data && data.log, self, '见死不救',
+            '💊 胡青牛坐诊：全场治疗效果 -33%', { floatText: '💊', floatUid: self.uid, needsSeparator: true });
     }
-};
+}
 
-registerMechanicHandler(MECHANIC_TYPES.HU_QING_NIU_FIELD, huQingNiuFieldHandler);
+function huQingNiuShield(self, ctx, data) {
+    if (!self || !self.alive) return;
+    const HP = requireSkillParams(ctx.card.owner, 'jianSiBuJiu');
+    const selfTeam = teamOf(self, ctx.A, ctx.B);
+    const dead = (data && data.deadUnits) || [];
+    const targets = (selfTeam || []).filter(u => u && u.alive);
+    if (!dead.length || !targets.length) return;
+    const grantLines = [];
+    const perUid = new Map();
+    for (const d of dead) {
+        const amt = Math.floor((d.maxHp || 0) * HP.shieldRate);
+        if (amt <= 0) continue;
+        for (const u of targets) {
+            grantTimedShield(u, amt, HP.shieldRounds);
+            perUid.set(u.uid, (perUid.get(u.uid) || 0) + amt);
+        }
+        grantLines.push(`${d.name} 阵亡 → ${targets.map(u => `${u.name} +${amt}`).join('、')}`);
+    }
+    if (!grantLines.length) return;
+    pushSkillAnnounce(data.log, self, '见死不救',
+        `🛡️ 见死不救：明教全体获得限时护盾（${HP.shieldRounds} 回合）｜${grantLines.join('；')}`,
+        { floatText: '🛡️', floatUid: self.uid, needsSeparator: true });
+    for (const u of targets) {
+        const gain = perUid.get(u.uid) || 0;
+        if (gain > 0) pushSkillAnnounce(data.log, self, '见死不救', '', { line: false, floatText: `+${gain}`, floatUid: u.uid, floatSmall: true });
+    }
+}
+
+const HU_QING_NIU_META = MECHANIC_META[MECHANIC_TYPES.HU_QING_NIU_FIELD];
+registerAbilityCard({
+    id: 'huQingNiu.jianSiBuJiu',
+    owner: '胡青牛',
+    label: '见死不救',
+    mechanicType: [MECHANIC_TYPES.HU_QING_NIU_FIELD],
+    onInstall(ctx) {
+        huQingNiuHang(ctx.holder, ctx, null);
+    },
+    triggers: [
+        {
+            when: SIGNAL_TYPES[HU_QING_NIU_META.signalKeys[0]],
+            priority: HU_QING_NIU_META.priority[0],
+            handler(ctx, data) { huQingNiuHang(ctx.holder, ctx, data); }
+        },
+        {
+            when: SIGNAL_TYPES[HU_QING_NIU_META.signalKeys[1]],
+            priority: HU_QING_NIU_META.priority[1],
+            handler(ctx, data) { huQingNiuShield(ctx.holder, ctx, data); }
+        }
+    ]
+});
 
 // 范遥·毁容潜伏：每因潜伏跳过一次行动，永久攻击 +lurkAtkPerSkip（2026-12-24 口径；core/209 只发通用跳过钩子）
 registerActionSkipHook(ACTION_GATE_CODES.LURKING, (unit) => {
