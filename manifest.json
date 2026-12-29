@@ -1,5 +1,5 @@
 {
- "ver": "696457524de100d0c509658afc859d68ce6f58d74fb6883cba3937b2f7865823",
+ "ver": "5b87938afb0ad6af8a59658634d62a65c68abb1e91862f856e1e565f6e87c9f7",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 289,
  "files": [
@@ -49,7 +49,7 @@
   ],
   [
    "core/207-target-strategies.js",
-   "21cf994585ac728bba8abd848981f209928605a83a5a8472096969d796ac38cd"
+   "3748af97e8abde978c16af240b013622663796884ca5d199f9a023afcc0dfcad"
   ],
   [
    "core/208-registry-elite.js",
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "2930b82b5793329003e7ac568520c861d9445651694f12e68abd0d3c35a50e11"
+   "b89293dccb7aebe06478548b4625375091625d1967dec79541f5d42c479e05f9"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "a29f9f52e3e19a7bb987f7de52062c90a43988ffe26611d5a89739a1da6ceff1"
+   "de2d28b215b7c1b52a66a58c6c36ac564b989d4abb166baf31a5078b94b8128a"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -201,7 +201,7 @@
   ],
   [
    "core/246-battle-relations.js",
-   "c836da7ca5275bcd439df654909a273f2584104e3deae6714912ee5a8211d5bf"
+   "4867ef177e2cd28f4292a8d425d0ad3c3fe1918dc6543baf480c73ef73454789"
   ],
   [
    "core/247-ability-context.js",
@@ -225,7 +225,7 @@
   ],
   [
    "core/252-effect-heal-handlers.js",
-   "2b0681e3998be9ee17aa4c07c2c28f6069d1372c41f273babd4ffd02b5845b72"
+   "de8eac3187f1de8ffa3f6859fba848b2277afe71bc5f94c4d9481d4fd8d8bae7"
   ],
   [
    "core/253-effect-combat-handlers.js",
@@ -477,7 +477,7 @@
   ],
   [
    "modules/302-elite-skills.js",
-   "dd4484b8a7370f9d8cdbb4ced04dc35c7cd0153cc54db1412d1fb6c6be2cbd69"
+   "34e09677e8274800381ca5dcc1313eccdf48864a2fe945532b9a9c1b80299c5b"
   ],
   [
    "modules/304-audio-manager.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
-   "25b9a4024ec01d34d4f0d353c9113420ed28fafc8fdff5df60b83d1c1d334421"
+   "5ba385c17fc219d915e2871640cda6dc026115dc53520c13d1ff7bb7ad70ba27"
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
-   "7821b2500ba23c1da03e5960a23990ba278a9d06c09f42abb93ae14af0b6c79c"
+   "e094c549485c7d344afc0a1057f4f87395fc1f2d80e005f52ccffc199a61eca4"
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
@@ -573,7 +573,7 @@
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
-   "f4db54b89b8482293b10ee5f8a3a6c09812ece0f27a12b071f05867d76d0242e"
+   "935f7a4919914683c16660e587ad19eef3cb125c2f3a7f2b5e55921df399f76e"
   ],
   [
    "modules/328-elite-mingjiao-yintianzheng.js",
@@ -633,7 +633,7 @@
   ],
   [
    "modules/343-common-shield-steal.js",
-   "036afe14cc8c838c518e54516795b8d015747edf68f1add229dbf820a67c89e9"
+   "083b5d77f597f0cd32b1d8064d62acf9a061929b2887ad4932df23325641c0de"
   ],
   [
    "modules/344-common-mech-poison-monk.js",
@@ -685,7 +685,7 @@
   ],
   [
    "modules/356-last-stand.js",
-   "2920e77de4afc45b95434e92768afbbd33c5c91330854367647053c9a01e6a9a"
+   "f5e634a36e63390974efdd0a2d2bc6148105208acba94b06dbe2d35a4be8fae9"
   ],
   [
    "modules/357-holy-fire-revive.js",
@@ -777,7 +777,7 @@
   ],
   [
    "modules/379-elite-shared-effects.js",
-   "7eb7cbf8b71556a9b33e8c114a9af145398e3145e35228dbdbf187ed64eefb06"
+   "11f5e3cfe428f658d67f0c5e5cd2f5883ae65300bc8dee2dab4414cf730616a0"
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
@@ -869,7 +869,7 @@
   ],
   [
    "render/404-grid-badges.js",
-   "c3b3768592d3545b0c1432f67137df6c448b05575eb9633702a374b9b9c26170"
+   "22dfc0c23718e70395e3e2400f3e4b3da3f7eb0c1387dc2983717eb36d55f2cd"
   ],
   [
    "render/405-grid-cells.js",
@@ -973,7 +973,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "6ed85d1cff254593b9f8b5dad01bc90bf16af8a8f96303e3335613b04ebede5a"
+   "f2e46acc457d012e37d51f47c7c089da69d23d28c8011034eeb70897d9359b37"
   ],
   [
    "tsconfig.json",

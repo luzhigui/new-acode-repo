@@ -1,6 +1,7 @@
 // render/404-grid-badges.js — 格子内展示计算（计数徽章 / 闪避分解 / buff 受益判定）
 // 预估字节数：约 6.2 KB（6376 字节）
-export const VER = 'render/404-grid-badges.js V1.1.3';
+export const VER = 'render/404-grid-badges.js V1.1.4';
+// V1.1.4 | 2026-12-29 灭绝出手角标兜底改读 miejueAttackCount 实例
 // V1.1.3 | 2026-12-29 七伤角标兜底改读 qiShangDamage 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit } from '../core/232-unit-kind.js';
@@ -20,9 +21,9 @@ export function buildCountBadge(unit) {
     // V1.1.2：计数改读本步真值 _frozen.badge（210 makeStep 冻结）——原先读快照 state，
     //   计数推进后胶囊要等下一家行动才跟着变（与护盾/图标同源问题）
     const bd = unit._frozen && unit._frozen.badge;
-    // 灭绝师太·三击：state._attackCount=打中次数（含反击/跟随被动出手），3 档循环
+    // 灭绝师太·三击：效果实例 miejueAttackCount.count=打中次数（含反击/跟随被动出手），3 档循环
     if (unit.isMieJueShiTai) {
-        const n = (bd ? bd.attackCount : unit.state._attackCount) || 0;
+        const n = (bd ? bd.attackCount : (getEffectInstance(unit, 'miejueAttackCount') || {}).count) || 0;
         if (n > 0) return `<span class="count-badge count-mj">${((n - 1) % 3) + 1}/3</span>`;
     }
     // 唐文亮·七伤：效果实例 qiShangDamage.count=七伤自损累计，7 档循环

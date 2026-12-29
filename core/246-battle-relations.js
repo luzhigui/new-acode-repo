@@ -1,11 +1,12 @@
 import { getStatePermanentBuffs } from './218-state-keys.js';
-import { getEffectInstance } from './248-effect-instances.js';
+import { getEffectInstance, hasEffectInstance } from './248-effect-instances.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 12.1 KB（约 12380 字节）
+// V1.1.2 | 2026-12-29 isTeamHexExcluded 改读 brotherLastStandUsed 效果实例
 // V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
 // V1.1.0 | 2026-12-28 getMissBreakdown 新增可选 target：目标带凌空层数时未命中 +30%（来源记「凌空×N」）；三参旧调用兼容
-export const VER = 'core/246-battle-relations.js V1.1.1';
+export const VER = 'core/246-battle-relations.js V1.1.2';
 import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
@@ -233,5 +234,5 @@ export function hasCombatSchool(unit, role) {
 // 妹背水后不吃团队海克斯：谓词读背水触发真值，不新增状态键。
 //   摄魂（敌方减益）、圣火不熄复活、巨马、惑心不受此闸影响。
 export function isTeamHexExcluded(unit) {
-    return !!(unit && unit.state && unit.state._brotherLastStandTriggered);
+    return hasEffectInstance(unit, 'brotherLastStandUsed');
 }

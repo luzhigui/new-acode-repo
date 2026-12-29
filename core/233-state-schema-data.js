@@ -270,7 +270,7 @@ export const BATTLE_STATE_SCHEMA = {
     //   2026-11-19 补登记：322 新增时漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered，带姊的对局全炸
     _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 智取（modules/341 写入，core/204/210/217 读取后 delete）：此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered
-    _zhiQuNote:              { type: STATE_FIELD_TYPES.STRING,  default: '' },   // [AUX]
+    _zhiQuNote:              { type: STATE_FIELD_TYPES.STRING,  default: '' },   // [AUX] // 已退役：智取后缀改存效果实例 zhiQuNote.text
     _zhangTauntDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 张无忌·我命由我（2026-11-13）：拖拽选目标窗（ui/724）写入，core/212 选目标时优先读、core/210 回合收尾清；
     //   此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered（浏览器端同样炸）
@@ -285,7 +285,7 @@ export const BATTLE_STATE_SCHEMA = {
     _lastStandTriggered:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 妹永久背水专属（modules/324-elite-mingjiao-brother-laststand）：
     //   一次性触发 / 永久吸血率 / 战士成长累计次数 / 本局永久禁飞天禁变卵
-    _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：妹背水触发锁改由效果实例 brotherLastStandUsed 是否存在判定
     _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _brotherLastStandGrowN:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _noFlyNoEgg:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -301,7 +301,7 @@ export const BATTLE_STATE_SCHEMA = {
 
     // 灭绝师太：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
     // 出手次数含反击/跟随这类被动出手（原设计）；三击不落标记，两处按 _attackCount 现算
-    _attackCount:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _attackCount:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：灭绝出手计数改存效果实例 miejueAttackCount.count
     _summonedZhou:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 召唤周芷若待落位位置：阵亡当帧只记位置，下一个行动步（或下一回合兜底）才 spawn。
     //   跨回合兜底要靠它活过回合边界，所以必须是 battle 级字段（队伍数组每回合都重建，挂不住）
@@ -318,7 +318,7 @@ export const BATTLE_STATE_SCHEMA = {
     //   摘要随团队圣火 buff 全量下发，体检按 uid 逐条归账。必须 battle 级——队伍数组每回合重建，挂数组过不了回合边界
     _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 杨逍·点穴冷却：同一目标 cdRounds 回合内最多被点一次（回合开始递减，>0 即免疫本次点穴判定）
-    _dianXueCd:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _dianXueCd:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：点脉冷却改存效果实例 dianXueCd.rounds
     // 杨逍·截脉（禁疗❌）：点穴命中同时挂上 rounds 回合，{ rounds: 剩余回合数, ratio: 治疗/吸血回复乘率 }。
     //   ratio 由 components 侧从 content 写入（单一数据源，core/214 不在热路径上查表）；
     //   只读不就地改——OBJECT 字段在 state 拷贝（copyBattleStateFields）里是浅拷贝，改内容会漏到 UI 镜像，递减时整对象换新

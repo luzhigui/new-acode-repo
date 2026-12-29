@@ -2,7 +2,8 @@
 // 预估字节数：约 12.6 KB（12871 字节）
 import { isActed } from './218-state-keys.js';
 import { getEffectInstance } from './248-effect-instances.js';
-export const VER = 'core/207-target-strategies.js V1.3.7';
+export const VER = 'core/207-target-strategies.js V1.3.8';
+// V1.3.8 | 2026-12-29 点脉冷却选敌回避改读 dianXueCd 效果实例
 import { isHorseUnit } from './232-unit-kind.js';
 
 import { getFronts, canBeTargeted, isMelee } from './203-battle-utils.js';
@@ -169,7 +170,7 @@ registerTargetRuleHandler(TARGET_RULES.EAGLE_EYE, (unit, validTargets, ctx) => {
     if (!unit || unit.role !== ROLE_TYPES.FLYER) return null;
     const rng = ctx.rng;
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
-    const hasCd = (e) => !!(e.state && e.state._dianXueCd > 0);
+    const hasCd = (e) => { const cd = e ? getEffectInstance(e, 'dianXueCd') : null; return !!(cd && cd.rounds > 0); };
     const hasJinMai = (e) => { const j = getEffectInstance(e, 'jinMai'); return !!(j && j.rounds > 0); };
     const tier1 = pool.filter(e => !isActed(e) && !hasCd(e) && !hasJinMai(e));
     if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };

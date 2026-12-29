@@ -1,10 +1,11 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 19.2 KB（19666 字节）
+// V6.5.2 | 2026-12-29 妹背水判定改读 brotherLastStandUsed 效果实例
 // V6.5.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.5.1（本轮核心改动为架构迁移/拆分收口）
 // V6.5.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.5.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
-export const VER = 'modules/302-elite-skills.js V6.5.1';
+export const VER = 'modules/302-elite-skills.js V6.5.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -23,7 +24,7 @@ import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodg
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { isControlled, setActed } from '../core/218-state-keys.js';
-import { getPoisonPayload } from '../core/248-effect-instances.js';
+import { getPoisonPayload, hasEffectInstance } from '../core/248-effect-instances.js';
 
 // 玄冥二老 — 中毒/鹿角
 
@@ -169,7 +170,7 @@ export function masterAllRoles(unit, log) {
 export function spiderTransform(unit, log) {
     if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return;
     // 背水·精通转战士（modules/324）触发后永久锁战士：蛛变轮换停摆（老板拍板 2026-11-10「选了背水永远战士」）
-    if (unit.state._brotherLastStandTriggered) return;
+    if (hasEffectInstance(unit, 'brotherLastStandUsed')) return;
     const rng = getBattleRng();
     const roles = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER];
 

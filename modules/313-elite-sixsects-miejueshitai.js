@@ -2,11 +2,12 @@ import { isStateLinkAttack } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // 预估字节数：约 16.8 KB（17255 字节）
+// V7.1.1 | 2026-12-29 灭绝三剑出手计数（原 _attackCount）迁入效果实例 miejueAttackCount.count
 // V7.1.0 | 2026-12-28 第二十二批收尾：删除残留 legacyWrap 壳卡（第 22 批已删 createMieJueShiTaiComponent 改真技能卡，尾部旧壳卡仍引用已删函数 → 灭绝师太在场回合安装期 ReferenceError）；同步清掉仅该壳卡使用的 eventBus 导入；8 触发器逻辑零改。
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.0';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.1';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -18,6 +19,7 @@ import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, re
 import { withAbilityFrame, noteEffect } from '../core/247-ability-context.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
 // 新增，作为新第七关精英。四技能分工：
@@ -147,7 +149,7 @@ registerAbilityCard({
                 const miejue = ctx.holder;
                 if (!miejue || !miejue.isMieJueShiTai || data.unit !== miejue || !miejue.alive) return;
                 const third = requireSkillParams('灭绝师太', 'thirdStrike');
-                const isThirdHit = (((miejue.state._attackCount || 0) + 1) % third.interval) === 0;
+                const isThirdHit = ((((getEffectInstance(miejue, 'miejueAttackCount') || {}).count || 0) + 1) % third.interval) === 0;
                 if (!isThirdHit) return;
                 withAbilityFrame({ abilityId: 'miejue.thirdStrike', owner: '灭绝师太', label: '灭绝三击', holder: miejue, log: data.log }, () => {
                     data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: third.dmgMultiplier, source: miejue, label: '灭绝三击' });
@@ -164,9 +166,10 @@ registerAbilityCard({
                 const third = requireSkillParams('灭绝师太', 'thirdStrike');
                 const settlement = readAttackSettlement(data, '313 灭绝三击吸血');
                 if ((!settlement.dmg || settlement.dmg <= 0) && !settlement.shielded) return;
-                const isThird = (((miejue.state._attackCount || 0) + 1) % third.interval) === 0;
-                miejue.state._attackCount = (miejue.state._attackCount || 0) + 1;
-                const count = miejue.state._attackCount;
+                const prevAtkN = (getEffectInstance(miejue, 'miejueAttackCount') || {}).count || 0;
+                const isThird = ((prevAtkN + 1) % third.interval) === 0;
+                addEffectInstance(miejue, 'miejueAttackCount', { owner: miejue.name, label: '出剑计数', count: prevAtkN + 1, rounds: 0 });
+                const count = prevAtkN + 1;
                 if (data.group && data.group.data) {
                     data.group.data.miejueCountText = CN_NUM_TRA[(count - 1) % 3];
                     data.group.data.miejueHint = `<span class="gold small">（第 ${count} 次出手）</span>`;

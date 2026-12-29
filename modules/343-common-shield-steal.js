@@ -1,5 +1,6 @@
 import { getStatePermShield, setStatePermShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+// V1.3.1 | 2026-12-29 智取后缀便签（原 _zhiQuNote）迁入效果实例 zhiQuNote.text
 // V1.3.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.3.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
@@ -13,8 +14,9 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 
 // V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-export const VER = 'modules/343-common-shield-steal.js V1.3.0';
+export const VER = 'modules/343-common-shield-steal.js V1.3.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
+import { addEffectInstance } from '../core/248-effect-instances.js';
 
 const STEALER_NAME = '张松溪';
 
@@ -156,7 +158,7 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     const noteParts = [];
     if (actualThief > 0) noteParts.push(`张松溪抢 ${fmtNum(actualThief)}`);
     if (mate && actualMate > 0) noteParts.push(`${mate.name}抢 ${fmtNum(actualMate)}`);
-    target.state._zhiQuNote = `智取（${noteParts.join('，') || `张松溪抢 ${fmtNum(stolen)}`}）`;
+    addEffectInstance(target, 'zhiQuNote', { owner: unit.name, label: '智取后缀', text: `智取（${noteParts.join('，') || `张松溪抢 ${fmtNum(stolen)}`}）`, rounds: 0 });
     announceZhiQu(ctx && ctx.log, thief, `抢取 ${target.name} 的回血 ${fmtNum(stolen)}（${parts.join('；') || '无人可吃'}）`);
     return { kept: nominal - stolen, stolen };
 }
