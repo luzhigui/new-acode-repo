@@ -1,10 +1,9 @@
 // render/426-actions-special.js — 舞台动作定义分片 SPECIAL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 28.2 KB（28888 字节）
-// V1.2.0 | 2026-12-29 能量奥义接入全屏切入动画（fx/626，华丽面板「奥义·全屏动画」开关默认开）
+// 预估字节数：约 27.4 KB（28077 字节）
 // V1.1.1 | 2026-12-26 能量奥义释放反馈加强版：格子短促金光 + 两圈金环 + 顶部金色横幅 1.2s + 现成 sfx_fly/sfx_melee 叠播（经 infra/117）
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
-export const VER = 'render/426-actions-special.js V1.2.0';
+export const VER = 'render/426-actions-special.js V1.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { clock } from '../infra/103-clock.js';
@@ -18,7 +17,6 @@ import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
-import { showUltCutin } from '../fx/626-ult-cutin.js';
 
 // 业火浮层清屏令牌：只在本文件 BURN_FIELD.fx 内递增/比较（422 不引用，不能留在 422）
 let _burnToken = 0;
@@ -388,8 +386,6 @@ export const SPECIAL_ACTION_DEFS = {
                 }
                 if (action.energyUlt) {
                     const cell = document.querySelector(`#allyGrid [data-uid="${unit.uid}"], #enemyGrid [data-uid="${unit.uid}"]`);
-                    // 华丽面板「奥义·全屏动画」默认开：释放奥义瞬间全屏斜切切入动画（fx/626）
-                    if (GlobalStore.get('fxUltAnim')) showUltCutin(unit.name, action.skillName);
                     showEnergyUltCastFx(cell, unit.name, action.skillName);
                     // 加强版音效：先用仓库现有 sfx_fly + sfx_melee 错 90ms 叠播（与 demo 一致，经 infra/117 端口）
                     playSfx(ROLE_TYPES.FLYER, { playbackRate: 0.95 });
