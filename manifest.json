@@ -1,11 +1,11 @@
 {
- "ver": "19789a1b274b153acf798c6598704a735935e21b6cbb85661c9b90331ae876c4",
+ "ver": "c6e9305e543a4bcc6e0a8cf69e6a2710831e8f346338933c041380b0e675cd9d",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
   [
    "content/001-game-data.json",
-   "e603628077a852dd2a513f1d10cd29b078f085009d3b18809b2e9bc612b52269"
+   "b0204b0f475dea3be83b69fc5dd74ae72fae93c0b67d59f8506a523ce8a6318d"
   ],
   [
    "content/002-hex-enhance.json",
@@ -633,7 +633,7 @@
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "d0c63ba16fa49c9f8e1ab0742ffb3c159aeb02ea4d7bc4f8b73373f96834f7e3"
+   "a00a73a636187590d3382ab542e25ae1b72e66f15630f0ebe404dbe2251cb802"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
