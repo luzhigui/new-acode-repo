@@ -35,6 +35,7 @@
 | 2026-12-28 | 已加守门 | 空闻业火焚身不给任何一方回能（上轮口径过度）；应为敌我双方中招掉血都按受击回 3~6 能量（含空闻自己） | 空闻 / `modules/373-energy-ult.js` | `tests/energy-ult-case.mjs V1.0.2` K373q 动态守门：真实回合钩子下 `HP_LOSS_APPLIED` 业火焚身对己方空闻与敌方中招掉血都回 3~6 能量 | `c58e626a` | 修复+动态回归 |
 | 2026-12-28 | 已加守门 | 张无忌专属奥义「九阳大成」注册在技能卡迁移时被误删（仅剩未使用 import），满 100 能量无专属奥义可放，energy-ult-case 张无忌用例基线红 | 张无忌 / `modules/320-elite-mingjiao-zhangwuji.js` | `tests/energy-ult-case.mjs V1.0.2`「K373 张无忌·九阳大成」真触发 + 公告标记 + 醒目渲染 + 能量清零；全套 24/24 全绿；`manifest.json` 同步指纹 | `9e8761c7` | 修复+守门 |
 | 2026-12-29 | 已加守门 | 周芷若白骨爪寒毒命中未致死的明教单位后下回合防化弟子不回血：① 挂毒前不查毒素免疫、不调拦毒记账，免疫目标被硬挂 `_baiGuHanDu`，回血要拖到再下一回合「拦毒补给」才兑；② 防化「解毒转化」清毒名单漏 `_baiGuHanDu` | 周芷若/防化弟子 `modules/374-songqingshu-handlers.js` `modules/340-common-mech-disciples.js` | `bug-targeted-replay.mjs V1.2.2` 白骨爪寒毒×防化自检（免疫目标不挂毒+未附着公告+当场拦毒记账+下回合拦毒补给回血；解毒转化能清 `_baiGuHanDu`；已咬红旧代码判红） | `5cf5e6a7` | 修复+守门 |
+| 2026-12-29 | 已加守门 | 体检夹具 `forced-case-normalize` 的 `FORCE_KEYS`/`RESET_VALUE` 漏 `forceSoloWeakElite`：`normalizeForces` 遇该键直接抛「未登记强制开关」，`resetForces` 不复位 → `rules-replay`/`fact-emission-census`/`stat-decl-vs-actual-check` 跨场残留上一场「弱精英单挑」状态 | 体检夹具 `tests/_lib/forced-case-normalize.mjs` | `forced-case-reset-selftest.mjs`（FORCE_KEYS 10 = RESET_VALUE 10、键集双向相等、复位值 types 合 schema）+ `force-switch-registry-drift-guard.mjs` Z11（未登记 4→3，真源收编后棘轮仍 TRIP） | FIXCOMMIT | 修复+守门 |
 ## 使用说明（给后续会话）
 
 - 用户报 Bug → 先保存记录（带切片）→ 在 8038 标 `待处理/已确认` → 定位修复 → 补最小回归（规则/自检/静态守门，或写明不在射程）→ 标 `已加守门/自动化不在射程` 并填 `fixCommit`、`guard` → 8038「导出回归台账」贴回本文件。

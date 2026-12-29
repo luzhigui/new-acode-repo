@@ -151,10 +151,10 @@ function selftest() {
         const z11 = assess({ mainSrc: realMain.src, writerSrc: null, registry: FORCE_KEYS });
         ok(z11.ok === true, 'Z11 真实主代码须可解析（不许假装 0 条）');
         ok(z11.readKeys.length === 13, 'Z11 真实读取面须为 13 条（实测 ' + z11.readKeys.length + '）');
-        ok(JSON.stringify(z11.unregistered) === JSON.stringify(['forceDisciple','forceMechTest','forceSanDu','forceSoloWeakElite']),
-            'Z11 未登记须恰为 4 条（forceDisciple/forceMechTest/forceSanDu/forceSoloWeakElite；实测 ' + JSON.stringify(z11.unregistered) + '）');
+        ok(JSON.stringify(z11.unregistered) === JSON.stringify(['forceDisciple','forceMechTest','forceSanDu']),
+            'Z11 未登记须恰为 3 条（forceDisciple/forceMechTest/forceSanDu；forceSoloWeakElite 已收编登记面；实测 ' + JSON.stringify(z11.unregistered) + '）');
         ok(z11.phantom.length === 0, 'Z11 幽灵必须为 0（实测 ' + JSON.stringify(z11.phantom) + '）');
-        ok(z11.pass === false && z11.trips.some(t => t.includes('未登记 4 条 > 棘轮上限 1')), 'Z11 真实数据下须给出 TRIP 真结论（未登记 4 > 上限 1）');
+        ok(z11.pass === false && z11.trips.some(t => t.includes('未登记 3 条 > 棘轮上限 1')), 'Z11 真实数据下须给出 TRIP 真结论（未登记 3 > 上限 1）');
     } catch (e) {
         ok(false, 'Z11 端到端断言抛错：' + e.message);
     }
