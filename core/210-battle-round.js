@@ -1,6 +1,7 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 31.9 KB（32642 字节）
+// V6.11.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.11.4（本轮核心改动为架构迁移/拆分收口）
 // V6.9.2 | 2026-12-24 范遥潜伏跳过行动不切阵营（机会留给队友）、不消耗额外行动配额
 // V6.9.3 | 2026-12-24 pendingAttach 改按蝴蝶职业判据，不再点名小昭身份
 // V6.11.0 | 2026-12-25 阶段 1.1：全量记忆体同步改走 withStatWrite，去掉手工开关 _allowStatWrite

@@ -1,7 +1,8 @@
 // modules/355-team-hex-bonuses.js — 团队海克斯增益实现（圣火令/严阵以待/摄魂/carry 加成/背水回合判定/众志成城），从 modules/351 拆出
 // 预估字节数：约 19.0 KB（19456 字节）
+// V1.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
-export const VER = 'modules/355-team-hex-bonuses.js V1.0.0';
+export const VER = 'modules/355-team-hex-bonuses.js V1.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
@@ -14,6 +15,7 @@ import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithP
 import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister } from './358-hex-effect-impls.js';
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -58,7 +60,8 @@ export function applySoulDrain(unit, casterActiveBuffs, ctx) {
     const hasTeam = hasBuff(casterActiveBuffs, BUFF_TYPES.SOUL_DRAIN);
     // 妹永久摄魂：团队摄魂过期后由 preparePermanentSoulDrain 每回合随机点名
     //   1 名敌方（写 _soulDrainRounds=2），此处只认 rounds>0 才削（基础值、不吃姊增强），稳态约 2 人同时在削。
-    const permanentHit = !hasTeam && (unit.state?._soulDrainRounds || 0) > 0;
+    const sdInst = getEffectInstance(unit, 'soulDrain');
+    const permanentHit = !hasTeam && !!(sdInst && sdInst.rounds > 0);
     if (!hasTeam && !permanentHit) return;
     const cfg = CONFIG.BUFFS.soulDrain;
     // 姊增强接线：仅团队版生效（施法方小昭·姊存活在场 → 减攻 -30%→-45%、逆风每多 1 人 -5%→-10%，hexEnhance.soulDrain）
@@ -94,7 +97,7 @@ export function preparePermanentSoulDrain(casterSide, targetSide, ctx) {
     const pool = targetSide.filter(u => isEffectivelyAlive(u) && !isHorseUnit(u) && !isSummonUnit(u));
     if (!pool.length) return;
     const pick = pool[ctx.rng.nextInt(0, pool.length - 1)];
-    pick.state._soulDrainRounds = enh.pointRounds;
+    addEffectInstance(pick, 'soulDrain', { owner: '摄魂', label: '摄魂削攻', rounds: enh.pointRounds });
 }
 
 // 受益面含拒马与狮子。副作用：拒马吃到攻加成后 atk>0，不再走「拒马休息」。

@@ -2,11 +2,12 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 // modules/352-hex-hooks-registry.js — 海克斯 219 注册面（团队加成/效果安装器/回合钩子/选人/窗口/属性钩子），从 modules/331 拆出
 // 预估字节数：约 12.2 KB（12521 字节）
+// V1.1.3 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.3（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.1 | 2026-12-23 351 拆分后改从 355/356/357 直接导入
 // V1.0.0 | 2026-12-23 从 modules/331-custom-effects.js 拆出：所有 219 注册调用集中于此
 import { isActed, setActed } from '../core/218-state-keys.js';
-export const VER = 'modules/352-hex-hooks-registry.js V1.1.2';
+export const VER = 'modules/352-hex-hooks-registry.js V1.1.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 const HEX = createLifecycleRegistrar();
@@ -58,8 +59,8 @@ HEX.install('lastStandTeams', ({ A, B }) => setLastStandTeams(A, B));
 HEX.install('flyerRegen', ({ eventBus: bus, A, B }) => { subscribeSignal(bus, SIGNAL_TYPES.ON_UNIT_DEATH, 30, (data) => { onUnitDeathFlyerRegen(data, A, B, data.log); }); });
 
 HEX.prep('permanentSoulDrain', ({ A, B, rng }) => {
-    A.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
-    B.forEach(u => { if (u.state._soulDrainRounds > 0) u.state._soulDrainRounds -= 1; });
+    A.forEach(u => { const sd = getEffectInstance(u, 'soulDrain'); if (sd && sd.rounds > 0) updateEffectInstance(u, 'soulDrain', { rounds: sd.rounds - 1 }); });
+    B.forEach(u => { const sd = getEffectInstance(u, 'soulDrain'); if (sd && sd.rounds > 0) updateEffectInstance(u, 'soulDrain', { rounds: sd.rounds - 1 }); });
     preparePermanentSoulDrain(A, B, { rng });
     preparePermanentSoulDrain(B, A, { rng });
 });

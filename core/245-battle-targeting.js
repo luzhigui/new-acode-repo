@@ -1,8 +1,9 @@
 // core/245-battle-targeting.js — 战场站位/行动门禁/标签/叠加/可选目标/受益池（从 core/203 拆出）
 // 预估字节数：约 14.5 KB（约 14650 字节）
+// V1.0.2 | 2026-12-29 遮挡判定改读布袋效果实例 bagTrap（原 _inBag）
 // V1.0.1 | 2026-12-25 阶段 1.3：状态机判据改经 core/202 isUnitInFsmState，不再直读 unit._fsm
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出选敌与行动判据；203 保留兼容转口
-export const VER = 'core/245-battle-targeting.js V1.0.1';
+export const VER = 'core/245-battle-targeting.js V1.0.2';
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
 import { isUnitInFsmState } from './202-unit.js';
 import { CONFIG } from './201-config-5v5.js';
@@ -10,6 +11,7 @@ import { getBattleRng, getStat } from './214-battle-shared.js';
 import { STATE_TAGS, hasStateTag, isControlled, isPendingDeath } from './218-state-keys.js';
 import { ROLE_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { getFangLevelPure } from '../infra/102-core-utils.js';
+import { getEffectInstance } from './248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -43,7 +45,7 @@ export function isAirborne(unit) {
 //   同体排除走 sameUnit（引用同或 uid 同）：跨步 clone 副本 uid 相同、引用不同，用 !== 会漏排除。
 export function isInBag(units, unit) {
     if (!unit || !Array.isArray(units)) return false;
-    return units.some(c => c && !sameUnit(c, unit) && c.state && c.state._inBag && c.state._inBag.targetUid === unit.uid);
+    return units.some(c => { if (!c || sameUnit(c, unit)) return false; const bag = getEffectInstance(c, 'bagTrap'); return !!(bag && bag.targetUid === unit.uid); });
 }
 
 // 纯前排口径（无 RNG 兜底）：各纵列最前的存活非飞天单位。供 UI 拖拽 / 近战硬规则复用，

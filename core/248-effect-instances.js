@@ -1,5 +1,6 @@
 // core/248-effect-instances.js — 效果卡实例容器 + 每回合重挂驱动（已生效效果不随技能卡归还变孤儿）
 // 预估字节数：约 7.5 KB
+// V1.2.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.2.0（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-25 技能交互骨架第 1 期
 // V1.1.0 | 2026-12-26 主梁 3：新增参数化效果积木注册表（registerEffectBlock / validateEffectBlocks / runEffectBlocks），
 //   纯数据机制可用「积木 key + 参数」组合，不必再写 registerMechanicHandler；积木实现由 modules/381 等模块侧注册。

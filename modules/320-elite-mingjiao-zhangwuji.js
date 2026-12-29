@@ -2,6 +2,7 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
 // 预估字节数：约 30.7 KB（约 31410 字节）
+// V2.1.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 2.1.2（本轮核心改动为架构迁移/拆分收口）
 // V2.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V2.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V2.1.1 | 2026-12-28 补回迁移技能卡时丢失的专属奥义「奥义·九阳大成」registerEnergyUlt 注册（修复 energy-ult-case 张无忌用例基线红）
 // V1.6.6 | 2026-12-23 武学奇才：取消 _isLinkAttack 挡追加出手，连击追加命中也可再抽奇才
@@ -9,7 +10,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.1';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -29,6 +30,7 @@ import { fmtNum, pushFact } from '../infra/102-core-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit } from '../core/220-unit-watch.js';
 import { registerTokenDropModifier } from '../core/208-registry-elite.js';
+import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 
 // 圣火令掉落修饰：holyTokenLuck（气运倍率/首杀必掉/圣火令门控）与武学奇才必掉均由本模块提供，
 // core/212 只按 core/208 钩子契约汇总倍数/必掉/首杀标记，不再在 core 里点名角色与 buff。
@@ -235,10 +237,10 @@ registerAbilityCard({
                 if (isSkillAblated(zhang, 'poZhang')) return;   // 831 消融：关『破障』
                 const target = data.target;
                 if (!target || !target.alive) return;
-                const shield = (getStateShield(target) || 0) + (target.state._shieldExtra || 0) + (getStatePermShield(target) || 0);
+                const shield = (getStateShield(target) || 0) + getExtraShieldPool(target) + (getStatePermShield(target) || 0);
                 if (shield <= 0) return;
                 setStateShield(target, 0);
-                target.state._shieldExtra = 0;
+                setExtraShieldPool(target, 0);
                 setStatePermShield(target, 0);
                 emitHpChange(target, {
                     hp: target.hp, maxHp: target.maxHp, alive: target.alive,

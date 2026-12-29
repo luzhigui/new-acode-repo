@@ -3,7 +3,7 @@ import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../cor
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 13.6 KB（13920 字节）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/376-hanlisa-burst.js V1.0.0';
+export const VER = 'modules/376-hanlisa-burst.js V1.0.1';
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { enemyTeamOf } from '../core/203-battle-utils.js';
 import { emitStateChange } from '../infra/108-state-change.js';
@@ -13,6 +13,8 @@ import { resolveDeaths } from '../core/211-battle-attack-steps.js';
 import { FACT_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
+import { getEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 
 export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     if (!data || !data.forced) return;   // 每单位行动后的 forced:false 广播不结算
@@ -24,12 +26,13 @@ export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     // 蓄过一次必须再各触发一次九阳/寒毒才能再蓄 —— 爆发结算即清标记
     hls.state._hlsJiuYangDone = false;
     hls.state._hlsHanBingDone = false;
-    hls.state._hlsExtraBonus = 0;   // 额外基数用完清零，下一轮蓄力重新累计
+    removeEffectInstance(hls, 'hlsChargeBonus');   // 额外基数用完清零，下一轮蓄力重新累计
     const decls = [];   // ROUND_END 无 declarations 通道，本地攒齐后统一走 core/217 应用器
     const enemies = enemyTeamOf(hls, A, B);
     const buckets = Array.isArray(hls.state._hlsTaken) ? hls.state._hlsTaken.slice(-xl.recentRounds) : [];
     // N = 最近 recentRounds 回合承伤桶总和 + 蓄力期被雄鹰恢复累加的额外基数（攻击力原值，真伤）。
-    const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + (hls.state._hlsExtraBonus || 0));
+    { const hb = getEffectInstance(hls, 'hlsChargeBonus'); var extraBase = (hb && hb.amount) || 0; }
+    const N = Math.floor(buckets.reduce((s, v) => s + (v || 0), 0) + extraBase);
 
     // —— 瞄准位：player/503 回合末交互写入优先（华丽模式按住-拖-松手）；
     //    没写（简单/全自动/快进/AI/PVP）一律走下方按列穿深 AoE（确定性，无掷骰）
@@ -169,5 +172,5 @@ export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     resolveDeaths(data.A, data.B, data.log);
     // 蓄力结束护盾消散
     setStateShield(hls, 0);
-    hls.state._shieldExtra = 0;   // 20% 独立池随爆发一并清零（2026-11-18 老板拍板）
+    setExtraShieldPool(hls, 0);   // 20% 独立池随爆发一并清零（2026-11-18 老板拍板）
 }
