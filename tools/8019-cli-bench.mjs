@@ -1,4 +1,4 @@
-// tools/8019-cli-bench.mjs V1.1.0 | 2026-12-28
+// tools/8019-cli-bench.mjs V1.1.1 | 2026-12-29
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
@@ -11,13 +11,17 @@
 //   node tools/8019-cli-bench.mjs elite --runs 100                  # 主表·自然出场（六名精英谁在场记给谁）
 //   node tools/8019-cli-bench.mjs none  --runs 100                  # 无精英基线（明教胜率）
 //   node tools/8019-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
-//   node tools/8019-cli-bench.mjs balance --runs 400                 # 四职业平衡（16 格 × N 场，与 809 同口径，无海克斯）
+//   node tools/8019-cli-bench.mjs balance --runs 100 --hex --enemy-hex  # 四职业平衡（16 格 × N 场，与 809 默认同口径：双海克斯）
+//   node tools/8019-cli-bench.mjs balance --runs 400                 # 四职业平衡·无海克斯（与 809 关掉海克斯同口径）
 //
-// 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、--enemy-hex（六大派也选海克斯）、
+// 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、
+//   --hex（四职业平衡明教侧选海克斯；与 --enemy-hex 同用即双海克斯，与 809 默认一致）、
+//   --enemy-hex（六大派也选海克斯；四职业平衡下需与 --hex 同用）、
 //   --no-energy（正式评测关闭能量机制：子进程把 config.energyUlt 的 attackGain/hitMin/hitMax 置 0，用于对照能量影响）
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
-//   按关分片跑，父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
+//   父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
+// 预估字节数：约 31 KB
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,12 +116,13 @@ async function runChild() {
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
 if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance', 'energy'].includes(cmd)) {
-    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 22).join('\n'));
+    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 24).join('\n'));
     process.exit(cmd ? 1 : 0);
 }
 
 const RUNS = Number(args.runs || 100);
 const SEED = Number(args.seed || Date.now());
+const HEX = !!args['hex'];
 const ENEMY_HEX = !!args['enemy-hex'];
 const NO_ENERGY = cmd === 'energy' ? false : !!args['no-energy'];   // energy 子命令由 worker 内部同种子切 on/off，不吃外部 --no-energy
 const ENERGY_CAREER_LIST = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
@@ -150,18 +155,16 @@ if (cmd === 'balance') {
     for (const r of BAL_ROLES) positions[r] = [3, 4, 6, 8];
     for (let ai = 0; ai < BAL_ROLES.length; ai++) {
         for (let ei = 0; ei < BAL_ROLES.length; ei++) {
-            for (let c = 0; c < Math.ceil(RUNS / CHUNK); c++) {
-                const rounds = Math.min(CHUNK, RUNS - c * CHUNK);
-                if (rounds <= 0) continue;
-                allJobs.push({
-                    key: `${ai}_${ei}`, stage: 0,
-                    msg: {
-                        jobId: 0, kind: 'balance',
-                        ai, ei, allyRole: BAL_ROLES[ai], enemyRole: BAL_ROLES[ei], rounds,
-                        positions, hexEnabled: false, enemyHex: ENEMY_HEX, masterSeed: SEED, pairedSeed: true
-                    }
-                });
-            }
+            // 与网页 809 一致：每格单 job 整批跑。worker balance 没有 startIndex，
+            // 若按 CHUNK 拆片，每片会用同一批种子重开（400 场实际只算 50 场重复 8 次）。
+            allJobs.push({
+                key: `${ai}_${ei}`, stage: 0,
+                msg: {
+                    jobId: 0, kind: 'balance',
+                    ai, ei, allyRole: BAL_ROLES[ai], enemyRole: BAL_ROLES[ei], rounds: RUNS,
+                    positions, hexEnabled: HEX, enemyHex: HEX && ENEMY_HEX, masterSeed: SEED, pairedSeed: true
+                }
+            });
         }
     }
 } else if (cmd === 'energy') {
@@ -238,7 +241,10 @@ if (cmd === 'balance') {
 }
 
 const pool = Math.max(1, Math.min(Number(args.jobs || (os.cpus().length - 1) || 2), allJobs.length));
-console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${ENEMY_HEX ? ' ｜ 双海克斯' : ''}${NO_ENERGY ? ' ｜ 能量关闭' : ''}`);
+const hexTag = cmd === 'balance'
+    ? (HEX ? (ENEMY_HEX ? ' ｜ 双海克斯' : ' ｜ 明教海克斯') : '')
+    : (ENEMY_HEX ? ' ｜ 双海克斯' : '');
+console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${hexTag}${NO_ENERGY ? ' ｜ 能量关闭' : ''}`);
 
 // 动态派活：谁先空出来谁领下一个 job —— 单位之间耗时差很大（35 回合的磨血局能比速杀慢十几倍），
 //   静态切分会把长尾全压在一个进程上（实测 5 进程只快 1.2 倍）；动态派活才能按实际速度摊平。

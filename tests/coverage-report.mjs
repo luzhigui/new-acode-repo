@@ -1,4 +1,4 @@
-export const VER = 'tests/coverage-report.mjs V1.1.2';
+export const VER = 'tests/coverage-report.mjs V1.1.3';
 import { readFileSync } from 'node:fs';
 import { evidenceBlock } from './_lib/stderr-evidence.mjs';
 if (process.argv.includes('--selfcheck')) {
@@ -53,19 +53,25 @@ function buildReport() {
         return;
     }
     rows.sort((a, b) => a.trig - b.trig);
-    console.log(`规则覆盖度：${rows.length} 条规则 / ${total} 场（触发 = pass + fail）\n`);
-    console.log('  触发   占比    pass/fail/skip    规则');
     const normName = (n) => String(n || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/[（(]回归[)）]\s*$/, '').trim();
+    const zeroAll = rows.filter(x => x.trig === 0);
+    const zeroExempt = zeroAll.filter(x => IDLE_WHITELIST.has(normName(x.name)));
+    const zero = zeroAll.filter(x => !IDLE_WHITELIST.has(normName(x.name)));
+    const thin = rows.filter(x => x.trig > 0 && total && x.trig / total < WARN_RATE);
+    // V1.1.3：判红（行内 ❌ 来自 rules-replay 的 fail>0 且未转交）与零触发（空转）必须分列计数，
+    //          否则报告一眼看过去会把「规则判红」误读成「覆盖缺口」（#490/#497 已连续两轮误读）。
+    const redAll = rows.filter(x => /^❌/.test(x.name));
+    const transferAll = rows.filter(x => /^⚠️/.test(x.name));
+    console.log(`规则覆盖度：${rows.length} 条规则 / ${total} 场（触发 = pass + fail）`);
+    console.log(`  · 判红 ${redAll.length} 条（规则自身 fail>0）  · 已转交 ${transferAll.length} 条  · 零触发 ${zeroAll.length} 条  · 覆盖偏薄 ${thin.length} 条`);
+    console.log('  （行内 ❌ = 判红；行尾 ⏭白名单 = 结构性零触发；行尾 ⚠ = 覆盖偏薄）\n');
+    console.log('  触发   占比    pass/fail/skip    规则');
     for (const x of rows) {
         const rate = total ? (x.trig / total * 100).toFixed(1) + '%' : '-';
         const flag = x.trig === 0 ? (IDLE_WHITELIST.has(normName(x.name)) ? ' ⏭白名单' : ' ❌') : (total && x.trig / total < WARN_RATE ? ' ⚠' : '');
         console.log(String(x.trig).padStart(5), String(rate).padStart(7),
             String(x.pass + '/' + x.fail + '/' + x.skip).padEnd(15), x.name + flag);
     }
-    const zeroAll = rows.filter(x => x.trig === 0);
-    const zeroExempt = zeroAll.filter(x => IDLE_WHITELIST.has(normName(x.name)));
-    const zero = zeroAll.filter(x => !IDLE_WHITELIST.has(normName(x.name)));
-    const thin = rows.filter(x => x.trig > 0 && total && x.trig / total < WARN_RATE);
     if (zeroExempt.length) {
         console.log(`\n⏭ 白名单内结构性零触发 ${zeroExempt.length} 条（rule-idle-selftest 已取证登记，不算空转；不改退码）：`);
         for (const x of zeroExempt) console.log('   · ' + x.name);
