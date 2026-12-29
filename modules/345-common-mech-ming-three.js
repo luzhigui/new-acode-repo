@@ -1,5 +1,5 @@
 // modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
-// 预估字节数：约 19 KB（约 19028 字节）
+// 预估字节数：约 18.4 KB（18832 字节）
 // 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
@@ -9,6 +9,7 @@
 //   · 胡青牛（见死不救）保持原机制安装路径（空智偷它仍走 mechanics 路径）。
 // V1.5.1 | 2026-12-28 范遥血仇/冷谦反噬/胡青牛护盾三处敌我判断改走 core/203 teamOf 统一关系（不再按 camp 判）
 import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
+// V1.5.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
 export const VER = 'modules/345-common-mech-ming-three.js V1.5.2';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';

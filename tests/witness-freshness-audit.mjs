@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-export const VER = 'tests/witness-freshness-audit.mjs V1.0.0';
+export const VER = 'tests/witness-freshness-audit.mjs V1.0.1';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SELF = 'witness-freshness-audit.mjs';
 const FAMILY = [
@@ -58,9 +58,9 @@ const FAMILY = [
     {
         id: 'F08', file: 'tests/ver-drift-selftest.mjs', kind: '过期登记计数',
         in: /const EXPECT_NO_LOG = \d+;/, gone: null,
-        form: '断言⑬「有 VER 无日志文件数 == 登记值」：按 main 实测重校的计数快照（当前登记 247，本轮实测 227 已不一致）',
+        form: '断言⑬「有 VER 无日志文件数 == 登记值」：按 main 实测重校的计数快照（当前登记 247，2026-12-29 main 实测 473 已不一致；27bd4ad0 瘦身删日志后）',
         verdict: '待确认',
-        note: '计数/登记快照属阈值口径红线，按协议不自行改数；待拍板：是否按 main 实测 247→227（与 ver-drift 其余 20 条漂移一并清）',
+        note: '计数/登记快照属阈值口径红线，按协议不自行改数；待拍板：是否按 main 实测 247→473（与 ver-drift 其余 3 条格式 B/C/D 下限一并处理）',
     },
     {
         id: 'F09', file: 'tests/coverage-semantics-behavior-probe.mjs', kind: '写死样本下界',
