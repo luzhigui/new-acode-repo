@@ -2704,6 +2704,7 @@
       "flag": "isKongWen",
       "tier": "weak",
       "sect": "少林",
+      "role": "防战",
       "summon": false,
       "everyday": true,
       "enemyOrder": 0,
