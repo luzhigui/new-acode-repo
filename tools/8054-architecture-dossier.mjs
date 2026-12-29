@@ -1,0 +1,207 @@
+// tools/8054-architecture-dossier.mjs — 角色机制档案 + type handler 终态分类表（只读信息工具，不是门禁）
+// 预估字节数：约 8 KB
+// V1.0.0 | 2026-12-29 架构持续优化 1+2：输入角色名输出「内容声明 / 积木 / 技能卡 / 出现文件」总览；
+//   --handlers 输出 core/219 剩余 29 个 type handler 的终态归属分类；--json 输出机器可读结果。
+// 用法：
+//   node tools/8054-architecture-dossier.mjs 张无忌
+//   node tools/8054-architecture-dossier.mjs --handlers
+//   node tools/8054-architecture-dossier.mjs --state
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const gd = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', '001-game-data.json'), 'utf8'));
+const chars = gd.characters || {};
+const names = Object.keys(chars);
+
+const DIRS = ['core', 'modules', 'ui', 'player', 'render', 'fx'];
+const srcFiles = [];
+for (const dir of DIRS) {
+    const p = path.join(ROOT, dir);
+    if (!fs.existsSync(p)) continue;
+    for (const f of fs.readdirSync(p).filter(x => x.endsWith('.js'))) {
+        srcFiles.push({ file: `${dir}/${f}`, src: fs.readFileSync(path.join(p, f), 'utf8') });
+    }
+}
+
+function parseCards() {
+    const cards = [];
+    for (const { file, src } of srcFiles) {
+        let idx = 0;
+        while ((idx = src.indexOf('registerAbilityCard(', idx)) >= 0) {
+            const seg = src.slice(idx, idx + 4000);
+            const id = (seg.match(/\bid\s*:\s*['"]([^'"]+)['"]/) || [])[1] || '(未命名)';
+            let owner = (seg.match(/owner\s*:\s*['"]([^'"]+)['"]/) || [])[1] || '';
+            if (!owner) {
+                const ref = seg.match(/owner\s*:\s*([A-Za-z_$][\w$]*)\s*\.\s*name/);
+                if (ref) {
+                    const constRe = new RegExp(`const\\s+${ref[1]}\\s*=\\s*\\{[\\s\\S]{0,400}?name\\s*:\\s*['"]([^'"]+)['"]`);
+                    owner = (src.match(constRe) || [])[1] || '';
+                }
+            }
+            const label = (seg.match(/label\s*:\s*['"]([^'"]+)['"]/) || [])[1] || '';
+            const mechanicType = (seg.match(/mechanicType\s*:\s*['"]([^'"]+)['"]/) || [])[1] || '';
+            cards.push({ id, owner, label, mechanicType, file });
+            idx += 'registerAbilityCard('.length;
+        }
+    }
+    return cards;
+}
+
+function parseHandlers() {
+    const out = [];
+    for (const { file, src } of srcFiles) {
+        const re = /registerMechanicHandler\(MECHANIC_TYPES\.([A-Z_0-9]+)/g;
+        let m;
+        while ((m = re.exec(src))) {
+            const line = src.slice(0, m.index).split('\n').length;
+            out.push({ type: m[1], file, line });
+        }
+    }
+    return out;
+}
+
+// 终态分类表：不追求 100% 卡化；专属复杂机制归舞台/卡，通用管线留 type。
+const HANDLER_TARGET = {
+    // 通用管线 / 参数化机制（跨角色共用或已是纯数据参数化）
+    DOT_TICK: ['通用管线', 'DOT 结算原语，由 stateKey/factKey 参数化'],
+    DAMAGE_REFLECT: ['通用管线', '反伤护盾，由 reflectRatio/defDown 参数化'],
+    STAT_ABSORB: ['通用管线', '属性吸收，参数化机制'],
+    LINK_ATTACK: ['通用管线', '联动攻击管线'],
+    FOLLOW_ATTACK: ['通用管线', '追击管线'],
+    CHAIN_CLAW: ['通用管线', '锁链爪管线'],
+    MONK_FIXED_BUFF: ['通用管线', '少林固定增益'],
+    TAIJI_PUSH: ['通用管线', '太极推人'],
+    SHAOLIN_YI_JIN: ['通用管线', '少林易筋'],
+    KONGTONG_QI_SHANG: ['通用管线', '崆峒七伤'],
+    EMEI_SWORD_INTENT: ['通用管线', '峨眉剑意'],
+    KU_LIAN: ['通用管线', '苦练累计'],
+    XIN_HUN: ['通用管线', '心魂标记'],
+    XING_FEN: ['通用管线', '兴奋状态'],
+    YUANZHEN_REVEAL: ['通用管线', '元真显形'],
+    BAG_TRAP: ['通用管线', '布袋陷阱，数据驱动'],
+    PHANTOM_DISGUISE: ['通用管线', '幻影伪装'],
+    STEAL_SKILL: ['通用管线', '偷学技能管线'],
+    WU_CHI: ['通用管线', '无忌专属通用管线'],
+    ANTI_POISON: ['通用管线', '防化解毒，数据驱动'],
+    DESPERATE: ['通用管线', '拼命弟子，数据驱动'],
+    // 专属复杂舞台 / 技能卡候选（改卡不改核心）
+    CRAZY: ['专属舞台/卡', '周颠癫传导，多段状态舞台'],
+    SUMMON_BENGBENG: ['专属舞台/卡', '召唤蹦蹦，跨回合召唤舞台'],
+    HU_QING_NIU_FIELD: ['专属舞台/卡', '胡青牛见死不救场地'],
+    KONG_WEN_FIRE: ['专属舞台/卡', '空闻业火焚身多阶段'],
+    BAN_SHU_XIAN_POISON: ['专属舞台/卡', '半熟仙毒专属流程'],
+    BLAZE_LION_KING: ['专属舞台/卡', '炎魔狮王首领舞台'],
+    DEMON_XIEXUN: ['专属舞台/卡', '魔化谢逊魔王舞台'],
+    KONG_XING_CLAW: ['专属舞台/卡', '空性龙爪手专属流程'],
+    // 伴侣/特殊单位内部机制
+    CRAZY_PENDING: ['专属舞台/卡', '占位']
+};
+
+function cardOf(name) { return parseCards().filter(c => c.owner === name); }
+
+function roleDossier(name) {
+    const ch = chars[name];
+    if (!ch) return null;
+    const mechs = Array.isArray(ch.mechanics) ? ch.mechanics : [];
+    const skills = ch.skills && typeof ch.skills === 'object' ? Object.keys(ch.skills) : [];
+    const mechanics = mechs.map(m => ({
+        type: m && m.type ? m.type : '',
+        blocks: m && Array.isArray(m.blocks) ? m.blocks.map(b => b.key).filter(Boolean) : [],
+        targetRule: m && m.targetRule ? m.targetRule : '',
+        hasLegacyInner: !!(m && ['onHitEffects', 'beforeDamageEffects', 'attributeMods', 'dodgeRules'].some(k => Array.isArray(m[k]) && m[k].length > 0))
+    }));
+    const cards = cardOf(name);
+    const files = srcFiles.filter(x => x.src.includes(`'${name}'`) || x.src.includes(`"${name}"`)).map(x => x.file);
+    return {
+        name,
+        skills,
+        mechanics,
+        cards,
+        files,
+        energyUlt: srcFiles.filter(x => /registerEnergyUlt\s*\(/.test(x.src) && (x.src.includes(name) || x.file.includes('373'))).map(x => x.file)
+    };
+}
+
+function printRole(d) {
+    console.log(`══ 角色机制档案：${d.name} ══`);
+    console.log(`技能键（${d.skills.length}）：${d.skills.join('、') || '无'}`);
+    if (!d.mechanics.length) console.log('内容机制：无（纯数据白板或仅技能参数）');
+    d.mechanics.forEach((m, i) => {
+        const bits = [];
+        if (m.type) bits.push(`type=${m.type}`);
+        if (m.blocks.length) bits.push(`blocks=${m.blocks.join('+')}`);
+        if (m.targetRule) bits.push(`targetRule=${m.targetRule}`);
+        if (m.hasLegacyInner) bits.push('⚠旧内层效果数组');
+        console.log(`机制[${i}]：${bits.join(' · ') || '（仅参数/文案）'}`);
+    });
+    if (d.cards.length) d.cards.forEach(c => console.log(`技能卡：${c.id}（${c.label || '无标题'}）@ ${c.file}${c.mechanicType ? ` · mechanicType=${c.mechanicType}` : ''}`));
+    else console.log('技能卡：无');
+    console.log(`涉及源码文件（${d.files.length}）：${d.files.join('、') || '无'}`);
+}
+
+const args = process.argv.slice(2);
+const json = args.includes('--json');
+
+if (args.includes('--handlers')) {
+    const handlers = parseHandlers();
+    const rows = handlers.map(h => {
+        const hit = HANDLER_TARGET[h.type] || ['未分类', '新出现 handler，请补终态分类'];
+        return { type: h.type, category: hit[0], reason: hit[1], file: h.file, line: h.line };
+    }).filter(r => r.type !== 'CRAZY_PENDING');
+    if (json) {
+        console.log(JSON.stringify(rows, null, 2));
+    } else {
+        console.log(`type handler 终态分类表（共 ${rows.length} 个）`);
+        console.log('类型\t终态归属\t位置\t说明');
+        for (const r of rows) console.log(`${r.type}\t${r.category}\t${r.file}:${r.line}\t${r.reason}`);
+        const unknown = rows.filter(r => r.category === '未分类');
+        if (unknown.length) { console.error(`⚠ 未分类 handler ${unknown.length} 个`); process.exitCode = 1; }
+    }
+} else if (args.includes('--state')) {
+    const counter = new Map();
+    for (const { src } of srcFiles) {
+        const re = /\.state\.(_[A-Za-z0-9_]+)\s*=(?!=)|\.state\.(_[A-Za-z0-9_]+)\b/g;
+        let m;
+        while ((m = re.exec(src))) {
+            const key = m[1] || m[2];
+            const rec = counter.get(key) || { key, reads: 0, writes: 0 };
+            if (m[1]) rec.writes++; else rec.reads++;
+            counter.set(key, rec);
+        }
+    }
+    const rows = [...counter.values()].sort((a, b) => (b.writes + b.reads) - (a.writes + a.reads));
+    if (json) console.log(JSON.stringify(rows, null, 2));
+    else {
+        console.log(`state._ 字段使用清单（${rows.length} 个字段；按总引用降序）`);
+        console.log('字段\t写\t读');
+        for (const r of rows) console.log(`${r.key}\t${r.writes}\t${r.reads}`);
+    }
+} else if (args.includes('--summary')) {
+    const handlers = parseHandlers();
+    const classified = handlers.filter(h => HANDLER_TARGET[h.type]);
+    const cards = parseCards();
+    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length };
+    if (json) console.log(JSON.stringify(summary, null, 2));
+    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）`);
+} else {
+    const target = args.find(a => !a.startsWith('--'));
+    if (target) {
+        const d = roleDossier(target);
+        if (!d) { console.error(`未找到角色：${target}`); process.exit(1); }
+        if (json) console.log(JSON.stringify(d, null, 2)); else printRole(d);
+    } else {
+        const cards = parseCards();
+        console.log(`角色机制档案索引（${names.length} 个角色，技能卡 ${cards.length} 张）`);
+        for (const n of names) {
+            const d = roleDossier(n);
+            const tags = [];
+            if (d.mechanics.some(m => m.type)) tags.push('type');
+            if (d.mechanics.some(m => m.blocks.length)) tags.push('blocks');
+            if (d.cards.length) tags.push('card');
+            if (!tags.length && !d.skills.length) tags.push('白板');
+            console.log(`${n}\t${tags.join('+') || 'skill参数'}\t${d.files.length} 文件`);
+        }
+        console.log('用法：node tools/8054-architecture-dossier.mjs <角色名> | --handlers | --state | --summary [--json]');
+    }
+}

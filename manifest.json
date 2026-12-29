@@ -1,5 +1,5 @@
 {
- "ver": "4becefb3599ca86a4ba6ff553bfaea4f7f6dde46323eda625817772ba343df08",
+ "ver": "2d543d5547905d478b0fc762b2bdf66728c7bf67f8fb01f1dc2a2889095823dc",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -89,7 +89,7 @@
   ],
   [
    "core/218-state-keys.js",
-   "6d11ee825b31ba3e62aba9580a09cb11df359d11c8b25186c88233561ede81ff"
+   "cd2185393b1b8cbf0c9155be51492684a99cc4f5be89016b04b29aa479a166d7"
   ],
   [
    "core/219-mechanic-registry.js",
@@ -137,7 +137,7 @@
   ],
   [
    "core/230-battle-role-hooks.js",
-   "72d4a917d1033266f3ca114aa82e86e339e3d1b7e8ef920067ba0566e69062ee"
+   "6ce839930a35d1a05e8a207b93f65727f7896c236feb4bcac8aa4bc3aaeef4d0"
   ],
   [
    "core/231-attack-damage.js",
@@ -437,7 +437,7 @@
   ],
   [
    "infra/112-store-schema.js",
-   "7dcf300fb6feffefb6c92311e6986688d3b8eaab74906f2aeebb1f13c1906bbe"
+   "c5c507b903f58386c38d3edbcf0303be63aa13cbfed71f1ef2e5fe85221e8e30"
   ],
   [
    "infra/113-report-scope.js",
@@ -557,7 +557,7 @@
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
-   "2d382d41385a69ebff790e19c6c1e135dda3e7db99983a1195624263d308346d"
+   "d6a1d32596bc8c04e7afaca33175516eb4340b89a361ce71a887c59c9655d5c6"
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
@@ -633,7 +633,7 @@
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "f77b3eac3a6807ba2412d9b524bdea5e266ec34c144a92fb420c9cd850e9cb5f"
+   "f81736c4d7bd382d642829d4057326ce3adca5117ab5e1bde91036b38fd52b80"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -789,7 +789,7 @@
   ],
   [
    "player/503-player-core.js",
-   "9442b8b01f02d1795f3f1cfdc3740951a401f9f5dbe2c413765f4c20f6761c8b"
+   "950f82744065809787c09c67f4af0fc06875242e30b5057184b809c382015069"
   ],
   [
    "player/504-player-play-step.js",
@@ -993,7 +993,7 @@
   ],
   [
    "ui/706-main-battle.js",
-   "628fd9bd9163909065c65aa52537c63aea0bce2b64c2d1da324254147625cb3b"
+   "1dc7365b2b4dcc4bbaf605cf428328b7c6ac1ffba81ae5014679cdcf3d4a47e9"
   ],
   [
    "ui/707-audio-control.js",
@@ -1145,7 +1145,7 @@
   ],
   [
    "ui/747-main-start-battle.js",
-   "e109bb51e43529de842b25e36841ea5e80dbcec27714a60b80272ac5af4e8016"
+   "d637ec92e09c5ff4cfc4e9d58ac7e1135b8885d2341c57e0b4c15459fb1410b6"
   ],
   [
    "ui/748-main-dom-init.js",
