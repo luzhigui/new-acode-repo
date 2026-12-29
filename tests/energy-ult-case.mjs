@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.4';
+export const VER = 'tests/energy-ult-case.mjs V1.0.5';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const U = (p) => pathToFileURL(join(ROOT, p)).href;
 globalThis.window = globalThis;
@@ -310,7 +311,7 @@ await testUlt('小昭·妹·天罗地网', [{ name: '小昭·妹', m: 104, role:
     note: !!fact && String(fact.data.note || '').includes('蛛袭')
 }));
 await testUlt('空智·醍醐灌顶', [{ name: '空智', m: 104 }], '奥义·醍醐灌顶', (res, fact, snap) => ({
-    wuchi: !!snap && (snap.state._wuChiDodgeBonus || 0) >= 0.01 - 1e-9 && (snap.state._wuChiHitBonus || 0) >= 1 - 1e-9,
+    wuchi: !!snap && ((((getEffectInstance(snap, 'wuChiBonus') || {}).dodge) || 0) >= 0.01 - 1e-9) && ((((getEffectInstance(snap, 'wuChiBonus') || {}).hit) || 0) >= 1 - 1e-9),
     note: !!fact && String(fact.data.note || '').includes('七项顿悟')
 }));
 await testUlt('通用·防战固守', [{ name: '空见', m: 104 }], '奥义·固守', (res, fact) => ({
@@ -321,7 +322,7 @@ await testUlt('通用·战士职业精进', [{ name: '胖远桥', m: 104 }], '�
     mods: !!snap && !!(snap._mods && ((snap._mods.atk || []).some(m => m.group === 'energyUltRoleBonus') || (snap._mods.def || []).some(m => m.group === 'energyUltRoleBonus') || (snap._mods.maxHp || []).some(m => m.group === 'energyUltRoleBonus')))
 }));
 await testUlt('通用·飞行凌空', [{ name: '防化弟子', m: 104 }], '奥义·凌空', (res, fact, snap) => ({
-    layers: !!snap && snap.state._energyFlyerLeft === 3,
+    layers: !!snap && ((getEffectInstance(snap, 'energyFlyer') || {}).charges || 0) === 3,
     note: !!fact && String(fact.data.note || '').includes('未命中概率 +30%'),
     miss: (() => { const mb = getMissBreakdown({ role: '战士', state: {} }, [], [], snap); return mb.sources.some(s => s.label === '凌空×3' && s.value === 30); })()
 }));
@@ -407,19 +408,20 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
             [{ name: '张无忌', m: 104, role: '飞行', hp: 5000, atk: 10, def: 0 }, DUMMY, DUMMY, DUMMY, DUMMY],
             [{ name: '何太冲', m: 104, role: '战士', hp: 5000, atk: 10, def: 0 }, DUMMY, DUMMY, DUMMY, DUMMY], rng);
         const target = ally[0], attacker = enemy[0];
-        target.state._energyFlyerLeft = 3;
+        addEffectInstance(target, 'energyFlyer', { owner: target.name, label: '飞行·凌空', rounds: 0, charges: 3 });
         const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
         const rig = new SeededRNG(20261229);
         rig.nextInt = () => 20;
         setBattleRng(rig);
         const trace = [];
         for (let i = 0; i < 3; i++) {
-            const before = target.state._energyFlyerLeft;
+            const before = (getEffectInstance(target, 'energyFlyer') || {}).charges || 0;
             const res = resolveAttackHit(attacker, target, {}, { dodgeBonus: 0 }, eventBus, { A: ally, B: enemy, log: [], state });
-            trace.push(`${before}->${target.state._energyFlyerLeft}:${res && res.skipped ? 'miss' : 'hit'}`);
-            if (!res || res.skipped !== true || target.state._energyFlyerLeft !== before - 1) ok = false;
+            const afterC = (getEffectInstance(target, 'energyFlyer') || {}).charges || 0;
+            trace.push(`${before}->${afterC}:${res && res.skipped ? 'miss' : 'hit'}`);
+            if (!res || res.skipped !== true || afterC !== before - 1) ok = false;
         }
-        if (target.state._energyFlyerLeft !== 0) ok = false;
+        if (((getEffectInstance(target, 'energyFlyer') || {}).charges || 0) !== 0) ok = false;
         detail = trace.join(' ');
     } catch (e) { ok = false; detail = e && e.stack ? e.stack.split('\n')[0] : String(e); }
     check('K373s 凌空 3 层每层都吃 +30% 未命中且判定后再扣层', ok, detail);
@@ -444,7 +446,7 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
     check('K373p 凌空走未命中（246/258 传 target）、不再挂闪避规则；业火双方掉血回能',
         readFileSync(join(ROOT, 'core/246-battle-relations.js'), 'utf8').includes('getMissBreakdown(unit, mySide, oppSide, target = null)')
         && readFileSync(join(ROOT, 'core/258-attack-hit.js'), 'utf8').includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)')
-        && !s373.includes('if (unit.state._energyFlyerLeft > 0) bonus +=')
+        && !s373.includes("if ((getEffectInstance(unit, 'energyFlyer') || {}).charges > 0) bonus +=")
         && s373.includes('if (data.reason === \'业火焚身\') {')
         && s373.includes('addHitEnergy(t, { log: null, A: _teams.A, B: _teams.B });'));
 }
