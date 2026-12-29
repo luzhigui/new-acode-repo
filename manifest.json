@@ -1,5 +1,5 @@
 {
- "ver": "19e40315f3ea6c725add1a61f3f89f1d40e174bdf03a323c812bf8f807cb1711",
+ "ver": "12c0778ada42b179c0755cbdb33a8ec5cf8ed7fed9b3b53058a43337d6e6a773",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "b89293dccb7aebe06478548b4625375091625d1967dec79541f5d42c479e05f9"
+   "9d61f3787153e844062f4714867b39f0b63541fa6cec22e932caa769ba7e3343"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -73,7 +73,7 @@
   ],
   [
    "core/213-battle-attack-edge.js",
-   "fabccd8eb80ebfa4d8715bbba6c2c257075886362d035a0bb25e55620a9419b5"
+   "75f979d4810a9813bb4b97bb67cbfbd3683a70e49c9a656c2ce4dcb52a5c01ef"
   ],
   [
    "core/214-battle-shared.js",
@@ -733,11 +733,11 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "d2c0a14dc3fddc07ac3fe3ce1c7bdca157ebd028ab2c7ceb300c1d13ff8890b2"
+   "a9466649ef5a6d96d782bcb58ab367f37fbfa39814c8950ca803989c5357c647"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
-   "0ae9cb7b53d688567137db40fd83371fc8cfe8633a45e853d628aa40a9b056dc"
+   "2780832ea514938c2dd70be1e1b0659d36ba9cfaa527d3a612c19ddd99b2c5ae"
   ],
   [
    "modules/369-audio-synth.js",
@@ -757,7 +757,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "53a9ce10b4b66cb7a8b15d357091e2370a2042dcc4a19e84ad3747812a76a41a"
+   "2d7bd34dc0d242e46c1b33e9b82ee043928266b52a22ea5c2ca62a112d550a40"
   ],
   [
    "modules/374-songqingshu-handlers.js",
