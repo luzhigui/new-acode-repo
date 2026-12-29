@@ -35,6 +35,9 @@
 //   V1.23.1 无头复验后修语义：候选自然已在该侧登场的场次两臂同弃，Δ 纯测「普通 M100 → 候选」替换增益，
 //   消除常客单位（杨逍自然登场率 41%）「再带一个」重复效应造成的假负值。
 // V1.22.1 | 2026-11-10 ablation 分桶收窄：仅第3关拆双桶（第4关也带宋青书旗标，拆了 831 页面侧没格子直接崩）
+// V1.27.0 | 2026-12-29 energyAB 奥义单次直接伤害/回血归因：unitStats 新增 ultDmgSum/ultHealSum（每次大招实际打掉/回的血，
+//   已按当前血/maxHp 截断不算溢出；远程追击额外一刀并入追击伤害）。只在开能量臂跑批期间临时包装 clone/emit，跑完 finally 恢复，
+//   不改战斗数值与 RNG 流；worker URL ?v= 同步抬 V1_27_0。
 // V1.26.0 | 2026-12-28 energyAB 能量对照增强（8046 / 8019 energy 共用）：
 //   ① 新增奥义归因 unitStats：按 阵营|名字 聚合开能量臂释放次数、放出人次、首次释放回合、奥义名分布，
 //      及同种子配对下的场均伤害差（dmgOn-dmgOff）与场均治疗差（healOn-healOff）；纯 onStep 只读战报，不改结算。
@@ -92,6 +95,7 @@ if (typeof localStorage === 'undefined') {
 import { CONFIG, loadGameData, loadHexEnhanceData, getGameData } from '../core/201-config-5v5.js';
 import { applyPatchOps } from './8023-param-lab-core.js';   // 参数臂补丁（823 同款：worker 兼容已证）
 import { Unit, applyHeroFlags } from '../core/202-unit.js';
+import { isSummonUnit } from '../core/232-unit-kind.js';
 import { NATURAL_ELITES, SOLO_FORCE_KEY, WEAK_UNIT_FLAG, ELITE_UNIT_META } from './8027-tool-registry.js';
 import { SeededRNG, flushBattleEvents, onBattleEvents } from '../infra/102-core-utils.js';
 import { runBattle } from '../core/206-battle-runner.js';
@@ -101,7 +105,7 @@ import { addPermanentBuff } from '../modules/302-elite-skills.js';
 import { initBattleTeams } from '../modules/330-battle-init.js';
 import '../infra/104-global-store.js';
 import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/27/30），V1.3.1 的 dotTick 漏装教训收口于此
-import { CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
+import { CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, FACT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 
@@ -419,17 +423,94 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         GlobalStore.set('battleHasZhang', ally.some(u => u.isZhang));
         return { ally, enemy: teams.enemyTeam, hexEnabled: true };
     };
-    // 单臂跑完：只读采集该单位出现的 uid 表、奥义次数/首次回合/技能名
+    // 单臂跑完：只读采集该单位出现的 uid 表、奥义次数/首次回合/技能名/当场直接伤害与回血
     const runArm = (teamsObj, battleSeed, energyOn) => {
         const seenUnits = new Map();
         const ultByUid = new Map();
         const factSeen = new WeakSet();
         let curRound = 1;
+        // 单次奥义当场结算窗口（仅 energyOn 臂启用，跑完恢复原型与 emit）
+        const castStack = [];
+        let stepFrames = [];
+        const volleyDmgByUid = new Map();
+        const maxEnergyOf = () => (getGameData()?.config?.energyUlt?.max) || 100;
+        const wrapUnitAccessors = (u) => {
+            if (!u || !u.uid || !u.state) return u;
+            let hpVal = u.hp;
+            Object.defineProperty(u, 'hp', {
+                enumerable: true, configurable: true,
+                get() { return hpVal; },
+                set(v) {
+                    const num = Number(v);
+                    if (!Number.isFinite(num)) { hpVal = v; return; }
+                    const delta = num - hpVal;
+                    hpVal = num;
+                    if (delta !== 0 && castStack.length) {
+                        const top = castStack[castStack.length - 1];
+                        if (delta < 0) top.dmg -= delta;
+                        else top.heal += delta;
+                    }
+                }
+            });
+            let eVal = Number(u.state._energy) || 0;
+            Object.defineProperty(u.state, '_energy', {
+                enumerable: true, configurable: true,
+                get() { return eVal; },
+                set(v) {
+                    const prevE = eVal;
+                    const num = Number(v) || 0;
+                    eVal = num;
+                    const mx = maxEnergyOf();
+                    if (num === 0 && prevE >= mx && mx > 0) {
+                        const fr = { uid: u.uid, dmg: 0, heal: 0, claimed: false, failed: false };
+                        castStack.push(fr);
+                        stepFrames.push(fr);
+                    } else if (num >= mx && prevE === 0 && castStack.length) {
+                        for (let i = castStack.length - 1; i >= 0; i--) {
+                            if (castStack[i].uid === u.uid) { castStack.splice(i, 1)[0].failed = true; break; }
+                        }
+                    }
+                }
+            });
+            let hVal = u._energyHold;
+            Object.defineProperty(u, '_energyHold', {
+                enumerable: true, configurable: true,
+                get() { return hVal; },
+                set(v) {
+                    hVal = v;
+                    if (v === false && castStack.length) {
+                        for (let i = castStack.length - 1; i >= 0; i--) {
+                            if (castStack[i].uid === u.uid) { castStack.splice(i, 1); break; }
+                        }
+                    }
+                }
+            });
+            return u;
+        };
+        const origClone = Unit.prototype.clone;
+        const origEmit = eventBus.emit;
+        if (energyOn) {
+            Unit.prototype.clone = function () { return wrapUnitAccessors(origClone.call(this)); };
+            eventBus.emit = function (sig, data) {
+                if (sig === SIGNAL_TYPES.HP_LOSS_APPLIED && data && data.source && data.source.state
+                    && data.source.state._linkReason === 'energyUltVolley' && data.dmg > 0) {
+                    const u = data.source;
+                    const uid = u.uid;
+                    const byUid = ultByUid.get(uid);
+                    if (byUid) byUid.volleyDmg = (byUid.volleyDmg || 0) + Number(data.dmg);
+                    else volleyDmgByUid.set(uid, (volleyDmgByUid.get(uid) || 0) + Number(data.dmg));
+                }
+                return origEmit.call(this, sig, data);
+            };
+        }
         const onStep = (step) => {
             if (!step) return;
             for (const arr of [step.ally, step.enemy]) {
                 if (Array.isArray(arr)) for (const u of arr) if (u && u.uid) seenUnits.set(u.uid, u);
             }
+            const framesNow = stepFrames;
+            stepFrames = [];
+            castStack.length = 0;
             if (!energyOn || !Array.isArray(step.log)) return;
             walkEnergyFacts(step.log, (f) => {
                 if (factSeen.has(f)) return;
@@ -438,17 +519,37 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
                 const uid = f.data.unitUid;
                 if (!uid) return;
                 let rec = ultByUid.get(uid);
-                if (!rec) { rec = { casts: 0, firstRound: 0, skills: {} }; ultByUid.set(uid, rec); }
+                if (!rec) { rec = { casts: 0, firstRound: 0, skills: {}, dmgSum: 0, healSum: 0, volleyDmg: 0 }; ultByUid.set(uid, rec); }
                 rec.casts++;
                 if (!rec.firstRound) rec.firstRound = curRound;
                 const sn = f.data.skillName || '奥义';
                 rec.skills[sn] = (rec.skills[sn] || 0) + 1;
+                const fr = framesNow.find(x => !x.claimed && !x.failed && x.uid === uid);
+                if (fr) {
+                    fr.claimed = true;
+                    rec.dmgSum += fr.dmg;
+                    rec.healSum += fr.heal;
+                }
             });
         };
         const onRoundEnd = ({ round } = {}) => { curRound = (Number(round) || curRound) + 1; };
-        const res = withEnergyGain(energyOn, () =>
-            runWholeBattle(teamsObj.ally, teamsObj.enemy, battleSeed, teamsObj.hexEnabled, { enemyHex: !!enemyHex, onStep, onRoundEnd })
-        );
+        let res;
+        try {
+            res = withEnergyGain(energyOn, () =>
+                runWholeBattle(teamsObj.ally, teamsObj.enemy, battleSeed, teamsObj.hexEnabled, { enemyHex: !!enemyHex, onStep, onRoundEnd })
+            );
+        } finally {
+            if (energyOn) {
+                Unit.prototype.clone = origClone;
+                eventBus.emit = origEmit;
+            }
+        }
+        if (energyOn) {
+            for (const [uid, vd] of volleyDmgByUid) {
+                const rec = ultByUid.get(uid);
+                if (rec) rec.dmgSum += vd;
+            }
+        }
         if (res) {
             for (const arr of [res.ally, res.enemy]) {
                 if (Array.isArray(arr)) for (const u of arr) if (u && u.uid) seenUnits.set(u.uid, u);
@@ -466,7 +567,7 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         stage, elite: elite || null, weakUnit: weakUnit || null, career: career || null, runs: 0,
         onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0,
         flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0,
-        unitStats: {}
+        unitStats: {}, careerExtraStats: {}
     };
     for (let i = 0; i < runs; i++) {
         const seqIndex = startIndex + i;
@@ -504,16 +605,31 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
             const key = `${campLabel}|${u.name}`;
             const st = agg.unitStats[key] || (agg.unitStats[key] = {
                 name: u.name, camp: campLabel, role: u.role || '',
+                summon: false,
                 apps: 0, casts: 0, castApps: 0, firstRoundSum: 0,
+                ultDmgSum: 0, ultHealSum: 0,
                 dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {}
             });
+            if (isSummonUnit(u)) st.summon = true;
             if (!st.role && u.role) st.role = u.role;
             st.apps++;
             const uc = on.ultByUid.get(uid);
             const casts = uc ? uc.casts : 0;
             st.casts += casts;
             if (casts > 0) { st.castApps++; st.firstRoundSum += (uc.firstRound || 0); }
+            if (uc) { st.ultDmgSum += Number(uc.dmgSum) || 0; st.ultHealSum += Number(uc.healSum) || 0; }
             if (uc) mergeUltSkills(st.skills, uc.skills);
+            // career 模板局另记一份「只算第 6 格该职业者」的成绩单（BASE_TEMPLATE 固定占 1/2/5/7/9 坑位，其余 5 个队友不混入）
+            if (isCareer && !BASE_TEMPLATE[u.pos] && u.role === career) {
+                const cm = String(career);
+                const ce = agg.careerExtraStats[cm] || (agg.careerExtraStats[cm] = {
+                    role: cm, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, ultDmgSum: 0, ultHealSum: 0, skills: {}
+                });
+                ce.apps++;
+                ce.casts += casts;
+                if (casts > 0) { ce.castApps++; ce.firstRoundSum += (uc.firstRound || 0); }
+                if (uc) { ce.ultDmgSum += Number(uc.dmgSum) || 0; ce.ultHealSum += Number(uc.healSum) || 0; mergeUltSkills(ce.skills, uc.skills); }
+            }
             const slotKey = slotOn.get(uid);
             const offU = slotKey ? offBySlot.get(slotKey) : null;
             if (offU) {

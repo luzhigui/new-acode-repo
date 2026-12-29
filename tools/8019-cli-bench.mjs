@@ -1,4 +1,4 @@
-// tools/8019-cli-bench.mjs V1.1.1 | 2026-12-29
+// tools/8019-cli-bench.mjs V1.2.0 | 2026-12-29
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
@@ -428,18 +428,70 @@ function printEnergy(results) {
         }
     }
 
-    // 奥义归因合计（同名跨关合并）
+    // 奥义归因合计：角色表按 阵营|名字 合并（同名跨坑位职业并成一行，主职业取人次最多的）；career 第6格模板单独按职业汇总
     const uMap = new Map();
+    const cMap = new Map();
+    const legacyMap = new Map();
+    const mergeInto = (t, s) => {
+        for (const f of ['apps', 'casts', 'castApps', 'firstRoundSum', 'ultDmgSum', 'ultHealSum', 'dmgApps', 'dmgOn', 'dmgOff', 'healOn', 'healOff']) t[f] += Number(s[f]) || 0;
+        for (const [sk, n] of Object.entries(s.skills || {})) t.skills[sk] = (t.skills[sk] || 0) + n;
+    };
     for (const r of results) {
-        if (r.error || !r.result || !r.result.unitStats) continue;
+        if (r.error || !r.result) continue;
+        if (r.result.careerExtraStats) {
+            for (const [cm, s] of Object.entries(r.result.careerExtraStats)) {
+                const mk = `career|${cm}`;
+                const t = cMap.get(mk) || { name: `${cm}第6格`, camp: '模板局', role: cm, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, ultDmgSum: 0, ultHealSum: 0, dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {} };
+                mergeInto(t, s);
+                cMap.set(mk, t);
+            }
+        }
+        if (!r.result.unitStats) continue;
         for (const [k, s] of Object.entries(r.result.unitStats)) {
-            const t = uMap.get(k) || { name: s.name, camp: s.camp, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {} };
-            for (const f of ['apps', 'casts', 'castApps', 'firstRoundSum', 'dmgApps', 'dmgOn', 'dmgOff', 'healOn', 'healOff']) t[f] += Number(s[f]) || 0;
-            for (const [sk, n] of Object.entries(s.skills || {})) t.skills[sk] = (t.skills[sk] || 0) + n;
+            if (r.key && String(r.key).startsWith('career:')) continue;
+            const lt = legacyMap.get(k) || { name: s.name, camp: s.camp, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, ultDmgSum: 0, ultHealSum: 0, dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {} };
+            mergeInto(lt, s);
+            legacyMap.set(k, lt);
+            if (s.summon) continue;
+            const t = uMap.get(k) || { name: s.name, camp: s.camp, role: s.role || '', _roleApps: {}, apps: 0, casts: 0, castApps: 0, firstRoundSum: 0, ultDmgSum: 0, ultHealSum: 0, dmgApps: 0, dmgOn: 0, dmgOff: 0, healOn: 0, healOff: 0, skills: {} };
+            if (s.role) t._roleApps[s.role] = (t._roleApps[s.role] || 0) + (Number(s.apps) || 0);
+            mergeInto(t, s);
             uMap.set(k, t);
         }
     }
-    const rows = [...uMap.values()].map(st => ({
+    for (const t of uMap.values()) {
+        const best = Object.entries(t._roleApps).sort((a, b) => b[1] - a[1])[0];
+        t.role = best ? best[0] : (t.role || '—');
+    }
+
+    // V1.2.0 大招成绩单：全量非召唤角色（不只前 30），放出率低/当场收益低的排前面，方便一眼找出「放不出来」和「放了没感觉」
+    const toReportRow = (st) => {
+        const rate = st.apps ? st.castApps / st.apps : 0;
+        const perDmg = st.casts ? st.ultDmgSum / st.casts : 0;
+        const perHeal = st.casts ? st.ultHealSum / st.casts : 0;
+        const mainSkill = Object.entries(st.skills || {}).sort((a, b) => b[1] - a[1])[0];
+        return { ...st, rate, perDmg, perHeal, mainSkill: mainSkill ? mainSkill[0] : '—' };
+    };
+    const fmtPct = (r) => (r > 0 && r < 0.005 ? '<1%' : `${(r * 100).toFixed(0)}%`);
+    const fmtAvg = (v) => (v > 0 && v < 0.01 ? '<0.01' : v.toFixed(2));
+    const printReportTable = (title, list, showRole) => {
+        console.log(`\n${title}`);
+        console.log(showRole ? '| 角色 | 阵营·主职业 | 上场人次 | 放出率 | 场均次数 | 首次均回合 | 单次大招伤害 | 单次大招回血 | 主要奥义 |'
+            : '| 第6格职业 | 上场人次 | 放出率 | 场均次数 | 首次均回合 | 单次大招伤害 | 单次大招回血 | 主要奥义 |');
+        console.log(showRole ? '| --- | --- | --- | --- | --- | --- | --- | --- | --- |' : '| --- | --- | --- | --- | --- | --- | --- | --- |');
+        for (const st of list) {
+            const tail = [`${st.apps}`, fmtPct(st.rate), fmtAvg(st.casts / st.apps), `${st.castApps ? (st.firstRoundSum / st.castApps).toFixed(1) : '—'}`, `${st.casts ? st.perDmg.toFixed(1) : '—'}`, `${st.casts ? st.perHeal.toFixed(1) : '—'}`, st.mainSkill];
+            const head = showRole ? [st.name, `${st.camp}·${st.role || '—'}`] : [st.role || st.name];
+            console.log('| ' + [...head, ...tail].join(' | ') + ' |');
+        }
+    };
+    const sortRows = (m) => [...m.values()].map(toReportRow).sort((a, b) => a.rate - b.rate || (a.perDmg + a.perHeal) - (b.perDmg + b.perHeal));
+    printReportTable('## 🎯 大招成绩单（全量非召唤角色；按放出率从低到高排，越靠前越「放不出来」或「当场收益低」）', sortRows(uMap), true);
+    if (cMap.size) printReportTable('## 🎯 四职业通用奥义成绩单（只统计第 6 格该职业者，裸机模板局，加 --careers 1 跑）', sortRows(cMap), false);
+    console.log('> 口径：放出率=至少放出 1 次大招的上场比例；场均次数=总次数÷上场人次；单次伤害/回血=大招自身当场血条实际增减（已扣满血溢出，追击额外一刀计入追击伤害；单次回血含加血上限同步补的当前血）。');
+    console.log('> 注意：护盾吸收/新叠护盾、加攻防、加闪避、挂未命中、给额外行动都不直接扣加血条，这类收益不计入单次伤害/回血（如凌空/青翼幻影/蝶附双飞显示 0 属机制特性），要配合开/关能量胜率差一起看。');
+
+    const rows = [...legacyMap.values()].map(st => ({
         ...st, dDmg: st.dmgApps ? (st.dmgOn - st.dmgOff) / st.dmgApps : null, dHeal: st.dmgApps ? (st.healOn - st.healOff) / st.dmgApps : null
     })).sort((a, b) => (b.dDmg ?? -9999) - (a.dDmg ?? -9999)).slice(0, 30);
     console.log('\n## 奥义归因与能量受益（前 30，按能量伤害增益排序）');
