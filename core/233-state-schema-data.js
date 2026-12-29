@@ -110,7 +110,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 显示名覆盖（圆真现原形→成昆）：内部 name 仍按机制声明克隆用，渲染层只读这一层
     _displayName:            { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _xuanmingPoison:         { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
-    _kuaiLeStack:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _kuaiLeStack:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 已退役：周芷若快乐层改存 core/248 效果实例 kuaiLe.stacks（保留字段兼容旧快照）
     _xingFenPenaltyCount:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _kuLianActive:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _masteredRoles:          { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]

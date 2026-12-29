@@ -1,5 +1,5 @@
 {
- "ver": "e8e90dec51f86f93f0c3f0f5d909ffc4cba615b5148b45373d64de8c4c088f03",
+ "ver": "d71fe5d3d7807c7489a757e2937bed8bdb8b92b2f3e3660324cce83c50695676",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "d4c204ee523bc946d85553744f79aad6a6497fe3a85e603f3c174a98b861ebc9"
+   "aff4cda812ed53c91628f88ed992b7de7f98f3601c32fa0ee969410a6d68034f"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -749,7 +749,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "6e65e058c921b4772e455feac5326b3ecf36ccd870125b73179614357b585a1c"
+   "aa86d3eedbe2b458e262c634320e042c886cc84ede0456fcbb56f146fb75aed5"
   ],
   [
    "modules/375-tangwenliang-position.js",
@@ -965,7 +965,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "bd3a85766608a4b9fb3ff0804b5a01cd7b860b998f1fe243424564b0cdde15e8"
+   "17ebfe87e523cd44b18cdaf8888297f9d1092bf501a2f4842395fac99bee5079"
   ],
   [
    "tsconfig.json",
