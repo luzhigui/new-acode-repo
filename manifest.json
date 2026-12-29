@@ -1,7 +1,7 @@
 {
- "ver": "d71fe5d3d7807c7489a757e2937bed8bdb8b92b2f3e3660324cce83c50695676",
+ "ver": "b3eb7506c0e73f250dac3370be9773d35a5dfa31bf8771316bb3b9f3006b01de",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 287,
+ "count": 288,
  "files": [
   [
    "content/001-game-data.json",
@@ -109,7 +109,7 @@
   ],
   [
    "core/223-perf-params.js",
-   "cb51f7a2a7278dd384dfdce1273ed8ab909524363ef1ffc1f1506d44ca8993ff"
+   "dd2574ab8a59f5e3065ee3e22a2c8b5536c8c70a1a035e3f52875dc56e2b61b6"
   ],
   [
    "core/224-hex-actions.js",
@@ -249,7 +249,7 @@
   ],
   [
    "core/258-attack-hit.js",
-   "91b54efa2ca4cbb3562f65510e3a0cd39399e45e7881497a7f51e3c8a8268296"
+   "bb84e5aa49d579ff149170c0ffbba2e6beeedf6185ed86b2d6fc3436065f8928"
   ],
   [
    "core/259-attack-group.js",
@@ -388,6 +388,10 @@
    "c49fb60251e514c03ca3932b85791a8abd0b4b90795a4f24a002cc6a20bec163"
   ],
   [
+   "fx/626-ult-cutin.js",
+   "79065f232bb84c8043ba4f689b3ff540a0502b60c3b40f557937dc83fec9fa3f"
+  ],
+  [
    "index.html",
    "bfc8167ad897353cc99096309ea793063f781056133bb658f5b21619249a83ce"
   ],
@@ -437,7 +441,7 @@
   ],
   [
    "infra/112-store-schema.js",
-   "c5c507b903f58386c38d3edbcf0303be63aa13cbfed71f1ef2e5fe85221e8e30"
+   "e3f616bf8e1ae4c2f4482660eb06f9fc176c28d4ba124aae4a9123785fc6c8e0"
   ],
   [
    "infra/113-report-scope.js",
@@ -517,7 +521,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "06d3c06155669fe4ed274f6d103765ca56e34c3017d9da8e7dc4a354a1038c57"
+   "f4a6d021071b24a48ef0de62aa93290febe5221d927cf50ca634af58a1aad283"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -949,7 +953,7 @@
   ],
   [
    "render/426-actions-special.js",
-   "888e90503828b0f761b47dd9c4e7b58d31a74b0cde1ecfdef98df6b4d1320cfe"
+   "f47c7549fa470a42fac6c25f7ff21e4a12d5923d9e9b6346d25b08cf112dd248"
   ],
   [
    "render/427-actions-tail.js",
@@ -985,7 +989,7 @@
   ],
   [
    "ui/704-main-state.js",
-   "8ccbdd2122db03bf2bccb01eb3774add6728f11eab1d4a46f316175359c09db0"
+   "f920e7f29b88c9f658d44e54cbd96792b769ed6c8320ade66614823ee997a93b"
   ],
   [
    "ui/705-main-dialogs.js",
@@ -1001,7 +1005,7 @@
   ],
   [
    "ui/708-fx-trigger.js",
-   "ba17d31ec5ce2356030e8e75e7b6618f606d1ed3823d819c6b49005628308d77"
+   "e5fea9eda7c2ea625bf442776ddb8c39723e38d106273e6d7121d57d4e9c62ad"
   ],
   [
    "ui/709-ui-controls.js",

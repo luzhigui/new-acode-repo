@@ -718,6 +718,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/336-elite-sixsects-yuanzhen.js', 
      
     '../fx/618-fx-timeline.js', '../fx/619-skill-cues.js', '../fx/620-sword-rain.js', '../fx/621-bagua-unity.js',
+    '../fx/626-ult-cutin.js',
     '../infra/112-store-schema.js',
     // 2026-11-29 补登漏收录：三渡独立第8关与新机制文件（清单漏登 → 文件复制器/AI 复制包都发不出去）
     
