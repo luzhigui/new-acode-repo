@@ -1,15 +1,14 @@
 import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
-// 预估字节数：约 25.1 KB（25734 字节）
-// V1.0.1 | 2026-12-26 白骨爪击杀奖励：击杀（直接击杀或斩杀）时给宋青书永久 +songMaxHpOnKill 生命上限（ROUND_STAT_GRANT maxHp 通道）
-// V1.0.0 | 2026-12-25 结构优化二十一：从 modules/310-elite-sixsects-songqingshu.js 拆出 registerMechanicHandler 注册对象与其辅助函数，310 只留组件与舔狗转换
-export const VER = 'modules/374-songqingshu-handlers.js V1.0.1';
+// 预估字节数：约 26.4 KB（27055 字节）
+// V1.0.2 | 2026-12-29 白骨爪寒毒挂毒前查毒素免疫：免疫目标当场拦毒记账（poisonBlockedByHook）+播「寒毒未附着」不写毒，不再先播「寒毒入体」
+export const VER = 'modules/374-songqingshu-handlers.js V1.0.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { getGameData, requireBuffField } from '../core/201-config-5v5.js';
-import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
+import { applyStatChange, addMod, getStat, getBattleRng, refreshMaxHp, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { getBenefitTargets, resolveTargetRelation, canStackWith, teamOf } from '../core/203-battle-utils.js';
 import { isImmuneTo, isPendingDeath } from '../core/218-state-keys.js';
 import { processUnitAttack } from '../core/209-battle-attack.js';
@@ -199,13 +198,22 @@ export const chainClawHandler = {
                 // 白骨爪寒毒（2026-11-21 老板口径）：原「截脉减疗 66%」改为寒毒入体——每回合损失 4% 最大生命、持续 3 回合。
                 //   毒桶独立（_baiGuHanDu）：由 modules/331 的 dotTick 公共原语结算，不需要寒离飒在场；
                 //   每回合结算走 content 的 dotTick 声明，本处只负责挂毒与战报/飘字。
+                // 2026-12-29：挂毒前先查毒素免疫（防化弟子/庄铮·断锤形态）——与玄冥神掌 core/216 同口径：
+                //   免疫目标不写毒、当场 poisonBlockedByHook 记账（防化弟子下回合开始「拦毒补给」直接回血），并播「寒毒未附着」。
                 if (target && target.alive) {
-                    const prev = target.state._baiGuHanDu;
-                    const stacks = (prev && prev.remaining > 0 ? (prev.stacks || 1) : 0) + 1;
-                    target.state._baiGuHanDu = { remaining: 3, dotPercents: [0.04], stacks };
-                    pushSkillAnnounce(data.log, unit, '九阴白骨爪',
-                        `❄️ 白骨爪寒毒入体：${target.name} 每回合损失 4% 生命（3回合${stacks > 1 ? `，×${stacks}层` : ''}）`,
-                        { floatText: '❄️', floatUid: target.uid });
+                    if (isImmuneTo(target, 'poison')) {
+                        poisonBlockedByHook(target, { stateKey: '_baiGuHanDu', declarations: data.declarations, log: data.log, A: data.A, B: data.B });
+                        pushSkillAnnounce(data.log, unit, '九阴白骨爪',
+                            `❄️ 白骨爪寒毒未附着：${target.name} 免疫毒素`,
+                            { floatText: '🛡️', floatUid: target.uid });
+                    } else {
+                        const prev = target.state._baiGuHanDu;
+                        const stacks = (prev && prev.remaining > 0 ? (prev.stacks || 1) : 0) + 1;
+                        target.state._baiGuHanDu = { remaining: 3, dotPercents: [0.04], stacks };
+                        pushSkillAnnounce(data.log, unit, '九阴白骨爪',
+                            `❄️ 白骨爪寒毒入体：${target.name} 每回合损失 4% 生命（3回合${stacks > 1 ? `，×${stacks}层` : ''}）`,
+                            { floatText: '❄️', floatUid: target.uid });
+                    }
                 }
             }
             if (totalHeal > 0 && song && song.alive && data && data.declarations) {

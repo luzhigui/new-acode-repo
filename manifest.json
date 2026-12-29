@@ -1,5 +1,5 @@
 {
- "ver": "214562793770b19145e7b88889df90e709775003573382713f5625d0e8127d1c",
+ "ver": "5a1bbd861d8e55bb3727a1bc43122b01c759e9a0d0b20d893eaa69b0341d5590",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -613,7 +613,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "9977558c6dac06c071ace80a96709ddc0942f2022689dba0a74f52a7605e1481"
+   "626fc8585029e8342fba07d752d84c2f78382c961643a0b773b2608dd3dcd6b4"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -749,7 +749,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "f9a0cffb929aadc8019a83e4988b6f7f55be7c17549199c8ebb852051887263b"
+   "6e65e058c921b4772e455feac5326b3ecf36ccd870125b73179614357b585a1c"
   ],
   [
    "modules/375-tangwenliang-position.js",

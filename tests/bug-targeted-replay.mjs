@@ -1,4 +1,4 @@
-export const VER = 'tests/bug-targeted-replay.mjs V1.2.1';
+export const VER = 'tests/bug-targeted-replay.mjs V1.2.2';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -230,12 +230,85 @@ function testWoodDummyNoCrossCampOrStale() {
     const staleCleared = r.done === false && r.target && r.target.uid === A[2].uid && dummy.state._woodShareFor === null;
     return { ok: enemyKept && tagClean && staleCleared, why: `合并池敌张三丰保留=${enemyKept} 标记无敌方名=${tagClean} 非目标旧标记清零=${staleCleared}` };
 }
+function testBaiGuHanDuAntiPoison() {
+    // 2026-12-29：周芷若白骨爪寒毒 × 防化弟子
+    // ① 免疫目标被白骨爪命中：不写 _baiGuHanDu、当场拦毒记账、下回合开始「拦毒补给」回血（不再拖到再下一回合）
+    const rng = new SeededRNG(1);
+    const ally = makeTeam(['防化弟子', '冷谦'], CAMP_TYPES.ALLY, rng, CONFIG.MING_M);
+    const enemy = makeTeam(['周芷若'], CAMP_TYPES.ENEMY, rng, CONFIG.ENEMY_M);
+    ally.forEach(u => { u.hp = Math.max(1, Math.round(u.maxHp * 0.5)); });   // 半血进战，回血 fact 才不会被满血夹成 0
+    let bs = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
+    const facts = [];
+    let blockedAnnounce = false, attachedAnnounce = false, poisonOnImmune = false, creditsSeen = 0, roundsPlayed = 0;
+    for (let r = 0; r < 3; r++) {
+        roundsPlayed = r + 1;
+        const stepper = createRoundStepper(bs);
+        let lastStep = null, winner = null;
+        for (const step of stepper) {
+            lastStep = step;
+            for (const f of step.log || []) {
+                if (!f) continue;
+                facts.push(f);
+                const note = f.data && f.data.note;
+                if (f.factType === FACT_TYPES.SKILL_ANNOUNCE && typeof note === 'string') {
+                    if (note.includes('白骨爪寒毒未附着')) blockedAnnounce = true;
+                    if (note.includes('白骨爪寒毒入体')) attachedAnnounce = true;
+                }
+            }
+            for (const u of [...(step.ally || []), ...(step.enemy || [])]) {
+                if (u && u.state) {
+                    if (u.state._immunePoison && u.state._baiGuHanDu) poisonOnImmune = true;
+                    if (u.name === '防化弟子') creditsSeen = Math.max(creditsSeen, u.state._antiPoisonCredits || 0);
+                }
+            }
+            if (step.winner) winner = step.winner;
+        }
+        if (winner || !lastStep) break;
+        bs = {
+            ally: lastStep.ally.map(u => u.clone()),
+            enemy: lastStep.enemy.map(u => u.clone()),
+            round: bs.round + 1,
+            activeBuffs: [],
+            allAllies: bs.allAllies,
+            _rng: rng
+        };
+    }
+    const cashoutHeal = facts.some(f => f.factType === FACT_TYPES.HEAL && f.data && String(f.data.label || '').includes('拦毒补给'));
+    // ② 防化弟子「解毒转化」清毒名单认得 _baiGuHanDu（回合开始清掉 + 播公告 + 回血）
+    const rng2 = new SeededRNG(2);
+    const A2 = makeTeam(['防化弟子', '冷谦'], CAMP_TYPES.ALLY, rng2, CONFIG.MING_M);
+    const B2 = makeTeam(['周芷若'], CAMP_TYPES.ENEMY, rng2, CONFIG.ENEMY_M);
+    A2.forEach(u => { u.hp = Math.max(1, Math.round(u.maxHp * 0.5)); });   // 半血进战，解毒转化的回血 fact 才不会被满血夹成 0
+    A2[1].state._baiGuHanDu = { remaining: 3, dotPercents: [0.04], stacks: 1 };
+    const st2 = { ally: A2, enemy: B2, round: 1, activeBuffs: [], allAllies: A2.map(u => u.clone()), _rng: rng2 };
+    let clearedTalk = false, clearedHeal = false, stillThere = false;
+    for (const step of createRoundStepper(st2)) {
+        for (const f of step.log || []) {
+            if (!f) continue;
+            const note = f.data && f.data.note;
+            if (f.factType === FACT_TYPES.SKILL_ANNOUNCE && typeof note === 'string' && note.includes('解毒转化') && note.includes('冷谦')) clearedTalk = true;
+            if (f.factType === FACT_TYPES.HEAL && f.data && String(f.data.label || '').includes('解毒转化')) clearedHeal = true;
+        }
+        const u = (step.ally || []).find(x => x && x.name === '冷谦');
+        if (u && u.state && u.state._baiGuHanDu) stillThere = true;
+        break; // 只看第 1 回合开始的这步（解毒转化在 ON_ROUND_START priority 8）
+    }
+    const okA = blockedAnnounce && !attachedAnnounce && !poisonOnImmune && creditsSeen > 0 && cashoutHeal;
+    const okB = clearedTalk && clearedHeal && !stillThere;
+    return {
+        ok: okA && okB,
+        why: `①未附着公告=${blockedAnnounce} 仍播入体=${attachedAnnounce} 免疫身上有寒毒=${poisonOnImmune} 拦毒记账=${creditsSeen} 下回合拦毒补给回血=${cashoutHeal} 回合数=${roundsPlayed}；②解毒转化公告=${clearedTalk} 回血=${clearedHeal} 仍在=${stillThere}`
+    };
+}
 const poisonHexRes = testPoisonHexHooksSurviveClearAll();
 console.log('  · 毒爆/喂毒跨 clearAll 自检 ' + poisonHexRes.why);
 check('毒爆/喂毒海克斯钩子经 installRoundMechanics（clearAll）后仍在位且喂毒叠层、毒爆引爆生效', poisonHexRes.ok);
 const woodRes = testWoodDummyNoCrossCampOrStale();
 console.log('  · 木桩代受边界自检 ' + woodRes.why);
 check('木桩代受合并候选池不替换/记录敌方名字，非本次目标木桩的残留 _woodShareFor 离开选目标即清', woodRes.ok);
+const baiguRes = testBaiGuHanDuAntiPoison();
+console.log('  · 白骨爪寒毒×防化自检 ' + baiguRes.why);
+check('白骨爪寒毒打免疫目标不挂毒、当场拦毒记账、下回合拦毒补给回血；解毒转化能清 _baiGuHanDu', baiguRes.ok);
 if (prevBattleRng) setBattleRng(prevBattleRng);
 console.log(`结果：${ok} PASS / ${bad} FAIL`);
 if (bad > 0) process.exit(1);

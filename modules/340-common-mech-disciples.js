@@ -1,8 +1,8 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
-// 预估字节数：约 14.4 KB（14723 字节）
-// V1.4.3 | 2026-12-28 修复木桩代受过滤器跨阵营污染：合并候选池（如癫的不分敌友池）只替换同队队友候选位，不再把敌方单位位置换成木桩、也不把敌方名字写进 _woodShareFor
-export const VER = 'modules/340-common-mech-disciples.js V1.4.3';
+// 预估字节数：约 14.2 KB（14575 字节）
+// V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
+export const VER = 'modules/340-common-mech-disciples.js V1.4.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -97,7 +97,7 @@ export const woodenDummyHandler = {
 // ---------- 防化弟子：全场毒素无效化 + 敌方毒素转化为己方治疗 ----------
 //   方案 A（2026-11-29 老板拍板）：每回合开始把【己方身上来自敌方的】毒清空（敌施我受），每清掉一个中毒单位，
 //   明教全体各回 params.healPct 最大生命（与「己方拦毒」同一套回奶口径，日志标「解毒转化」）。
-const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_duJiPoison'];
+const POISON_STATE_FIELDS = ['_xuanmingPoison', '_hlsHanDu', '_bengHanDu', '_baiGuHanDu', '_duJiPoison'];
 export const antiPoisonHandler = {
     fields: {},
     install({ decl }) {
