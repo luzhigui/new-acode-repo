@@ -3,15 +3,16 @@
 // 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
 // 触发：说不得每次攻击命中后按 triggerChance 触发布袋（连击/反击等额外出手独立触发）。
 // 参数唯一真源：content/001-game-data.json 说不得.skills.bagTrap.params（缺哪键报哪键，不再硬编码）。
+// V1.3.4 | 2026-12-29 布袋 bagTrap 变更同步 HP_CHANGE._effects 保证格子渲染当帧刷新
 // V1.3.3 | 2026-12-29 布袋跨回合状态（原 _inBag）迁入 core/248 效果实例 bagTrap
 // V1.3.1 | 2026-12-23 补版本日志行（VER 早已抬到 1.3.1，日志只到 1.3.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
 // V1.3.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.3';
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.4';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
-import { getBattleRng, applyStatChange, emitEvent, getStat } from '../core/214-battle-shared.js';
+import { getBattleRng, applyStatChange, emitEvent, getStat, emitHpChange } from '../core/214-battle-shared.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, CAMP_TYPES, UNIT_EVENT_TYPES, IMMUNE_KINDS } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -71,6 +72,7 @@ function findProtectCandidate(team, redHpThreshold, excludeUid) {
 // 核心理念：布袋只耽误 1 次行动，不长期关押。
 function putInBag(caster, target, mode, log, readyImmediately = false) {
     addEffectInstance(caster, 'bagTrap', { owner: caster.name, label: '布袋', targetUid: target.uid, mode, casterUid: caster.uid, casterName: caster.name, ready: readyImmediately, rounds: 0 });
+    emitHpChange(caster, { _effects: caster.state._effects });
     // 用 state._untargetable 屏蔽选敌（canBeTargeted 读它）；同时 state._stunned 屏蔽行动（core/210 跳过）
     //   _bagged：核心 203 前排/遮挡判定读它——袋中人当「被忽略」，同列后排才能补位
     Object.assign(target.state, { _untargetable: true, _stunned: true, _bagged: true });
@@ -151,6 +153,7 @@ function releaseBag(data) {
             const bag = getEffectInstance(caster, 'bagTrap');
             if (!bag || !bag.ready) continue;
             removeEffectInstance(caster, 'bagTrap');
+            emitHpChange(caster, { _effects: caster.state._effects });
             const allUnits = [...(data.A || []), ...(data.B || [])];
             const target = allUnits.find(u => u.uid === bag.targetUid);
             if (!target || !target.alive) continue;
@@ -221,7 +224,7 @@ export const bagTrapHandler = {
                         const bag = getEffectInstance(u, 'bagTrap');
                         if (!bag) continue;
                         // 装袋当回合的 ON_ROUND_START 已经过去了，这里只会处理「上回合装的袋子」
-                        if (!bag.ready) updateEffectInstance(u, 'bagTrap', { ready: true });
+                        if (!bag.ready) { updateEffectInstance(u, 'bagTrap', { ready: true }); emitHpChange(u, { _effects: u.state._effects }); }
                         // 目标重新上锁（不 emit 事件，UI 侧格子显示的是布袋，不需要 😵 标记）
                         const target = all.find(t => t.uid === bag.targetUid);
                         if (target && target.alive) {

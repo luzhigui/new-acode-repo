@@ -178,7 +178,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 白骨爪寒毒（周芷若）：与寒离飒/蹦蹦分桶，走 modules/331 dotTick 公共原语结算，不依赖寒离飒在场
     _baiGuHanDu:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：白骨爪寒毒改存 core/248 效果实例 baiGuHanDu（经 getPoisonPayload/setPoisonPayload 读写）
     // 金刚不坏护罩（空见）：{ sourceUid, sourceName }，免疫一次伤害；被正规攻击/溅射消耗后置 null
-    _immuneShield:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _immuneShield:           { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：护罩改存 core/248 效果实例 kongJianShield
     // 空见：已发出护罩次数 / 待发数量 / 五条件标记（opening/allyHurt/allyDead/selfHurt/selfLow）/ 升级标记
     _kongJianUsed:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.used（原字段保留兼容旧快照）
     // 唐文亮·伤己养众（2026-12-07）：上回合自损累计，回合开始时转护盾后清零

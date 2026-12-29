@@ -1,5 +1,6 @@
 // modules/316-elite-sixsects-kongjian.js — 少林精英「空见」：金刚不坏 / 逗你玩
 // 预估字节数：约 14 KB
+// V1.3.2 | 2026-12-29 金刚不坏护罩（原 _immuneShield）迁入 core/248 效果实例 kongJianShield
 // V1.3.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.1（本轮核心改动为架构迁移/拆分收口）
 // V1.3.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 kongJian.jinGangBuHuai（owner 空见）
 //   · 开局挂护罩 / 首次受伤 / 友方阵亡 / 大成续杯 / 渡人渡己 全部是这张卡的触发器与 onInstall；
@@ -11,8 +12,8 @@ import { SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
-import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.1';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.2';
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -46,11 +47,12 @@ function paramsOf(ctx) {
 function grantOneShield(ctx, outLog, tag) {
     const kj = ctx.holder;
     const myTeam = teamOf(kj, ctx.A, ctx.B);
-    const candidates = myTeam.filter(u => u.alive && !u.state._immuneShield);
+    const candidates = myTeam.filter(u => u.alive && !getEffectInstance(u, 'kongJianShield'));
     if (candidates.length === 0) return false;
     const rng = getBattleRng();
     const pick = candidates[rng.nextInt(0, candidates.length - 1)];
-    writeState(pick, '_immuneShield', { sourceUid: kj.uid, sourceName: kj.name }, 'shield');
+    addEffectInstance(pick, 'kongJianShield', { owner: kj.name, label: '金刚不坏护罩', sourceUid: kj.uid, sourceName: kj.name, rounds: 0 });
+    emitHpChange(pick, { _effects: pick.state._effects });
     updateEffectInstance(kj, 'kongJianLedger', { used: kjUsed(kj) + 1 });
     if ((typeof process !== 'undefined' && process.env.B2_INSTRUMENT)) console.error(`[发] kongJianShield ${kj.name} → ${pick.name} (used=${kjUsed(kj)})`);
     // 金钟罩反馈：每次成功加持，空见自身防御永久 +1（2026-11-19 用户拍板）
@@ -253,11 +255,12 @@ registerAbilityCard({
             reactive: true,
             handler(ctx, data) {
                 const t = data.target;
-                if (!t || !t.state || !t.state._immuneShield) return;
+                if (!t || !t.state || !getEffectInstance(t, 'kongJianShield')) return;
                 if (Array.isArray(data.declarations) && data.declarations.some(d => d.immune)) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
-                t.state._immuneShield = null;
+                removeEffectInstance(t, 'kongJianShield');
+                emitHpChange(t, { _effects: t.state._effects });
             }
         }
     ]
