@@ -1,7 +1,7 @@
 {
- "ver": "46a8f18276fdeee2df2258382fbb702f49e68c91b93234bce9105bed969f66cb",
+ "ver": "63b9943eb48dc9370b0645084b02c67c52be6d8b8d97bbc52f853d3ea54ef3b3",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 287,
+ "count": 289,
  "files": [
   [
    "content/001-game-data.json",
@@ -81,7 +81,7 @@
   ],
   [
    "core/216-skill-mechanisms.js",
-   "a649bc3e267fd1366caec6f4f2ab85008df7ba13581109c4ec52ca00a637a961"
+   "d0241e008b22df3b0bb0e15694413d6a08ee08c8f518a568255f5d141a703ff8"
   ],
   [
    "core/217-effect-handlers.js",
@@ -262,6 +262,14 @@
   [
    "core/260-state-accessors.js",
    "e9249a1cdbf9f3103314d4c0a1e6072ba975a4a43306f60c0d6fd53e9e322add"
+  ],
+  [
+   "core/261-mechanic-decl-schema.js",
+   "c7b6e15176af90c202899164f68bb7e6e6c8bf1b794eac53984d4a974e5151b0"
+  ],
+  [
+   "core/262-declared-blocks-installer.js",
+   "011bbbeedf69004525069259e670b429c2d0e1c6d3905ef3844d21dc2542eb34"
   ],
   [
    "fx/601-danmaku.js",
