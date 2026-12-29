@@ -1,8 +1,9 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
 // 预估字节数：约 24.7 KB（25278 字节）
+// V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.0';
+export const VER = 'modules/350-single-buff-effects.js V1.1.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -16,6 +17,7 @@ import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5
 import { hasBuff, getUnitRow, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './358-hex-effect-impls.js';
 import { applyStatChange, query, getBattleRng, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced, resolvePushOrStun } from '../core/214-battle-shared.js';
+import { getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -359,8 +361,9 @@ export function registerChengKunSummon(eventBus) {
         const unit = data && data.unit;
         // 身份定位：成昆专属反噬分支
         if (!unit || !hasHeroFlag(unit, 'isChengKun')) return;
-        if ((unit.state._xieXunBetrayRounds || 0) <= 0) return;
-        unit.state._xieXunBetrayHpSnapshot = unit.hp;
+        const btInst = getEffectInstance(unit, 'xieXunBetray');
+        if (!btInst || (btInst.rounds || 0) <= 0) return;
+        updateEffectInstance(unit, 'xieXunBetray', { hpSnapshot: unit.hp });
     });
 
     // 5 回合倒计时 + 第 5 回合结束反噬
@@ -369,15 +372,15 @@ export function registerChengKunSummon(eventBus) {
         for (const team of [A, B]) {
             for (const u of (team || [])) {
                 if (!u || !hasHeroFlag(u, 'isChengKun')) continue;
-                const rounds = u.state._xieXunBetrayRounds || 0;
+                const btTick = getEffectInstance(u, 'xieXunBetray');
+                const rounds = (btTick && btTick.rounds) || 0;
                 if (rounds <= 0) continue;
                 const next = rounds - 1;
-                u.state._xieXunBetrayRounds = next;
+                updateEffectInstance(u, 'xieXunBetray', { rounds: next });
                 if (next > 0) continue;
-                const summon = (team || []).find(x => x && x.uid === u.state._xieXunBetraySummonUid) || null;
-                const snapshot = u.state._xieXunBetrayHpSnapshot || u.hp;
-                u.state._xieXunBetraySummonUid = null;
-                u.state._xieXunBetrayHpSnapshot = 0;
+                const summon = (team || []).find(x => x && x.uid === btTick.summonUid) || null;
+                const snapshot = btTick.hpSnapshot || u.hp;
+                removeEffectInstance(u, 'xieXunBetray');
                 // 谢逊已阵亡 → 没人识破，反噬不发生（2026-12-04 老板拍板；字段照清，避免残留）
                 if (!summon || !summon.alive) continue;
                 const dmg = Math.floor(snapshot * 0.5);

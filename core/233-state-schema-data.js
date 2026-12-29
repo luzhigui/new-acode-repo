@@ -231,13 +231,13 @@ export const BATTLE_STATE_SCHEMA = {
     _demonOpened:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊开局那一发只打一次（342 写，2026-11-25）
     _sanDuWarriorBonus:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫战士加成只安装一次（342 写，2026-11-27）
     // 空闻·业火轮回（modules/343 写）：引爆次数 / 已觉醒 / 同帧防重入
-    _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：业火引爆次数改存效果实例 kongWenLedger.yeHuoCount
+    _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：觉醒标记改存效果实例 kongWenLedger.awakened
     _isYeHuoProcessing:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 空闻·业火六重 / 九重 / 二十重（modules/344 写，BEFORE_ATTACK 读）：解锁叠 buff 的三层阈值
-    _kwLv6:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _kwLv9:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _kwLv20:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _kwLv6:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：六重里程碑改存效果实例 kongWenLedger.lv6
+    _kwLv9:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：九重里程碑改存效果实例 kongWenLedger.lv9
+    _kwLv20:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：二十重里程碑改存效果实例 kongWenLedger.lv20
     // 空智·偷学回合戳（modules/341 写，core/214 addMod 读）：偷学期间落的永久词条带此戳，下回合开头回收
     _stealEpoch:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 空智·偷学来源白名单（modules/341 写，core/214 addMod 读）：只有 source 命中名单的词条才打戳
@@ -247,10 +247,10 @@ export const BATTLE_STATE_SCHEMA = {
     _grantedAbilities:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 本回合被授予的技能卡 [{cardId, owner, label}]（空智偷学写、247 安装器读；每回合开始清空）
     _effects:                { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 效果卡实例 [{kind, owner, label, rounds, ...}]（248 每回合重挂驱动读，跨回合保留）
     // 空闻·往生（modules/344 写）：海克斯触发次数（2026-12-12 改为每回合开始必引爆一次）
-    _wangShengCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _wangShengCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：往生次数改存效果实例 kongWenLedger.wangShengCount
     // 空闻·妹妹精通（2026-11-29）：引爆累计次数 / 已获得层数（参数读小昭 mastery，逐层 1→6，6 层封顶）
-    _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _yeHuoMasteryCount:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：精通累计次数改存效果实例 kongWenLedger.masteryCount
+    _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：精通层数改存效果实例 kongWenLedger.masteryLayers
     // 班淑娴·妒心奇毒（modules/344 写）：{ defDown: {layers, rounds}, atkDown: {layers, rounds} }
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：班淑娴妒心奇毒改存 core/248 效果实例 duJiPoison（保留字段兼容旧快照）
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
@@ -287,7 +287,7 @@ export const BATTLE_STATE_SCHEMA = {
     //   一次性触发 / 永久吸血率 / 战士成长累计次数 / 本局永久禁飞天禁变卵
     _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：妹背水触发锁改由效果实例 brotherLastStandUsed 是否存在判定
     _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _brotherLastStandGrowN:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _brotherLastStandGrowN:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：背水成长次数改存效果实例 brotherLastStandGrow.n
     _noFlyNoEgg:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 背水一战易伤乘率（默认 1 无易伤，触发后设为 1.2 即多受 20% 伤害）
     _lastStandTakenMul:      { type: STATE_FIELD_TYPES.NUMBER,  default: 1 },   // [COEF]
@@ -451,14 +451,14 @@ export const BATTLE_STATE_SCHEMA = {
     _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX] // 已退役：改存 core/248 效果实例 timedShields.items（原字段保留兼容旧快照）
     _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 成昆专属「召唤谢逊」（core/204 写、跨回合克隆保留）：反噬倒计时 / 召唤物 uid / 成昆出手那一刻生命快照
-    _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
-    _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX]
+    _xieXunBetrayRounds:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：反噬倒计时改存效果实例 xieXunBetray.rounds
+    _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] // 已退役：反噬召唤物uid改存效果实例 xieXunBetray.summonUid
+    _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX] // 已退役：反噬血量快照改存效果实例 xieXunBetray.hpSnapshot
     // 金毛狮王谢逊（modules/326）：连续未召唤成功次数（每回合概率 +probStep 累加，成功召唤后归零）
     _xieSummonMiss:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 木桩代受（modules/340 选目标过滤器写「被替队友名」字符串，core/212 命中木桩时消费并清空）
     _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
-    _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散）
+    _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散） // 已退役：傀儡剩余回合改存效果实例 puppetTimer.rounds
     _puppetOriginalCamp:     { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] 周芷若·掌门傀儡：原阵营（消散时还原用）
     // 策反施加者 uid（2026-12-16「给谁」目标语义）：309 周芷若掌门傀儡改阵营时写，消散时清零；
     //   关系按施加者算（resolveTargetRelation 读取），不按原阵营算。

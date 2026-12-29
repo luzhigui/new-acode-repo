@@ -1,5 +1,5 @@
 {
- "ver": "5b87938afb0ad6af8a59658634d62a65c68abb1e91862f856e1e565f6e87c9f7",
+ "ver": "a591f7b0fc206b14ab88fdf03396f3855cec549ee04589b0f9d34c9236e352be",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 289,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "de2d28b215b7c1b52a66a58c6c36ac564b989d4abb166baf31a5078b94b8128a"
+   "349cde099f90a727d8ec4a04f56dbc1ee3940f9a95ade55f7e71a09ca121e9c2"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -501,7 +501,7 @@
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
-   "d5543e6390eaf912910d7f4783be49d0d8bbbb8bd263d37173a8c49079edadbe"
+   "853e2226e6148f5028a531b05ac15e902f3366584b0ae431d5fb353f14c82578"
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
-   "e094c549485c7d344afc0a1057f4f87395fc1f2d80e005f52ccffc199a61eca4"
+   "941faf93ed2c53fb1018e1be04f54631b3d359035646131690769aebad7c9b8e"
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
@@ -637,7 +637,7 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "a130aa37083cfb988ced4c8d6f05c5948b2f78f2e5dbf637374938d75b98b21b"
+   "6da3afdd745c270a3a08be2459f8311d20ad398e36038f35f9989d1d7e8f60cf"
   ],
   [
    "modules/345-common-mech-ming-three.js",
@@ -661,7 +661,7 @@
   ],
   [
    "modules/350-single-buff-effects.js",
-   "ad0cc5eac6f21fefae0b284b0530dbee1a596982d35aef772152184001a2260c"
+   "28e5823bc465775f9ad03bf75f939b1f054577cfce838ac9db0f3d20160b0ffd"
   ],
   [
    "modules/351-team-hex-effects.js",
@@ -673,7 +673,7 @@
   ],
   [
    "modules/353-team-hex-summons.js",
-   "b344ccd2a7ed33bf34a4973dbed48200646a0f6d6e7a68754aa93399ea805ef0"
+   "e8657796788f441cfd6a32dc7c84eba0b90a7ea9a9125356b9e6037310e9b4b2"
   ],
   [
    "modules/354-ally-lineup-store.js",

@@ -2,7 +2,8 @@ import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } fro
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.6';
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.7';
+// V1.4.7 | 2026-12-29 妹背水成长次数（原 _brotherLastStandGrowN）迁入效果实例 brotherLastStandGrow.n
 // V1.4.6 | 2026-12-29 妹背水已触发锁（原 _brotherLastStandTriggered）迁入效果实例 brotherLastStandUsed
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -17,7 +18,7 @@ import { masterAllRoles } from './302-elite-skills.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, pushInfo, findAlive, emitHpChange } from './305-elite-helpers.js';
-import { hasEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, addEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
 
 function findBrother(A) {
     return findAlive(A || [], u => !!hasHeroFlag(u, 'isXiaoZhaoBrother'));
@@ -122,10 +123,11 @@ function onRoundStartGrow(data) {
     addMod(brother, 'maxHp', { source: '背水·战士成长', value: warriorBonus.maxHp, ttl: 'permanent', group: 'brotherLastStandWarriorGrow', op: 'add' , kind: 'growth' });
     refreshMaxHp(brother, null, '背水·战士成长');
     // 系统提示 + 头顶 ⚔️ logo 飘字（2026-11-10 老板要求：苦练的力量飘刀剑）：每次成长都可见，带累计次数
-    brother.state._brotherLastStandGrowN = (brother.state._brotherLastStandGrowN || 0) + 1;
+    const growN = (((getEffectInstance(brother, 'brotherLastStandGrow') || {}).n) || 0) + 1;
+    addEffectInstance(brother, 'brotherLastStandGrow', { owner: brother.name, label: '背水成长次数', n: growN, rounds: 0 });
     if (data.log) {
         pushSkillAnnounce(data.log, brother, '背水·战士成长',
-            `⚔️ 妹背水·战士成长第${brother.state._brotherLastStandGrowN}次：攻+${warriorBonus.atk} 防+${warriorBonus.def} 血上限+${warriorBonus.maxHp}`,
+            `⚔️ 妹背水·战士成长第${growN}次：攻+${warriorBonus.atk} 防+${warriorBonus.def} 血上限+${warriorBonus.maxHp}`,
             { floatText: '⚔️', floatUid: brother.uid });
     }
 }

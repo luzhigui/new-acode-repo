@@ -1,7 +1,8 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：技能卡（掌门傀儡专属海克斯；chainClaw 由 content mechanics 驱动）
 // 预估字节数：约 5.5 KB（5600 字节）
+// V8.0.1 | 2026-12-29 掌门傀儡剩余回合（原 _puppetRounds）迁入效果实例 puppetTimer.rounds
 // V8.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 zhouZhiRuo.zhangMenPuppet（2 个触发器等价）
-export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.0';
+export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.1';
 import { isHorseUnit, isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -10,6 +11,7 @@ import { hasBuff, resolveTargetRelation } from '../core/203-battle-utils.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { requireBuffField } from '../core/201-config-5v5.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 registerAbilityCard({
     id: 'zhouZhiRuo.zhangMenPuppet',
@@ -39,7 +41,7 @@ registerAbilityCard({
                 target.state._puppetOriginalCamp = target.camp;
                 target.state._betrayedBy = src.uid;
                 target.camp = src.camp;
-                target.state._puppetRounds = rounds;
+                addEffectInstance(target, 'puppetTimer', { owner: '掌门傀儡', label: '傀儡剩余回合', rounds });
                 markSummon(target);
                 data.cancelled = true;
                 data.reason = '🪆 掌门傀儡：' + target.name + ' 被策反为傀儡（' + rounds + ' 回合后消散）';
@@ -54,7 +56,7 @@ registerAbilityCard({
                     if (!Array.isArray(side)) continue;
                     for (let i = side.length - 1; i >= 0; i--) {
                         const u = side[i];
-                        const r = u && u.state && u.state._puppetRounds;
+                        const r = u ? (getEffectInstance(u, 'puppetTimer') || {}).rounds : 0;
                         if (!r || r <= 0) continue;
                         if (r - 1 <= 0) {
                             if (data.log) pushFact(data.log, FACT_TYPES.SKILL_ANNOUNCE, {
@@ -63,12 +65,12 @@ registerAbilityCard({
                                 line: true, floatText: '🪆', floatUid: u.uid
                             });
                             u.alive = false;
-                            u.state._puppetRounds = 0;
+                            removeEffectInstance(u, 'puppetTimer');
                             u.state._puppetOriginalCamp = null;
                             u.state._betrayedBy = null;
                             side.splice(i, 1);
                         } else {
-                            u.state._puppetRounds = r - 1;
+                            updateEffectInstance(u, 'puppetTimer', { rounds: r - 1 });
                         }
                     }
                 }

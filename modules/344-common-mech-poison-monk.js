@@ -1,9 +1,10 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
 // 预估字节数：约 25.7 KB（26349 字节）
+// V1.6.1 | 2026-12-29 空闻业火次数/往生次数/重数里程碑/觉醒标记/精通账本迁入效果实例 kongWenLedger
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.8 | 2026-12-27 空闻业火取消同帧防重入（允许套娃：业火只烧当前生命 10%，本身烧不死人）
 // V1.5.7 | 2026-12-24 补版本日志行（VER 早已抬到 1.5.7，日志只到 1.5.6，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-export const VER = 'modules/344-common-mech-poison-monk.js V1.6.0';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.6.1';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -16,6 +17,9 @@ import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-hel
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { teamOfDecl, enemyTeamOfDecl } from '../core/203-battle-utils.js';
 import { getEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+
+const kwLedgerOf = (u) => getEffectInstance(u, 'kongWenLedger') || {};
+const setKwLedger = (u, patch) => { addEffectInstance(u, 'kongWenLedger', Object.assign({ owner: u.name, label: '空闻业火账本', rounds: 0 }, patch)); };
 
 // ── 数值唯一来源（改数值只改这里）──
 // 数值统一由 content skills.yeHuo / duJi 的 params 在 install 时注入（不再代码写死）
@@ -80,18 +84,18 @@ export const kongWenFireHandler = {
                         if (lost > 0) burnHits.push({ uid: u.uid, dmg: lost });
                         parts.push(`${u.name}（${before} → ${Math.round(u.hp)}）`);
                     }
-                    self.state._yeHuoCount = (self.state._yeHuoCount || 0) + 1;
-                    const kwCnt = self.state._yeHuoCount;
+                    const kwCnt = (kwLedgerOf(self).yeHuoCount || 0) + 1;
+                    setKwLedger(self, { yeHuoCount: kwCnt });
 
                     // 全场一起着火：一条报幕带 burnUids + burnHits，render 侧画到独立浮层（不吃格子重绘、不受倍速抹除）
                     // 播报顺序（2026-12-12 老板口径）：先报「第 N 次引爆」，再报六重/九重/二十重成长。
                     pushSkillAnnounce(log, self, '业火轮回',
-                        `🔥 业火引爆！全场损失当前生命 10%（第 ${self.state._yeHuoCount} 次）${parts.length ? '：' + parts.join('、') : ''}`,
+                        `🔥 业火引爆！全场损失当前生命 10%（第 ${kwCnt} 次）${parts.length ? '：' + parts.join('、') : ''}`,
                         { floatText: '🔥', floatUid: self.uid, needsSeparator: true, burnField: true, burnUids, burnHits, voiceCue: { name: '空闻', event: 'yehuo' } });
 
                     // 六重（6 次）：一次性永久 +防/+血上限（2026-12-12 老板新增）
-                    if (kwCnt >= 6 && !self.state._kwLv6) {
-                        self.state._kwLv6 = true;
+                    if (kwCnt >= 6 && !kwLedgerOf(self).lv6) {
+                        setKwLedger(self, { lv6: true });
                         addMod(self, 'def', { source: '业火六重', value: YE_HUO.kw6Def, ttl: 'permanent', group: 'kwLv6', op: 'add', kind: 'mechanic' });
                         addMod(self, 'maxHp', { source: '业火六重', value: YE_HUO.kw6Hp, ttl: 'permanent', group: 'kwLv6', op: 'add' , kind: 'mechanic' });
                         refreshMaxHp(self, null, '业火六重');
@@ -99,23 +103,23 @@ export const kongWenFireHandler = {
                         if (log) pushSkillAnnounce(log, self, '业火·六重', `🔥 空闻业火六重：永久 +${YE_HUO.kw6Def} 防、+${YE_HUO.kw6Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, needsSeparator: true });
                     }
                     // 9 次：解锁「每次出手前 +防/+血上限」
-                    if (kwCnt >= 9 && !self.state._kwLv9) {
-                        self.state._kwLv9 = true;
+                    if (kwCnt >= 9 && !kwLedgerOf(self).lv9) {
+                        setKwLedger(self, { lv9: true });
                         if (log) pushSkillAnnounce(log, self, '业火·九重', `🔥 空闻业火九重，此后每次出手前 +${YE_HUO.kw9Def} 防 +${YE_HUO.kw9Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, voiceCue: { name: '空闻', event: 'awaken' } });
                     }
                     // 20 次：解锁「每次出手前 +攻/+防/+血上限」
-                    if (kwCnt >= 20 && !self.state._kwLv20) {
-                        self.state._kwLv20 = true;
+                    if (kwCnt >= 20 && !kwLedgerOf(self).lv20) {
+                        setKwLedger(self, { lv20: true });
                         if (log) pushSkillAnnounce(log, self, '业火·二十重', `🔥 空闻业火二十重，此后每次出手前 +${YE_HUO.kw20Atk} 攻 +${YE_HUO.kw20Def} 防 +${YE_HUO.kw20Hp} 生命上限`, { floatText: '🔥', floatUid: self.uid, voiceCue: { name: '空闻', event: 'awaken' } });
                     }
 
                     // 妹妹精通：每次引爆老老实实 +1 层，1→2→…→6，6 层封顶（不跳层）
-                    const cnt = (self.state._yeHuoMasteryCount || 0) + 1;
-                    self.state._yeHuoMasteryCount = cnt;
+                    const cnt = (kwLedgerOf(self).masteryCount || 0) + 1;
+                    setKwLedger(self, { masteryCount: cnt });
                     const targetLayers = Math.min(MASTERY_CAP, cnt);
-                    const gained = targetLayers - (self.state._yeHuoMasteryLayers || 0);
+                    const gained = targetLayers - (kwLedgerOf(self).masteryLayers || 0);
                     if (gained > 0) {
-                        self.state._yeHuoMasteryLayers = targetLayers;
+                        setKwLedger(self, { masteryLayers: targetLayers });
                         addMod(self, 'atk', { source: '妹妹精通', value: gained * mastery.atkPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
                         addMod(self, 'def', { source: '妹妹精通', value: gained * mastery.defPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
                         addMod(self, 'maxHp', { source: '妹妹精通', value: gained * mastery.hpPer, ttl: 'permanent', op: 'add', group: 'yeHuoMastery' , kind: 'growth' });
@@ -127,8 +131,8 @@ export const kongWenFireHandler = {
                     }
 
                     // 觉醒：攻击 +50%（按 group 查重，只挂一次）
-                    if (self.state._yeHuoCount >= KONG_WEN_AWAKEN_COUNT && !self.state._isKongWenAwakened) {
-                        self.state._isKongWenAwakened = true;
+                    if (kwCnt >= KONG_WEN_AWAKEN_COUNT && !kwLedgerOf(self).awakened) {
+                        setKwLedger(self, { awakened: true });
                         if (!hasModGroup(self, 'atk', 'yeHuoAwake')) {
                             addMod(self, 'atk', {
                                 source: '金刚降魔', value: KONG_WEN_AWAKEN_ATK,
@@ -166,9 +170,9 @@ export const kongWenFireHandler = {
                 if (!self.alive) return;                       // 空闻阵亡 → 光环灭
                 // 2026-12-14 老板口径：往生由整局改为持续 4 回合（原 permanent 太猛），到期后剩余回合归零即失效
                 if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.KONG_WEN_PASSING && b.remaining > 0)) return;
-                self.state._wangShengCount = (self.state._wangShengCount || 0) + 1;
+                const wsCnt = (kwLedgerOf(self).wangShengCount || 0) + 1; setKwLedger(self, { wangShengCount: wsCnt });
                 // 图标用 ⚰️（Unicode 4.1，老字体也有字形）：🪦 是 Unicode 13 新增，实机缺字形只显示方块（2026-12-14 老板报）
-                if (data.log) pushSkillAnnounce(data.log, self, '往生', `⚰️ 往生：回合开始，业火自行引爆（往生第 ${self.state._wangShengCount} 次）`, { floatText: '⚰️', floatUid: self.uid, needsSeparator: true });
+                if (data.log) pushSkillAnnounce(data.log, self, '往生', `⚰️ 往生：回合开始，业火自行引爆（往生第 ${wsCnt} 次）`, { floatText: '⚰️', floatUid: self.uid, needsSeparator: true });
                 igniteFire(data.log);
             }
         });
@@ -178,7 +182,7 @@ export const kongWenFireHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[2]],
             priority: meta.priority[2],
             handler: (data) => {
-                if (!self.alive || !self.state._isKongWenAwakened) return;
+                if (!self.alive || !kwLedgerOf(self).awakened) return;
                 if (!data || data.unit !== self || !data.target) return;
                 const defNow = Math.floor(getStat(data.target, 'def'));
                 const reduce = Math.min(KONG_WEN_BREAK_DEF, defNow);
@@ -198,12 +202,12 @@ export const kongWenFireHandler = {
             handler: (data) => {
                 if (!data || data.unit !== self) return;
                 if (!self.alive) return;
-                if (self.state._kwLv9) {
+                if (kwLedgerOf(self).lv9) {
                     addMod(self, 'def', { source: '业火九重', value: YE_HUO.kw9Def, ttl: 'permanent', group: 'kwLv9', op: 'add' , kind: 'mechanic' });
                     addMod(self, 'maxHp', { source: '业火九重', value: YE_HUO.kw9Hp, ttl: 'permanent', group: 'kwLv9', op: 'add' , kind: 'mechanic' });
                     refreshMaxHp(self, null, '业火九重');
                 }
-                if (self.state._kwLv20) {
+                if (kwLedgerOf(self).lv20) {
                     addMod(self, 'atk', { source: '业火二十重', value: YE_HUO.kw20Atk, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });
                     addMod(self, 'def', { source: '业火二十重', value: YE_HUO.kw20Def, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });
                     addMod(self, 'maxHp', { source: '业火二十重', value: YE_HUO.kw20Hp, ttl: 'permanent', group: 'kwLv20', op: 'add' , kind: 'mechanic' });

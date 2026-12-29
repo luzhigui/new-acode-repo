@@ -1,8 +1,9 @@
 import { setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/353-team-hex-summons.js — 团队海克斯召唤助手（carry 雄鹰/众志补员/张无忌护驾/成昆召唤谢逊），从 modules/351 拆出
 // 预估字节数：约 16.0 KB（16412 字节）
+// V1.2.1 | 2026-12-29 谢逊反噬倒计时/召唤物uid/血量快照（原3个 _xieXunBetray 字段）迁入效果实例 xieXunBetray
 // V1.2.0 | 2026-12-27 线B：补员属性直写收口 withStatWrite。原 V1.1.0 裸 log.push 改走 pushFact
-export const VER = 'modules/353-team-hex-summons.js V1.2.0';
+export const VER = 'modules/353-team-hex-summons.js V1.2.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -13,6 +14,7 @@ import { applyHeroFlags } from '../core/202-unit.js';
 import { hasBuff, hasBrotherPermanent } from '../core/203-battle-utils.js';
 import { query, getBattleRng, withStatWrite } from '../core/214-battle-shared.js';
 import { findFreePos, pickFreePos, spawnUnit } from '../core/205-battle-horse.js';
+import { addEffectInstance } from '../core/248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -236,9 +238,7 @@ export function spawnXieXunBetrayIfNeeded(team, log = null) {
     const fixedStats = ch.fixedStats ? { ...ch.fixedStats, skipRoleBonus: true } : null;
     const summon = spawnUnit(team, name, ch.m, role, landPos, fixedStats, chengKun.camp);
     buff._xieXunSpawned = true;
-    chengKun.state._xieXunBetrayRounds = 5;
-    chengKun.state._xieXunBetraySummonUid = summon.uid;
-    chengKun.state._xieXunBetrayHpSnapshot = chengKun.hp;   // 初始快照：全程未出手时以召唤时血量为准
+    addEffectInstance(chengKun, 'xieXunBetray', { owner: '成昆', label: '谢逊反噬倒计时', rounds: 5, summonUid: summon.uid, hpSnapshot: chengKun.hp });
     if (log) pushFact(log, FACT_TYPES.SUMMON_UNIT, {
         summonName: summon.name, summonUid: summon.uid, pos: landPos,
         byName: '成昆', byUid: chengKun.uid
