@@ -67,7 +67,9 @@ export const STORE_SCHEMA = Object.freeze({
     battleResultForInfo: {
         type: S.OBJECT, nullable: true, default: null,
         fields: {
-            winner: { type: S.STRING, enum: ['明教', '六大派'], required: true },
+            // winner='平局'：core/255 judgeWinner 到 MAX_ROUND 上限的合法返回（拒马阵等无限复活局拖到上限）；
+            //   winner=null：core/206 rules-replay runner 未分出胜负的兜底值。两条路都放行，显示层 701/736 已有平局口径。
+            winner: { type: S.STRING, enum: ['明教', '六大派', '平局'], nullable: true, required: true },
             ally: { type: S.ARRAY, item: 'REPORT_UNIT', required: true },
             enemy: { type: S.ARRAY, item: 'REPORT_UNIT', required: true }
         }
