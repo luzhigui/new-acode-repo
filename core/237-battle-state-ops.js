@@ -6,13 +6,14 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.0';
+export const VER = 'core/237-battle-state-ops.js V1.2.1';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
+import { getEffectInstance } from './248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -57,7 +58,8 @@ export function previewHeal(target, raw, rawOnly = false) {
     if (!target || !(raw > 0)) return 0;
     let applied = raw;
     const st = target.state;
-    if (st && st._jinMai && st._jinMai.rounds > 0) applied = Math.round(applied * st._jinMai.ratio);
+    const jinMai = getEffectInstance(target, 'jinMai');
+    if (jinMai && jinMai.rounds > 0) applied = Math.round(applied * jinMai.ratio);
     // 反伤弟子抑疗（独立字段，由 modules/331 挂/递减，见 core/218 _reflectJinMai）
     if (st && st._reflectJinMai && st._reflectJinMai.rounds > 0) applied = Math.round(applied * st._reflectJinMai.ratio);
     if (st) {
@@ -122,7 +124,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     // 拼命弟子：禁疗不是「拒疗」——与截脉/寒毒同口径打折（读 CONFIG.HEAL_REDUCE_MULT），在下面的统一打折块里处理
     // 杨逍·点穴截脉（反治疗）：被点穴目标眩晕解除后 rounds 回合内，受到的治疗/吸血回复按 ratio 打折。
     //   单点收口在所有 hp 正向落账处——全库 10+ 个治疗出口（吸血/回血/生生不息/快乐回血/飞行再生/休息回复/
-    //   反弹回复/乾坤衍生…），逐个改必漏；ratio 与 rounds 由 modules 侧从 content 写进 _jinMai，此处只读。
+    //   反弹回复/乾坤衍生…），逐个改必漏；ratio 与 rounds 由 modules 侧从 content 写进 core/248 效果实例 jinMai，此处只读。
     let applied = delta;
     // 单次受伤上限（庄铮·断锤三式，字段 _dmgCap 单一来源）：收口所有直扣血出口
     //   （毒/反弹/真伤/自伤）。正规攻击路径会先在 core/212 applyAttackResult 截断 hpLoss，
@@ -135,8 +137,9 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     if (isHeal && field === 'hp' && delta > 0) {
         applied = delta;
         if (!ignoreHealReduce) {
-            if (target.state && target.state._jinMai && target.state._jinMai.rounds > 0) {
-                applied = applied * target.state._jinMai.ratio;
+            const jinMai = getEffectInstance(target, 'jinMai');
+            if (jinMai && jinMai.rounds > 0) {
+                applied = applied * jinMai.ratio;
             }
             // 反伤弟子抑疗（独立字段，与截脉互不影响）
             if (target.state && target.state._reflectJinMai && target.state._reflectJinMai.rounds > 0) {

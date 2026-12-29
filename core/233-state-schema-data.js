@@ -322,7 +322,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 杨逍·截脉（禁疗❌）：点穴命中同时挂上 rounds 回合，{ rounds: 剩余回合数, ratio: 治疗/吸血回复乘率 }。
     //   ratio 由 components 侧从 content 写入（单一数据源，core/214 不在热路径上查表）；
     //   只读不就地改——OBJECT 字段在 state 拷贝（copyBattleStateFields）里是浅拷贝，改内容会漏到 UI 镜像，递减时整对象换新
-    _jinMai:                 { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _jinMai:                 { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：杨逍截脉改存 core/248 效果实例 jinMai（保留字段兼容旧快照）
     // 反伤弟子：反伤挂上的抑疗（与截脉同乘数）。独立字段——截脉只由 327 递减，
     //   共用会让反伤挂的永不递减，或与杨逍双递减。
     _reflectJinMai:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]

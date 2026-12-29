@@ -14,8 +14,9 @@ import { pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite
 import { isCCImmune, isActed, setActed } from '../core/218-state-keys.js';
 import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
+import { addEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.0';
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 const CARD_ID = 'yangXiao.tanZhiShenTong';
@@ -61,9 +62,9 @@ function rollDianXue(ctx, data) {
         emitStateChange(target, STATE_CHANGE_TYPES.STUNNED, {}, data.log);
     }
     if (jieHit) {
-        // OBJECT 字段在 state 拷贝里是浅拷贝，必须整对象换新，避免就地改漏到 UI 镜像
-        writeState(target, '_jinMai', { rounds: jie.rounds, ratio: CONFIG.HEAL_REDUCE_MULT }, 'state');
-        emitHpChange(target, { _jinMai: target.state._jinMai });
+        // 截脉禁疗改存 core/248 效果实例 jinMai（origin 2026-12-29：从 state._jinMai 迁出）
+        addEffectInstance(target, 'jinMai', { owner: '杨逍', label: '截脉', rounds: jie.rounds, ratio: CONFIG.HEAL_REDUCE_MULT });
+        emitHpChange(target);
     }
     if (!data.log) return;
     if (dianHit && jieHit) pushSkillAnnounce(data.log, unit, '弹指神通', `😵 ${unit.name} 弹指神通：点中 ${target.name} 穴道，本回合无法行动，并禁疗 ${jie.rounds} 回合（治疗/吸血回复减少 ${reducePct}%）`, { floatText: '😵', floatUid: target.uid, voiceCue: { name: '杨逍', event: 'dianxue' } });
@@ -119,7 +120,7 @@ registerAbilityCard({
             reactive: true,
             handler: allActedMult
         },
-        // ③ 回合开始：递减 _jinMai 剩余回合与 _dianXueCd 冷却；只由「场上排序第一的存活杨逍」执行，防双杨逍递减两遍
+        // ③ 回合开始：递减 core/248 效果实例 jinMai 剩余回合与 _dianXueCd 冷却；只由「场上排序第一的存活杨逍」执行，防双杨逍递减两遍
         {
             when: SIGNAL_TYPES.ON_ROUND_START,
             priority: L.ROUND_START.JIN_MAI,
@@ -131,11 +132,11 @@ registerAbilityCard({
                 if (!isPrimary) return;
                 for (const u of [...((data && data.A) || ctx.A || []), ...((data && data.B) || ctx.B || [])]) {
                     if (!u || !u.alive) continue;
-                    const st = u.state;
-                    if (st._jinMai && st._jinMai.rounds > 0) {
-                        st._jinMai = { ...st._jinMai, rounds: st._jinMai.rounds - 1 };
+                    const jm = getEffectInstance(u, 'jinMai');
+                    if (jm && jm.rounds > 0) {
+                        updateEffectInstance(u, 'jinMai', { rounds: jm.rounds - 1 });
                     }
-                    if (st._dianXueCd > 0) st._dianXueCd -= 1;
+                    if (u.state._dianXueCd > 0) u.state._dianXueCd -= 1;
                 }
             }
         },
