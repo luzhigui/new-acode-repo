@@ -2,7 +2,7 @@ import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
 // 预估字节数：约 26.4 KB（27055 字节）
 // V1.0.2 | 2026-12-29 白骨爪寒毒挂毒前查毒素免疫：免疫目标当场拦毒记账（poisonBlockedByHook）+播「寒毒未附着」不写毒，不再先播「寒毒入体」
-export const VER = 'modules/374-songqingshu-handlers.js V1.0.2';
+export const VER = 'modules/374-songqingshu-handlers.js V1.1.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
@@ -18,6 +18,7 @@ import { BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { hasBuff } from '../core/203-battle-utils.js';
 import { fmtHp, fmtNum } from '../infra/102-core-utils.js';
 import { findAlive, pushSkillAnnounce } from './305-elite-helpers.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 // ========== 宋青书机制（从 modules/310-elite-sixsects-songqingshu.js 拆出，走 registerMechanicHandler 注册） ==========
 
@@ -37,11 +38,13 @@ function tickKuaiLeHeal(allUnits, log, declarations) {
     const levels = xinHunMech?.healLevels;
     if (!levels) throw new Error('缺技能参数: 宋青书.mechanics.xinHun.healLevels');
     allUnits.forEach(unit => {
-        if (!unit.state._kuaiLeStack || unit.state._kuaiLeStack.length === 0) return;
+        const klInst = getEffectInstance(unit, 'kuaiLe');
+        const klStacks = (klInst && Array.isArray(klInst.stacks)) ? klInst.stacks : [];
+        if (klStacks.length === 0) return;
         if (!unit.alive) return;
         let totalHeal = 0;
         const newStack = [];
-        unit.state._kuaiLeStack.forEach(layer => {
+        klStacks.forEach(layer => {
             const healAmount = Math.floor(unit.maxHp * layer.healPct);
             totalHeal += healAmount;
             const currentIdx = levels.indexOf(layer.healPct);
@@ -59,9 +62,10 @@ function tickKuaiLeHeal(allUnits, log, declarations) {
             } else {
                 applyStatChange(unit, 'hp', totalHeal, null, '快乐回血');
             }
-            log.push({ factType: FACT_TYPES.KUAI_LE_HEAL, data: { unitName: unit.name, unitUid: unit.uid, heal: actualHeal, hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpAfterPredicted), layers: unit.state._kuaiLeStack.length } });
+            log.push({ factType: FACT_TYPES.KUAI_LE_HEAL, data: { unitName: unit.name, unitUid: unit.uid, heal: actualHeal, hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(hpAfterPredicted), layers: klStacks.length } });
         }
-        Object.assign(unit.state, { _kuaiLeStack: newStack });
+        if (newStack.length > 0) updateEffectInstance(unit, 'kuaiLe', { stacks: newStack });
+        else removeEffectInstance(unit, 'kuaiLe');
     });
 }
 
@@ -293,8 +297,12 @@ export const xinHunHandler = {
             const hpDeduct = decl.hpDeduct;
             const healLevels = decl.healLevels;
             applyStatChange(zhou, 'hp', -hpDeduct, unit, '新婚扣血', false);
-            const kuaiLeDecision = canStackWith(STACK_RULES.STACK, zhou.state._kuaiLeStack);
-            zhou.state._kuaiLeStack.push({ healPct: healLevels[0] });
+            const klInst = getEffectInstance(zhou, 'kuaiLe');
+            const klPrev = (klInst && Array.isArray(klInst.stacks)) ? klInst.stacks : [];
+            const kuaiLeDecision = canStackWith(STACK_RULES.STACK, klPrev);
+            const klStacks = [...klPrev, { healPct: healLevels[0] }];
+            if (klInst) updateEffectInstance(zhou, 'kuaiLe', { stacks: klStacks });
+            else addEffectInstance(zhou, 'kuaiLe', { owner: '周芷若', label: '快乐', rounds: 0, stacks: klStacks });
             if (zhou.hp <= 0) { if (!zhou.state._deathTime) zhou.state._deathTime = Date.now(); }
             log.push({ factType: FACT_TYPES.XIN_HUN, data: { attackerName: unit.name, targetName: zhou.name, hpDeduct, healPct: healLevels[0], stackCount: kuaiLeDecision.stacks, zhouUid: zhou.uid, zhouHpAfter: zhou.hp } });
             if (isPendingDeath(zhou)) log.push({ factType: FACT_TYPES.XIN_HUN_DEATH, data: { unitName: zhou.name, uidD: zhou.uid } });
