@@ -1,5 +1,5 @@
 {
- "ver": "19e40315f3ea6c725add1a61f3f89f1d40e174bdf03a323c812bf8f807cb1711",
+ "ver": "9a08b496891022a70879fc73724103de8ff1b4518861b53b3054127d03945bbf",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "b89293dccb7aebe06478548b4625375091625d1967dec79541f5d42c479e05f9"
+   "233e95bfe5f7c33f944466e0e8e0f6a3ec645f1d42ea51d8186262346d16ace4"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -73,7 +73,7 @@
   ],
   [
    "core/213-battle-attack-edge.js",
-   "fabccd8eb80ebfa4d8715bbba6c2c257075886362d035a0bb25e55620a9419b5"
+   "75f979d4810a9813bb4b97bb67cbfbd3683a70e49c9a656c2ce4dcb52a5c01ef"
   ],
   [
    "core/214-battle-shared.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "349cde099f90a727d8ec4a04f56dbc1ee3940f9a95ade55f7e71a09ca121e9c2"
+   "018144d8b6ddb3f117f16f0c903391db5a4e188114d861dee757082d801cf492"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -201,7 +201,7 @@
   ],
   [
    "core/246-battle-relations.js",
-   "4867ef177e2cd28f4292a8d425d0ad3c3fe1918dc6543baf480c73ef73454789"
+   "6c044e77c3abfa4a003e141a3066c9923575d35843706a2337361b6817dfd64c"
   ],
   [
    "core/247-ability-context.js",
@@ -481,7 +481,7 @@
   ],
   [
    "modules/302-elite-skills.js",
-   "34e09677e8274800381ca5dcc1313eccdf48864a2fe945532b9a9c1b80299c5b"
+   "96aa9ed8817bf3b16ce18c24a4af4bbde2bd17ea1a5aef1e9daa96ca98d5d7fd"
   ],
   [
    "modules/304-audio-manager.js",
@@ -525,7 +525,7 @@
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
-   "10f4af5e85b56aa45b8570ac15a8554a47ad176159c2702d9b50f48347b19394"
+   "2359f9aab3592b275ddd06436546912b59c2bec478f56cb78958528fa79642ad"
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "687f2875a9d66463d1a5a492e0312e568213ce538808b96e4966a2ad9a512cbb"
+   "25076be8f9fb405be92efef4bcb70a9166d088424eb309d59e966f08b129254c"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -573,7 +573,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "8f4d9802b391231050458c67761c6622e55c04a689b16b06a82336e65dcfb89c"
+   "3228bd6b76f98d2a805aafa1a5b4df9ab51e77358d48e0c9edfe88def1eed4f2"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -609,7 +609,7 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "036142062c9cb3b93a18aa987ef1e0f8b197d74afb2449e2813f12432a2b7301"
+   "629461b74a34fd439e4a4f96c744eba884ca03e67c4dd11e1cc692835f4695b3"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
@@ -693,7 +693,7 @@
   ],
   [
    "modules/357-holy-fire-revive.js",
-   "2b6df0e3a2c3e0ffd9a2c14ccdc3c268a5c19d3fde8c6a576983babab14e80cc"
+   "5446f560cabdf679b498171bfc2ac995c2e5bc51bda45a81e90d99b91e15b87f"
   ],
   [
    "modules/358-hex-effect-impls.js",
@@ -733,11 +733,11 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "d2c0a14dc3fddc07ac3fe3ce1c7bdca157ebd028ab2c7ceb300c1d13ff8890b2"
+   "a9466649ef5a6d96d782bcb58ab367f37fbfa39814c8950ca803989c5357c647"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
-   "0ae9cb7b53d688567137db40fd83371fc8cfe8633a45e853d628aa40a9b056dc"
+   "2780832ea514938c2dd70be1e1b0659d36ba9cfaa527d3a612c19ddd99b2c5ae"
   ],
   [
    "modules/369-audio-synth.js",
@@ -757,7 +757,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "53a9ce10b4b66cb7a8b15d357091e2370a2042dcc4a19e84ad3747812a76a41a"
+   "2d7bd34dc0d242e46c1b33e9b82ee043928266b52a22ea5c2ca62a112d550a40"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -785,7 +785,7 @@
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
-   "76359cdf68ca032e66b1fd183712dd066690d9dea09b80c4f64568de957738a1"
+   "d747cf9e526b8824cf61cf7e1599be0d8dc8de1fd9a9691c7fbc6a48f46bbf9b"
   ],
   [
    "modules/381-effect-blocks.js",
@@ -913,7 +913,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "33b73e3070bb73e2ce326d0a2e1a678ac95651b522d49f387e79c4f6b8f5e9d2"
+   "8b4bb6a2d32c460c18bd2cbc0563ff5784ad27ae70ea73ce8a5655d43aaeee31"
   ],
   [
    "render/415-actions-translate.js",
@@ -977,7 +977,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "f2e46acc457d012e37d51f47c7c089da69d23d28c8011034eeb70897d9359b37"
+   "7ae59fdd72e87e5e5eebcd518af7385d7a0d16ca74fd87a4c6e926d318fade93"
   ],
   [
    "tsconfig.json",

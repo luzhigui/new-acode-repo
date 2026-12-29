@@ -1,8 +1,9 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
 // 预估字节数：约 8.9 KB（9112 字节）
+// V1.2.6 | 2026-12-29 圆真现形标记（原 _yuanzhenRevealed）迁入效果实例 yuanZhenReveal
 // V1.2.5 | 2026-12-27 修复现形后成昆机制被重复安装：每回合 install() 不再重复调 installChengkunPackage，
 //   改由 content「成昆」声明在 installFromGameData 统一安装；避免混元霹雳劲/幻影回血翻倍、混乱判定掷两次。
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.5';
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.6';
 import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -13,6 +14,7 @@ import { Unit } from '../core/202-unit.js';
 import { SIGNAL_TYPES, CAMP_TYPES, ROLE_TYPES, SKILL_CUE_KINDS, MECHANIC_TYPES, MECHANIC_META } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { teamOfDecl } from '../core/203-battle-utils.js';
+import { hasEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
 // 现原形 = 变回成昆：模板角色名即数据源，改角色时只改这里与 content
 const REVEAL_TEMPLATE = '成昆';
@@ -68,8 +70,8 @@ function transformToChengkun(self) {
 }
 
 function reveal(eventBus, A, B, log, self) {
-    if (self.state._yuanzhenRevealed) return;
-    self.state._yuanzhenRevealed = true;
+    if (hasEffectInstance(self, 'yuanZhenReveal')) return;
+    addEffectInstance(self, 'yuanZhenReveal', { owner: self.name, label: '圆真现形成昆', rounds: 0 });
     const oldName = transformToChengkun(self);
     // 本回合在现形之前已有其他成昆（含已现形的圆真）：phase4 的全局「成昆」声明已挂好一套
     //   按 name 匹配的机制，同回合新现形的这只直接复用；再装一次就会重复结算。
@@ -88,7 +90,7 @@ export const yuanzhenRevealHandler = {
         const selfTeam = teamOfDecl(decl, A, B);
         // 2026-12-06：现形后内部 name 已改成「成昆」，按原名会找不到（每回合 phase4 重装就断了），
         //   故先按原名找，找不到再按「已现原形」标记找。
-        const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (u.state._yuanzhenRevealed && hasHeroFlag(u, 'isChengKun'))));
+        const candidates = (selfTeam || []).filter(u => u.alive && (u.name === decl.name || (hasEffectInstance(u, 'yuanZhenReveal') && hasHeroFlag(u, 'isChengKun'))));
         if (candidates.length === 0) return;
         // 同名多实例：每只圆真各自一套现形/受击钩子；已现形单位的成昆机制由 content「成昆」
         //   声明在每回合 installFromGameData 统一安装，这里不再重复调 installChengkunPackage——
@@ -107,7 +109,7 @@ export const yuanzhenRevealHandler = {
             priority: meta.priority[0],
             handler: (data) => {
                 if (!self.alive) return;
-                if (self.state._yuanzhenRevealed) return;   // 成昆机制由全局声明安装，这里再装会重复挂混元（伤害/回血/混乱判定翻倍）
+                if (hasEffectInstance(self, 'yuanZhenReveal')) return;   // 成昆机制由全局声明安装，这里再装会重复挂混元（伤害/回血/混乱判定翻倍）
                 if (!self.state._yuanzhenOpenRolled) {
                     self.state._yuanzhenOpenRolled = true;
                     if (getBattleRng().next() < openChance) reveal(eventBus, data.A, data.B, data.log, self);
@@ -120,7 +122,7 @@ export const yuanzhenRevealHandler = {
             when: SIGNAL_TYPES[meta.signalKeys[1]],
             priority: meta.priority[1],
             handler: (data) => {
-                if (!self.alive || self.state._yuanzhenRevealed) return;
+                if (!self.alive || hasEffectInstance(self, 'yuanZhenReveal')) return;
                 if (data.target !== self) return;
                 // requires='hit'（§5 规则二）：命中即掷现形，不看伤害值——护罩挡成 0 时命中仍成立。
                 //   2026-12-15：原 `!data.dmg || data.dmg <= 0` 是用伤害值反推命中，属真不一致，已改。

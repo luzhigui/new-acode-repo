@@ -1,11 +1,12 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
+// V1.2.5 | 2026-12-29 ☯ 图标改读 liangyiLink.partnerUid
 // V1.2.4 | 2026-12-29 背水图标改读 brotherLastStandUsed 效果实例
 // V1.2.3 | 2026-12-29 癫角标与来源计数改读 crazyState 效果实例
 // V1.2.2 | 2026-12-29 护罩 🔔 图标改读 kongJianShield 效果实例
 // V1.2.1 | 2026-12-29 成昆幻影名字与图标改读 core/248 效果实例 phantomTarget（原 _phantomTarget）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.2.4';
+export const VER = 'render/430-grid-cell-labels.js V1.2.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -175,7 +176,7 @@ export function buildGridCellNameHtml({
     //   ② ☯ 两仪连接：已结连且搭档仍在场的一方（_liangyiPartnerUid 指向存活同伴）。
     //   ③ 🔻 摄魂降攻：挂有 group:'soulDrain' 的 atk 词条（ttl:'round' 每回合重挂），随降攻生灭。
     { const hm = getEffectInstance(unit, 'heMark'); if (hm && hm.rounds > 0) logoList.push('🎯'); }
-    if (unit.state._liangyiPartnerUid && getSideUnits(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === unit.state._liangyiPartnerUid)) logoList.push('☯');
+    { const lyP = (getEffectInstance(unit, 'liangyiLink') || {}).partnerUid; if (lyP != null && getSideUnits(ctx, unit.camp === CAMP_TYPES.ALLY ? 'allyTeam' : 'enemyTeam').some(u => u.alive && u.uid === lyP)) logoList.push('☯'); }
     if ((unit._mods && unit._mods.atk ? unit._mods.atk : []).some(m => m.group === 'soulDrain')) logoList.push('🔻');
     // 杨逍改版：点穴眩晕走角色图标 😵（getRoleIcon），此处只挂 ❌ 禁疗（截脉中：治疗/吸血回复减半）
     { const jm = getEffectInstance(unit, 'jinMai'); if (jm && jm.rounds > 0) logoList.push('❌'); }

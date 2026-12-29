@@ -1,8 +1,11 @@
 import { getStateButterflyHost, isStateLinkAttack } from './218-state-keys.js';
 // core/213-battle-attack-edge.js — 攻击流程·边裁与纯工具（快照 / 闪避概率 / 免疫 / 后置效果 / 死亡结算）
-// 预估字节数：约 9.0 KB（8964 字节）
+// 预估字节数：约 9.4 KB（约 9450 字节）
+// V1.1.1 | 2026-12-29 合并 V1.0.7 与 V1.1.0：两次快照都纳入 hp<=0 未挂待死单位，避免静默漏死亡事实
+// V1.1.0 | 2026-12-29 方案A：resolveDeaths 开头取完 pending 快照后 drain 里补放的奥义可能又打出待死单位——
+//   drain 后重收一次快照，一并结算，避免新死者被漏掉拖到下一步
 // V1.0.7 | 2026-12-29 死亡结算统一收口：hp<=0 但未挂 _pendingDeath 的单位也纳入，避免 finalizeDeaths 静默杀漏 UNIT_DEATH
-export const VER = 'core/213-battle-attack-edge.js V1.0.7';
+export const VER = 'core/213-battle-attack-edge.js V1.1.1';
 import { hasHeroFlag } from './202-unit.js';
 import { isHorseUnit, isSummonUnit } from './232-unit-kind.js';
 
@@ -127,11 +130,13 @@ export function resolveAfterDamageEffects(declarations, unit, target, group, all
 // 死亡结算边裁
 export function resolveDeaths(allySide, enemySide, log) {
     const allUnits = [...allySide, ...enemySide];
-    const pending = allUnits.filter(u => u && u.alive && (isPendingDeath(u) || u.hp <= 0));
+let pending = allUnits.filter(u => u && u.alive && (isPendingDeath(u) || u.hp <= 0));
     if (pending.length === 0) return;
     // 2026-12-23 修：死亡行落账前先倒出实时触发类延迟 fact（背水一战等），
     //   否则同一步连击打死人时，背水提示会排在阵亡行后面（读起来像死人触发）
     if (log) for (const fn of getRoundFactDrainHooks()) fn(log);
+    // 2026-12-29 方案A：drain 里补放的奥义可能又打出新的待死单位——重收一次快照一并结算
+    pending = allUnits.filter(u => u && u.alive && (isPendingDeath(u) || u.hp <= 0));
 
     eventBus.emit(SIGNAL_TYPES.ON_BEFORE_DEATH, { units: pending, allySide, enemySide, log });
 
@@ -139,7 +144,7 @@ export function resolveDeaths(allySide, enemySide, log) {
     //   （谢逊消耗狮子替死）。pending 是发射前的快照，只清标记是取消不掉循环的，必须逐条复查。
     const died = [];
     for (const u of pending) {
-        if (!isPendingDeath(u)) continue;
+        if (!isPendingDeath(u) && !(u.alive && u.hp <= 0)) continue;
         // 死亡收口统一走 killUnit（内部 ignoreCap=true：归零血不是一次受伤，不许被 _dmgCap 截在 0 以上，
         //   否则 alive=false 却 hp>0）
         // hpBefore 取 killUnit 之前的值（攻击/DOT 已把血打到 0），hpAfter 取结算后的实数

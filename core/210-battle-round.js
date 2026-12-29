@@ -1,6 +1,10 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 33.7 KB（33690 字节）
+// 预估字节数：约 34.1 KB（约 34900 字节）
+// V6.12.2 | 2026-12-29 合并 V6.11.8 步末死亡统一走 resolveDeaths 与 V6.12.0/1 方案A（保留两笔日志）
+// V6.12.1 | 2026-12-29 跳过行动原因判定改读 state._effects 中 spiderEggState.inEgg
+// V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
+//   drain 前记待死数，drain 后变多立即 resolveDeaths 落地（死亡事实进 logs、死亡事件并进本步 evs），不留跨步悬空
 // V6.11.8 | 2026-12-29 步末死亡统一走 resolveDeaths 落 UNIT_DEATH，去掉 finalizeDeaths 静默杀导致的漏死亡事实
 // V6.11.7 | 2026-12-29 被动回血智取后缀改读 zhiQuNote 效果实例
 // V6.11.6 | 2026-12-29 灭绝出手角标改读 miejueAttackCount 实例
@@ -12,8 +16,8 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.1 | 2026-12-25 格子护盾冻结改四池合计 getUnitShieldTotal（补 _shieldExtra 独立池）
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
-import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.8';
+import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
+export const VER = 'core/210-battle-round.js V6.12.2';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -106,7 +110,14 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 圣火令主动：每步开头消费队列。
         consumeHexActions(A, B, logs);
         // 背水一战实时触发产生的 fact：本步收口（数值早已生效，这里只补战报）
+        const pendingBeforeDrain = [...A, ...B].filter(u => isPendingDeath(u) && u.alive).length;
         for (const fn of getRoundFactDrainHooks()) fn(logs);
+        // 2026-12-29 方案A：drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场把人打到 0 血——
+        //   与攻击后同口径收口：本步内 resolveDeaths 把新挂的待死落地，死亡事件并进本步 evs，不留跨步悬空
+        if ([...A, ...B].filter(u => isPendingDeath(u) && u.alive).length > pendingBeforeDrain) {
+            resolveDeaths(A, B, logs);
+            if (Array.isArray(evs)) evs.push(...flushBattleEvents());
+        }
         const frozenValues = {};
         for (const u of [...A, ...B]) {
             frozenValues[u.uid] = {
@@ -217,7 +228,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             //   独立成步：播完立刻 syncStoreFromStep，蓄力刷盾/状态不必等下一家出手播完才上屏。
             if (decl.skip) {
                 setActed(u, true);
-                selectLog.push({ factType: FACT_TYPES.PASS, data: { unit: { uid: u.uid, name: u.name, camp: u.camp, pos: u.pos, hp: u.hp }, reason: u.state._spiderEgg ? '蜘蛛卵结茧' : '组件声明skip', hpBefore: u.hp, hpAfter: u.hp, actualHeal: 0, events: [] } });
+                selectLog.push({ factType: FACT_TYPES.PASS, data: { unit: { uid: u.uid, name: u.name, camp: u.camp, pos: u.pos, hp: u.hp }, reason: (u.state._effects || []).some(e => e && e.kind === 'spiderEggState' && e.inEgg) ? '蜘蛛卵结茧' : '组件声明skip', hpBefore: u.hp, hpAfter: u.hp, actualHeal: 0, events: [] } });
                 skippedSteps.push(selectLog);
                 continue;
             }

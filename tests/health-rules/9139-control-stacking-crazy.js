@@ -1,5 +1,5 @@
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
-export const VER = 'tests/health-rules/9139-control-stacking-crazy.js V1.2.2';
+export const VER = 'tests/health-rules/9139-control-stacking-crazy.js V1.2.3';
 const RE_OPEN = /🤪 (.+?) 受到「癫(?:·[^」]*)?」的影响/;
 const RE_OPEN_TARGET = /🤪 (.+?) 受到「癫(?:·[^」]*)?」的影响，不分敌友地向 (.+?) 发起攻击/;
 const RE_TRANSFER = /🤪 (.+?) 将「癫(?:·[^」]*)?」传染给了 (.+?)$/;
@@ -19,13 +19,13 @@ export const rule292 = {
         const holderUids = new Set();
         const holderNames = new Set();
         for (const u of (beforeA || [])) {
-            if (u && u.state && u.state._isCrazy) {
+            if (u && u.state && Array.isArray(u.state._effects) && u.state._effects.some(e => e && e.kind === 'crazyState')) {
                 if (u.uid != null) holderUids.add(u.uid);
                 if (u.name) holderNames.add(u.name);
             }
         }
         for (const u of (beforeE || [])) {
-            if (u && u.state && u.state._isCrazy) {
+            if (u && u.state && Array.isArray(u.state._effects) && u.state._effects.some(e => e && e.kind === 'crazyState')) {
                 if (u.uid != null) holderUids.add(u.uid);
                 if (u.name) holderNames.add(u.name);
             }

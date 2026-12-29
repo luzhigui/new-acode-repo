@@ -1,7 +1,8 @@
-export const VER = 'tests/bug-targeted-replay.mjs V1.2.3';
+export const VER = 'tests/bug-targeted-replay.mjs V1.2.4';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { getPoisonPayload, setPoisonPayload, addEffectInstance } from '../core/248-effect-instances.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.window = globalThis;
 globalThis.self = globalThis;
@@ -202,14 +203,15 @@ function testPoisonHexHooksSurviveClearAll() {
     if (!feed || !burst) return { ok: false, why: `clearAll 后缺钩子 feed=${!!feed} burst=${!!burst}` };
     const tgt = A[0];
     tgt.hp = tgt.maxHp;
-    tgt.state._xuanmingPoison = { remaining: 2, stacks: 3, dotPercents: [10] };
+    setPoisonPayload(tgt, '_xuanmingPoison', { remaining: 2, stacks: 3, dotPercents: [10] });
     const data = { unit: B[1], target: tgt, dmg: 10, declarations: [], log: [], A, B, enemySide: A, allySide: B };
     feed.callback(data);
-    const afterFeed = tgt.state._xuanmingPoison ? tgt.state._xuanmingPoison.stacks : 0;
+    const xpAfter = getPoisonPayload(tgt, '_xuanmingPoison');
+    const afterFeed = xpAfter ? xpAfter.stacks : 0;
     const hpBefore = tgt.hp;
     burst.callback({ ...data, unit: B[0] });
     const burstDmg = hpBefore - tgt.hp;
-    const cleared = tgt.state._xuanmingPoison === null;
+    const cleared = getPoisonPayload(tgt, '_xuanmingPoison') == null;
     return { ok: afterFeed === 4 && burstDmg > 0 && cleared, why: `喂毒层数=${afterFeed}(期望4) 毒爆扣血=${burstDmg} 毒清空=${cleared}` };
 }
 function testWoodDummyNoCrossCampOrStale() {
@@ -257,7 +259,7 @@ function testBaiGuHanDuAntiPoison() {
             }
             for (const u of [...(step.ally || []), ...(step.enemy || [])]) {
                 if (u && u.state) {
-                    if (u.state._immunePoison && u.state._baiGuHanDu) poisonOnImmune = true;
+                    if (u.state._immunePoison && getPoisonPayload(u, '_baiGuHanDu')) poisonOnImmune = true;
                     if (u.name === '防化弟子') creditsSeen = Math.max(creditsSeen, u.state._antiPoisonCredits || 0);
                 }
             }
@@ -279,7 +281,7 @@ function testBaiGuHanDuAntiPoison() {
     const A2 = makeTeam(['防化弟子', '冷谦'], CAMP_TYPES.ALLY, rng2, CONFIG.MING_M);
     const B2 = makeTeam(['周芷若'], CAMP_TYPES.ENEMY, rng2, CONFIG.ENEMY_M);
     A2.forEach(u => { u.hp = Math.max(1, Math.round(u.maxHp * 0.5)); });   // 半血进战，解毒转化的回血 fact 才不会被满血夹成 0
-    A2[1].state._baiGuHanDu = { remaining: 3, dotPercents: [0.04], stacks: 1 };
+    setPoisonPayload(A2[1], '_baiGuHanDu', { remaining: 3, dotPercents: [0.04], stacks: 1 });
     const st2 = { ally: A2, enemy: B2, round: 1, activeBuffs: [], allAllies: A2.map(u => u.clone()), _rng: rng2 };
     let clearedTalk = false, clearedHeal = false, stillThere = false;
     for (const step of createRoundStepper(st2)) {
@@ -290,7 +292,7 @@ function testBaiGuHanDuAntiPoison() {
             if (f.factType === FACT_TYPES.HEAL && f.data && String(f.data.label || '').includes('解毒转化')) clearedHeal = true;
         }
         const u = (step.ally || []).find(x => x && x.name === '冷谦');
-        if (u && u.state && u.state._baiGuHanDu) stillThere = true;
+        if (u && u.state && getPoisonPayload(u, '_baiGuHanDu')) stillThere = true;
         break; // 只看第 1 回合开始的这步（解毒转化在 ON_ROUND_START priority 8）
     }
     const okA = blockedAnnounce && !attachedAnnounce && !poisonOnImmune && creditsSeen > 0 && cashoutHeal;
@@ -333,20 +335,20 @@ function testChengKunRevealBonus() {
     const hook = (eventBus._listeners[SIGNAL_TYPES.BEFORE_DAMAGE_CALC] || []).find(l => l.key === 'phantomRevealBonus');
     if (!hook) return { ok: false, why: '缺 phantomRevealBonus 钩子' };
     const chengkun = B[0], victim = A[0];
-    chengkun.state._phantomTarget = victim.uid;
+    addEffectInstance(chengkun, 'phantomTarget', { targetUid: victim.uid });
     const d1 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
     hook.callback(d1);
     const hit = d1.declarations.find(d => d && d.type === 'dmgMultiplier');
     const matched = !!hit && hit.value === 1.1 && hit.label === '识破幻影';
-    chengkun.state._phantomTarget = 999999;
+    addEffectInstance(chengkun, 'phantomTarget', { targetUid: 999999 });
     const d2 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
     hook.callback(d2);
     const noFalse = d2.declarations.length === 0;
-    chengkun.state._phantomTarget = victim.uid;
+    addEffectInstance(chengkun, 'phantomTarget', { targetUid: victim.uid });
     const d3 = { unit: victim, target: chengkun, declarations: [], log: [], A, B, allySide: A, enemySide: B };
     // 目标不是成昆本人（例如模仿关系指向别的单位）时不触发
     const otherTarget = mkU('少林弟子', CAMP_TYPES.ENEMY, 3, rng);
-    otherTarget.state._phantomTarget = victim.uid;
+    addEffectInstance(otherTarget, 'phantomTarget', { targetUid: victim.uid });
     const d4 = { unit: victim, target: otherTarget, declarations: [], log: [], A, B, allySide: A, enemySide: B };
     hook.callback(d4);
     const nameGuard = d4.declarations.length === 0;

@@ -1,4 +1,5 @@
-export const VER = 'tests/health-rules/9154-hetaichong-liangyi-pair.js V1.0.0';
+export const VER = 'tests/health-rules/9154-hetaichong-liangyi-pair.js V1.0.1';
+// V1.0.1 | 2026-12-29 两仪互指读数改读 state._effects 中 liangyiLink.partnerUid（判据不变）
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { allUnits, findByName } from '../_lib/health-rule-helpers.mjs';
 export const rule307 = {
@@ -30,8 +31,8 @@ export const rule307 = {
     const u1 = findByName(final, n1);
     const u2 = findByName(final, n2);
     if (u1 && u2) {
-      const p1 = u1.state && u1.state._liangyiPartnerUid;
-      const p2 = u2.state && u2.state._liangyiPartnerUid;
+      const p1 = (((u1.state && u1.state._effects) || []).find(e => e && e.kind === 'liangyiLink') || {}).partnerUid ?? null;
+      const p2 = (((u2.state && u2.state._effects) || []).find(e => e && e.kind === 'liangyiLink') || {}).partnerUid ?? null;
       if (p1 != null || p2 != null) {
         if (p1 !== u2.uid || p2 !== u1.uid) {
           msgs.push(`两仪双修互指断链：${n1}→${p1}（应 ${u2.uid}） / ${n2}→${p2}（应 ${u1.uid}）`);

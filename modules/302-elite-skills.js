@@ -1,11 +1,12 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 19.2 KB（19666 字节）
+// V6.5.3 | 2026-12-29 蜘蛛落地回血跳过判定改读 spiderEggState.hatch
 // V6.5.2 | 2026-12-29 妹背水判定改读 brotherLastStandUsed 效果实例
 // V6.5.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.5.1（本轮核心改动为架构迁移/拆分收口）
 // V6.5.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.5.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
-export const VER = 'modules/302-elite-skills.js V6.5.2';
+export const VER = 'modules/302-elite-skills.js V6.5.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -25,6 +26,7 @@ import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFac
 import { fmtNum } from '../infra/102-core-utils.js';
 import { isControlled, setActed } from '../core/218-state-keys.js';
 import { getPoisonPayload, hasEffectInstance } from '../core/248-effect-instances.js';
+import { getSpiderEggState } from './380-xiaozhao-brother-helpers.js';
 
 // 玄冥二老 — 中毒/鹿角
 
@@ -253,7 +255,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
     // landHeal 提前算好并写进 SPIDER_RETURN fact（数值对照器 SPIDER_LAND_HEAL 契约的声明侧，体检第 88 轮转交）；
     //   不落地（孵化/满血/比率为 0）时记 0，与 addMod 记账同条件同值
     let landHeal = 0;
-    if (!unit.state._spiderEggHatch) {
+    if (!getSpiderEggState(unit).hatch) {
         const flyParams = requireSkillParams('小昭', 'spiderFly');
         const ratio = unit.state._spiderLandTier === 'death' ? flyParams.landHealRatioDeath : flyParams.landHealRatio;
         const heal = Math.floor(unit.maxHp * ratio);
