@@ -6,6 +6,7 @@
 //   node tools/8054-architecture-dossier.mjs 张无忌
 //   node tools/8054-architecture-dossier.mjs --handlers
 //   node tools/8054-architecture-dossier.mjs --state
+//   node tools/8054-architecture-dossier.mjs --effects
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -123,6 +124,21 @@ function roleDossier(name) {
     };
 }
 
+function collectEffectKinds() {
+    const map = new Map();
+    for (const { file, src } of srcFiles) {
+        const re = /(?:addEffectInstance|getEffectInstance|updateEffectInstance|removeEffectInstance|hasEffectInstance)\s*\(\s*[^,]+,\s*['"]([^'"]+)['"]/g;
+        let m;
+        while ((m = re.exec(src))) {
+            const kind = m[1];
+            if (!map.has(kind)) map.set(kind, []);
+            const line = src.slice(0, m.index).split('\n').length;
+            map.get(kind).push(`${file}:${line}`);
+        }
+    }
+    return [...map.entries()].sort((a, b) => b[1].length - a[1].length).map(([kind, refs]) => ({ kind, refs }));
+}
+
 function printRole(d) {
     console.log(`══ 角色机制档案：${d.name} ══`);
     console.log(`技能键（${d.skills.length}）：${d.skills.join('、') || '无'}`);
@@ -158,6 +174,14 @@ if (args.includes('--handlers')) {
         const unknown = rows.filter(r => r.category === '未分类');
         if (unknown.length) { console.error(`⚠ 未分类 handler ${unknown.length} 个`); process.exitCode = 1; }
     }
+} else if (args.includes('--effects')) {
+    const kinds = collectEffectKinds();
+    if (json) console.log(JSON.stringify(kinds, null, 2));
+    else {
+        console.log(`core/248 效果实例 kind 使用清单（${kinds.length} 个）`);
+        console.log('kind\t引用数\t位置（前 6 处）');
+        for (const k of kinds) console.log(`${k.kind}\t${k.refs.length}\t${k.refs.slice(0, 6).join('、')}`);
+    }
 } else if (args.includes('--state')) {
     const counter = new Map();
     for (const { src } of srcFiles) {
@@ -181,9 +205,10 @@ if (args.includes('--handlers')) {
     const handlers = parseHandlers();
     const classified = handlers.filter(h => HANDLER_TARGET[h.type]);
     const cards = parseCards();
-    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length };
+    const kinds = collectEffectKinds();
+    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length, effectInstanceKinds: kinds.length };
     if (json) console.log(JSON.stringify(summary, null, 2));
-    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）`);
+    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）· 效果实例 kind ${summary.effectInstanceKinds}`);
 } else {
     const target = args.find(a => !a.startsWith('--'));
     if (target) {
@@ -202,6 +227,6 @@ if (args.includes('--handlers')) {
             if (!tags.length && !d.skills.length) tags.push('白板');
             console.log(`${n}\t${tags.join('+') || 'skill参数'}\t${d.files.length} 文件`);
         }
-        console.log('用法：node tools/8054-architecture-dossier.mjs <角色名> | --handlers | --state | --summary [--json]');
+        console.log('用法：node tools/8054-architecture-dossier.mjs <角色名> | --handlers | --state | --effects | --summary [--json]');
     }
 }

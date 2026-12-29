@@ -102,7 +102,7 @@ export const BATTLE_STATE_SCHEMA = {
     // scope:'create' = 创建期字段（跨局复用时保留，不归零）
     _lionOwnerUid:           { type: STATE_FIELD_TYPES.STRING,  default: null, scope: 'create' },   // [STATE]
     // 杨逍·左使令牌（2026-12-06）：未分配令牌数（跨回合累计，无 buff 时回合开始清零）
-    _tokenCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _tokenCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：左使令牌数改存 core/248 效果实例 yangxiaoToken.count（保留字段兼容旧快照）
     // 杨逍·左使令牌（2026-12-06）：拖拽窗口回写目标 uid（用完即删）
     _tokenTargetUid:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     _isDead:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -182,7 +182,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 空见：已发出护罩次数 / 待发数量 / 五条件标记（opening/allyHurt/allyDead/selfHurt/selfLow）/ 升级标记
     _kongJianUsed:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 唐文亮·伤己养众（2026-12-07）：上回合自损累计，回合开始时转护盾后清零
-    _selfDamageLastRound:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _selfDamageLastRound:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：唐文亮自损累计改存 core/248 效果实例 selfDamageDebt.amount（保留字段兼容旧快照）
     // 空见·渡人渡己（2026-12-07）：选到时的次数快照（即时加成按它算，之后不再变）
     _kongJianSalvationSnapshot: { type: STATE_FIELD_TYPES.OBJECT, default: null },   // [STATE]
     // 班淑娴·大度（2026-12-07）：召唤的 M97 峨眉弟子归属 uid（只有它出手/休息才触发何太冲回血）
