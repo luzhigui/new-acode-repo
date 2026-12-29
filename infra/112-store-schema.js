@@ -1,5 +1,5 @@
 // infra/112-store-schema.js — GlobalStore 键名白名单、值类型 schema 与运行期校验
-export const VER = 'infra/112-store-schema.js V1.1.1';
+export const VER = 'infra/112-store-schema.js V1.1.2';
 
 import { BUFF_TYPES, FACT_TYPES } from './106-battle-enums.js';
 
@@ -31,7 +31,7 @@ export const STORE_KEY_WHITELIST = Object.freeze(new Set([
     'currentBattleState', 'currentDoubleStrikeUid', 'currentStage', 'debugMode',
     'dodgeEffectEnabled', 'enemyAutoHex', 'fastForwardActive', 'forceDisciple', 'forceHanLiSa', 'forceMingUnit',
     'forceMechTest', 'forcePang', 'forceSanDu', 'forceSectUnit', 'forceSoloWeakElite', 'forceWeakElite', 'forceWei', 'forceXiaoZhao',
-    'forceXieXun', 'forceZhang', 'fxDashSlow', 'fxDodgeBullet', 'fxHanlisaAim', 'gameStarted',
+    'forceXieXun', 'forceZhang', 'fxDashSlow', 'fxDodgeBullet', 'fxHanlisaAim', 'fxUltAnim', 'gameStarted',
     'glowColors', 'gs', 'hlsAimPlayedThisTurn', 'holyToken', 'isBattleStarting', 'isPaused',
     'logLevel', 'netGuestDone', 'netGuestReady', 'netPeerReady', 'netRole', 'panelPaused',
     'playerContext', 'pvpMode', 'restoreSpeed', 'scrollSlowdown', 'selectedAdjustPos',
@@ -121,6 +121,7 @@ export const STORE_SCHEMA = Object.freeze({
     fxDashSlow: { type: S.BOOLEAN },
     fxDodgeBullet: { type: S.BOOLEAN },
     fxHanlisaAim: { type: S.BOOLEAN },
+    fxUltAnim: { type: S.BOOLEAN },
     gameStarted: { type: S.BOOLEAN },
     glowColors: { type: S.NUMBER },
     gs: { type: S.STRING, enum: [...GS_VALUES] },

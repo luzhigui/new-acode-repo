@@ -1,10 +1,11 @@
-// ui/708-fx-trigger.js — 特效开关弹窗（V7.1.0）
-// 预估字节数：约 7.9 KB（8117 字节）
-export const VER = 'ui/708-fx-trigger.js V7.1.0';
+// ui/708-fx-trigger.js — 特效开关弹窗（V7.2.0）
+// 预估字节数：约 8.1 KB（8344 字节）
+export const VER = 'ui/708-fx-trigger.js V7.2.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 
 export const FX_ITEMS = [
+    { key: 'fxUltAnim', label: '奥义·全屏动画' },
     { key: 'fxDodgeBullet', label: '闪避反击·子弹时间' },
     { key: 'fxHanlisaAim', label: '寒离飒·蓄意轰拳瞄准' },
     { key: 'fxDashSlow', label: '唐文亮·冲刺子弹时间' }
