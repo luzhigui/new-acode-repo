@@ -52,7 +52,7 @@ export const STATE_TAGS = Object.freeze({
 export const ROUND_STATE_SCHEMA = Object.freeze({
     _acted:                  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 杨逍·左使令牌（2026-12-06）：本回合剩余额外行动配额（未行动队友收到令牌 +1）
-    _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _extraActions:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：额外行动配额改存 core/248 效果实例 extraAction.charges（保留字段兼容旧快照）
     // 宋青书·苦练成痴（2026-12-09）：本回合待结算的练功代价（真消耗额外行动、第二击前才扣血）
     _songTrainCost:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [FLAG]
     // 宗维侠·起势：已取消每回合次数上限（字段保留兼容旧快照）
@@ -388,7 +388,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 韦一笑奥义·青翼幻影：永久闪避加成（0~1 比例；modules/373 写、221 闪避规则表读）
     _energyDodge:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 飞行通用奥义·凌空：剩余「被攻击时敌方未命中 +30%」的次数（modules/373 写、221 闪避规则表读）
-    _energyFlyerLeft:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _energyFlyerLeft:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：飞行·凌空改存 core/248 效果实例 energyFlyer.charges（保留字段兼容旧快照）
     // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
     _emeiSwordDodge:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
     // 同门同心（M97 弟子共用）：开局是否已结算 / 结算到的层数（modules/347 写，clone 需登记）

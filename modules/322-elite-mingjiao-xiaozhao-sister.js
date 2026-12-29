@@ -1,8 +1,9 @@
 import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core/218-state-keys.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 28.3 KB（28945 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.2';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -313,7 +314,9 @@ registerEnergyUlt({
         if (!hostUid) return false;
         const host = api.findUnit(hostUid);
         if (!host) return false;
-        host.state._extraActions = (host.state._extraActions || 0) + 1;
+        const eaInst = getEffectInstance(host, 'extraAction');
+        if (eaInst) updateEffectInstance(host, 'extraAction', { charges: (eaInst.charges || 0) + 1 });
+        else addEffectInstance(host, 'extraAction', { owner: unit.name, label: '蝶附·双飞', rounds: 0, charges: 1 });
         api.announce(`🦋 宿主 ${host.name} 立刻获得一次额外行动`);
         return true;
     }

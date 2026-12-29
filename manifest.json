@@ -1,5 +1,5 @@
 {
- "ver": "4f306de703481c12e2cd309abb9f8fefc8934c7a44eb7c6a5985494b516c6813",
+ "ver": "d67ea3d313fc2bf0330a93bd2cc1f4d7efcbd7af4c8a111bf88aeb6f08d43034",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 287,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "39a36f931b045f9b294068742f1532893c18bfd35b617dd82cd03f70718ca3b8"
+   "74b7ea7cbc519c30f668635f918598f26d9d224f08b3e4e1dc1378d37ac10522"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "aff4cda812ed53c91628f88ed992b7de7f98f3601c32fa0ee969410a6d68034f"
+   "2b007c87bc882f9019ef6ef287007b86014e72631ea7f13cdb06c40c300921f9"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -201,7 +201,7 @@
   ],
   [
    "core/246-battle-relations.js",
-   "5b330d74109327fe8a819c37dbb56a813772d46d1f9f592d1310df6f86a61681"
+   "6ba1b78356309a483b5e7622ed754812c462feceb30c71508d70fe8b83097c9c"
   ],
   [
    "core/247-ability-context.js",
@@ -249,7 +249,7 @@
   ],
   [
    "core/258-attack-hit.js",
-   "bb84e5aa49d579ff149170c0ffbba2e6beeedf6185ed86b2d6fc3436065f8928"
+   "2e89b2ac4933dc316e4a5bc3af33c600b38b98cae12bbd59422c754190010e15"
   ],
   [
    "core/259-attack-group.js",
@@ -497,7 +497,7 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "3ecd9f60ba736892961e172b2ee999152c0c7a7654a2ed65b3ab2d5a936ac187"
+   "e291776bbee0af771b8e037f1f062c8b2d1e590004002d9c6e824012f058f480"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "f4a6d021071b24a48ef0de62aa93290febe5221d927cf50ca634af58a1aad283"
+   "47fd710caa62fe577a4c46e8fd13b960ff96dc1cdda7320fc5a1160e64d077a1"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -545,7 +545,7 @@
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
-   "cecbbca2bf802169b1ec74868b6bb286392b9c419bb8757eeb7acfdcc5ce542c"
+   "d731759c53877651fc5b693fcee7a7c9ce78c403ee555ce8de65baa1435190af"
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
@@ -661,7 +661,7 @@
   ],
   [
    "modules/352-hex-hooks-registry.js",
-   "3d1424203e7c936ec29cddeb2077f836f028b7ec394273baf3589bfdb11ff353"
+   "f8aa160e73ad93521fa770ae42cd61755e24b3ec9f633f89646712f3d06c5169"
   ],
   [
    "modules/353-team-hex-summons.js",
@@ -745,7 +745,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "28900316e7fbda45a1fbc34aeede3dfd149f1c74b97be3425a7ac312f63e239f"
+   "78170811b0973869dbc206be6a0571fa77d4f11a3edcf6155088cfcdd4fe7872"
   ],
   [
    "modules/374-songqingshu-handlers.js",

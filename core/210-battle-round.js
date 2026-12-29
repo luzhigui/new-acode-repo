@@ -8,7 +8,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.11.2';
+export const VER = 'core/210-battle-round.js V6.11.3';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -25,7 +25,7 @@ import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
 import { consumeHexActions } from './224-hex-actions.js';
 import { teamAliveOrPending, guardStatWrite, resetStatGuardWarnings, clearRoundEntries, spawnHorsesAndPickDoubleStrike, prepareRoundSpawns, installRoundMechanics, prepareSoulDrain, applyTeamRoundBuffs } from './227-battle-round-prep.js';
-import { hasEffectInstance, getEffectInstance } from './248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from './248-effect-instances.js';
 import { judgeWinner, finalizeRoundEnd } from './255-round-end.js';
 
 
@@ -394,14 +394,16 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
         }
 
-        // 额外行动配额：本次行动消耗一次，恢复行动力（本轮不再行动，下轮同阵营再出手）
-        if (!lurkingSkip && (unit.state._extraActions || 0) > 0) {
+        // 额外行动配额：存于 core/248 效果实例 extraAction.charges；本次行动消耗一次，恢复行动力（本轮不再行动，下轮同阵营再出手）
+        const eaInst = getEffectInstance(unit, 'extraAction');
+        if (!lurkingSkip && eaInst && (eaInst.charges || 0) > 0) {
             // 2026-12-27：本次行动后被眩晕等控制 → 剩余额外行动整批作废，
             //   不消耗额度/不结算代价（苦练成痴不扣血）、不播报，也不把行动权还给自己。
             if (isControlled(unit)) {
-                unit.state._extraActions = 0;
+                removeEffectInstance(unit, 'extraAction');
             } else {
-                unit.state._extraActions--;
+                if (eaInst.charges - 1 > 0) updateEffectInstance(unit, 'extraAction', { charges: eaInst.charges - 1 });
+                else removeEffectInstance(unit, 'extraAction');
                 // 额外行动代价结算（2026-12-09 老板拍板）：先发信号让机制扣血/播报，再放开行动，
                 //   这样「苦练成痴」的耗血提示落在第二击开始之前，而不是回合开始。
                 eventBus.emit(SIGNAL_TYPES.ON_EXTRA_ACTION, { unit, log });

@@ -1,4 +1,5 @@
 import { getStateButterflyHost } from '../core/218-state-keys.js';
+import { addEffectInstance } from '../core/248-effect-instances.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 25.3 KB（约 25342 字节）
 // V1.0.0 | 2026-12-25 初版：出手 +10 / 受击随机 3~6 / 满 100 立即自动释放奥义并清零；
@@ -37,7 +38,7 @@ import { getStateButterflyHost } from '../core/218-state-keys.js';
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
 // V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
 //   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
-export const VER = 'modules/373-energy-ult.js V2.9.0';
+export const VER = 'modules/373-energy-ult.js V2.9.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -373,7 +374,7 @@ function castRanged(unit, ctx, api) {
 // 飞行：接下来 3 次被攻击，敌方未命中概率 +30%（core/246 未命中率 + core/258 攻击入口扣层）
 function castFlyer(unit, ctx, api) {
     const p = api.EU().generic;
-    unit.state._energyFlyerLeft = p.flyerCharges;
+    addEffectInstance(unit, 'energyFlyer', { owner: unit.name, label: '飞行·凌空', rounds: 0, charges: p.flyerCharges });
     api.emitHpChange(unit);
     api.announce(`🕊 接下来 ${p.flyerCharges} 次被攻击，敌方未命中概率 +${Math.round(p.flyerMissChance * 100)}%`);
     return true;

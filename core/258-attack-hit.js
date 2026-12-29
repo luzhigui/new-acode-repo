@@ -8,6 +8,7 @@
 
 export const VER = 'core/258-attack-hit.js V1.0.5';
 import { isHorseUnit } from './232-unit-kind.js';
+import { getEffectInstance, updateEffectInstance, removeEffectInstance } from './248-effect-instances.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
@@ -31,12 +32,19 @@ const C = CONFIG;
 
 // 步骤2：未命中+闪避判定
 // ctx = { log, A, B, doubleStrikeUnitUid, state }
+function consumeEnergyFlyer(target) {
+    const inst = getEffectInstance(target, 'energyFlyer');
+    if (!inst || !(inst.charges > 0)) return;
+    if (inst.charges - 1 > 0) updateEffectInstance(target, 'energyFlyer', { charges: inst.charges - 1 });
+    else removeEffectInstance(target, 'energyFlyer');
+}
 export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffStats, eventBus, ctx) {
     // 飞行·凌空：敌方每发起一次被攻击（命中/闪避/未命中/必中都算）消耗 1 层；
     // 本次未命中判定必须先读到当前层数，判定后再扣层（否则第 3 层会被提前扣成 0 白丢）
-    const flyerLeftBefore = target && target.alive && target.state ? (target.state._energyFlyerLeft || 0) : 0;
+    const flyerBefore = target && target.alive ? getEffectInstance(target, 'energyFlyer') : null;
+    const flyerLeftBefore = (flyerBefore && flyerBefore.charges) || 0;
     if (unit.state._neverMiss) {
-        if (flyerLeftBefore > 0) target.state._energyFlyerLeft--;
+        if (flyerLeftBefore > 0) consumeEnergyFlyer(target);
         return { skipped: false };
     }
     const rng = getBattleRng();
@@ -44,7 +52,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     const missAllySide = (teamOf(unit, ctx.A, ctx.B) || []);
     const missEnemySide = (enemyTeamOf(unit, ctx.A, ctx.B) || []);
     const missChance = getMissBreakdown(unit, missAllySide, missEnemySide, target).total;
-    if (flyerLeftBefore > 0) target.state._energyFlyerLeft--;
+    if (flyerLeftBefore > 0) consumeEnergyFlyer(target);
 
     if (missChance > 0 && rng.nextInt(1,100) <= missChance) {
         const missData = {

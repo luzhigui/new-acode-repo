@@ -1,4 +1,5 @@
 import { getStatePermanentBuffs } from './218-state-keys.js';
+import { getEffectInstance } from './248-effect-instances.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 12.1 KB（约 12380 字节）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
@@ -145,7 +146,8 @@ export function getMissBreakdown(unit, mySide, oppSide, target = null) {
         sources.push({ label: '武痴·命中', value: -wuChiHit });
     }
     // 飞行·凌空（能量奥义）：目标还有剩余被攻击次数时，攻击方未命中率 +flyerMissChance×100（百分点）
-    const flyerLeft = target && target.state ? (target.state._energyFlyerLeft || 0) : 0;
+    const flyerInst = target ? getEffectInstance(target, 'energyFlyer') : null;
+    const flyerLeft = (flyerInst && flyerInst.charges) || 0;
     if (flyerLeft > 0) {
         const pct = Math.round(((getGameData()?.config?.energyUlt?.generic?.flyerMissChance) || 0) * PCT * 10) / 10;
         if (pct > 0) {
