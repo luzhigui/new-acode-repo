@@ -3,7 +3,7 @@
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
 //          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
 //          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.1.0';
+export const VER = 'fx/626-ult-cutin.js V2.2.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -693,7 +693,13 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
                     if (video.currentTime < startT || video.currentTime > endT) video.currentTime = startT;
                     video.playbackRate = baseRate;
                     const p = video.play();
-                    if (p && p.catch) p.catch(() => session.finish(false));
+                    // V2.2.0：慢网下元数据先到、数据流未跟上时 play() 会拒绝（readyState<2）——
+                    //   旧版直接 finish(false) 掐掉整段动画（老板报「刚加载出来就被跳过」）。
+                    //   现改为等数据就绪后重试，重试期间 loadTimer/hardTimer 照常兜底。
+                    if (p && p.catch) p.catch(() => {
+                        if (video.readyState >= 2) { session.finish(false); return; }
+                        setTimeout(onReadyPlay, 250);
+                    });
                 } catch (e) { session.finish(false); }
             };
             if (video.readyState >= 1) onReadyPlay();
@@ -779,8 +785,9 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
             // 长时间 stalled 才放弃，交给 hardTimer 兜底
         });
 
-        // 本地相对路径加载，正常几十毫秒内可播；超过 3.5s 未出首帧就不阻塞战斗
-        loadTimer = setTimeout(() => session.finish(false), 3500);
+        // 本地相对路径加载，缓存命中几十毫秒内可播；慢网兜底 15s（预加载未完成时触发，
+        //   1.5MB@122KB/s 需 ~12s——旧 3.5s 常被掐，老板报「加载不出来」。预加载 V2.1.0 后正常到不了这里）
+        loadTimer = setTimeout(() => session.finish(false), 15000);
         video.addEventListener('loadeddata', startPlayback, { once: true });
         video.src = videoUrl;
         try { video.load(); } catch (e) { session.finish(false); }

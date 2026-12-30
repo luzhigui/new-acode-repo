@@ -388,7 +388,7 @@ export const SPECIAL_ACTION_DEFS = {
                 }
                 if (action.energyUlt) {
                     // 奥义全屏角色出招动画：舞台队列 await 此处，动画播完（或点击跳过/快进打断/片源不可用）后再落后续伤害与文本，
-                    // 避免动画没播完伤害数字就先跳完。开关关/快进中直接零等待跳过，片源缺失 3.5s 内兜底放行。
+                    // 避免动画没播完伤害数字就先跳完。开关关/快进中直接零等待跳过，片源缺失 15s 内兜底放行（fx/626 V2.2.0：慢网重试+超时放宽）。
                     if (GlobalStore.get('fxUltAnim') && !isFxSkipped() && !GlobalStore.get('fastForwardActive')) {
                         await showUltCutin(unit, action.skillName, {
                             isCancelled: () => isFxSkipped() || !!GlobalStore.get('fastForwardActive')
