@@ -618,12 +618,14 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     //   表现为黑屏转圈后被掐。改为 blob 未就绪（null=预加载进行中/undefined=失败）时直接跳过——
     //   不黑屏、不阻塞战斗；预加载完成的片源照常秒出。开局头 2~3 分钟部分角色无动画属预期。
     const prewarmed = _prewarmed.get(spec.file);
-    if (!prewarmed) { resolve(false); return; }
-    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）
+    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）；未就绪时下方 Promise 内守卫跳过
     // 画布按播放入口层实际视口尺寸建（层宽上限 520 居中），避免把 520×900 拉伸成窄屏椭圆
     const W = Math.min(window.innerWidth || 390, 520), H = window.innerHeight || 844;
 
     return new Promise((resolve) => {
+        // V2.4.0 慢网跳过：blob 未就绪（null=预加载进行中/undefined=失败）→ 不现拉不黑屏，战斗不阻塞。
+        //   42KB/s 下现拉 1.5MB 要 36s>15s 兜底必被掐——跳过比黑屏 15 秒观感好；预加载完成后同片源秒出。
+        if (!prewarmed) { resolve(false); return; }
         let done = false, raf = 0, loadTimer = 0, hardTimer = 0;
         const layer = document.createElement('div');
         layer.id = 'ultCutinLayer';
