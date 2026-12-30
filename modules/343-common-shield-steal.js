@@ -158,7 +158,7 @@ export function stealHealHalf(target, nominal, A, B, ctx) {
     const noteParts = [];
     if (actualThief > 0) noteParts.push(`张松溪抢 ${fmtNum(actualThief)}`);
     if (mate && actualMate > 0) noteParts.push(`${mate.name}抢 ${fmtNum(actualMate)}`);
-    addEffectInstance(target, 'zhiQuNote', { owner: unit.name, label: '智取后缀', text: `智取（${noteParts.join('，') || `张松溪抢 ${fmtNum(stolen)}`}）`, rounds: 0 });
+    addEffectInstance(target, 'zhiQuNote', { owner: thief.name, label: '智取后缀', text: `智取（${noteParts.join('，') || `张松溪抢 ${fmtNum(stolen)}`}）`, rounds: 0 });
     announceZhiQu(ctx && ctx.log, thief, `抢取 ${target.name} 的回血 ${fmtNum(stolen)}（${parts.join('；') || '无人可吃'}）`);
     return { kept: nominal - stolen, stolen };
 }
