@@ -3,7 +3,8 @@
 // 用法：node tools/8028-verify-registry.mjs   （纯只读，不写任何文件）
 //
 // 数据维度核查项：
-//   1) 主代码 registerElite 名单  vs  827 注册表覆盖名单 → 列出"主代码有、工具未覆盖"的精英
+//   1) content characters.tier（boss/strong/weak）名单  vs  827 注册表覆盖名单 → 列出"主代码有、工具未覆盖"的精英
+//      （2026-12-30 起：registerElite 入口已删，改读 content tier 真源；多形态按 forms 展开）
 //   2) 主代码 characters 派生池（CONFIG.MING_M / ENEMY_M / ELITE_CONFIGS）/encounters 的 m 值  vs  805 HERO_META.baseM → 列出数值漂移
 //   3) 主代码精英的"出场方式"粗判（明教自然/六大派敌方变体/朝廷/carry召唤），标注工具是否有对应评测通道
 //   4) 主代码海克斯池（content.buffs） vs 827 HEX_NAMES → 漏登会退化成英文 key；
@@ -29,17 +30,19 @@ const cfgMod = await import('../core/201-config-5v5.js');
 await cfgMod.loadGameData();
 const CONFIG = cfgMod.CONFIG;
 
-// ---- 1. 主代码真实精英名单 (registerElite) ----
-const modulesDir = path.join(ROOT, 'modules');
+// ---- 1. 主代码真实精英名单（content characters.tier ∈ boss/strong/weak）----
+//   2026-12-30 补真源：registerElite 入口已于 2026-12-28（core/208 V7.10.0 Q7）删除，
+//   旧写法扫 modules 里 registerElite('X') 恒得 0 个精英 → A 段「无未覆盖」是空集假绿。
+//   现直接读 content 真源 tier；多形态角色（小昭 forms）按形态名展开（827 记 小昭·姊 / 小昭·妹）。
+const game = JSON.parse(read('content/001-game-data.json'));
 const eliteNames = new Set();
-for (const f of fs.readdirSync(modulesDir)) {
-  if (!/^\d{3}-.*\.js$/.test(f)) continue;
-  const txt = read(`modules/${f}`);
-  for (const m of txt.matchAll(/registerElite\(\s*'([^']+)'/g)) eliteNames.add(m[1]);
+for (const [n, c] of Object.entries(game.characters || {})) {
+  if (!['boss', 'strong', 'weak'].includes(c.tier)) continue;
+  if (c.forms) { for (const f of Object.values(c.forms)) { if (f && f.name) eliteNames.add(f.name); } }
+  else eliteNames.add(n);
 }
 
 // ---- 2. 主代码 m 值权威源（生产读取路径：characters 派生，roster 旧表已删）----
-const game = JSON.parse(read('content/001-game-data.json'));
 const mingM = CONFIG.MING_M;
 const enemyM = CONFIG.ENEMY_M;
 const eliteConfigs = CONFIG.ELITE_CONFIGS;
@@ -131,14 +134,13 @@ const KNOWN_DIFFS = {
 console.log('══════════════════════════════════════════════════════════════');
 console.log(' 工具数据护栏 · 主代码精英池 vs 工具名单/HERO_META');
 console.log('══════════════════════════════════════════════════════════════');
-console.log(`\n[主代码 registerElite 精英] 共 ${eliteNames.size} 个`);
+console.log(`\n[主代码精英（content tier boss/strong/weak）] 共 ${eliteNames.size} 个`);
 console.log(`[827 覆盖] NATURAL=${NATURAL.length} SOLO=${SOLO.length} BOSS=${BOSS.length} WEAK=${weakNames.length}（去重覆盖 ${covered827.size} 个名字）`);
 console.log(`[805 HERO_META] ${Object.keys(heroMeta).length} 项`);
 
 console.log('\n── A. 主代码有、但 827 注册表未覆盖的精英 ──');
 const uncovered = [...eliteNames].filter(n => !covered827.has(n)).sort();
-if (!uncovered.length) console.log('  （无，827 已覆盖全部注册精英）');
-const newProblems = [];
+if (!uncovered.length) console.log('  （无，827 已覆盖全部注册精英）');const newProblems = [];
 for (const n of uncovered) {
   const ms = mSrc[n] || [];
   const sameAs805 = heroMeta[n] ? `  805.baseM=${heroMeta[n].baseM}` : '  805:无此英雄';

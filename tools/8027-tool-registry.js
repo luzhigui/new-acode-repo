@@ -2,11 +2,11 @@
 // 维护：新增精英/海克斯时只改本文件；各工具的表头、判读、force 通道会自动跟上。
 // 数据护栏：本文件名单与主代码精英池是否同步，跑 `node tools/8028-verify-registry.mjs` 自动比对。
 //
-// ── 覆盖边界声明（主代码 registerElite 共 20 个精英，本文件精选覆盖）──
+// ── 覆盖边界声明（真源=content characters.tier：boss/strong/weak 共 22 个名字，本文件精选覆盖）──
 //   明教自然核心(6，NATURAL_ELITES + ELITE_UNIT_META)：张无忌 / 韦一笑 / 小昭·姊 / 小昭·妹 / 金毛狮王谢逊 / 寒离飒
 //   强精英单挑(5，SOLO_ELITES)：韦一笑 / 小昭·姊 / 小昭·妹 / 金毛狮王谢逊 / 寒离飒
 //   Boss(1，BOSS_ELITES)：张无忌 —— 2026-11-19 起并进 112「强精英」同一张表一起评（BOSS_ELITES 仍单独导出给 826 判读用）
-//   弱精英(5，WEAK_ELITES + WEAK_UNIT_FLAG)：杨逍(ally) / 殷天正(ally) / 何太冲(enemy) / 唐文亮(enemy) / 空见(enemy)
+//   弱精英(8，WEAK_ELITES + WEAK_UNIT_FLAG)：杨逍(ally) / 殷天正(ally) / 范遥(ally) / 何太冲(enemy) / 唐文亮(enemy) / 空见(enemy) / 空闻(enemy) / 班淑娴(enemy)
 //   敌方阵容变体(ENEMY_VARIANTS)：胖远桥 / 宋青书 / 标准（基线）
 //   —— 以下为「设计性不单列」，非遗漏：
 //      · 随敌方阵容出场的六大派/朝廷强精英（112 评测以明教侧为核心、敌方为基线，不强求单列）：
@@ -15,11 +15,14 @@
 //   若主代码新增精英，按上述归类补入对应名单即可；跑 828 校验脚本可发现本文件与主代码漂移。
 //   明教侧 M100 普通兵·带技能（绿档，非精英，纳入「英雄跨局表现」与精英同列）：说不得 / 周颠 / 反伤弟子。
 //     注意：武当莲舟(俞莲舟)/峨眉素问(素问)虽带技能、也被网格标绿，但属六大派侧（进 r.enemy），
-//     不在明教英雄表内；冷谦/彭莹玉等无 mechanics/skills 的纯 M100 杂兵不算「带技能」，亦不纳入。
+//     不在明教英雄表内；冷谦/彭莹玉等带技能但 tier=normal 的 M100 普通兵不算 weak 精英，冷谦现带技能（lengMianHanTie）。
 // V2.0.0 | 2026-12-29 修复浏览器工具链全死：昨晚 Q10 撞号检查（node:fs/node:url/process.argv）误塞进本浏览器共用
 //   常量文件，8013/8011/8042 的模块图加载全失败 → 评测页所有按钮 listener 未绑定（老板报「评测不了」）。
 //   撞号检查整体迁 tests/9186-tool-id-dup-check.mjs（node-only），本文件回归纯常量。
-export const VER = 'tools/8027-tool-registry.js V2.6.0';
+export const VER = 'tools/8027-tool-registry.js V2.7.0';
+// V2.7.0 | 2026-12-30 名单补真源：content 里 tier=weak 实为 8 人，827 旧表只有 5 人——补进 范遥(ally) / 空闻(enemy) /
+//   班淑娴(enemy)，WEAK_UNIT_FLAG 同步补 isFanYao / isKongWen / isBanShuXian（flag 名取自 content characters.flag）；
+//   同时纠正注释：冷谦现在带技能（lengMianHanTie），不再是「无技能纯杂兵」。
 
 // ==================== 统计口径阈值（唯一真源） ====================
 // 812/809/826/852/814 一律从这里取，禁止再各写字面量；改阈值只改这一处。
@@ -45,13 +48,16 @@ export const SOLO_ELITES = ['韦一笑', '小昭·姊', '小昭·妹', '金毛�
 // Boss 单表（M115）
 export const BOSS_ELITES = ['张无忌'];
 
-// 弱精英（side: ally=明教侧 / enemy=六大派侧）
+// 弱精英（side: ally=明教侧 / enemy=六大派侧；口径=content characters.tier==='weak'，共 8 人）
 export const WEAK_ELITES = [
     { name: '杨逍', side: 'ally' },
     { name: '殷天正', side: 'ally' },
     { name: '何太冲', side: 'enemy' },
     { name: '唐文亮', side: 'enemy' },
-    { name: '空见', side: 'enemy' }
+    { name: '空见', side: 'enemy' },
+    { name: '范遥', side: 'ally' },
+    { name: '空闻', side: 'enemy' },
+    { name: '班淑娴', side: 'enemy' }
 ];
 
 // 明教侧 M100 普通兵·带技能角色（绿档）。生涯记录「英雄跨局表现」纳入，与精英同列统计。
@@ -84,7 +90,8 @@ export const WEAK_UNIT_FLAG = {
     '杨逍': 'isYangXiao',
     '殷天正': 'isYinTianZheng',
     '何太冲': 'isHeTaichong',
-    '唐文亮': 'isTangWenLiang', '空见': 'isKongJian'
+    '唐文亮': 'isTangWenLiang', '空见': 'isKongJian',
+    '范遥': 'isFanYao', '空闻': 'isKongWen', '班淑娴': 'isBanShuXian'
 };
 
 // 精英单位元数据（114 基线对比 / 115 阵容采样共用）：flag = unit 身份标记；stdPos = 29 固定站位；
