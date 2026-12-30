@@ -3,7 +3,7 @@
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
 //          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
 //          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.0.0';
+export const VER = 'fx/626-ult-cutin.js V2.1.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -793,6 +793,21 @@ function titleAtU(spec, dur, startT) {
 }
 
 // 供预览/调试页或工具页直接列出全部片源配置
+const _prewarmed = new Set();
+// V2.1.0 | 2026-12-30 老板拍板 B：奥义视频进页面即预加载（fetch 暖 HTTP 缓存）。
+//   此前触发时才现拉视频（单个 1.5~1.9MB，122KB/S 网速黑屏转圈 12s+，老板报「加载不出来」）。
+//   页面打开即 fetch 全部视频 → 浏览器缓存命中 → 触发时 video.src 秒开。只暖缓存，失败静默（照旧现拉兜底）。
+function prewarmUltVideos() {
+    for (const spec of Object.values(ULT_CUTIN_SPECS)) {
+        if (!spec || !spec.file || _prewarmed.has(spec.file)) continue;
+        _prewarmed.add(spec.file);
+        try {
+            fetch(new URL(`../assets/ult/${spec.file}`, import.meta.url).href).catch(() => {});
+        } catch (e) { /* noop */ }
+    }
+}
+prewarmUltVideos();
+
 export function getUltCutinSpecMap() {
     return ULT_CUTIN_SPECS;
 }
