@@ -3,7 +3,7 @@
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
 //          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
 //          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.2.0';
+export const VER = 'fx/626-ult-cutin.js V2.3.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -614,7 +614,7 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     const speed = GlobalStore.get('speed') || 300;
     const baseRate = Math.max(0.5, getPerfParam('ultCutinRate', speed) || 1.35) * (spec.rateMul || 1);
 
-    const videoUrl = new URL(`../assets/ult/${spec.file}`, import.meta.url).href;
+    const videoUrl = _prewarmed.get(spec.file) || new URL(`../assets/ult/${spec.file}`, import.meta.url).href;   // blob 命中=零请求秒开（V2.2.0）
     // 画布按播放入口层实际视口尺寸建（层宽上限 520 居中），避免把 520×900 拉伸成窄屏椭圆
     const W = Math.min(window.innerWidth || 390, 520), H = window.innerHeight || 844;
 
@@ -800,17 +800,21 @@ function titleAtU(spec, dur, startT) {
 }
 
 // 供预览/调试页或工具页直接列出全部片源配置
-const _prewarmed = new Set();
-// V2.1.0 | 2026-12-30 老板拍板 B：奥义视频进页面即预加载（fetch 暖 HTTP 缓存）。
-//   此前触发时才现拉视频（单个 1.5~1.9MB，122KB/S 网速黑屏转圈 12s+，老板报「加载不出来」）。
-//   页面打开即 fetch 全部视频 → 浏览器缓存命中 → 触发时 video.src 秒开。只暖缓存，失败静默（照旧现拉兜底）。
+const _prewarmed = new Map();   // file -> blobURL|null（null=占位进行中；失败删除走现拉兜底）
+// V2.2.0 | 2026-12-30 预加载改 blob 直取（老板拍板 B 的修正）：fetch 暖 HTTP 缓存对 <video> 的
+//   Range 请求不一定命中（缓存键含 Range 头）——慢网下仍现拉。改 fetch→blob→createObjectURL，
+//   触发时 video.src 直接用 blob URL：零网络请求、真秒开。失败静默删除，触发时照旧现拉兜底。
+//   代价：常驻内存 ~9MB（6 片源），移动端可接受（老板报「还是播不出」后的治本刀）。
 function prewarmUltVideos() {
     for (const spec of Object.values(ULT_CUTIN_SPECS)) {
         if (!spec || !spec.file || _prewarmed.has(spec.file)) continue;
-        _prewarmed.add(spec.file);
+        _prewarmed.set(spec.file, null);   // 占位：进行中
         try {
-            fetch(new URL(`../assets/ult/${spec.file}`, import.meta.url).href).catch(() => {});
-        } catch (e) { /* noop */ }
+            fetch(new URL(`../assets/ult/${spec.file}`, import.meta.url).href)
+                .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
+                .then(b => _prewarmed.set(spec.file, URL.createObjectURL(b)))
+                .catch(() => _prewarmed.delete(spec.file));
+        } catch (e) { _prewarmed.delete(spec.file); }
     }
 }
 prewarmUltVideos();
