@@ -1,10 +1,11 @@
-export const VER = 'fx/610-fx-subscriber.js V6.1.10';
+export const VER = 'fx/610-fx-subscriber.js V6.1.12';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { _triggerFX, shakeTarget } from './609-fx-trigger.js';
+import { showUltCutin, setUltPreloadPriorities } from './626-ult-cutin.js';
 import {
     showDanmaku, showDamageFloat, showDodgeBubble, showHealFloat, showAtkBuffFloat, showDefBuffFloat,
     applyBrushEffect, showBuffBanner, showCriticalBanner, showHeartEffect, showPinkFlash,
@@ -111,6 +112,16 @@ subscribeSignal(eventBus, FX_SIGNALS.PANG_CLUMSY, P, (d) => {
 subscribeSignal(eventBus, FX_SIGNALS.SKILL_FLOAT, P, (d) => {
     if (inFastForward()) return;
     return showMiejueCountFloat(d.unit, d.text, d.small);
+});
+// 奥义片源预载优先级：开战时 modules 传参战名单 → fx/626 串行队列重排（参战片源先下）
+subscribeSignal(eventBus, FX_SIGNALS.ULT_PRELOAD_PRIO, P, (d) => {
+    setUltPreloadPriorities(d && d.names);
+});
+// 奥义·全屏出招动画（render/426 经信号请求；跨层合规：render 不 import fx）：
+//   emit 返回 Promise.all 收集本回调的 Promise ⇒ 舞台队列 await emit 即 await 动画播完（V2.1.0 #488）
+subscribeSignal(eventBus, FX_SIGNALS.ULT_CUTIN, P, (d) => {
+    if (inFastForward()) return false;
+    return showUltCutin(d.unit, d.skillName, d.options);
 });
 // 寒离飒·蓄力轰拳爆发：扇形冲击波 + 真伤碎冰 + 半伤冲击（快进跳过）
 subscribeSignal(eventBus, FX_SIGNALS.HANLISA_BURST, P, (d) => {

@@ -6,7 +6,7 @@
 //   回合开始/结束/选敌这类自动结算信号视为被动（不广播）；旧 handler 数值公式与 RNG 顺序零改动。
 // V1.2.0 | 2026-12-26 主梁 1：新增通用触发器名册 registerTriggerSpec / getTriggerSpecs / resolveTriggerSpec；
 //   业务模块「按条件从若干实现里选一个执行」的触发器（能量奥义等）统一登记到本册，不再各自私建数组注册表。
-export const VER = 'core/247-ability-context.js V1.3.0';
+export const VER = 'core/247-ability-context.js V1.4.0';
 //
 // 设计要点（取代「给每个技能贴能偷/能被咬标签」+「每个技能手动喊一声信号」）：
 //   1. 所有技能都登记成同一本名册里的「技能卡」：唯一英文 id + 原主 owner + 中文显示 label + 触发钩子列表。
@@ -20,6 +20,7 @@ export const VER = 'core/247-ability-context.js V1.3.0';
 
 import { eventBus, subscribeSignal } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES } from '../infra/106-battle-enums.js';
+import { registerTargetFilter } from './207-target-strategies.js';
 
 // ═══════════════════════════════════════════════════════════
 // 一、技能卡注册表
@@ -265,6 +266,17 @@ export function stageAbilityTriggersForRound(bus, A, B, log, opts) {
             bus.on(tr.when, tr.priority, (data) => {
                 return runAbilityTrigger(inst, tr, data, (frame, d) => tr.handler(_makeCtx(inst, frame), d));
             }, key);
+        });
+        // V8.0.0 | 2026-12-30 「强制改目标」统一执行层（老板拍板合并两套嘲讽）：
+        //   卡片声明 targetFilters（候选池过滤器），装卡层统一注册进 core/207 注册面，core/257 统一执行。
+        //   机制只声明「我要收窄候选池」，不再自带 BEFORE_SELECT_TARGET 钩子写 targetResult——
+        //   与 registerTargetFilter（寒离飒强化嘲讽 319）同层同生命周期：209 每回合清 → 247 每回合重装。
+        //   语义统一：候选池收窄先于 BEFORE_SELECT_TARGET 声明钩子跑（core/257 V7.4.0）⇒ 嘲讽压制 targetRule。
+        (card.targetFilters || []).forEach((tf, i) => {
+            if (!tf || typeof tf.id !== 'string' || typeof tf.fn !== 'function') {
+                throw new Error(`[247] 卡 ${card.id} 的 targetFilters[${i}] 需要 { id, fn }`);
+            }
+            registerTargetFilter(tf.id, (unit, candidates, fctx) => tf.fn(_makeCtx(inst, {}), unit, candidates, fctx));
         });
         _roundEntries.push(e);
     }

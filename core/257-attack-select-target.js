@@ -49,6 +49,16 @@ export function selectAttackTarget(unit, enemySide, allySide, log = null) {
     }
     if (validTargets.length === 0) return { target: null, phantomFact: null };
 
+    // 选目标前过滤（core/207 注册面）：必须在 BEFORE_SELECT_TARGET 广播【之前】收窄候选池——
+    //   否则 targetRule 声明钩子（宋青书 highestHpPct 等）会在广播期写死 targetResult，
+    //   走声明层直接采纳，下方的 runTargetFilters 被跳过 ⇒ 寒离飒强化嘲讽对自带选敌规则的单位
+    //   永远失效（2026-12-30 老板报：嘲讽开着宋青书仍打周颠）。先收池再声明 = 过滤器压制声明钩子。
+    //   结果原地写回同一 validTargets 引用（emit payload 与策略看到的是同一份）。
+    //   全被排除＝本次无目标，直接返回、不进声明 / 策略 / 兜底。
+    const chainCtx = { rng, isMelee: isMelee(unit.role) || isHorseUnit(unit) };
+    runTargetFilters(unit, validTargets, chainCtx);
+    if (validTargets.length === 0) return { target: null, phantomFact: null };
+
     const declaration = { targetResult: null };
     eventBus.emit(SIGNAL_TYPES.BEFORE_SELECT_TARGET, { unit, enemySide, allySide, validTargets, declaration, log });
 
@@ -66,13 +76,7 @@ export function selectAttackTarget(unit, enemySide, allySide, log = null) {
     }
 
     if (!target) {
-        const chainCtx = { rng, isMelee: isMelee(unit.role) || isHorseUnit(unit) };
-        // 选目标前过滤（core/207 注册面）：模块按注册序裁候选池，结果原地写回同一 validTargets 引用
-        //   （emit payload 与策略看到的是同一份）。全被排除＝本次无目标，直接返回、不兜底。
-        runTargetFilters(unit, validTargets, chainCtx);
-        if (validTargets.length === 0) return { target: null, phantomFact: null };
-        // 选敌规则驱动（core/207）：先由 resolveUnitTargetRule 裁决单位规则（鹰眼 EAGLE_EYE / 默认 DEFAULT_ENEMY），
-        //   再走该规则的处理器（鹰眼四层 / 职业默认链：飞行低血优先 → 近战打前排 → 标枪射程 → 兜底随机）。
+        // 过滤器已在广播前收池（本函数开头）；此处只跑策略层（职业默认链/鹰眼四层等）。
         // abort 表示规则主动放弃本次选敌（近战无前排），不走兜底。
         const result = runTargetStrategies(unit, validTargets, chainCtx);
         if (result && result.abort) return { target: null, phantomFact: null };
