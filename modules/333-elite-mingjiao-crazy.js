@@ -1,8 +1,10 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
 // 预估字节数：约 15.9 KB（16253 字节）
+// V1.4.5 | 2026-12-29 周颠传癫找击杀者改读 deathKiller.killerUid
+// V1.4.4 | 2026-12-29 癫检查手动目标改读 manualTarget.targetUid
 // V1.4.3 | 2026-12-29 癫多来源表与癫标记（原 _crazySources/_isCrazy）迁入效果实例 crazyState，保留派生必中闪避同步
 // V1.4.2 | 2026-12-28 回退 V1.4.1 误修：老板定调「周颠把癫传出去后自己没有了」是正确设计，恢复 moveCrazy 整体移交与 sourceExists 补发判断
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.3';
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -82,7 +84,7 @@ function crazyAttackNote(unit, target) {
 // 2026-11-23 老板定调：张无忌「我命由我」的手动拖选是玩家操作的技能机制，优先级高于癫——
 //   手动指定目标时不播「不分敌友」这句（否则日志与实际行为不符），必中/无视闪避/传染照旧。
 function isManualAimed(unit) {
-    return !!(unit && unit.state && unit.state._manualTargetUid);
+    return !!((unit ? (getEffectInstance(unit, 'manualTarget') || {}).targetUid : null));
 }
 function pushCrazyOpening(data, unit) {
     if (isManualAimed(unit)) return;
@@ -226,8 +228,8 @@ export const crazyHandler = {
 
                     // 1. 找攻击者
                     let killer = null;
-                    if (dead.state._killerUid) {
-                        killer = all.find(u => u.uid === dead.state._killerUid && canTake(u));
+                    if ((getEffectInstance(dead, 'deathKiller') || {}).killerUid) {
+                        killer = all.find(u => u.uid === (getEffectInstance(dead, 'deathKiller') || {}).killerUid && canTake(u));
                     }
                     if (killer) {
                         moveAll(killer, `🤪 「癫·${deadLabels}」随着 ${dead.name} 的死亡传给了 ${killer.name}`);

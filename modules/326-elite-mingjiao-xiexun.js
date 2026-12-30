@@ -1,12 +1,13 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/326-elite-mingjiao-xiexun.js — 明教精英「金毛狮王谢逊」：狮吼/狂暴/群狮血誓
 // 预估字节数：约 19 KB（19400 字节）
+// V2.0.2 | 2026-12-29 幼狮召唤保底未中计数（原 _xieSummonMiss）迁入效果实例 xieSummonPity.count
 // V2.0.1 | 2026-12-29 狮子归属 uid（原 _lionOwnerUid）迁入效果实例 lionOwner.ownerUid
 // V2.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 xieXun.shiHou
 //   （7 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    多实例按 ctx.holder 认主，比旧 selfOrFindAlive 更精确；不含安装期掷骰）。
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/326-elite-mingjiao-xiexun.js V2.0.1';
+export const VER = 'modules/326-elite-mingjiao-xiexun.js V2.0.2';
 import { isLionCubUnit, setUnitKind, UNIT_KINDS } from '../core/232-unit-kind.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
@@ -19,7 +20,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES, BUFF_TYPES, ROLE_TYPES } fr
 import { pushInfo, pushSkillAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 const VOW_SHARE_RATIO = 0.5;   // 与 content buffs.lionVow.shareRatio 同值
 const _hasVow = (team) => (team._activeBuffs || []).some(b => b.key === BUFF_TYPES.LION_VOW);
@@ -76,18 +77,18 @@ registerAbilityCard({
                 const myTeam = teamOf(xiexun, ctx.A, ctx.B);
                 const summon = requireSkillParams('金毛狮王谢逊', 'summonLion');
                 const rng = getBattleRng();
-                const missCount = xiexun.state._xieSummonMiss || 0;
+                const missCount = (getEffectInstance(xiexun, 'xieSummonPity') || {}).count || 0;
                 const probStep = summon.probStep != null ? summon.probStep : 0.2;
                 const hpBonus = summon.summonMaxHpBonus != null ? summon.summonMaxHpBonus : 10;
                 const curProb = Math.min(1, summon.prob + missCount * probStep);
-                if (rng.next() >= curProb) { xiexun.state._xieSummonMiss = missCount + 1; return; }
+                if (rng.next() >= curProb) { addEffectInstance(xiexun, 'xieSummonPity', { owner: xiexun.name, label: '幼狮召唤保底', count: missCount + 1, rounds: 0 }); return; }
                 const pos = pickFreePos(myTeam, rng);
-                if (pos == null) { xiexun.state._xieSummonMiss = missCount + 1; return; }
+                if (pos == null) { addEffectInstance(xiexun, 'xieSummonPity', { owner: xiexun.name, label: '幼狮召唤保底', count: missCount + 1, rounds: 0 }); return; }
                 const cub = spawnUnit(myTeam, summon.cub.name, summon.cub.m, summon.cub.role, pos,
                     { atk: summon.cub.atk, def: summon.cub.def, maxHp: summon.cub.maxHp, skipRoleBonus: summon.cub.skipRoleBonus },
                     xiexun.camp);
                 addEffectInstance(cub, 'lionOwner', { owner: xiexun.name, label: '狮群归属', ownerUid: xiexun.uid, rounds: 0 });
-                xiexun.state._xieSummonMiss = 0;
+                removeEffectInstance(xiexun, 'xieSummonPity');
                 addMod(xiexun, 'maxHp', { source: '召唤狮子', value: hpBonus, ttl: 'permanent', group: 'xieXunSummonHp', op: 'add', kind: 'passive' });
                 refreshMaxHp(xiexun, null, '召唤狮子');
                 emitHpChange(xiexun);

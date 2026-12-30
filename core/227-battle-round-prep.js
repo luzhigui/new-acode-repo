@@ -1,8 +1,9 @@
 import { getAllAbilityCards } from './247-ability-context.js';
 // core/227-battle-round-prep.js — 回合前期子函数（阶段1~6：清理/召唤/安装/摄魂/团队加成），从 core/210 拆出
 // 预估字节数：约 16.7 KB（17058 字节）
+// V1.2.1 | 2026-12-29 圣火待复活判定改读 state._effects 中 holyFireLedger
 // V1.2.0 | 2026-12-28 Q7：技能卡 roundComponents 改为工厂循环本地快照合并，不回写 208 共享 Map
-export const VER = 'core/227-battle-round-prep.js V1.2.0';
+export const VER = 'core/227-battle-round-prep.js V1.2.1';
 
 import { getGameData } from './201-config-5v5.js';
 import { resetStateFields } from './218-state-keys.js';
@@ -35,7 +36,7 @@ export function resetStatGuardWarnings() { _statGuardWarned.clear(); }
 //   新语义：有排队复活的单位视作「未死透」，不参与团灭判定，让流程走到复活落位再定胜负。
 //   不会无限延长：落位失败（9 格全被活人占）时 reviveHolyFireUnit 首行已把标记改成 'used'。
 export function isRevivePending(u) {
-    return !!(u.state && (u.state._holyFire === 'pending' || u.state._holyFireSelf === 'pending'));
+    return !!((u.state._effects || []).some(e => e && e.kind === 'holyFireLedger' && (e.teamMark === 'pending' || e.selfMark === 'pending')));
 }
 export function teamAliveOrPending(team) {
     return team.some(u => u.alive || isRevivePending(u));

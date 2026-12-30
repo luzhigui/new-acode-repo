@@ -1,8 +1,9 @@
 // modules/339-elite-mingjiao-zhangzhong.js — 明教·五散人 张中「召唤蹦蹦」
 // 预估字节数：约 13.8 KB（14136 字节）
+// V1.6.1 | 2026-12-29 张中崩崩复仇找凶手改读 deathKiller.killerUid
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.2 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.6.0';
+export const VER = 'modules/339-elite-mingjiao-zhangzhong.js V1.6.1';
 
 import { registerSettlementHook, EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -13,7 +14,7 @@ import { isImmuneTo, isPendingDeath } from '../core/218-state-keys.js';
 
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
-import { getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
+import { getPoisonPayload, setPoisonPayload, getEffectInstance } from '../core/248-effect-instances.js';
 
 export const summonBengBengHandler = {
     fields: {},
@@ -207,9 +208,9 @@ export const summonBengBengHandler = {
             priority: meta.priority[5],   // 圣火复活判定之后：被救回的蹦蹦不算死
             handler: (data) => {
                 for (const dead of (data.deadUnits || [])) {
-                    if (!dead || !dead.isBengBeng || !dead.state || !dead.state._killerUid) continue;
+                    if (!dead || !dead.isBengBeng || !dead.state || !((getEffectInstance(dead, 'deathKiller') || {}).killerUid)) continue;
                     const killer = [...(data.allySide || []), ...(data.enemySide || [])]
-                        .find(u => u && u.uid === dead.state._killerUid);
+                        .find(u => u && u.uid === (getEffectInstance(dead, 'deathKiller') || {}).killerUid);
                     if (!killer || !killer.alive) continue;
                     if (killer.camp === dead.camp) continue;                             // 友方误伤不挂
                     // 免疫毒素（庄铮·断锤形态）：完全不上毒

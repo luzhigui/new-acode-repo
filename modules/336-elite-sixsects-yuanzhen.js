@@ -1,9 +1,10 @@
 // modules/336-elite-sixsects-yuanzhen.js — 少林圆真·现原形（六大派精英）
 // 预估字节数：约 8.9 KB（9112 字节）
+// V1.2.7 | 2026-12-29 圆真开场掷骰锁（原 _yuanzhenOpenRolled）迁入效果实例 yuanZhenOpenRoll
 // V1.2.6 | 2026-12-29 圆真现形标记（原 _yuanzhenRevealed）迁入效果实例 yuanZhenReveal
 // V1.2.5 | 2026-12-27 修复现形后成昆机制被重复安装：每回合 install() 不再重复调 installChengkunPackage，
 //   改由 content「成昆」声明在 installFromGameData 统一安装；避免混元霹雳劲/幻影回血翻倍、混乱判定掷两次。
-export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.6';
+export const VER = 'modules/336-elite-sixsects-yuanzhen.js V1.2.7';
 import { hasHeroFlag, setHeroFlag } from '../core/202-unit.js';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -110,8 +111,8 @@ export const yuanzhenRevealHandler = {
             handler: (data) => {
                 if (!self.alive) return;
                 if (hasEffectInstance(self, 'yuanZhenReveal')) return;   // 成昆机制由全局声明安装，这里再装会重复挂混元（伤害/回血/混乱判定翻倍）
-                if (!self.state._yuanzhenOpenRolled) {
-                    self.state._yuanzhenOpenRolled = true;
+                if (!hasEffectInstance(self, 'yuanZhenOpenRoll')) {
+                    addEffectInstance(self, 'yuanZhenOpenRoll', { owner: self.name, label: '开场现形已掷', rounds: 0 });
                     if (getBattleRng().next() < openChance) reveal(eventBus, data.A, data.B, data.log, self);
                 }
             }
