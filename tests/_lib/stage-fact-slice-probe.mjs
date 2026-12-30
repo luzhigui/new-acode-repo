@@ -1,8 +1,8 @@
 // 公共探针：阶段契约与因果事实切片（体检换轨第一块，看板 #508）
-// 版本 V1.0.0 | 2026-12-29 新建：只锚定 fact 时序与类型，不读源码文本/注释/行号；纯改名/拆文件/迁技能卡零假红。
+// 版本 V1.0.1 | 2026-12-29 死亡后再行动只认真实出手（ATTACK/PASS/额外攻击），不把 SKILL_ANNOUNCE 播报当行动，避免阵亡后战报/被动播报假红。
 // 导出：STAGES、classifyStage、buildSlices、auditStageContracts、formatSlice
-// 预估字节数：约 5.2 KB（5320 字节）
-export const VER = 'tests/_lib/stage-fact-slice-probe.mjs V1.0.0';
+// 预估字节数：约 5.3 KB（5400 字节）
+export const VER = 'tests/_lib/stage-fact-slice-probe.mjs V1.0.1';
 import { FACT_TYPES as T } from '../../infra/106-battle-enums.js';
 
 export const STAGES = ['回合开始', '行动前', '选敌', '命中', '伤害', '受击后', '死亡', '额外行动', '回合结束'];
@@ -21,8 +21,8 @@ const STAGE_BY_TYPE = {
 };
 
 const ACTION_TYPES = new Set([
-    T.ATTACK, T.PASS, T.SKILL_ANNOUNCE, T.DOUBLE_STRIKE,
-    T.XING_FEN_EXTRA_ATTACK, T.XING_FEN_RETRY, T.MIND_CONTROL_SWAP
+    T.ATTACK, T.PASS, T.DOUBLE_STRIKE,
+    T.XING_FEN_EXTRA_ATTACK, T.XING_FEN_RETRY
 ]);
 
 export function classifyStage(fact) {

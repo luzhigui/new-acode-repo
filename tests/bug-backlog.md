@@ -40,6 +40,17 @@
 | 2026-12-29 | 已加守门 | 飞行·凌空扣层顺序 off-by-one：先扣层再算未命中，3 层只有前 2 次吃到 +30%，第 3 次失效；必中分支也先扣层 | 通用奥义 / `core/258-attack-hit.js` `modules/315-elite-sixsects-tangwenliang.js` | `tests/energy-ult-case.mjs V1.0.4` K373s 动态守门：3 层逐次固定掷 20 均未命中且层数 3→2→1→0（旧代码第 3 次命中必红）；唐文亮同归于尽反噬同步改先算未命中后扣层 | 本轮 | 修复+动态回归 |
 | 2026-12-29 | 已加守门 | 空性「以武会友／金刚怒目」技能卡迁移丢出手人判断：全场任意命中（含空性挨打、别人击杀别人）都触发成长，阵亡单位也吃到血上限回复刷屏 | 空性 `modules/346-elite-sixsects-kongxing.js` | `bug-targeted-replay.mjs V1.2.3` 空性·以武会友出手人守卫自检（他人命中不触发、空性本人命中才 +4攻+4防+成长日志；旧代码判红） | 本轮 | 修复+守门 |
 | 2026-12-29 | 已加守门 | 成昆幻影伪装缺「被模仿者本人攻击成昆时识破并造成 ×1.1 伤害」：识破只改回目标没加伤害倍率 | 成昆 `modules/307-elite-imperial.js` `infra/101-event-bus.js` `content/001-game-data.json` | `bug-targeted-replay.mjs V1.2.3` 成昆·识破幻影×1.1 自检（识破声明 dmgMultiplier 1.1 + 标签「识破幻影」、非模仿对象不触发、非成昆不触发） | 本轮 | 修复+守门 |
+| 2026-12-29 | 已加守门 | 战斗步末/收尾 inalizeDeaths 静默杀人漏写 UNIT_DEATH（终局阵亡无死亡事实、无演出），
+esolveDeaths 仅认 pending 标记漏掉 hp<=0 单位 | core/210-battle-round.js core/213-battle-attack-edge.js core/255-round-end.js | 死亡统一走 
+esolveDeaths，两次快照与循环均纳入 hp<=0；	ests/stage-fact-slice-probe-selftest.mjs + 
+ules-replay 阶段契约/死亡演出规则 | 本轮 | 已回归 |
+| 2026-12-29 | 已加守门 | 空智奥义·醍醐灌顶恢复行动力但公告缺 
+estoreActed:true，体检误判同回合重复 PASS | modules/341-common-mech-kongzhi.js | announce 透传 
+estoreActed:true；9183-same-round-duplicate-pass 复测 seed6 s2 不再误报 | 本轮 | 已回归 |
+| 2026-12-29 | 已加守门 | 宋青书苦练事实缺 unitUid、成昆现形改名后按名字对账错位；小昭飞回事实缺 sisterMaxHp，飞回规则误报 | modules/374-songqingshu-handlers.js modules/322-elite-mingjiao-xiaozhao-sister.js | kuLian 带 unitUid/unitName，BUTTERFLY_RETURN 补 sisterMaxHp；9118/9009 走事实时间线与 uid 对账 | 本轮 | 已回归 |
+| 2026-12-29 | 已加守门 | 战斗步末/收尾 finalizeDeaths 静默杀人漏写 UNIT_DEATH（终局阵亡无死亡事实、无演出），resolveDeaths 漏掉 hp<=0 单位 | `core/210-battle-round.js` `core/213-battle-attack-edge.js` `core/255-round-end.js` | 死亡统一走 resolveDeaths，两次快照与循环均纳入 hp<=0；`tests/stage-fact-slice-probe-selftest.mjs` + `9186` 阶段契约与 `9176` 死亡演出 | 本轮 | 已回归 |
+| 2026-12-29 | 已加守门 | 空智奥义·醍醐灌顶恢复行动力但公告缺 restoreActed:true，体检误判同回合重复 PASS | `modules/341-common-mech-kongzhi.js` | announce 透传 restoreActed:true；`9183-same-round-duplicate-pass` 复测 seed6 s2 不再误报 | 本轮 | 已回归 |
+| 2026-12-29 | 已加守门 | 宋青书苦练事实缺 unitUid，成昆现形改名后按名字对账错位；小昭飞回事实缺 sisterMaxHp，飞回规则误报 | `modules/374-songqingshu-handlers.js` `modules/322-elite-mingjiao-xiaozhao-sister.js` | kuLian 带 unitUid/unitName，BUTTERFLY_RETURN 补 sisterMaxHp；9118/9009 走事实时间线与 uid 对账 | 本轮 | 已回归 |
 ## 使用说明（给后续会话）
 
 - 用户报 Bug → 先保存记录（带切片）→ 在 8038 标 `待处理/已确认` → 定位修复 → 补最小回归（规则/自检/静态守门，或写明不在射程）→ 标 `已加守门/自动化不在射程` 并填 `fixCommit`、`guard` → 8038「导出回归台账」贴回本文件。
