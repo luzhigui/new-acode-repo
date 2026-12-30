@@ -3,7 +3,7 @@
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
 //          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
 //          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.3.0';
+export const VER = 'fx/626-ult-cutin.js V2.4.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -614,7 +614,12 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     const speed = GlobalStore.get('speed') || 300;
     const baseRate = Math.max(0.5, getPerfParam('ultCutinRate', speed) || 1.35) * (spec.rateMul || 1);
 
-    const videoUrl = _prewarmed.get(spec.file) || new URL(`../assets/ult/${spec.file}`, import.meta.url).href;   // blob 命中=零请求秒开（V2.2.0）
+    // V2.4.0 | 2026-12-30 慢网跳过（老板报「有的还是不行」）：42KB/s 下现拉 1.5MB 要 36s>15s 兜底，
+    //   表现为黑屏转圈后被掐。改为 blob 未就绪（null=预加载进行中/undefined=失败）时直接跳过——
+    //   不黑屏、不阻塞战斗；预加载完成的片源照常秒出。开局头 2~3 分钟部分角色无动画属预期。
+    const prewarmed = _prewarmed.get(spec.file);
+    if (!prewarmed) { resolve(false); return; }
+    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）
     // 画布按播放入口层实际视口尺寸建（层宽上限 520 居中），避免把 520×900 拉伸成窄屏椭圆
     const W = Math.min(window.innerWidth || 390, 520), H = window.innerHeight || 844;
 
