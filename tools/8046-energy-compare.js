@@ -1,5 +1,8 @@
 // tools/8046-energy-compare.js — 能量对照评测（顶栏独立入口；2026-12-26 新增）
 // 预估字节数：约 28.5 KB（约 28486 字节）
+// V1.2.0 | 2026-12-30 校旧尺③：接入能量三臂对照（与 8019 CLI 同口径）——面板新增「三臂对照(强制通用)」勾选框（默认勾），
+//   worker energyAB 传 armGeneric：同种子多跑一臂「强制通用奥义」，表里多「强制通用」「专属Δ」两列（专属Δ=开能量−强制通用），
+//   分辨能量收益来自专属奥义还是职业通用奥义；旧快照无 genRuns 字段时仍按两臂显示，不报错。
 // V1.1.0 | 2026-12-28 能量对照升级：
 //   ① 新增「奥义归因与能量受益」表（worker energyAB unitStats）：放出率、场均奥义、首次奥义均回合、
 //      主放奥义、同种子配对场均伤害增益/治疗增益；支持按关卡、阵营筛选与多口径排序。
@@ -8,7 +11,7 @@
 // V1.0.1 | 2026-12-26 入口口径纠正：顶栏独立「⚡ 能量对照评测」按钮（不占用备用工具平衡告警卡位）
 // V1.0.0 | 2026-12-26 初版：同一批种子、同一建队/海克斯随机流，每场跑两臂（开能量 / 关能量），
 //   调 worker kind:'energyAB' 按场配对统计；输出「关卡整体」与「强精英单核」两张表。
-export const VER = 'tools/8046-energy-compare.js V1.1.0';
+export const VER = 'tools/8046-energy-compare.js V1.2.0';
 import { runParallel, getPoolSize } from './8018-shared-worker-runner.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,7 +21,7 @@ const DEFAULT_STAGES = [2, 3, 4, 5, 6, 7];
 const SOLO_UNITS = ['张无忌', '韦一笑', '小昭·姊', '小昭·妹', '金毛狮王谢逊', '寒离飒'];
 const WEAK_CANDIDATES = ['杨逍', '殷天正', '范遥', '冷谦', '彭莹玉', '周颠', '说不得', '庄铮', '胡青牛', '张中'];
 const CAREER_UNITS = ['防战', '战士', '远程', '飞行'];
-const EMPTY = () => ({ runs: 0, onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0, flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0 });
+const EMPTY = () => ({ runs: 0, onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0, flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0, genWins: 0, genRuns: 0, ownWinOnly: 0, genWinOnly: 0 });
 const STAT_NUM_FIELDS = ['apps', 'casts', 'castApps', 'firstRoundSum', 'dmgApps', 'dmgOn', 'dmgOff', 'healOn', 'healOff'];
 
 let running = false;
@@ -101,7 +104,8 @@ function readForm() {
     let seed = Number(seedRaw);
     if (!Number.isFinite(seed) || seed <= 0) seed = Math.floor(Date.now() % 1000000000);
     seed = Math.floor(seed);
-    return { stages, units, weakUnits, careers, runs, seed, enemyHex: !!$('ecEnemyHex').checked };
+    const armEl = $('ecGenericArm');
+    return { stages, units, weakUnits, careers, runs, seed, enemyHex: !!$('ecEnemyHex').checked, armGeneric: armEl ? !!armEl.checked : true };
 }
 
 function buildJobs(cfg) {
@@ -148,19 +152,26 @@ function buildJobs(cfg) {
     return jobs;
 }
 
-function pairRowsHtml(list, stageAggMap, totalAggMap, stages) {
+function pairRowsHtml(list, stageAggMap, totalAggMap, stages, withGen) {
     return list.map(name => {
         const a = totalAggMap[name] || EMPTY();
         const d = deltaNum(a.onWins, a.offWins, a.runs);
+        const dg = a.genRuns ? (a.onWins - a.genWins) / a.genRuns * 100 : null;
         const v = verdictOf(a);
         const perStage = stages.map(stage => {
             const s = ((stageAggMap[name] || {})[stage]) || EMPTY();
             const sd = deltaNum(s.onWins, s.offWins, s.runs);
             return `<span class="ec-stage-chip"><b>${stage}关</b> <span class="${deltaClass(sd)}">${fmtDelta(sd)}</span></span>`;
         }).join(' ');
+        const genCells = withGen
+            ? `<td>${a.genRuns ? pctText(a.genWins, a.genRuns) + ' <span class="ec-sub">(' + a.genWins + '/' + a.genRuns + ')</span>' : '—'}</td>`
+              + `<td class="${deltaClass(dg)}">${fmtDelta(dg)}</td>`
+              + `<td><span class="ec-good">+${a.ownWinOnly || 0}</span> / <span class="ec-bad">-${a.genWinOnly || 0}</span></td>`
+            : '';
         return `<tr>
             <td>${esc(name)}</td>
             <td>${pctText(a.onWins, a.runs)} <span class="ec-sub">(${a.onWins}/${a.runs})</span></td>
+            ${genCells}
             <td>${pctText(a.offWins, a.runs)} <span class="ec-sub">(${a.offWins}/${a.runs})</span></td>
             <td class="${deltaClass(d)}">${fmtDelta(d)}</td>
             <td><span class="ec-good">+${a.flipWin || 0}</span> / <span class="ec-bad">-${a.flipLose || 0}</span></td>
@@ -170,16 +181,20 @@ function pairRowsHtml(list, stageAggMap, totalAggMap, stages) {
     }).join('');
 }
 
-function pairTableHtml(title, sub, list, stageAggMap, totalAggMap, stages, emptyText) {
+function pairTableHtml(title, sub, list, stageAggMap, totalAggMap, stages, emptyText, withGen) {
     if (!list || !list.length) return '';
-    const rows = pairRowsHtml(list, stageAggMap, totalAggMap, stages);
+    const rows = pairRowsHtml(list, stageAggMap, totalAggMap, stages, withGen);
+    const head = withGen
+        ? '<th>单位</th><th>开能量(专属)</th><th>强制通用</th><th>专属Δ</th><th>专属翻盘 +/−</th><th>关能量</th><th>总Δ</th><th>翻盘 +/−</th><th>判读</th><th>分关Δ</th>'
+        : '<th>单位</th><th>开能量</th><th>关能量</th><th>总Δ</th><th>翻盘 +/−</th><th>判读</th><th>分关Δ</th>';
+    const cols = withGen ? 10 : 7;
     return `
         <div class="ec-block">
             <div class="ec-block-title">${esc(title)} <span class="ec-sub">${esc(sub)}</span></div>
             <div class="ec-table-wrap">
                 <table class="elite-table ec-table">
-                    <thead><tr><th>单位</th><th>开能量</th><th>关能量</th><th>总Δ</th><th>翻盘 +/−</th><th>判读</th><th>分关Δ</th></tr></thead>
-                    <tbody>${rows || `<tr><td colspan="7" class="ec-dim">${esc(emptyText || '暂无数据')}</td></tr>`}</tbody>
+                    <thead><tr>${head}</tr></thead>
+                    <tbody>${rows || `<tr><td colspan="${cols}" class="ec-dim">${esc(emptyText || '暂无数据')}</td></tr>`}</tbody>
                 </table>
             </div>
         </div>`;
@@ -295,15 +310,23 @@ function render() {
     const keep = { stage: stageKeyValue('ecAttrStage'), camp: stageKeyValue('ecAttrCamp'), sort: stageKeyValue('ecAttrSort') };
     const meta = $('ecMeta');
     if (meta) {
-        meta.textContent = `seed=${data.seed} · 每格 ${data.runs} 对（开+关共 ${data.runs * 2} 场）· 关卡 ${data.stages.join(',')} · ${data.enemyHex ? '双海克斯' : '仅明教海克斯'} · ${new Date(data.ts).toLocaleString()}`;
+        meta.textContent = `seed=${data.seed} · 每格 ${data.runs} 对（${data.armGeneric === false ? '开+关共 ' + data.runs * 2 : '三臂共 ' + data.runs * 3} 场）· 关卡 ${data.stages.join(',')} · ${data.enemyHex ? '双海克斯' : '仅明教海克斯'}${data.armGeneric === false ? '' : ' · 三臂(强制通用)'} · ${new Date(data.ts).toLocaleString()}`;
     }
+    const allAggs = [...Object.values(data.stageAgg || {}), ...Object.values(data.unitAgg || {}), ...Object.values(data.weakAgg || {}), ...Object.values(data.careerAgg || {})];
+    const withGen = data.armGeneric !== false && allAggs.some(a => a && a.genRuns > 0);
     const stageRows = data.stages.map(stage => {
         const a = data.stageAgg[stage] || EMPTY();
         const d = deltaNum(a.onWins, a.offWins, a.runs);
+        const dg = a.genRuns ? (a.onWins - a.genWins) / a.genRuns * 100 : null;
         const v = verdictOf(a);
+        const genCells = withGen
+            ? `<td>${a.genRuns ? pctText(a.genWins, a.genRuns) + ' <span class="ec-sub">(' + a.genWins + '/' + a.genRuns + ')</span>' : '—'}</td>`
+              + `<td class="${deltaClass(dg)}">${fmtDelta(dg)}</td>`
+            : '';
         return `<tr>
             <td>第${stage}关</td>
             <td>${pctText(a.onWins, a.runs)} <span class="ec-sub">(${a.onWins}/${a.runs})</span></td>
+            ${genCells}
             <td>${pctText(a.offWins, a.runs)} <span class="ec-sub">(${a.offWins}/${a.runs})</span></td>
             <td class="${deltaClass(d)}">${fmtDelta(d)}</td>
             <td><span class="ec-good">+${a.flipWin || 0}</span> / <span class="ec-bad">-${a.flipLose || 0}</span></td>
@@ -316,19 +339,21 @@ function render() {
     const careers = data.careers || [];
     box.innerHTML = `
         <div class="ec-block">
-            <div class="ec-block-title">关卡整体 <span class="ec-sub">自然局 · Δ = 开能量胜率 − 关能量胜率</span></div>
+            <div class="ec-block-title">关卡整体 <span class="ec-sub">自然局 · Δ = 开能量胜率 − 关能量胜率${withGen ? ' · 专属Δ = 开能量(专属) − 强制通用' : ''}</span></div>
             <div class="ec-table-wrap">
                 <table class="elite-table ec-table">
-                    <thead><tr><th>关卡</th><th>开能量</th><th>关能量</th><th>Δ</th><th>翻盘 +/−</th><th>判读</th></tr></thead>
-                    <tbody>${stageRows || '<tr><td colspan="6" class="ec-dim">未勾选关卡</td></tr>'}</tbody>
+                    <thead><tr>${withGen
+                        ? '<th>关卡</th><th>开能量(专属)</th><th>强制通用</th><th>专属Δ</th><th>关能量</th><th>Δ</th><th>翻盘 +/−</th><th>判读</th>'
+                        : '<th>关卡</th><th>开能量</th><th>关能量</th><th>Δ</th><th>翻盘 +/−</th><th>判读</th>'}</tr></thead>
+                    <tbody>${stageRows || `<tr><td colspan="${withGen ? 8 : 6}" class="ec-dim">未勾选关卡</td></tr>`}</tbody>
                 </table>
             </div>
         </div>
-        ${pairTableHtml('强精英单核', '明教侧只保留该精英 · 分关 Δ 见最后一列', units, data.unitStageAgg || {}, data.unitAgg || {}, data.stages)}
-        ${pairTableHtml('弱精英 / 带技能单位能量对照', '明教侧带该单位（自然已在场则保留）· Δ 越大说明能量越抬这个单位', weakUnits, data.weakStageAgg || {}, data.weakAgg || {}, data.stages)}
-        ${pairTableHtml('四职业通用奥义能量对照', '明教第6人=该职业 vs 敌方第6人四职业轮转 · 无海克斯模板局 · Δ=能量带来的胜率变化', careers, data.careerStageAgg || {}, data.careerAgg || {}, data.stages)}
+        ${pairTableHtml('强精英单核', '明教侧只保留该精英 · 分关 Δ 见最后一列', units, data.unitStageAgg || {}, data.unitAgg || {}, data.stages, null, withGen)}
+        ${pairTableHtml('弱精英 / 带技能单位能量对照', '明教侧带该单位（自然已在场则保留）· Δ 越大说明能量越抬这个单位', weakUnits, data.weakStageAgg || {}, data.weakAgg || {}, data.stages, null, withGen)}
+        ${pairTableHtml('四职业通用奥义能量对照', '明教第6人=该职业 vs 敌方第6人四职业轮转 · 无海克斯模板局 · Δ=能量带来的胜率变化', careers, data.careerStageAgg || {}, data.careerAgg || {}, data.stages, null, withGen)}
         ${renderAttrSection(data, keep)}
-        <div class="ec-note">翻盘 + = 关能量输、开能量赢；翻盘 − = 开能量输、关能量赢。判读用配对 z（|z|≥1.96 才算显著），样本少时会显示波动内。</div>`;
+        <div class="ec-note">翻盘 + = 关能量输、开能量赢；翻盘 − = 开能量输、关能量赢。判读用配对 z（|z|≥1.96 才算显著），样本少时会显示波动内。${withGen ? '<br>三臂口径：强制通用 = 同样开能量但临时摘掉专属奥义触发器，全员只放职业通用奥义；专属Δ>0 表示专属奥义比职业通用奥义更赚，专属翻盘 +/− = 同种子下专属赢/通用赢的场数。' : ''}</div>`;
 
     for (const id of ['ecAttrStage', 'ecAttrCamp', 'ecAttrSort']) {
         const el = $(id);
@@ -351,7 +376,8 @@ function reportText(data) {
         const a = data.stageAgg[stage] || EMPTY();
         const d = deltaNum(a.onWins, a.offWins, a.runs);
         const v = verdictOf(a);
-        lines.push(`第${stage}关：开 ${pctText(a.onWins, a.runs)} (${a.onWins}/${a.runs}) ｜ 关 ${pctText(a.offWins, a.runs)} (${a.offWins}/${a.runs}) ｜ Δ ${fmtDelta(d)} ｜ 翻盘 +${a.flipWin || 0}/-${a.flipLose || 0} ｜ ${v.text}`);
+        const dgS = a.genRuns ? (a.onWins - a.genWins) / a.genRuns * 100 : null;
+        lines.push(`第${stage}关：开 ${pctText(a.onWins, a.runs)} (${a.onWins}/${a.runs})${a.genRuns ? ` ｜ 通用 ${pctText(a.genWins, a.genRuns)} (${a.genWins}/${a.genRuns}) ｜ 专属Δ ${fmtDelta(dgS)}` : ''} ｜ 关 ${pctText(a.offWins, a.runs)} (${a.offWins}/${a.runs}) ｜ Δ ${fmtDelta(d)} ｜ 翻盘 +${a.flipWin || 0}/-${a.flipLose || 0} ｜ ${v.text}`);
     }
     const appendGroup = (title, list, aggMap, stMap) => {
         if (!list || !list.length) return;
@@ -365,7 +391,8 @@ function reportText(data) {
                 const s = ((stMap[unit] || {})[stage]) || EMPTY();
                 return `${stage}关${fmtDelta(deltaNum(s.onWins, s.offWins, s.runs))}`;
             }).join(' ');
-            lines.push(`${unit}：开 ${pctText(a.onWins, a.runs)} (${a.onWins}/${a.runs}) ｜ 关 ${pctText(a.offWins, a.runs)} (${a.offWins}/${a.runs}) ｜ 总Δ ${fmtDelta(d)} ｜ 翻盘 +${a.flipWin || 0}/-${a.flipLose || 0} ｜ ${v.text} ｜ ${per}`);
+            const dgU = a.genRuns ? (a.onWins - a.genWins) / a.genRuns * 100 : null;
+            lines.push(`${unit}：开 ${pctText(a.onWins, a.runs)} (${a.onWins}/${a.runs})${a.genRuns ? ` ｜ 通用 ${pctText(a.genWins, a.genRuns)} (${a.genWins}/${a.genRuns}) ｜ 专属Δ ${fmtDelta(dgU)} ｜ 专属翻盘 +${a.ownWinOnly || 0}/-${a.genWinOnly || 0}` : ''} ｜ 关 ${pctText(a.offWins, a.runs)} (${a.offWins}/${a.runs}) ｜ 总Δ ${fmtDelta(d)} ｜ 翻盘 +${a.flipWin || 0}/-${a.flipLose || 0} ｜ ${v.text} ｜ ${per}`);
         }
     };
     appendGroup('强精英单核', data.units || [], data.unitAgg || {}, data.unitStageAgg || {});
@@ -413,7 +440,7 @@ async function startCompare() {
     if (copyBtn) copyBtn.disabled = true;
     const jobs = buildJobs(cfg);
     const totalPairs = jobs.reduce((s, j) => s + j.runs, 0);
-    $('ecProgress').textContent = `准备 ${jobs.length} 片 · 共 ${totalPairs} 对（实际跑 ${totalPairs * 2} 场）…`;
+    $('ecProgress').textContent = `准备 ${jobs.length} 片 · 共 ${totalPairs} 对（实际跑 ${totalPairs * (cfg.armGeneric ? 3 : 2)} 场）…`;
     const stageAgg = {}, unitAgg = {}, unitStageAgg = {};
     const weakAgg = {}, weakStageAgg = {}, careerAgg = {}, careerStageAgg = {};
     const unitStatsAll = {}, unitStatsByStage = {};
@@ -432,7 +459,7 @@ async function startCompare() {
                 jobId: job.__id, kind: 'energyAB', stage: job.stage, seed: job.seed,
                 startIndex: job.startIndex, runs: job.runs, elite: job.elite || null,
                 weakUnit: job.weakUnit || null, career: job.career || null,
-                enemyHex: !!job.enemyHex
+                enemyHex: !!job.enemyHex, armGeneric: !!cfg.armGeneric
             }),
             onJobDone: (done, total, job, res) => {
                 if (!res) return;
@@ -458,14 +485,14 @@ async function startCompare() {
             ver: VER, ts: Date.now(), seed: cfg.seed, runs: cfg.runs,
             stages: cfg.stages.slice(), units: cfg.units.slice(),
             weakUnits: cfg.weakUnits.slice(), careers: cfg.careers.slice(),
-            enemyHex: cfg.enemyHex,
+            enemyHex: cfg.enemyHex, armGeneric: cfg.armGeneric,
             stageAgg, unitAgg, unitStageAgg, weakAgg, weakStageAgg, careerAgg, careerStageAgg,
             unitStatsAll, unitStatsByStage
         };
         saveData(lastData);
         render();
         const sec = ((Date.now() - t0) / 1000).toFixed(1);
-        $('ecProgress').textContent = `✅ 完成：${totalPairs} 对 / ${totalPairs * 2} 场，用时 ${sec}s`;
+        $('ecProgress').textContent = `✅ 完成：${totalPairs} 对 / ${totalPairs * (cfg.armGeneric ? 3 : 2)} 场，用时 ${sec}s`;
     } catch (e) {
         console.error('[能量对照评测] 失败', e);
         $('ecProgress').textContent = `❌ 失败：${e && e.message ? e.message : e}`;

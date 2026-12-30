@@ -1,3 +1,6 @@
+// V1.30.0 | 2026-12-30 校旧尺③：新增 kind:'roleMix'「实战四职业人数配比曲线」——明教 6 人阵里目标职业人数
+//   allyCount=1..6（其余坑位按 防战→战士→飞行→远程 顺序循环补齐），打固定白板标准阵（防1 战2 飞1 远2），
+//   与 balance 同建队/同海克斯/同种子口径，直接回答「某职业堆到几个人开始赚/开始亏」。
 // V1.29.0 | 2026-12-30 校旧尺②：energyAB 加「能量三臂对照」可选开关 armGeneric——同种子多跑一臂
 //   「强制通用奥义」（临时摘掉专属奥义触发器 core/247，只留 5 条职业通用奥义，跑完原样装回），
 //   产出 genWins / genRuns / ownWinOnly（专属赢通用输）/ genWinOnly（专属输通用赢），
@@ -234,6 +237,37 @@ function buildTeam(extraRole, camp, positions, rng) {
     extra._originalPos = extraPos;
     team.push(extra);
     return team;
+}
+
+// V1.30.0 四职业人数配比曲线：按「各职业人数」拼一支 6 人白板阵，站位沿用模板 1/2/5/7/9 + 第 6 坑取 positions。
+const ROLE_MIX_ROLES = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+const ROLE_MIX_ENEMY_STD = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED, ROLE_TYPES.RANGED];
+function buildRoleMixTeam(roles, camp, positions, rng) {
+    const pool = positions[roles[roles.length - 1]] || [3, 4, 6, 8];
+    const slots = [1, 2, 5, 7, 9, pool[rng.nextInt(0, pool.length - 1)]];
+    return roles.map((role, i) => {
+        const u = createUnit(role, camp, rng);
+        u.pos = slots[i];
+        u._originalPos = slots[i];
+        return u;
+    });
+}
+function runRoleMixJob({ role, allyCount, runs, masterSeed, positions, hexEnabled, enemyHex }) {
+    const k = Math.max(1, Math.min(6, Number(allyCount) || 1));
+    const others = ROLE_MIX_ROLES.filter(r => r !== role);
+    const allyRoles = [];
+    for (let i = 0; i < k; i++) allyRoles.push(role);
+    for (let i = 0; i < 6 - k; i++) allyRoles.push(others[i % others.length]);
+    let wins = 0;
+    for (let i = 0; i < runs; i++) {
+        const seed = masterSeed + i * 7919;
+        const allyTeam = buildRoleMixTeam(allyRoles, CAMP_TYPES.ALLY, positions || {}, new SeededRNG(mixSeed(seed, 'ally')));
+        const enemyTeam = buildRoleMixTeam(ROLE_MIX_ENEMY_STD, CAMP_TYPES.ENEMY, positions || {}, new SeededRNG(mixSeed(seed, 'enemy')));
+        const r = runBalanceJob(allyTeam, enemyTeam, seed, hexEnabled, !!enemyHex);
+        flushBattleEvents();
+        if (r.winner === '明教') wins++;
+    }
+    return { wins, runs, role, allyCount: k };
 }
 
 // 专属海克斯（content buff.heroRequirement，如「寒离飒强化」「韦一笑强化1」）只在「海克斯平衡仪表盘」
@@ -1784,6 +1818,9 @@ self.onmessage = (e) => {
                 if (r.winner === '明教') wins++;
             }
             result = { wins };
+        } else if (kind === 'roleMix') {
+            const { role, allyCount, runs, masterSeed, positions, hexEnabled, enemyHex } = e.data;
+            result = runRoleMixJob({ role, allyCount, runs, masterSeed, positions, hexEnabled: !!hexEnabled, enemyHex: !!enemyHex });
         } else if (kind === 'elite') {
             const { stage, seed, runs, startIndex, enemyHex } = e.data;
             result = runEliteStageJob(stage, seed, runs, startIndex || 0, !!enemyHex);

@@ -97,7 +97,7 @@
 
 **跑批真身都在 worker 里**——`822`/`827` 是纯逻辑，node 侧可直接 import；`816`/`817`/`823` 是浏览器 worker 脚本，
 node 里 import 不起来（也没有 export），要跑批照第二节骨架自己组，别硬套：
-- `8017-role-balance-worker.js`：多 kind 分发，现有 `balance / elite / soloElite / noElite / weakElite / weakContrib / stats / hex / random / paired / ablation / baseline / energyAB` 13 种。改版后必须把 `8018`（`SHARED_WORKER_URL`）、`8011`、`8031-ablation-lab.html` 三处 `?v=V1_29_0` 一起抬。
+- `8017-role-balance-worker.js`：多 kind 分发，现有 `balance / elite / soloElite / noElite / weakElite / weakContrib / stats / hex / random / paired / ablation / baseline / energyAB` 13 种。改版后必须把 `8018`（`SHARED_WORKER_URL`）、`8011`、`8031-ablation-lab.html` 三处 `?v=V1_30_0` 一起抬。
 - `8018-shared-worker-runner.js`：SharedWorker 池调度，`runParallel({ jobs, kind, nextJobMsg, onJobDone, onAllDone, poolSize, workerUrl })`。默认吃满全部逻辑核；想给系统留核：控制台 `localStorage.setItem('battle_pool_size', 6)`，下次点击生效。
 - `822`/`823`：参数实验室的纯逻辑层与专属 worker（`823` 走 `817` 的 `workerUrl` 覆盖，不改 `816`）。
 - `8027-tool-registry.js`：**工具箱共用名单与文案表单一真源**（`NATURAL_ELITES / SOLO_ELITES / BOSS_ELITES / WEAK_ELITES / ENEMY_VARIANTS / SOLO_FORCE_KEY / WEAK_UNIT_FLAG / ELITE_UNIT_META / HEX_NAMES / STATS_TH`）。加精英/海克斯只改这里，812/813/814/815/816/826/808 自动跟上，改完跑 828 验漂移。

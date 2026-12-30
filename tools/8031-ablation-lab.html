@@ -96,7 +96,7 @@ import { TYPE_GLOSSARY } from './8025-param-lab-glossary.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const WORKER_URL = new URL('./8017-role-balance-worker.js?v=V1_29_0', import.meta.url);
+const WORKER_URL = new URL('./8017-role-balance-worker.js?v=V1_30_0', import.meta.url);
 const STORE_KEY = 'ming_ablation_result';
 const TOOL_VER = '831 V1.4.1';   // V1.4.1（2026-12-28）：同步抬 worker ?v=V1_27_0 防缓存
                                  // V1.3.0 界面大改（2026-12-04 老板定）：91角色直接铺开、姊专属开关区删除并进姊角色卡、点角色出机制开关、勾选即臂

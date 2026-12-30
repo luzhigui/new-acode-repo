@@ -1,4 +1,6 @@
-// tools/8019-cli-bench.mjs V1.4.0 | 2026-12-30
+// tools/8019-cli-bench.mjs V1.5.0 | 2026-12-30
+// V1.5.0 校旧尺③：新增 rolemix 子命令「四职业人数配比曲线」——明教 6 人阵里目标职业人数 1→6，
+//   其余坑位按 防战→战士→飞行→远程 顺序循环补齐，打固定白板标准阵（防1 战2 飞1 远2），输出 4×6 胜率表。
 // V1.4.0 校旧尺②：energy 新增「能量三臂对照」（默认开，--no-generic-arm 关）：同种子多跑一臂
 //   「强制通用奥义」（摘掉专属奥义触发器，全员只放职业通用奥义），表里加「强制通用」「专属Δ」两列，
 //   分辨能量收益里多少来自专属奥义、多少来自通用奥义。
@@ -20,6 +22,7 @@
 //   node tools/8019-cli-bench.mjs variant --runs 200 --stages 8     # 阵容变体胜率（第8关：三渡·正三角 / 三渡·倒三角；第3关：胖远桥/宋青书）
 //   node tools/8019-cli-bench.mjs balance --runs 100 --hex --enemy-hex  # 四职业平衡（16 格 × N 场，与 809 默认同口径：双海克斯）
 //   node tools/8019-cli-bench.mjs balance --runs 400                 # 四职业平衡·无海克斯（与 809 关掉海克斯同口径）
+//   node tools/8019-cli-bench.mjs rolemix --runs 100                  # 四职业人数配比曲线（某职业 1→6 人胜率）
 //
 // 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、
 //   --hex（四职业平衡明教侧选海克斯；与 --enemy-hex 同用即双海克斯，与 809 默认一致）、
@@ -138,7 +141,7 @@ async function runChild() {
 // ================================ 父进程 ================================
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
-if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance', 'energy'].includes(cmd)) {
+if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance', 'energy', 'rolemix'].includes(cmd)) {
     console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 24).join('\n'));
     process.exit(cmd ? 1 : 0);
 }
@@ -218,6 +221,21 @@ if (cmd === 'balance') {
             careerSel.forEach((r) => pushE('career:' + r, stage, mixSeed(SEED + stage * 131 + 900000, 'career|' + r), { career: r }, c, CHUNK, runs));
         }
     }
+} else if (cmd === 'rolemix') {
+    const MIX_ROLES = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const positions = {};
+    for (const r of MIX_ROLES) positions[r] = [3, 4, 6, 8];
+    for (const role of MIX_ROLES) {
+        for (let k = 1; k <= 6; k++) {
+            allJobs.push({
+                key: `${role}_${k}`, stage: 0,
+                msg: {
+                    jobId: 0, kind: 'roleMix', role, allyCount: k, runs: RUNS,
+                    masterSeed: SEED, positions, hexEnabled: HEX, enemyHex: HEX && ENEMY_HEX
+                }
+            });
+        }
+    }
 } else for (const stage of STAGES) {
     if (cmd === 'weak') {
         for (let u = 0; u < weakUnits.length; u++) {
@@ -267,7 +285,7 @@ if (cmd === 'balance') {
 }
 
 const pool = Math.max(1, Math.min(Number(args.jobs || (os.cpus().length - 1) || 2), allJobs.length));
-const hexTag = cmd === 'balance'
+const hexTag = (cmd === 'balance' || cmd === 'rolemix')
     ? (HEX ? (ENEMY_HEX ? ' ｜ 双海克斯' : ' ｜ 明教海克斯') : '')
     : (ENEMY_HEX ? ' ｜ 双海克斯' : '');
 console.log(`# ${cmd} ｜ 每格 ${RUNS} 场 ｜ 关卡 ${STAGES.join(',')} ｜ seed=${SEED} ｜ 并行 ${pool} 进程｜ 共 ${allJobs.length} 片${hexTag}${NO_ENERGY ? ' ｜ 能量关闭' : ''}`);
@@ -546,8 +564,30 @@ function printEnergy(results) {
     }
 }
 
+function printRoleMix(results) {
+    const errs = results.filter(r => r.error);
+    if (errs.length) console.log(`! ${errs.length} 片出错：${errs[0].error}`);
+    const roles = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
+    const cell = new Map();
+    for (const r of results) if (!r.error && r.result) cell.set(r.key, r.result);
+    const pct = (w, n) => n ? (w / n * 100).toFixed(1) + '%' : '—';
+    console.log('\n## 四职业人数配比曲线（明教 6 人阵里该职业人数 1→6，胜率＝明教视角）');
+    console.log('明教 \\ 人数 | 1人 | 2人 | 3人 | 4人 | 5人 | 6人');
+    console.log('| --- | --- | --- | --- | --- | --- | --- |');
+    for (const role of roles) {
+        const cells = [];
+        for (let k = 1; k <= 6; k++) {
+            const r = cell.get(`${role}_${k}`);
+            cells.push(r ? pct(r.wins, r.runs) : '—');
+        }
+        console.log(`| ${role} | ${cells.join(' | ')} |`);
+    }
+    console.log(`> 口径：明教 = 该职业 k 人 + 其余坑位按 防战→战士→飞行→远程 顺序循环补齐（模板白板 M100）；六大派固定标准阵 防战1/战士2/飞行1/远程2；每格 ${RUNS} 场；同 --seed 下各人数逐场同种子配对。`);
+}
+
 function printTable(cmd, results) {
     if (cmd === 'balance') { printBalance(results); return; }
+    if (cmd === 'rolemix') { printRoleMix(results); return; }
     if (cmd === 'energy') { printEnergy(results); return; }
     const errs = results.filter(r => r.error);
     for (const e of errs.slice(0, 5)) console.log(`! ${e.key}·第${e.stage}关 出错：${e.error}`);

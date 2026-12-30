@@ -16,7 +16,10 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.2.0';
+export const VER = 'tools/8042-elite-bench.js V1.3.0';
+// V1.3.0 | 2026-12-30 校旧尺③：新增「同池留一主榜 + 相对白板净值辅表」——每个精英单独放进自己阵营白板骨架
+//   （同池只留他一个精英），对面全白板；直接给「所属阵营对白板胜率」，并与纯白板基线（POOL|base）作差得净值。
+//   交叉赛强度分主榜保留不变（比的是精英之间相对强弱）；同池留一榜补的是「这个精英放进白板队值多少胜率」。
 // V1.2.0 | 2026-12-30 校旧尺①：
 //   ① 骨架换成真白板（明教撤掉范遥/冷谦、六大派撤掉空闻/空智，换纯无技能普通兵）——原骨架把带技能精英当「普通兵队友」，
 //      被测者强度被骨架里的技能垫高/拉低；② pickGeneric 的 c.camp 判定修成按 tags（content 无 camp 字段，原来永远查不到）；
@@ -315,6 +318,32 @@ async function run() {
         forceXiaoZhao: null,
         runs: RUNS * 4
     });
+    // V1.3.0 同池留一：纯白板基线 + 每个精英单独放进自己阵营白板骨架（对面全白板）
+    jobs.push({
+        key: 'POOL|base',
+        aUnits: SECT_SKEL.map(u => ({ ...u })), bUnits: MING_SKEL.map(u => ({ ...u })),
+        cand: null, forceXiaoZhao: null, runs: Math.max(RUNS * 2, 20)
+    });
+    for (const c of all) {
+        if ((c.tags || []).includes('明教')) {
+            jobs.push({
+                key: 'POOL|' + c.name,
+                aUnits: SECT_SKEL.map(u => ({ ...u })),
+                bUnits: sanitize(MING_SKEL, '明教', c.base || c.name),
+                cand: { name: c.base || c.name, role: c.role },
+                forceXiaoZhao: c.forceXiaoZhao || null,
+                runs: RUNS
+            });
+        } else {
+            jobs.push({
+                key: 'POOL|' + c.name,
+                aUnits: c.members ? composeMany(SECT_SKEL, '六大派', c.members) : compose(SECT_SKEL, '六大派', c),
+                bUnits: MING_SKEL.map(u => ({ ...u })),
+                cand: null, forceXiaoZhao: null,
+                runs: RUNS
+            });
+        }
+    }
     progressEl.textContent = `准备 ${jobs.length} 对 × ${RUNS} 场 = ${jobs.length * RUNS} 场…`;
     startBtn.disabled = true;
     const t0 = performance.now();
@@ -408,6 +437,10 @@ async function run() {
     const samePool = !!prev && prev.meta && prev.meta.idsKey === idsKey;
     const prevMap = new Map((samePool ? (prev.rows || []) : []).map(r => [r.name, r.score]));
 
+    // V1.3.0 同池留一榜数据：白板基线 + 各候选单边胜率（六大派侧换算成自己阵营胜率）
+    const poolBase = acc.get('POOL|base');
+    const poolBaseMing = poolBase && poolBase.runs ? (poolBase.wins + 0.5 * poolBase.draws) / poolBase.runs : 0.5;
+    const poolBaseSect = 1 - poolBaseMing;
     const rows = all.map(c => {
         // 该单位参与的对战：明教单位 = 与每个六大派的对局；六大派同理
         let w = 0, d = 0, n = 0;
@@ -416,18 +449,36 @@ async function run() {
         } else {
             for (const x of ming) { const v = acc.get(x.name + '|' + c.name); if (v) { w += v.wins; d += v.draws; n += v.runs; } }
         }
+        const pr = acc.get('POOL|' + c.name);
+        let poolOwn = null, poolNet = null;
+        const poolRuns = pr && pr.runs ? pr.runs : 0;
+        const poolWins = pr ? (pr.wins || 0) : 0;
+        const poolDraws = pr ? (pr.draws || 0) : 0;
+        if (poolRuns) {
+            const ownW = (poolWins + 0.5 * poolDraws) / poolRuns;
+            const isMing = (c.tags || []).includes('明教');
+            poolOwn = isMing ? ownW : 1 - ownW;
+            poolNet = (poolOwn - (isMing ? poolBaseMing : poolBaseSect)) * 100;
+        }
         return {
             name: c.name, camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', m: c.m, role: c.role,
             score: score.get(c.name),
             lo: lo.get(c.name), hi: hi.get(c.name),
             wins: w, draws: d, runs: n,
-            prev: prevMap.has(c.name) ? prevMap.get(c.name) : null
+            prev: prevMap.has(c.name) ? prevMap.get(c.name) : null,
+            poolOwn, poolNet, poolRuns, poolWins, poolDraws
         };
     }).sort((a, b) => b.score - a.score);
 
-    const metaSave = { runs: RUNS, ming: ming.length, six: six.length, idsKey, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) };
+    const metaSave = { runs: RUNS, ming: ming.length, six: six.length, idsKey, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, poolBase: { ming: poolBaseMing, runs: poolBase ? poolBase.runs : 0 }, ms: Math.round(performance.now() - t0) };
     saveStore(rows, metaSave);
-    render(rows, { runs: RUNS, total: pairs.length * RUNS, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0), prevNote: (prev && prev.rows && prev.rows.length && !samePool) ? '上次存档名单与本轮不同，Δ 列不对比' : '' });
+    render(rows, {
+        runs: RUNS, total: pairs.length * RUNS,
+        anchor: { name: ANCHOR.name, p: anchorP, c: campScale },
+        poolBase: { ming: poolBaseMing, runs: poolBase ? poolBase.runs : 0 },
+        ms: Math.round(performance.now() - t0),
+        prevNote: (prev && prev.rows && prev.rows.length && !samePool) ? '上次存档名单与本轮不同，Δ 列不对比' : ''
+    });
     startBtn.disabled = false;
 }
 
@@ -468,11 +519,38 @@ function render(rows, meta) {
         const sep = overlap(strong, weak) ? '最强与最弱区间仍重叠，样本不足' : `最强（${strong.name} ${fmt(strong.score)}）与最弱（${weak.name} ${fmt(weak.score)}）差距显著`;
         html += `<p style="color:#aaa;font-size:12px;margin-top:10px">${sep}；极差 ${(strong.score - weak.score).toFixed(1)} 点。</p>`;
     }
+
+    // V1.3.0 同池留一主榜 + 相对白板净值辅表（旧存档没有 poolRuns 字段则跳过）
+    const poolRows = rows.filter(r => r.poolRuns > 0 && r.poolOwn != null).slice().sort((a, b) => b.poolOwn - a.poolOwn);
+    if (poolRows.length) {
+        html += `<h4 style="margin:18px 0 6px;color:#ffd700">同池留一主榜 · 单放白板队</h4>`
+            + `<p style="color:#888;font-size:12px;line-height:1.6;margin:0 0 8px">每个精英单独放进自己阵营白板骨架（同池只留他一个精英），对面全白板。`
+            + `「对白板胜率」= 他以所属阵营视角的胜率（含平局半分）；「相对白板净值」= 该胜率 − 纯白板骨架基线（明教基线 ${meta.poolBase ? (meta.poolBase.ming * 100).toFixed(1) + '%' : '—'} / 六大派基线 ${meta.poolBase ? ((1 - meta.poolBase.ming) * 100).toFixed(1) + '%' : '—'}，${meta.poolBase ? meta.poolBase.runs : 0} 场），单位百分点，含 M 档差 + 技能机制总贡献。</p>`;
+        html += '<table class="elite-table"><thead><tr>'
+            + '<th>#</th><th>单位</th><th>营</th><th>M</th><th>职业</th><th>对白板胜率</th><th>相对白板净值</th><th>胜-平-负</th><th>场次</th>'
+            + '</tr></thead><tbody>';
+        poolRows.forEach((r, i) => {
+            const bg = (r.tags || []).includes('明教') ? 'rgba(255,215,0,.05)' : 'rgba(79,195,247,.05)';
+            html += `<tr style="background:${bg}">`
+                + `<td>${i + 1}</td><td><b>${r.name}</b></td><td>${campTag(r)}</td><td>${r.m || '—'}</td><td>${r.role || '随机'}</td>`
+                + `<td style="font-weight:bold">${(r.poolOwn * 100).toFixed(1)}%</td>`
+                + `<td style="color:${r.poolNet >= 0 ? '#4caf50' : '#f44336'}">${fmt(r.poolNet)}</td>`
+                + `<td>${r.poolWins}-${r.poolDraws}-${r.poolRuns - r.poolWins - r.poolDraws}</td>`
+                + `<td>${r.poolRuns}</td></tr>`;
+        });
+        html += '</tbody></table>';
+    }
     resultEl.innerHTML = html;
 
     const L = [['#', '单位', '阵营', 'M', '职业', '强度分', 'lo', 'hi', 'Δ上次', '胜', '平', '负', '场次'].join('\t')];
     rows.forEach((r, i) => L.push([i + 1, r.name, r.camp, r.m || '', r.role || '随机', r.score.toFixed(1), r.lo.toFixed(1), r.hi.toFixed(1),
         r.prev == null ? '' : (r.score - r.prev).toFixed(1), r.wins, r.draws, r.runs - r.wins - r.draws, r.runs].join('\t')));
+    if (poolRows.length) {
+        L.push('');
+        L.push(['同池留一主榜（单放白板队）', '', '', '', '', '对白板胜率', '相对白板净值', '胜', '平', '负', '场次'].join('\t'));
+        poolRows.forEach((r, i) => L.push([i + 1, r.name, r.camp, r.m || '', r.role || '随机', (r.poolOwn * 100).toFixed(1) + '%',
+            fmt(r.poolNet), r.poolWins, r.poolDraws, r.poolRuns - r.poolWins - r.poolDraws, r.poolRuns].join('\t')));
+    }
     lastText = L.join('\n');
 }
 
@@ -491,7 +569,7 @@ copyBtn?.addEventListener('click', async () => {
     renderCands();
     const prev = loadStore();
     if (prev?.rows?.length) {
-        render(prev.rows, { runs: prev.meta?.runs || 0, total: prev.meta?.runs * prev.meta?.ming * prev.meta?.six || 0, ms: prev.meta?.ms || 0 });
+        render(prev.rows, { runs: prev.meta?.runs || 0, total: prev.meta?.runs * prev.meta?.ming * prev.meta?.six || 0, ms: prev.meta?.ms || 0, poolBase: prev.meta?.poolBase || null });
         progressEl.textContent = `已载入上次榜单（${new Date(prev.ts).toLocaleString('zh-CN', { hour12: false })}）`;
     }
 })();

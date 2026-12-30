@@ -1,10 +1,12 @@
 import { setStateOriginalPos } from '../core/218-state-keys.js';
 // modules/363-six-sects-team-builder.js — 六大派侧阵容生成（关卡变体/精英混入/三渡/站位），从 modules/330 拆出
-// 预估字节数：约 23.9 KB（24520 字节）
+// 预估字节数：约 24.7 KB（25260 字节）
+// V1.1.2 | 2026-12-30 校旧尺③ 盘活 M107 混入池：stageAllows 对「有专属固定关的精英」由「一律拒绝」改为「首现关之前拒绝、首现关起放行」
+//   （与 9054/9134 两守门口径一致：只禁提前出场、不禁解锁后混入）。原写法把 M107 池 5 人全拒 → 20% 混入骰子永远空转。
 // V1.1.1 | 2026-12-25 #419 附带修复：L21 `function export function` 语法残笔改回 export function + 补回传给 377 的 template 计算式（结构优化二十五漏搬致 ReferenceError）
 // V1.1.0 | 2026-12-25 结构优化二十五：站位编排段拆至 modules/377-six-sects-position.js（RNG 消耗顺序不变）
 // V1.0.0 | 2026-12-23 从 modules/330 initBattleTeams 拆出六大派段（RNG 消耗顺序与原地逐字一致）
-export const VER = 'modules/363-six-sects-team-builder.js V1.1.1';
+export const VER = 'modules/363-six-sects-team-builder.js V1.1.2';
 
 import { CONFIG, getGameData } from '../core/201-config-5v5.js';
 import { Unit, baseHeroName } from '../core/202-unit.js';
@@ -165,11 +167,10 @@ export function buildSixSectsTeam({ _rng, currentStage, forceWeakElite }) {
     };
     const stageAllows = (name) => {
         const from = eliteFirstStage.get(name);
-        // 有专属固定关的精英一律不通过额外混入——「关卡专属」是设计（张三丰=第2关 boss、灭绝=第7关），
-        //   首现关之后乱入会破坏专属感（第3关出张三丰实锤）。
-        //   副作用：M107 池（张三丰/宋青书/周芷若/胖远桥/灭绝师太）全部有专属关，该档混入暂时全部作废；
-        //   未来加「无专属关」的 M107 精英时自动生效，不需要再改这里。
-        if (from != null) return false;
+        // V1.1.2：有专属固定关的精英只禁「首现关之前提前出场」（关卡解锁闸，9054/9134 同口径）；
+        //   首现关起允许额外混入——原写死一律 false，导致 M107 池（张三丰/宋青书/周芷若/胖远桥/灭绝师太）
+        //   全部有专属关、20% 混入骰子永远空转。专属关本身仍由 ENEMY_SQUADS/ENCOUNTER_VARIANTS 固定保底。
+        if (from != null && currentStage < from) return false;
         // 名字属于该关变体池 → 额外混入一律拒绝。
         //   当前变体里已有的名字会被 usedEnemyNames 去重拦掉，走到这的必是「另一个变体的人」。
         if (variantPoolNames.has(name)) return false;

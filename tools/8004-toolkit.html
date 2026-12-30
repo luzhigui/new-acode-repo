@@ -1,5 +1,6 @@
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
-<!-- V6.5.5 | 2026-12-28 能量对照评测（8046）升级：面板新增可选「弱精英/带技能单位」与「四职业通用奥义」两组复选框，
+<!-- V6.5.6 | 2026-12-30 能量对照评测（8046 V1.2.0）接入三臂对照勾选框 ecGenericArm（默认勾，取消则只跑开/关两臂）；同次另含 8042 同池留一榜与 8046 三臂列。
+     V6.5.5 | 2026-12-28 能量对照评测（8046）升级：面板新增可选「弱精英/带技能单位」与「四职业通用奥义」两组复选框，
      结果区新增「奥义归因与能量受益」表（放出率/场均奥义/首次均回合/伤害与回血增益），配 worker V1.26.0。
      V6.5.3 | 2026-12-26 口径纠正：平衡告警保持原名原功能移入备用工具（8026 恢复挂载）；顶栏原「平衡告警」位置新增独立「⚡ 能量对照评测」（8046）。
      V6.5.2 | 2026-12-26 新增能量对照评测工具（8046）ec-* 样式与 worker kind:'energyAB' 接入。
@@ -324,7 +325,7 @@
             <input type="number" id="ecRuns" value="20" min="5" max="200" step="5" title="每格 20 对 = 开/关各 20 场，共 40 场">
             <label>种子</label>
             <input type="text" id="ecSeed" placeholder="留空=自动" style="width:140px" title="填上次结果的 seed 可按同一随机流复现">
-            <label style="color:#4fc3f7;font-size:12px;" title="勾选 = 六大派也自动选一次海克斯，与主游戏双海克斯一致"><input type="checkbox" id="ecEnemyHex" checked> 双海克斯</label>
+            <label style="color:#4fc3f7;font-size:12px;" title="勾选 = 六大派也自动选一次海克斯，与主游戏双海克斯一致"><input type="checkbox" id="ecEnemyHex" checked> 双海克斯</label><label style="color:#ffd700;font-size:12px;" title="勾选 = 同种子多跑一臂「强制通用奥义」（临时摘掉专属奥义，全员只放职业通用奥义），表里多「强制通用」「专属Δ」两列；耗时约 +50%。取消勾选=只跑开/关两臂，与旧版一致"><input type="checkbox" id="ecGenericArm" checked> 三臂对照(强制通用)</label>
             <button id="ecStartBtn">▶ 开始对照</button>
             <button id="ecCopyBtn" disabled>📋 复制结果</button>
         </div>
