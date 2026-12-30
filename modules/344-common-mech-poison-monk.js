@@ -1,10 +1,11 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
 // 预估字节数：约 25.7 KB（26349 字节）
+// V1.6.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.1 | 2026-12-29 空闻业火次数/往生次数/重数里程碑/觉醒标记/精通账本迁入效果实例 kongWenLedger
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.8 | 2026-12-27 空闻业火取消同帧防重入（允许套娃：业火只烧当前生命 10%，本身烧不死人）
 // V1.5.7 | 2026-12-24 补版本日志行（VER 早已抬到 1.5.7，日志只到 1.5.6，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-export const VER = 'modules/344-common-mech-poison-monk.js V1.6.1';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.6.2';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -365,7 +366,7 @@ export const banShuXianPoisonHandler = {
                 }
                 const role = tpl.tags.find(x => Object.values(ROLE_TYPES).includes(x)) || ROLE_TYPES.WARRIOR;
                 const disciple = spawnUnit(selfTeam, DA_DU_DISCIPLE, tpl.m, role, pos, null, self.camp);
-                disciple.state._daDuOwnerUid = self.uid;
+                addEffectInstance(disciple, 'daDuOwner', { owner: disciple.name, label: '大度召唤归属', ownerUid: self.uid, rounds: 0 });
                 daDuBuff._daDuSummoned = true;
                 if (log) {
                     pushFact(log, FACT_TYPES.SUMMON_UNIT, { summonName: DA_DU_DISCIPLE, summonUid: disciple.uid, pos, byName: self.name, byUid: self.uid });
@@ -380,7 +381,7 @@ export const banShuXianPoisonHandler = {
             handler: (data) => {
                 const unit = data && data.unit;
                 if (!unit || !unit.alive) return;
-                if (unit.state._daDuOwnerUid !== self.uid) return;
+                if ((getEffectInstance(unit, 'daDuOwner') || {}).ownerUid !== self.uid) return;
                 if (!(selfTeam._activeBuffs || []).some(b => b && b.key === BUFF_TYPES.BAN_SHU_XIAN_GRACE)) return;
                 const he = (selfTeam || []).find(u => u && u.alive && u.isHeTaichong);
                 if (!he) return;   // 何太冲阵亡：没目标，回血停（海克斯本身不失效）

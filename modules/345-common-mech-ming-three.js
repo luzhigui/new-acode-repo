@@ -1,6 +1,7 @@
 // modules/345-common-mech-ming-three.js — 范遥（毁容潜伏） / 冷谦（冷面寒铁） / 胡青牛（见死不救）
 // 预估字节数：约 17.8 KB（18216 字节）
 // 线B收尾（2026-12-29）：状态直写改走 core/218 语义函数（setUntargetable/setStateOriginalPos/setStateBase*），行为零改
+// V1.6.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.5.0 | 2026-12-25 技能交互骨架第 2 期：
 //   · 冷谦 → 技能卡 lengQian.lengMianHanTie：只订阅出招账本 ABILITY_EXECUTED（实际改变了场上状态的技能发动才咬），
 //     不再订阅 SKILL_ACTIVATED，也不再要求各技能手动喊一声。
@@ -12,7 +13,7 @@ import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-
 // V1.6.0 | 2026-12-29 线A-6：胡青牛·见死不救由 type handler 迁为 core/247 技能卡（HU_QING_NIU_FIELD 由 mechanicType 接管）
 // V1.5.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
 // V1.6.1 | 2026-12-29 范遥潜伏跳行动加攻改为 50% 概率触发（lurkAtkChance）
-export const VER = 'modules/345-common-mech-ming-three.js V1.6.1';
+export const VER = 'modules/345-common-mech-ming-three.js V1.6.2';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -25,7 +26,7 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { teamOfDecl } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted } from '../core/248-effect-instances.js';
+import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted, hasEffectInstance } from '../core/248-effect-instances.js';
 
 function hasModGroup(unit, stat, group) {
     return ((unit && unit._mods && unit._mods[stat]) || []).some(m => m && m.group === group);
@@ -186,7 +187,7 @@ registerAbilityCard({
         const A = ctx.A;
         if (A && !A._lengQianDodgeRuleOn) {
             Object.defineProperty(A, '_lengQianDodgeRuleOn', { value: true, configurable: true });
-            registerDodgeRule((target) => (target && target.alive && target.state && target.state._lengQianDodge) || 0);
+            registerDodgeRule((target) => (target && target.alive && (getEffectInstance(target, 'lengQianDodge') || {}).value) || 0);
         }
     },
     triggers: [
@@ -227,7 +228,9 @@ registerAbilityCard({
                         addMod(self, 'maxHp', { source: '冷面寒铁', value: LENG_QIAN.growHp, ttl: 'permanent', group: 'lengQianGrow', op: 'add', kind: 'growth' });
                         refreshMaxHp(self, null, '冷面寒铁');
                     } else {
-                        self.state._lengQianDodge = (self.state._lengQianDodge || 0) + LENG_QIAN.growDodge;
+                        const lqDodge = ((getEffectInstance(self, 'lengQianDodge') || {}).value || 0) + LENG_QIAN.growDodge;
+                        if (getEffectInstance(self, 'lengQianDodge')) updateEffectInstance(self, 'lengQianDodge', { value: lqDodge });
+                        else addEffectInstance(self, 'lengQianDodge', { owner: self.name, label: '冷面寒铁闪避成长', value: lqDodge, rounds: 0 });
                     }
                 }
                 emitHpChange(self);
@@ -251,8 +254,8 @@ function huQingNiuHang(self, ctx, data) {
     for (const u of all) if (u && u.state) u.state._huQingNiuField = false;
     if (!self.alive) return;
     for (const u of all) if (u && u.alive && u.state) u.state._huQingNiuField = true;
-    if (!self.state._huQingNiuAnnounced) {
-        self.state._huQingNiuAnnounced = true;
+    if (!hasEffectInstance(self, 'huQingNiuAnnounced')) {
+        addEffectInstance(self, 'huQingNiuAnnounced', { owner: self.name, label: '胡青牛坐诊已公告', rounds: 0 });
         pushSkillAnnounce(data && data.log, self, '见死不救',
             '💊 胡青牛坐诊：全场治疗效果 -33%', { floatText: '💊', floatUid: self.uid, needsSeparator: true });
     }

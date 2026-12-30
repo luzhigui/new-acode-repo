@@ -2,6 +2,7 @@ import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAtt
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）
+// V3.2.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V3.2.2 | 2026-12-29 寒离飒承伤窗口桶（原 _hlsTaken）迁入效果实例 hlsTakenWindow.items
 // V3.2.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 3.2.1（本轮核心改动为架构迁移/拆分收口）
 // V3.1.1 | 2026-12-28 修同名复制体双监听：onInstall 认 self（ctx.holder），不再 findAlive 取第一只寒离飒；众志补员召出第二只时各绑各的实例
@@ -11,7 +12,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.2';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.3';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -28,7 +29,7 @@ import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-b
 import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
-import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
 import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 
 registerAbilityCard({
@@ -88,12 +89,12 @@ registerAbilityCard({
                 // 强化回合标记每回合先清：不依赖回合末清，防他本回合阵亡后标记残留
                 hls.state._hlsTaunt = false;
                 hls.state._hlsTrueAbsorb = false;
-                if (!hls.alive || hls.state._hlsPowerUsed) return;
+                if (!hls.alive || hasEffectInstance(hls, 'hlsPowerUsed')) return;
                 if ((getStateHlsCharging(hls) || 0) !== 0) return;
                 const myTeam = teamOf(hls, data.A, data.B);
                 const activeBuffs = (myTeam && myTeam._activeBuffs) || [];
                 if (!activeBuffs.some(b => b && b.key === BUFF_TYPES.HLS_POWER_1)) return;
-                hls.state._hlsPowerUsed = true;
+                addEffectInstance(hls, 'hlsPowerUsed', { owner: hls.name, label: '寒离飒强化已触发', rounds: 0 });
                 setStateHlsCharging(hls, 2);   // 相位 2 = 强化蓄力且回合末爆发；轮到行动同样跳过并刷新普通盾
                 hls.state._hlsTaunt = true;
                 hls.state._hlsTrueAbsorb = true;
