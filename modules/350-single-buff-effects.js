@@ -1,10 +1,11 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
 // 预估字节数：约 24.7 KB（25278 字节）
+// V1.1.3 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.2';
+export const VER = 'modules/350-single-buff-effects.js V1.1.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -18,7 +19,13 @@ import { CONFIG, getSkillParams, requireBuffField } from '../core/201-config-5v5
 import { hasBuff, getUnitRow, getAdjacentPositions, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithPermanent, resolveTargetRelation, isTeamHexExcluded } from '../core/203-battle-utils.js';
 import { applyMindControl_Normal, applyMindControl_Sister } from './358-hex-effect-impls.js';
 import { applyStatChange, query, getBattleRng, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced, resolvePushOrStun } from '../core/214-battle-shared.js';
-import { getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, updateEffectInstance, removeEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+// 热血奋战计数账本（原 state._hotBloodCount）
+const _hotBloodOf = (u) => getEffectInstance(u, 'hotBloodCount') || { count: 0 };
+const _setHotBloodCount = (u, count) => {
+    if (getEffectInstance(u, 'hotBloodCount')) updateEffectInstance(u, 'hotBloodCount', { count });
+    else addEffectInstance(u, 'hotBloodCount', { owner: u.name, label: '热血奋战计数', count, rounds: 0 });
+};
 
 const C = CONFIG;
 
@@ -85,7 +92,8 @@ export function submitHotBloodDeclaration(data) {
     if (!active && !brotherActive) return;
     const enhanceHB = hasSister ? query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.HOT_BLOOD) : null;
     const leechPct = enhanceHB ? (enhanceHB.leechPct || C.BUFFS.hotBlood.leechRatio) : C.BUFFS.hotBlood.leechRatio;
-    Object.assign(unit.state, { _hotBloodCount: (unit.state._hotBloodCount || 0) + 1 });
+    const hotBloodCount = (_hotBloodOf(unit).count || 0) + 1;
+    _setHotBloodCount(unit, hotBloodCount);
     let isDouble = false;
     // 翻倍节奏统一走 critPattern（元素=周期内第几次翻倍，末位=周期长度）：
     //   姊强化读 002（[1,2,3]=全部翻倍），普通版读 001（[1,3]=每3次的第1、3次）；
@@ -95,10 +103,10 @@ export function submitHotBloodDeclaration(data) {
         : (Array.isArray(C.BUFFS.hotBlood.critPattern) ? C.BUFFS.hotBlood.critPattern : null);
     if (hbPattern && hbPattern.length) {
         const cycleLen = hbPattern[hbPattern.length - 1] || C.HOT_BLOOD_CRIT_INTERVAL;
-        const pos = (unit.state._hotBloodCount - 1) % cycleLen + 1;
+        const pos = (hotBloodCount - 1) % cycleLen + 1;
         isDouble = hbPattern.includes(pos);
     } else {
-        isDouble = unit.state._hotBloodCount % C.HOT_BLOOD_CRIT_INTERVAL === 0;
+        isDouble = hotBloodCount % C.HOT_BLOOD_CRIT_INTERVAL === 0;
     }
     const ratio = isDouble ? leechPct * 2 : leechPct;
     // 声明量填原值（core/217 HEAL handler 落账时再走一次截脉/寒毒打折，填 preview 会二次打折）；

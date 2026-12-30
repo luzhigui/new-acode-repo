@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.4';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.5';
+// V1.4.5 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.4.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.4.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
@@ -26,6 +27,12 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
 import { addEffectInstance, hasEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+// 小昭·妹 carry 阵亡计数账本（原 state._xiaoCarryDeaths）
+const _xiaoCarryDeathsOf = (u) => getEffectInstance(u, 'xiaoCarryDeaths') || { cur: 0, r1: 0, r2: 0 };
+const _setXiaoCarryDeaths = (u, d) => {
+    if (getEffectInstance(u, 'xiaoCarryDeaths')) updateEffectInstance(u, 'xiaoCarryDeaths', d);
+    else addEffectInstance(u, 'xiaoCarryDeaths', Object.assign({ owner: u.name, label: '小昭·妹阵亡计数', cur: 0, r1: 0, r2: 0, rounds: 0 }, d));
+};
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -163,8 +170,8 @@ export function createXiaoZhaoBrotherComponent() {
                 if (!bro) return;
                 // 结茧冻结也要滚动/掷骰（回合对齐不断档）：死亡桶 r2←r1←cur←0；
                 //   妹永久圣火令按全局同口径掷 atkCols 列 + defRows 行（modules/358 _Brother 读此命中判）
-                const dd = bro.state._xiaoCarryDeaths || { cur: 0, r1: 0, r2: 0 };
-                Object.assign(bro.state, { _xiaoCarryDeaths: { cur: 0, r1: dd.cur, r2: dd.r1 } });
+                const dd = _xiaoCarryDeathsOf(bro);
+                _setXiaoCarryDeaths(bro, { cur: 0, r1: dd.cur, r2: dd.r1 });
                 if (getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.HOLY_FLAME)) {
                     const hf = CONFIG.BUFFS.holyFlame;
                     const rng = getBattleRng();
@@ -203,7 +210,7 @@ export function createXiaoZhaoBrotherComponent() {
                 //   （清理先于蛛变声明，无空窗）。原 V7.0.3 carryApplied 去重门控作废——无限叠加是
                 //   permanent 挂法特有问题，round 挂法天然消除。
                 if (!hasTeamCarry && getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.CARRY)) {
-                    const d = bro.state._xiaoCarryDeaths;
+                    const d = _xiaoCarryDeathsOf(bro);
                     const carryEnh = getBrotherHexEnhance('carry');
                     if (!carryEnh || carryEnh.layersBase == null || carryEnh.layersPerR1 == null || carryEnh.layersPerR2 == null) {
                         throw new Error('002-hex-enhance.json 缺 brother.carry.layersBase/layersPerR1/layersPerR2');
@@ -305,8 +312,8 @@ export function createXiaoZhaoBrotherComponent() {
                 if (!bro) return;
                 const deaths = (data.deadUnits || []).filter(u => u.camp === CAMP_TYPES.ALLY).length;
                 if (deaths <= 0) return;
-                const d = bro.state._xiaoCarryDeaths || { cur: 0, r1: 0, r2: 0 };
-                Object.assign(bro.state, { _xiaoCarryDeaths: { cur: d.cur + deaths, r1: d.r1, r2: d.r2 } });
+                const d = _xiaoCarryDeathsOf(bro);
+                _setXiaoCarryDeaths(bro, { cur: d.cur + deaths, r1: d.r1, r2: d.r2 });
             }});
         },
         executeFly(unit, incomingDmg, A, log) {

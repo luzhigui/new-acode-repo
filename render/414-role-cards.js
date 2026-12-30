@@ -5,7 +5,8 @@ import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/
 import { baseHeroName } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
 
-export const VER = 'render/414-role-cards.js V2.1.7';
+export const VER = 'render/414-role-cards.js V2.1.8';
+// V2.1.8 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V2.1.7 | 2026-12-29 结茧名片标记改读 spiderEggState.inEgg
 import { hasHeroFlag } from '../core/202-unit.js';   // 预估约 9.6 KB
 import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -40,7 +41,7 @@ export const ROLE_CARDS = [
     // 眩晕不属于身份，但图标优先级最高（盖过一切），故单独占首位
     // 炎魔狮王 / 魔化谢逊是被金刚伏魔圈「锁死」的常驻状态（引擎借 _stunned 跳过出手），不是被打晕，保持身份图标
     //   （2026-11-25 老板报「魔化谢逊职业 logo 还是不对」：谢逊每回合也压 _stunned，只排除炎魔时它显示 😵）
-    { id: 'stunned', name: '眩晕', match: (u, ctx) => ctx && ctx.isStunned && !ctx.isDead && u.name !== '炎魔狮王' && !(u.state && u.state._noRestMark), icon: () => '😵' },
+    { id: 'stunned', name: '眩晕', match: (u, ctx) => ctx && ctx.isStunned && !ctx.isDead && u.name !== '炎魔狮王' && !getEffectInstance(u, 'noRestMark'), icon: () => '😵' },
     {
         id: 'zhang', name: '张无忌', match: u => !!hasHeroFlag(u, 'isZhang'),
         // 远程形态不挂剑，交回职业图标（🏹）

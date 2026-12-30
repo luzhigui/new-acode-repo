@@ -1,5 +1,6 @@
 // render/403-grid-render.js — 战场九宫格渲染主循环（camp/team 装配 + buff 图标 + 展示层合成）
 // 预估字节数：约 25.3 KB（约 25950 字节）
+// V7.2.5 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V7.2.4 | 2026-12-29 护罩高亮 class 改读 kongJianShield 效果实例
 // V7.2.3 | 2026-12-29 布袋格渲染改读 core/248 效果实例 bagTrap（原 _inBag）
 // V7.1.24 | 2026-12-16 格子护盾条改读本步真值 _frozen.shield（210 makeStep 已冻结三池合计）：
@@ -11,7 +12,7 @@
 // V7.2.0 | 2026-12-25 结构优化十八：单位身份/别名/名字色档/状态图标/海克斯图标裁剪拆至 render/430-grid-cell-labels.js
 // V7.2.2 | 2026-12-26 能量条区分「满 100 可立即释放」（energy-ready 金色脉冲）与「满能待发」（unit._energyHold，
 //   energy-hold 静态金边，如小昭·姊等待附身/远程等待攻击时机），两种状态都带 hover title 说明；满能格加对应类
-export const VER = 'render/403-grid-render.js V7.2.4';
+export const VER = 'render/403-grid-render.js V7.2.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
@@ -321,12 +322,12 @@ export function renderGrid(id, camp) {
         const nameHtml = buildGridCellNameHtml({
             unit, latestUnit, ctx, team, allyTeam, activeBuffs, doubleStrikeUid, camp, displayName, displayTierM
         });
-        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark) ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div>${energyHtml}<div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>`;
+        div.innerHTML = `<span class="cell-icon">${isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !hasEffectInstance(unit, 'noRestMark') ? '😴' : roleIcon}</span><div class="cell-info">${nameHtml}<span class="cell-stats">攻<span style="${atkStyle}">${atkDisplayHtml}</span> 防<span style="${defStyle}">${defDisplayHtml}</span> <span class="${hpColorClass}" style="${hpStyle}">血${hpDisplayHtml}</span></span></div>${energyHtml}<div class="hp-bar-wrap"><div class="hp-bar-inner" id="hpbar-${unit.uid}" style="height:${displayPct}%;background:${barColor};"></div>${shieldHtml}</div>`;
         if (isDead) {
             let deadMark = document.createElement('span'); deadMark.className = 'dead-mark'; deadMark.textContent = '✕'; div.appendChild(deadMark);
             div.style.transform = 'scale(0.8)'; div.style.opacity = '0.9';
         }
-        if (isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !(unit.state && unit.state._noRestMark)) {
+        if (isBlocked && unit.alive && isResting && !(hasHeroFlag(unit, 'isZhang') && unit.rangedForm) && !isDead && !hasEffectInstance(unit, 'noRestMark')) {
             let zzz = document.createElement('div'); zzz.className = 'zzz-mark'; zzz.innerHTML = '<span>z</span><span>Z</span><span>Z</span>'; div.appendChild(zzz);
         }
         // 灭绝师太的出手计数不再走格子徽章（顶个红底数字太丑），

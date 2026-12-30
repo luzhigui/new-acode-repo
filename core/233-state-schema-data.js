@@ -1,12 +1,13 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.6 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.0.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.0.4 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.5';
+export const VER = 'core/233-state-schema-data.js V1.0.6';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -122,7 +123,7 @@ export const BATTLE_STATE_SCHEMA = {
     _roleCounts:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
     _permanentBuffs:         { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 妹永久carry死亡计数桶 {cur,r1,r2}（modules/323 计数钩子累 cur、回合初蛛变滚动；层数=1+2×r1+r2）
-    _xiaoCarryDeaths:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _xiaoCarryDeaths:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：迁 xiaoCarryDeaths { cur, r1, r2 }（323 内读写）
     // 妹永久圣火令每回合行列表 {cols,rows}（回合初蛛变掷骰，modules/358 按妹落位命中判攻防加成）
     _xiaoHolyFlame:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]   // 已退役：小昭·妹圣火令命中行列改存效果实例 xiaoHolyFlame.cols/rows
     // 殷天正·老当益壮：反击命中累计的反击概率成长（本局累计，叠加在鹰爪功基础概率上）
@@ -219,7 +220,7 @@ export const BATTLE_STATE_SCHEMA = {
     _untargetable:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.UNTARGETABLE] },   // [FLAG]
     // 布袋装袋中（325 写）：前排/遮挡判定要当「被忽略」，否则袋中人仍挡住身后单位（2026-12-09）
     _bagged:                 { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.BAGGED] },   // [FLAG]
-    _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _hotBloodCount:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：迁 hotBloodCount.count（350 内读写）
     _doubleStriked:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 宋青书·舔狗护主：已取消每回合次数上限（字段保留兼容旧快照）
     _lickerCounterFired:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -258,7 +259,7 @@ export const BATTLE_STATE_SCHEMA = {
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：班淑娴妒心奇毒改存 core/248 效果实例 duJiPoison（保留字段兼容旧快照）
     _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
     _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 枯禅回血已取消每回合上限（保留兼容）
-    _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊格子不显示 😴 休息标记（342 写 / render 读）
+    _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 noRestMark 实例（368 写 / render/403·414 读）
     _zhangSwitched:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：张无忌近战切换标记改存效果实例 zhangWuJiLedger.switched
     _fortifyStacks:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _fortifyIncrement:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]

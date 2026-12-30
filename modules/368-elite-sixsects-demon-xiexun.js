@@ -1,6 +1,7 @@
 import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-state-keys.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
 // 预估字节数：约 18.2 KB（约 18700 字节）
+// V1.4.2 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.4.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.0 | 2026-12-30 加回能速度（老板拍板「炎魔和魔化加一下回能速度」）：被攻击反轰额外回能从 5 提到 10
 // V1.3.0 | 2026-12-29 奥义·魔化狂潮加 drainOk：满能补放 drain 里用全场队伍兜底释放（此前不认 drain，首次大招拖到 14.6 回合）
@@ -9,7 +10,7 @@ import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-sta
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.4.1';
+export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.4.2';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
@@ -24,7 +25,7 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
 import { registerEnergyUlt, grantEnergy } from './373-energy-ult.js';
-import { hasEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, addEffectInstance, removeEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
 
 const DEMON_COUNTER_ENERGY = 10;   // 被攻击触发反轰时额外回复能量（老板 2026-12-28 拍板 5 点；2026-12-30 拍板加回能速度 5→10）
 
@@ -154,7 +155,7 @@ export const demonXiexunHandler = {
         self.state._ctrlImmune = true;   // 免疫控制（同炎魔）
         withStatWrite(self, () => { self.atk = 0; }); // 不普攻：攻 0（含基础值），输出全走收尾真伤
         setStateBaseAtk(self, 0);
-        self.state._noRestMark = true;   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
+        if (!getEffectInstance(self, 'noRestMark')) addEffectInstance(self, 'noRestMark', { owner: self.name, label: '不显示休息标记', rounds: 0 });   // 格子不显示 😴 休息标记（老板 2026-11-24 报「谢逊职业 logo 是个晕」）
         const meta = MECHANIC_META[MECHANIC_TYPES.DEMON_XIEXUN];
         const fireVolley = (data, force, silentCharge) => fireDemonVolley(self, params, data, force, silentCharge, A, B);
         const enterCharge = (data, silent) => enterDemonCharge(self, data, silent);

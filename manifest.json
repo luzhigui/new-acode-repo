@@ -1,5 +1,5 @@
 {
- "ver": "0763be438c55bc3168285327d5f41836ba1bf2df9b0b0ab2daae498f46c73db1",
+ "ver": "544bfb86fd57d1b35f1c7bd3594875e56c2ac8fbd83903092c5bab52947c8918",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "065808f96b7dde5bc9dff851540c3f8b5fe9125de7b964f9c8086f41a640cf3e"
+   "8855d5061e7d44d475ff474c44b93b9719bb66307a6193b1cef25e10be0ccc31"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "0c4b3485cb2a1c57baf20c075761235ec7f0385dd8fcbf65c9d12511e20a9257"
+   "d5180760c5508190f0176fdfde7c6ecf0e0c63ae8020826f4bb98f0a4be84414"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -665,7 +665,7 @@
   ],
   [
    "modules/350-single-buff-effects.js",
-   "03e0294654e1c974dcd27e78251eb6604d1a65e0ded28c5c8725ef81cdfa2e6f"
+   "a355b061fd258c2481e2caf8ffaca59e974efd9bda95213b8b0ee6cb07e2ab42"
   ],
   [
    "modules/351-team-hex-effects.js",
@@ -737,7 +737,7 @@
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
-   "b6da6f554efcb224146d0cbeb701ce401f606d4614a640b4e8d515b176d7e3e1"
+   "1f26934ca7726bb622e1f7158d082eebe814c49e9eacee4e07a309fe3070a558"
   ],
   [
    "modules/369-audio-synth.js",
@@ -869,7 +869,7 @@
   ],
   [
    "render/403-grid-render.js",
-   "245525627a7788c5db8876d5538f6e2837d102cc3d7e69f80a95904172afaa00"
+   "54e84218ef601dd33b3ea1ca8ad7cb44dec54126cd6923c8896cddbeab628944"
   ],
   [
    "render/404-grid-badges.js",
@@ -913,7 +913,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "8b4bb6a2d32c460c18bd2cbc0563ff5784ad27ae70ea73ce8a5655d43aaeee31"
+   "824bacc18a3a65ddfc597c98b930a01bc7d47be3d3a126c0112c98687a0cae08"
   ],
   [
    "render/415-actions-translate.js",
