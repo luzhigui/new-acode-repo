@@ -1,5 +1,6 @@
-export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.8';
+export const VER = 'tests/health-rules/9016-break-def-pos.js V6.1.9';
 import { CONFIG } from '../../core/201-config-5v5.js';
+import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 const KONG_WEN_BREAK_CAP = 30;   // content yeHuo.params.breakDef（空闻不再慈悲）
 function breakCapByDef(targetDef) {
     var tiers = CONFIG && CONFIG.WARRIOR_BREAK_DEF_TIERS;
@@ -37,6 +38,10 @@ export const rule82 = {
     name: '破防显示位置/破防量(回归)',
     test: function(ctx, log, beforeA, beforeE, afterA, afterE) {
         var misplace = 0, latePos = 0, badReduce = 0, total = 0, badSamples = [];
+        var brkFacts = (ctx && Array.isArray(ctx.facts) ? ctx.facts : [])
+            .filter(function(f) { return f && f.factType === FACT_TYPES.BREAK_DEF && f.data; })
+            .map(function(f) { return f.data; });
+        var factCursor = 0;
         for (var i = 0; i < log.length; i++) {
             var e = log[i];
             if (!e || e.type !== 'attack-group' || !e.entries) continue;
@@ -66,15 +71,49 @@ export const rule82 = {
             var mr = plain.match(/防御\s*-(\d+(?:\.\d+)?)/);
             if (mr) {
                 var reduce = parseFloat(mr[1]);
-                var brkCap;
+                var confirmed = false;
+                if (ma) {
+                    for (var fc = factCursor; fc < brkFacts.length; fc++) {
+                        var bf = brkFacts[fc];
+                        var an = String(bf.attackerName || '');
+                        if ((an === ma[1] || an.indexOf(ma[1]) !== -1 || ma[1].indexOf(an) !== -1)
+                            && bf.targetName === ma[2] && Number(bf.reduce) === reduce) {
+                            confirmed = true;
+                            factCursor = fc + 1;
+                            break;
+                        }
+                    }
+                }
+                var brkCap = -1;
                 if (ma && ma[1] === '空闻') {
                     brkCap = KONG_WEN_BREAK_CAP;
-                } else {
+                } else if (!confirmed) {
                     var tDef = ma ? findTargetDef(ma[2], beforeA, beforeE, afterA, afterE) : -1;
                     brkCap = breakCapByDef(tDef >= 0 ? tDef : 80);
                     if (tDef >= 0) brkCap = Math.min(brkCap, Math.floor(tDef));
                 }
-                if (!(reduce > 0 && reduce <= brkCap)) { badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce + '，上限 ' + brkCap); }
+                if (confirmed) {
+                    // 显示值已与战中落地的 BREAK_DEF 事实一致（事实 reduce 即 core/230 按当时实际防御分档并夹取后的落地值），
+                    // 不再用快照防御反推上限；只守正数与非负及空闻专属硬上限。
+                    if (!(reduce > 0)) {
+                        badReduce++; badSamples.push('第' + i + '组破防显示归零或非法：' + plain.slice(0, 80));
+                    } else if (ma && ma[1] === '空闻' && reduce > KONG_WEN_BREAK_CAP) {
+                        badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 空闻破防 ' + reduce + ' 超过上限 ' + KONG_WEN_BREAK_CAP);
+                    }
+                } else if (!(reduce > 0 && reduce <= brkCap)) {
+                    badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce + '，上限 ' + brkCap);
+                } else if (ma) {
+                    var mismatch = null;
+                    for (var fd = factCursor; fd < Math.min(brkFacts.length, factCursor + 4); fd++) {
+                        var bf2 = brkFacts[fd];
+                        var an2 = String(bf2.attackerName || '');
+                        if ((an2 === ma[1] || an2.indexOf(ma[1]) !== -1 || ma[1].indexOf(an2) !== -1) && bf2.targetName === ma[2]) { mismatch = bf2; break; }
+                    }
+                    if (mismatch && Number(mismatch.reduce) !== reduce) {
+                        badReduce++;
+                        badSamples.push('第' + i + '组显示 ' + reduce + ' 与战中破防事实 ' + mismatch.reduce + ' 不一致');
+                    }
+                }
             }
         }
         for (var i2 = 0; i2 < log.length; i2++) {

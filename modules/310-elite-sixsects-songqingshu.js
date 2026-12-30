@@ -1,10 +1,11 @@
 // modules/310-elite-sixsects-songqingshu.js — 宋青书（技能卡：苦练成痴/舔狗专属海克斯；四项机制处理器在 modules/374）
 // 预估字节数：约 5.8 KB（5900 字节）
+// V7.0.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V7.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 7.0.1（本轮核心改动为架构迁移/拆分收口）
 // V7.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 songQingShu.kuLianChi（6 个触发器等价）
-export const VER = 'modules/310-elite-sixsects-songqingshu.js V7.0.1';
+export const VER = 'modules/310-elite-sixsects-songqingshu.js V7.0.2';
 import { hasHeroFlag } from '../core/202-unit.js';
-import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { requireBuffField } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, getStat } from '../core/214-battle-shared.js';
 import { teamOf } from '../core/203-battle-utils.js';
@@ -46,13 +47,13 @@ registerAbilityCard({
             handler(ctx, data) {
                 const song = [...(data.A || []), ...(data.B || [])].find(u => u && hasHeroFlag(u, 'isSongQingshu') && u.alive);
                 if (!song) return;
-                song.state._songTrainCost = 0;
+                removeEffectInstance(song, 'songTrainCost');
                 const herSide = teamOf(song, data.A, data.B);
                 if (!herSide || !herSide._activeBuffs || !hasBuff(herSide._activeBuffs, BUFF_TYPES.SONG_TRAIN)) return;
                 const pct = requireBuffField('songQingShuTrain', 'hpCostPct');
                 const cost = Math.floor(getStat(song, 'maxHp') * pct);
                 if (cost <= 0 || song.hp <= cost) return;
-                song.state._songTrainCost = cost;
+                addEffectInstance(song, 'songTrainCost', { owner: song.name, label: '苦练成痴待扣血', cost, rounds: 0 });
                 const eaInst = getEffectInstance(song, 'extraAction');
                 if (eaInst) updateEffectInstance(song, 'extraAction', { charges: (eaInst.charges || 0) + 1 });
                 else addEffectInstance(song, 'extraAction', { owner: '宋青书', label: '苦练成痴', rounds: 0, charges: 1 });
@@ -68,9 +69,9 @@ registerAbilityCard({
             handler(ctx, data) {
                 const song = data && data.unit;
                 if (!song || !hasHeroFlag(song, 'isSongQingshu')) return;
-                const cost = song.state._songTrainCost || 0;
+                const cost = (getEffectInstance(song, 'songTrainCost') || {}).cost || 0;
                 if (cost <= 0 || !song.alive) return;
-                song.state._songTrainCost = 0;
+                removeEffectInstance(song, 'songTrainCost');
                 const before = song.hp;
                 applyStatChange(song, 'hp', -cost, null, '苦练成痴');
                 pushSkillAnnounce(data.log, song, '苦练成痴',

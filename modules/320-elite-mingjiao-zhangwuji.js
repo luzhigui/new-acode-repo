@@ -2,6 +2,7 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/320-elite-mingjiao-zhangwuji.js — 明教精英「张无忌」：组件工厂 + 近身切换私有 checkZhangSwitch
 // 预估字节数：约 30.7 KB（约 31410 字节）
+// V2.1.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V2.1.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 2.1.2（本轮核心改动为架构迁移/拆分收口）
 // V2.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V2.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V2.1.1 | 2026-12-28 补回迁移技能卡时丢失的专属奥义「奥义·九阳大成」registerEnergyUlt 注册（修复 energy-ult-case 张无忌用例基线红）
@@ -10,7 +11,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.7.1 | 2026-12-25 融会贯通 ZHANG_TAUNT 挂结构化 voiceCue，语音不再靠 taunt 文案 includes 匹配
 // V1.7.2 | 2026-12-25 武学奇才·额外九阳回血 12%→16%（与九阳神功本体/奥义统一）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.2';
+export const VER = 'modules/320-elite-mingjiao-zhangwuji.js V2.1.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -31,6 +32,13 @@ import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit } from '../core/220-unit-watch.js';
 import { registerTokenDropModifier } from '../core/208-registry-elite.js';
 import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
+import { getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+// 张无忌形态/融会贯通账本（原 state._zhangSwitched / _zhangTauntDone）
+const _zwLedgerOf = (u) => getEffectInstance(u, 'zhangWuJiLedger') || {};
+const _setZwLedger = (u, patch) => {
+    if (getEffectInstance(u, 'zhangWuJiLedger')) updateEffectInstance(u, 'zhangWuJiLedger', patch);
+    else addEffectInstance(u, 'zhangWuJiLedger', Object.assign({ owner: u.name, label: '张无忌形态账本', switched: false, nearTauntDone: false, rounds: 0 }, patch));
+};
 
 // 圣火令掉落修饰：holyTokenLuck（气运倍率/首杀必掉/圣火令门控）与武学奇才必掉均由本模块提供，
 // core/212 只按 core/208 钩子契约汇总倍数/必掉/首杀标记，不再在 core 里点名角色与 buff。
@@ -89,7 +97,7 @@ function applyZhangAura(zhang, A) {
 function checkZhangSwitch(zhang, A, log) {
     // 多实例化（老板拍板「完全真技能」）：由调用方传自己的单位实例，不再全场 find 第一个——
     //   双张无忌时 find 会误切「非触发者」（A 未满足切换条件也被切、触发者反而只转了形态没加攻防）
-    if (!zhang || !zhang.alive || zhang.state._zhangSwitched) return;
+    if (!zhang || !zhang.alive || _zwLedgerOf(zhang).switched) return;
     if (isSkillAblated(zhang, 'nearSwitch')) return;   // 831 消融：关『近战切换』
     // 口径同 27 组件 watcher：他成为所在列最靠前的存活单位才切（同列无 pos 更小的存活非马队友）
     const hasFrontAlly = A.some(c => c.alive && !isHorseUnit(c) && !isLionCubUnit(c) && c.uid !== zhang.uid
@@ -108,7 +116,7 @@ function checkZhangSwitch(zhang, A, log) {
         addMod(zhang, 'maxHp', { source: '近战切换', value: maxHpGain, ttl: 'permanent', group: 'zhangSwitch', op: 'add' , kind: 'mechanic' });
         refreshMaxHp(zhang, null, '乾坤大挪移变身');
         zhang.role = ROLE_TYPES.WARRIOR;
-        zhang.state._resting = false; Object.assign(zhang.state, { _zhangSwitched: true });
+        zhang.state._resting = false; _setZwLedger(zhang, { switched: true });
         emitEvent(zhang, UNIT_EVENT_TYPES.ZHANG_SWITCH, {
             atk: getStat(zhang, 'atk'),
             def: getStat(zhang, 'def'),
@@ -141,7 +149,7 @@ function _zwjBuildFsm(zhang, A, log) {
                 && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
             const states = {
                 ranged: {
-                    onEnter() { zhang.rangedForm = true; zhang.role = ROLE_TYPES.RANGED; Object.assign(zhang.state, { _zhangSwitched: false }); },
+                    onEnter() { zhang.rangedForm = true; zhang.role = ROLE_TYPES.RANGED; _setZwLedger(zhang, { switched: false }); },
                     onExit() {}
                 },
                 switching: {
@@ -188,7 +196,7 @@ function _zwjSubmitZhangJiuYangDeclaration(unit, target, dmgCalc, group, A, log,
             const fsm = unit._fsm;
             // ronghui 是 near 的融会贯通激活态：FSM 转入后仍需继续触发（第3次起每次攻击都有效）
             if (fsm && (fsm.is('near') || fsm.is('ronghui'))) {
-                if (unit.nearAtkCount === 0 && !unit.state._zhangTauntDone) { const firstTaunt = getZhangNearTaunt(1); if (firstTaunt) { group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: firstTaunt } }); Object.assign(unit.state, { _zhangTauntDone: true }); } }
+                if (unit.nearAtkCount === 0 && !_zwLedgerOf(unit).nearTauntDone) { const firstTaunt = getZhangNearTaunt(1); if (firstTaunt) { group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: firstTaunt } }); _setZwLedger(unit, { nearTauntDone: true }); } }
                 unit.nearAtkCount++;
                 if (unit.nearAtkCount === 2) { const secondTaunt = getZhangNearTaunt(2); if (secondTaunt) group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: secondTaunt } }); }
                 if (unit.nearAtkCount >= CONFIG.ZHANG_NEAR_ATK_LIMIT) {
@@ -270,7 +278,7 @@ registerAbilityCard({
             // 不再订阅死亡/换位/回合开始三个独立信号——那些漏发就 bug，且回合开始兜底违背实时切换语义。
             watchUnit(zhang, () => {
                 // 条件：存活 + 尚未切换 + 处于远程形态 + 他已是同列最前排（同列无 pos 更小的存活队友）
-                if (!zhang.alive || zhang.state._zhangSwitched || !fsm.is('ranged')) return false;
+                if (!zhang.alive || _zwLedgerOf(zhang).switched || !fsm.is('ranged')) return false;
                 const hasFrontAlly = A.some(c => c.alive && !isHorseUnit(c) && !isLionCubUnit(c) && c.uid !== zhang.uid
                     && (c.pos - 1) % 3 === (zhang.pos - 1) % 3 && c.pos < zhang.pos);
                 return !hasFrontAlly;
@@ -394,7 +402,7 @@ registerAbilityCard({
             const fsm = unit._fsm;
             // ronghui 是 near 的融会贯通激活态：FSM 转入后仍需继续触发（第3次起每次攻击都有效）
             if (fsm && (fsm.is('near') || fsm.is('ronghui'))) {
-                if (unit.nearAtkCount === 0 && !unit.state._zhangTauntDone) { const firstTaunt = getZhangNearTaunt(1); if (firstTaunt) { group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: firstTaunt } }); Object.assign(unit.state, { _zhangTauntDone: true }); } }
+                if (unit.nearAtkCount === 0 && !_zwLedgerOf(unit).nearTauntDone) { const firstTaunt = getZhangNearTaunt(1); if (firstTaunt) { group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: firstTaunt } }); _setZwLedger(unit, { nearTauntDone: true }); } }
                 unit.nearAtkCount++;
                 if (unit.nearAtkCount === 2) { const secondTaunt = getZhangNearTaunt(2); if (secondTaunt) group.data.entries.push({ factType: FACT_TYPES.ZHANG_TAUNT, data: { unitName: unit.name, taunt: secondTaunt } }); }
                 if (unit.nearAtkCount >= CONFIG.ZHANG_NEAR_ATK_LIMIT) {

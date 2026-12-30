@@ -1,8 +1,9 @@
 import { getStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/358-hex-effect-impls.js — 海克斯实际效果落地（流云、圣火令、carry、惑心换位），从 core 层旧海克斯实现迁出
 // 预估字节数：约 18.1 KB（18538 字节）
+// V1.0.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.0 | 2026-12-23 具体海克斯实现从 core 层迁回 modules 层；姊参数改走 getSisterHexEnhance
-export const VER = 'modules/358-hex-effect-impls.js V1.0.0';
+export const VER = 'modules/358-hex-effect-impls.js V1.0.1';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../core/201-config-5v5.js';
@@ -12,6 +13,7 @@ import { getBattleRng, addMod, getStat, applyStatChange, emitEvent, refreshMaxHp
 import { emitStateChange } from '../infra/108-state-change.js';
 import { FACT_TYPES, CAMP_TYPES, SIGNAL_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { isPendingDeath, isCCImmune, setStunnedFlag } from '../core/218-state-keys.js';   // 待死/免控语义（标签表单一真源）
+import { getEffectInstance } from '../core/248-effect-instances.js';
 const C = CONFIG;
 
 // 严阵以待：防御 +20%（mul 词条，实际值读 CONFIG.BUFFS.fortify.defBonus，content 001 = 0.2）
@@ -90,7 +92,7 @@ export function applyHolyFlame_Sister(unit, allyTeam, activeBuffs, log) {
 //   掷 defRows 行 + atkCols 列存 state._xiaoHolyFlame（modules/323），妹落位命中行→吃防加成、命中列→吃攻加成。
 //   3×3 宫格下等价 2/3 概率加防、1/3 概率加攻（独立判定），但逻辑是命中判定而非写死概率，未来扩宫格自适应。
 export function applyHolyFlame_Brother(unit, allyTeam, activeBuffs, log) {
-    const draw = unit.state._xiaoHolyFlame;
+    const draw = getEffectInstance(unit, 'xiaoHolyFlame');
     if (!draw) return;
     if ((draw.rows || []).includes(getUnitRow(unit.pos))) {
         addMod(unit, 'def', { source: '圣火令', value: CONFIG.BUFFS.holyFlame.defBonus, ttl: 'round', op: 'mul', group: 'holyFlame' , kind: 'buff' });

@@ -1,5 +1,6 @@
 // modules/328-elite-mingjiao-yintianzheng.js — 明教精英「殷天正」：白眉鹰王·反击三段
 // 预估字节数：约 8.8 KB
+// V1.4.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 yinTianZheng.yingZhuaGong（owner 殷天正）
 //   · 鹰爪功反击掷骰 / 出手 / 鹰王威压 / 老当益壮 全部是这张卡的触发器（各持卡实例按 ctx.holder 守卫）；
 //   · 威压施压与老当益壮成长走 addMod → 账本自动记账（冷谦据此咬）；掷骰未中或未出手 ⇒ 账本为空 ⇒ 不广播。
@@ -10,8 +11,9 @@ import { SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { pushInfo, pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+import { getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.4.0';
+export const VER = 'modules/328-elite-mingjiao-yintianzheng.js V1.4.1';
 
 const CARD_ID = 'yinTianZheng.yingZhuaGong';
 
@@ -54,7 +56,7 @@ registerAbilityCard({
                 if (!attacker || !attacker.alive || attacker === yin) return;
                 const counter = requireSkillParams(ctx.owner, 'yingZhuaGong');
                 // 反击不限每回合次数
-                const prob = Math.min(0.9, (counter.counterProb ?? 0) + (yin.state._counterProbBonus || 0));
+                const prob = Math.min(0.9, (counter.counterProb ?? 0) + ((getEffectInstance(yin, 'yinCounterBonus') || {}).probBonus || 0));
                 if (getBattleRng().next() >= prob) return;
                 yin.state._yinCounterPending = {
                     attackerUid: attacker.uid,
@@ -102,7 +104,9 @@ registerAbilityCard({
                 addMod(yin, 'def', { source: '老当益壮', value: grow.defGain, op: 'add', ttl: 'permanent', group: 'laoDangYiZhuang', kind: 'growth' });
                 addMod(yin, 'maxHp', { source: '老当益壮', value: grow.maxHpGain, op: 'add', ttl: 'permanent', group: 'laoDangYiZhuang', kind: 'growth' });
                 refreshMaxHp(yin, yin, '老当益壮');   // 升则等量加当前血
-                yin.state._counterProbBonus = (yin.state._counterProbBonus || 0) + grow.probGain;
+                const yinBonus = ((getEffectInstance(yin, 'yinCounterBonus') || {}).probBonus || 0) + grow.probGain;
+                if (getEffectInstance(yin, 'yinCounterBonus')) updateEffectInstance(yin, 'yinCounterBonus', { probBonus: yinBonus });
+                else addEffectInstance(yin, 'yinCounterBonus', { owner: yin.name, label: '鹰爪功反击率成长', probBonus: yinBonus, rounds: 0 });
                 pushInfo(data, `<span class="gold">💪 殷天正老当益壮：攻 +${fmtNum(grow.atkGain)}、防 +${fmtNum(grow.defGain)}、血上限 +${fmtNum(grow.maxHpGain)}、反击率 +${Math.round(grow.probGain * 100)}%</span>`);
             }
         }

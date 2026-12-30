@@ -1,7 +1,8 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.2';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.3';
+// V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-29 共享效果击杀归因改读 deathKiller.killerUid
 // V1.0.1 | 2026-12-29 妹背水后团队海克斯豁免判定改读 brotherLastStandUsed 实例
 
@@ -16,7 +17,7 @@ import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
-import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 // 永久海克斯 — 仅小昭·妹可用（isXiaoZhaoBrother）；姊走 hexEnhance 增强路线，不继承永久效果
 
 export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) {
@@ -98,7 +99,9 @@ export function registerFlyerKillGrowth() {
                 const auraAtk = CONFIG.FLY_BLOOD_AURA_ATK;
                 addMod(killer, 'atk', { source: '飞行·猎杀', value: auraAtk, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 // 击杀回额外成长：+3% 闪避（按击杀数累计，规则表读 _flyerKillCount）；不再加上限
-                killer.state._flyerKillCount = (killer.state._flyerKillCount || 0) + 1;
+                const flyerKillInst = getEffectInstance(killer, 'flyerKill');
+                if (flyerKillInst) updateEffectInstance(killer, 'flyerKill', { count: (flyerKillInst.count || 0) + 1 });
+                else addEffectInstance(killer, 'flyerKill', { owner: killer.name, label: '飞行·猎杀击杀数', count: 1, rounds: 0 });
                 const atkAfter = getStat(killer, 'atk');
                 const missAfter = killer.state._missChanceBonus || 0;
                 // 战报 + 头顶 🦇 飘字（金钟罩同款 floatText 路径：从格子升起后淡出）。
@@ -121,7 +124,7 @@ registerRoundHook(registerFlyerKillGrowth);
 //   顶层注册 + 再封口：进基础段，clearEliteDodgeRules 每局清精英不伤本条；本模块每回合被
 //   roundHook 重挂的是上面那个 fn，本条只在模块求值时注册一次，不会叠。
 registerDodgeRule((target) => {
-    const n = (target && target.state && target.state._flyerKillCount) || 0;
+    const n = (target && (getEffectInstance(target, 'flyerKill') || {}).count) || 0;
     return n > 0 ? Math.min(n * 0.03, 1) : 0;
 });
 sealBaseDodgeRules();

@@ -1,16 +1,17 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
+// V1.6.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.6.0';
+export const VER = 'modules/340-common-mech-disciples.js V1.6.1';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
-import { removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
+import { removeEffectInstance, getPoisonPayload, setPoisonPayload, getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 import { registerTargetFilter } from '../core/207-target-strategies.js';
 import { requireSkillParams, pushSkillAnnounce, pushFact } from './305-elite-helpers.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
@@ -32,8 +33,10 @@ export const desperateHandler = {
                 const maxHp = getStat(self, 'maxHp') || 1;
                 const lostPct = Math.max(0, (maxHp - self.hp) / maxHp);
                 const stacks = Math.floor(lostPct / P.stackPct + 1e-9);   // 每满 stackPct 一层
-                if (stacks === (self.state._desperateStacks || 0)) continue;
-                self.state._desperateStacks = stacks;
+                if (stacks === ((getEffectInstance(self, 'desperateStacks') || {}).stacks || 0)) continue;
+                const dStackInst = getEffectInstance(self, 'desperateStacks');
+                if (dStackInst) updateEffectInstance(self, 'desperateStacks', { stacks });
+                else addEffectInstance(self, 'desperateStacks', { owner: self.name, label: '拼命叠层', stacks, rounds: 0 });
                 // addMod 同 group 不覆盖：先清旧乘率再按当前层数重挂，避免重复叠乘
                 removeModsByGroup(self, 'desperate');
                 if (stacks > 0) {
