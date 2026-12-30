@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9128-d9-mind-control-enhance.js V1.0.1';
+export const VER = 'tests/health-rules/9128-d9-mind-control-enhance.js V1.0.2';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
@@ -92,14 +92,22 @@ export const rule279 = {
                 fails.push(`第${round}回合 惑心换位事实 swaps 为空（无法核对扣血落地）`);
                 continue;
             }
+            const healBranch = stage === 0;   // 每轮第1次 BANNER 后 stage=1=敌方换位扣血；第2次 BANNER 后 stage=0=己方换位回血
             for (const s of swaps) {
-                const amt = s && s.dmgAmt;
                 if (hp > 0) {
-                    if (!(isNum(amt) && amt > 0 && Math.round(amt) === amt)) {
-                        fails.push(`第${round}回合 惑心声明 hpPct=${hp}，被换单位 ${s && s.name} dmgAmt=${String(amt)} 非正整数`);
+                    if (healBranch) {
+                        const heal = s && s.healAmt;
+                        if (!(isNum(heal) && heal > 0 && Math.round(heal) === heal)) {
+                            fails.push(`第${round}回合 惑心声明 hpPct=${hp}，己方换位单位 ${s && s.name} healAmt=${String(heal)} 非正整数`);
+                        }
+                    } else {
+                        const amt = s && s.dmgAmt;
+                        if (!(isNum(amt) && amt > 0 && Math.round(amt) === amt)) {
+                            fails.push(`第${round}回合 惑心声明 hpPct=${hp}，被换单位 ${s && s.name} dmgAmt=${String(amt)} 非正整数`);
+                        }
                     }
-                } else if (isNum(amt) && amt !== 0) {
-                    fails.push(`第${round}回合 惑心声明 hpPct=0，被换单位 ${s && s.name} 却扣血 ${amt}`);
+                } else if (!healBranch && isNum(s && s.dmgAmt) && s.dmgAmt !== 0) {
+                    fails.push(`第${round}回合 惑心声明 hpPct=0，被换单位 ${s && s.name} 却扣血 ${s.dmgAmt}`);
                 }
             }
         }
