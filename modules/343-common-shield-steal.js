@@ -1,11 +1,12 @@
 import { getStatePermShield, setStatePermShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
+// V1.3.3 | 2026-12-30 P0 核心去角色化（第二批）：智取回血原因/清理改走 219 回血钩子，core/252 不点名 zhiQuNote
 // V1.3.2 | 2026-12-30 P0 核心去角色化：智取 PASS 后缀改由 219 passFact 钩子补注，core/210 不点名 zhiQuNote
 // V1.3.1 | 2026-12-29 智取后缀便签（原 _zhiQuNote）迁入效果实例 zhiQuNote.text
 // V1.3.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.3.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.2.12 | 2026-12-23 补版本日志行（VER 早已抬到 1.2.12，日志只到 1.2.11，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.2.11 | 2026-12-12 补版本日志行（VER 早已抬到 V1.2.11，日志只到 V1.2.10，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-// 预估字节数：约 11 KB（11450 字节）
+// 预估字节数：约 12 KB（11959 字节）
 
 import { applyStatChange, addMod, refreshMaxHp, recordHpAudit, setHealStealHook, setShieldStealHook } from '../core/214-battle-shared.js';
 import { isEffectivelyAlive } from '../core/203-battle-utils.js';
@@ -15,10 +16,10 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 
 // V1.2.10 | 2026-12-12 智取回血战报补口径：HEAL fact 回写 healActual / healNominal / healMods，被截脉/寒毒打折时写明原因与原值
-export const VER = 'modules/343-common-shield-steal.js V1.3.2';
+export const VER = 'modules/343-common-shield-steal.js V1.3.3';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { addEffectInstance, getEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
-import { registerPassFactAugmentHook } from '../core/219-mechanic-registry.js';
+import { registerPassFactAugmentHook, registerHealFactWriteHook, registerHealModReasonProvider } from '../core/219-mechanic-registry.js';
 
 const STEALER_NAME = '张松溪';
 
@@ -183,5 +184,13 @@ registerPassFactAugmentHook('zhiQuPassNote', ({ unit, passFact, restWant }) => {
         passFact.zhiQuNote = zq.text;
         passFact.healNominal = restWant;
     }
+    removeEffectInstance(unit, 'zhiQuNote');
+});
+
+registerHealModReasonProvider('zhiQuReason', (unit) => {
+    const inst = unit ? getEffectInstance(unit, 'zhiQuNote') : null;
+    return (inst && inst.text) ? inst.text : null;
+});
+registerHealFactWriteHook('zhiQuClearAfterHealFact', ({ unit }) => {
     removeEffectInstance(unit, 'zhiQuNote');
 });

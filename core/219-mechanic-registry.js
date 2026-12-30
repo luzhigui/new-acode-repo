@@ -1,7 +1,8 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 12 KB（12766 字节）
+// 预估字节数：约 14 KB（13877 字节）
+// V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
+export const VER = 'core/219-mechanic-registry.js V1.11.0';
 // V1.10.0 | 2026-12-30 P0 核心去角色化：新增冻结徽章提供器 / PASS 事实补注 / 首友方回合需求钩子注册面
-export const VER = 'core/219-mechanic-registry.js V1.10.0';
 // V1.9.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
 
 // 机制注册表：type → 处理器（须提供 install）
@@ -207,6 +208,22 @@ export function registerPassFactAugmentHook(key, fn) {
 }
 export function getPassFactAugmentHooks() { return Array.from(passFactAugmentHooks.values()); }
 
+// 回血事实写后钩子：HEAL factData 写完后由模块清理自己的 一次性展示便签
+const healFactWriteHooks = new Map();
+export function registerHealFactWriteHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealFactWriteHook');
+    healFactWriteHooks.set(key, fn);
+}
+export function getHealFactWriteHooks() { return Array.from(healFactWriteHooks.values()); }
+
+// 回血原因提供器：healModReasons 只收集模块声明的原因文本，不点名具体效果实例
+const healModReasonProviders = new Map();
+export function registerHealModReasonProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealModReasonProvider');
+    healModReasonProviders.set(key, fn);
+}
+export function getHealModReasonProviders() { return Array.from(healModReasonProviders.values()); }
+
 // 首个友方回合相位需求钩子：角色组件自己声明“本回合还需要再跑一次 onFirstAllyTurn”
 const firstAllyTurnNeedHooks = new Map();
 export function registerFirstAllyTurnNeedHook(key, fn) {
@@ -239,6 +256,8 @@ export function createLifecycleRegistrar() {
         frozenBadge: (key, fn) => add(registerFrozenBadgeProvider, key, fn),
         passFact: (key, fn) => add(registerPassFactAugmentHook, key, fn),
         firstAllyTurnNeed: (key, fn) => add(registerFirstAllyTurnNeedHook, key, fn),
+        healFactWrite: (key, fn) => add(registerHealFactWriteHook, key, fn),
+        healModReason: (key, fn) => add(registerHealModReasonProvider, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }
