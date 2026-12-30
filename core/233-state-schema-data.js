@@ -1,11 +1,12 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.0.4 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.4';
+export const VER = 'core/233-state-schema-data.js V1.0.5';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -208,7 +209,7 @@ export const BATTLE_STATE_SCHEMA = {
     _spiderTriggered40:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _spiderTriggeredDeath:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 本次飞天档位（'70' / '40' / 'death' / 'hatch'）：落地回血依此选 landHealRatio / landHealRatioDeath
-    _spiderLandTier:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _spiderLandTier:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] 已退役：迁 spiderLand.tier（302 读、323 写）
     // 小昭·妹蜘蛛卵：毒/反伤致死绕过飞天 → 原地结茧；卵期计满 2 回合末孵化
     _spiderEgg:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：结茧标记改存效果实例 spiderEggState.inEgg
     _spiderEggUsed:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：结茧已用标记改存效果实例 spiderEggState.used
@@ -270,7 +271,7 @@ export const BATTLE_STATE_SCHEMA = {
     _butterflyHost:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
     // 小昭·姊：本局曾附身过（modules/322 写入；core/210 补挂相位据此跳过，防止重复拉去附身）。
     //   2026-11-19 补登记：322 新增时漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered，带姊的对局全炸
-    _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 butterflyEverAttached 实例（322 写、210 查）
     // 智取（modules/341 写入，core/204/210/217 读取后 delete）：此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered
     _zhiQuNote:              { type: STATE_FIELD_TYPES.STRING,  default: '' },   // [AUX] // 已退役：智取后缀改存效果实例 zhiQuNote.text
     _zhangTauntDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：张无忌融会贯通首句台词已播改存效果实例 zhangWuJiLedger.nearTauntDone
@@ -349,7 +350,7 @@ export const BATTLE_STATE_SCHEMA = {
     _chestDropped:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _neverMiss:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 行动过仍可闪避（韦一笑特权）：由组件声明，core 不再认 isWei
-    _canAlwaysDodge:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _canAlwaysDodge:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 alwaysDodge 实例（321 写、258 查）
     // 免疫斩杀（寒离飒常驻）：无法被战士斩杀或白骨爪斩杀带走，只能被普通伤害打死
     _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_EXECUTE] },   // [FLAG]
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -367,7 +368,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 庄铮·断锤形态免疫标记（modules/337 触发时挂；_immuneExecute 由 modules/310 白骨爪斩杀读取，挂毒入口读 _immunePoison）
     _immunePoison:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_POISON] },   // [FLAG]
     // 拼命弟子：禁疗标记（core/214 统一打折读 CONFIG.HEAL_REDUCE_MULT，减疗 33%，与寒毒/截脉同口径）
-    _healBan:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _healBan:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 healBan 实例（340 写、237 查）
     // 防化弟子：最近一次「拦毒转奶」的时间戳（render/403 据此挂 🧪 图标 1 秒）
     _antiPoisonPulse:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _antiPoisonCredits:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 防化弟子本回合拦毒次数（回合开始统一结算回奶，2026-12-01）
@@ -460,10 +461,10 @@ export const BATTLE_STATE_SCHEMA = {
     // 木桩代受（modules/340 选目标过滤器写「被替队友名」字符串，core/212 命中木桩时消费并清空）
     _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散） // 已退役：傀儡剩余回合改存效果实例 puppetTimer.rounds
-    _puppetOriginalCamp:     { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] 周芷若·掌门傀儡：原阵营（消散时还原用）
+    _puppetOriginalCamp:     { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] 已退役：迁 puppetBetrayal.originalCamp（309 写/清）
     // 策反施加者 uid（2026-12-16「给谁」目标语义）：309 周芷若掌门傀儡改阵营时写，消散时清零；
     //   关系按施加者算（resolveTargetRelation 读取），不按原阵营算。
-    _betrayedBy:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _betrayedBy:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] 已退役：迁 puppetBetrayal.betrayedBy（309 写、246 读）
 };
 
 /** 保留旧导出名以兼容现有代码：合并 key 清单 */

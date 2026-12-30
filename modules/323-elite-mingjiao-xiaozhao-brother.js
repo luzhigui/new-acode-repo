@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.3';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.4';
+// V1.4.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.4.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.1 | 2026-12-29 蛛卵生命周期判定改读/写 spiderEggState 效果实例
@@ -24,7 +25,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STA
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
-import { addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
+import { addEffectInstance, hasEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -54,7 +55,8 @@ export function createXiaoZhaoBrotherComponent() {
                         const reason = (data && data.reason) || SPIDER_TIER_REASON[tier];
                         markSpiderTier(brother.state, tier);
                         // 落地回血档位：记下本次飞天档，spiderReturn 依此选 landHealRatio / landHealRatioDeath
-                        brother.state._spiderLandTier = tier;
+                        if (getEffectInstance(brother, 'spiderLand')) updateEffectInstance(brother, 'spiderLand', { tier });
+                        else addEffectInstance(brother, 'spiderLand', { owner: brother.name, label: '飞天落地档位', tier, rounds: 0 });
                         const esRemaining = brother.state._spiderRemaining;
                         Object.assign(brother.state, { _spiderRemaining: Math.max(0, (esRemaining ?? flyParams.maxTriggers) - 1) });
                         Object.assign(brother.state, { _spiderFlying: true, _flyMode: 'spider' });

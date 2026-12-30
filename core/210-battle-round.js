@@ -1,6 +1,7 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 33.6 KB（约 34417 字节）
+// V6.12.3 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V6.12.2 | 2026-12-29 合并 V6.11.8 步末死亡统一走 resolveDeaths 与 V6.12.0/1 方案A（保留两笔日志）；手动目标清理改 removeEffectInstance(manualTarget)
 // V6.12.1 | 2026-12-29 跳过行动原因判定改读 state._effects 中 spiderEggState.inEgg
 // V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
@@ -17,7 +18,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.12.2';
+export const VER = 'core/210-battle-round.js V6.12.3';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -272,7 +273,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 补：衍生技/召唤在中盘才拉出小昭·姊时，_butterflyTriggered 早已置位 → 她整场不附身。
         //   因此只要场上出现「从未附身过」的姊，就再给一次相位（组件内部仍按 fsm 状态去重）。
         const pendingAttach = A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
-            && !getStateButterflyHost(u) && !u.state._butterflyEverAttached);
+            && !getStateButterflyHost(u) && !hasEffectInstance(u, 'butterflyEverAttached'));
         if (currentSide === CAMP_TYPES.ALLY && (!A._butterflyTriggered || pendingAttach)) {
             A._butterflyTriggered = true;
             for (const comp of roundComps) {

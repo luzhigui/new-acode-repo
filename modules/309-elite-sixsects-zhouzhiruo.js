@@ -1,8 +1,9 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：技能卡（掌门傀儡专属海克斯；chainClaw 由 content mechanics 驱动）
 // 预估字节数：约 5.5 KB（5600 字节）
+// V8.0.2 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V8.0.1 | 2026-12-29 掌门傀儡剩余回合（原 _puppetRounds）迁入效果实例 puppetTimer.rounds
 // V8.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 zhouZhiRuo.zhangMenPuppet（2 个触发器等价）
-export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.1';
+export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.2';
 import { isHorseUnit, isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -38,8 +39,8 @@ registerAbilityCard({
                 const toSide = resolveTargetRelation(src, data.allySide || []) === 'enemy' ? data.enemySide : data.allySide;
                 if (fromSide) { const i = fromSide.indexOf(target); if (i >= 0) fromSide.splice(i, 1); }
                 if (toSide && !toSide.includes(target)) toSide.push(target);
-                target.state._puppetOriginalCamp = target.camp;
-                target.state._betrayedBy = src.uid;
+                if (getEffectInstance(target, 'puppetBetrayal')) updateEffectInstance(target, 'puppetBetrayal', { originalCamp: target.camp, betrayedBy: src.uid });
+                else addEffectInstance(target, 'puppetBetrayal', { owner: src.name, label: '掌门傀儡·策反', originalCamp: target.camp, betrayedBy: src.uid, rounds: 0 });
                 target.camp = src.camp;
                 addEffectInstance(target, 'puppetTimer', { owner: '掌门傀儡', label: '傀儡剩余回合', rounds });
                 markSummon(target);
@@ -66,8 +67,7 @@ registerAbilityCard({
                             });
                             u.alive = false;
                             removeEffectInstance(u, 'puppetTimer');
-                            u.state._puppetOriginalCamp = null;
-                            u.state._betrayedBy = null;
+                            removeEffectInstance(u, 'puppetBetrayal');
                             side.splice(i, 1);
                         } else {
                             updateEffectInstance(u, 'puppetTimer', { rounds: r - 1 });

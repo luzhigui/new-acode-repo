@@ -1,6 +1,7 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.2.6 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.2.5 | 2026-12-29 击杀归因（原 _killerUid）迁入效果实例 deathKiller.killerUid
 // V1.2.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.2.4（本轮核心改动为架构迁移/拆分收口）
 // V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）
@@ -8,14 +9,14 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.5';
+export const VER = 'core/237-battle-state-ops.js V1.2.6';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
-import { getEffectInstance, getPoisonPayload, addEffectInstance } from './248-effect-instances.js';
+import { getEffectInstance, getPoisonPayload, addEffectInstance, hasEffectInstance } from './248-effect-instances.js';
 import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
@@ -71,7 +72,7 @@ export function previewHeal(target, raw, rawOnly = false) {
         const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
             || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
             || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
-            || st._healBan;                                   // 拼命弟子：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
+            || hasEffectInstance(target, 'healBan');          // 拼命弟子：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
         if (poisoned) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
         // 胡青牛·见死不救：全场 -33%（与寒毒同系数）
         if (st._huQingNiuField) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
@@ -157,7 +158,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
                 const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
                     || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
                     || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
-                    || target.state._healBan;                 // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
+                    || hasEffectInstance(target, 'healBan'); // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
                 if (poisoned) applied = applied * C.HEAL_REDUCE_MULT;
                 // 胡青牛·见死不救：全场 -33%（与既有寒毒同写法，不额外 round）
                 if (target.state._huQingNiuField) applied = applied * C.HEAL_REDUCE_MULT;

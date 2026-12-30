@@ -3,8 +3,9 @@ import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../c
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 21.8 KB（21774 字节）
+// V1.1.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.4 | 2026-12-29 蝶变飞回 fact 补 sisterMaxHp，供体检按事件时点核对飞回血量公式（不再误用终局面板）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.4';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -276,7 +277,7 @@ export function createXiaoZhaoSisterComponent() {
             if (!sister || getStateButterflyHost(sister)) return null;
             const fsm = sister._fsm;
             if (fsm && fsm.is('normal') && !globalThis.MING_ABLATION?.noAttach) {
-                sister.state._butterflyEverAttached = true;   // 附过身的姊不再被 core/210 的补挂相位重复拉去附身
+                if (!getEffectInstance(sister, 'butterflyEverAttached')) addEffectInstance(sister, 'butterflyEverAttached', { owner: sister.name, label: '曾附身', rounds: 0 });   // 附过身的姊不再被 core/210 的补挂相位重复拉去附身
                 fsm.transition('attaching', { log });   // 831 消融实验室：附身关闭则保持地面形态
             }
             return sister;

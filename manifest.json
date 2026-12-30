@@ -1,5 +1,5 @@
 {
- "ver": "0c8cc0deb3e31b8d0e506e125b1697fadf19be252ea18bb4ae470317c4fb8e1e",
+ "ver": "0763be438c55bc3168285327d5f41836ba1bf2df9b0b0ab2daae498f46c73db1",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "470528694c2206e163a632c1f02b57e419e1a6f3fdfcb1c365120d06e5dbbfbb"
+   "c1492f2e3ad3e6f0a6de8977e8da0175b56b4d217eb116dd813c9845df9c507c"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "d85924df35c4e2f8c07e6ece91916ef10bdb7281ac18556d8e84323998f1837b"
+   "065808f96b7dde5bc9dff851540c3f8b5fe9125de7b964f9c8086f41a640cf3e"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -165,7 +165,7 @@
   ],
   [
    "core/237-battle-state-ops.js",
-   "33eaa5c16bc5308729f4842af0e3331a5c81054759065bdc8f1a2b9ee95e9a28"
+   "c7df71c4537b5a7612403803f16581a7a58e6c71458924f34aa87540fe98a401"
   ],
   [
    "core/238-position-ops.js",
@@ -201,7 +201,7 @@
   ],
   [
    "core/246-battle-relations.js",
-   "6c044e77c3abfa4a003e141a3066c9923575d35843706a2337361b6817dfd64c"
+   "1079b74f9e8cd619af0f12832510ad57e1ab5dea9d3e7b5b18a970cfbc5a561c"
   ],
   [
    "core/247-ability-context.js",
@@ -249,7 +249,7 @@
   ],
   [
    "core/258-attack-hit.js",
-   "2e89b2ac4933dc316e4a5bc3af33c600b38b98cae12bbd59422c754190010e15"
+   "8c96a6aba19d868f275606ec163aa7dcc83891061939d30c57d1ccf7e86e308c"
   ],
   [
    "core/259-attack-group.js",
@@ -481,7 +481,7 @@
   ],
   [
    "modules/302-elite-skills.js",
-   "96aa9ed8817bf3b16ce18c24a4af4bbde2bd17ea1a5aef1e9daa96ca98d5d7fd"
+   "621c72fd44bd6cf855beeb1f62c7423ce42924aa1f95f50a355458aacf947644"
   ],
   [
    "modules/304-audio-manager.js",
@@ -505,7 +505,7 @@
   ],
   [
    "modules/309-elite-sixsects-zhouzhiruo.js",
-   "853e2226e6148f5028a531b05ac15e902f3366584b0ae431d5fb353f14c82578"
+   "4968e4cecbbc89c8b90a1f0905b60348119e59024bbe7ebf9b9060074a77de40"
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
@@ -553,15 +553,15 @@
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
-   "e7fdf07da120c6fb9c777c58651a3165d4f3af9796d65e299314d4f9be99854f"
+   "2b964cf67993ef59ecbb12eef06d9f2ef72b4bbb70e8e4bc384b04e021e50089"
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
-   "65f3b426fa3d532bc8cd84ca5b7f7f1516e3a6164891a212c304d5ec4157e254"
+   "b91d6364a27e3a880e0384f6641b9cb924506ddb1fff1d35c30d10adcd3759db"
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "d4b450e2d35715a09f2b454c23ee50124682cc511fd18c7ab74632031c3e97c5"
+   "0c4b3485cb2a1c57baf20c075761235ec7f0385dd8fcbf65c9d12511e20a9257"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -625,7 +625,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "ee9ebdf8b102718f518755b2844c125b2343a9e0ae7af955d197707e18d17886"
+   "8855f60166cadc0631506009d3305686ea77cc82c1040a36c7e3a760741ca8e8"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
