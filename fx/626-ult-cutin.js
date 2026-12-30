@@ -3,7 +3,7 @@
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
 //          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
 //          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.3.0';
+export const VER = 'fx/626-ult-cutin.js V2.5.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -614,11 +614,18 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     const speed = GlobalStore.get('speed') || 300;
     const baseRate = Math.max(0.5, getPerfParam('ultCutinRate', speed) || 1.35) * (spec.rateMul || 1);
 
-    const videoUrl = _prewarmed.get(spec.file) || new URL(`../assets/ult/${spec.file}`, import.meta.url).href;   // blob 命中=零请求秒开（V2.2.0）
+    // V2.4.0 | 2026-12-30 慢网跳过（老板报「有的还是不行」）：42KB/s 下现拉 1.5MB 要 36s>15s 兜底，
+    //   表现为黑屏转圈后被掐。改为 blob 未就绪（null=预加载进行中/undefined=失败）时直接跳过——
+    //   不黑屏、不阻塞战斗；预加载完成的片源照常秒出。开局头 2~3 分钟部分角色无动画属预期。
+    const prewarmed = _prewarmed.get(spec.file);
+    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）；未就绪时下方 Promise 内守卫跳过
     // 画布按播放入口层实际视口尺寸建（层宽上限 520 居中），避免把 520×900 拉伸成窄屏椭圆
     const W = Math.min(window.innerWidth || 390, 520), H = window.innerHeight || 844;
 
     return new Promise((resolve) => {
+        // V2.4.0 慢网跳过：blob 未就绪（null=预加载进行中/undefined=失败）→ 不现拉不黑屏，战斗不阻塞。
+        //   42KB/s 下现拉 1.5MB 要 36s>15s 兜底必被掐——跳过比黑屏 15 秒观感好；预加载完成后同片源秒出。
+        if (!prewarmed) { resolve(false); return; }
         let done = false, raf = 0, loadTimer = 0, hardTimer = 0;
         const layer = document.createElement('div');
         layer.id = 'ultCutinLayer';
@@ -801,23 +808,46 @@ function titleAtU(spec, dur, startT) {
 
 // 供预览/调试页或工具页直接列出全部片源配置
 const _prewarmed = new Map();   // file -> blobURL|null（null=占位进行中；失败删除走现拉兜底）
-// V2.2.0 | 2026-12-30 预加载改 blob 直取（老板拍板 B 的修正）：fetch 暖 HTTP 缓存对 <video> 的
-//   Range 请求不一定命中（缓存键含 Range 头）——慢网下仍现拉。改 fetch→blob→createObjectURL，
-//   触发时 video.src 直接用 blob URL：零网络请求、真秒开。失败静默删除，触发时照旧现拉兜底。
-//   代价：常驻内存 ~9MB（6 片源），移动端可接受（老板报「还是播不出」后的治本刀）。
-function prewarmUltVideos() {
+// V2.5.0 | 2026-12-30 预载改「串行+参战优先」队列（老板点破：从开打到能量满有几分钟，够缓一个
+//   1.5MB——之前 6 个并发抢同一条 42KB/s 带宽，每个都慢成 7KB/s，谁也赶不上第一波奥义）。
+//   现在：一次只下一个、独占带宽（~36s/个）；开战时 modules 经 fx:ultPreloadPrio 信号传参战
+//   名单，队列重排——参战且有片源的角色最先下。其余片源（预览页等）排尾部慢慢补。
+let _prewarmQueue = [];
+let _prewarmRunning = false;
+function _enqueueAll() {
     for (const spec of Object.values(ULT_CUTIN_SPECS)) {
-        if (!spec || !spec.file || _prewarmed.has(spec.file)) continue;
-        _prewarmed.set(spec.file, null);   // 占位：进行中
-        try {
-            fetch(new URL(`../assets/ult/${spec.file}`, import.meta.url).href)
-                .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
-                .then(b => _prewarmed.set(spec.file, URL.createObjectURL(b)))
-                .catch(() => _prewarmed.delete(spec.file));
-        } catch (e) { _prewarmed.delete(spec.file); }
+        if (!spec || !spec.file) continue;
+        if (_prewarmed.has(spec.file)) continue;
+        _prewarmed.set(spec.file, null);   // 占位：进行中/排队中
+        _prewarmQueue.push(spec.file);
     }
 }
-prewarmUltVideos();
+function _pumpQueue() {
+    if (_prewarmRunning) return;
+    const next = _prewarmQueue.shift();
+    if (!next) return;
+    _prewarmRunning = true;
+    fetch(new URL(`../assets/ult/${next}`, import.meta.url).href)
+        .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
+        .then(b => { _prewarmed.set(next, URL.createObjectURL(b)); })
+        .catch(() => { _prewarmed.delete(next); })
+        .finally(() => { _prewarmRunning = false; _pumpQueue(); });
+}
+// 参战优先：战斗开始时按参战名单重排队列（名单外的排尾部）。
+//   匹配走 resolveUltCutinKey（角色名→key→spec.file），与播放时同一套判据——含职业通用奥义兜底
+//   （固守/凌空/追击/战士），保证「本局真会放的片源」一定排在最前。
+export function setUltPreloadPriorities(unitNames) {
+    _enqueueAll();
+    const activeFiles = new Set();
+    for (const n of (unitNames || [])) {
+        const spec = ULT_CUTIN_SPECS[resolveUltCutinKey(n)];
+        if (spec && spec.file) activeFiles.add(spec.file);
+    }
+    _prewarmQueue.sort((a, b) => (activeFiles.has(a) ? 0 : 1) - (activeFiles.has(b) ? 0 : 1));
+    _pumpQueue();
+}
+_enqueueAll();
+_pumpQueue();
 
 export function getUltCutinSpecMap() {
     return ULT_CUTIN_SPECS;
