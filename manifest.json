@@ -1,5 +1,5 @@
 {
- "ver": "cdea42d02e0a3241b85b24cfb55a64d28cdcb070701df7e9b269a487cf0fe25f",
+ "ver": "fa690d47a2a6f0dbef146ad378296a9b33cc411ba87a7c927fe3d47d500e33cf",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "709ca3efc611c4e340d0b813029550a0863de50122514d51c0b0da4c871cd316"
+   "470528694c2206e163a632c1f02b57e419e1a6f3fdfcb1c365120d06e5dbbfbb"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -73,7 +73,7 @@
   ],
   [
    "core/213-battle-attack-edge.js",
-   "75f979d4810a9813bb4b97bb67cbfbd3683a70e49c9a656c2ce4dcb52a5c01ef"
+   "f0cc6c5cfea8faab1430496ab78bd5892c568b026206625a2979b0defedfe1c1"
   ],
   [
    "core/214-battle-shared.js",
@@ -237,7 +237,7 @@
   ],
   [
    "core/255-round-end.js",
-   "d8ec554b531cca594ae57e4c9594e2985341ef70732ee1babd0afc9a41821b40"
+   "868d9767d6bbcdfeb6365b8d3b0dd4ffb0396232439420e0c330fa90829c19cd"
   ],
   [
    "core/256-attack-target-prep.js",
@@ -557,7 +557,7 @@
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
-   "d731759c53877651fc5b693fcee7a7c9ce78c403ee555ce8de65baa1435190af"
+   "65f3b426fa3d532bc8cd84ca5b7f7f1516e3a6164891a212c304d5ec4157e254"
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
@@ -629,7 +629,7 @@
   ],
   [
    "modules/341-common-mech-kongzhi.js",
-   "5ebd9001d963bac029a51f5a2a3fe46c09aedc7257d2ed91a9af3bc0ad7aa1b8"
+   "3a77d9ad8c7eba6b500fe09e7467621086cd8925dd73bca3ebd51e5fe8471c90"
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
@@ -761,7 +761,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "373fb076e1cfaa3bb5320576a523771647b99cc1c7344e7b00306add98bcee9d"
+   "b6d2d76340a6ab188e9ec8b058e4fa7e8785f5a2beda52494fb7310ac56c4555"
   ],
   [
    "modules/375-tangwenliang-position.js",
