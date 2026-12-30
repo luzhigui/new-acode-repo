@@ -1,3 +1,7 @@
+// V1.29.0 | 2026-12-30 校旧尺②：energyAB 加「能量三臂对照」可选开关 armGeneric——同种子多跑一臂
+//   「强制通用奥义」（临时摘掉专属奥义触发器 core/247，只留 5 条职业通用奥义，跑完原样装回），
+//   产出 genWins / genRuns / ownWinOnly（专属赢通用输）/ genWinOnly（专属输通用赢），
+//   用来分辨「能量收益」里多少来自专属奥义、多少来自通用奥义。不传 armGeneric 行为/耗时不变。
 // V1.28.0 | 2026-12-30 校旧尺①（只动 tools 评测层，不改战斗逻辑/数值）：
 //   a) 新增 mixSeed(base,salt) 工具层种子混合（裸 xorshift32 相邻种子首抽强相关，独立随机流一律走它）；
 //   b) balance 职业平衡：明教/六派各自独立建队随机流（mixSeed(seed,'ally'/'enemy')），第6人换职业不再牵动整队；
@@ -7,7 +11,7 @@
 //      8041/8019 主 Δ 只算干净局（inPlace+plainClean），脏局不混进主 Δ；
 //   e) withEnergyGain(false)：不再把 hitMin/hitMax 置 0（那会跳过 RNG 摇号让两臂随机流从第一击就错位），
 //      改 hitMin=hitMax=1 保持一次 nextInt 消耗 + max=1e9 堵住 grantEnergy 旁路。
-//   ⚠️ 本版改了 worker 输出口径，三处 spawn URL ?v= 已同步抬到 V1_28_0。
+//   ⚠️ 本版改了 worker 输出口径，三处 spawn URL ?v= 已同步抬到 V1_28_0（V1.29.0 继续抬到 V1_29_0）。
 // V1.24.5 | 2026-12-02 弱精英评测改「评测期整形」零丢弃：该侧固定留一个同档同职无技能普通兵替身位，
 //   候选自然在场原位重建；替身 M 跟随候选（M104/100/97），两臂同种子同规则。有效场次从 ~20% 提到 100%。
 // V1.24.3 | 2026-11-24 三渡分桶拆成「三渡·正三角 / 三渡·倒三角」（含魔化谢逊=倒三角）；新增 kind:'variant'（明教自然满编 vs 各变体整场胜率，818 variant 模式）
@@ -118,6 +122,23 @@ import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/
 import { CAMP_TYPES, ROLE_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, FACT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
+import { getTriggerSpecs, clearTriggerSpecs, registerTriggerSpec } from '../core/247-ability-context.js';
+
+// V1.29.0 能量三臂对照：临时摘掉专属奥义触发器（core/247 kind='energyUlt'），只留 5 条职业通用奥义
+//   （defender / flyer / ranged / sanDuWarrior / warrior，见 modules/373 末尾注册），跑完原样装回。
+const GENERIC_ULT_KEYS = new Set(['defender', 'flyer', 'ranged', 'sanDuWarrior', 'warrior']);
+function withGenericUlts(fn) {
+    const specs = getTriggerSpecs('energyUlt');
+    const keep = specs.filter(s => GENERIC_ULT_KEYS.has(s.key));
+    if (keep.length === specs.length) return fn();
+    clearTriggerSpecs('energyUlt');
+    for (const s of keep) registerTriggerSpec('energyUlt', s);
+    try { return fn(); }
+    finally {
+        clearTriggerSpecs('energyUlt');
+        for (const s of specs) registerTriggerSpec('energyUlt', s);
+    }
+}
 
 // 共用：清场
 // 每个 job 开始与每场之间调用（与各工具主线程原逻辑一致）
@@ -431,7 +452,7 @@ function mergeUltSkills(into, src) {
     for (const [k, v] of Object.entries(src || {})) into[k] = (into[k] || 0) + v;
 }
 
-function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null, career = null, startIndex = 0, enemyHex = false }) {
+function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null, career = null, startIndex = 0, enemyHex = false, armGeneric = false }) {
     const isSolo = !!elite;
     const isCareer = !!career;
     const isXz = elite === '小昭·姊' || elite === '小昭·妹';
@@ -455,7 +476,7 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         return { ally, enemy: teams.enemyTeam, hexEnabled: true };
     };
     // 单臂跑完：只读采集该单位出现的 uid 表、奥义次数/首次回合/技能名/当场直接伤害与回血
-    const runArm = (teamsObj, battleSeed, energyOn) => {
+    const runArm = (teamsObj, battleSeed, energyOn, ultMode = 'normal') => {
         const seenUnits = new Map();
         const ultByUid = new Map();
         const factSeen = new WeakSet();
@@ -566,9 +587,10 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         const onRoundEnd = ({ round } = {}) => { curRound = (Number(round) || curRound) + 1; };
         let res;
         try {
-            res = withEnergyGain(energyOn, () =>
+            const runCore = () => withEnergyGain(energyOn, () =>
                 runWholeBattle(teamsObj.ally, teamsObj.enemy, battleSeed, teamsObj.hexEnabled, { enemyHex: !!enemyHex, onStep, onRoundEnd })
             );
+            res = (energyOn && ultMode === 'generic') ? withGenericUlts(runCore) : runCore();
         } finally {
             if (energyOn) {
                 Unit.prototype.clone = origClone;
@@ -598,6 +620,8 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         stage, elite: elite || null, weakUnit: weakUnit || null, career: career || null, runs: 0,
         onWins: 0, offWins: 0, drawsOn: 0, drawsOff: 0,
         flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0,
+        // 三臂：genWins = 强制通用奥义臂（开能量但摘掉专属奥义）；ownWinOnly/genWinOnly = 同种子下 专属臂赢/通用臂赢 的翻盘场
+        armGeneric: !!armGeneric, genWins: 0, genRuns: 0, drawsGen: 0, ownWinOnly: 0, genWinOnly: 0,
         unitStats: {}, careerExtraStats: {}
     };
     for (let i = 0; i < runs; i++) {
@@ -611,6 +635,11 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         if (!a2 || !a2.ally.length) continue;
         const slotOff = buildSlotMap(a2);
         const off = runArm(a2, battleSeed, false);
+        let gen = null;
+        if (armGeneric) {
+            const a3 = setup(battleSeed, seqIndex);
+            if (a3 && a3.ally.length) gen = runArm(a3, battleSeed, true, 'generic');
+        }
         const offBySlot = new Map();
         for (const [ouid, ou] of off.seenUnits) {
             const sk = slotOff.get(ouid);
@@ -628,6 +657,16 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         else if (wonOff && !wonOn) agg.flipLose++;
         else if (wonOn && wonOff) agg.bothWin++;
         else agg.bothLose++;
+        if (gen) {
+            agg.genRuns++;
+            const resGen = gen.res;
+            const wonGen = !!resGen && resGen.winner === '明教';
+            if (wonGen) agg.genWins++;
+            if (resGen && resGen.winner === '平局') agg.drawsGen++;
+            // 同种子、都开能量：只差「用专属奥义 vs 强制职业通用奥义」
+            if (wonOn && !wonGen) agg.ownWinOnly++;
+            else if (!wonOn && wonGen) agg.genWinOnly++;
+        }
 
         // 单位级归因：key = 阵营中文名|名字；伤害/治疗差按初始坑位键配对（dmgApps），召唤物只计奥义/人次不硬配对差值
         for (const [uid, u] of on.seenUnits) {
@@ -1752,11 +1791,11 @@ self.onmessage = (e) => {
             const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
             result = runSoloEliteJob(stage, seed, runs, elite, startIndex || 0, !!enemyHex);
         } else if (kind === 'energyAB') {
-            const { stage, seed, runs, elite, weakUnit, career, startIndex, enemyHex } = e.data;
+            const { stage, seed, runs, elite, weakUnit, career, startIndex, enemyHex, armGeneric } = e.data;
             result = runEnergyCompareJob({
                 stage, seed, runs, elite: elite || null,
                 weakUnit: weakUnit || null, career: career || null,
-                startIndex: startIndex || 0, enemyHex: !!enemyHex
+                startIndex: startIndex || 0, enemyHex: !!enemyHex, armGeneric: !!armGeneric
             });
         } else if (kind === 'noElite') {
             const { stage, seed, runs, startIndex, enemyHex } = e.data;

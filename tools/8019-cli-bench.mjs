@@ -1,4 +1,7 @@
-// tools/8019-cli-bench.mjs V1.3.0 | 2026-12-30
+// tools/8019-cli-bench.mjs V1.4.0 | 2026-12-30
+// V1.4.0 校旧尺②：energy 新增「能量三臂对照」（默认开，--no-generic-arm 关）：同种子多跑一臂
+//   「强制通用奥义」（摘掉专属奥义触发器，全员只放职业通用奥义），表里加「强制通用」「专属Δ」两列，
+//   分辨能量收益里多少来自专属奥义、多少来自通用奥义。
 // V1.3.0 校旧尺①：① weak/solo 种子改按候选名 mixSeed 哈希（原用过滤后下标 u*7717，单跑一个和全量跑种子不同）；
 //   ② weak/solo/energy 默认双海克斯（与 8041/8046 网页对齐），要关传 --enemy-hex 0；
 //   ③ weak 表改「干净局 Δ + 95% 噪声半宽 + 干净场/全样本场」，自然胜率列正名「替身臂明教胜率」；
@@ -145,6 +148,7 @@ const SEED = Number(args.seed || Date.now());
 const HEX = !!args['hex'];
 // 默认双海克斯（与 8041/8046 网页一致）；要关传 --enemy-hex 0 / --enemy-hex false
 const ENEMY_HEX = args['enemy-hex'] === undefined ? true : !(args['enemy-hex'] === '0' || args['enemy-hex'] === 'false');
+const ARM_GENERIC = cmd === 'energy' && !(args['no-generic-arm'] === true || args['no-generic-arm'] === '1' || args['no-generic-arm'] === 'true');
 const NO_ENERGY = cmd === 'energy' ? false : !!args['no-energy'];   // energy 子命令由 worker 内部同种子切 on/off，不吃外部 --no-energy
 const ENERGY_CAREER_LIST = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
 const ENERGY_WEAK_DEFAULT = ['杨逍', '殷天正', '范遥', '冷谦', '彭莹玉', '周颠', '说不得', '庄铮', '胡青牛', '张中'];
@@ -201,7 +205,7 @@ if (cmd === 'balance') {
     const pushE = (key, stage, seed, extra, c, chunk, runs) => {
         allJobs.push({
             key, stage,
-            msg: { jobId: 0, kind: 'energyAB', stage, seed, startIndex: c * CHUNK, runs, elite: null, enemyHex: ENEMY_HEX, ...extra }
+            msg: { jobId: 0, kind: 'energyAB', stage, seed, startIndex: c * CHUNK, runs, elite: null, enemyHex: ENEMY_HEX, armGeneric: ARM_GENERIC, ...extra }
         });
     };
     for (const stage of STAGES) {
@@ -405,7 +409,12 @@ function printEnergy(results) {
     const mergePair = (into, r) => {
         into.runs += r.result.runs || 0; into.onWins += r.result.onWins || 0; into.offWins += r.result.offWins || 0;
         into.fw += r.result.flipWin || 0; into.fl += r.result.flipLose || 0;
+        into.genWins = (into.genWins || 0) + (r.result.genWins || 0);
+        into.genRuns = (into.genRuns || 0) + (r.result.genRuns || 0);
+        into.ow = (into.ow || 0) + (r.result.ownWinOnly || 0);
+        into.gw = (into.gw || 0) + (r.result.genWinOnly || 0);
     };
+    const hasGen = results.some(r => !r.error && r.result && (r.result.genRuns || 0) > 0);
     const zText = (a) => {
         const m = a.fw + a.fl;
         if (!m) return '无差别';
@@ -420,12 +429,19 @@ function printEnergy(results) {
         mergePair(stAgg.get(r.stage), r);
     }
     console.log('\n## 关卡整体（自然局，开能量 − 关能量）');
-    console.log('| 关卡 | 开能量 | 关能量 | Δ | 翻盘+/− | 判读 |');
-    console.log('| --- | --- | --- | --- | --- | --- |');
+    console.log(hasGen
+        ? '| 关卡 | 开能量(专属) | 强制通用 | 关能量 | 能量Δ(开−关) | 专属Δ(开−通用) | 翻盘+/− | 判读 |'
+        : '| 关卡 | 开能量 | 关能量 | Δ | 翻盘+/− | 判读 |');
+    console.log(hasGen ? '| --- | --- | --- | --- | --- | --- | --- | --- |' : '| --- | --- | --- | --- | --- | --- |');
     for (const [st, a] of [...stAgg.entries()].sort((x, y) => x[0] - y[0])) {
         if (!a.runs) continue;
-        console.log(`| 第${st}关 | ${fmtP(a.onWins, a.runs)} | ${fmtP(a.offWins, a.runs)} | ${fmtD(a.onWins, a.offWins, a.runs)} | +${a.fw}/-${a.fl} | ${zText(a)} |`);
+        if (hasGen) {
+            console.log(`| 第${st}关 | ${fmtP(a.onWins, a.runs)} | ${a.genRuns ? fmtP(a.genWins, a.genRuns) : '—'} | ${fmtP(a.offWins, a.runs)} | ${fmtD(a.onWins, a.offWins, a.runs)} | ${a.genRuns ? fmtD(a.onWins, a.genWins, a.genRuns) : '—'} | +${a.fw}/-${a.fl} | ${zText(a)} |`);
+        } else {
+            console.log(`| 第${st}关 | ${fmtP(a.onWins, a.runs)} | ${fmtP(a.offWins, a.runs)} | ${fmtD(a.onWins, a.offWins, a.runs)} | +${a.fw}/-${a.fl} | ${zText(a)} |`);
+        }
     }
+    if (hasGen) console.log('> 三臂口径：开能量=各用各的奥义（含专属）；强制通用=同样开能量但临时摘掉专属奥义触发器（core/247），全员只放职业通用奥义；关能量=不攒能。专属Δ>0=专属奥义比该职业通用奥义更赚；专属翻盘+/−=同种子下「专属赢通用输 / 专属输通用赢」的场数。');
 
     for (const [prefix, title] of [['solo:', '强精英单核'], ['weak:', '弱精英/普通兵（明教侧带该单位）'], ['career:', '四职业通用奥义（第6人模板，无海克斯）']]) {
         const groups = new Map();
@@ -441,12 +457,18 @@ function printEnergy(results) {
         }
         if (!groups.size) continue;
         console.log(`\n## ${title}`);
-        console.log('| 对象 | 开能量 | 关能量 | 总Δ | 翻盘+/− | 判读 | 分关Δ |');
-        console.log('| --- | --- | --- | --- | --- | --- | --- |');
+        console.log(hasGen
+            ? '| 对象 | 开能量(专属) | 强制通用 | 关能量 | 能量总Δ | 专属Δ | 专属翻盘+/− | 翻盘+/− | 判读 | 分关Δ |'
+            : '| 对象 | 开能量 | 关能量 | 总Δ | 翻盘+/− | 判读 | 分关Δ |');
+        console.log(hasGen ? '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |' : '| --- | --- | --- | --- | --- | --- | --- |');
         for (const [name, g] of [...groups.entries()].sort((x, y) => (y[1].total.onWins - y[1].total.offWins) - (x[1].total.onWins - x[1].total.offWins))) {
             const t = g.total;
             const per = [...g.perStage.entries()].sort((a, b) => a[0] - b[0]).map(([st, a]) => `${st}关${fmtD(a.onWins, a.offWins, a.runs)}`).join(' ');
-            console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
+            if (hasGen) {
+                console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${t.genRuns ? fmtP(t.genWins, t.genRuns) : '—'} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | ${t.genRuns ? fmtD(t.onWins, t.genWins, t.genRuns) : '—'} | +${t.ow}/-${t.gw} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
+            } else {
+                console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
+            }
         }
     }
 
