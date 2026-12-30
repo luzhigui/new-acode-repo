@@ -78,8 +78,8 @@ export const rule309 = {
         }
         if (posA === posB) msgs.push(`swap 位置相同：${posA}`);
         const partnerUnit = final.find(x => x && x.uid === bUid);
-        if (partnerUnit && partnerUnit.state && partnerUnit.state._redBloodUsed === false) {
-          msgs.push(`两仪互换后搭档 _redBloodUsed=false：${partnerUnit.name || bUid}`);
+        if (partnerUnit && partnerUnit.state && !(partnerUnit.state._effects || []).some(e => e && e.kind === 'redBloodUsed')) {
+          msgs.push(`两仪互换后搭档未记 redBloodUsed 实例：${partnerUnit.name || bUid}`);
         }
       }
       const avg = /血量均摊至\s*(\d+(?:\.\d+)?)/.exec(ev.note);
@@ -116,8 +116,8 @@ export const rule309 = {
     }
     for (const [uid, n] of redCount) {
       const u = final.find(x => x && x.uid === uid);
-      if (u && u.state && u.state._redBloodUsed === false) {
-        msgs.push(`红血已触发但终局 _redBloodUsed=false：${u.name || uid}`);
+      if (u && u.state && !(u.state._effects || []).some(e => e && e.kind === 'redBloodUsed')) {
+        msgs.push(`红血已触发但终局缺 redBloodUsed 实例：${u.name || uid}`);
       }
     }
     if (msgs.length) return { fail: true, msg: msgs.slice(0, 8).join(' | ') };

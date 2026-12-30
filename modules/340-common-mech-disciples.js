@@ -1,12 +1,13 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
+// V1.6.4 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.6.3 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.6.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.6.3';
+export const VER = 'modules/340-common-mech-disciples.js V1.6.4';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -192,8 +193,9 @@ export const antiPoisonHandler = {
             if (!data) return;
             const self = findAliveSelf(data);
             if (!self) return;
-            const credits = self.state._antiPoisonCredits || 0;
-            self.state._antiPoisonCredits = 0;
+            const creditsInst = getEffectInstance(self, 'antiPoisonCredits');
+            const credits = (creditsInst || {}).count || 0;
+            if (creditsInst) updateEffectInstance(self, 'antiPoisonCredits', { count: 0 });
             if (credits > 0) healOwnTeam(data, self, '防化弟子·拦毒补给（上回合拦毒 ' + credits + ' 次）', credits);
         };
         registerSettlementHook({ when: SIGNAL_TYPES[metaAntiPoison.signalKeys[3]], priority: metaAntiPoison.priority[3], handler: cashoutBlocked });
@@ -207,7 +209,9 @@ export const antiPoisonHandler = {
             if (!ctx || !ctx.A || !ctx.B) return;
             const self = allOf(ctx).find(u => u && u.alive && u.name === decl.name);
             if (!self) return;
-            self.state._antiPoisonCredits = (self.state._antiPoisonCredits || 0) + 1;
+            const apInst = getEffectInstance(self, 'antiPoisonCredits');
+            if (apInst) updateEffectInstance(self, 'antiPoisonCredits', { count: (apInst.count || 0) + 1 });
+            else addEffectInstance(self, 'antiPoisonCredits', { owner: self.name, label: '防化弟子本回合拦毒计数', count: 1, rounds: 0 });
         });
     }
 };

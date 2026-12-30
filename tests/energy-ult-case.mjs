@@ -302,7 +302,7 @@ await testUlt('张无忌·九阳大成', [{ name: '张无忌', m: 104 }], '奥�
     };
 });
 await testUlt('韦一笑·青翼幻影', [{ name: '韦一笑', m: 104 }], '奥义·青翼幻影', (res, fact, snap) => ({
-    dodge: !!snap && (snap.state._energyDodge || 0) >= 0.05 - 1e-9
+    dodge: !!snap && (((snap.state._effects || []).find(e => e && e.kind === 'energyDodge') || {}).value || 0) >= 0.05 - 1e-9
 }));
 await testUlt('小昭·姊·蝶附双飞', [{ name: '小昭·姊', m: 104, role: '蝴蝶', sister: true }, { name: '胖远桥', m: 104 }], '奥义·蝶附·双飞', (res, fact) => ({
     note: !!fact && String(fact.data.note || '').includes('额外行动')

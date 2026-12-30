@@ -86,10 +86,10 @@ async function main() {
                         healActual: d.healActual, healNominal: d.healNominal, healMods: d.healMods,
                         actual, srcHp: src ? src.hp : null, srcMaxHp: src ? src.maxHp : null,
                         ledgerNow, srcName: src ? src.name : null, isBrother: d.isBrother, text,
-                        backstand: !!src && !!(src.state && src.state._brotherLastStandLeech > 0),
+                        backstand: !!src && !!((((src.state || {})._effects || []).find(e => e && e.kind === 'brotherLastStandLeech') || {}).ratio > 0),
                         dmg: typeof ctxDmg === 'number' ? ctxDmg : null,
-                        ratio: (src && src.state && src.state._brotherLastStandLeech)
-                            ? src.state._brotherLastStandLeech : (d.isBrother ? 0.8 : 0),
+                        ratio: ((src && src.state && ((src.state._effects || []).find(e => e && e.kind === 'brotherLastStandLeech') || {}).ratio) || 0)
+                            || (d.isBrother ? 0.8 : 0),
                         teamBuff: teamHasBloodthirst(battleState.activeBuffs),
                         sisterAlive: (() => {
                             const team = step.ally || [];

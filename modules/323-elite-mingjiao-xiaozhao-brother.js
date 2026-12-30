@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.5';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.6';
+// V1.4.6 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.5 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.4.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.4.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
@@ -60,7 +61,7 @@ export function createXiaoZhaoBrotherComponent() {
                         //   hatch（蜘蛛孵化）不占档——孵化时三档已全作废
                         const tier = (data && data.tier) || 'death';
                         const reason = (data && data.reason) || SPIDER_TIER_REASON[tier];
-                        markSpiderTier(brother.state, tier);
+                        markSpiderTier(brother, tier);
                         // 落地回血档位：记下本次飞天档，spiderReturn 依此选 landHealRatio / landHealRatioDeath
                         if (getEffectInstance(brother, 'spiderLand')) updateEffectInstance(brother, 'spiderLand', { tier });
                         else addEffectInstance(brother, 'spiderLand', { owner: brother.name, label: '飞天落地档位', tier, rounds: 0 });
@@ -115,7 +116,7 @@ export function createXiaoZhaoBrotherComponent() {
                 if (isInSpiderEgg(u)) return;
                 const fp = requireSkillParams('小昭', 'spiderFly');
                 const hpAfter = Math.max(0, u.hp - (data.dmg || 0));
-                const tier = decideSpiderTier(u.state, u.maxHp, u.hp, hpAfter, fp);
+                const tier = decideSpiderTier(u, u.maxHp, u.hp, hpAfter, fp);
                 if (tier) {
                     if (!data.declarations) data.declarations = [];
                     const flyData = { tier, reason: SPIDER_TIER_REASON[tier], incomingDmg: data.dmg, log: data.log || log };
@@ -187,8 +188,6 @@ export function createXiaoZhaoBrotherComponent() {
                 if (bro._fsm && bro._fsm.is('normal')) bro._fsm.transition('transforming');
                 if (bro._fsm && bro._fsm.is('transforming')) bro._fsm.transition('normal');
                 if (bro.state._spiderTriggeredHit === undefined) Object.assign(bro.state, { _spiderTriggeredHit: false });
-                if (bro.state._spiderTriggered70 === undefined) Object.assign(bro.state, { _spiderTriggered70: false });
-                if (bro.state._spiderTriggered40 === undefined) Object.assign(bro.state, { _spiderTriggered40: false });
                 const teamHasHorse = hasBuff(A._activeBuffs, BUFF_TYPES.HORSE_FORMATION);
                 const hasPermanent = getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.HORSE_FORMATION);
                 if (!teamHasHorse && hasPermanent) {
@@ -278,7 +277,7 @@ export function createXiaoZhaoBrotherComponent() {
                     // 妹永久背水触发后本局永久禁变卵（modules/324 置 _noFlyNoEgg）
                     if (hasEffectInstance(u, 'noFlyNoEgg')) continue;
                     const eggCk = getSpiderEggState(u);
-        if (eggCk.inEgg || eggCk.used || u.state._spiderTriggeredDeath) continue;
+        if (eggCk.inEgg || eggCk.used || (getEffectInstance(u, 'spiderTierFlags') || {}).triggeredDeath) continue;
                     toSpiderEgg(u, data.log);
                 }
             });
@@ -323,7 +322,7 @@ export function createXiaoZhaoBrotherComponent() {
             const fp = requireSkillParams('小昭', 'spiderFly');
             // 与 submitSpiderFlyDeclaration 共用落点判据（顺延语义一致）
             const hpAfter = Math.max(0, unit.hp - (incomingDmg || 0));
-            const tier = decideSpiderTier(unit.state, unit.maxHp, unit.hp, hpAfter, fp);
+            const tier = decideSpiderTier(unit, unit.maxHp, unit.hp, hpAfter, fp);
             if (!tier) return false;
             const flyData = { tier, reason: SPIDER_TIER_REASON[tier], incomingDmg, log };
             fsm.transition('flying', flyData);

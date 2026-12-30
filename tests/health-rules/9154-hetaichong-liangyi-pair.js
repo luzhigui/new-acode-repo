@@ -38,7 +38,8 @@ export const rule307 = {
           msgs.push(`两仪双修互指断链：${n1}→${p1}（应 ${u2.uid}） / ${n2}→${p2}（应 ${u1.uid}）`);
         }
       }
-      const redUsed = (u1.state && u1.state._redBloodUsed) || (u2.state && u2.state._redBloodUsed);
+      const hasRed = (u) => !!u && !!u.state && (u.state._effects || []).some(e => e && e.kind === 'redBloodUsed');
+      const redUsed = hasRed(u1) || hasRed(u2);
       if (!redUsed && u1.role && u2.role) {
         const opp = (u1.role === ROLE_TYPES.WARRIOR && u2.role === ROLE_TYPES.RANGED)
           || (u1.role === ROLE_TYPES.RANGED && u2.role === ROLE_TYPES.WARRIOR);

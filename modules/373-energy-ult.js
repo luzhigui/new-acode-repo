@@ -1,7 +1,8 @@
 import { getStateButterflyHost } from '../core/218-state-keys.js';
-import { addEffectInstance } from '../core/248-effect-instances.js';
+import { addEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 25.9 KB（约 26500 字节）
+// V2.10.1 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V2.10.0 | 2026-12-29 方案A：drain 满能补放不再一律跳过 needsCtx——标注 drainOk 的奥义（炎魔狮王·炎爆·过载 /
 //   魔化谢逊·魔化狂潮）可用 _teams 全场队伍兜底释放（此前炎魔狮王 110 次上场 0 次开大）；会打死人但无 drainOk 的
 //   （妹·天罗地网）与依赖额外攻击通道的（远程·追击）保持原样。配套 core/210/213 补 drain 后死亡收口
@@ -42,7 +43,7 @@ import { addEffectInstance } from '../core/248-effect-instances.js';
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
 // V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
 //   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
-export const VER = 'modules/373-energy-ult.js V2.10.0';
+export const VER = 'modules/373-energy-ult.js V2.10.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -409,7 +410,7 @@ function installEnergyUltHooks() {
     //   规则表闪避加成：韦一笑·青翼幻影（永久）；凌空走未命中率，不再塞进闪避
     registerDodgeRule((unit) => {
         if (!unit || !unit.alive || !unit.state) return 0;
-        return unit.state._energyDodge || 0;
+        return (getEffectInstance(unit, 'energyDodge') || {}).value || 0;
     });
 
     on(SIGNAL_TYPES.AFTER_ATTACK, (data) => {

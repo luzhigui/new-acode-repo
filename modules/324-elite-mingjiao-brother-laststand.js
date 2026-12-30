@@ -2,7 +2,8 @@ import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } fro
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.8';
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.9';
+// V1.4.9 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.7 | 2026-12-29 妹背水成长次数（原 _brotherLastStandGrowN）迁入效果实例 brotherLastStandGrow.n
 // V1.4.6 | 2026-12-29 妹背水已触发锁（原 _brotherLastStandTriggered）迁入效果实例 brotherLastStandUsed
@@ -34,7 +35,7 @@ function triggerBrotherLastStand(brother, A, B, log) {
     addMod(brother, 'atk', { source: '背水一战·妹', value: cfg.atkBonus, ttl: 'permanent', group: 'brotherLastStand', op: 'mul', kind: 'passive' });
     addMod(brother, 'def', { source: '背水一战·妹', value: -requireBuffField('lastStand', 'defPenalty'), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' , kind: 'passive' });
     addEffectInstance(brother, 'lastStand', { owner: brother.name, label: '背水一战', triggered: false, takenMul: requireBuffField('lastStand', 'takenDmgMul'), leechRatio: 0, rounds: 0 });
-    brother.state._brotherLastStandLeech = 0.8;
+    addEffectInstance(brother, 'brotherLastStandLeech', { owner: brother.name, label: '背水·吸血 80%', ratio: 0.8, rounds: 0 });
 
     brother.role = ROLE_TYPES.WARRIOR;
     const warriorBonus = getRoleBonus(ROLE_TYPES.WARRIOR);
@@ -140,7 +141,7 @@ function onRoundStartGrow(data) {
 function onDamageLeech(data) {
     const unit = data.unit;
     if (!unit || !isXiaoZhaoBrotherUnit(unit)) return;
-    const leechRatio = unit.state._brotherLastStandLeech;
+    const leechRatio = (getEffectInstance(unit, 'brotherLastStandLeech') || {}).ratio;
     // 阶段三（2026-12-21）：数值改读统一结算事实 payload.settlement（core/209 挂载）；阶段四统一经 core/225 入口
     const settlement = readAttackSettlement(data, '324 onDamageLeech');
     const dmg = settlement.dmg;

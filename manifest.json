@@ -1,5 +1,5 @@
 {
- "ver": "544bfb86fd57d1b35f1c7bd3594875e56c2ac8fbd83903092c5bab52947c8918",
+ "ver": "6128585969f7f0614e1a6d28629983ac31236338089c62f9e823f98535517a67",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "8855d5061e7d44d475ff474c44b93b9719bb66307a6193b1cef25e10be0ccc31"
+   "7bdeb48ba54b9b37a39117324a8c131be2622d204f50003923e192415c17cac9"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -525,7 +525,7 @@
   ],
   [
    "modules/314-elite-sixsects-hetaichong.js",
-   "2359f9aab3592b275ddd06436546912b59c2bec478f56cb78958528fa79642ad"
+   "5fb191953e76814635c8792e00e6f494ef6ddbd97d411b7c170b7ec546ea02ca"
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
@@ -553,7 +553,7 @@
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
-   "2b964cf67993ef59ecbb12eef06d9f2ef72b4bbb70e8e4bc384b04e021e50089"
+   "97743714e1a82095d6a37eb868ed1b62f93cbc532233d8320e757f3662f9e22c"
   ],
   [
    "modules/322-elite-mingjiao-xiaozhao-sister.js",
@@ -561,11 +561,11 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "d5180760c5508190f0176fdfde7c6ecf0e0c63ae8020826f4bb98f0a4be84414"
+   "24510044f39e4e8e37a34082a1450923ba6167172f2fc4e7ab64026bfae262b1"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
-   "9fd3a16c963e4ffeb1371443a9778aa5da156ad4462e7a41cb195f198ed18682"
+   "d6f336852947e2c59d9fdb60930bec68921d03ff7a36096772c4ed4e4e2ea6c1"
   ],
   [
    "modules/325-elite-mingjiao-shuobude.js",
@@ -625,7 +625,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "8855f60166cadc0631506009d3305686ea77cc82c1040a36c7e3a760741ca8e8"
+   "a5856aeb992c85834c22c844a833464294c673c7aa33aaf882bf082dd4dd6691"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -757,7 +757,7 @@
   ],
   [
    "modules/373-energy-ult.js",
-   "2d7bd34dc0d242e46c1b33e9b82ee043928266b52a22ea5c2ca62a112d550a40"
+   "be56df34edcb18a366cc7611144e566ecebd97b189059bda34d22a6372e25eaa"
   ],
   [
    "modules/374-songqingshu-handlers.js",
@@ -785,7 +785,7 @@
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
-   "f6bde9e67bbfbaaae4c7e0cb6f113f13e812f4013a82acc559c8b5db8893e234"
+   "e504a4ebe26e16fdb8f5fe2ae03161aa101e1a8be394a27a992ffd071d22f2ad"
   ],
   [
    "modules/381-effect-blocks.js",

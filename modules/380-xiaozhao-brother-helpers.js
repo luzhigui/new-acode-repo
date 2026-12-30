@@ -1,6 +1,7 @@
 // modules/380-xiaozhao-brother-helpers.js — 小昭·妹 结茧/孵化/档位判定辅助（从 modules/323 拆出）
 // 预估字节数：约 8.0 KB（8200 字节）
-export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.2';
+export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.3';
+// V1.0.3 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.0.2 | 2026-12-29 修 setSpiderEggState 局部更新覆盖已有字段隐患（已有实例只合并 patch，不再回填默认值）
 // V1.0.1 | 2026-12-29 蛛卵生命周期四字段（_spiderEgg/_spiderEggRounds/_spiderEggUsed/_spiderEggHatch）迁入效果实例 spiderEggState 并导出读写助手
 
@@ -11,7 +12,7 @@ import { applyStatChange, refreshMaxHp, addMod, removeModsByGroup, getStat } fro
 import { FACT_TYPES } from '../infra/106-battle-enums.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 // 本体定位（只服务团队机制：蛛变/永久海克斯/死亡计数/惑心）：众志成城/永久众志补员会召出同名同旗的复制体
 //   （spawnOneUnityRecruit 打 isUnityRecruit，spawnUnit 打 isSummon），排除它们，团队机制只算真本体。
 //   飞天/结卵 V1.2.8 起不再走这里——register 里按 uid 给每个妹妹各建一套 FSM。
@@ -33,16 +34,18 @@ export function setSpiderEggState(u, patch) {
     else addEffectInstance(u, 'spiderEggState', Object.assign({ owner: u.name, label: '蜘蛛卵生命周期', rounds: 0, inEgg: false, used: false, hatch: false }, patch));
 }
 export const SPIDER_TIER_REASON = { '70': '血量即将低于70%', '40': '血量即将低于40%', 'death': '即将阵亡', hatch: '蜘蛛孵化' };
-export function decideSpiderTier(state, maxHp, hpBefore, hpAfter, fp) {
-    if (!state._spiderTriggeredDeath && hpBefore > 0 && hpAfter <= 0) return 'death';
-    if (!state._spiderTriggered40 && hpAfter <= maxHp * fp.hpThresholds[1]) return '40';
-    if (!state._spiderTriggered70 && hpAfter <= maxHp * fp.hpThresholds[0]) return '70';
+export function decideSpiderTier(unit, maxHp, hpBefore, hpAfter, fp) {
+    const f = getEffectInstance(unit, 'spiderTierFlags') || {};
+    if (!f.triggeredDeath && hpBefore > 0 && hpAfter <= 0) return 'death';
+    if (!f.triggered40 && hpAfter <= maxHp * fp.hpThresholds[1]) return '40';
+    if (!f.triggered70 && hpAfter <= maxHp * fp.hpThresholds[0]) return '70';
     return null;
 }
-export function markSpiderTier(state, tier) {
-    if (tier === '70') state._spiderTriggered70 = true;
-    else if (tier === '40') state._spiderTriggered40 = true;
-    else if (tier === 'death') state._spiderTriggeredDeath = true;
+export function markSpiderTier(unit, tier) {
+    const key = tier === '70' ? 'triggered70' : tier === '40' ? 'triggered40' : tier === 'death' ? 'triggeredDeath' : null;
+    if (!key) return;
+    if (getEffectInstance(unit, 'spiderTierFlags')) updateEffectInstance(unit, 'spiderTierFlags', { [key]: true });
+    else addEffectInstance(unit, 'spiderTierFlags', { owner: unit.name, label: '飞天档位已触发', triggered70: false, triggered40: false, triggeredDeath: false, rounds: 0, [key]: true });
 }
 // 卵属性词条逆算：getStat = (base+addSum)×(1+mulSum)，令结果= targetVal 反推 add 词条值（孵化时按 group 整组移除恢复）
 export function eggModValue(unit, stat, targetVal) {
@@ -57,7 +60,7 @@ export function eggModValue(unit, stat, targetVal) {
 export function toSpiderEgg(u, outLog) {
     const fp = requireSkillParams('小昭', 'spiderFly');
     setPendingDeath(u, false);
-    Object.assign(u.state, { _spiderTriggeredDeath: true });
+    markSpiderTier(u, 'death');
     setSpiderEggState(u, { inEgg: true, rounds: 0 });
     // 结茧属性增量先算局部（体检第 88 轮转交：写进 announce fact 供数值对照器 SPIDER_EGG 契约做声明侧）
     const eggAtkDelta = eggModValue(u, 'atk', 0);
@@ -78,10 +81,9 @@ export function toSpiderEgg(u, outLog) {
 //   三档全作废（再死=真死），直接飞天 → 落地蛛袭（spiderReturn 自带随机目标；_spiderEggHatch 跳过落地回血）
 export function hatchSpiderEgg(u, outLog, fsm) {
     const fp = requireSkillParams('小昭', 'spiderFly');
-    Object.assign(u.state, {
-        _spiderRemaining: 0,
-        _spiderTriggered70: true, _spiderTriggered40: true, _spiderTriggeredDeath: true
-    });
+    Object.assign(u.state, { _spiderRemaining: 0 });
+    if (getEffectInstance(u, 'spiderTierFlags')) updateEffectInstance(u, 'spiderTierFlags', { triggered70: true, triggered40: true, triggeredDeath: true });
+    else addEffectInstance(u, 'spiderTierFlags', { owner: u.name, label: '飞天档位已触发', triggered70: true, triggered40: true, triggeredDeath: true, rounds: 0 });
     setSpiderEggState(u, { inEgg: false, used: true, hatch: true });
     removeModsByGroup(u, 'spiderEgg');
     refreshMaxHp(u, null, '蜘蛛孵化');

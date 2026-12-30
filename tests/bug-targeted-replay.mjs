@@ -260,7 +260,7 @@ function testBaiGuHanDuAntiPoison() {
             for (const u of [...(step.ally || []), ...(step.enemy || [])]) {
                 if (u && u.state) {
                     if (u.state._immunePoison && getPoisonPayload(u, '_baiGuHanDu')) poisonOnImmune = true;
-                    if (u.name === '防化弟子') creditsSeen = Math.max(creditsSeen, u.state._antiPoisonCredits || 0);
+                    if (u.name === '防化弟子') creditsSeen = Math.max(creditsSeen, ((u.state._effects || []).find(e => e && e.kind === 'antiPoisonCredits') || {}).count || 0);
                 }
             }
             if (step.winner) winner = step.winner;

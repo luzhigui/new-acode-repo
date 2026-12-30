@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-export const VER = 'tests/spider-tier-leap-guard.mjs V1.1.1';
+export const VER = 'tests/spider-tier-leap-guard.mjs V1.1.2';
+// V1.1.2 | 2026-12-30 同步拆文件：decideSpiderTier 主实现改从 modules/380 读，调用点合并 modules/323 一起核对
 export function checkCallSiteArity(src) {
     const text = String(src || '');
     const sig = /function\s+decideSpiderTier\s*\(([^)]*)\)/.exec(text);
@@ -22,7 +23,8 @@ export function checkCallSiteArity(src) {
     if (!calls) fails.push('④ 一个 decideSpiderTier 调用点都没抓到 ⇒ 取样面塌陷，不许把「没查」当「没问题」');
     return fails;
 }
-const TIER_SRC = 'modules/323-elite-mingjiao-xiaozhao-brother.js';
+const TIER_SRC = 'modules/380-xiaozhao-brother-helpers.js';
+const CALLER_SRC = 'modules/323-elite-mingjiao-xiaozhao-brother.js';
 const CONTENT = 'content/001-game-data.json';
 function readThresholds() {
     let raw;
@@ -241,7 +243,16 @@ function main() {
     const chain = readTierChain(src);
     if (chain.error) { console.log('⚠ 守卫前提失效：' + chain.error); return 2; }
     const guard = runGuard({ chain, thresholds: th.hpThresholds, verbose: true });
-    const fails = guard.fails.concat(checkCallSiteArity(src));
+    let aritySrc = src;
+    if (!srcArg) {
+        try {
+            aritySrc = src + '\n' + readFileSync(join(REPO, CALLER_SRC), 'utf8');
+        } catch (e) {
+            console.log('⚠ 守卫前提失效：读不到调用点文件 ' + CALLER_SRC + '：' + e.message);
+            return 2;
+        }
+    }
+    const fails = guard.fails.concat(checkCallSiteArity(aritySrc));
     const notes = guard.notes;
     console.log('\n飞天三档跨档判定守卫（阈值 ' + th.hpThresholds.map(t => (t * 100) + '%').join(' / ')
         + '，判定序列 ' + chain.order.join(' → ') + '）');

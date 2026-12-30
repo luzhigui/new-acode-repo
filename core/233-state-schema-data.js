@@ -1,5 +1,6 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.7 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.0.6 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.0.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.0.4 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
@@ -7,7 +8,7 @@
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.6';
+export const VER = 'core/233-state-schema-data.js V1.0.7';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -200,15 +201,15 @@ export const BATTLE_STATE_SCHEMA = {
     // 何太冲·两仪连接对象 uid（建立即绑定不更换；搭档阵亡即视为断连）
     _liangyiPartnerUid:      { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：两仪搭档 uid 改存效果实例 liangyiLink.partnerUid
     // 何太冲·红血额度（每局限一次；血量回升也不再触发）
-    _redBloodUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _redBloodUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 redBloodUsed 实例（314 写/查）
     // 箭靶标记 🎯 剩余回合数（0 = 无标记；何太冲命中刷新为 3）
     _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：何太冲箭靶标记改存 core/248 效果实例 heMark（保留字段兼容旧快照）
     // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/210 每回合开始先 -1、再随机点名置 2）
     _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 soulDrain.rounds（原字段保留兼容旧快照）
     _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _spiderTriggered70:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _spiderTriggered40:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _spiderTriggeredDeath:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _spiderTriggered70:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggered70（380 判定/标记）
+    _spiderTriggered40:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggered40（380 判定/标记）
+    _spiderTriggeredDeath:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggeredDeath（380 判定/标记、323 判断）
     // 本次飞天档位（'70' / '40' / 'death' / 'hatch'）：落地回血依此选 landHealRatio / landHealRatioDeath
     _spiderLandTier:         { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] 已退役：迁 spiderLand.tier（302 读、323 写）
     // 小昭·妹蜘蛛卵：毒/反伤致死绕过飞天 → 原地结茧；卵期计满 2 回合末孵化
@@ -290,7 +291,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 妹永久背水专属（modules/324-elite-mingjiao-brother-laststand）：
     //   一次性触发 / 永久吸血率 / 战士成长累计次数 / 本局永久禁飞天禁变卵
     _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：妹背水触发锁改由效果实例 brotherLastStandUsed 是否存在判定
-    _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：迁 brotherLastStandLeech.ratio（324 写/读）
     _brotherLastStandGrowN:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：背水成长次数改存效果实例 brotherLastStandGrow.n
     _noFlyNoEgg:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：小昭·妹背水后禁飞天禁变卵旗改存效果实例 noFlyNoEgg（实例存在即生效）
     // 背水一战易伤乘率（默认 1 无易伤，触发后设为 1.2 即多受 20% 伤害）
@@ -372,7 +373,7 @@ export const BATTLE_STATE_SCHEMA = {
     _healBan:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 healBan 实例（340 写、237 查）
     // 防化弟子：最近一次「拦毒转奶」的时间戳（render/403 据此挂 🧪 图标 1 秒）
     _antiPoisonPulse:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _antiPoisonCredits:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 防化弟子本回合拦毒次数（回合开始统一结算回奶，2026-12-01）
+    _antiPoisonCredits:      { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：迁 antiPoisonCredits.count（340 读写）
     // 拼命弟子：当前攻击加成层数（每损失满 10% 生命 1 层），层数变化才重挂乘率
     _desperateStacks:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]   // 已退役：拼命弟子已损层数改存效果实例 desperateStacks.stacks
     // 木桩弟子：面板转换（攻归零并并入防/血）只做一次；modules/340 写，同名多实例各自记账
@@ -389,7 +390,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 能量条（2026-12-25）：出手 +10 / 受击随机 3~6，满 100 自动放奥义并清零；modules/373 写、render/403 读
     _energy:                 { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 韦一笑奥义·青翼幻影：永久闪避加成（0~1 比例；modules/373 写、221 闪避规则表读）
-    _energyDodge:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    _energyDodge:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF] 已退役：迁 energyDodge.value（321 写、373 读）
     // 飞行通用奥义·凌空：剩余「被攻击时敌方未命中 +30%」的次数（modules/373 写、221 闪避规则表读）
     _energyFlyerLeft:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：飞行·凌空改存 core/248 效果实例 energyFlyer.charges（保留字段兼容旧快照）
     // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
