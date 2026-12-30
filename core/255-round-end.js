@@ -1,12 +1,14 @@
 // core/255-round-end.js — 回合末端胜负判定与收尾结算（从 core/210 拆出）
-// 预估字节数：约 4.5 KB（4560 字节）
+// 预估字节数：约 4.9 KB（4870 字节）
+// V1.0.1 | 2026-12-29 收尾死亡统一走 resolveDeaths，去掉 finalizeDeaths 静默杀漏死亡事实
 // V1.0.0 | 2026-12-25 从 core/210-battle-round.js 拆出 judgeWinner / finalizeRoundEnd，保持原调用顺序
 import { setDeadFlag } from './218-state-keys.js';
-export const VER = 'core/255-round-end.js V1.0.0';
+export const VER = 'core/255-round-end.js V1.0.1';
 
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitEvent, killUnit, getStat } from './214-battle-shared.js';
+import { emitEvent, killUnit, getStat } from './214-battle-shared.js';
+import { resolveDeaths } from './213-battle-attack-edge.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { destroyHorse } from './205-battle-horse.js';
@@ -81,7 +83,6 @@ export function finalizeRoundEnd(A, B, ctx) {
 
     const endEvents = flushBattleEvents();
 
-    finalizeDeaths(A);
-    finalizeDeaths(B);
+    resolveDeaths(A, B, ctx.log);
     return { winner, done, endEvents };
 }

@@ -1,5 +1,6 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
-// 预估字节数：约 27.5 KB
+// 预估字节数：约 26.8 KB（26818 字节）
+// V1.8.3 | 2026-12-29 奥义·醍醐灌顶 announce 补 restoreActed:true（与武痴恢复行动力同契约，供体检识别行动额度）
 // V1.8.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.8.2（本轮核心改动为架构迁移/拆分收口）
 // V1.8.1 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.8.1，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.5.4 | 2026-12-24 顿悟成佛改为按配置 rolls 掷骰（默认2次），持续4回合
@@ -10,7 +11,7 @@
 // V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
 //          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
 import { setActed, setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/341-common-mech-kongzhi.js V1.8.2';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.8.3';
 import { registerEnergyUlt } from './373-energy-ult.js';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -381,7 +382,7 @@ registerEnergyUlt({
         setActed(unit, false);   // 恢复行动力（与武痴「恢复行动力」同口径）
         addWuChiBonus(unit, p.dodge, p.hit, p.dodgeCap);
         api.emitHpChange(unit);
-        api.announce(`🧘 七项顿悟全拿：攻+${p.atk} 防+${p.def} 血+${p.maxHp} 回血 ${healRaw} 恢复行动力 闪避+${Math.round(p.dodge * 100)}% 命中+${p.hit}%`);
+        api.announce(`🧘 七项顿悟全拿：攻+${p.atk} 防+${p.def} 血+${p.maxHp} 回血 ${healRaw} 恢复行动力 闪避+${Math.round(p.dodge * 100)}% 命中+${p.hit}%`, { restoreActed: true });
         return true;
     }
 });

@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9126-d9-holy-fire-enhance.js V1.0.0';
+export const VER = 'tests/health-rules/9126-d9-holy-fire-enhance.js V1.0.1';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG, getSisterHexEnhance, getBrotherHexEnhance } from '../../core/201-config-5v5.js';
 import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
@@ -14,19 +14,21 @@ function collectTeams(ctx, beforeAllies, beforeEnemies) {
     const sisterUids = new Set();
     const deadUids = new Set();
     const pairs = [
-        [CAMP_TYPES.ALLY, unitsOf(beforeAllies)], [CAMP_TYPES.ENEMY, unitsOf(beforeEnemies)],
-        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.beforeA)], [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.beforeE)],
-        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.UI && ctx.UI.allyTeam)],
-        [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.UI && ctx.UI.enemyTeam)],
-        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.ally)],
-        [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.enemy)]
+        [CAMP_TYPES.ALLY, unitsOf(beforeAllies), true], [CAMP_TYPES.ENEMY, unitsOf(beforeEnemies), true],
+        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.beforeA), true], [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.beforeE), true],
+        // UI.allyTeam/enemyTeam 是终局快照（rules-replay L299-309），只用来补 uid 归属，
+        //   不能把终局阵亡者当开局已死（否则整场误判「无存活姊」）。
+        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.UI && ctx.UI.allyTeam), false],
+        [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.UI && ctx.UI.enemyTeam), false],
+        [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.ally), true],
+        [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.enemy), true]
     ];
-    for (const [camp, units] of pairs) {
+    for (const [camp, units, initial] of pairs) {
         for (const u of units) {
             if (!u || u.uid == null) continue;
             uidCamp[String(u.uid)] = camp;
             if (u.isXiaoZhaoSister) sisterUids.add(String(u.uid));
-            if (u.alive === false) deadUids.add(String(u.uid));
+            if (initial && u.alive === false) deadUids.add(String(u.uid));
         }
     }
     return { uidCamp, sisterUids, deadUids };

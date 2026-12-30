@@ -1,10 +1,11 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 34.0 KB（约 34800 字节）
-// V6.12.2 | 2026-12-29 手动目标清理改 removeEffectInstance(manualTarget)
+// 预估字节数：约 33.6 KB（约 34417 字节）
+// V6.12.2 | 2026-12-29 合并 V6.11.8 步末死亡统一走 resolveDeaths 与 V6.12.0/1 方案A（保留两笔日志）；手动目标清理改 removeEffectInstance(manualTarget)
 // V6.12.1 | 2026-12-29 跳过行动原因判定改读 state._effects 中 spiderEggState.inEgg
 // V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
 //   drain 前记待死数，drain 后变多立即 resolveDeaths 落地（死亡事实进 logs、死亡事件并进本步 evs），不留跨步悬空
+// V6.11.8 | 2026-12-29 步末死亡统一走 resolveDeaths 落 UNIT_DEATH，去掉 finalizeDeaths 静默杀导致的漏死亡事实
 // V6.11.7 | 2026-12-29 被动回血智取后缀改读 zhiQuNote 效果实例
 // V6.11.6 | 2026-12-29 灭绝出手角标改读 miejueAttackCount 实例
 // V6.11.5 | 2026-12-29 回合内癫宿主判定改读 crazyState 实例，七伤角标改读 qiShangDamage 实例
@@ -26,7 +27,7 @@ import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
-import { finalizeDeaths, emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
+import { emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
@@ -443,8 +444,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             currentSide = currentSide === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
         }
 
-        finalizeDeaths(A);
-        finalizeDeaths(B);
+        resolveDeaths(A, B, log);
         const endStateTransitions = [];
         eventBus.emit(SIGNAL_TYPES.ON_ROUND_END, { A, B, log, forced: false, declarations: endStateTransitions });
         for (const decl of endStateTransitions) {

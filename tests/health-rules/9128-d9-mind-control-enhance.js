@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9128-d9-mind-control-enhance.js V1.0.0';
+export const VER = 'tests/health-rules/9128-d9-mind-control-enhance.js V1.0.1';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 import { getSisterHexEnhance } from '../../core/201-config-5v5.js';
 import { isNum, normCamp } from '../_lib/health-rule-helpers.mjs';
@@ -20,19 +20,19 @@ export const rule279 = {
         const sisterUids = new Set();
         const deadUids = new Set();
         const pairs = [
-            [CAMP_TYPES.ALLY, unitsOf(beforeAllies)], [CAMP_TYPES.ENEMY, unitsOf(beforeEnemies)],
-            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.beforeA)], [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.beforeE)],
-            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.UI && ctx.UI.allyTeam)],
-            [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.UI && ctx.UI.enemyTeam)],
-            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.ally)],
-            [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.enemy)]
+            [CAMP_TYPES.ALLY, unitsOf(beforeAllies), true], [CAMP_TYPES.ENEMY, unitsOf(beforeEnemies), true],
+            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.beforeA), true], [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.beforeE), true],
+            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.UI && ctx.UI.allyTeam), false],
+            [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.UI && ctx.UI.enemyTeam), false],
+            [CAMP_TYPES.ALLY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.ally), true],
+            [CAMP_TYPES.ENEMY, unitsOf(ctx && ctx.snapshot && ctx.snapshot.enemy), true]
         ];
-        for (const [camp, units] of pairs) {
+        for (const [camp, units, initial] of pairs) {
             for (const u of units) {
                 if (!u || u.uid == null) continue;
                 uidCamp[String(u.uid)] = camp;
                 if (u.isXiaoZhaoSister) sisterUids.add(String(u.uid));
-                if (u.alive === false) deadUids.add(String(u.uid));
+                if (initial && u.alive === false) deadUids.add(String(u.uid));
             }
         }
         const SIS = getSisterHexEnhance('mindControl');

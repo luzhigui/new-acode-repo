@@ -2,8 +2,9 @@ import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core
 import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-// 预估字节数：约 28.3 KB（28945 字节）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.3';
+// 预估字节数：约 21.8 KB（21774 字节）
+// V1.1.4 | 2026-12-29 蝶变飞回 fact 补 sisterMaxHp，供体检按事件时点核对飞回血量公式（不再误用终局面板）
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.4';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -264,7 +265,8 @@ export function createXiaoZhaoSisterComponent() {
                     hostUid: host ? host.uid : null,
                     sisterAtk: sister.atk,
                     sisterDef: sister.def,
-                    sisterHp: sister.hp
+                    sisterHp: sister.hp,
+                    sisterMaxHp: sister.maxHp
                 });
             emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostUid: host ? host.uid : null }, log);
         },
