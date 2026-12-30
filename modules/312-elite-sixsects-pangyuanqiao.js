@@ -8,7 +8,7 @@
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 pangYuanQiao.mangZhuang
 //   （10 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    per-round pendingDecl 改存模块级 WeakMap<inst, decl>，不新增 state 字段）。
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.2';
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V8.0.0';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -206,22 +206,12 @@ registerAbilityCard({
                 }
             }
         },
-        // 嘲讽的强制执行：被嘲讽者本回合每次选目标都改成胖远桥
-        {
-            when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
-            priority: L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE,
-            handler(ctx, data) {
-                const pang = ctx.holder;
-                const u = data.unit;
-                if (!u || !u.state) return;
-                if (isCCImmune(u)) return;   // 霸体免疫嘲讽
-                if (!u.state._tauntedByPang) return;
-                if (data.declaration && data.declaration.targetRuleApplied) return;
-                if (hasHeroFlag(u, 'isYangXiao')) return;
-                if (!pang.alive || !canBeTargeted(pang)) return;
-                data.declaration.targetResult = pang;
-            }
-        },
+        // 嘲讽的强制执行 V8.0.0（2026-12-30 迁统一层）：从 BEFORE_SELECT_TARGET 钩子（写 targetResult）
+        //   迁成声明式 targetFilters 候选池过滤器——与寒离飒强化嘲讽同层同执行（core/247 装卡统一注册 →
+        //   core/257 统一执行）。行为变更：候选池收窄先于声明钩子 ⇒ 嘲讽压制 targetRule（宋青书等自带
+        //   选敌规则的单位也会被拉来打胖远桥），两套嘲讽口径自此一致（老板拍板）。
+        //   豁免规则原样搬运：霸体免疫 / 杨逍豁免 / 胖远桥阵亡或不可选中时放行默认选敌。
+        //   施加与复位（_tauntedByPang 的挂/清）仍在下方 triggers 里，只换执行层。
         // 未命中 / 被闪避路径的复位点
         {
             when: SIGNAL_TYPES.AFTER_MISS,
@@ -229,6 +219,21 @@ registerAbilityCard({
             handler(ctx, data) {
                 const pang = ctx.holder;
                 if (data.unit === pang) pang.state._clumsyHit = false;
+            }
+        }
+    ],
+    targetFilters: [
+        {
+            id: 'pangTauntForce',
+            fn(ctx, unit, candidates) {
+                const pang = ctx.holder;
+                if (!unit || !unit.state) return null;
+                if (isCCImmune(unit)) return null;   // 霸体免疫嘲讽
+                if (!unit.state._tauntedByPang) return null;
+                if (hasHeroFlag(unit, 'isYangXiao')) return null;
+                if (!pang.alive || !canBeTargeted(pang)) return null;
+                const hit = (candidates || []).find(c => c && c.uid === pang.uid);
+                return hit ? [hit] : null;           // 池里没他（极端情况）不干预，照默认打
             }
         }
     ]
