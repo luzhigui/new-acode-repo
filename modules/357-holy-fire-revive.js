@@ -1,9 +1,10 @@
 // modules/357-holy-fire-revive.js — 圣火不熄复活实现（记名额/落位复活/回合兜底/注册），从 modules/351 拆出
 // 预估字节数：约 11.6 KB（11926 字节）
+// V1.0.2 | 2026-12-29 圣火团队/独立名额标记、使用次数与复活账（原 _holyFire 族4键）迁入效果实例 holyFireLedger
 // V1.0.1 | 2026-12-29 圣火复活清卵修正判定改读 isInSpiderEgg
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出圣火不熄复活
 import { setActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/357-holy-fire-revive.js V1.0.1';
+export const VER = 'modules/357-holy-fire-revive.js V1.0.2';
 import { isHorseUnit, isXiaoZhaoBrotherUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -15,6 +16,9 @@ import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithP
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
 import { isInSpiderEgg } from './380-xiaozhao-brother-helpers.js';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+const hfOf = (u) => (u ? getEffectInstance(u, 'holyFireLedger') : null) || {};
+const setHf = (u, patch) => { addEffectInstance(u, 'holyFireLedger', Object.assign({ owner: u.name, label: '圣火令名额账本', rounds: 0 }, patch)); };
 
 const C = CONFIG;
 // 圣火不熄（海克斯·死亡交互）：每局首次己方（非巨马）单位阵亡 → 该单位原地复活。
@@ -34,28 +38,27 @@ export function submitHolyFireRecord(data) {
         //   _holyFireUses 记在阵亡者本人 state（跨回合存活），故同一人第二次阵亡也能累加。
         const hfEnh = isSisterHexEnhanced(owner) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
         const reviveCount = (hfEnh && hfEnh.reviveCount != null) ? hfEnh.reviveCount : 1;
-        const usedCount = owner.reduce((n, u) => n + (((u.state && u.state._holyFireUses) || 0) + (u.state && u.state._holyFire === 'pending' ? 1 : 0)), 0);
-        const pendingExists = owner.some(u => u.state && u.state._holyFire === 'pending');
+        const usedCount = owner.reduce((n, u) => n + ((hfOf(u).uses || 0) + (hfOf(u).teamMark === 'pending' ? 1 : 0)), 0);
+        const pendingExists = owner.some(u => hfOf(u).teamMark === 'pending');
         if (!pendingExists && usedCount < reviveCount) {
             const victim = (data.deadUnits || []).find(u => u && owner.includes(u) && !isHorseUnit(u) && !isSummonUnit(u));
-            if (victim && victim.pos != null) victim.state._holyFire = 'pending';
+            if (victim && victim.pos != null) setHf(victim, { teamMark: 'pending' });
         }
     }
     // 妹永久补 holyFire：小昭·妹自己阵亡，独立名额再复活一次。
     for (const team of teams) {
         const bro = (data.deadUnits || []).find(u => u && team.includes(u) && isXiaoZhaoBrotherUnit(u) && !isHorseUnit(u) && !isSummonUnit(u));
         if (!bro || bro.pos == null) continue;
-        if (bro.state._holyFire === 'pending') continue;
-        if (bro.state._holyFireSelf === 'pending' || bro.state._holyFireSelf === 'used') continue;
+        if (hfOf(bro).teamMark === 'pending') continue;
+        const bsm = hfOf(bro).selfMark; if (bsm === 'pending' || bsm === 'used') continue;
         // 用 isBrotherHerselfWithPermanent 而非 hasBrotherPermanent：bro 已阵亡（alive=false），后者恒 false 会废掉独立复活名额
         if (!isBrotherHerselfWithPermanent(bro, BUFF_TYPES.HOLY_FIRE)) continue;
-        bro.state._holyFireSelf = 'pending';
+        setHf(bro, { selfMark: 'pending' });
     }
 }
 
 function reviveHolyFireUnit(u, team, log, slot) {
-    const mark = slot === 'self' ? '_holyFireSelf' : '_holyFire';
-    // 复活前补账（体检转交，保守方案）：毒 DOT 等在回合开始把血打到 0 只停成 _pendingDeath，
+        // 复活前补账（体检转交，保守方案）：毒 DOT 等在回合开始把血打到 0 只停成 _pendingDeath，
     //   若在 resolveDeaths 之前被复活，_pendingDeath 会被直接清掉、死亡永不再结算 → 该 uid 从未被登记死亡。
     //   这里在复活动作之前补一条 UNIT_DEATH（零时机变化：不改判死/不改结算顺序）。
     //   _pendingDeath 仍为真 ⇒ 从未走过 resolveDeaths，不会与正式死亡登记重复。
@@ -65,7 +68,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
             reason: '复活前补账（待死未结算）', hpBefore: u.hp, hpAfter: u.hp
         });
     }
-    u.state[mark] = 'used';
+    if (slot === 'self') setHf(u, { selfMark: 'used' }); else setHf(u, { teamMark: 'used' });
         // 姊增强接线：复活方小昭·姊存活在场 → 回血 40%→60%（hexEnhance.holyFire）
     const enhance = isSisterHexEnhanced(team) ? (getSkillParams('小昭', 'hexEnhance').holyFire || null) : null;
     // 妹永久名额（slot='self'）回血固定 30%（content.buffs.holyFire.brotherReviveRatio），
@@ -85,12 +88,12 @@ function reviveHolyFireUnit(u, team, log, slot) {
         // 姊强化：首复活 70% / 次复活 40%（读 002 sister.holyFire，按**全队**已复活次数选档）；无强化回落普通版
         //   档位必须按队伍累计：名额（reviveCount=2）是队伍级的，若按被复活者自己的 _holyFireUses 选档，
         //   第二个复活的角色仍会拿到 70%（2026-11-14 实机：张中 复活回 109，应为 40%）。
-        const used = (team || []).reduce((n, x) => n + (((x && x.state && x.state._holyFireUses) || 0)), 0);
+        const used = (team || []).reduce((n, x) => n + (hfOf(x).uses || 0), 0);
         ratio = enhance
             ? (used === 0 ? (enhance.firstReviveRatio != null ? enhance.firstReviveRatio : 1.0)
                           : (enhance.secondReviveRatio != null ? enhance.secondReviveRatio : 0.7))
             : requireBuffField('holyFire', 'reviveRatio');
-        u.state._holyFireUses = used + 1;
+        setHf(u, { uses: used + 1 });
         reviveTier = used + 1;        // 第几次复活（体检按档位反推 70% / 40%）
     }
     // 落位取格：原格若被活人占（召唤物/换位挤进来）→ core/205 findFreePos 按「原格+1 环形顺延」取首个空位
@@ -117,7 +120,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
     //   回合中复活（BEFORE_STATE_TRANSITION）本轮没动过就补上这一手，动过则多给一手（每局仅 1 次，代价可控）；
     //   回合开始兜底同口径。
     setActed(u, false);
-    emitHpChange(u, { _stunned: false });
+    emitHpChange(u, { _stunned: false, _effects: u.state._effects });
     // 圣火不熄复活是唯一不走 spawnUnit 的登场路径：补发统一「单位登场」信号（2026-12-08）
     eventBus.emit(SIGNAL_TYPES.ON_UNIT_SPAWNED, { unit: u, team, log: null });
     // 复活账（体检归账）：实际回复量/原始量/档位/名额写进本人 state，随每回合 BUFF_SUMMARY 下发；
@@ -129,8 +132,7 @@ function reviveHolyFireUnit(u, team, log, slot) {
         heal: reviveHeal, raw: reviveRaw, maxHp: u.maxHp,
         hpBefore: hpBeforeRevive, hpAfter: u.hp
     };
-    if (!u.state._holyFireRevives) u.state._holyFireRevives = [];
-    u.state._holyFireRevives.push(rec);
+    setHf(u, { revives: [...(hfOf(u).revives || []), rec] });
     if (log) {
         pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, {
             unitName: u.name, unitUid: u.uid, camp: u.camp, skillName: '圣火不熄',
@@ -147,9 +149,9 @@ function reviveHolyFireUnit(u, team, log, slot) {
 export function flushHolyFire(data) {
     for (const team of [data.A, data.B]) {
         if (!team) continue;
-        const victim = team.find(u => u.state && u.state._holyFire === 'pending');
+        const victim = team.find(u => hfOf(u).teamMark === 'pending');
         if (victim) reviveHolyFireUnit(victim, team, data.log);
-        const bro = team.find(u => u.state && u.state._holyFireSelf === 'pending');
+        const bro = team.find(u => hfOf(u).selfMark === 'pending');
         if (bro) reviveHolyFireUnit(bro, team, data.log, 'self');
     }
 }
@@ -158,9 +160,9 @@ export function flushHolyFire(data) {
 export function flushHolyFireRoundStart(data) {
     for (const team of [data.A, data.B]) {
         if (!team) continue;
-        const victim = team.find(u => u.state && u.state._holyFire === 'pending');
+        const victim = team.find(u => hfOf(u).teamMark === 'pending');
         if (victim) reviveHolyFireUnit(victim, team, data.log);
-        const bro = team.find(u => u.state && u.state._holyFireSelf === 'pending');
+        const bro = team.find(u => hfOf(u).selfMark === 'pending');
         if (bro) reviveHolyFireUnit(bro, team, data.log, 'self');
     }
 }

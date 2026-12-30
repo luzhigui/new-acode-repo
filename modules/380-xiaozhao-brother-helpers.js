@@ -1,6 +1,7 @@
 // modules/380-xiaozhao-brother-helpers.js — 小昭·妹 结茧/孵化/档位判定辅助（从 modules/323 拆出）
 // 预估字节数：约 8.0 KB（8200 字节）
-export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.1';
+export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.2';
+// V1.0.2 | 2026-12-29 修 setSpiderEggState 局部更新覆盖已有字段隐患（已有实例只合并 patch，不再回填默认值）
 // V1.0.1 | 2026-12-29 蛛卵生命周期四字段（_spiderEgg/_spiderEggRounds/_spiderEggUsed/_spiderEggHatch）迁入效果实例 spiderEggState 并导出读写助手
 
 import { setPendingDeath } from '../core/218-state-keys.js';
@@ -27,7 +28,9 @@ export function findBrotherBody(A) {
 export function getSpiderEggState(u) { return getEffectInstance(u, 'spiderEggState') || {}; }
 export function isInSpiderEgg(u) { return !!getSpiderEggState(u).inEgg; }
 export function setSpiderEggState(u, patch) {
-    addEffectInstance(u, 'spiderEggState', Object.assign({ owner: u.name, label: '蜘蛛卵生命周期', rounds: 0, inEgg: false, used: false, hatch: false }, patch));
+    const cur = getEffectInstance(u, 'spiderEggState');
+    if (cur) addEffectInstance(u, 'spiderEggState', patch);
+    else addEffectInstance(u, 'spiderEggState', Object.assign({ owner: u.name, label: '蜘蛛卵生命周期', rounds: 0, inEgg: false, used: false, hatch: false }, patch));
 }
 export const SPIDER_TIER_REASON = { '70': '血量即将低于70%', '40': '血量即将低于40%', 'death': '即将阵亡', hatch: '蜘蛛孵化' };
 export function decideSpiderTier(state, maxHp, hpBefore, hpAfter, fp) {

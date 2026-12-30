@@ -1,5 +1,5 @@
 {
- "ver": "9a08b496891022a70879fc73724103de8ff1b4518861b53b3054127d03945bbf",
+ "ver": "42d328ec6e78e50ed16ce4a62163fd48928224cc3ec4c7fbdfd14bdf8ce8a2e1",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -61,7 +61,7 @@
   ],
   [
    "core/210-battle-round.js",
-   "233e95bfe5f7c33f944466e0e8e0f6a3ec645f1d42ea51d8186262346d16ace4"
+   "709ca3efc611c4e340d0b813029550a0863de50122514d51c0b0da4c871cd316"
   ],
   [
    "core/211-battle-attack-steps.js",
@@ -125,7 +125,7 @@
   ],
   [
    "core/227-battle-round-prep.js",
-   "1c91f8f72039337a7a901cf500e1a6e111c87f14934f4814a062d6dfacbe05c5"
+   "0fa0a396722d81b0d980b0676c5437e3638431cb6aeb67a6d41bece8aa9e3a8d"
   ],
   [
    "core/228-battle-attack-helpers.js",
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "018144d8b6ddb3f117f16f0c903391db5a4e188114d861dee757082d801cf492"
+   "51cc2cad3bf7995aae9cab57cb39e08911afbe1a1a103a662435a7e2fa7bbf0b"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -165,7 +165,7 @@
   ],
   [
    "core/237-battle-state-ops.js",
-   "7ed12a8798b3ae09955c2a6af227ff157ad9842781219a0ef7caaef8835875fc"
+   "33eaa5c16bc5308729f4842af0e3331a5c81054759065bdc8f1a2b9ee95e9a28"
   ],
   [
    "core/238-position-ops.js",
@@ -245,7 +245,7 @@
   ],
   [
    "core/257-attack-select-target.js",
-   "3ebca12a6c46953f29ab541b0aaef544b28711e696d9be516bf56f7ba7e76469"
+   "e60c7e3fc44712b8cfc114f3599e01be12a2c79a7d34a7061a96056657bc9344"
   ],
   [
    "core/258-attack-hit.js",
@@ -517,7 +517,7 @@
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
-   "38530b1c9f14a758c98a87cca09d0d377d6ccafa644402b12d9d40d9f60a062e"
+   "336049c90b761d8d048e2a6e5c7e4d86db8543c1b3e519c2e2c230c306f66036"
   ],
   [
    "modules/313-elite-sixsects-miejueshitai.js",
@@ -529,7 +529,7 @@
   ],
   [
    "modules/315-elite-sixsects-tangwenliang.js",
-   "100feaa3170146a1f2f269358bab7333d2321808e27355368679858281fdac29"
+   "c7920429a91631581b063b7f9dab549382a837456e23ba914e3f71bef39fd98c"
   ],
   [
    "modules/316-elite-sixsects-kongjian.js",
@@ -573,7 +573,7 @@
   ],
   [
    "modules/326-elite-mingjiao-xiexun.js",
-   "3228bd6b76f98d2a805aafa1a5b4df9ab51e77358d48e0c9edfe88def1eed4f2"
+   "2860e195c5b03ace6af7d5b82ffa5465e47ea8b1d7ff01779f5024c049f5b7f3"
   ],
   [
    "modules/327-elite-mingjiao-yangxiao.js",
@@ -601,7 +601,7 @@
   ],
   [
    "modules/333-elite-mingjiao-crazy.js",
-   "5a2d317b187d4db30d1565c076c724ab51c2bf89fc4f35dead0993288497c983"
+   "37a6ac5a9b4aadf7f2d5e245e0e86383f40458f52895996e7d34197c05649265"
   ],
   [
    "modules/334-common-absorb.js",
@@ -609,7 +609,7 @@
   ],
   [
    "modules/336-elite-sixsects-yuanzhen.js",
-   "629461b74a34fd439e4a4f96c744eba884ca03e67c4dd11e1cc692835f4695b3"
+   "18a72e7e934849f1c4eaba706df2fb39e25c9383ea1da9784b5c3f96f94f3e92"
   ],
   [
    "modules/337-elite-mingjiao-zhuangzheng.js",
@@ -621,7 +621,7 @@
   ],
   [
    "modules/339-elite-mingjiao-zhangzhong.js",
-   "6c265e7f6afa3f5b4c42aa334e0522667e3fd7bc1a6d298c0da20f23c2916044"
+   "abcf9beeb2ade2ae9df1216c3cbed0e64adc942c2b9d5c9d62129b12269815b1"
   ],
   [
    "modules/340-common-mech-disciples.js",
@@ -693,7 +693,7 @@
   ],
   [
    "modules/357-holy-fire-revive.js",
-   "5446f560cabdf679b498171bfc2ac995c2e5bc51bda45a81e90d99b91e15b87f"
+   "14d3e091fcfd7e00ec72dbdea19fb5921610d30af195b9779b1bb93f52e0f225"
   ],
   [
    "modules/358-hex-effect-impls.js",
@@ -781,11 +781,11 @@
   ],
   [
    "modules/379-elite-shared-effects.js",
-   "11f5e3cfe428f658d67f0c5e5cd2f5883ae65300bc8dee2dab4414cf730616a0"
+   "92db34ff5ccab02d392477c0ea01cc9e491eecd3b45bd2453fd9de37f60028c4"
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
-   "d747cf9e526b8824cf61cf7e1599be0d8dc8de1fd9a9691c7fbc6a48f46bbf9b"
+   "f6bde9e67bbfbaaae4c7e0cb6f113f13e812f4013a82acc559c8b5db8893e234"
   ],
   [
    "modules/381-effect-blocks.js",
@@ -837,7 +837,7 @@
   ],
   [
    "player/512-battle-flow.js",
-   "030fe1420f9fc3e9a15aa77246109796eba2819e7907233f63323009087b5411"
+   "928388e9f1ada377448b10537e3bb076e3383ef61a86e9f973f974297eb6724d"
   ],
   [
    "player/513-battle-export.js",

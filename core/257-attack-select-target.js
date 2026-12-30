@@ -1,9 +1,10 @@
 // core/257-attack-select-target.js — 攻击链步骤1：选择攻击目标（从 core/212 拆出）
 // 预估字节数：约 6.1 KB（6285 字节）
+// V1.0.2 | 2026-12-29 手动目标选择改读 manualTarget.targetUid
 // V1.0.1 | 2026-12-25 #428 编号重复收口：由 core/247-attack-select-target.js 重命名为 core/257-attack-select-target.js
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/257-attack-select-target.js V1.0.1';
+export const VER = 'core/257-attack-select-target.js V1.0.2';
 import { isHorseUnit } from './232-unit-kind.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
@@ -22,6 +23,7 @@ import { hasBrotherPermanent } from './203-battle-utils.js';
 import { isControlled, isCCImmune } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getTokenDropModifiers } from './208-registry-elite.js';
+import { getEffectInstance } from './248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -32,8 +34,9 @@ export function selectAttackTarget(unit, enemySide, allySide, log = null) {
     const meleeLegal = getMeleeLegalTargetSet(unit, enemySide);
     // 张无忌专属·我命由我（2026-11-13）：手动拖拽目标优先——命中即用，跳过裁判与随机选目标。
     //   手动目标已不可选（死亡/飞天/附身）**或近战够不着（后排）** → 落回正常选目标链路。
-    if (unit.state && unit.state._manualTargetUid) {
-        const manual = enemySide.find(u => u.uid === unit.state._manualTargetUid && canBeTargeted(u));
+    const mtUid = unit ? (getEffectInstance(unit, 'manualTarget') || {}).targetUid : null;
+    if (mtUid) {
+        const manual = enemySide.find(u => u.uid === mtUid && canBeTargeted(u));
         // 判定集为空（算不出任何地面前排）时，手动目标直接放行：UI 在同样条件下全亮，两边口径一致，
         //   杜绝「场上有人、UI 全灰、拖上去被判非法 → 落回随机」。
         if (manual && (isMeleeLegalTarget(unit, manual, enemySide)

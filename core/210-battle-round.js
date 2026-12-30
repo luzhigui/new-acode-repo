@@ -1,6 +1,7 @@
 import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 34.0 KB（约 34800 字节）
+// V6.12.2 | 2026-12-29 手动目标清理改 removeEffectInstance(manualTarget)
 // V6.12.1 | 2026-12-29 跳过行动原因判定改读 state._effects 中 spiderEggState.inEgg
 // V6.12.0 | 2026-12-29 方案A：makeStep 开头 drain 补放的奥义（炎魔狮王·炎爆·过载 / 魔化谢逊·魔化狂潮）可能当场打死人——
 //   drain 前记待死数，drain 后变多立即 resolveDeaths 落地（死亡事实进 logs、死亡事件并进本步 evs），不留跨步悬空
@@ -15,7 +16,7 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.12.1';
+export const VER = 'core/210-battle-round.js V6.12.2';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
@@ -392,7 +393,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         // 范遥·毁容潜伏：潜伏跳过不算一次出手，不能把本轮行动机会切给对面（应继续轮到己方队友）
         const lurkingSkip = !!(unit.state && unit.state._lurking);
         processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUids?.[0] ?? null);
-        if (unit.state && unit.state._manualTargetUid) delete unit.state._manualTargetUid;
+        removeEffectInstance(unit, 'manualTarget');
         resolveDeaths(A, B, log);
         // 行动完成广播（攻击成功/未命中/被闪避都算走完一次）；带 A/B 供武痴在本组末结算群体属性变化
         eventBus.emit(SIGNAL_TYPES.ON_UNIT_ACTED, { unit, A, B, allySide, enemySide, log });

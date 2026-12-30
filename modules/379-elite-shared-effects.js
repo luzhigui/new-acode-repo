@@ -1,7 +1,8 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.1';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.2';
+// V1.0.2 | 2026-12-29 共享效果击杀归因改读 deathKiller.killerUid
 // V1.0.1 | 2026-12-29 妹背水后团队海克斯豁免判定改读 brotherLastStandUsed 实例
 
 import { hasHeroFlag } from '../core/202-unit.js';
@@ -15,7 +16,7 @@ import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
-import { hasEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
 // 永久海克斯 — 仅小昭·妹可用（isXiaoZhaoBrother）；姊走 hexEnhance 增强路线，不继承永久效果
 
 export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) {
@@ -85,7 +86,7 @@ export function registerFlyerKillGrowth() {
         handler: (data) => {
             for (const dead of (data.deadUnits || [])) {
                 if (dead.camp === CAMP_TYPES.ALLY) continue;        // 只算杀敌，队友误伤/自损不计
-                const killerUid = dead.state && dead.state._killerUid;   // core/214 applyStatChange 致命伤害时写入
+                const killerUid = dead ? (getEffectInstance(dead, 'deathKiller') || {}).killerUid : null;   // core/214 applyStatChange 致命伤害时写入
                 if (!killerUid) continue;
                 // 毒死 / 反伤死 / 自损死不算击杀（_killCredit 由 core/214 写入）
                 if (dead.state && dead.state._killCredit === false) continue;

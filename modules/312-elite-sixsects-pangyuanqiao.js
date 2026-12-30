@@ -1,5 +1,6 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
 // 预估字节数：约 13.8 KB（14100 字节）
+// V7.0.3 | 2026-12-29 胖远桥失手标记与倍率（原 _clumsyHit/_clumsyMult）合并迁入效果实例 pangClumsyStrike（实例存在即失手）
 // V7.0.2 | 2026-12-29 胖元桥癫联动改判读 crazyState 效果实例
 // V7.0.1 | 2026-12-27 体检 #476：莽撞·挨打加攻的公告调用修实参——原把 `data.group` 当 log 传给 pushSkillAnnounce
 //   （形参错位，group 对象没有 push ⇒ EventBus 监听器抛 TypeError 并吞掉后续 stealAtkFrom 偷攻），改为
@@ -8,7 +9,7 @@
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 pangYuanQiao.mangZhuang
 //   （10 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    per-round pendingDecl 改存模块级 WeakMap<inst, decl>，不新增 state 字段）。
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.2';
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.3';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -20,7 +21,7 @@ import { EFFECT_TYPES, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { hasEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 // 胖远桥（六大派·武当·战士）：莽撞 / 正义国字脸 / 年轻气盛
 // 三个技能全在本技能卡闭环：击退/眩晕复用 core/214 的公共 fact；出手声明走 SKILL_ANNOUNCE（出手帧落行），
@@ -91,7 +92,7 @@ registerAbilityCard({
                 if (data.unit !== pang || !pang.alive) return;
                 const face = requireSkillParams('胖远桥', 'righteousFace');
                 const young = requireSkillParams('胖远桥', 'youngBlood');
-                pang.state._clumsyHit = false;
+                removeEffectInstance(pang, 'pangClumsyStrike');
                 pang.state._tauntFired = false;
                 _pendingDecl.set(ctx.inst, null);
                 const cands = (data.validTargets || []).filter(t => t && t.alive && t !== pang);
@@ -104,14 +105,14 @@ registerAbilityCard({
                 const clumsyRoll = rng.next();
                 if (clumsyRoll < clumsyProb) {
                     const steps = Math.round((young.dmgMultMax - young.dmgMultMin) / young.dmgMultStep) + 1;
-                    pang.state._clumsyMult = Math.round((young.dmgMultMin + rng.nextInt(0, steps - 1) * young.dmgMultStep) * 10) / 10;
+                    const clumsyMultVal = Math.round((young.dmgMultMin + rng.nextInt(0, steps - 1) * young.dmgMultStep) * 10) / 10;
                     if (!hasEffectInstance(pang, 'crazyState')) {
                         const pool = buildTargetCandidates(pang, [data.enemySide], { rng });
                         if (pool.length === 0) return;
                         data.declaration.targetResult = pool[rng.nextInt(0, pool.length - 1)];
                     }
-                    pang.state._clumsyHit = true;
-                    _pendingDecl.set(ctx.inst, { kind: 'clumsy', mult: pang.state._clumsyMult });
+                    addEffectInstance(pang, 'pangClumsyStrike', { owner: pang.name, label: '年轻气盛失手', mult: clumsyMultVal, rounds: 0 });
+                    _pendingDecl.set(ctx.inst, { kind: 'clumsy', mult: clumsyMultVal });
                     return;
                 }
                 const allEnemies = (data.enemySide || []).filter(t => t && t.alive && t !== pang);
@@ -172,9 +173,9 @@ registerAbilityCard({
             priority: L.BEFORE_DAMAGE_CALC.PANG_YOUNG_MULT,
             handler(ctx, data) {
                 const pang = ctx.holder;
-                if (data.unit !== pang || !pang.state._clumsyHit) return;
+                if (data.unit !== pang || !hasEffectInstance(pang, 'pangClumsyStrike')) return;
                 const young = requireSkillParams('胖远桥', 'youngBlood');
-                data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: pang.state._clumsyMult || young.dmgMultMin, source: pang, label: '年轻气盛' });
+                data.declarations.push({ type: EFFECT_TYPES.DMG_MULTIPLIER, value: (getEffectInstance(pang, 'pangClumsyStrike') || {}).mult || young.dmgMultMin, source: pang, label: '年轻气盛' });
             }
         },
         // 年轻气盛：命中后击退（退无可退则眩晕）
@@ -183,8 +184,8 @@ registerAbilityCard({
             priority: L.HIT_CONFIRMED.PANG_CLUMSY_LOG,
             handler(ctx, data) {
                 const pang = ctx.holder, A = ctx.A, B = ctx.B;
-                if (data.unit !== pang || !pang.state._clumsyHit) return;
-                pang.state._clumsyHit = false;
+                if (data.unit !== pang || !hasEffectInstance(pang, 'pangClumsyStrike')) return;
+                removeEffectInstance(pang, 'pangClumsyStrike');
                 const tgt = data.target;
                 if (!tgt || !tgt.alive) return;
                 if (data.group && data.group.data) data.group.data.pangClumsy = true;
@@ -228,7 +229,7 @@ registerAbilityCard({
             priority: L.AFTER_MISS.PANG_CLEAR,
             handler(ctx, data) {
                 const pang = ctx.holder;
-                if (data.unit === pang) pang.state._clumsyHit = false;
+                if (data.unit === pang) removeEffectInstance(pang, 'pangClumsyStrike');
             }
         }
     ]

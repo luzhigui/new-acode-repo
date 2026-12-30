@@ -1,20 +1,21 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.2.5 | 2026-12-29 击杀归因（原 _killerUid）迁入效果实例 deathKiller.killerUid
 // V1.2.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.2.4（本轮核心改动为架构迁移/拆分收口）
 // V1.2.0 | 2026-12-25 阶段 1.1：属性直写收口到 withStatWrite（applyStatChange/refreshMaxHp/rebasePanel）
 // V1.1.1 | 2026-12-25 HP_CHANGE 事件补传 _shieldExtra，四池护盾变更状态账完整
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.4';
+export const VER = 'core/237-battle-state-ops.js V1.2.5';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
-import { getEffectInstance, getPoisonPayload } from './248-effect-instances.js';
+import { getEffectInstance, getPoisonPayload, addEffectInstance } from './248-effect-instances.js';
 import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
@@ -205,7 +206,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         //   source 为空（死亡结算/自损）不写入；有 source 即覆盖 = 补刀者算最后一击的凶手
         // 只在「血从 >0 被打到 ≤0」的那一下记账，后续任何对尸体的扣血都不覆盖
         if (source && source.uid && oldVal > 0) {
-            target.state._killerUid = source.uid;
+            addEffectInstance(target, 'deathKiller', { owner: target.name, label: '致命一击归因', killerUid: source.uid, rounds: 0 });
             // 毒死 / 反伤死 / 自损死不算击杀；_killerUid 照写供追溯（唐文亮、周颠读它找凶手）
             const dt = damageType || DAMAGE_TYPES.TRUE;
             target.state._killCredit = (dt !== DAMAGE_TYPES.DOT && dt !== DAMAGE_TYPES.REFLECT && dt !== DAMAGE_TYPES.SELF);

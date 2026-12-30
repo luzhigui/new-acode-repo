@@ -274,7 +274,7 @@ export const BATTLE_STATE_SCHEMA = {
     _zhangTauntDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 张无忌·我命由我（2026-11-13）：拖拽选目标窗（ui/724）写入，core/212 选目标时优先读、core/210 回合收尾清；
     //   此前只写未登记 ⇒ clone 撞 assertStateFullyRegistered（浏览器端同样炸）
-    _manualTargetUid:        { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _manualTargetUid:        { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：手动指定目标 uid 改存效果实例 manualTarget.targetUid
 
     // 张三丰：第十回合严阵以待
     _roundCountForFortify:   { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
@@ -295,9 +295,9 @@ export const BATTLE_STATE_SCHEMA = {
     // 胖远桥：莽撞 / 正义国字脸 / 年轻气盛
     // _clumsyHit / _tauntFired 都是「仅本次攻击内有效」的标记，
     // 各自有明确复位点，登记在这里只为统一 clone 口径（回合级字段见 ROUND_STATE_SCHEMA）
-    _clumsyHit:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _clumsyHit:              { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：失手标记改存效果实例 pangClumsyStrike（实例存在即失手）
     _tauntFired:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _clumsyMult:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _clumsyMult:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：失手倍率改存效果实例 pangClumsyStrike.mult
 
     // 灭绝师太：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
     // 出手次数含反击/跟随这类被动出手（原设计）；三击不落标记，两处按 _attackCount 现算
@@ -308,15 +308,15 @@ export const BATTLE_STATE_SCHEMA = {
     _pendingZhouPos:         { type: STATE_FIELD_TYPES.NUMBER,  default: -1 },   // [STATE]
     // 圣火不熄海克斯：每局首次己方非巨马阵亡时写在阵亡者本体上——'pending' 待复活 / 'used' 本局已复活。
     //   必须 battle 级（跨回合保留）：队伍数组每回合重建，挂数组过不了回合边界（同 _pendingZhouPos 理由）
-    _holyFire:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _holyFire:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：圣火团队名额标记改存效果实例 holyFireLedger.teamMark
     // 团队圣火名额已用次数：记在阵亡者本人（跨回合存活），判名额时按队伍求和
-    _holyFireUses:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _holyFireUses:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：圣火已用计数改存效果实例 holyFireLedger.uses
     // 小昭·妹专属复活名额：妹永久 holyFire 的独立名额，与团队 _holyFire 名额叠加、互不占用
-    _holyFireSelf:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _holyFireSelf:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：圣火独立名额标记改存效果实例 holyFireLedger.selfMark
     // 圣火不熄复活账（体检转交）：每次圣火复活逐条记录 {uid,name,camp,slot,tier,ratio,heal,raw,maxHp,hpBefore,hpAfter}
     //   （modules/357 applyHolyFireRevive 写入，写在阵亡者本人，跨回合存活）；
     //   摘要随团队圣火 buff 全量下发，体检按 uid 逐条归账。必须 battle 级——队伍数组每回合重建，挂数组过不了回合边界
-    _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _holyFireRevives:        { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] // 已退役：圣火复活明细账改存效果实例 holyFireLedger.revives
     // 杨逍·点穴冷却：同一目标 cdRounds 回合内最多被点一次（回合开始递减，>0 即免疫本次点穴判定）
     _dianXueCd:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：点脉冷却改存效果实例 dianXueCd.rounds
     // 杨逍·截脉（禁疗❌）：点穴命中同时挂上 rounds 回合，{ rounds: 剩余回合数, ratio: 治疗/吸血回复乘率 }。
@@ -358,7 +358,7 @@ export const BATTLE_STATE_SCHEMA = {
     _flyerKillCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _pendingDeath:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.PENDING_DEATH] },   // [FLAG]
     // 击杀者记账（uid 非引用）：core/214 致死出口写入，唐文亮「同归于尽」反噬击杀者用（modules/315 读）
-    _killerUid:              { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _killerUid:              { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：致命一击凶手 uid 改存效果实例 deathKiller.killerUid
     // 本次致命伤害是否算「击杀」（毒死/反伤死/自损死不记击杀，但 _killerUid 照写供追溯）
     _killCredit:             { type: STATE_FIELD_TYPES.BOOLEAN, default: true },   // [FLAG]
     // 寒离飒·控制免疫标记（modules/358 惑心换位 / core/212 攻击链 / core/214 控制判定读取；持久化与现状一致放 battle 级）
@@ -420,7 +420,7 @@ export const BATTLE_STATE_SCHEMA = {
 
     // 少林圆真·现原形（modules/336）：已现形 / 开局那一次概率已掷过（整场级，跨回合克隆保留）
     _yuanzhenRevealed:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：圆真现形标记改存效果实例 yuanZhenReveal
-    _yuanzhenOpenRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _yuanzhenOpenRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：开场掷骰锁改存效果实例 yuanZhenOpenRoll
     // 改名前的原名（modules/336 现形时写 '少林圆真'）：core/216 withRuntimeCamp 按 content 声明名查不到本体时
     //   靠它反查阵营（2026-12-14 删机制级 camp 后，阵营只能从运行时 unit.camp 取）
     _originName:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
@@ -455,7 +455,7 @@ export const BATTLE_STATE_SCHEMA = {
     _xieXunBetraySummonUid:  { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX] // 已退役：反噬召唤物uid改存效果实例 xieXunBetray.summonUid
     _xieXunBetrayHpSnapshot: { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [AUX] // 已退役：反噬血量快照改存效果实例 xieXunBetray.hpSnapshot
     // 金毛狮王谢逊（modules/326）：连续未召唤成功次数（每回合概率 +probStep 累加，成功召唤后归零）
-    _xieSummonMiss:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _xieSummonMiss:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：幼狮召唤保底计数改存效果实例 xieSummonPity.count
     // 木桩代受（modules/340 选目标过滤器写「被替队友名」字符串，core/212 命中木桩时消费并清空）
     _woodShareFor:           { type: STATE_FIELD_TYPES.STRING,  default: null },   // [AUX]
     _puppetRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 周芷若·掌门傀儡：傀儡剩余回合（归零即消散） // 已退役：傀儡剩余回合改存效果实例 puppetTimer.rounds
