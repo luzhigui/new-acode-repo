@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9071-chengkun-phantom.js V1.1.0';
+export const VER = 'tests/health-rules/9071-chengkun-phantom.js V1.1.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { getGameData } from '../../core/201-config-5v5.js';
 function chengkunConfig() {
@@ -35,12 +35,15 @@ export const rule194 = {
         if (!facts || facts.length === 0) return 'skip';
         var cfg = chengkunConfig();
         var lastAttack = null;
+        var attacksByUid = {};
+        var healSamples = 0;
         var samples = 0;
         for (var i = 0; i < facts.length; i++) {
             var f = facts[i];
             if (!f || !f.data) continue;
             if (f.factType === FACT_TYPES.ATTACK) {
                 var atk = f.data.attacker;
+                if (atk && atk.uid != null) attacksByUid[String(atk.uid)] = f;
                 if (atk && atk.name === '成昆') {
                     lastAttack = f;
                     samples++;
@@ -70,16 +73,15 @@ export const rule194 = {
             }
             if (f.factType !== FACT_TYPES.PHANTOM_DISGUISE_HEAL) continue;
             var d = f.data;
-            if (d.unitName !== '成昆') {
-                return { fail: true, msg: '复发：幻影伪装治疗记在「' + d.unitName + '」头上，应为成昆' };
+            healSamples++;
+            // 伪装治疗由该单位最近一次攻击触发（空智偷学同技能卡后也走本事实，不再硬绑名字=成昆）
+            var recentAttack = d.unitUid != null ? attacksByUid[String(d.unitUid)] : null;
+            if (!recentAttack) {
+                return { fail: true, msg: '复发：幻影伪装治疗无对应单位攻击记录（unitName=' + d.unitName + ' unitUid=' + String(d.unitUid) + '）' };
             }
             var healVal = (typeof d.healNominal === 'number' && isFinite(d.healNominal)) ? d.healNominal : d.heal;
-            if (!lastAttack) continue;
-            var snap = lastAttack.data.attacker;
+            var snap = recentAttack.data && recentAttack.data.attacker;
             if (!snap) continue;
-            if (d.unitUid != null && snap.uid != null && d.unitUid !== snap.uid) {
-                return { fail: true, msg: '复发：幻影治疗 unitUid=' + d.unitUid + ' 与最近一次成昆攻击 uid=' + snap.uid + ' 不匹配' };
-            }
             var lost = Math.max(0, snap.maxHp - snap.hp);
             var per = lost * cfg.healRatio;
             if (per <= 0) {
@@ -95,7 +97,7 @@ export const rule194 = {
                 return { fail: true, msg: '复发：幻影治疗量不符公式 — ' + healVal + ' 无法用 floor(已损失 ' + lost + '×' + cfg.healRatio + '×k)（k=1..12，或缺口 ' + missing + ' 截断）解释（比例/人数口径写死）' };
             }
         }
-        if (samples === 0) return 'skip';
+        if (samples === 0 && healSamples === 0) return 'skip';
         return { fail: false };
     }
 };
