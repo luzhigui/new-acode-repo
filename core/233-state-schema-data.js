@@ -1,10 +1,11 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.4 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.3';
+export const VER = 'core/233-state-schema-data.js V1.0.4';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -154,8 +155,8 @@ export const BATTLE_STATE_SCHEMA = {
     _shieldExtra:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 extraShieldPool.amount（原字段保留兼容旧快照）
     _shieldAbsorbed:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 寒离飒：本局「九阳 / 寒毒」各触发过一次后解锁蓄力
-    _hlsJiuYangDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _hlsHanBingDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _hlsJiuYangDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒九阳已出标记改存效果实例 hlsLedger.jiuYangDone
+    _hlsHanBingDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒寒冰已出标记改存效果实例 hlsLedger.hanBingDone
     // 蓄力相位：0 未蓄力 / 1 待蓄（下回合行动前跳过）/ 2 强化路径（本回合照常行动、回合末爆发）
     //   / 3 已跳过行动、等回合末爆发（普通蓄力；被雄鹰恢复后仍停在此相位继续蓄）
     _hlsCharging:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
@@ -166,8 +167,8 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsDoubleFired:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 寒离飒专属海克斯「寒离飒强化」：本局已触发过（一场一次）/ 本回合嘲讽 / 本回合承伤按攻击力计入 / 本回合已加行动盾
     _hlsPowerUsed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒强化已触发改存效果实例 hlsPowerUsed（实例存在即已触发）
-    _hlsTaunt:               { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _hlsTrueAbsorb:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _hlsTaunt:               { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒强化回合嘲讽旗改存效果实例 hlsLedger.taunt
+    _hlsTrueAbsorb:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒强化回合全额承伤旗改存效果实例 hlsLedger.trueAbsorb
     // 最近三回合承伤（每回合一个桶，回合开始滚动；蓄力真伤 = 桶和）
     _hlsTaken:               { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] // 已退役：寒离飒承伤桶改存 core/248 效果实例 hlsTakenWindow.items
     // 寒冰神掌寒毒（结构同 _xuanmingPoison：{remaining, dotPercents}，modules/319 组件自结算）
@@ -224,13 +225,13 @@ export const BATTLE_STATE_SCHEMA = {
     // 渡劫·概率连击：已取消每回合次数上限（字段保留兼容旧快照）
     _doubleStrikeRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _sanDuHotBlood:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡阵位热血奋战旗（342 阵位授予 7/9 号位）
-    _sanDuFortify:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡 2 号位严阵以待旗（342 每回合按站位重写）
-    _sanDuLiuYun:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡难·流云身法已授予（342 写入）
-    _sanDuDoubleStrike:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫·概率连击常驻旗（342 写入，render/403 出 ⚡）
+    _sanDuFortify:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡 2 号位严阵以待旗（342 每回合按站位重写）   // 已退役：三渡严阵以待旗改存效果实例 sanDuLedger.fortify
+    _sanDuLiuYun:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡难·流云身法已授予（342 写入）   // 已退役：三渡渡难流云身法旗改存效果实例 sanDuLedger.liuYun
+    _sanDuDoubleStrike:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫·概率连击常驻旗（342 写入，render/403 出 ⚡）   // 已退役：三渡渡劫连击图标旗改存效果实例 sanDuLedger.doubleStrike
     _blazeCharged:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 炎魔狮王本回合已轮到/蓄力（342 写入，ROUND_SETTLED 收尾炎爆判据）   // 已退役：炎魔狮王蓄力待发改存效果实例 blazeCharged（实例存在即蓄力）
     _demonCharged:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊蓄力待发（342 写入，2026-11-24 蓄力循环）   // 已退役：魔化谢逊蓄力待发改存效果实例 demonCharged（实例存在即蓄力）
     _demonOpened:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 魔化谢逊开局那一发只打一次（342 写，2026-11-25）   // 已退役：魔化谢逊开局轰已触发改存效果实例 demonOpened（实例存在即已触发）
-    _sanDuWarriorBonus:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫战士加成只安装一次（342 写，2026-11-27）
+    _sanDuWarriorBonus:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫战士加成只安装一次（342 写，2026-11-27）   // 已退役：三渡渡劫战士加成已领旗改存效果实例 sanDuLedger.warriorBonus
     // 空闻·业火轮回（modules/343 写）：引爆次数 / 已觉醒 / 同帧防重入
     _yeHuoCount:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：业火引爆次数改存效果实例 kongWenLedger.yeHuoCount
     _isKongWenAwakened:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：觉醒标记改存效果实例 kongWenLedger.awakened
@@ -281,18 +282,17 @@ export const BATTLE_STATE_SCHEMA = {
     _roundCountForFortify:   { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]   // 已退役：张三丰严阵以待回合计数改存效果实例 zhangSanFengLedger.fortifyRoundCount
     _tenRoundFired:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：张三丰严阵以待阶段标记改存效果实例 zhangSanFengLedger.tenRoundFired
     // 背水一战·姐姐强化专属吸血率：applyLastStandBonus 触发了低血才写入 0.15，没触发自动清零
-    _lastStandLeechRatio:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]
+    _lastStandLeechRatio:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]   // 已退役：背水一战吸血系数改存效果实例 lastStand.leechRatio
     // 背水一战整局触发标记（每个人仅触发一次获得战士加成，之后永久保留）
-    _lastStandTriggered:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _lastStandTriggered:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：背水一战已触发旗改存效果实例 lastStand.triggered
     // 妹永久背水专属（modules/324-elite-mingjiao-brother-laststand）：
     //   一次性触发 / 永久吸血率 / 战士成长累计次数 / 本局永久禁飞天禁变卵
     _brotherLastStandTriggered: { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：妹背水触发锁改由效果实例 brotherLastStandUsed 是否存在判定
     _brotherLastStandLeech:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _brotherLastStandGrowN:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：背水成长次数改存效果实例 brotherLastStandGrow.n
-    _noFlyNoEgg:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _noFlyNoEgg:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：小昭·妹背水后禁飞天禁变卵旗改存效果实例 noFlyNoEgg（实例存在即生效）
     // 背水一战易伤乘率（默认 1 无易伤，触发后设为 1.2 即多受 20% 伤害）
-    _lastStandTakenMul:      { type: STATE_FIELD_TYPES.NUMBER,  default: 1 },   // [COEF]
-
+    _lastStandTakenMul:      { type: STATE_FIELD_TYPES.NUMBER,  default: 1 },   // [COEF]   // 已退役：背水一战易伤系数改存效果实例 lastStand.takenMul
     // 胖远桥：莽撞 / 正义国字脸 / 年轻气盛
     // _clumsyHit / _tauntFired 都是「仅本次攻击内有效」的标记，
     // 各自有明确复位点，登记在这里只为统一 clone 口径（回合级字段见 ROUND_STATE_SCHEMA）
@@ -303,7 +303,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 灭绝师太：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
     // 出手次数含反击/跟随这类被动出手（原设计）；三击不落标记，两处按 _attackCount 现算
     _attackCount:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：灭绝出手计数改存效果实例 miejueAttackCount.count
-    _summonedZhou:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _summonedZhou:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：灭绝师太已召唤周芷若旗改存效果实例 summonedZhou（实例存在即已召唤）
     // 召唤周芷若待落位位置：阵亡当帧只记位置，下一个行动步（或下一回合兜底）才 spawn。
     //   跨回合兜底要靠它活过回合边界，所以必须是 battle 级字段（队伍数组每回合都重建，挂不住）
     _pendingZhouPos:         { type: STATE_FIELD_TYPES.NUMBER,  default: -1 },   // [STATE]
@@ -374,7 +374,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 拼命弟子：当前攻击加成层数（每损失满 10% 生命 1 层），层数变化才重挂乘率
     _desperateStacks:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]   // 已退役：拼命弟子已损层数改存效果实例 desperateStacks.stacks
     // 木桩弟子：面板转换（攻归零并并入防/血）只做一次；modules/340 写，同名多实例各自记账
-    _woodenDummyConverted:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _woodenDummyConverted:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：木桩弟子面板已转换旗改存效果实例 woodenDummyConverted（实例存在即已转换）
     // 武痴（空智）：走火入魔后本回合失效（回合开始由 modules/341 清回 false）
     _wuChiDisabled:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 空智·偷学范遥现身（2026-12-03）：偷学挂的潜伏/现身爆发残留登记旗，下回合偷学 install 开头统一摘
@@ -393,10 +393,10 @@ export const BATTLE_STATE_SCHEMA = {
     // 峨眉弟子·峨眉剑意：命中累计闪避加成（0~1 比例，跨回合累计；modules/347 写、221 闪避规则表读）
     _emeiSwordDodge:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]   // 已退役：峨眉剑意闪避成长改存效果实例 emeiSwordDodge.value
     // 同门同心（M97 弟子共用）：开局是否已结算 / 结算到的层数（modules/347 写，clone 需登记）
-    _sectBondApplied:        { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _sectBondStacks:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },       // [COEF]
+    _sectBondApplied:        { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：同门同心自身已结算旗改存效果实例 sectBondLedger.applied
+    _sectBondStacks:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },       // [COEF]   // 已退役：同门同心层数改存效果实例 sectBondLedger.stacks
     // 同门同心互惠（2026-12-08）：同门精英已领过 +3/+3/+30 的标记（每单位只领一次）
-    _sectBondAllyGiven:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _sectBondAllyGiven:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：同门同心互惠已给旗改存效果实例 sectBondLedger.allyGiven
     // 冷谦·冷面寒铁：反噬成长累计闪避加成（0~1 比例，跨回合累计；modules/345 写、221 闪避规则表读）
     _lengQianDodge:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF]   // 已退役：冷谦闪避成长改存效果实例 lengQianDodge.value
     // 唐文亮·冲刺跳物理攻击动画标记（modules/315 置 true，结算完置 false）

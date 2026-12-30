@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.2';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.3';
+// V1.4.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.1 | 2026-12-29 蛛卵生命周期判定改读/写 spiderEggState 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
@@ -23,7 +24,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STA
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
-import { addEffectInstance } from '../core/248-effect-instances.js';
+import { addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -99,7 +100,7 @@ export function createXiaoZhaoBrotherComponent() {
                 const u = data.target;
                 if (!u || !isXiaoZhaoBrotherUnit(u) || !data.A) return;
                 // 妹永久背水触发后本局永久禁飞天（modules/324 置 _noFlyNoEgg）
-                if (u.state._noFlyNoEgg) return;
+                if (hasEffectInstance(u, 'noFlyNoEgg')) return;
                 const ufsm = u._fsm;
                 if (!ufsm || ufsm.is('flying')) return;
                 if (isInSpiderEgg(u)) return;
@@ -266,7 +267,7 @@ export function createXiaoZhaoBrotherComponent() {
                     if (!isXiaoZhaoBrotherUnit(u) || !u.alive) continue;
                     // 召唤体与本体同权：各自结各自的卵（V1.2.8 起不再跳过 isUnityRecruit/isSummon）
                     // 妹永久背水触发后本局永久禁变卵（modules/324 置 _noFlyNoEgg）
-                    if (u.state._noFlyNoEgg) continue;
+                    if (hasEffectInstance(u, 'noFlyNoEgg')) continue;
                     const eggCk = getSpiderEggState(u);
         if (eggCk.inEgg || eggCk.used || u.state._spiderTriggeredDeath) continue;
                     toSpiderEgg(u, data.log);

@@ -2,6 +2,7 @@ import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAtt
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）
+// V3.2.4 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V3.2.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V3.2.2 | 2026-12-29 寒离飒承伤窗口桶（原 _hlsTaken）迁入效果实例 hlsTakenWindow.items
 // V3.2.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 3.2.1（本轮核心改动为架构迁移/拆分收口）
@@ -12,7 +13,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.3';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.4';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -29,8 +30,14 @@ import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-b
 import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
-import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
+import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance, hasEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
+// 寒离飒强化/拳谱账本（原 state._hlsTaunt / _hlsTrueAbsorb / _hlsJiuYangDone / _hlsHanBingDone）
+const _hlsLedgerOf = (u) => getEffectInstance(u, 'hlsLedger') || {};
+const _setHlsLedger = (u, patch) => {
+    if (getEffectInstance(u, 'hlsLedger')) updateEffectInstance(u, 'hlsLedger', patch);
+    else addEffectInstance(u, 'hlsLedger', Object.assign({ owner: u.name, label: '寒离飒拳谱账本', taunt: false, trueAbsorb: false, jiuYangDone: false, hanBingDone: false, rounds: 0 }, patch));
+};
 
 registerAbilityCard({
     id: 'hanLiSa.xuanMingHeiSha',
@@ -87,8 +94,7 @@ registerAbilityCard({
             //   一场只触发一次（_hlsPowerUsed 是整场字段，跨局由 resetBattleTransientState 归零）。
             ctx.on(SIGNAL_TYPES.ON_ROUND_START, L.ROUND_START.XUANMING_POISON, (data) => {
                 // 强化回合标记每回合先清：不依赖回合末清，防他本回合阵亡后标记残留
-                hls.state._hlsTaunt = false;
-                hls.state._hlsTrueAbsorb = false;
+                if (getEffectInstance(hls, 'hlsLedger')) updateEffectInstance(hls, 'hlsLedger', { taunt: false, trueAbsorb: false });
                 if (!hls.alive || hasEffectInstance(hls, 'hlsPowerUsed')) return;
                 if ((getStateHlsCharging(hls) || 0) !== 0) return;
                 const myTeam = teamOf(hls, data.A, data.B);
@@ -96,8 +102,7 @@ registerAbilityCard({
                 if (!activeBuffs.some(b => b && b.key === BUFF_TYPES.HLS_POWER_1)) return;
                 addEffectInstance(hls, 'hlsPowerUsed', { owner: hls.name, label: '寒离飒强化已触发', rounds: 0 });
                 setStateHlsCharging(hls, 2);   // 相位 2 = 强化蓄力且回合末爆发；轮到行动同样跳过并刷新普通盾
-                hls.state._hlsTaunt = true;
-                hls.state._hlsTrueAbsorb = true;
+                _setHlsLedger(hls, { taunt: true, trueAbsorb: true });
                 // 2026-11-18 老板拍板：起蓄盾 25% 最大生命（重置语义）+ 20% 独立护盾池（先扣普通盾，爆发清零）
                 const powerShieldPct = requireBuffField('hlsPower1', 'shieldPct');
                 const powerExtraPct = requireBuffField('hlsPower1', 'extraShieldPct');
@@ -114,7 +119,7 @@ registerAbilityCard({
 
             // 嘲讽：敌方攻击者的候选池强制收成寒离飒（core/209 每回合清过滤器，本组件 register 每回合重挂，id 幂等）
             registerTargetFilter('hanlisaPowerTaunt', (unit, candidates) => {
-                if (!hls.alive || !hls.state._hlsTaunt) return null;
+                if (!hls.alive || !_hlsLedgerOf(hls).taunt) return null;
                 if (!unit || unit.camp === hls.camp) return null;      // 只约束敌方攻击者
                 const hit = (candidates || []).find(u => u && u.uid === hls.uid);
                 return hit ? [hit] : null;                              // 他不可选中（极端情况）时不干预，照默认打
@@ -131,7 +136,7 @@ registerAbilityCard({
                 // ①/② 每次普攻独立掷一次 50/50：出九阳（回最大生命 healPct）或出寒冰（给被打目标挂寒毒）；
                 //   与「本循环是否触发过」无关，同一种可以连出多次
                 if (getBattleRng().next() < requireField(jy, 'prob', '寒离飒.jiuYangQuan')) {
-                    hls.state._hlsJiuYangDone = true;   // 标记只为「凑齐解锁蓄力」，不锁技能
+                    _setHlsLedger(hls, { jiuYangDone: true });   // 标记只为「凑齐解锁蓄力」，不锁技能
                     // 满血转护盾：rawOnly 拿打折后应发额度（不夹 maxHp 缺口），应发 − 实回 = 溢出，
                     //   进永久护盾 _permShield（与蓄力临时 _shield 分家，整场累积）
                     const rawNominal = Math.floor(hls.maxHp * requireField(jy, 'healPct', '寒离飒.jiuYangQuan'));
@@ -162,7 +167,7 @@ registerAbilityCard({
                     }
                 // ② 右拳·寒冰：另 50% —— 给被打目标挂寒毒
                 } else {
-                    hls.state._hlsHanBingDone = true;   // 「已出寒冰」计数照记，只不挂毒
+                    _setHlsLedger(hls, { hanBingDone: true });   // 「已出寒冰」计数照记，只不挂毒
                     // 死亡即时剔除（2026-11-19 老板报）：这一击已把目标打进待死（hp 归零，alive 还没翻）
                     //   → 不再给尸体上寒毒、不再飘「寒气入体」。
                     if (isEffectivelyAlive(target)) {
@@ -185,7 +190,8 @@ registerAbilityCard({
                 }
 
                 // ③ 凑齐两种（九阳 + 寒冰各至少出过一次）→ 本击结束即起蓄力（普攻照打，蓄力从下一回合开始）
-                if (hls.state._hlsJiuYangDone && hls.state._hlsHanBingDone && (getStateHlsCharging(hls) || 0) === 0) {
+                const hlsL = _hlsLedgerOf(hls);
+                if (hlsL.jiuYangDone && hlsL.hanBingDone && (getStateHlsCharging(hls) || 0) === 0) {
                     if (xl.shieldPct == null) throw new Error('缺技能参数: 寒离飒.xuLi.shieldPct');
                     const shield = hls.maxHp * xl.shieldPct;
                     // 护盾改成「重置为上限值」而非累加：起手 / 蓄力回合 / 被雄鹰恢复 三处都刷到
@@ -205,7 +211,7 @@ registerAbilityCard({
                 if (!(data.dmg > 0)) return;
                 const arr = (getEffectInstance(hls, 'hlsTakenWindow') || {}).items;
                 if (Array.isArray(arr) && arr.length > 0) {
-                    arr[arr.length - 1] += Math.floor(data.dmg * (hls.state._hlsTrueAbsorb ? 1 : xl.bucketConvert));
+                    arr[arr.length - 1] += Math.floor(data.dmg * (_hlsLedgerOf(hls).trueAbsorb ? 1 : xl.bucketConvert));
                 }
             });
 

@@ -3,7 +3,8 @@ import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../cor
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 13.6 KB（13920 字节）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/376-hanlisa-burst.js V1.0.2';
+export const VER = 'modules/376-hanlisa-burst.js V1.0.3';
+// V1.0.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-29 寒离飒爆发结算改读 hlsTakenWindow 效果实例
 import { getBattleRng, getStat, recordHpAudit, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
 import { enemyTeamOf } from '../core/203-battle-utils.js';
@@ -14,7 +15,7 @@ import { resolveDeaths } from '../core/211-battle-attack-steps.js';
 import { FACT_TYPES, STATE_CHANGE_TYPES, UNIT_EVENT_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
-import { getEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, removeEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 
 export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
@@ -25,8 +26,7 @@ export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     setStateHlsCharging(hls, 0);           // 无论死活都清（防阵亡复活后带陈旧蓄力状态爆发）
     if (!hls.alive) return;
     // 蓄过一次必须再各触发一次九阳/寒毒才能再蓄 —— 爆发结算即清标记
-    hls.state._hlsJiuYangDone = false;
-    hls.state._hlsHanBingDone = false;
+    if (getEffectInstance(hls, 'hlsLedger')) updateEffectInstance(hls, 'hlsLedger', { jiuYangDone: false, hanBingDone: false });
     removeEffectInstance(hls, 'hlsChargeBonus');   // 额外基数用完清零，下一轮蓄力重新累计
     const decls = [];   // ROUND_END 无 declarations 通道，本地攒齐后统一走 core/217 应用器
     const enemies = enemyTeamOf(hls, A, B);

@@ -1,10 +1,11 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
+// V1.6.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.6.1';
+export const VER = 'modules/340-common-mech-disciples.js V1.6.2';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
@@ -70,8 +71,8 @@ export const woodenDummyHandler = {
         // 同名多实例：每只木桩弟子都要转面板，否则第二只还是原攻/原防
         for (const dummy of selves0) {
             if (!dummy || !dummy.state) continue;
-            if (dummy.state._woodenDummyConverted) continue;
-            dummy.state._woodenDummyConverted = true;
+            if (getEffectInstance(dummy, 'woodenDummyConverted')) continue;
+            addEffectInstance(dummy, 'woodenDummyConverted', { owner: dummy.name, label: '木桩面板已转换', rounds: 0 });
             const atk = getStateBaseAtk(dummy) ?? getStat(dummy, 'atk');
             setStateBaseAtk(dummy, 0);
             setStateBaseDef(dummy, (getStateBaseDef(dummy) ?? getStat(dummy, 'def')) + atk * P.defConvert);

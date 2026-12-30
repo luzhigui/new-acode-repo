@@ -1,5 +1,7 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
+// V1.2.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
+// V1.2.7 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.2.6 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.2.5 | 2026-12-29 ☯ 图标改读 liangyiLink.partnerUid
 // V1.2.4 | 2026-12-29 背水图标改读 brotherLastStandUsed 效果实例
@@ -7,7 +9,7 @@
 // V1.2.2 | 2026-12-29 护罩 🔔 图标改读 kongJianShield 效果实例
 // V1.2.1 | 2026-12-29 成昆幻影名字与图标改读 core/248 效果实例 phantomTarget（原 _phantomTarget）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.2.6';
+export const VER = 'render/430-grid-cell-labels.js V1.2.8';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -74,10 +76,10 @@ export function buildGridCellNameHtml({
     //   两者都是单位自身 addMod/闪避规则，不在团队 activeBuffs 里，buffIcons 原本永远空着（老板报"没有 logo"）
     if (unit.alive && unit.state) {
         const sanDuIcons = [];
-        if (unit.state._sanDuFortify && !buffIcons.includes('🛡️')) sanDuIcons.push('🛡️');
-        if (unit.state._sanDuLiuYun && !buffIcons.includes('💨')) sanDuIcons.push('💨');
+        if ((getEffectInstance(unit, 'sanDuLedger') || {}).fortify && !buffIcons.includes('🛡️')) sanDuIcons.push('🛡️');
+        if ((getEffectInstance(unit, 'sanDuLedger') || {}).liuYun && !buffIcons.includes('💨')) sanDuIcons.push('💨');
         // 渡劫·概率连击：不走轮盘抽签，step.doubleStrikeUid 里没有他，2.1.1 起用常驻旗补 ⚡
-        if (unit.state._sanDuDoubleStrike && !buffIcons.includes('⚡')) sanDuIcons.push('⚡');
+        if ((getEffectInstance(unit, 'sanDuLedger') || {}).doubleStrike && !buffIcons.includes('⚡')) sanDuIcons.push('⚡');
         if (sanDuIcons.length) buffIcons = (buffIcons ? buffIcons + ' ' : '') + sanDuIcons.join(' ');
     }
     // 小昭·妹永久海克斯 logo（老板需求）：有全局激活海克斯优先显示全局（上面 buffIcons 已填）；
@@ -166,7 +168,7 @@ export function buildGridCellNameHtml({
     //   ⚠️ 不能追加到末尾：logoBudget 只留前 2 个（带计数胶囊只留 1 个），实战角色普遍有
     //   ≥2 个海克斯图标，追加末尾 100% 被 slice 截掉（V7.1.4 真机不可见的根因）。
     //   技能图标仍排第一；🩸 只挤海克斯/杂项，不反过来挤技能图标。图标读 content 配置防漂移。
-    if (unit.state._lastStandTriggered || hasEffectInstance(unit, 'brotherLastStandUsed')) {
+    if ((getEffectInstance(unit, 'lastStand') || {}).triggered || hasEffectInstance(unit, 'brotherLastStandUsed')) {
         const lsIcon = (CONFIG.BUFFS && CONFIG.BUFFS.lastStand && CONFIG.BUFFS.lastStand.icon) || '🩸';
         logoList.push(lsIcon);
     }

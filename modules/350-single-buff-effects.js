@@ -1,9 +1,10 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
 // 预估字节数：约 24.7 KB（25278 字节）
+// V1.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.1';
+export const VER = 'modules/350-single-buff-effects.js V1.1.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -125,7 +126,7 @@ export function submitLastStandLeechDeclaration(data) {
     const { unit } = data;
     const dmg = readAttackSettlement(data, '204 背水姐姐吸血').dmg;
     if (!unit || !unit.alive || !dmg || dmg <= 0) return;
-    const ratio = unit.state._lastStandLeechRatio;
+    const ratio = (getEffectInstance(unit, 'lastStand') || {}).leechRatio;
     if (!ratio) return;
 
     const rawLeech = Math.floor(dmg * ratio);

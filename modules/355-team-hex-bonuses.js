@@ -1,8 +1,9 @@
 // modules/355-team-hex-bonuses.js — 团队海克斯增益实现（圣火令/严阵以待/摄魂/carry 加成/背水回合判定/众志成城），从 modules/351 拆出
 // 预估字节数：约 19.0 KB（19456 字节）
+// V1.0.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
-export const VER = 'modules/355-team-hex-bonuses.js V1.0.1';
+export const VER = 'modules/355-team-hex-bonuses.js V1.0.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
@@ -15,7 +16,13 @@ import { hasBuff, isEffectivelyAlive, hasBrotherPermanent, isBrotherHerselfWithP
 import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHolyFlame_Brother, calcCarryBonus_Normal, calcCarryBonus_Sister } from './358-hex-effect-impls.js';
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
-import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+// 背水一战账本（原 state._lastStandTriggered / _lastStandTakenMul / _lastStandLeechRatio）
+const _lastStandOf = (u) => getEffectInstance(u, 'lastStand') || {};
+const _setLastStand = (u, patch) => {
+    if (getEffectInstance(u, 'lastStand')) updateEffectInstance(u, 'lastStand', patch);
+    else addEffectInstance(u, 'lastStand', Object.assign({ owner: u.name, label: '背水一战', triggered: false, takenMul: 1, leechRatio: 0, rounds: 0 }, patch));
+};
 
 const C = CONFIG;
 
@@ -137,7 +144,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     if (!cfg || unit.maxHp <= 0) return;
 
     // 已经触发过，首次挂载的永久词条不会被清理，直接返回，严禁每回合重复 addMod 叠加
-    if (unit.state._lastStandTriggered) {
+    if (_lastStandOf(unit).triggered) {
         return;
     }
 
@@ -172,9 +179,9 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     if (!teamHas && permOwned) return;
     
     // 首次触发！
-    unit.state._lastStandTriggered = true;
+    const lastStandTakenMul = requireBuffField('lastStand', 'takenDmgMul');
     // 挂上易伤标记：承受伤害系数以 content 为准（原默认 1.2 已与 content 1.5 漂移，改为必填 throw）
-    unit.state._lastStandTakenMul = requireBuffField('lastStand', 'takenDmgMul');
+    _setLastStand(unit, { triggered: true, takenMul: lastStandTakenMul });
     
     // 判定最终攻击加成（姐姐强化版若给定了专属数值则用姐姐的，否则走基础配置）
     const finalAtkBonus = (teamLow && enh && enh.atkBonus != null) ? enh.atkBonus : cfg.atkBonus;
@@ -194,9 +201,9 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
     refreshMaxHp(unit, null, '背水一战·战士');
 
     if (teamLow && enh && enh.leechRatio) {
-        unit.state._lastStandLeechRatio = enh.leechRatio;
+        _setLastStand(unit, { leechRatio: enh.leechRatio });
     } else {
-        unit.state._lastStandLeechRatio = 0;
+        _setLastStand(unit, { leechRatio: 0 });
     }
 
     if (log) {
@@ -210,7 +217,7 @@ export function applyLastStandBonus(unit, team, activeBuffs, log, opts = {}) {
         pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'atk', delta: warriorBonus.atk, group: 'lastStandWarrior' });
         pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'def', delta: warriorBonus.def, group: 'lastStandWarrior' });
         pushFact(log, FACT_TYPES.STAT_CHANGE_APPLY, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, field: 'maxHp', delta: warriorBonus.maxHp, group: 'lastStandWarrior' });
-        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '背水一战', note: `🩸 背水一战：${unit.name} 永久获得攻击+${Math.round(finalAtkBonus * 100)}%，并获得一次战士加成；自身受到伤害增加${Math.round((unit.state._lastStandTakenMul - 1) * 100)}%`, line: false, floatText: '🩸背水一战！', floatUid: unit.uid });
+        pushFact(log, FACT_TYPES.SKILL_ANNOUNCE, { unitName: unit.name, unitUid: unit.uid, camp: unit.camp, skillName: '背水一战', note: `🩸 背水一战：${unit.name} 永久获得攻击+${Math.round(finalAtkBonus * 100)}%，并获得一次战士加成；自身受到伤害增加${Math.round((lastStandTakenMul - 1) * 100)}%`, line: false, floatText: '🩸背水一战！', floatUid: unit.uid });
     }
 }
 

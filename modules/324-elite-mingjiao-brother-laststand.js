@@ -2,7 +2,8 @@ import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } fro
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.7';
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.8';
+// V1.4.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.7 | 2026-12-29 妹背水成长次数（原 _brotherLastStandGrowN）迁入效果实例 brotherLastStandGrow.n
 // V1.4.6 | 2026-12-29 妹背水已触发锁（原 _brotherLastStandTriggered）迁入效果实例 brotherLastStandUsed
 import { hasHeroFlag } from '../core/202-unit.js';
@@ -32,7 +33,7 @@ function triggerBrotherLastStand(brother, A, B, log) {
     const cfg = CONFIG.BUFFS.lastStand;
     addMod(brother, 'atk', { source: '背水一战·妹', value: cfg.atkBonus, ttl: 'permanent', group: 'brotherLastStand', op: 'mul', kind: 'passive' });
     addMod(brother, 'def', { source: '背水一战·妹', value: -requireBuffField('lastStand', 'defPenalty'), ttl: 'permanent', group: 'brotherLastStand', op: 'mul' , kind: 'passive' });
-    brother.state._lastStandTakenMul = requireBuffField('lastStand', 'takenDmgMul');
+    addEffectInstance(brother, 'lastStand', { owner: brother.name, label: '背水一战', triggered: false, takenMul: requireBuffField('lastStand', 'takenDmgMul'), leechRatio: 0, rounds: 0 });
     brother.state._brotherLastStandLeech = 0.8;
 
     brother.role = ROLE_TYPES.WARRIOR;
@@ -44,7 +45,7 @@ function triggerBrotherLastStand(brother, A, B, log) {
     emitHpChange(brother, { role: ROLE_TYPES.WARRIOR });
     emitStateChange(brother, STATE_CHANGE_TYPES.ROLE_CHANGED, { newRole: ROLE_TYPES.WARRIOR }, log);
 
-    brother.state._noFlyNoEgg = true;
+    addEffectInstance(brother, 'noFlyNoEgg', { owner: brother.name, label: '背水后禁飞天禁变卵', rounds: 0 });
 
     // 突袭改版（2026-11-10 老板拍板）：
     //   ①未精通职业全部立即白拿首穿精通加成、精通层数封顶

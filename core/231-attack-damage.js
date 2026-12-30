@@ -1,8 +1,9 @@
 import { isStateLinkAttack } from './218-state-keys.js';
 // core/231-attack-damage.js — 攻击结算纯数值段（calcFinalDamage / resolveDodgeEffects），从 core/212 拆出
 // 预估字节数：约 13.9 KB（14185 字节）
+// V1.1.1 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.0 | 2026-12-25 resolveDodgeEffects 的 WEI_HEAL 特判迁至 modules/321，经 core/208 通用闪避效果钩子注册；core 不再点名角色/专属结算
-export const VER = 'core/231-attack-damage.js V1.1.0';
+export const VER = 'core/231-attack-damage.js V1.1.1';
 
 import { CONFIG, getSkillParams, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
@@ -20,6 +21,7 @@ import { snapshotUnitForFact } from './213-battle-attack-edge.js';
 import { isControlled, isCCImmune, setStunnedFlag } from './218-state-keys.js';
 import { resolveDamageSettlement } from './225-damage-settlement.js';
 import { getDodgeEffectHandler } from './208-registry-elite.js';
+import { getEffectInstance } from './248-effect-instances.js';
 
 const C = CONFIG;
 
@@ -117,7 +119,7 @@ export function calcFinalDamage(unit, target, attackerBuffStats, defenderBuffSta
     // 背水一战易伤：如果目标处于触发状态，伤害乘以系数。
     //   进 dmgMultiplierEntries，让计算行显示「×1.5 背水一战易伤 = N」——
     //   旧版只乘数值不写明细，战报里只看到计算 33、结果 48，差 15 对不上（老板 2026-11-11 指出）。
-    const lastStandTakenMul = target.state._lastStandTakenMul;
+    const lastStandTakenMul = (getEffectInstance(target, 'lastStand') || {}).takenMul;
     if (lastStandTakenMul && lastStandTakenMul > 1) {
         dmg = Math.floor(dmg * lastStandTakenMul * 10) / 10;
         dmgMultiplierEntries.push({ label: '背水一战易伤', value: lastStandTakenMul });

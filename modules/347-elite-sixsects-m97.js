@@ -1,11 +1,12 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 // 预估字节数：约 20.4 KB（20924 字节）
+// V1.10.9 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.10.8 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.10.7 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.10.7（本轮核心改动为架构迁移/拆分收口）
 // V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
 import { getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.8';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.9';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -251,7 +252,7 @@ export const sectBondHandler = {
     install({ A, B, log, decl }) {
         const selfTeam = teamOfDecl(decl, A, B);
         // 同名多实例：每只存活弟子各自结算同门同心（_sectBondApplied 按单位各自记账）
-        for (const self of (selfTeam || []).filter(u => u && u.alive && u.name === decl.name && u.state && !u.state._sectBondApplied)) {
+        for (const self of (selfTeam || []).filter(u => u && u.alive && u.name === decl.name && u.state && !(getEffectInstance(u, 'sectBondLedger') || {}).applied)) {
             const chars = getGameData()?.characters || {};
             const selfCfg = chars[self.name] || {};
             const sect = selfCfg.sect;
@@ -268,8 +269,8 @@ export const sectBondHandler = {
             const atkGain = requireField(p, 'atkPerAlly', '峨眉弟子.sectBond') * stacks;
             const defGain = requireField(p, 'defPerAlly', '峨眉弟子.sectBond') * stacks;
             const hpGain = requireField(p, 'hpPerAlly', '峨眉弟子.sectBond') * stacks;
-            self.state._sectBondApplied = true;
-            self.state._sectBondStacks = stacks;
+            if (getEffectInstance(self, 'sectBondLedger')) updateEffectInstance(self, 'sectBondLedger', { applied: true, stacks });
+            else addEffectInstance(self, 'sectBondLedger', { owner: self.name, label: '同门同心', applied: true, allyGiven: false, stacks, rounds: 0 });
             if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
             if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add' , kind: 'passive' });
             if (hpGain) {
@@ -283,8 +284,9 @@ export const sectBondHandler = {
             const eHp = requireField(p, 'eliteHpPerAlly', '峨眉弟子.sectBond');
             const eliteGained = [];
             for (const ally of allies) {
-                if (!ally.state || ally.state._sectBondAllyGiven) continue;
-                ally.state._sectBondAllyGiven = true;
+                if (!ally.state || (getEffectInstance(ally, 'sectBondLedger') || {}).allyGiven) continue;
+                if (getEffectInstance(ally, 'sectBondLedger')) updateEffectInstance(ally, 'sectBondLedger', { allyGiven: true });
+                else addEffectInstance(ally, 'sectBondLedger', { owner: ally.name, label: '同门同心·互惠', applied: false, allyGiven: true, stacks: 0, rounds: 0 });
                 if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
                 if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add' , kind: 'passive' });
                 if (eHp) {

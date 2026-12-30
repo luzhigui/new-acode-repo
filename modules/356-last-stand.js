@@ -1,8 +1,9 @@
 // modules/356-last-stand.js — 背水一战实时触发与飞行职业再生，从 modules/351 拆出
 // 预估字节数：约 5.8 KB（5890 字节）
+// V1.0.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.1 | 2026-12-29 飞行再生智取后缀改读并清除 zhiQuNote 效果实例
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出背水实时触发与飞行再生
-export const VER = 'modules/356-last-stand.js V1.0.1';
+export const VER = 'modules/356-last-stand.js V1.0.2';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -30,7 +31,7 @@ export function drainLastStandFacts(log) {
 }
 export function registerLastStand(eventBus) {
     setHpLossHook((u) => {
-        if (!u || !u.alive || (u.state && u.state._lastStandTriggered)) return;
+        if (!u || !u.alive || (u.state && (getEffectInstance(u, 'lastStand') || {}).triggered)) return;
         const team = teamOf(u, _standTeams.A, _standTeams.B);
         if (!Array.isArray(team)) return;
         applyLastStandBonus(u, team, team._activeBuffs || [], _standPendingFacts);

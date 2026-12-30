@@ -1,9 +1,10 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
 // 预估字节数：约 17.0 KB（17372 字节）
+// V2.8.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
 // V2.8.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.1';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.2';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -20,6 +21,13 @@ import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { findSelf, syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_DEF_BONUS, SAN_DU_HP_BONUS, SAN_DU_FORTIFY_REBOUND, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
 import './367-elite-sixsects-blaze-lion.js';
 import { demonXiexunHandler } from './368-elite-sixsects-demon-xiexun.js';
+import { getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+// 三渡阵位账本（原 state._sanDuFortify / _sanDuWarriorBonus / _sanDuDoubleStrike / _sanDuLiuYun）
+const _sanDuLedgerOf = (u) => getEffectInstance(u, 'sanDuLedger') || {};
+const _setSanDuLedger = (u, patch) => {
+    if (getEffectInstance(u, 'sanDuLedger')) updateEffectInstance(u, 'sanDuLedger', patch);
+    else addEffectInstance(u, 'sanDuLedger', Object.assign({ owner: u.name, label: '三渡阵位账本', fortify: false, warriorBonus: false, doubleStrike: false, liuYun: false, rounds: 0 }, patch));
+};
 export { demonXiexunHandler };
 
 // ── 三大高僧的固定被动 ──
@@ -80,7 +88,7 @@ export const monkFixedBuffHandler = {
                         if (!hasFortifyDef) addMod(self, 'def', { source: '严阵以待', value: SAN_DU_DEF_BONUS, ttl: 'round', op: 'mul', group: 'monkFortify' , kind: 'passive' });
                         if (!hasFortifyHp) addMod(self, 'maxHp', { source: '严阵以待', value: SAN_DU_HP_BONUS, ttl: 'round', op: 'mul', group: 'monkFortifyHp' , kind: 'passive' });
                         refreshMaxHp(self, null, '严阵以待');
-                        self.state._sanDuFortify = true;
+                        _setSanDuLedger(self, { fortify: true });
                         pushSkillAnnounce(data && data.log, self, '严阵以待',
                             `🛡️ 严阵以待：${self.name} 防御 +${Math.round(SAN_DU_DEF_BONUS * 100)}%，最大生命 +${Math.round(SAN_DU_HP_BONUS * 100)}%，受击反弹 ${Math.round(SAN_DU_FORTIFY_REBOUND * 100)}%`);
                     }
@@ -99,7 +107,7 @@ export const monkFixedBuffHandler = {
                     team.forEach(u => {
                         if (!u || !u.state) return;
                         const atTwo = u.alive && u.pos === 2 && sanDuNameSet().has(u.name);
-                        u.state._sanDuFortify = atTwo;
+                        if (atTwo) _setSanDuLedger(u, { fortify: true }); else if (getEffectInstance(u, 'sanDuLedger')) updateEffectInstance(u, 'sanDuLedger', { fortify: false });
                         if (!atTwo) {
                             // 上回合的 round 上限词条已被 core/210 清掉，但 maxHp 是存值：不在 2 号位时把存量收回来
                             if (u.alive && Math.abs(getStat(u, 'maxHp') - u.maxHp) > 0.01) refreshMaxHp(u, null, '严阵以待到期');
@@ -127,7 +135,7 @@ export const monkFixedBuffHandler = {
                     const { unit, target } = data || {};
                     // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209）；阶段四统一经 core/225 入口
                     const settlement = readAttackSettlement(data, '342 严阵以待反击');
-                    if (!unit || !target || !target.alive || !target.state || !target.state._sanDuFortify) return;
+                    if (!unit || !target || !target.alive || !target.state || !_sanDuLedgerOf(target).fortify) return;
                     if (!sanDuNameSet().has(target.name)) return;   // 反弹同属阵位技，只认三渡本人
                     // V2.7.8：倒三角里渡厄的个人「严阵以待」也置同一个旗，反弹口径一致
                     // V2.7.13：倒三角内不认站位（三渡站 1/3/8）；其它阵（正三角）仍只认 2 号位
@@ -152,13 +160,13 @@ export const monkFixedBuffHandler = {
             // V2.7.8 老板口径：渡劫在概率连击之外，额外吃一套战士职业加成（content roles.战士 = +3攻/+3防/+30血）
             // V2.7.9 关键修复：core/210 每回合都会重跑 installDeclaredSkills → 安装必须幂等，只生效一次
             // V2.7.11：仅倒三角（枯禅轮回阵）生效
-            if (kuchanActive && !self.state._sanDuWarriorBonus) {
-                self.state._sanDuWarriorBonus = true;
+            if (kuchanActive && !_sanDuLedgerOf(self).warriorBonus) {
+            _setSanDuLedger(self, { warriorBonus: true });
                 applyRoleBonusMods(self, ROLE_TYPES.WARRIOR, '三渡·战士加成', 'sanDuWarrior');
             }
             // 渡劫·概率连击：每次命中/闪避后 80% 概率追加一次（不限每回合次数）
             // 格子 ⚡：连击不是轮盘抽的，step.doubleStrikeUid 里没有他 → 用常驻旗给格子补 logo
-            self.state._sanDuDoubleStrike = true;
+            _setSanDuLedger(self, { doubleStrike: true });
             const DOUBLE_RATE = requireSkillParams(decl.stolenFrom || decl.name, 'monkDoubleAttack').prob;
             const submitSecond = (data) => {
                 if (!data || data.unit !== self || !self.alive) return;
@@ -185,7 +193,7 @@ export const monkFixedBuffHandler = {
             registerSettlementHook({ when: SIGNAL_TYPES[meta.signalKeys[6]], priority: meta.priority[6], handler: submitSecond });
         } else if (decl.buffType === 'dodge') {
             // 渡难·流云身法：闪避 +25%，V2.7.8 再追加 20%（合计 45%，仅倒三角枯禅轮回阵生效）
-            self.state._sanDuLiuYun = true;
+            _setSanDuLedger(self, { liuYun: true });
             const LIU_YUN = requireSkillParams(decl.stolenFrom || decl.name, 'monkLiuYun');
             const dodgeTotal = LIU_YUN.dodgeRate + (kuchanActive ? LIU_YUN.extraDodge : 0);
             registerDodgeRule((target) => (target && target.uid === self.uid && target.alive ? dodgeTotal : 0));

@@ -1,5 +1,7 @@
 // modules/381-effect-blocks.js — 参数化效果积木实现（主梁 3：core/248 积木注册表的默认实现集）
 // 预估字节数：约 24.9 KB（25464 字节）
+// V1.4.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
+// V1.4.1 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.4.0（本轮核心改动为架构迁移/拆分收口）
 // V1.3.0 | 2026-12-28 木桩代受积木同步 V1.4.3 修复：合并候选池只换同队同列队友，不替换敌方、不把敌方名写进 _woodShareFor（上游自 340 迁入时漏同步）
 // V1.2.0 | 2026-12-28 Q4/Q5：新增 beforeDamage / attributeMod / onHit / dodgeRule / sectBond / woodenDummy 积木，内容表内层数组与同门/木桩迁入积木声明
@@ -7,9 +9,9 @@
 // V1.0.0 | 2026-12-26 主梁 3：把「伤害/治疗/词条/护盾/眩晕/击退/位移/能量/公告/记账」十类最小效果原语
 //   注册成 core/248 积木；content 的 mechanics[].blocks 或业务模块只需写 { key, params } 即可复用。
 //   不引入新机制、不改任何既有数值/RNG；积木只调用 core/214、core/218、core/247、core/248 已有写入窗口。
-export const VER = 'modules/381-effect-blocks.js V1.4.0';
+export const VER = 'modules/381-effect-blocks.js V1.4.2';
 
-import { registerEffectBlock, addEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
+import { registerEffectBlock, addEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { applyStatChange, addMod, grantTimedShield, emitHpChange, getStat, resolvePushOrStun, moveUnitPosition } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo, setStunnedFlag } from '../core/218-state-keys.js';
 import { writeState, noteEffect } from '../core/247-ability-context.js';
@@ -379,7 +381,7 @@ registerEffectBlock('sectBond', {
     run(ctx) {
         const self = ctx.unit;
         const A = ctx.A || [], B = ctx.B || [];
-        if (!self || !self.alive || !self.state || self.name !== (ctx.decl && ctx.decl.name) || self.state._sectBondApplied) return false;
+        if (!self || !self.alive || !self.state || self.name !== (ctx.decl && ctx.decl.name) || (getEffectInstance(self, 'sectBondLedger') || {}).applied) return false;
         const chars = getGameData()?.characters || {};
         const sect = (chars[self.name] || {}).sect;
         if (!sect) return false;
@@ -395,8 +397,8 @@ registerEffectBlock('sectBond', {
         const atkGain = requireField(p, 'atkPerAlly', 'sectBond') * stacks;
         const defGain = requireField(p, 'defPerAlly', 'sectBond') * stacks;
         const hpGain = requireField(p, 'hpPerAlly', 'sectBond') * stacks;
-        self.state._sectBondApplied = true;
-        self.state._sectBondStacks = stacks;
+        if (getEffectInstance(self, 'sectBondLedger')) updateEffectInstance(self, 'sectBondLedger', { applied: true, stacks });
+        else addEffectInstance(self, 'sectBondLedger', { owner: self.name, label: '同门同心', applied: true, allyGiven: false, stacks, rounds: 0 });
         if (atkGain) addMod(self, 'atk', { source: '同门同心', value: atkGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
         if (defGain) addMod(self, 'def', { source: '同门同心', value: defGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' });
         if (hpGain) { addMod(self, 'maxHp', { source: '同门同心', value: hpGain, ttl: 'permanent', group: 'sectBond', op: 'add', kind: 'passive' }); refreshMaxHp(self, null, '同门同心'); emitHpChange(self); }
@@ -405,8 +407,9 @@ registerEffectBlock('sectBond', {
         const eHp = requireField(p, 'eliteHpPerAlly', 'sectBond');
         const eliteGained = [];
         for (const ally of allies) {
-            if (!ally.state || ally.state._sectBondAllyGiven) continue;
-            ally.state._sectBondAllyGiven = true;
+            if (!ally.state || (getEffectInstance(ally, 'sectBondLedger') || {}).allyGiven) continue;
+            if (getEffectInstance(ally, 'sectBondLedger')) updateEffectInstance(ally, 'sectBondLedger', { allyGiven: true });
+            else addEffectInstance(ally, 'sectBondLedger', { owner: ally.name, label: '同门同心·互惠', applied: false, allyGiven: true, stacks: 0, rounds: 0 });
             if (eAtk) addMod(ally, 'atk', { source: '同门同心', value: eAtk, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' });
             if (eDef) addMod(ally, 'def', { source: '同门同心', value: eDef, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' });
             if (eHp) { addMod(ally, 'maxHp', { source: '同门同心', value: eHp, ttl: 'permanent', group: 'sectBondAlly', op: 'add', kind: 'passive' }); refreshMaxHp(ally, null, '同门同心'); emitHpChange(ally); }
@@ -431,8 +434,8 @@ registerEffectBlock('woodenDummy', {
         const selves0 = myTeam.filter(u => u.name === decl.name);
         const P = requireSkillParams(decl.stolenFrom || decl.name, 'basicStrike');
         for (const dummy of selves0) {
-            if (!dummy || !dummy.state || dummy.state._woodenDummyConverted) continue;
-            dummy.state._woodenDummyConverted = true;
+            if (!dummy || !dummy.state || getEffectInstance(dummy, 'woodenDummyConverted')) continue;
+            addEffectInstance(dummy, 'woodenDummyConverted', { owner: dummy.name, label: '木桩面板已转换', rounds: 0 });
             const atk = getStateBaseAtk(dummy) ?? getStat(dummy, 'atk');
             setStateBaseAtk(dummy, 0);
             setStateBaseDef(dummy, (getStateBaseDef(dummy) ?? getStat(dummy, 'def')) + atk * P.defConvert);

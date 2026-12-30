@@ -1,12 +1,13 @@
 import { setStateLinkAttack } from '../core/218-state-keys.js';
 // modules/337-elite-mingjiao-zhuangzheng.js — 明教·天鹰教 庄铮「断锤三式」
 // 预估字节数：约 21.5 KB
+// V1.2.1 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 zhuangZheng.duanChui + 效果卡实例 duanChuiForm。
 //   · 免疫/保命/反击/霸体/飞回回退 = 技能卡触发器；保命触发后留下的「断锤形态」= 单位身上的效果卡实例
 //     （不只当回合有效：偷学过期也不影响已触发的形态继续每次出手 +N/+M、耗血）。
 //   · 不再依赖 _duanChuiTriggered / _duanChuiN / _duanChuiM / A._duanChuiGrowFx；
 //     _dmgCap / _maxHpLock / _duanChuiCountering / _duanChuiHalveCue 仍被核心与表现层读取，保留。
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.2.0';
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.2.1';
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -44,7 +45,7 @@ function triggerDuanChui(ctx, self) {
     // 2026-11-12 老板拍板：触发瞬间 maxHp 锁到 keepHp（8 点），面板显示 8/8，而不是 8/162。
     const lastStandPending = Array.isArray(selfTeam?._activeBuffs)
         && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND)
-        && !self.state._lastStandTriggered;
+        && !(getEffectInstance(self, 'lastStand') || {}).triggered;
     self.state._maxHpLock = lastStandPending ? keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp : keepHp;
     refreshMaxHp(self, null, '断锤三式·锁血', { bypassHealGuard: true });   // 保命本体绕禁疗
     if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
