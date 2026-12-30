@@ -1,12 +1,16 @@
-// tools/8019-cli-bench.mjs V1.2.0 | 2026-12-29
+// tools/8019-cli-bench.mjs V1.3.0 | 2026-12-30
+// V1.3.0 校旧尺①：① weak/solo 种子改按候选名 mixSeed 哈希（原用过滤后下标 u*7717，单跑一个和全量跑种子不同）；
+//   ② weak/solo/energy 默认双海克斯（与 8041/8046 网页对齐），要关传 --enemy-hex 0；
+//   ③ weak 表改「干净局 Δ + 95% 噪声半宽 + 干净场/全样本场」，自然胜率列正名「替身臂明教胜率」；
+//   ④ --no-energy 关能量改 hitMin=hitMax=1 + max=1e9（不跳过 RNG 摇号）；⑤ weak 默认场次 100 → 400。
 // 命令行版跑批器：不开浏览器、不点按钮，直接在本机用同一套 816 引擎跑评测出结果。
 //
 // 用法（在 new-acode-repo 目录下）：
 //   node tools/8019-cli-bench.mjs energy --runs 20                   # 能量对照：关卡整体+强精英单核+奥义归因/伤害治疗增益
 //   node tools/8019-cli-bench.mjs energy --runs 30 --weak all --careers 1   # 加跑弱精英（--weak 杨逍,范遥 可指定）与四职业通用奥义
-//   node tools/8019-cli-bench.mjs weak  --runs 100                  # 弱精英：M104/M100/M97 同种子 A/B 替换
-//   node tools/8019-cli-bench.mjs weak  --runs 100 --stages 2,3     # 只跑第2、3关
-//   node tools/8019-cli-bench.mjs weak  --runs 100 --units 唐文亮,素问
+//   node tools/8019-cli-bench.mjs weak  --runs 400                  # 弱精英：M104/M100/M97 同种子 A/B 替换（干净局 Δ，默认双海克斯）
+//   node tools/8019-cli-bench.mjs weak  --runs 400 --stages 2,3     # 只跑第2、3关
+//   node tools/8019-cli-bench.mjs weak  --runs 400 --units 唐文亮,素问
 //   node tools/8019-cli-bench.mjs solo  --runs 100                  # 强精英单核（张无忌/韦一笑/小昭姐妹/谢逊/寒离飒）
 //   node tools/8019-cli-bench.mjs elite --runs 100                  # 主表·自然出场（六名精英谁在场记给谁）
 //   node tools/8019-cli-bench.mjs none  --runs 100                  # 无精英基线（明教胜率）
@@ -16,8 +20,9 @@
 //
 // 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、
 //   --hex（四职业平衡明教侧选海克斯；与 --enemy-hex 同用即双海克斯，与 809 默认一致）、
-//   --enemy-hex（六大派也选海克斯；四职业平衡下需与 --hex 同用）、
-//   --no-energy（正式评测关闭能量机制：子进程把 config.energyUlt 的 attackGain/hitMin/hitMax 置 0，用于对照能量影响）
+//   --enemy-hex（默认开=六大派也选海克斯，与网页默认双海克斯对齐；传 --enemy-hex 0 关闭）、
+//   --no-energy（正式评测关闭能量机制：子进程把 energyUlt 调成 attackGain=0 / hitMin=hitMax=1 / max=1e9，
+//     照常消耗 RNG 摇号次数但永远攒不满放不出奥义，用于对照能量影响）
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
 //   父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
@@ -36,6 +41,21 @@ const M_TIERS = [104, 100, 97];
 const CHUNK = 50;
 const ALL_STAGES = [1, 2, 3, 4, 5, 6, 7, 8];
 const SOLO_LIST = ['张无忌', '韦一笑', '小昭·姊', '小昭·妹', '金毛狮王谢逊', '寒离飒'];
+
+// 工具层种子混合（同 8017 mixSeed）：按候选名派生独立随机流，别用过滤后下标当种子（过滤一变种子就变）
+function mixSeed(base, salt) {
+    let h = ((Number(base) >>> 0) ^ 0x9e3779b9) >>> 0;
+    const s = String(salt == null ? '' : salt);
+    for (let i = 0; i < s.length; i++) {
+        h = Math.imul(h ^ s.charCodeAt(i), 0x85ebca6b) >>> 0;
+        h = (h ^ (h >>> 13)) >>> 0;
+    }
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+    h = (h ^ (h >>> 15)) >>> 0;
+    h = Math.imul(h, 0x846ca68b) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h || 1;
+}
 
 const isChild = process.argv.includes('--child');
 
@@ -76,7 +96,7 @@ async function runChild() {
     if (process.env.MF818_NO_ENERGY === '1') {
         const cfgMod = await import(pathToFileURL(path.join(ROOT, 'core/201-config-5v5.js')).href);
         const eu = cfgMod.getGameData && cfgMod.getGameData() && cfgMod.getGameData().config && cfgMod.getGameData().config.energyUlt;
-        if (eu) { eu.attackGain = 0; eu.hitMin = 0; eu.hitMax = 0; }
+        if (eu) { eu.attackGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9; }
     }
 
     const send = (msg) => new Promise((resolve, reject) => {
@@ -120,10 +140,11 @@ if (!['weak', 'solo', 'elite', 'none', 'variant', 'balance', 'energy'].includes(
     process.exit(cmd ? 1 : 0);
 }
 
-const RUNS = Number(args.runs || 100);
+const RUNS = Number(args.runs || (cmd === 'weak' ? 400 : 100));
 const SEED = Number(args.seed || Date.now());
 const HEX = !!args['hex'];
-const ENEMY_HEX = !!args['enemy-hex'];
+// 默认双海克斯（与 8041/8046 网页一致）；要关传 --enemy-hex 0 / --enemy-hex false
+const ENEMY_HEX = args['enemy-hex'] === undefined ? true : !(args['enemy-hex'] === '0' || args['enemy-hex'] === 'false');
 const NO_ENERGY = cmd === 'energy' ? false : !!args['no-energy'];   // energy 子命令由 worker 内部同种子切 on/off，不吃外部 --no-energy
 const ENERGY_CAREER_LIST = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
 const ENERGY_WEAK_DEFAULT = ['杨逍', '殷天正', '范遥', '冷谦', '彭莹玉', '周颠', '说不得', '庄铮', '胡青牛', '张中'];
@@ -188,9 +209,9 @@ if (cmd === 'balance') {
             const runs = Math.min(CHUNK, RUNS - c * CHUNK);
             if (runs <= 0) continue;
             pushE('stage:*', stage, SEED + stage * 131, {}, c, CHUNK, runs);
-            wantUnits.forEach((u, ui) => pushE('solo:' + u, stage, SEED + stage * 131 + ui * 7717, { elite: u }, c, CHUNK, runs));
-            weakSel.forEach((u, ui) => pushE('weak:' + u, stage, SEED + stage * 131 + 500000 + ui * 7919, { weakUnit: u }, c, CHUNK, runs));
-            careerSel.forEach((r, ri) => pushE('career:' + r, stage, SEED + stage * 131 + 900000 + ri * 1313, { career: r }, c, CHUNK, runs));
+            wantUnits.forEach((u) => pushE('solo:' + u, stage, mixSeed(SEED + stage * 131, 'solo|' + u), { elite: u }, c, CHUNK, runs));
+            weakSel.forEach((u) => pushE('weak:' + u, stage, mixSeed(SEED + stage * 131 + 500000, 'weak|' + u), { weakUnit: u }, c, CHUNK, runs));
+            careerSel.forEach((r) => pushE('career:' + r, stage, mixSeed(SEED + stage * 131 + 900000, 'career|' + r), { career: r }, c, CHUNK, runs));
         }
     }
 } else for (const stage of STAGES) {
@@ -204,7 +225,8 @@ if (cmd === 'balance') {
                     key: unit.name, stage,
                     msg: {
                         jobId: 0, kind: 'unitAB', stage,
-                        seed: SEED + stage * 131 + u * 7717,
+                        // 按候选名哈希派生种子：单跑某单位与全量跑该单位种子一致（原用过滤后下标 u，过滤一变种子就变）
+                        seed: mixSeed(SEED + stage * 131, 'weak|' + unit.name),
                         startIndex: c * CHUNK, runs, elite: unit.name, side: unit.side, enemyHex: ENEMY_HEX
                     }
                 });
@@ -219,7 +241,7 @@ if (cmd === 'balance') {
                     key: SOLO_LIST[u], stage,
                     msg: {
                         jobId: 0, kind: 'soloElite', stage,
-                        seed: SEED + stage * 131 + u * 7717,
+                        seed: mixSeed(SEED + stage * 131, 'solo|' + SOLO_LIST[u]),
                         startIndex: c * CHUNK, runs, elite: SOLO_LIST[u], enemyHex: ENEMY_HEX
                     }
                 });
@@ -509,34 +531,54 @@ function printTable(cmd, results) {
     for (const e of errs.slice(0, 5)) console.log(`! ${e.key}·第${e.stage}关 出错：${e.error}`);
 
     if (cmd === 'weak') {
+        const emptyKind = () => ({ runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0 });
         const agg = new Map();
         for (const r of results) {
             if (r.error) continue;
             const k = r.key + '|' + r.stage;
-            const a = agg.get(k) || { runs: 0, nat: 0, force: 0, fw: 0, fl: 0 };
+            const a = agg.get(k) || { runs: 0, nat: 0, force: 0, fw: 0, fl: 0, kinds: {} };
             a.runs += r.result.runs || 0;
             a.nat += r.result.natWins || 0;
             a.force += r.result.forceWins || 0;
             a.fw += r.result.flipWin || 0;
             a.fl += r.result.flipLose || 0;
+            for (const [kk, vv] of Object.entries(r.result.kinds || {})) {
+                const dst = a.kinds[kk] || (a.kinds[kk] = emptyKind());
+                for (const f of Object.keys(dst)) dst[f] += Number(vv && vv[f]) || 0;
+            }
             agg.set(k, a);
         }
-        console.log('\n| 关卡 | 单位 | 阵营 | 自然胜率 | 换入胜率 | Δ | 翻盘↑/↓ | 场次 |');
+        console.log('\n| 关卡 | 单位 | 阵营 | 干净Δ | 噪声± | 干净场 | 全样本Δ | 全场次 |');
         console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
-        const rows = [...agg.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh')).map(([k, a]) => {
+        const rows = [...agg.entries()].map(([k, a]) => {
             const [name, stage] = k.split('|');
             const unit = weakUnits.find(u => u.name === name) || { side: '?' };
-            const nr = a.runs ? a.nat / a.runs * 100 : 0;
-            const fr = a.runs ? a.force / a.runs * 100 : 0;
-            return { name, stage: Number(stage), side: unit.side, nr, fr, d: fr - nr, fw: a.fw, fl: a.fl, runs: a.runs };
-        }).sort((a, b) => a.stage - b.stage || b.d - a.d);
+            const cl = emptyKind();
+            for (const kk of ['inPlace', 'plainClean']) {
+                const v = a.kinds[kk];
+                if (!v) continue;
+                for (const f of Object.keys(cl)) cl[f] += v[f] || 0;
+            }
+            const hasKinds = Object.keys(a.kinds).length > 0;
+            const cd = cl.runs ? (cl.forceWins - cl.natWins) / cl.runs * 100 : null;
+            const half = cl.runs ? 1.96 * Math.sqrt(cl.flipWin + cl.flipLose) / cl.runs * 100 : null;
+            const d = a.runs ? (a.force - a.nat) / a.runs * 100 : null;
+            return { name, stage: Number(stage), side: unit.side, cd, half, cleanRuns: cl.runs, d, runs: a.runs, hasKinds };
+        }).sort((a, b) => a.stage - b.stage || (b.cd ?? -999) - (a.cd ?? -999));
+        const sign = (v) => (v >= 0 ? '+' : '');
         for (const r of rows) {
-            const sign = r.d >= 0 ? '+' : '';
-            const nr = r.runs ? r.nr.toFixed(1) + '%' : '—';
-            const fr = r.runs ? r.fr.toFixed(1) + '%' : '—';
-            const d = r.runs ? `${sign}${r.d.toFixed(1)}pp` : '—';
-            console.log(`| ${r.stage} | ${r.name} | ${r.side === 'ally' ? '明教' : '六大派'} | ${nr} | ${fr} | ${d} | ${r.fw}/${r.fl} | ${r.runs} |`);
+            let cdTxt = '—', halfTxt = '—';
+            if (!r.hasKinds) {
+                // 旧 worker 无分类数据：干净Δ 列用全样本 Δ 兜底（带 * 标记）
+                cdTxt = r.d == null ? '—' : `${sign(r.d)}${r.d.toFixed(1)}pp*`;
+            } else if (r.cd != null) {
+                cdTxt = `${sign(r.cd)}${r.cd.toFixed(1)}pp${Math.abs(r.cd) <= r.half ? '≈' : ''}`;
+                halfTxt = `±${r.half.toFixed(1)}`;
+            }
+            const dTxt = r.d == null ? '—' : `${sign(r.d)}${r.d.toFixed(1)}pp`;
+            console.log(`| ${r.stage} | ${r.name} | ${r.side === 'ally' ? '明教' : '六大派'} | ${cdTxt} | ${halfTxt} | ${r.cleanRuns} | ${dTxt} | ${r.runs} |`);
         }
+        console.log('> 口径：干净Δ=只算白板坑/原位配对局（同种子逐场配对，「替身臂明教胜率 − 自然臂明教胜率」，正=明教胜率升高）；≈=落在 95% 噪声半宽内分不出真差距；全样本Δ含带技能坑/全具名兜底脏局，仅参考。');
         return;
     }
 

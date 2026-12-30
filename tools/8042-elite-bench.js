@@ -16,7 +16,13 @@
 //
 // 与已删三个旧工具的关系：模板战力（靶子饱和、不能排序）、交叉积分赛（积分受对手强弱污染）、
 //   关卡精英评分（只反映七关场景）都被本榜取代；2026-11-19 用户拍板全删。
-export const VER = 'tools/8042-elite-bench.js V1.1.4';
+export const VER = 'tools/8042-elite-bench.js V1.2.0';
+// V1.2.0 | 2026-12-30 校旧尺①：
+//   ① 骨架换成真白板（明教撤掉范遥/冷谦、六大派撤掉空闻/空智，换纯无技能普通兵）——原骨架把带技能精英当「普通兵队友」，
+//      被测者强度被骨架里的技能垫高/拉低；② pickGeneric 的 c.camp 判定修成按 tags（content 无 camp 字段，原来永远查不到）；
+//   ③ 三渡合并成一个组合候选（金刚伏魔阵三人同场），不再拆开单测成阵；
+//   ④ bootstrap 每轮一并重抽锚点胜率（原来固定点估计，区间没算进锚点误差）；
+//   ⑤ 与上次存档对比先校验名单一致（勾选名单变了就不显示「与上次 Δ」）。
 // V1.1.4 | 2026-12-17 进度终态改文案：跑完显示「✅ 跑完了：N 对全部完成（Xs），榜单见下方」，
 //   中途显示「⏳ 跑批中 n/N 对」——原来完成时也停在「n/n」，分不清是跑完还是卡住。
 // V1.1.3 | 2026-12-17 修「点了跑一次却提示 至少各选一个明教/六大派单位」：collectCands 产出只有 camp、
@@ -43,18 +49,19 @@ const resultEl = document.getElementById('ebResult');
 const copyBtn = document.getElementById('ebCopyBtn');
 const candEl = document.getElementById('ebCands');
 
-// 固定骨架（全普通兵，队友永远同一批；与 850 的 A-均衡 / 847 的 S-中 同源）
+// 固定骨架（真白板普通兵：无技能、无机制；队友永远同一批）
+//   V1.2.0：原来混了范遥/冷谦/空闻/空智（都是有技能/机制的精英）进「普通兵」骨架，已换成同阵营纯白板、同职业同档 M。
 const MING_SKEL = [
     { name: '颜垣', role: '防战', pos: 1 },
-    { name: '范遥', role: '战士', pos: 2 },
-    { name: '吴劲草', role: '战士', pos: 3 },
-    { name: '冷谦', role: '战士', pos: 4 },
+    { name: '吴劲草', role: '战士', pos: 2 },
+    { name: '明教石虎', role: '战士', pos: 3 },
+    { name: '明教弟子1', role: '战士', pos: 4 },
     { name: '明教洪午', role: '远程', pos: 7 },
     { name: '明教岳山', role: '远程', pos: 8 }
 ];
 const SECT_SKEL = [
-    { name: '空闻', role: '防战', pos: 1 },
-    { name: '空智', role: '战士', pos: 2 },
+    { name: '俞岱岩', role: '防战', pos: 1 },
+    { name: '莫声谷', role: '战士', pos: 2 },
     { name: '清虚', role: '战士', pos: 3 },
     { name: '清风', role: '战士', pos: 4 },
     { name: '明月', role: '远程', pos: 7 },
@@ -109,6 +116,16 @@ function collectCands() {
         if (!hasSkill) continue;
         const role = c.role || ROLES.find(r => (c.tags || []).includes(r)) || null;
         if (n === '鹤笔翁') continue;
+        // 三渡（金刚伏魔阵）：三人同场成阵、共享回能，拆开单测测的是「脱离阵型的三渡」→ 合并成一个组合候选
+        if (n === '渡厄') {
+            out.push({
+                name: '三渡', camp: '六大派', tags: ['六大派', '少林', '精英'], m: c.m || 115, role: '防战',
+                members: [{ name: '渡厄', role: '防战' }, { name: '渡劫', role: '战士' }, { name: '渡难', role: '飞行' }],
+                note: '金刚伏魔阵，三人同场'
+            });
+            continue;
+        }
+        if (n === '渡劫' || n === '渡难') continue;
         if (n === '鹿杖客') {
             out.push({
                 name: '玄冥二老', camp: (c.tags || []).includes('明教') ? '明教' : (c.tags || []).includes('六大派') ? '六大派' : '?', tags: c.tags || [], m: c.m || 0, role: '远程',
@@ -134,6 +151,9 @@ function collectCands() {
 }
 
 // 同阵营同职业、无技能的普通兵（用于把骨架里与被测同名的位洗净）
+//   V1.2.0：content 的 character 没有 camp 字段（阵营只在 tags 里）——原来 `c.camp !== camp` 恒 true → 永远返回 null，
+//   sanitize 实际没生效；改成按 tags 判阵营。
+const campOfCh = (c) => ((c && c.tags) || []).includes('明教') ? '明教' : ((c && c.tags) || []).includes('六大派') ? '六大派' : '?';
 const genericCache = new Map();
 function pickGeneric(camp, role) {
     const key = camp + '|' + role;
@@ -141,7 +161,7 @@ function pickGeneric(camp, role) {
     const chars = getGameData()?.characters || {};
     let best = null;
     for (const [n, c] of Object.entries(chars)) {
-        if (c.camp !== camp) continue;
+        if (campOfCh(c) !== camp) continue;
         if (Object.keys(c.skills || {}).length !== 0) continue;
         if (Array.isArray(c.mechanics) && c.mechanics.length) continue;   // V1.0.1 空智（mechanics 精英）不算普通兵替身
         const r = c.role || ROLES.find(x => (c.tags || []).includes(x));
@@ -353,8 +373,8 @@ async function run() {
     const campScale = pc / (1 - pc);
     // 明教侧分数 ÷ c（剥掉骨架弱项：同一单位在明教骨架里胜率更低，说明明教骨架更弱，需把它抬回来），
     //   然后重新把全体几何平均压回 1
-    const applyCampScale = (sMap) => {
-        for (const id of ids) if (mingIds.has(id)) sMap.set(id, Math.max(1e-12, sMap.get(id) / campScale));
+    const applyCampScale = (sMap, cScale = campScale) => {
+        for (const id of ids) if (mingIds.has(id)) sMap.set(id, Math.max(1e-12, sMap.get(id) / cScale));
         const g = Math.exp(ids.reduce((a, id) => a + Math.log(Math.max(1e-12, sMap.get(id))), 0) / ids.length);
         for (const id of ids) sMap.set(id, sMap.get(id) / g);
         return sMap;
@@ -363,11 +383,16 @@ async function run() {
     const s0 = applyCampScale(fitBT(pairs, ids, 300));
     const score = new Map(ids.map(id => [id, toScore(s0.get(id))]));
 
-    // bootstrap 200 次
+    // bootstrap 200 次（V1.2.0：锚点本身也是采样估计，每轮一并重抽——原来固定点估计，区间没算进锚点误差）
     const boots = new Map(ids.map(id => [id, []]));
     for (let b = 0; b < 200; b++) {
         const rs = pairs.map(p => ({ i: p.i, j: p.j, n: p.n, w: resample(p.w, p.n) }));
-        const sb = applyCampScale(fitBT(rs, ids, 120));
+        let cBoot = campScale;
+        if (ar && ar.runs) {
+            const pBoot = Math.min(0.95, Math.max(0.05, resample(ar.wins + 0.5 * ar.draws, ar.runs) / ar.runs));
+            cBoot = pBoot / (1 - pBoot);
+        }
+        const sb = applyCampScale(fitBT(rs, ids, 120), cBoot);
         for (const id of ids) boots.get(id).push(toScore(sb.get(id)));
     }
     const lo = new Map(), hi = new Map();
@@ -377,9 +402,11 @@ async function run() {
         hi.set(id, arr[Math.floor(arr.length * 0.975)]);
     }
 
-    // 与上次存档对比
+    // 与上次存档对比：只有本轮名单与上次完全一致才对比（勾选池变了，「与上次 Δ」没有意义）
+    const idsKey = ids.slice().sort().join('|');
     const prev = loadStore();
-    const prevMap = new Map((prev?.rows || []).map(r => [r.name, r.score]));
+    const samePool = !!prev && prev.meta && prev.meta.idsKey === idsKey;
+    const prevMap = new Map((samePool ? (prev.rows || []) : []).map(r => [r.name, r.score]));
 
     const rows = all.map(c => {
         // 该单位参与的对战：明教单位 = 与每个六大派的对局；六大派同理
@@ -398,8 +425,9 @@ async function run() {
         };
     }).sort((a, b) => b.score - a.score);
 
-    saveStore(rows, { runs: RUNS, ming: ming.length, six: six.length, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) });
-    render(rows, { runs: RUNS, total: pairs.length * RUNS, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) });
+    const metaSave = { runs: RUNS, ming: ming.length, six: six.length, idsKey, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0) };
+    saveStore(rows, metaSave);
+    render(rows, { runs: RUNS, total: pairs.length * RUNS, anchor: { name: ANCHOR.name, p: anchorP, c: campScale }, ms: Math.round(performance.now() - t0), prevNote: (prev && prev.rows && prev.rows.length && !samePool) ? '上次存档名单与本轮不同，Δ 列不对比' : '' });
     startBtn.disabled = false;
 }
 
@@ -417,7 +445,7 @@ function render(rows, meta) {
         + (meta.anchor
             ? `跨阵营锚点：${meta.anchor.name} 同时放两侧，明教侧胜率 ${(meta.anchor.p * 100).toFixed(1)}% → 骨架强弱比 ${meta.anchor.c.toFixed(3)}，已按此把明教侧分数校正到同一把尺子。<br>`
             : '')
-        + `区间重叠 = 分不出高低（样本不够），不重叠 = 差距是真的。Δ = 与上次存档对比。</p>`;
+        + `区间重叠 = 分不出高低（样本不够），不重叠 = 差距是真的。Δ = 与上次存档对比${meta.prevNote ? `（${meta.prevNote}）` : ''}。</p>`;
     html += '<table class="elite-table"><thead><tr>'
         + '<th>#</th><th>单位</th><th>营</th><th>M</th><th>职业</th>'
         + '<th>强度分</th><th>95% 区间</th><th>Δ 上次</th><th>胜-平-负</th><th>场次</th>'

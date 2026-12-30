@@ -1,9 +1,11 @@
 // fx/626-ult-cutin.js — 能量奥义全屏角色出招动画（华丽面板「奥义·全屏动画」开关控制，默认打开）
-// 预估字节数：约 22 KB
+// 预估字节数：约 44 KB
+// V2.6.0 | 2026-12-30 接入后补 6 条奥义片源（小昭·姊/炎魔狮王/魔化谢逊/周芷若/灭绝师太/张三丰）并按成片动作校时；
+//          删除 4 个从未生成的通用职业占位片源（gen-*.mp4，普通角色回落旧光环，不再每局 404）；
+//          片子还没预载完时先插队并最多等 2s 再播，等不到才跳过（不再一刀切秒跳过）。
 // V2.0.0 | 2026-12-29 重做：废除纯文字+通用光效假动画，改为「角色实际出招视频 + 角色主题技能叠加特效」。
-//          专属奥义角色用各自专属出招片段；无专属片段者按通用奥义（固守/凌空/追击/职业精进）用无脸纯技能特效片段，
-//          绝不拿别的角色脸顶替。视频播放完毕（或点击跳过 / 快进打断 / 视频缺失兜底超时）后才放行后续伤害演出。
-export const VER = 'fx/626-ult-cutin.js V2.5.0';
+//          专属角色用各自出招片段（绝不拿别的角色脸顶替）；视频播放完毕（或点击跳过 / 快进打断 / 超时）后才放行伤害演出。
+export const VER = 'fx/626-ult-cutin.js V2.6.0';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { getPerfParam } from '../core/223-perf-params.js';
@@ -51,18 +53,18 @@ const ULT_CUTIN_SPECS = {
     },
     sis: {
         file: 'xiaozhao-sister.mp4', titleMode: 'skill', fallbackTitle: '蝶附·双飞', label: '小昭·姊 · 奥义',
-        win: [0.05, 4.20], rateMul: 1, titleAt: 2.70,
+        win: [0.05, 4.55], rateMul: 1, titleAt: 3.02,
         palette: { c1: '#ffaad4', c2: '#a5f3fc', flash: '255,220,240' },
         fx: [
-            { kind: 'butterfly', at: 0.9, dur: 2.6, count: 22 },
-            { kind: 'ring', at: 1.35, dur: 0.8, maxR: 260, color: '#ffaad4' },
-            { kind: 'butterfly', at: 2.2, dur: 1.8, count: 30 },
-            { kind: 'ring', at: 2.55, dur: 0.75, maxR: 580, color: '#a5f3fc' },
-            { kind: 'ring', at: 2.70, dur: 0.8, maxR: 460, color: '#ffaad4' },
-            { kind: 'flash', at: 2.55, dur: 0.45, alpha: 0.55, color: '255,225,245' }
+            { kind: 'butterfly', at: 1.35, dur: 2.9, count: 22 },
+            { kind: 'ring', at: 1.55, dur: 0.75, maxR: 280, color: '#ffaad4' },
+            { kind: 'butterfly', at: 2.85, dur: 1.65, count: 32 },
+            { kind: 'ring', at: 2.98, dur: 0.75, maxR: 580, color: '#ffaad4' },
+            { kind: 'ring', at: 3.30, dur: 0.8, maxR: 480, color: '#a5f3fc' },
+            { kind: 'flash', at: 2.98, dur: 0.46, alpha: 0.55, color: '255,225,245' }
         ],
-        shake: [[2.55, 10]],
-        slow: [2.45, 3.15, 0.8]
+        shake: [[2.98, 12], [3.35, 9]],
+        slow: [2.85, 3.55, 0.78]
     },
     mei: {
         file: 'xiaozhao-brother.mp4', titleMode: 'skill', fallbackTitle: '天罗地网', label: '小昭·妹 · 奥义',
@@ -98,34 +100,83 @@ const ULT_CUTIN_SPECS = {
     },
     blaze: {
         file: 'blaze-lion.mp4', titleMode: 'skill', fallbackTitle: '炎爆·过载', label: '炎魔狮王 · 奥义',
-        win: [0.05, 4.30], rateMul: 1, titleAt: 2.70,
+        win: [0.05, 4.45], rateMul: 1, titleAt: 2.96,
         palette: { c1: '#ff7a18', c2: '#ffd166', flash: '255,205,110' },
         fx: [
-            { kind: 'slash', at: 1.10, dur: 0.42, angle: -2.6, sweep: 2.0, radius: 410, thick: 44, dir: 1, color: '#ff7a18' },
-            { kind: 'flame', at: 2.00, dur: 1.6, count: 9 },
-            { kind: 'ring', at: 2.10, dur: 0.7, maxR: 560, color: '#ff7a18' },
-            { kind: 'ring', at: 2.45, dur: 0.7, maxR: 480, color: '#ffd166' },
-            { kind: 'ring', at: 2.80, dur: 0.7, maxR: 620, color: '#ff5500' },
-            { kind: 'flash', at: 2.05, dur: 0.42, alpha: 0.65, color: '255,190,90' },
-            { kind: 'flash', at: 2.80, dur: 0.35, alpha: 0.5, color: '255,160,60' }
+            { kind: 'slash', at: 1.45, dur: 0.42, angle: -2.6, sweep: 2.0, radius: 410, thick: 44, dir: 1, color: '#ff7a18' },
+            { kind: 'roar', at: 2.02, dur: 0.85, maxR: 500 },
+            { kind: 'flame', at: 2.00, dur: 1.5, count: 9 },
+            { kind: 'ring', at: 2.98, dur: 0.7, maxR: 600, color: '#ff7a18' },
+            { kind: 'ring', at: 3.20, dur: 0.7, maxR: 500, color: '#ffd166' },
+            { kind: 'ring', at: 3.42, dur: 0.7, maxR: 640, color: '#ff5500' },
+            { kind: 'flash', at: 2.96, dur: 0.42, alpha: 0.68, color: '255,190,90' },
+            { kind: 'flash', at: 3.40, dur: 0.35, alpha: 0.45, color: '255,160,60' }
         ],
-        shake: [[1.15, 12], [2.05, 18], [2.45, 14], [2.80, 16]],
-        slow: [2.30, 3.10, 0.76]
+        shake: [[1.48, 12], [2.05, 21], [2.98, 16], [3.42, 12]],
+        slow: [2.82, 3.50, 0.76]
     },
     demon: {
         file: 'demon-xiexun.mp4', titleMode: 'skill', fallbackTitle: '魔化狂潮', label: '魔化谢逊 · 奥义',
-        win: [0.05, 4.30], rateMul: 1, titleAt: 2.70,
+        win: [0.05, 4.35], rateMul: 1, titleAt: 2.58,
         palette: { c1: '#c084fc', c2: '#f43f5e', flash: '224,175,255' },
         fx: [
             { kind: 'roar', at: 0.95, dur: 0.9, maxR: 460 },
             { kind: 'slash', at: 1.45, dur: 0.36, angle: -2.5, sweep: 1.8, radius: 390, thick: 32, dir: 1, color: '#c084fc' },
             { kind: 'slash', at: 1.85, dur: 0.36, angle: -0.5, sweep: 1.8, radius: 410, thick: 32, dir: -1, color: '#f43f5e' },
-            { kind: 'roar', at: 2.30, dur: 1.1, maxR: 680 },
-            { kind: 'ring', at: 2.45, dur: 0.7, maxR: 580, color: '#f43f5e' },
-            { kind: 'flash', at: 2.30, dur: 0.4, alpha: 0.58, color: '215,160,255' }
+            { kind: 'roar', at: 2.52, dur: 1.15, maxR: 680 },
+            { kind: 'ring', at: 2.55, dur: 0.7, maxR: 580, color: '#f43f5e' },
+            { kind: 'flash', at: 2.52, dur: 0.4, alpha: 0.58, color: '215,160,255' }
         ],
-        shake: [[0.95, 12], [1.45, 10], [2.30, 20], [2.45, 14]],
-        slow: [2.20, 3.00, 0.78]
+        shake: [[0.95, 12], [1.45, 10], [2.52, 20], [2.75, 14]],
+        slow: [2.45, 3.15, 0.78]
+    },
+    // ── 三大精英（走通用能量奥义「职业精进/固守」但也配专属出招片，大字显示角色名）──
+    zhouzhiruo: {
+        file: 'zhouzhiruo.mp4', titleMode: 'name', label: '周芷若 · 奥义',
+        win: [0.05, 4.55], rateMul: 1, titleAt: 3.0,
+        palette: { c1: '#5eead4', c2: '#d1fae5', flash: '205,255,240' },
+        fx: [
+            { kind: 'slash', at: 0.55, dur: 0.36, angle: -2.5, sweep: 1.7, radius: 360, thick: 20, dir: 1, color: '#5eead4' },
+            { kind: 'slash', at: 1.02, dur: 0.40, angle: -1.2, sweep: 2.6, radius: 420, thick: 26, dir: 1, color: '#a7f3d0' },
+            { kind: 'web', at: 1.35, dur: 1.8, c1: '#34d399', c2: '#ecfdf5' },
+            { kind: 'slash', at: 2.15, dur: 0.40, angle: -0.4, sweep: 2.6, radius: 430, thick: 26, dir: -1, color: '#5eead4' },
+            { kind: 'ring', at: 2.95, dur: 0.7, maxR: 580, color: '#5eead4' },
+            { kind: 'ring', at: 3.25, dur: 0.7, maxR: 440, color: '#a7f3d0' },
+            { kind: 'flash', at: 2.95, dur: 0.42, alpha: 0.5, color: '205,255,240' }
+        ],
+        shake: [[1.02, 8], [2.15, 10], [2.95, 15]],
+        slow: [2.75, 3.50, 0.8]
+    },
+    miejue: {
+        file: 'miejue.mp4', titleMode: 'name', label: '灭绝师太 · 奥义',
+        win: [0.05, 3.55], rateMul: 1.05, titleAt: 2.45,
+        palette: { c1: '#e2e8f0', c2: '#93c5fd', flash: '235,245,255' },
+        fx: [
+            { kind: 'slash', at: 0.50, dur: 0.30, angle: -1.55, sweep: 1.5, radius: 350, thick: 14, dir: 1, color: '#e2e8f0' },
+            { kind: 'slash', at: 1.35, dur: 0.34, angle: -2.7, sweep: 2.2, radius: 410, thick: 20, dir: 1, color: '#bfdbfe' },
+            { kind: 'beam', at: 1.95, dur: 1.2, x: 0.5, width: 56, color: '#e2e8f0' },
+            { kind: 'slash', at: 2.40, dur: 0.44, angle: -1.57, sweep: 3.1, radius: 450, thick: 30, dir: 1, color: '#e2e8f0' },
+            { kind: 'ring', at: 2.45, dur: 0.7, maxR: 580, color: '#e2e8f0' },
+            { kind: 'ring', at: 2.62, dur: 0.65, maxR: 460, color: '#93c5fd' },
+            { kind: 'flash', at: 2.42, dur: 0.42, alpha: 0.5, color: '235,245,255' }
+        ],
+        shake: [[1.35, 8], [2.42, 18], [2.65, 10]],
+        slow: [2.25, 2.95, 0.78]
+    },
+    zhangsanfeng: {
+        file: 'zhangsanfeng.mp4', titleMode: 'name', label: '张三丰 · 奥义',
+        win: [0.05, 4.50], rateMul: 1, titleAt: 2.52,
+        palette: { c1: '#fcd34d', c2: '#67e8f9', flash: '255,245,210' },
+        fx: [
+            { kind: 'ring', at: 1.20, dur: 0.8, maxR: 300, color: '#fcd34d' },
+            { kind: 'ring', at: 1.85, dur: 0.8, maxR: 440, color: '#fcd34d' },
+            { kind: 'beam', at: 2.40, dur: 1.2, x: 0.5, width: 60, color: '#e0f2fe' },
+            { kind: 'ring', at: 2.52, dur: 0.8, maxR: 600, color: '#fcd34d' },
+            { kind: 'ring', at: 3.02, dur: 0.8, maxR: 520, color: '#67e8f9' },
+            { kind: 'flash', at: 2.48, dur: 0.42, alpha: 0.55, color: '255,245,210' }
+        ],
+        shake: [[1.25, 6], [2.48, 13], [3.02, 10]],
+        slow: [2.30, 3.10, 0.78]
     },
     xiexun: {
         file: 'xiexun-roar.mp4', titleMode: 'name', label: '金毛狮王 · 奥义',
@@ -140,62 +191,7 @@ const ULT_CUTIN_SPECS = {
         shake: [[1.20, 12], [2.30, 18]],
         slow: [2.20, 2.95, 0.8]
     },
-    // ── 通用职业奥义：纯技能特效（无人物脸，不会放错角色），大字显示释放者名字 ──
-    defender: {
-        file: 'gen-defender.mp4', titleMode: 'name', label: '奥 义',
-        win: [0.05, 3.90], rateMul: 1.05, titleAt: 2.20,
-        palette: { c1: '#fcd34d', c2: '#fde68a', flash: '255,240,180' },
-        fx: [
-            { kind: 'ring', at: 1.10, dur: 0.8, maxR: 380, color: '#fcd34d' },
-            { kind: 'ring', at: 2.00, dur: 0.8, maxR: 580, color: '#fde68a' },
-            { kind: 'beam', at: 1.60, dur: 1.2, x: 0.5, width: 90, color: '#fcd34d' },
-            { kind: 'flash', at: 1.95, dur: 0.38, alpha: 0.45, color: '255,240,180' }
-        ],
-        shake: [[1.10, 10], [1.95, 16]],
-        slow: null
-    },
-    flyer: {
-        file: 'gen-flyer.mp4', titleMode: 'name', label: '奥 义',
-        win: [0.05, 3.90], rateMul: 1.08, titleAt: 2.20,
-        palette: { c1: '#67e8f9', c2: '#e0f2fe', flash: '210,245,255' },
-        fx: [
-            { kind: 'slash', at: 1.00, dur: 0.38, angle: -2.4, sweep: 1.8, radius: 380, thick: 24, dir: 1, color: '#67e8f9' },
-            { kind: 'slash', at: 1.50, dur: 0.38, angle: 0.2, sweep: 1.8, radius: 400, thick: 22, dir: -1, color: '#e0f2fe' },
-            { kind: 'slash', at: 2.10, dur: 0.48, angle: -0.2, sweep: 3.2, radius: 450, thick: 30, dir: 1, color: '#67e8f9' },
-            { kind: 'ring', at: 2.10, dur: 0.7, maxR: 560, color: '#67e8f9' },
-            { kind: 'flash', at: 2.10, dur: 0.34, alpha: 0.45, color: '210,245,255' }
-        ],
-        shake: [[1.0, 8], [2.10, 14]],
-        slow: null
-    },
-    ranged: {
-        file: 'gen-ranged.mp4', titleMode: 'name', label: '奥 义',
-        win: [0.05, 3.90], rateMul: 1.08, titleAt: 2.20,
-        palette: { c1: '#93c5fd', c2: '#fde68a', flash: '220,235,255' },
-        fx: [
-            { kind: 'beam', at: 1.10, dur: 0.7, x: 0.35, width: 18, color: '#93c5fd' },
-            { kind: 'beam', at: 1.25, dur: 0.7, x: 0.65, width: 18, color: '#fde68a' },
-            { kind: 'ring', at: 2.00, dur: 0.75, maxR: 520, color: '#93c5fd' },
-            { kind: 'slash', at: 2.05, dur: 0.42, angle: -0.2, sweep: 3.2, radius: 450, thick: 26, dir: 1, color: '#fde68a' },
-            { kind: 'flash', at: 2.00, dur: 0.34, alpha: 0.42, color: '220,235,255' }
-        ],
-        shake: [[1.2, 8], [2.0, 14]],
-        slow: null
-    },
-    warrior: {
-        file: 'gen-warrior.mp4', titleMode: 'name', label: '奥 义',
-        win: [0.05, 3.90], rateMul: 1.05, titleAt: 2.20,
-        palette: { c1: '#f87171', c2: '#fbbf24', flash: '255,220,180' },
-        fx: [
-            { kind: 'slash', at: 1.00, dur: 0.38, angle: -2.5, sweep: 1.9, radius: 400, thick: 34, dir: 1, color: '#fbbf24' },
-            { kind: 'slash', at: 1.50, dur: 0.38, angle: 0.2, sweep: 1.9, radius: 400, thick: 32, dir: -1, color: '#f87171' },
-            { kind: 'slash', at: 2.05, dur: 0.48, angle: -0.2, sweep: 3.3, radius: 460, thick: 40, dir: 1, color: '#fbbf24' },
-            { kind: 'ring', at: 2.05, dur: 0.7, maxR: 580, color: '#f87171' },
-            { kind: 'flash', at: 2.05, dur: 0.36, alpha: 0.5, color: '255,220,180' }
-        ],
-        shake: [[1.0, 10], [1.5, 10], [2.05, 16]],
-        slow: null
-    }
+
 };
 
 function _normName(name) {
@@ -219,12 +215,13 @@ export function resolveUltCutinKey(unitOrName, skillName) {
     if (skill.includes('炎爆') || name === '炎魔狮王') return 'blaze';
     if (skill.includes('魔化狂潮') || name === '魔化谢逊') return 'demon';
     if (name === '金毛狮王谢逊' || name === '金毛狮王') return 'xiexun';
+    // 三大精英走通用能量奥义（职业精进/固守等）时也出各自专属出招片（按身份判，不认招式名）
+    if (skill.includes('九阴白骨爪') || name.includes('周芷若') || flag('isZhouZhiruo')) return 'zhouzhiruo';
+    if (skill.includes('灭绝') || name.includes('灭绝师太') || flag('isMieJueShiTai')) return 'miejue';
+    if (skill.includes('太极') || name.includes('张三丰') || flag('isZhangSanfeng')) return 'zhangsanfeng';
 
-    // 通用职业奥义（modules/373）：固守 / 凌空 / 追击 / 职业精进
-    if (skill.includes('固守')) return 'defender';
-    if (skill.includes('凌空')) return 'flyer';
-    if (skill.includes('追击')) return 'ranged';
-    return 'warrior';
+    // 其余角色无专属片源 → null（showUltCutin 直接返回 false，回落旧的光环/横幅演出）
+    return null;
 }
 
 function _rgba(hex, a) {
@@ -605,7 +602,8 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     }
 
     const key = resolveUltCutinKey(unitOrName, skillName);
-    const spec = ULT_CUTIN_SPECS[key] || ULT_CUTIN_SPECS.warrior;
+    const spec = ULT_CUTIN_SPECS[key];
+    if (!spec) return Promise.resolve(false);
     const unitName = String((unitOrName && unitOrName.name) || unitOrName || '侠客').trim() || '侠客';
     const shortSkill = String(skillName || spec.fallbackTitle || '奥义')
         .replace(/^奥义\s*[·:：\-—]?\s*/, '').trim() || (spec.fallbackTitle || '奥义');
@@ -614,11 +612,18 @@ export function showUltCutin(unitOrName, skillName, options = {}) {
     const speed = GlobalStore.get('speed') || 300;
     const baseRate = Math.max(0.5, getPerfParam('ultCutinRate', speed) || 1.35) * (spec.rateMul || 1);
 
-    // V2.4.0 | 2026-12-30 慢网跳过（老板报「有的还是不行」）：42KB/s 下现拉 1.5MB 要 36s>15s 兜底，
-    //   表现为黑屏转圈后被掐。改为 blob 未就绪（null=预加载进行中/undefined=失败）时直接跳过——
-    //   不黑屏、不阻塞战斗；预加载完成的片源照常秒出。开局头 2~3 分钟部分角色无动画属预期。
+    // V2.6.0 | 2026-12-30 未预载完不再秒跳过：把它插到预载队首、最多等 2s（多半正在收尾）——
+    //   等到了照常播；等不到/失败才返回 false 不阻塞战斗（后台继续下，下次放奥义就能出）。
     const prewarmed = _prewarmed.get(spec.file);
-    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）；未就绪时下方 Promise 内守卫跳过
+    if (typeof prewarmed !== 'string') {
+        return _waitPrewarmed(spec.file, 2000).then((url) => {
+            if (!url) return false;
+            if (GlobalStore.get('fastForwardActive')) return false;
+            if (typeof options.isCancelled === 'function' && options.isCancelled()) return false;
+            return showUltCutin(unitOrName, skillName, options);
+        });
+    }
+    const videoUrl = prewarmed;   // blob URL：零请求秒开（V2.3.0）
     // 画布按播放入口层实际视口尺寸建（层宽上限 520 居中），避免把 520×900 拉伸成窄屏椭圆
     const W = Math.min(window.innerWidth || 390, 520), H = window.innerHeight || 844;
 
@@ -822,6 +827,38 @@ function _enqueueAll() {
         _prewarmQueue.push(spec.file);
     }
 }
+// 预载等待者：showUltCutin 碰到片源还没好时挂一个等待，预载成功/失败即唤醒（最多等 timeoutMs）
+const _ultWaiters = new Map();   // file -> [{ resolve, timer }]
+function _notifyPrewarm(file) {
+    const list = _ultWaiters.get(file);
+    if (!list) return;
+    _ultWaiters.delete(file);
+    const url = _prewarmed.get(file);
+    for (const w of list) { clearTimeout(w.timer); w.resolve(typeof url === 'string' ? url : null); }
+}
+function _waitPrewarmed(file, timeoutMs) {
+    return new Promise((resolve) => {
+        const cur = _prewarmed.get(file);
+        if (typeof cur === 'string') { resolve(cur); return; }
+        if (cur === undefined) {   // 曾失败/没入队 → 补占位重试，并排到队首
+            _prewarmed.set(file, null);
+            _prewarmQueue.unshift(file);
+        } else {                   // 排队中 → 提到队首（正在下的本来就在队首，不动）
+            const idx = _prewarmQueue.indexOf(file);
+            if (idx > 0) { _prewarmQueue.splice(idx, 1); _prewarmQueue.unshift(file); }
+        }
+        _pumpQueue();
+        const list = _ultWaiters.get(file) || [];
+        const w = { resolve, timer: 0 };
+        w.timer = setTimeout(() => {
+            const arr = _ultWaiters.get(file);
+            if (arr) { const i = arr.indexOf(w); if (i >= 0) arr.splice(i, 1); if (!arr.length) _ultWaiters.delete(file); }
+            resolve(null);
+        }, timeoutMs);
+        list.push(w);
+        _ultWaiters.set(file, list);
+    });
+}
 function _pumpQueue() {
     if (_prewarmRunning) return;
     const next = _prewarmQueue.shift();
@@ -829,13 +866,12 @@ function _pumpQueue() {
     _prewarmRunning = true;
     fetch(new URL(`../assets/ult/${next}`, import.meta.url).href)
         .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
-        .then(b => { _prewarmed.set(next, URL.createObjectURL(b)); })
-        .catch(() => { _prewarmed.delete(next); })
+        .then(b => { _prewarmed.set(next, URL.createObjectURL(b)); _notifyPrewarm(next); })
+        .catch(() => { _prewarmed.delete(next); _notifyPrewarm(next); })
         .finally(() => { _prewarmRunning = false; _pumpQueue(); });
 }
 // 参战优先：战斗开始时按参战名单重排队列（名单外的排尾部）。
-//   匹配走 resolveUltCutinKey（角色名→key→spec.file），与播放时同一套判据——含职业通用奥义兜底
-//   （固守/凌空/追击/战士），保证「本局真会放的片源」一定排在最前。
+//   匹配走 resolveUltCutinKey（角色名→key→spec.file），与播放时同一套判据，保证「本局真会放的片源」一定排在最前。
 export function setUltPreloadPriorities(unitNames) {
     _enqueueAll();
     const activeFiles = new Set();

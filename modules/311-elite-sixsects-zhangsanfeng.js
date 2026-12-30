@@ -1,7 +1,8 @@
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.1.2';
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.2.0';
+// V7.2.0 | 2026-12-30 老板拍板方案A：张三丰不攻击拿不到出手+10，首放拖到13.3回合（27%）；「生生不息」每次触发回血给自己回 2 点能量（初定6实测27%→98%过猛，回收2）
 // V7.1.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V7.1.1 | 2026-12-29 张三丰太挤改判读 crazyState 效果实例
 import { subscribeSignal, eventBus } from '../infra/101-event-bus.js';
@@ -19,6 +20,9 @@ import { moveCrazy, crazyLabels } from './333-elite-mingjiao-crazy.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { hasEffectInstance, getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { grantEnergy } from './373-energy-ult.js';
+
+const ZHANG_BREATH_ENERGY = 2;   // 2026-12-30 老板拍板方案A：生生不息每触发一次回血给张三丰自己回能量；初定 6 实测 27%→98%/2.13次 过猛，回收到 2（每回合触发2~3次）
 // 张三丰（六大派·防战）：不攻击的续航核心
 // 技能1 生生不息 / 技能3 八卦阵 / 技能5 第三回合严阵以待
 // 技能4 不争（仅剩一人判负）在 core/210 的胜负判定里
@@ -61,6 +65,9 @@ registerAbilityCard({
             // 拒马也算友方；满血队友也可被选中（选中即作废，不改选）；随机走战斗 RNG（getBattleRng），保证 PVP 双端同源
             function triggerEndlessBreath(unit, log, cost) {
                 if (!unit || !unit.alive) return;
+                // 2026-12-30 方案A：每次生生不息回血给自己回 6 点能量（回合开始/轮到自己/八卦阵三处共用此入口）
+                // 传 { log } 让满能时的奥义公告写进当前战报；无 log 的极少数调用不回能（不会静默放掉）
+                if (log) grantEnergy(unit, ZHANG_BREATH_ENERGY, { log });
                 const heal = Math.floor(unit.maxHp * s.healPct) * (taijiActive() ? 2 : 1);   // 太极归一期间回复量翻倍
                 // 抑疗（截脉/寒毒，统一 -33%）：应发额度按核心同一口径先打折（previewHeal rawOnly），
                 //   实回由 applyStatChange 内部再打一次；溢出只算「抑疗后仍装不下」的部分——

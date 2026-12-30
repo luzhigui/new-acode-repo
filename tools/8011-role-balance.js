@@ -1,4 +1,4 @@
-export const VER = 'tools/8011-role-balance.js V6.3.4';
+export const VER = 'tools/8011-role-balance.js V6.3.5';
 // V6.3.4 | 2026-12-28 同步抬 worker URL ?v=V1_27_0（能量对照增强版 817），防浏览器缓存旧 worker。
 // V6.3.3 | 2026-12-17 「海克斯」开关默认勾选（双海克斯原本就默认勾），老板要求职业平衡分析默认带海克斯。
 // V6.3.2 | 2026-11-08 可复现：新增「种子」输入框（留空=Date.now()），结果顶部显示 masterSeed；
@@ -257,7 +257,7 @@ function runJobsParallel(jobs, rounds, positions, hexEnabled, enemyHex, masterSe
 
         const spawn = (workerIdx) => {
             // ?v= 手抬防手机缓存旧 816 → 201 双实例 gameData 未加载（同 817 V1.3.0，816 改版同步三处）
-            const w = new Worker(new URL('./8017-role-balance-worker.js?v=V1_27_0', import.meta.url), { type: 'module' });
+            const w = new Worker(new URL('./8017-role-balance-worker.js?v=V1_28_0', import.meta.url), { type: 'module' });
             console.log(`[109-parallel] spawn worker#${workerIdx}, poolSize=${poolSize}`);
             w.onmessage = (e) => {
                 const msg = e.data;

@@ -1,3 +1,13 @@
+// V1.28.0 | 2026-12-30 校旧尺①（只动 tools 评测层，不改战斗逻辑/数值）：
+//   a) 新增 mixSeed(base,salt) 工具层种子混合（裸 xorshift32 相邻种子首抽强相关，独立随机流一律走它）；
+//   b) balance 职业平衡：明教/六派各自独立建队随机流（mixSeed(seed,'ally'/'enemy')），第6人换职业不再牵动整队；
+//   c) templateAB：无固定职业候选的随机职业改独立 rng（原共用建队 rng，多抽一次把双方面板整体错位），
+//      无固定职业候选取位固定末位（与 8042 compose 对称），战斗 rng 用 mixSeed(seed,'battle')；
+//   d) unitAB：每场按替身坑来源分类计数（inPlace 原位 / plainClean 白板坑 / skillVictim 带技能坑 / anyFallback 全具名兜底），
+//      8041/8019 主 Δ 只算干净局（inPlace+plainClean），脏局不混进主 Δ；
+//   e) withEnergyGain(false)：不再把 hitMin/hitMax 置 0（那会跳过 RNG 摇号让两臂随机流从第一击就错位），
+//      改 hitMin=hitMax=1 保持一次 nextInt 消耗 + max=1e9 堵住 grantEnergy 旁路。
+//   ⚠️ 本版改了 worker 输出口径，三处 spawn URL ?v= 已同步抬到 V1_28_0。
 // V1.24.5 | 2026-12-02 弱精英评测改「评测期整形」零丢弃：该侧固定留一个同档同职无技能普通兵替身位，
 //   候选自然在场原位重建；替身 M 跟随候选（M104/100/97），两臂同种子同规则。有效场次从 ~20% 提到 100%。
 // V1.24.3 | 2026-11-24 三渡分桶拆成「三渡·正三角 / 三渡·倒三角」（含魔化谢逊=倒三角）；新增 kind:'variant'（明教自然满编 vs 各变体整场胜率，818 variant 模式）
@@ -163,6 +173,22 @@ function runWholeBattle(initAlly, initEnemy, seed, hexEnabled = false, opts = nu
 
 // 109 职业平衡：模板阵容 + 自动海克斯
 const BASE_TEMPLATE = { 1: ROLE_TYPES.DEFENDER, 2: ROLE_TYPES.WARRIOR, 5: ROLE_TYPES.FLYER, 7: ROLE_TYPES.RANGED, 9: ROLE_TYPES.RANGED };
+
+// 工具层种子混合：把 base 与用途盐打散成互不相关的新种子（不改主代码 SeededRNG）。
+//   同种子派生「独立随机流」的地方一律用 mixSeed(base,'用途')，别再靠 +1 / 下标步长。
+function mixSeed(base, salt) {
+    let h = ((Number(base) >>> 0) ^ 0x9e3779b9) >>> 0;
+    const s = String(salt == null ? '' : salt);
+    for (let i = 0; i < s.length; i++) {
+        h = Math.imul(h ^ s.charCodeAt(i), 0x85ebca6b) >>> 0;
+        h = (h ^ (h >>> 13)) >>> 0;
+    }
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+    h = (h ^ (h >>> 15)) >>> 0;
+    h = Math.imul(h, 0x846ca68b) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h || 1;
+}
 
 function createUnit(role, camp, rng) {
     const campLabel = camp === CAMP_TYPES.ALLY ? '明教' : '六大派';
@@ -343,10 +369,15 @@ function runSoloEliteJob(stage, seed, runs, elite, startIndex = 0, enemyHex = fa
 function withEnergyGain(enabled, fn) {
     const eu = getGameData() && getGameData().config && getGameData().config.energyUlt;
     if (!eu) return fn();
-    const prev = { attackGain: eu.attackGain, hitMin: eu.hitMin, hitMax: eu.hitMax };
-    if (!enabled) { eu.attackGain = 0; eu.hitMin = 0; eu.hitMax = 0; }
+    const prev = { attackGain: eu.attackGain, hitMin: eu.hitMin, hitMax: eu.hitMax, max: eu.max };
+    if (!enabled) {
+        // 关能量臂不能把 hitMin/hitMax 置 0：addEnergyRoll 会在 nextInt 之前 return → 两臂随机流从第一次受击就错位。
+        //   改「照常摇一次号、永远到不了满能」：hitMin=hitMax=1 每次消耗 1 次 nextInt（与 on 臂同位置同次数），
+        //   max 抬到极大值 → 连 grantEnergy 旁路（成昆/魔化谢逊）也攒不满、放不出奥义。
+        eu.attackGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9;
+    }
     try { return fn(); }
-    finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; }
+    finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; eu.max = prev.max; }
 }
 
 // 能量对照四职业模式：与 809 同口径基础 5 人模板 + 第 6 人指定职业；敌方第 6 人按四职业顺序轮转
@@ -822,8 +853,14 @@ function runWeakEliteJob(stage, seed, runs, elite, side, arm, startIndex = 0, en
 //   ③ 逐场配对（换人失败两场一起弃），顺带产出翻盘数（输→赢/赢→输），方向性噪声显著低于旧法。
 //   返回 { runs, natWins, forceWins, flipWin, flipLose, sumDmg, sumTaken, sumSurv, sumRebound }。
 function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex = false) {
-    const agg = { runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0, sumDmg: 0, sumTaken: 0, sumSurv: 0, sumRebound: 0 };
+    const agg = { runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0, sumDmg: 0, sumTaken: 0, sumSurv: 0, sumRebound: 0, kinds: {} };
     const chars = getGameData()?.characters || {};
+    // V1.28.0：替身坑分类计数——主 Δ 只认干净局（inPlace 原位配对 / plainClean 白板坑），
+    //   skillVictim（被顶替者本身带技能/机制）与 anyFallback（全具名兜底换人）是脏局，单列不混进主 Δ。
+    const hasKit = (name) => {
+        const c = chars[name] || chars[baseNameOf(name)];
+        return !!(c && ((Object.keys(c.skills || {}).length > 0) || (Array.isArray(c.mechanics) && c.mechanics.length > 0)));
+    };
     // ⚠️ 小昭在 330 建队时被改名成「小昭·姊 / 小昭·妹」，用改名后的字符串查 characters 查不到，
     //    会被误判成「非具名普通成员」而被换掉（M107 精英换 M104 → Δ 被系统性拉低约 15 点）。
     //    这里先按形态标记排除，再退回「·」前的主名查 named。
@@ -844,9 +881,11 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
     const camp = side === 'ally' ? CAMP_TYPES.ALLY : CAMP_TYPES.ENEMY;
     const shapeTeam = (team, s) => {
         let idx = team.findIndex(u => u.name === elite);
+        let via = 'inPlace';
         if (idx < 0) {
             const plain = team.map((u, i) => ({ u, i })).filter(x => !isNamed(x.u));
             if (plain.length) {
+                via = 'plain';
                 plain.sort((a, b) => {
                     const ra = a.u.role === declaredRole ? 0 : 1;
                     const rb = b.u.role === declaredRole ? 0 : 1;
@@ -855,19 +894,24 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
                 });
                 idx = plain[0].i;
             } else {
+                via = 'any';
                 const any = team.map((u, i) => ({ u, i })).sort((a, b) => (a.u.m || 0) - (b.u.m || 0));
                 if (!any.length) return null;
                 idx = any[0].i;
             }
         }
         const victim = team[idx];
+        // 场次干净度：原位配对/顶掉白板=干净；顶掉带技能者或被迫顶具名者=脏局（分类见上）
+        const kind = via === 'inPlace' ? 'inPlace'
+            : via === 'any' ? 'anyFallback'
+            : (hasKit(victim.name) ? 'skillVictim' : 'plainClean');
         const role = declaredRole || victim.role;
         const plain = new Unit('评测替身', mVal, role, camp);
         plain.pos = victim.pos;
         plain.init(new SeededRNG(s + 7));
         plain.applyBonus();
         team[idx] = plain;
-        return { idx, pos: victim.pos, role };
+        return { idx, pos: victim.pos, role, kind };
     };
     for (let i = 0; i < runs; i++) {
         const s = seed + (startIndex + i) * 7919;
@@ -901,6 +945,12 @@ function runUnitABJob(stage, seed, runs, elite, side, startIndex = 0, enemyHex =
         if (w2) agg.forceWins++;
         if (!w1 && w2) agg.flipWin++;
         if (w1 && !w2) agg.flipLose++;
+        const ka = agg.kinds[shaped1.kind] || (agg.kinds[shaped1.kind] = { runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0 });
+        ka.runs++;
+        if (w1) ka.natWins++;
+        if (w2) ka.forceWins++;
+        if (!w1 && w2) ka.flipWin++;
+        if (w1 && !w2) ka.flipLose++;
         if (me.alive) agg.sumSurv++;
         agg.sumDmg += me.dmgDealt || 0;
         agg.sumTaken += me.dmgTaken || 0;
@@ -1203,19 +1253,21 @@ function runTemplateABJob(job) {
         const bSpecs = bUnits.map(s => ({ ...s }));
         if (cand) {
             // 无职业单位（role 为空）：每场随机四选一，换入位随掷出的职业走
-            const candRole = cand.role || CONFIG.ROLES[rng.nextInt(0, 3)];
+            //   V1.28.0：随机职业走独立随机流（原共用建队 rng，无职业候选每场多抽一次 → 双方面板整体错位，没法跟固定职业候选比）
+            const candRole = cand.role || CONFIG.ROLES[new SeededRNG(mixSeed(seed, 'candRole')).nextInt(0, 3)];
             let k = cand.pos ? bSpecs.findIndex(s => s.pos === cand.pos) : -1;
-            if (k < 0) k = bSpecs.findIndex(s => s.role === candRole);
-            if (k < 0) {
+            if (k < 0 && cand.role) k = bSpecs.findIndex(s => s.role === candRole);
+            if (k < 0 && cand.role) {
                 const front = r => r === '防战' || r === '战士';
                 k = bSpecs.findIndex(s => front(s.role) === front(candRole));
             }
+            // 无固定职业候选：站位固定末位（与 8042 compose 的 randomRole 规则对称）
             if (k < 0) k = bSpecs.length - 1;
             bSpecs[k] = { name: cand.name, role: candRole, pos: bSpecs[k].pos };
         }
         const ally = buildFromTemplate(bSpecs, CAMP_TYPES.ALLY, rng);
         const enemy = buildFromTemplate(aUnits, CAMP_TYPES.ENEMY, rng);
-        setBattleRng(new SeededRNG(seed + 2));
+        setBattleRng(new SeededRNG(mixSeed(seed, 'battle')));
         const res = runBattle({
             ally, enemy, seed, maxRounds: 35, firstSide: CAMP_TYPES.ENEMY,
             hexPicker: (ab, al, r) => pickHexBuff(ab, al, r, false, enemy),
@@ -1683,9 +1735,10 @@ self.onmessage = (e) => {
                 // 2026-11-01：pairedSeed=true 时去掉 ai 分量 —— 同一 (ei,i) 下四个职业共用同一批基底种子，
                 //   只换第 6 弹性格的职业，Δ 更干净（109 职业平衡用）。不传则维持原来按 ai 分流。
                 const seed = masterSeed + (pairedSeed ? 0 : ai * 100000) + ei * 10000 + i * 7919;
-                const rng = new SeededRNG(seed);
-                const allyTeam = buildTeam(allyRole, CAMP_TYPES.ALLY, positions, rng);
-                const enemyTeam = buildTeam(enemyRole, CAMP_TYPES.ENEMY, positions, rng);
+                // V1.28.0：明教/六派各自独立随机流建队——原来两条 buildTeam 共用同一 rng，
+                //   明教第6人换职业 → 抽数不同 → 六派整队面板跟着变，职业平衡测成了「两队一起变」。
+                const allyTeam = buildTeam(allyRole, CAMP_TYPES.ALLY, positions, new SeededRNG(mixSeed(seed, 'ally')));
+                const enemyTeam = buildTeam(enemyRole, CAMP_TYPES.ENEMY, positions, new SeededRNG(mixSeed(seed, 'enemy')));
                 const r = runBalanceJob(allyTeam, enemyTeam, seed, hexEnabled, !!enemyHex);
                 flushBattleEvents();
                 // 状态已并入 unit.state，随对局对象 GC，无需清理（18-elite-state 已废弃）

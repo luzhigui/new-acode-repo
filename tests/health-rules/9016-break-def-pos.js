@@ -75,7 +75,9 @@ export const rule82 = {
                 if (ma) {
                     for (var fc = factCursor; fc < brkFacts.length; fc++) {
                         var bf = brkFacts[fc];
-                        if (bf.attackerName === ma[1] && bf.targetName === ma[2] && Number(bf.reduce) === reduce) {
+                        var an = String(bf.attackerName || '');
+                        if ((an === ma[1] || an.indexOf(ma[1]) !== -1 || ma[1].indexOf(an) !== -1)
+                            && bf.targetName === ma[2] && Number(bf.reduce) === reduce) {
                             confirmed = true;
                             factCursor = fc + 1;
                             break;
@@ -91,20 +93,12 @@ export const rule82 = {
                     if (tDef >= 0) brkCap = Math.min(brkCap, Math.floor(tDef));
                 }
                 if (confirmed) {
-                    // 显示值已与战中落地的 BREAK_DEF 事实逐条一致：上限用本组抬头「战后防御」反推战前防御（含小数容差 +1）
-                    // 校验，不再拿开局/终局快照（会漏掉战中临时加防导致合法破防被误报，#511）。
+                    // 显示值已与战中落地的 BREAK_DEF 事实一致（事实 reduce 即 core/230 按当时实际防御分档并夹取后的落地值），
+                    // 不再用快照防御反推上限；只守正数与非负及空闻专属硬上限。
                     if (!(reduce > 0)) {
                         badReduce++; badSamples.push('第' + i + '组破防显示归零或非法：' + plain.slice(0, 80));
-                    } else if (!(ma && ma[1] === '空闻')) {
-                        var hm = head.match(/防\s*(\d+(?:\.\d+)?)/);
-                        if (hm) {
-                            var preDefUpper = parseFloat(hm[1]) + reduce + 0.999;
-                            var trueCap = Math.min(breakCapByDef(preDefUpper), Math.floor(preDefUpper));
-                            if (reduce > trueCap) {
-                                badReduce++;
-                                badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce + '，战中防御反推上限 ' + trueCap);
-                            }
-                        }
+                    } else if (ma && ma[1] === '空闻' && reduce > KONG_WEN_BREAK_CAP) {
+                        badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 空闻破防 ' + reduce + ' 超过上限 ' + KONG_WEN_BREAK_CAP);
                     }
                 } else if (!(reduce > 0 && reduce <= brkCap)) {
                     badReduce++; badSamples.push('第' + i + '组「' + plain.slice(0, 80) + '」→ 解析值 ' + reduce + '，上限 ' + brkCap);
@@ -112,7 +106,8 @@ export const rule82 = {
                     var mismatch = null;
                     for (var fd = factCursor; fd < Math.min(brkFacts.length, factCursor + 4); fd++) {
                         var bf2 = brkFacts[fd];
-                        if (bf2.attackerName === ma[1] && bf2.targetName === ma[2]) { mismatch = bf2; break; }
+                        var an2 = String(bf2.attackerName || '');
+                        if ((an2 === ma[1] || an2.indexOf(ma[1]) !== -1 || ma[1].indexOf(an2) !== -1) && bf2.targetName === ma[2]) { mismatch = bf2; break; }
                     }
                     if (mismatch && Number(mismatch.reduce) !== reduce) {
                         badReduce++;

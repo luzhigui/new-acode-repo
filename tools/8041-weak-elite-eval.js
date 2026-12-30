@@ -1,6 +1,10 @@
 // tools/8041-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/8041-weak-elite-eval.js V1.2.5';
+export const VER = 'tools/8041-weak-elite-eval.js V1.3.0';
+// V1.3.0 | 2026-12-30 校旧尺①：
+//   ① 主 Δ 只算干净局（原位配对 inPlace + 白板坑 plainClean），带技能坑/全具名兜底脏局单列不混进主 Δ；
+//   ② 格子加 95% 配对噪声半宽（±1.96·√(翻盘数)/干净场），区间跨 0 打灰（分不出真差距）；
+//   ③ 总Δ 附「跨关同向一致 k/m」与「净场/总场」；④ 每关默认场次 100 → 400（802 输入框同步）。
 // V1.2.4 | 2026-12-02 替换口径改为「评测期整形」：该侧固定留一个同档同职无技能普通兵替身位，
 //   候选自然在场也原位重建，不再整场丢弃（配 816 V1.24.5，有效场次 120/120）。
 // V1.2.3 | 2026-12-02 ① 每关默认场次 60 → 100（802 输入框初始值与 JS 兜底同步）；
@@ -77,7 +81,7 @@ function snapshotPart(stages, runs, byStage, meta) {
         for (const [name, a] of Object.entries(byStage[st] || {})) {
             if (!a || !a.runs) continue;
             // nat / flipWin / flipLose 一起存：载入时才能原样还原 Δ 与噪声带（826 只读 runs/wins，多余字段无害）
-            slot[name] = { runs: a.runs, wins: a.forceWins, nat: a.natWins, flipWin: a.flipWin, flipLose: a.flipLose };
+            slot[name] = { runs: a.runs, wins: a.forceWins, nat: a.natWins, flipWin: a.flipWin, flipLose: a.flipLose, kinds: a.kinds || null };
             slot.__natural.runs += a.runs;
             slot.__natural.wins += a.natWins;
         }
@@ -121,7 +125,8 @@ function restoreLatestWeak() {
                 natWins: e.nat != null ? e.nat : Math.round(e.runs * natRate),
                 forceWins: e.wins || 0,
                 flipWin: e.flipWin || 0,
-                flipLose: e.flipLose || 0
+                flipLose: e.flipLose || 0,
+                kinds: e.kinds || null
             };
         }
     }
@@ -211,9 +216,10 @@ async function boot() {
 }
 
 // ============ 弱精英评测：同种子直接 A/B（自然局 vs 换入局，逐场配对） ============
-// 口径（同 839 V3.1.0 / 816 kind:'unitAB'）：自然局 = 建队流原样；换入局 = 同种子重建阵容后把该侧一名普通成员
-//   换成候选（站位继承、独立 rng 初始化），逐场配对。候选自然已在场的场次两臂同弃；
-//   Δ = (换入胜 − 自然胜)/配对场；翻盘↑/↓ = 输→赢 / 赢→输 场数。胜 = 明教。
+// 口径（同 839 V3.1.0 / 816 kind:'unitAB' V1.28.0）：自然局 = 建队流原样；换入局 = 同种子重建阵容后把该侧一名普通成员
+//   换成候选（站位继承、独立 rng 初始化），逐场配对。评测期该侧留一个同档同职无技能白板替身位；候选自然在场则原位配白板。
+//   Δ = 干净局（原位配对/白板坑）内的 (换入胜 − 自然胜)/配对场；带技能坑、全具名兜底局不算进主 Δ（脏局）。
+//   噪声半宽 = 1.96·√(翻盘数)/干净场×100，区间跨 0 = 分不出真差距（打灰）。胜 = 明教。
 async function runWeakEval() {
     const stages = Array.from(document.querySelectorAll('.weak-elite-stage-check:checked')).map(cb => parseInt(cb.value));
     if (stages.length === 0) { alert('请至少选择一个关卡'); return; }
@@ -222,7 +228,7 @@ async function runWeakEval() {
     const units = cands.filter(c => checked.has(c.name));
     if (!units.length) { alert('请至少勾选一个候选单位'); return; }
 
-    const RUNS = parseInt(runsInput && runsInput.value, 10) || 100;
+    const RUNS = parseInt(runsInput && runsInput.value, 10) || 400;
     const enemyHex = enemyHexOn();
     const startT = performance.now();
     const masterSeed = readSeed();
@@ -232,7 +238,7 @@ async function runWeakEval() {
     progressEl.textContent = `准备开跑：${stages.length} 关 × ${RUNS} 场 × ${units.length} 候选 × 2 局/场（自然+换入）…`;
 
     // byStage[st][名字] = 该单位在该关的配对累加器（同 816 runUnitABJob 返回口径）
-    const newAgg = () => ({ runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0, sumDmg: 0, sumTaken: 0, sumSurv: 0, sumRebound: 0 });
+    const newAgg = () => ({ runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0, sumDmg: 0, sumTaken: 0, sumSurv: 0, sumRebound: 0, kinds: {} });
     const byStage = {};
     for (const st of stages) {
         byStage[st] = {};
@@ -258,7 +264,17 @@ async function runWeakEval() {
             nextJobMsg: (job, id) => ({ jobId: id, kind: 'unitAB', stage: job.stage, seed: job.seed, startIndex: job.startIndex, runs: job.runs, elite: job.elite, side: job.side, enemyHex }),
             onJobDone: (finished, total, job, part) => {
                 const slot = byStage[job.stage] && byStage[job.stage][job.elite];
-                if (slot) for (const k of Object.keys(slot)) slot[k] += Number((part && part[k]) || 0);
+                if (slot) {
+                    for (const k of Object.keys(slot)) {
+                        if (k === 'kinds') continue;
+                        if (typeof slot[k] === 'number') slot[k] += Number((part && part[k]) || 0);
+                    }
+                    const pk = (part && part.kinds) || {};
+                    for (const [kk, vv] of Object.entries(pk)) {
+                        const dst = slot.kinds[kk] || (slot.kinds[kk] = { runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0 });
+                        for (const f of ['runs', 'natWins', 'forceWins', 'flipWin', 'flipLose']) dst[f] += Number(vv && vv[f]) || 0;
+                    }
+                }
                 progressEl.textContent = `${job.label} 完成 (${finished}/${total}，已用 ${((performance.now() - startT) / 1000).toFixed(1)}s)`;
             },
             onAllDone: () => {
@@ -283,11 +299,37 @@ async function runWeakEval() {
 // 不再按己方阵营反转，也不再让噪声带把所有格子染灰。
 const deltaColor = (d) => (d > 0 ? '#4caf50' : '#ff5252');
 
+// 干净局 = 原位配对（候选自然在场，换白板替身）+ 白板坑（顶掉无技能普通兵）；脏局单列不混进主 Δ
+const CLEAN_KINDS = ['inPlace', 'plainClean'];
+const newStat = () => ({ runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0 });
+function sumKinds(kinds, list) {
+    if (!kinds) return null;
+    const out = newStat();
+    let any = false;
+    for (const k of list) {
+        const v = kinds[k];
+        if (!v) continue;
+        any = true;
+        for (const f of Object.keys(out)) out[f] += Number(v[f]) || 0;
+    }
+    return any ? out : null;
+}
+const dOfStat = (st) => (st && st.runs ? (st.forceWins - st.natWins) / st.runs * 100 : null);
+const noiseHalfOf = (st) => (st && st.runs ? 1.96 * Math.sqrt(Math.max(0, (st.flipWin || 0) + (st.flipLose || 0))) / st.runs * 100 : null);
+const sigColor = (d, half) => (d == null ? '#888' : d - half > 0 ? '#4caf50' : d + half < 0 ? '#ff5252' : '#888');
+
 function deltaOf(stAgg, name) {
     const e = stAgg && stAgg[name];
     if (!e || !e.runs) return null;
-    const d = (e.forceWins - e.natWins) / e.runs * 100;
-    return { d, wr: e.forceWins / e.runs * 100, runs: e.runs, flipWin: e.flipWin, flipLose: e.flipLose };
+    const clean = sumKinds(e.kinds, CLEAN_KINDS);
+    const cd = clean ? dOfStat(clean) : null;
+    const half = clean ? noiseHalfOf(clean) : null;
+    return {
+        d: dOfStat(e), wr: e.forceWins / e.runs * 100, runs: e.runs, flipWin: e.flipWin, flipLose: e.flipLose,
+        hasKinds: !!e.kinds,
+        dirtyRuns: e.kinds ? Math.max(0, e.runs - (clean ? clean.runs : 0)) : 0,
+        clean: clean && clean.runs ? { d: cd, half, runs: clean.runs } : null
+    };
 }
 
 function renderWeakResults(byStage, units, stages, meta) {
@@ -296,16 +338,31 @@ function renderWeakResults(byStage, units, stages, meta) {
     // 只留「对胜率的帮助」：行 = 单位，列 = 各关 Δ + 总Δ；行按 M 值分档（M104 / M100 / M97）
     const rowsOf = (list) => list.map(u => {
         const cells = stages.map(st => deltaOf(byStage[st], u.name));
-        const t = { runs: 0, natWins: 0, forceWins: 0, flipWin: 0, flipLose: 0 };
+        const t = newStat();
+        const kAgg = {};
         for (const st of stages) {
             const a = byStage[st] && byStage[st][u.name];
-            if (a) for (const k of Object.keys(t)) t[k] += a[k] || 0;
+            if (!a) continue;
+            for (const k of Object.keys(t)) t[k] += a[k] || 0;
+            for (const [kk, vv] of Object.entries(a.kinds || {})) {
+                const dst = kAgg[kk] || (kAgg[kk] = newStat());
+                for (const f of Object.keys(dst)) dst[f] += Number(vv[f]) || 0;
+            }
         }
-        const totD = t.runs ? (t.forceWins - t.natWins) / t.runs * 100 : null;
-        return { u, cells, t, totD };
+        const hasKinds = Object.keys(kAgg).length > 0;
+        const tc = sumKinds(kAgg, CLEAN_KINDS);
+        const totD = dOfStat(t);
+        const totClean = tc && tc.runs ? { d: dOfStat(tc), half: noiseHalfOf(tc), runs: tc.runs } : null;
+        // 跨关一致性：干净 Δ 与总Δ同向（同号）的关卡数 / 有干净局数据的关卡数
+        const cds = cells.map(c => (c && c.clean ? c.clean.d : null)).filter(v => v != null);
+        const dir = totClean ? Math.sign(totClean.d) : 0;
+        const agree = dir === 0 ? null : { n: cds.filter(v => Math.sign(v) === dir).length, m: cds.length };
+        return { u, cells, t, totD, totClean, hasKinds, agree };
     }).sort((a, b) => {
         const av = a.u.side === 'ally' ? 1 : -1;   // 按「对己方阵营的增益」排序
-        return (b.totD == null ? -999 : av * b.totD) - (a.totD == null ? -999 : av * a.totD);
+        const ad = a.totClean ? a.totClean.d : (a.totD == null ? -999 : a.totD);
+        const bd = b.totClean ? b.totClean.d : (b.totD == null ? -999 : b.totD);
+        return av * bd - av * ad;
     });
 
     const sideBlock = (title, list, note) => {
@@ -322,16 +379,35 @@ function renderWeakResults(byStage, units, stages, meta) {
             const tierRows = rows.filter(r => r.u.m === mTier);
             if (!tierRows.length) continue;
             html += `<tr><td colspan="${span}" style="text-align:left;color:#7fb3ff;background:#1e2a45;font-weight:bold;padding:5px 8px">M${mTier}</td></tr>`;
-            for (const { u, cells, t, totD } of tierRows) {
+            for (const { u, cells, t, totD, totClean, hasKinds, agree } of tierRows) {
                 html += `<tr><td class="elite-stage" style="text-align:left">${u.name}</td>`;
                 for (const c of cells) {
-                    html += c
-                        ? `<td class="elite-cell"><span style="color:${deltaColor(c.d)}">${fmtD(c.d)}</span></td>`
-                        : '<td class="elite-cell">—</td>';
+                    if (!c) { html += '<td class="elite-cell">—</td>'; continue; }
+                    if (!c.hasKinds) {   // 旧快照/旧 worker：无分类数据，退回全样本 Δ
+                        html += `<td class="elite-cell"><span style="color:${deltaColor(c.d)}">${fmtD(c.d)}</span>`
+                            + `<div class="cell-sub">${c.runs}场·旧口径</div></td>`;
+                    } else if (c.clean) {
+                        html += `<td class="elite-cell"><span style="color:${sigColor(c.clean.d, c.clean.half)}">${fmtD(c.clean.d)}</span>`
+                            + `<div class="cell-sub">±${c.clean.half.toFixed(1)} · ${c.clean.runs}场</div></td>`;
+                    } else {
+                        html += `<td class="elite-cell"><span style="color:#888">—</span>`
+                            + `<div class="cell-sub">无干净场（脏${c.dirtyRuns}场）</div></td>`;
+                    }
                 }
-                const totStyle = totD == null ? 'color:#888' : `color:${deltaColor(totD)}`;
-                html += `<td class="elite-cell"><span style="${totStyle};font-weight:bold">${totD == null ? '—' : fmtD(totD)}</span>`
-                    + `<div class="cell-sub">${t.runs} 场</div></td></tr>`;
+                let totHtml;
+                if (!hasKinds) {
+                    const totStyle = totD == null ? 'color:#888' : `color:${deltaColor(totD)}`;
+                    totHtml = `<span style="${totStyle};font-weight:bold">${totD == null ? '—' : fmtD(totD)}</span>`
+                        + `<div class="cell-sub">${t.runs} 场</div>`;
+                } else if (totClean) {
+                    const ag = agree && agree.m ? ` · 一致 ${agree.n}/${agree.m}` : '';
+                    totHtml = `<span style="color:${sigColor(totClean.d, totClean.half)};font-weight:bold">${fmtD(totClean.d)}</span>`
+                        + `<div class="cell-sub">±${totClean.half.toFixed(1)} · 净${totClean.runs}/${t.runs}场${ag}</div>`;
+                } else {
+                    totHtml = `<span style="color:#888;font-weight:bold">—</span>`
+                        + `<div class="cell-sub">无干净场（脏${t.runs}场）</div>`;
+                }
+                html += `<td class="elite-cell">${totHtml}</td></tr>`;
             }
         }
         html += '</table>';
@@ -343,10 +419,10 @@ function renderWeakResults(byStage, units, stages, meta) {
     const enemy = units.filter(u => u.side === 'enemy');
     let html = metaLine(meta);
     html += sideBlock(`🐦 明教侧带技能单位（M${M_TIERS.join('/M')}，选 ${ally.length} 个）`, ally,
-        'Δ = 换入局明教胜率 − 自然局胜率（同种子逐场配对，单位 %）。评测期该侧固定留一个「同档同职无技能普通兵」替身位，换入局把它换成候选。绿 = 换入后明教更容易赢，红 = 更难赢。');
+        'Δ = 干净局内的配对胜率差（换入 − 白板替身，单位 %，胜=明教）：只算白板坑/原位配对的局，顶掉带技能者（带技能坑）和全具名兜底局剔除不算。± 为 95% 配对噪声半宽，区间跨 0 打灰 = 分不出真差距。绿 = 换入后明教更容易赢，红 = 更难赢。子行「净/总场」= 干净场/全部配对场；「一致 k/m」= 各关干净 Δ 与总Δ同向的关数。');
     html += sideBlock(`🗡 六大派侧带技能单位（M${M_TIERS.join('/M')}，选 ${enemy.length} 个）`, enemy,
-        '评测期该侧固定留一个「同档同职无技能普通兵」替身位，换入局把它换成候选；Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教。');
-    html += `<div style="font-size:11px;color:#999;margin-top:8px;">seed=${meta.seed} · ${meta.enemyHex ? '双' : '单'}海克斯 · 每关目标 ${meta.runs == null ? '?' : meta.runs} 场（见各表「场」）。单关列噪声大，跨关结论看总Δ。</div>`;
+        'Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教；灰 = 落在噪声内分不出。');
+    html += `<div style="font-size:11px;color:#999;margin-top:8px;">seed=${meta.seed} · ${meta.enemyHex ? '双' : '单'}海克斯 · 每关目标 ${meta.runs == null ? '?' : meta.runs} 场（见各表「场」）。单关列噪声大，跨关结论看总Δ+一致关数。</div>`;
     resultEl.innerHTML = html;
     attachCopyBtn(resultEl);
 }
