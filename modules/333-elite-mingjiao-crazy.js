@@ -1,13 +1,14 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
-// 预估字节数：约 15.9 KB（16253 字节）
+// 预估字节数：约 17 KB（17304 字节）
+// V1.4.6 | 2026-12-30 P0 核心去角色化：癫宿主无视遮挡改由 meleeBlock 钩子注册
 // V1.4.5 | 2026-12-29 周颠传癫找击杀者改读 deathKiller.killerUid
 // V1.4.4 | 2026-12-29 癫检查手动目标改读 manualTarget.targetUid
 // V1.4.3 | 2026-12-29 癫多来源表与癫标记（原 _crazySources/_isCrazy）迁入效果实例 crazyState，保留派生必中闪避同步
 // V1.4.2 | 2026-12-28 回退 V1.4.1 误修：老板定调「周颠把癫传出去后自己没有了」是正确设计，恢复 moveCrazy 整体移交与 sourceExists 补发判断
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.5';
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.6';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerMeleeBlockExemptHook } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getBattleRng, addMod } from '../core/214-battle-shared.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
@@ -259,3 +260,5 @@ export const crazyHandler = {
 };
 
 registerMechanicHandler(MECHANIC_TYPES.CRAZY, crazyHandler);
+
+registerMeleeBlockExemptHook('crazyHostMeleeBlockExempt', (unit) => hasEffectInstance(unit, 'crazyState'));

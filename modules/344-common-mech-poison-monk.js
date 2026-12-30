@@ -1,15 +1,16 @@
 // modules/344-common-mech-poison-monk.js — 空闻（业火轮回） / 班淑娴（妒心奇毒）
-// 预估字节数：约 25.7 KB（26349 字节）
+// 预估字节数：约 27 KB（27767 字节）
+// V1.6.3 | 2026-12-30 P0 核心去角色化：注册妒心奇毒冻结徽章提供器
 // V1.6.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.1 | 2026-12-29 空闻业火次数/往生次数/重数里程碑/觉醒标记/精通账本迁入效果实例 kongWenLedger
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.5.8 | 2026-12-27 空闻业火取消同帧防重入（允许套娃：业火只烧当前生命 10%，本身烧不死人）
 // V1.5.7 | 2026-12-24 补版本日志行（VER 早已抬到 1.5.7，日志只到 1.5.6，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
-export const VER = 'modules/344-common-mech-poison-monk.js V1.6.2';
+export const VER = 'modules/344-common-mech-poison-monk.js V1.6.3';
 // V1.5.6 | 2026-12-23 妒心奇毒播报的每层折扣改为读 DU_JI_LAYER_KEEP 动态拼（配合 content duJi.layerKeep 0.85→0.90，不再写死 ×85%）
 
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerFrozenBadgeProvider } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, DAMAGE_TYPES, BUFF_TYPES, FACT_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
 import { addMod, applyStatChange, getStat, emitHpChange, refreshMaxHp, removeModsByGroup, getBattleRng, previewHeal, recordHpAudit } from '../core/214-battle-shared.js';
 import { spawnUnit, pickFreePos } from '../core/205-battle-horse.js';
@@ -404,3 +405,8 @@ export const banShuXianPoisonHandler = {
 
 registerMechanicHandler(MECHANIC_TYPES.KONG_WEN_FIRE, kongWenFireHandler);
 registerMechanicHandler(MECHANIC_TYPES.BAN_SHU_XIAN_POISON, banShuXianPoisonHandler);
+
+registerFrozenBadgeProvider('duJiPoisonBadge', (u) => {
+    const dj = getEffectInstance(u, 'duJiPoison');
+    return { duJiActive: !!(dj && ((dj.defDown && dj.defDown.rounds > 0) || (dj.atkDown && dj.atkDown.rounds > 0))) };
+});

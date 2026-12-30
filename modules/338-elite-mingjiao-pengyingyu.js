@@ -1,13 +1,14 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
-// 预估字节数：约 11.3 KB（11543 字节）
+// 预估字节数：约 11 KB（11747 字节）
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 pengYingYu.doubleFace + 效果卡实例 doubleFaceDisguise。
+// V1.2.2 | 2026-12-30 P0 核心去角色化：注册双面观音女装冻结徽章提供器
 // V1.2.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 //   · 技能卡只负责「持有者（彭莹玉 / 当回合偷到的空智）每回合开始掷骰：新起女装 / 续期 / 褪装」；
 //   · 女装本身是落在单位身上的效果卡实例（rounds / rolled）：倒数、褪装、增伤、改打队友都由效果行为驱动，
 //     不依赖当前技能持有者（空智偷学到期后女装照常走完剩余回合，不再额外掷骰）。
 //   · 不再使用 A._doubleFaceFx / _crossdressRounds / _crossdressRolled 私有登记表；
 //     外部读「是否女装中」统一走 hasDisguiseEffect(unit)（core/210 徽标、render/403 名称牌已同步）。
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.1';
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.2';
 
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
@@ -17,7 +18,8 @@ import { getBattleRng } from '../core/214-battle-shared.js';
 import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { registerAbilityCard, isCardHolder } from '../core/247-ability-context.js';
-import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted } from '../core/248-effect-instances.js';
+import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted, hasEffectInstance } from '../core/248-effect-instances.js';
+import { registerFrozenBadgeProvider } from '../core/219-mechanic-registry.js';
 
 const META = MECHANIC_META[MECHANIC_TYPES.DOUBLE_FACE];
 const CARD_ID = 'pengYingYu.doubleFace';
@@ -201,3 +203,7 @@ registerEffectBehavior(KIND, {
     }
 });
 
+
+registerFrozenBadgeProvider('doubleFaceDisguiseBadge', (u) => ({
+    crossdress: hasEffectInstance(u, 'doubleFaceDisguise', { live: true })
+}));

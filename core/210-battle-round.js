@@ -1,6 +1,7 @@
-import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js';
+import { getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
-// 预估字节数：约 33.6 KB（约 34417 字节）
+// 预估字节数：约 34 KB（34361 字节）
+// V6.13.0 | 2026-12-30 P0 核心去角色化：徽章/癫/蝴蝶附身/智取便签改走 219 注册面，core 不点名具体效果 kind
 // V6.12.3 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V6.12.2 | 2026-12-29 合并 V6.11.8 步末死亡统一走 resolveDeaths 与 V6.12.0/1 方案A（保留两笔日志）；手动目标清理改 removeEffectInstance(manualTarget)
 // V6.12.1 | 2026-12-29 跳过行动原因判定改读 state._effects 中 spiderEggState.inEgg
@@ -18,24 +19,24 @@ import { getStateButterflyHost, getStateHlsCharging } from './218-state-keys.js'
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.12.3';
+export const VER = 'core/210-battle-round.js V6.13.0';
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
-import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks } from './219-mechanic-registry.js';
+import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks, getFrozenBadgeProviders, getPassFactAugmentHooks, getFirstAllyTurnNeedHooks } from './219-mechanic-registry.js';
 import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { emitEvent, applyStatChange, killUnit, setBattleRng, setPresentationRng, getStat, stealHealByHook, getUnitShieldTotal, withStatWrite } from './214-battle-shared.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES } from '../infra/106-battle-enums.js';
 import { flushBattleEvents, pushFact } from '../infra/102-core-utils.js';
 import { SeededRNG } from '../infra/102-core-utils.js';
 import { resolveDeaths } from './211-battle-attack-steps.js';
 import { consumeHexActions } from './224-hex-actions.js';
 import { teamAliveOrPending, guardStatWrite, resetStatGuardWarnings, clearRoundEntries, spawnHorsesAndPickDoubleStrike, prepareRoundSpawns, installRoundMechanics, prepareSoulDrain, applyTeamRoundBuffs } from './227-battle-round-prep.js';
-import { hasEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from './248-effect-instances.js';
+import { getEffectInstance, updateEffectInstance, removeEffectInstance } from './248-effect-instances.js';
 import { judgeWinner, finalizeRoundEnd } from './255-round-end.js';
 
 
@@ -51,7 +52,7 @@ function prepareRoundStart(A, B, state, ctx) {
     const { roundComps } = installRoundMechanics(A, B, state, ctx, ds);
     prepareSoulDrain(A, B, ctx);
 
-    A._butterflyTriggered = false;
+    A._firstAllyTurnFired = false;
     A._mindControlTriggered = false;
     // 摄魂逆风补偿用：本回合双方存活单位数快照（非马，与 L60/67 挑人、苦练「全队非马存活单位」同口径）
     const aliveCountA = A.filter(x => x.alive && !isHorseUnit(x)).length;
@@ -133,17 +134,21 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 energy: (u.state && typeof u.state._energy === 'number') ? u.state._energy : 0,
                 // 徽章/状态图标同源冻结（2026-12-16）：计数胶囊（3击/七伤/融会）与 🦠毒 / 🌿回春 / 👗女装
                 //   同样每步可能变，不冻结就只读得到上一步快照，表现为「图标/胶囊晚一步」
-                badge: {
-                    attackCount: (getEffectInstance(u, 'miejueAttackCount') || { count: 0 }).count || 0,
-                    qiShangCount: (getEffectInstance(u, 'qiShangDamage') || { count: 0 }).count,
-                    nearAtk: u.nearAtkCount || 0,
-                    duJiActive: (() => {
-                        const dj = getEffectInstance(u, 'duJiPoison');
-                        return !!(dj && ((dj.defDown && dj.defDown.rounds > 0) || (dj.atkDown && dj.atkDown.rounds > 0)));
-                    })(),
-                    hasHcStacks: !!(u.state && getEffectInstance(u, 'huiChun') && getEffectInstance(u, 'huiChun').stacks.length > 0),
-                    crossdress: hasEffectInstance(u, 'doubleFaceDisguise', { live: true })   // 2026-12-25：女装改读效果卡实例（core/248）
-                }
+                badge: (() => {
+                    const badge = {
+                        attackCount: 0,
+                        qiShangCount: 0,
+                        nearAtk: u.nearAtkCount || 0,
+                        duJiActive: false,
+                        hasHcStacks: false,
+                        crossdress: false
+                    };
+                    for (const fn of getFrozenBadgeProviders()) {
+                        const part = fn(u);
+                        if (part) Object.assign(badge, part);
+                    }
+                    return badge;
+                })()
             };
         }
         return {
@@ -205,17 +210,15 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         for (const u of sortedByPos) {
             const fullAllySide = teamOf(u, A, B);
             const fullEnemySide = enemyTeamOf(u, A, B);
-            // 连击/嗜血等「无视遮挡」判定走 219 注册面，本文件不点名具体海克斯
+            // 连击/嗜血/带「癫」等「无视遮挡」判定全部走 219 注册面，本文件不点名具体机制
             const myHostUids = u.camp === CAMP_TYPES.ALLY ? doubleStrikeUnitUids : enemyDoubleStrikeUids;
             const isMeleeBlockExempt = getMeleeBlockExemptHooks().some(fn => fn(u, fullAllySide, { doubleStrikeUids: myHostUids }));
-            // 带「癫」的角色无视遮挡，强行参战
-            const isCrazyHost = hasEffectInstance(u, 'crazyState');
 
             // 可行动判据唯一入口 core/203 getActionBlock：受控 / 零攻 / 生生不息 / 飞天附身 / 遮挡全在那一处判
             const block = getActionBlock(u, {
                 phase: 'round',
                 team: fullAllySide,
-                meleeBlockExempt: isMeleeBlockExempt || isCrazyHost
+                meleeBlockExempt: isMeleeBlockExempt
             });
             if (block) { passUnits.push({ unit: u, reason: block.label }); continue; }
             const decl = { priority: 0, skip: false, pass: false, jumpConsume: false };
@@ -268,14 +271,11 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
         B.some(u => isEffectivelyAlive(u) && !isActed(u))
     ) {
         const currentTeam = currentSide === CAMP_TYPES.ALLY ? A : B;
-        // 首个友方回合相位：回合组件实现 onFirstAllyTurn 钩子（组件自找目标触发附身），
-        //   返回 true = 插播一段演出，主循环 yield 一步
-        // 补：衍生技/召唤在中盘才拉出小昭·姊时，_butterflyTriggered 早已置位 → 她整场不附身。
-        //   因此只要场上出现「从未附身过」的姊，就再给一次相位（组件内部仍按 fsm 状态去重）。
-        const pendingAttach = A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
-            && !getStateButterflyHost(u) && !hasEffectInstance(u, 'butterflyEverAttached'));
-        if (currentSide === CAMP_TYPES.ALLY && (!A._butterflyTriggered || pendingAttach)) {
-            A._butterflyTriggered = true;
+        // 首个友方回合相位：回合组件实现 onFirstAllyTurn 钩子；是否需要补跑由 219 的需求钩子声明，
+        //   主循环不点名具体角色/效果（衍生召唤中途出现时角色组件自己声明需要再跑一次）
+        const needsFirstAllyTurn = getFirstAllyTurnNeedHooks().some(fn => fn(A, B));
+        if (currentSide === CAMP_TYPES.ALLY && (!A._firstAllyTurnFired || needsFirstAllyTurn)) {
+            A._firstAllyTurnFired = true;
             for (const comp of roundComps) {
                 if (typeof comp.onFirstAllyTurn !== 'function') continue;
                 if (comp.onFirstAllyTurn(A, B, log)) {
@@ -331,12 +331,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
                 if (log.length > stealLogStart) deferredHealFacts = log.splice(stealLogStart);
             }
             const passFact = { unit: { uid: unit.uid, name: unit.name, camp: unit.camp, pos: unit.pos, hp: unit.hp }, reason, hpBefore, hpAfter, actualHeal, events: [] };
-            const zqPass = unit ? getEffectInstance(unit, 'zhiQuNote') : null;
-            if (zqPass && zqPass.text) {
-            passFact.zhiQuNote = zqPass.text;
-            passFact.healNominal = restWant;
-            }
-            if (zqPass) removeEffectInstance(unit, 'zhiQuNote');
+            for (const fn of getPassFactAugmentHooks()) fn({ unit, passFact, A, B, log, restWant });
             passFact.events = flushBattleEvents();
             log.push({ factType: FACT_TYPES.PASS, data: passFact });
             // 动作播报（PASS 行）已落地，再补智取副作用，保证「先动作、后被动结果」

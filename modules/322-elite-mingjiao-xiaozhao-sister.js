@@ -2,10 +2,11 @@ import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core
 import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
-// 预估字节数：约 21.8 KB（21774 字节）
+// 预估字节数：约 22 KB（22444 字节）
+// V1.1.6 | 2026-12-30 P0 核心去角色化：首友方回合补挂需求改由 219 钩子声明，相位标志改通用名 _firstAllyTurnFired
 // V1.1.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.4 | 2026-12-29 蝶变飞回 fact 补 sisterMaxHp，供体检按事件时点核对飞回血量公式（不再误用终局面板）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.5';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.6';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -16,7 +17,8 @@ import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
+import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
+import { registerFirstAllyTurnNeedHook } from '../core/219-mechanic-registry.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
@@ -183,7 +185,7 @@ export function createXiaoZhaoSisterComponent() {
             _hostWatchers.set(sister.uid, watchUnit(host, () => !host.alive, (dead, trigger) => {
                 if (!dead || !sister.alive) return;
                 comp.executeReturn(sister, A, (trigger && trigger.log) ? trigger.log : log);
-                A._butterflyTriggered = false;
+                A._firstAllyTurnFired = false;
             }));
             return sister;
         },
@@ -324,3 +326,6 @@ registerEnergyUlt({
         return true;
     }
 });
+
+registerFirstAllyTurnNeedHook('xiaozhaoSisterPendingAttach', (A) => A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
+    && !getStateButterflyHost(u) && !getEffectInstance(u, 'butterflyEverAttached')));

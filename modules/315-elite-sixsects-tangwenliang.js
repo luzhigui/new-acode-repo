@@ -1,5 +1,6 @@
 // modules/315-elite-sixsects-tangwenliang.js — 六大派精英「唐文亮」（崆峒·标枪弱精英·M104）：七伤拳/回春术/冲刺/同归于尽
-// 预估字节数：约 19 KB（约 19500 字节）
+// 预估字节数：约 21 KB（21199 字节）
+// V8.2.3 | 2026-12-30 P0 核心去角色化：注册七伤计数/回春层数冻结徽章提供器
 // V8.2.2 | 2026-12-29 同归于尽找凶手改读 deathKiller.killerUid
 // V8.2.1 | 2026-12-29 七伤自损计数（原 _qiShangCount）迁入效果实例 qiShangDamage.count
 // V8.2.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 8.2.0（本轮核心改动为架构迁移/拆分收口）
@@ -7,9 +8,10 @@
 // V8.0.0 | 2026-12-27 线 A「卡 + 专属舞台」：从 legacy registerElite 回合组件迁成 core/247 技能卡 tangWenLiang.qiShangQuan
 //   （8 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    专属冲刺舞台仍由 fact 载荷 dash + fx/616 负责，卡只产机制逻辑与载荷；allowDead 保同归于尽阵亡反噬与旧组件一致）。
-export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.2.2';
+export const VER = 'modules/315-elite-sixsects-tangwenliang.js V8.2.3';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerFrozenBadgeProvider } from '../core/219-mechanic-registry.js';
 function addSelfDamageDebt(u, amt) {
     const d = getEffectInstance(u, 'selfDamageDebt');
     if (d) updateEffectInstance(u, 'selfDamageDebt', { amount: (d.amount || 0) + amt });
@@ -325,3 +327,8 @@ registerAbilityCard({
         }
     ]
 });
+
+registerFrozenBadgeProvider('tangWenliangBadges', (u) => ({
+    qiShangCount: (getEffectInstance(u, 'qiShangDamage') || { count: 0 }).count,
+    hasHcStacks: !!(u.state && getEffectInstance(u, 'huiChun') && getEffectInstance(u, 'huiChun').stacks.length > 0)
+}));

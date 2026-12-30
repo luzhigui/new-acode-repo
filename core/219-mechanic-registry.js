@@ -1,7 +1,8 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 9.3 KB
+// 预估字节数：约 12 KB（12766 字节）
+// V1.10.0 | 2026-12-30 P0 核心去角色化：新增冻结徽章提供器 / PASS 事实补注 / 首友方回合需求钩子注册面
+export const VER = 'core/219-mechanic-registry.js V1.10.0';
 // V1.9.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
-export const VER = 'core/219-mechanic-registry.js V1.9.0';
 
 // 机制注册表：type → 处理器（须提供 install）
 // 第三方/数据驱动机制在 modules/331 等上层注册，core 只在 15 查表调用 install
@@ -190,6 +191,30 @@ export function registerDamageAbsorbHook(key, fn) {
 }
 export function getDamageAbsorbHooks() { return Array.from(damageAbsorbHooks.values()); }
 
+// 冻结徽章提供器：每步 frozenValues 只向模块取状态徽章，core 不点名具体角色效果
+const frozenBadgeProviders = new Map();
+export function registerFrozenBadgeProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerFrozenBadgeProvider');
+    frozenBadgeProviders.set(key, fn);
+}
+export function getFrozenBadgeProviders() { return Array.from(frozenBadgeProviders.values()); }
+
+// PASS 动作事实补注钩子：休息/被遮挡等 PASS 行由模块补自己的展示后缀或清理一次性便签
+const passFactAugmentHooks = new Map();
+export function registerPassFactAugmentHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerPassFactAugmentHook');
+    passFactAugmentHooks.set(key, fn);
+}
+export function getPassFactAugmentHooks() { return Array.from(passFactAugmentHooks.values()); }
+
+// 首个友方回合相位需求钩子：角色组件自己声明“本回合还需要再跑一次 onFirstAllyTurn”
+const firstAllyTurnNeedHooks = new Map();
+export function registerFirstAllyTurnNeedHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerFirstAllyTurnNeedHook');
+    firstAllyTurnNeedHooks.set(key, fn);
+}
+export function getFirstAllyTurnNeedHooks() { return Array.from(firstAllyTurnNeedHooks.values()); }
+
 // 海克斯生命周期统一登记器（3.4 收口）：业务模块只创建一个登记器并按标准生命周期登记，
 // commit() 时统一写入 219 各表；底层 register* 仍保留给旧调用方与测试，顺序 = 登记顺序。
 export function createLifecycleRegistrar() {
@@ -211,6 +236,9 @@ export function createLifecycleRegistrar() {
         preAction: (key, fn) => add(registerPreActionWindowHook, key, fn),
         postAction: (key, fn) => add(registerPostActionWindowHook, key, fn),
         damageAbsorb: (key, fn) => add(registerDamageAbsorbHook, key, fn),
+        frozenBadge: (key, fn) => add(registerFrozenBadgeProvider, key, fn),
+        passFact: (key, fn) => add(registerPassFactAugmentHook, key, fn),
+        firstAllyTurnNeed: (key, fn) => add(registerFirstAllyTurnNeedHook, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }

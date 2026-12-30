@@ -1,14 +1,15 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
-// 预估字节数：约 16.8 KB（17255 字节）
+// 预估字节数：约 18 KB（18231 字节）
+// V7.1.3 | 2026-12-30 P0 核心去角色化：注册灭绝出手计数冻结徽章提供器
 // V7.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V7.1.1 | 2026-12-29 灭绝三剑出手计数（原 _attackCount）迁入效果实例 miejueAttackCount.count
 // V7.1.0 | 2026-12-28 第二十二批收尾：删除残留 legacyWrap 壳卡（第 22 批已删 createMieJueShiTaiComponent 改真技能卡，尾部旧壳卡仍引用已删函数 → 灭绝师太在场回合安装期 ReferenceError）；同步清掉仅该壳卡使用的 eventBus 导入；8 触发器逻辑零改。
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.2';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.3';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -21,6 +22,7 @@ import { withAbilityFrame, noteEffect } from '../core/247-ability-context.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
 import { getEffectInstance, addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
+import { registerFrozenBadgeProvider } from '../core/219-mechanic-registry.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
 // 新增，作为新第七关精英。四技能分工：
@@ -259,3 +261,7 @@ function submitFollowAttack(data, decl) {
         });
     }
 }
+
+registerFrozenBadgeProvider('miejueAttackCountBadge', (u) => ({
+    attackCount: (getEffectInstance(u, 'miejueAttackCount') || { count: 0 }).count || 0
+}));
