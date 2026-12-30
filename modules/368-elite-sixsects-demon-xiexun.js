@@ -1,13 +1,14 @@
 import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-state-keys.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
 // 预估字节数：约 18.2 KB（约 18700 字节）
+// V1.4.0 | 2026-12-30 加回能速度（老板拍板「炎魔和魔化加一下回能速度」）：被攻击反轰额外回能从 5 提到 10
 // V1.3.0 | 2026-12-29 奥义·魔化狂潮加 drainOk：满能补放 drain 里用全场队伍兜底释放（此前不认 drain，首次大招拖到 14.6 回合）
 // V1.2.0 | 2026-12-28 魔化谢逊改身份职业「魔王」；新增专属奥义「奥义·魔化狂潮」（满能额外一发魔化齐射并续蓄）；
 //          被攻击触发的反轰额外回复 5 点能量（回合开局/收尾固定轰不计）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.3.0';
+export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.4.0';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
@@ -23,7 +24,7 @@ import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
 import { registerEnergyUlt, grantEnergy } from './373-energy-ult.js';
 
-const DEMON_COUNTER_ENERGY = 5;   // 被攻击触发反轰时额外回复能量（老板 2026-12-28 拍板）
+const DEMON_COUNTER_ENERGY = 10;   // 被攻击触发反轰时额外回复能量（老板 2026-12-28 拍板 5 点；2026-12-30 拍板加回能速度 5→10）
 
 function readDemonParams(decl) {
     let P = {};
