@@ -5,7 +5,7 @@ import { eventBus } from '../infra/101-event-bus.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { _triggerFX, shakeTarget } from './609-fx-trigger.js';
-import { showUltCutin } from './626-ult-cutin.js';
+import { showUltCutin, setUltPreloadPriorities } from './626-ult-cutin.js';
 import {
     showDanmaku, showDamageFloat, showDodgeBubble, showHealFloat, showAtkBuffFloat, showDefBuffFloat,
     applyBrushEffect, showBuffBanner, showCriticalBanner, showHeartEffect, showPinkFlash,

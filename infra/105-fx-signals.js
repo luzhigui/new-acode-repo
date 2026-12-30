@@ -40,7 +40,6 @@ export const FX_SIGNALS = {
     // 胖远桥（六大派精英）
     PANG_TAUNT: 'fx:pangTaunt',          // 正义国字脸：扇形金锥 + 台词气泡 + 被嘲讽者红闪（快进跳过）
     PANG_CLUMSY: 'fx:pangClumsy',        // 年轻气盛：出手前侧倾甩歪 + 😵（快进跳过）
-    SKILL_FLOAT: 'fx:skillFloat',
     ULT_CUTIN: 'fx:ultCutin',           // 奥义·全屏出招动画（render 经信号请 fx 播放，emit 返回 Promise.all 可 await 播完；跨层合规通道）
     ULT_PRELOAD_PRIO: 'fx:ultPreloadPrio', // 奥义片源预载优先级（modules 开战时传参战名单，fx 按序串行下载）
     SKILL_FLOAT: 'fx:skillFloat',        // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% / 昆仑合击🎯×N；快进跳过）
