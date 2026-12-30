@@ -442,7 +442,7 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
         && sHtml.includes('.energy-bar-wrap.energy-hold') && sHtml.includes('.energy-ult-line'));
     check('K373p core/202 clone 保留 _energyHold；8019 支持 --no-energy 并透传子进程',
         s202.includes('if (typeof this._energyHold === \'boolean\') c._energyHold = this._energyHold;')
-        && s8019.includes('--no-energy') && s8019.includes('MF818_NO_ENERGY') && s8019.includes('eu.attackGain = 0') && s8019.includes('eu.hitMin = 0') && s8019.includes('eu.hitMax = 0'));
+        && s8019.includes('--no-energy') && s8019.includes('MF818_NO_ENERGY') && s8019.includes('eu.attackGain = 0') && s8019.includes('eu.hitMin = 1') && s8019.includes('eu.hitMax = 1'));
     check('K373p 凌空走未命中（246/258 传 target）、不再挂闪避规则；业火双方掉血回能',
         readFileSync(join(ROOT, 'core/246-battle-relations.js'), 'utf8').includes('getMissBreakdown(unit, mySide, oppSide, target = null)')
         && readFileSync(join(ROOT, 'core/258-attack-hit.js'), 'utf8').includes('getMissBreakdown(unit, missAllySide, missEnemySide, target)')
