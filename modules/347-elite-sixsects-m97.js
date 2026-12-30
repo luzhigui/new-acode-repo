@@ -1,10 +1,11 @@
 // modules/347-elite-sixsects-m97.js — 六大派 M97 机制弟子
 // 预估字节数：约 20.4 KB（20924 字节）
+// V1.10.8 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.10.7 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.10.7（本轮核心改动为架构迁移/拆分收口）
 // V1.10.6 | 2026-12-21 太极推手回气改走 core/225 readAttackSettlement（带调用点抛错，阶段四扩展点收口）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-import { getEffectInstance } from '../core/248-effect-instances.js';
-export const VER = 'modules/347-elite-sixsects-m97.js V1.10.7';
+import { getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+export const VER = 'modules/347-elite-sixsects-m97.js V1.10.8';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -112,13 +113,15 @@ export const kongtongQiShangHandler = {
 
         // 叠层（上限 5，满层保持不清零）；首次满 5 层给 1 层回春（整场只给一次）
         const addStack = (self, outLog) => {
-            const before = self.state._ktStacks || 0;
+            const before = ((getEffectInstance(self, 'kongTongQiShang') || {}).stacks || 0);
             if (before >= maxStacks) return;
             const stackDecision = canStackWith(STACK_RULES.STACK, before > 0 ? { stacks: before } : null);
             const now = Math.min(stackDecision.stacks, maxStacks);
-            self.state._ktStacks = now;
-            if (now >= maxStacks && !self.state._ktHcGiven) {
-                self.state._ktHcGiven = true;
+            const ktInst = getEffectInstance(self, 'kongTongQiShang');
+            if (ktInst) updateEffectInstance(self, 'kongTongQiShang', { stacks: now });
+            else addEffectInstance(self, 'kongTongQiShang', { owner: self.name, label: '七伤拳叠层', stacks: now, hcGiven: false, rounds: 0 });
+            if (now >= maxStacks && !(getEffectInstance(self, 'kongTongQiShang') || {}).hcGiven) {
+                updateEffectInstance(self, 'kongTongQiShang', { hcGiven: true });
                 addHuiChunStack(self, hc.rounds, outLog);
             }
         };
@@ -144,7 +147,7 @@ export const kongtongQiShangHandler = {
             handler: (data) => {
                 const self = data.unit;
                 if (!self || self.name !== decl.name || !self.alive) return;
-                const full = (self.state._ktStacks || 0) >= maxStacks;
+                const full = (((getEffectInstance(self, 'kongTongQiShang') || {}).stacks || 0)) >= maxStacks;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({
                     type: EFFECT_TYPES.DMG_MULTIPLIER,
@@ -209,7 +212,7 @@ export const emeiSwordIntentHandler = {
 
         // 闪避成长接闪避规则表（221）：210 每回合 clearEliteDodgeRules 后由本 install 重装
         if (dodgePerHit > 0) {
-            registerDodgeRule((target) => (target && target.alive && target.state && target.state._emeiSwordDodge) || 0);
+            registerDodgeRule((target) => (target && target.alive && (getEffectInstance(target, 'emeiSwordDodge') || {}).value) || 0);
         }
 
         const meta = MECHANIC_META[MECHANIC_TYPES.EMEI_SWORD_INTENT];
@@ -227,7 +230,11 @@ export const emeiSwordIntentHandler = {
                     addMod(self, 'maxHp', { source: '峨眉剑意', value: maxHpPerHit, ttl: 'permanent', group: 'emeiSword', op: 'add' , kind: 'growth' });
                     refreshMaxHp(self, null, '峨眉剑意');
                 }
-                if (dodgePerHit) self.state._emeiSwordDodge = (self.state._emeiSwordDodge || 0) + dodgePerHit;
+                if (dodgePerHit) {
+                    const emeiDodge = ((getEffectInstance(self, 'emeiSwordDodge') || {}).value || 0) + dodgePerHit;
+                    if (getEffectInstance(self, 'emeiSwordDodge')) updateEffectInstance(self, 'emeiSwordDodge', { value: emeiDodge });
+                    else addEffectInstance(self, 'emeiSwordDodge', { owner: self.name, label: '峨眉剑意闪避', value: emeiDodge, rounds: 0 });
+                }
                 emitHpChange(self);
                 if (data.log) {
                     const cur = (s) => Math.round(getStat(self, s) * 10) / 10;

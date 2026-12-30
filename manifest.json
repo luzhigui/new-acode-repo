@@ -1,5 +1,5 @@
 {
- "ver": "fa690d47a2a6f0dbef146ad378296a9b33cc411ba87a7c927fe3d47d500e33cf",
+ "ver": "3457ac0f312b1610d3a7c730697a2cba9a45959b4b4173382e967e7d931a1156",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -149,7 +149,7 @@
   ],
   [
    "core/233-state-schema-data.js",
-   "51cc2cad3bf7995aae9cab57cb39e08911afbe1a1a103a662435a7e2fa7bbf0b"
+   "77e22fc30b64ceabd373054a22506488274eb4507f5691e01595048650e3f6f1"
   ],
   [
    "core/234-attack-extra-requests.js",
@@ -509,11 +509,11 @@
   ],
   [
    "modules/310-elite-sixsects-songqingshu.js",
-   "f9b3185f71cc0514e3f92a8ac5ca93d144dd73a3cb6ca6b17bc8336dbf2a1670"
+   "020052881e5645876f0578131a2b048ffa37d372cdc9f1500e208a19ea9aeca3"
   ],
   [
    "modules/311-elite-sixsects-zhangsanfeng.js",
-   "f676732d3360f196a3007a1cb58d9e9bb4a3757a7c93973e62dde57ee5f9042c"
+   "d8d80d46d847ad76b0202e209fb4b15f5d5406c66298ab21ac79530d8cf500b0"
   ],
   [
    "modules/312-elite-sixsects-pangyuanqiao.js",
@@ -545,11 +545,11 @@
   ],
   [
    "modules/319-elite-mingjiao-hanlisa.js",
-   "84439cdfedcb0d0382a3512d0df0c453137be1495ecf1c2bb4081b80a0a1e219"
+   "9098ae34b21d7d9382b4fd88a849212b6dc8d9b2a9dcfbffc01d0705c5482cb9"
   ],
   [
    "modules/320-elite-mingjiao-zhangwuji.js",
-   "f4ccafc45330564ac94b2bfc2623abe1bf6d004b0bd45ce00da517bb8e59a8d0"
+   "cb287cca47e0801c21a51f30bbecca57294aab4f026b90c095d8d91d6e07ee54"
   ],
   [
    "modules/321-elite-mingjiao-weiyixiao.js",
@@ -561,7 +561,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "25076be8f9fb405be92efef4bcb70a9166d088424eb309d59e966f08b129254c"
+   "b223b1d9abce788f0a4f9cd656170362aa1b429b8c77838ac758b7dd5a85bfaf"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -581,7 +581,7 @@
   ],
   [
    "modules/328-elite-mingjiao-yintianzheng.js",
-   "69e28e114b47c2117e4aedcff0eca211c50df9196043366c31a4d53af594be22"
+   "132468d4293df7f03e276b5f5ce1a349e7fa4bcfd188c1774697b89bb75676d1"
   ],
   [
    "modules/329-buff-tools.js",
@@ -625,7 +625,7 @@
   ],
   [
    "modules/340-common-mech-disciples.js",
-   "4298e4322653a6d72b6bbe0584136ad195d1660c2ad4af0afd053fa44986048b"
+   "26d0c2cf4d620bbbe1e5e8364e8e94920eb7d433cd7cf539fa81bcb10d3575ec"
   ],
   [
    "modules/341-common-mech-kongzhi.js",
@@ -641,11 +641,11 @@
   ],
   [
    "modules/344-common-mech-poison-monk.js",
-   "6da3afdd745c270a3a08be2459f8311d20ad398e36038f35f9989d1d7e8f60cf"
+   "4d8fff8930ea4be104f57a9226020cac2d3080b95d2060dcc8e838c398ea8bc4"
   ],
   [
    "modules/345-common-mech-ming-three.js",
-   "a00a73a636187590d3382ab542e25ae1b72e66f15630f0ebe404dbe2251cb802"
+   "22e320265d922e2885020d71fc056c5d7ac90413403e62335f36b153fd637c6c"
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
@@ -653,7 +653,7 @@
   ],
   [
    "modules/347-elite-sixsects-m97.js",
-   "165dba2eaea23525e4327c756705e206217413116acc85ab6f2af49bd51e97fa"
+   "b6fdbfd5ef0f8b37acc4c7ef3f721d48e7f81a266a770345409b583b1bcd7454"
   ],
   [
    "modules/348-elite-sixsects-zongweixia.js",
@@ -697,7 +697,7 @@
   ],
   [
    "modules/358-hex-effect-impls.js",
-   "f6e42f127da82e4959546dfc83609740b30a66a2bfaa6666b6d8d49e5ea2220c"
+   "57b5a6c08e0e4313ffd27b93eebafdd1e9a3e353e19acc6b19e0394288170037"
   ],
   [
    "modules/359-battle-init-finalize.js",
@@ -733,11 +733,11 @@
   ],
   [
    "modules/367-elite-sixsects-blaze-lion.js",
-   "a9466649ef5a6d96d782bcb58ab367f37fbfa39814c8950ca803989c5357c647"
+   "1c8d051964d6b4f8a4d27362e21fae536bb7335262ef72ebcde680acb695906b"
   ],
   [
    "modules/368-elite-sixsects-demon-xiexun.js",
-   "2780832ea514938c2dd70be1e1b0659d36ba9cfaa527d3a612c19ddd99b2c5ae"
+   "ef5596a4b15a932148dc8ac294ea81068936aa9834a575c18f59b2e53ca2bd9a"
   ],
   [
    "modules/369-audio-synth.js",
@@ -761,7 +761,7 @@
   ],
   [
    "modules/374-songqingshu-handlers.js",
-   "b6d2d76340a6ab188e9ec8b058e4fa7e8785f5a2beda52494fb7310ac56c4555"
+   "67a93fd1a6f3a570d6297e859efa26dc4e0a456113dad4a64f2627974c634c2f"
   ],
   [
    "modules/375-tangwenliang-position.js",
@@ -781,7 +781,7 @@
   ],
   [
    "modules/379-elite-shared-effects.js",
-   "92db34ff5ccab02d392477c0ea01cc9e491eecd3b45bd2453fd9de37f60028c4"
+   "6c45af995ba4aea992f76ec03a740bfabeeb4674a4fe37faaff8a0e1075578cb"
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
@@ -977,7 +977,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "7ae59fdd72e87e5e5eebcd518af7385d7a0d16ca74fd87a4c6e926d318fade93"
+   "101efed6c9f414adb09b3d0a2018c79b3125e6f59cf01a317d21eee71691f6b2"
   ],
   [
    "tsconfig.json",

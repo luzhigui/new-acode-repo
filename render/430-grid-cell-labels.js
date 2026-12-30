@@ -1,12 +1,13 @@
 // render/430-grid-cell-labels.js — 九宫格单位展示标签（身份/名字色档/状态图标/海克斯图标/名额裁剪；从 render/403 拆出）
 // 预估字节数：约 15.4 KB（15757 字节）
+// V1.2.6 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.2.5 | 2026-12-29 ☯ 图标改读 liangyiLink.partnerUid
 // V1.2.4 | 2026-12-29 背水图标改读 brotherLastStandUsed 效果实例
 // V1.2.3 | 2026-12-29 癫角标与来源计数改读 crazyState 效果实例
 // V1.2.2 | 2026-12-29 护罩 🔔 图标改读 kongJianShield 效果实例
 // V1.2.1 | 2026-12-29 成昆幻影名字与图标改读 core/248 效果实例 phantomTarget（原 _phantomTarget）
 // V1.0.0 | 2026-12-25 结构优化十八：从 render/403-grid-render.js 的 renderGrid 内联段拆出纯计算，不碰 DOM
-export const VER = 'render/430-grid-cell-labels.js V1.2.5';
+export const VER = 'render/430-grid-cell-labels.js V1.2.6';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -91,7 +92,7 @@ export function buildGridCellNameHtml({
             if (pk === BUFF_TYPES.CARRY || pk === BUFF_TYPES.DOUBLE_STRIKE) ok = true;
             else if (pk === BUFF_TYPES.HOLY_FLAME) {
                 // 永久圣火令改命中制（modules/358），账本里的旧 cols/rows 不作数，读每回合重画的 _xiaoHolyFlame
-                const hfDraw = unit.state._xiaoHolyFlame;
+                const hfDraw = getEffectInstance(unit, 'xiaoHolyFlame');
                 ok = !!hfDraw && ((hfDraw.rows || []).includes(getUnitRow(unit.pos))
                     || (hfDraw.cols || []).includes(getUnitCol(unit.pos)));
             } else ok = isUnitBenefitedByBuff(unit, pk, team, unit.uid, perms);
@@ -104,7 +105,7 @@ export function buildGridCellNameHtml({
     // 去重：团队严阵以待在场时他作为防战已吃到团队版，buffIcons 里必有 🛡️，此处不再重复出。
     let eliteSkillIcon = (unit.isZhouZhiruo && (() => { const kl = getEffectInstance(unit, 'kuaiLe'); return !!(kl && Array.isArray(kl.stacks) && kl.stacks.length > 0); })()) ? ' 💖'
         : (hasHeroFlag(unit, 'isSongQingshu') && getView(unit.uid, '_hasXingFen')) ? ' 💗'
-        : (unit.isZhangSanfeng && unit.alive && unit.state._tenRoundFired && !buffIcons.includes('🛡️')) ? ' 🛡️'
+        : (unit.isZhangSanfeng && unit.alive && ((getEffectInstance(unit, 'zhangSanFengLedger') || {}).tenRoundFired) && !buffIcons.includes('🛡️')) ? ' 🛡️'
         // 寒离飒蓄力：格子挂沙漏标记（蓄力中/已起手两态同图标）
         : (unit.isHanLiSa && (unit.state._hlsCharging || 0) > 0) ? ' ⏳'
         : '';

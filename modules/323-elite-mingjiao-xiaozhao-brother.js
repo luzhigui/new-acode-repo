@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.1';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.2';
+// V1.4.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.1 | 2026-12-29 蛛卵生命周期判定改读/写 spiderEggState 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
@@ -22,6 +23,7 @@ import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STA
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
+import { addEffectInstance } from '../core/248-effect-instances.js';
 // 小昭·妹
 export function createXiaoZhaoBrotherComponent() {
     return {
@@ -167,7 +169,7 @@ export function createXiaoZhaoBrotherComponent() {
                     while (cols.length < hf.atkCols) { const c = rng.nextInt(1, 3); if (!cols.includes(c)) cols.push(c); }
                     const rows = [];
                     while (rows.length < hf.defRows) { const r = rng.nextInt(1, 3); if (!rows.includes(r)) rows.push(r); }
-                    Object.assign(bro.state, { _xiaoHolyFlame: { cols: cols.sort((x, y) => x - y), rows: rows.sort((x, y) => x - y) } });
+                    addEffectInstance(bro, 'xiaoHolyFlame', { owner: bro.name, label: '妹·圣火令命中', cols: cols.sort((x, y) => x - y), rows: rows.sort((x, y) => x - y), rounds: 0 });
                 }
                 if (isInSpiderEgg(bro)) return;
                 // 妹永久众志的召唤已挪到 core/204 的 spawnBrotherPermanentUnityRecruit（prepareRoundSpawns 阶段），

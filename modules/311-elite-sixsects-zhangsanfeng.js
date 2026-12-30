@@ -1,7 +1,8 @@
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/311-elite-sixsects-zhangsanfeng.js — 六大派精英「张三丰」：生生不息 / 八卦阵 / 严阵以待（不攻击的续航核心）
 // 预估字节数：约 30.0 KB（30733 字节）
-export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.1.1';
+export const VER = 'modules/311-elite-sixsects-zhangsanfeng.js V7.1.2';
+// V7.1.2 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V7.1.1 | 2026-12-29 张三丰太挤改判读 crazyState 效果实例
 import { subscribeSignal, eventBus } from '../infra/101-event-bus.js';
 import { isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
@@ -17,7 +18,7 @@ import { pushSkillAnnounce, selfOrFindAlive, requireSkillParams, pushFact } from
 import { moveCrazy, crazyLabels } from './333-elite-mingjiao-crazy.js';
 import { healModReasons } from '../core/217-effect-handlers.js';
 import { isCCImmune } from '../core/218-state-keys.js';
-import { hasEffectInstance } from '../core/248-effect-instances.js';
+import { hasEffectInstance, getEffectInstance, updateEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 // 张三丰（六大派·防战）：不攻击的续航核心
 // 技能1 生生不息 / 技能3 八卦阵 / 技能5 第三回合严阵以待
 // 技能4 不争（仅剩一人判负）在 core/210 的胜负判定里
@@ -327,9 +328,12 @@ registerAbilityCard({
             // 不走 B._activeBuffs：那条会让六大派全体防战都吃到；改为直接挂词条 + 组件自算反弹
             ctx.on(SIGNAL_TYPES.ON_ROUND_START, 45, (data) => {
                 // 回合计数一直累加：第 12 回合后的反弹强化要靠它判定，不能像旧版那样触发后就冻结
-                zhang.state._roundCountForFortify = (zhang.state._roundCountForFortify || 0) + 1;
-                if (zhang.state._roundCountForFortify <= tf.round) return;
-                zhang.state._tenRoundFired = true;
+                const zsfPrev = getEffectInstance(zhang, 'zhangSanFengLedger');
+                const zsfNext = ((zsfPrev && zsfPrev.fortifyRoundCount) || 0) + 1;
+                if (zsfPrev) updateEffectInstance(zhang, 'zhangSanFengLedger', { fortifyRoundCount: zsfNext });
+                else addEffectInstance(zhang, 'zhangSanFengLedger', { owner: zhang.name, label: '张三丰护阵账本', fortifyRoundCount: zsfNext, tenRoundFired: false, rounds: 0 });
+                if (zsfNext <= tf.round) return;
+                addEffectInstance(zhang, 'zhangSanFengLedger', { tenRoundFired: true });
                 // 防御 +50%（ttl: round，每回合开始重挂，跟明教同源参数）
                 //   去重：若团队版严阵以待已挂（applyFortifyDef 先挂的），不再叠第二条
                 const zhangDefMods = (zhang._mods && zhang._mods.def) || [];
@@ -350,7 +354,7 @@ registerAbilityCard({
             // 口径统一：原实现"实际伤害的一半"导致他越硬弹得越少，与配置「反弹{reboundRatio}伤害差值」
             //   及通用防战(core/212)相反。改为逐字对齐 core/212：被防御抵消部分(atkAct-基础公式伤害)×配置比例
             ctx.on(SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, 46, (data) => {
-                if (!zhang.state._tenRoundFired || !zhang.alive) return;
+                if (!((getEffectInstance(zhang, 'zhangSanFengLedger') || {}).tenRoundFired) || !zhang.alive) return;
                 if (data.target !== zhang) return;
                 // 阶段三（2026-12-21）：数值/状态改读统一结算事实 payload.settlement（core/209），缺了直接抛错；
                 //   同时兑现下方「护罩挡下仍触发」：旧护罩 payload 无 atkAct/defAct，被类型守卫早退，从未真正反弹。
@@ -366,7 +370,7 @@ registerAbilityCard({
                 const baseDmg = Math.floor(settlement.atkAct * (settlement.atkAct / (settlement.atkAct + settlement.defAct)));
                 // 反弹比例走配置（与 core/212 通用防战同源），不再写死一半；
                 //   第 reboundBoostRound 回合后强化为 reboundBoostRatio（默认 12 回合后 60%）
-                const fortifyRatio = (zhang.state._roundCountForFortify || 0) > (tf.reboundBoostRound ?? 12)
+                const fortifyRatio = (((getEffectInstance(zhang, 'zhangSanFengLedger') || {}).fortifyRoundCount) || 0) > (tf.reboundBoostRound ?? 12)
                     ? (tf.reboundBoostRatio ?? 0.6)
                     : requireBuffField('fortify', 'reboundRatio');
                 const rebound = Math.floor((settlement.atkAct - baseDmg) * fortifyRatio);

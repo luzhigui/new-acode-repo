@@ -1,13 +1,14 @@
 import { getStateShield, setStateBaseAtk, setStateShield } from '../core/218-state-keys.js';
 // modules/368-elite-sixsects-demon-xiexun.js — 魔化谢逊 handler，从 modules/342 拆出
 // 预估字节数：约 18.2 KB（约 18700 字节）
+// V1.3.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.3.0 | 2026-12-29 奥义·魔化狂潮加 drainOk：满能补放 drain 里用全场队伍兜底释放（此前不认 drain，首次大招拖到 14.6 回合）
 // V1.2.0 | 2026-12-28 魔化谢逊改身份职业「魔王」；新增专属奥义「奥义·魔化狂潮」（满能额外一发魔化齐射并续蓄）；
 //          被攻击触发的反轰额外回复 5 点能量（回合开局/收尾固定轰不计）
 // V1.1.0 | 2026-12-25 阶段 1.1：构造期 atk=0 改走 withStatWrite，不再手工开关 _allowStatWrite
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.3.0';
+export const VER = 'modules/368-elite-sixsects-demon-xiexun.js V1.3.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
@@ -22,6 +23,7 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { teamOf, teamOfDecl } from '../core/203-battle-utils.js';
 import { syncSanDuFortifyConsts, sanDuNameSet, SAN_DU_KUCHAN_HEAL_RATE, DEMON_BURST_DMG, DEMON_SHOTS_PER_VOLLEY, DEMON_SHIELD_PCT } from './366-sixsects-san-du-shared.js';
 import { registerEnergyUlt, grantEnergy } from './373-energy-ult.js';
+import { hasEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 const DEMON_COUNTER_ENERGY = 5;   // 被攻击触发反轰时额外回复能量（老板 2026-12-28 拍板）
 
@@ -107,7 +109,7 @@ function demonStrike(self, p, data, fallbackA, fallbackB, title) {
 }
 
 function enterDemonCharge(self, data, silent) {
-    self.state._demonCharged = true;
+    addEffectInstance(self, 'demonCharged', { owner: self.name, label: '魔化蓄力', rounds: 0 });
     // 回合收尾补轰后的续蓄静默（老板 2026-11-29：收尾那下别再刷「蓄力待发」）；奥义续蓄同样静默
     if (silent) return;
     pushSkillAnnounce(data && data.log, self, '蓄力',
@@ -118,8 +120,8 @@ function enterDemonCharge(self, data, silent) {
 // 魔化齐射：普通循环（开局/被攻击/回合收尾）与专属奥义共用同一出口，保持选目标/闪避/演出/战报一致
 function fireDemonVolley(self, p, data, force, silentCharge, fallbackA, fallbackB, title) {
     if (!self || !self.alive) return false;
-    if (!force && !self.state._demonCharged) return false;
-    self.state._demonCharged = false;
+    if (!force && !hasEffectInstance(self, 'demonCharged')) return false;
+    removeEffectInstance(self, 'demonCharged');
     let fired = false;
     for (let i = 0; i < p.shots; i++) {
         if (demonStrike(self, p, data, fallbackA, fallbackB, title)) fired = true;
@@ -167,7 +169,7 @@ export const demonXiexunHandler = {
             handler: () => {
                 if (!self.alive) return;
                 setStunnedFlag(self, true);
-                self.state._demonOpened = false;
+                removeEffectInstance(self, 'demonOpened');
                 // 老板 2026-11-26：开局这一发不再挂在 ROUND_START——拒马/幼狮等召唤也发生在 ROUND_START，
                 //   同一步里渲染会直接显示扣完血的结果（拒马 30 → 2，中间的 30 看不到）。
                 //   改为本回合「第一个单位行动前」开轰（下方 BEFORE_ACTION_SELECT），此时召唤物已按初始血量渲染过。
@@ -180,8 +182,8 @@ export const demonXiexunHandler = {
             priority: meta.priority[1],
             handler: (data) => {
                 if (!self.alive) return;
-                if (self.state._demonOpened) return;
-                self.state._demonOpened = true;
+                if (hasEffectInstance(self, 'demonOpened')) return;
+                addEffectInstance(self, 'demonOpened', { owner: self.name, label: '魔化开局轰已触发', rounds: 0 });
                 fireVolley(data, true);
             }
         });
@@ -194,7 +196,7 @@ export const demonXiexunHandler = {
                 if (!self.alive || !data || data.target !== self) return;
                 const settlement = readAttackSettlement(data, '342 魔化谢逊');
                 if (!(settlement.dmg > 0)) return;
-                if (self.state._demonCharged) {
+                if (hasEffectInstance(self, 'demonCharged')) {
                     fireVolley(data);
                     // 被攻击触发的反轰额外回 5 能量（老板 2026-12-28 拍板；开局/收尾固定轰不计）
                     grantEnergy(self, DEMON_COUNTER_ENERGY, data);
@@ -299,7 +301,7 @@ registerEnergyUlt({
         const p = readDemonParams(null);
         api.announce('🌊 魔化狂潮：额外轰出一发魔化齐射，并立刻续蓄');
         if (!fireDemonVolley(unit, p, ctx, true, true, fallbackA, fallbackB, '魔化狂潮')) return false;
-        unit.state._demonCharged = true;   // 轰完立刻续蓄（同普通循环）
+        addEffectInstance(unit, 'demonCharged', { owner: unit.name, label: '魔化蓄力', rounds: 0 });   // 轰完立刻续蓄（同普通循环）
         return true;
     }
 });
