@@ -4,11 +4,14 @@
 // V1.0.0 | 2026-12-24 从 modules/342-elite-sixsects-san-du.js 拆出
 // V1.1.0 | 2026-12-27 新增炎魔狮王专属能量奥义「奥义·炎爆·过载」：满能额外轰一发 28 点炎爆，
 //          不影响原有蓄力循环，轰完立刻蓄力（_blazeCharged=true），等于额外多打一下
+// V1.5.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
+// V1.5.0 | 2026-12-30 加回能速度（老板拍板「炎魔和魔化加一下回能速度」）：每次炎爆命中造成伤害回复 6 点能量，
+//   两发/回合≈+12（此前只靠挨打 3~6/次，平均峰值仅 37/100）
 // V1.4.0 | 2026-12-29 奥义·炎爆·过载加 drainOk：满能补放 drain 里用全场队伍兜底释放（此前不认 drain，等不到带 ctx 时机）
 // V1.3.0 | 2026-12-29 线A-6：炎魔狮王由 type handler 迁移为 core/247 技能卡（BLAZE_LION_KING 由 mechanicType 接管）
 // V1.2.0 | 2026-12-28 奥义·炎爆·过载的额外一发改为必中（普通回合两发炎爆仍可闪避）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.4.1';
+export const VER = 'modules/367-elite-sixsects-blaze-lion.js V1.5.1';
 
 import { isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
@@ -18,10 +21,11 @@ import { computeDodgeChance } from '../core/213-battle-attack-edge.js';
 import { pushSkillAnnounce } from './305-elite-helpers.js';
 import { teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { registerEnergyUlt } from './373-energy-ult.js';
+import { registerEnergyUlt, grantEnergy } from './373-energy-ult.js';
 import { hasEffectInstance, addEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
 const BLAZE_BURST_DMG = 28;
+const BLAZE_BURST_ENERGY = 6;   // 2026-12-30 老板拍板：每次炎爆命中造成伤害回复 6 点能量（炎爆命中即回，被闪开不回）
 
 // 炎爆统一出口：普通回合两发与能量奥义额外一发共用，保证选目标/闪避/演出/战报口径一致
 // forceHit=true 时跳过闪避判定（奥义额外炎爆必中）
@@ -69,6 +73,8 @@ function fireBlazeBurst(self, dmg, data, title, forceSeparator, fallbackA, fallb
             separatorForce: forceSeparator || undefined,
             voiceCue: { name: '炎魔狮王', event: 'burst' }
         });
+    // 2026-12-30 加回能：炎爆命中造成伤害回 6 点能量（放在公告之后，避免回能满触发的奥义行插在炎爆行前面）
+    grantEnergy(self, BLAZE_BURST_ENERGY, data);
     return true;
 }
 
