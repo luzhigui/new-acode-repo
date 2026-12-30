@@ -1,5 +1,6 @@
 // render/426-actions-special.js — 舞台动作定义分片 SPECIAL_ACTION_DEFS，从 render/420 拆出
 // 预估字节数：约 28.4 KB（29080 字节）
+// V1.2.1 | 2026-12-30 奥义动画改走 fx:ultCutin 信号（不再直接 import fx/626），预载改 blob 直取（#488）
 // V1.2.0 | 2026-12-29 能量奥义接入全屏角色出招动画（fx/626-ult-cutin，开关 fxUltAnim 默认开，舞台 await 播完再落伤害）
 // V1.1.1 | 2026-12-26 能量奥义释放反馈加强版：格子短促金光 + 两圈金环 + 顶部金色横幅 1.2s + 现成 sfx_fly/sfx_melee 叠播（经 infra/117）
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304

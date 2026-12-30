@@ -1,5 +1,6 @@
 // core/247-ability-context.js — 统一技能卡注册表 + 出招账本（谁在放哪张卡、这次发动真正改变了什么）
 // 预估字节数：约 14 KB
+// V1.4.0 | 2026-12-30 技能卡新增声明式 targetFilters：装卡层统一注册进 core/207 注册面，core/257 统一执行（#486）
 // V1.3.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.3.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.1.0 | 2026-12-25 技能交互骨架第 3 期（存量搬家）：core/216 安装的存量旧机制统一套「存量出招单」作用域，
 //   钩子触发经写入窗口真改状态后自动广播 ABILITY_EXECUTED（冷谦能咬存量技能、空智偷来的存量机制也记账）；
@@ -267,7 +268,7 @@ export function stageAbilityTriggersForRound(bus, A, B, log, opts) {
                 return runAbilityTrigger(inst, tr, data, (frame, d) => tr.handler(_makeCtx(inst, frame), d));
             }, key);
         });
-        // V8.0.0 | 2026-12-30 「强制改目标」统一执行层（老板拍板合并两套嘲讽）：
+        // 2026-12-30 「强制改目标」统一执行层（老板拍板合并两套嘲讽）：
         //   卡片声明 targetFilters（候选池过滤器），装卡层统一注册进 core/207 注册面，core/257 统一执行。
         //   机制只声明「我要收窄候选池」，不再自带 BEFORE_SELECT_TARGET 钩子写 targetResult——
         //   与 registerTargetFilter（寒离飒强化嘲讽 319）同层同生命周期：209 每回合清 → 247 每回合重装。

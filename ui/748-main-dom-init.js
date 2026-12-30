@@ -1,5 +1,6 @@
 // ui/748-main-dom-init.js — 主入口 DOM 启动/按钮绑定/封面流程（从 ui/702 DOMContentLoaded 拆出）
 // 预估字节数：约 26.4 KB（27000 字节）
+// V1.0.2 | 2026-12-30 顶层 import fx/610 接通全部 fx 订阅与奥义预载（#491）
 // V1.0.1 | 2026-12-26 初始化入口兜底：DOMContentLoaded 已错过（readyState 非 loading）时直接执行，避免封面按钮全失效
 export const VER = 'ui/748-main-dom-init.js V1.0.2';
 import '../infra/104-global-store.js';

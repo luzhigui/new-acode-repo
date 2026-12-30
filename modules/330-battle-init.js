@@ -1,5 +1,6 @@
 // modules/330-battle-init.js — 双方阵容生成编排（明教 364 / 六大派 363 / 收尾 359）
 // 预估字节数：约 4 KB
+// V7.20.2 | 2026-12-30 开战时经 fx:ultPreloadPrio 信号传参战名单，奥义片源按参战优先排队（#490）
 // V7.20.1 | 2026-12-24 明教建队模块编号 362→364，同步 import 与注释（消除与 362-voice-lines.js 同号）
 export const VER = 'modules/330-battle-init.js V7.20.2';
 
