@@ -217,8 +217,9 @@ const g11 = [
     eqSet(reg.NATURAL_ELITES, list827('natural')),
     eqSet(reg.SOLO_ELITES, list827('solo')),
     eqSet(reg.BOSS_ELITES, list827('boss')),
-    eqSet(reg.WEAK_ELITES.map(w => w.name), list827('weakOrder')),
-    eqSet(reg.WEAK_ELITES.map(w => w.side), formNames('weakOrder').sort((a, b) => a[1] - b[1]).map(([n]) => (H[base(n)].tags || []).includes('明教') ? 'ally' : 'enemy')),
+    // V2.7.0 真源改为 content characters.tier==='weak'（原读 tool.weakOrder 标注，范遥/空闻/班淑娴漏标就被 827 漏登）
+    eqSet(reg.WEAK_ELITES.map(w => w.name), names.filter(n => H[n].tier === 'weak')),
+    eqSet(reg.WEAK_ELITES.map(w => w.side), names.filter(n => H[n].tier === 'weak').map(n => (H[n].tags || []).includes('明教') ? 'ally' : 'enemy')),
     eqSet(reg.M100_SKILL_ALLIES, list827('m100Skill')),
     eqSet(reg.ENEMY_VARIANTS, list827('variant', ['标准'])),
     Object.entries(reg.ELITE_UNIT_META).every(([k, v]) => {
