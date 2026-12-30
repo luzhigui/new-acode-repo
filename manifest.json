@@ -1,5 +1,5 @@
 {
- "ver": "573b33b6f229049ec4e77a769d85aadf5593bc3c35d80d5b781d8f74ee0a5304",
+ "ver": "30b9f006e64cbc3c8d8954ed44c11874eaec9a920e802fa5af466a1d4f5c1b6f",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 290,
  "files": [
@@ -649,7 +649,7 @@
   ],
   [
    "modules/346-elite-sixsects-kongxing.js",
-   "60df9198d8c8dc6406d96615d05f2147ea4448d4670f7f937848f6e3b461883b"
+   "b443a5cfaa93fabade7bb6fc959b4d72c490da8e43419aa402d9a555906f2ff4"
   ],
   [
    "modules/347-elite-sixsects-m97.js",
