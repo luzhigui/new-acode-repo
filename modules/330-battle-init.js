@@ -1,7 +1,7 @@
 // modules/330-battle-init.js — 双方阵容生成编排（明教 364 / 六大派 363 / 收尾 359）
 // 预估字节数：约 4 KB
 // V7.20.1 | 2026-12-24 明教建队模块编号 362→364，同步 import 与注释（消除与 362-voice-lines.js 同号）
-export const VER = 'modules/330-battle-init.js V7.20.1';
+export const VER = 'modules/330-battle-init.js V7.20.2';
 
 // ── RNG 抽签契约版本（initBattleTeams 内随机数消耗的「次数 + 顺序」指纹）──
 // 为什么必须有：V7.6.7 把明教骰子 3→7、六大派骰子 2→6 时没有任何版本标记，
@@ -18,6 +18,8 @@ export const VER = 'modules/330-battle-init.js V7.20.1';
 //   v3：机制弟子槽新增 1 次四选一骰（无条件消耗；forceDisciple 只改应用，不改消耗）。
 //   v5：第三关武当五侠变体按「位置定职业、人每局洗牌」组队：该变体多 3 次洗人骰（4 人洗牌）。
 import { RNG_CONTRACT_VERSION } from '../infra/107-fact-contract.js';
+import { eventBus } from '../infra/101-event-bus.js';
+import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 export { RNG_CONTRACT_VERSION };
 import { assertTauntPools } from '../core/203-battle-utils.js';
 import { buildMingTeam } from './364-ming-team-builder.js';
@@ -46,6 +48,14 @@ export function initBattleTeams(currentStage, _rng) {
     });
     allyTeam = _finalized.allyTeam;
     enemyTeam = _finalized.enemyTeam;
+
+    // V1.2.0 | 2026-12-30 奥义片源预载优先级（老板点破：开打到出奥义有几分钟缓冲窗口，够下完
+    //   一个 1.5MB——把参战名单传给 fx，串行队列参战片源先下，其余片源排尾部慢慢补）
+    try {
+        eventBus.emit(FX_SIGNALS.ULT_PRELOAD_PRIO, {
+            names: [...allyTeam, ...enemyTeam].map(u => u && u.name).filter(Boolean)
+        });
+    } catch (e) { /* 预载优先级失败不影响开战 */ }
 
     return { allyTeam, enemyTeam, encounterVariant, rngContractVersion: RNG_CONTRACT_VERSION };
 }
