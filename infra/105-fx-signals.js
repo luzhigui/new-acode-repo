@@ -40,7 +40,8 @@ export const FX_SIGNALS = {
     // 胖远桥（六大派精英）
     PANG_TAUNT: 'fx:pangTaunt',          // 正义国字脸：扇形金锥 + 台词气泡 + 被嘲讽者红闪（快进跳过）
     PANG_CLUMSY: 'fx:pangClumsy',        // 年轻气盛：出手前侧倾甩歪 + 😵（快进跳过）
-    SKILL_FLOAT: 'fx:skillFloat',        // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% / 昆仑合击🎯×N；快进跳过）
+    SKILL_FLOAT: 'fx:skillFloat',
+    ULT_CUTIN: 'fx:ultCutin',           // 奥义·全屏出招动画（render 经信号请 fx 播放，emit 返回 Promise.all 可 await 播完；跨层合规通道）        // 何太冲技能任意文本头顶飘字（破甲箭🛡-N% / 昆仑合击🎯×N；快进跳过）
     HANLISA_BURST: 'fx:hanlisaBurst',    // 寒离飒蓄力轰拳爆发：扇形冲击波 + 真伤碎冰 + 半伤冲击（快进跳过）
     // 渲染完成通知：render/403 在两网格都渲完后 emit，fx/610 订阅转给 fx/612 重算寒离飒蓄力扇形。
     //   为什么需要这条「渲染层 → 表现层」的信号：扇形要读刚渲好的格子坐标（geometryOf），

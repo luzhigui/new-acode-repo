@@ -4,7 +4,7 @@
 // V1.1.1 | 2026-12-26 能量奥义释放反馈加强版：格子短促金光 + 两圈金环 + 顶部金色横幅 1.2s + 现成 sfx_fly/sfx_melee 叠播（经 infra/117）
 // V1.1.0 | 2026-12-25 阶段 4.1：音效播放改经 infra/117 表现层音频端口，不再直连 modules/304
 // V1.0.1 | 2026-12-25 业火浮层令牌 _burnToken 收归本模块私有（原误留 422，BURN_FIELD 运行期 ReferenceError）
-export const VER = 'render/426-actions-special.js V1.2.0';
+export const VER = 'render/426-actions-special.js V1.2.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { clock } from '../infra/103-clock.js';
@@ -18,7 +18,6 @@ import { playSfx } from '../infra/117-presentation-audio.js';
 import { STAGE_ACTION_TYPES, STORE_ACTION_TYPES, UNIT_EVENT_TYPES, ROLE_TYPES, BUFF_EFFECT_TYPES, BUFF_SUBTYPES, FLY_MODE_TYPES, CAMP_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { playKuLianAttackFx, playMiejuePangFx, playLionInspireFx } from './421-action-character-fx.js';
 import { LINK_FX_TEXT, ensureBurnLayer, findUnitByUidLocal } from './422-actions-shared.js';
-import { showUltCutin } from '../fx/626-ult-cutin.js';
 
 // 业火浮层清屏令牌：只在本文件 BURN_FIELD.fx 内递增/比较（422 不引用，不能留在 422）
 let _burnToken = 0;
@@ -388,10 +387,12 @@ export const SPECIAL_ACTION_DEFS = {
                 }
                 if (action.energyUlt) {
                     // 奥义全屏角色出招动画：舞台队列 await 此处，动画播完（或点击跳过/快进打断/片源不可用）后再落后续伤害与文本，
-                    // 避免动画没播完伤害数字就先跳完。开关关/快进中直接零等待跳过，片源缺失 3.5s 内兜底放行。
+                    // 避免动画没播完伤害数字就先跳完。开关关/快进中直接零等待跳过，片源缺失 15s 内兜底放行（fx/626 V2.2.0：慢网重试+超时放宽）。
                     if (GlobalStore.get('fxUltAnim') && !isFxSkipped() && !GlobalStore.get('fastForwardActive')) {
-                        await showUltCutin(unit, action.skillName, {
-                            isCancelled: () => isFxSkipped() || !!GlobalStore.get('fastForwardActive')
+                        // V2.1.0 跨层合规：经 fx:ultCutin 信号请 fx/626 播放，emit 返回 Promise.all ⇒ await 即等播完
+                        await eventBus.emit(FX_SIGNALS.ULT_CUTIN, {
+                            unit, skillName: action.skillName,
+                            options: { isCancelled: () => isFxSkipped() || !!GlobalStore.get('fastForwardActive') }
                         });
                     }
                     if (isFxSkipped()) return;

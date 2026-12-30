@@ -6,7 +6,32 @@ import { ATTACK_TRANSLATORS } from './416-actions-translate-attack.js';
 import { HEAL_TRANSLATORS } from './418-actions-translate-heal.js';
 import { CONTROL_TRANSLATORS } from './417-actions-translate-control.js';
 import { STAT_TRANSLATORS } from './419-actions-translate-stat.js';
-export const VER = 'render/415-actions-translate.js V1.5.0';
+export const VER = 'render/415-actions-translate.js V1.6.0';
+
+// V1.6.0 | 2026-12-30 能量飘字同帧合并（老板报：攻击+自损双回能 +6⚡/+10⚡ 同帧重叠）：
+//   同一单位紧邻的两条能量飘字（±N⚡）合并数值成一条——攻击回能与掉血回能是两条独立 fact，
+//   翻译层各出一条 SKILL_FLOAT，演出时同帧同 uid 直接叠一起。合并只动显示，记账不动。
+function mergeAdjacentEnergyFloats(actions) {
+    const out = [];
+    let lastEnergy = null;   // 最近一条未被隔断的能量飘字
+    for (const a of actions) {
+        const isEnergy = a && a.kind === STAGE_ACTION_TYPES.SKILL_FLOAT
+            && typeof a.text === 'string' && /^[+-]\d+⚡$/.test(a.text);
+        if (!isEnergy) {
+            out.push(a);
+            lastEnergy = null;   // 被其它动作隔断 = 不同时刻，不合并
+            continue;
+        }
+        if (lastEnergy && lastEnergy.targetUid === a.targetUid) {
+            const sum = parseInt(lastEnergy.text, 10) + parseInt(a.text, 10);
+            lastEnergy.text = `${sum >= 0 ? '+' : ''}${sum}⚡`;
+            continue;   // 吞掉第二条
+        }
+        lastEnergy = a;
+        out.push(a);
+    }
+    return out;
+}
 
 // 把 fact 列表翻译成舞台动作；导演只读 stageActions；timing=beforeText/afterText
 export function translateFactsToStageActions(log) {
@@ -18,7 +43,7 @@ export function translateFactsToStageActions(log) {
         if (Array.isArray(made)) actions.push(...made.filter(Boolean));
         else if (made) actions.push(made);
     }
-    return actions;
+    return mergeAdjacentEnergyFloats(actions);
 }
 
 // 合成总表：四个 fact 族文件各出一张子表，键=factType（互不重叠），本文件补回合族三条

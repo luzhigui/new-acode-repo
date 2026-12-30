@@ -1,5 +1,6 @@
 // modules/312-elite-sixsects-pangyuanqiao.js — 六大派精英「胖远桥」：莽撞 / 正义国字脸 / 年轻气盛
-// 预估字节数：约 13.8 KB（14100 字节）
+// 预估字节数：约 15.0 KB（15322 字节）
+// V8.0.1 | 2026-12-30 合并：胖远桥失手标记迁效果实例 pangClumsyStrike（V7.0.3）与嘲讽迁统一层 targetFilters（V8.0.0）并存
 // V7.0.3 | 2026-12-29 胖远桥失手标记与倍率（原 _clumsyHit/_clumsyMult）合并迁入效果实例 pangClumsyStrike（实例存在即失手）
 // V7.0.2 | 2026-12-29 胖元桥癫联动改判读 crazyState 效果实例
 // V7.0.1 | 2026-12-27 体检 #476：莽撞·挨打加攻的公告调用修实参——原把 `data.group` 当 log 传给 pushSkillAnnounce
@@ -9,7 +10,7 @@
 // V7.0.0 | 2026-12-26 主梁 1：从 legacy registerElite 回合组件迁成 core/247 技能卡 pangYuanQiao.mangZhuang
 //   （10 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；数值/公告/写入窗口零改动；
 //    per-round pendingDecl 改存模块级 WeakMap<inst, decl>，不新增 state 字段）。
-export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V7.0.3';
+export const VER = 'modules/312-elite-sixsects-pangyuanqiao.js V8.0.1';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { CONFIG, requireBuffField } from '../core/201-config-5v5.js';
 import { addMod, getStat, getBattleRng, resolvePushOrStun, previewHeal } from '../core/214-battle-shared.js';
@@ -207,22 +208,12 @@ registerAbilityCard({
                 }
             }
         },
-        // 嘲讽的强制执行：被嘲讽者本回合每次选目标都改成胖远桥
-        {
-            when: SIGNAL_TYPES.BEFORE_SELECT_TARGET,
-            priority: L.BEFORE_SELECT_TARGET.PANG_TAUNT_FORCE,
-            handler(ctx, data) {
-                const pang = ctx.holder;
-                const u = data.unit;
-                if (!u || !u.state) return;
-                if (isCCImmune(u)) return;   // 霸体免疫嘲讽
-                if (!u.state._tauntedByPang) return;
-                if (data.declaration && data.declaration.targetRuleApplied) return;
-                if (hasHeroFlag(u, 'isYangXiao')) return;
-                if (!pang.alive || !canBeTargeted(pang)) return;
-                data.declaration.targetResult = pang;
-            }
-        },
+        // 嘲讽的强制执行 V8.0.0（2026-12-30 迁统一层）：从 BEFORE_SELECT_TARGET 钩子（写 targetResult）
+        //   迁成声明式 targetFilters 候选池过滤器——与寒离飒强化嘲讽同层同执行（core/247 装卡统一注册 →
+        //   core/257 统一执行）。行为变更：候选池收窄先于声明钩子 ⇒ 嘲讽压制 targetRule（宋青书等自带
+        //   选敌规则的单位也会被拉来打胖远桥），两套嘲讽口径自此一致（老板拍板）。
+        //   豁免规则原样搬运：霸体免疫 / 杨逍豁免 / 胖远桥阵亡或不可选中时放行默认选敌。
+        //   施加与复位（_tauntedByPang 的挂/清）仍在下方 triggers 里，只换执行层。
         // 未命中 / 被闪避路径的复位点
         {
             when: SIGNAL_TYPES.AFTER_MISS,
@@ -230,6 +221,21 @@ registerAbilityCard({
             handler(ctx, data) {
                 const pang = ctx.holder;
                 if (data.unit === pang) removeEffectInstance(pang, 'pangClumsyStrike');
+            }
+        }
+    ],
+    targetFilters: [
+        {
+            id: 'pangTauntForce',
+            fn(ctx, unit, candidates) {
+                const pang = ctx.holder;
+                if (!unit || !unit.state) return null;
+                if (isCCImmune(unit)) return null;   // 霸体免疫嘲讽
+                if (!unit.state._tauntedByPang) return null;
+                if (hasHeroFlag(unit, 'isYangXiao')) return null;
+                if (!pang.alive || !canBeTargeted(pang)) return null;
+                const hit = (candidates || []).find(c => c && c.uid === pang.uid);
+                return hit ? [hit] : null;           // 池里没他（极端情况）不干预，照默认打
             }
         }
     ]
