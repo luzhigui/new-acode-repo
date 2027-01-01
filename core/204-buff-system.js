@@ -1,7 +1,8 @@
 // core/204-buff-system.js — buff 公共流程（声明化装配查询/统计/摘要；具体海克斯实现已迁 modules/331）
 // 预估字节数：约 3.6 KB（3718 字节）
 // V7.1.0 | 2026-12-23 computeBuffStats 改走 219 buffStatHook 注册面，流云身法闪避逻辑迁 modules/331，204 不含任何具体海克斯
-export const VER = 'core/204-buff-system.js V7.1.0';
+// V7.1.1 | 2027-01-01 看板 #523：logBuffSummary 附 doubleStrikeNames（从实时队伍取），渲染不再只靠 GlobalStore 快照漏掉刚召唤的连击者
+export const VER = 'core/204-buff-system.js V7.1.1';
 import { getGameData } from './201-config-5v5.js';
 import { hasBuff } from './203-battle-utils.js';
 // 2026-12-02 兼容：337（断锤）与体检 157 都从本文件 import hasBuff，但真身在 203；
@@ -27,8 +28,16 @@ export function logBuffSummary(allyTeam, ctx) {
     const aliveUids = allyTeam.filter(u => u.alive).map(u => u.uid);
     // 圣火不熄复活账不随摘要下发（2026-11-28 A+B）：复活明细由复活当刻的 SKILL_ANNOUNCE 携带（reviveTier/reviveRatio/reviveHeal），
     //   体检 173 / 231 本就按那条事件逐 uid 归账；摘要只报当前生效效果，不再重复复活明细。
+    const dsUids = Array.isArray(ctx.doubleStrikeUids) ? ctx.doubleStrikeUids : [];
+    // #523：概率连击宣告名单在这里按实时队伍解析成名字；render 侧按 GlobalStore 快照反查会漏掉
+    //   本回合刚召唤出来的连击者（seed8 s3 u242 金毛狮王谢逊被选中却未出现在摘要里）。
+    const dsNames = dsUids.map(uid => {
+        const u = allyTeam.find(x => x && x.uid === uid);
+        return u ? u.name : null;
+    }).filter(Boolean);
     buffs.forEach(b => {
         const data = { buff: b, allyTeamUids: aliveUids, doubleStrikeUids: ctx.doubleStrikeUids };
+        if (dsNames.length) data.doubleStrikeNames = dsNames;
         ctx.log.push({ factType: FACT_TYPES.BUFF_SUMMARY, data });
     });
 }

@@ -1,6 +1,8 @@
 // core/258-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
 // 预估字节数：约 10.3 KB（约 10500 字节）
 // V1.0.7 | 2027-01-01 P0 第三批：飞行·凌空等被攻击扣层改走 219 攻击入口钩子，核心不点名具体效果实例
+// V1.0.8 | 2027-01-01 看板 #523：未命中 fact 补 linkReason（与 attack fact 同口径），体检 9027 才能区分
+//   「普攻/联动/反击未命中（可触发连击）」与「连击追加那一手未命中（不再递归触发）」
 // V1.0.6 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.0.5 | 2026-12-29 飞行·凌空：先按当前层数算未命中，判定后再扣层（修第3层被提前扣成0失效）
 // V1.0.4 | 2026-12-28 飞行·凌空：攻击入口扣目标 1 层，未命中计算传 target（core/246 读层数 +30%）
@@ -8,7 +10,7 @@
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/258-attack-hit.js V1.0.7';
+export const VER = 'core/258-attack-hit.js V1.0.8';
 import { isHorseUnit } from './232-unit-kind.js';
 import { hasEffectInstance } from './248-effect-instances.js';
 import { getAttackAttemptHooks } from './219-mechanic-registry.js';
@@ -62,6 +64,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
                 type: 'miss',
                 attacker: snapshotUnitForFact(unit),
                 target: snapshotUnitForFact(target),
+                linkReason: unit.state ? (unit.state._linkReason || null) : null,
                 fxSnapshot: makeFXSnapshot(unit, target)
             }
         };

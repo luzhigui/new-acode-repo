@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.7';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.8';
+// V1.4.8 | 2027-01-01 看板 #523：SPIDER_DOUBLE_STRIKE fact 补 unitName/unitUid（渲染横幅透传 doubleStrikeName，体检不再靠后文猜触发者）
 // V1.4.7 | 2027-01-01 第十六批：飞天剩余次数/精通列表（原 _spiderRemaining/_masteredRoles）迁入效果实例 spiderRemaining/xiaoSpiderLedger；清掉死旗 _spiderTriggeredHit
 // V1.4.6 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.5 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
@@ -245,7 +246,7 @@ export function createXiaoZhaoBrotherComponent() {
                     //   直接 log.push 会让「连蛛」声明排到未命中之前（顺序错）。core/209 收到后紧跟 MISS 落账。
                     //   AFTER_ATTACK 期间没有该字段，直接进 log（原行为）
                     const sink = Array.isArray(data.deferredFacts) ? data.deferredFacts : log;
-                    sink.push({ factType: FACT_TYPES.SPIDER_DOUBLE_STRIKE, data: {} });
+                    sink.push({ factType: FACT_TYPES.SPIDER_DOUBLE_STRIKE, data: { unitName: unit.name, unitUid: unit.uid } });
                     if (!data.extraRequests) data.extraRequests = [];
                     data.extraRequests.push({
                         unit,

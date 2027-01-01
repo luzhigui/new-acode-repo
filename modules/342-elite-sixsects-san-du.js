@@ -3,8 +3,9 @@
 // V2.8.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
 // V2.8.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
+// V2.8.3 | 2027-01-01 看板 #523：渡劫 DOUBLE_STRIKE fact 补 unitUid/source('selfSkill')（体检按 uid 归因并区分自带技能连击，不再靠名字反推）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.2';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.3';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -175,7 +176,7 @@ export const monkFixedBuffHandler = {
                 if (getBattleRng().nextInt(1, 100) > DOUBLE_RATE * 100) return;
                 const fact = {
                     factType: FACT_TYPES.DOUBLE_STRIKE,
-                    data: { success: true, unitName: self.name, voiceCue: self.name === '渡劫' ? { name: '渡劫', event: 'combo' } : null }
+                    data: { success: true, unitName: self.name, unitUid: self.uid, source: 'selfSkill', voiceCue: self.name === '渡劫' ? { name: '渡劫', event: 'combo' } : null }
                 };
                 if (Array.isArray(data.deferredFacts)) data.deferredFacts.push(fact);
                 else if (Array.isArray(data.log)) data.log.push(fact);

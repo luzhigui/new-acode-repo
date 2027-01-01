@@ -1,12 +1,13 @@
 import { isStateLinkAttack } from './218-state-keys.js';
 // V7.0.1 | 2026-12-29 护罩保底消费与免疫回退改读写 kongJianShield 效果实例并同步 _effects
+// V7.0.2 | 2027-01-01 看板 #523：immune fact 补 absorb/linkReason（体检 9027 区分「护罩挡下=一次可触发出手」与「免疫未落地/连击追加那一手」）
 // V7.0.0 | 2026-12-28 线D-1：静默回血审计与 AFTER_ATTACK 声明条目落组拆至 core/259-attack-hit-log.js，主文件只留阶段编排
 // core/209-battle-attack.js — 攻击主流程（选敌 → 命中/闪避 → 伤害 → 裁定 → 额外攻击/连锁 → 死亡结算）
 // 预估字节数：约 44.1 KB（45110 字节）
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 import { setActed, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/209-battle-attack.js V7.0.1';
+export const VER = 'core/209-battle-attack.js V7.0.2';
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5.js';
@@ -197,6 +198,8 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
             type: 'immune',
             attacker: { uid: unit.uid, name: unit.name, camp: unit.camp },
             target: { uid: target.uid, name: target.name, camp: target.camp },
+            absorb: immuneResult.absorb || null,
+            linkReason: unit.state ? (unit.state._linkReason || null) : null,
             reason: immuneResult.reason || null,
             flyData: immuneResult.flyData || null,
             attackerAtk: Math.floor(unit.atk),

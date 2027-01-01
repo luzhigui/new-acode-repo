@@ -1,6 +1,6 @@
 ﻿/// render/411-facts-misc.js — 效果域·系统/离散项 fact 渲染器
 // 预估字节数：约 12.5 KB（12833 字节）
-export const VER = 'render/411-facts-misc.js V1.1.15';
+export const VER = 'render/411-facts-misc.js V1.1.16';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { CONFIG, getSisterHexEnhance } from '../core/201-config-5v5.js';
@@ -70,7 +70,8 @@ const BUFF_SUMMARY_CFG = {
     }},
 };
 
-export function renderBuffSummaryFact(buff, allyTeamUids, doubleStrikeUids) {
+// V1.1.16 | 2027-01-01 看板 #523：renderBuffSummaryFact 概率连击名单优先读 fact 自带 doubleStrikeNames（不再依赖 GlobalStore 快照，避免漏掉本回合新召唤的连击者）
+export function renderBuffSummaryFact(buff, allyTeamUids, doubleStrikeUids, doubleStrikeNames) {
     const baseCfg = CONFIG.BUFFS?.[buff.key];
     if (!baseCfg) return null;
 
@@ -81,14 +82,17 @@ export function renderBuffSummaryFact(buff, allyTeamUids, doubleStrikeUids) {
     // 概率连击统一在此处理
     if (buff.key === BUFF_TYPES.DOUBLE_STRIKE) {
         if (!doubleStrikeUids || doubleStrikeUids.length === 0) return null;
+        // #523：名单优先用 fact 自带的 doubleStrikeNames（core/204 从实时队伍解析），老 fact 回退快照过滤。
+        const factNames = Array.isArray(doubleStrikeNames) ? doubleStrikeNames.filter(n => !!n) : null;
         const units = allyTeam.filter(u => doubleStrikeUids.includes(u.uid));
-        if (units.length === 0) return null;
+        const names = (factNames && factNames.length) ? factNames : units.map(u => u.name);
+        if (names.length === 0) return null;
         // doubleStrikeNames：结构化宣告名单（原始单位名，未经任何别名/展示替换），供体检按名字核对，
         //   不必再从下面这行中文拼串里按「、」反解。text 保持原样，只加字段、不改既有语义。
         //   明教（里侧）与六大派（外侧）都走本函数，故两侧都带。
         // 概率取实际档：普通版 prob 0.8，姊版 sister.doubleStrike.chance 1.0
         const chance = cfg.chance != null ? cfg.chance : cfg.prob;
-        return { type: 'buff-summary', text: `<span class="gold">⚡ 概率连击：${units.map(u=>u.name).join('、')} ${fmtNum(chance*100)}%概率额外攻击一次</span>`, buffType: BUFF_SUBTYPES.BUFF_STAT, doubleStrikeNames: units.map(u => u.name) };
+        return { type: 'buff-summary', text: `<span class="gold">⚡ 概率连击：${names.join('、')} ${fmtNum(chance*100)}%概率额外攻击一次</span>`, buffType: BUFF_SUBTYPES.BUFF_STAT, doubleStrikeNames: names };
     }
 
     const rule = BUFF_SUMMARY_CFG[buff.key];
@@ -170,7 +174,7 @@ export function renderPhantomConfuseFact(fact) {
 
 // ── 注册 ────────────────────────────────────────────────
 registerFactRenderer(FACT_TYPES.HORSE_DESTROY, renderHorseDestroyFact);
-registerFactRenderer(FACT_TYPES.BUFF_SUMMARY, (data) => renderBuffSummaryFact(data.buff, data.allyTeamUids, data.doubleStrikeUids));
+registerFactRenderer(FACT_TYPES.BUFF_SUMMARY, (data) => renderBuffSummaryFact(data.buff, data.allyTeamUids, data.doubleStrikeUids, data.doubleStrikeNames));
 registerFactRenderer(FACT_TYPES.XUAN_MING_DOT, renderXuanmingDotFact);
 registerFactRenderer(FACT_TYPES.XUAN_MING_POISONED, renderXuanmingPoisonedFact);
 registerFactRenderer(FACT_TYPES.XUAN_MING_LINK_ATTACK, renderXuanmingLinkAttackFact);

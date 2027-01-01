@@ -1,6 +1,7 @@
 // render/412-facts-stat.js — 效果域·属性召唤族 fact 渲染器
 // 预估字节数：约 15.9 KB（16238 字节）
-export const VER = 'render/412-facts-stat.js V1.0.6';
+// V1.0.7 | 2027-01-01 看板 #523：renderSpiderDoubleStrikeFact 透传 doubleStrikeName（原缺名 → 判据只能反推后文攻击者、错归因）
+export const VER = 'render/412-facts-stat.js V1.0.7';
 
 import { registerFactRenderer } from './406-fact-registry.js';
 import { FACT_TYPES, BUFF_SUBTYPES } from '../infra/106-battle-enums.js';
@@ -148,7 +149,7 @@ export function renderXiaoZhaoHorseFact(fact) {
     return buildHorseSummonEntry(fact, '小昭·妹强刷', '嗷——！');
 }
 export function renderSpiderDoubleStrikeFact(fact) {
-    return {type:'info', text:`<span class="gold">🕷️ 连蛛：小昭·妹永久概率连击触发！</span>`, isDoubleStrikeBanner:true};
+    return {type:'info', text:`<span class="gold">🕷️ 连蛛：小昭·妹永久概率连击触发！</span>`, isDoubleStrikeBanner:true, doubleStrikeName: (fact && fact.unitName) || '小昭·妹'};
 }
 
 // 战士斩杀

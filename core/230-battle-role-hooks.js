@@ -5,7 +5,8 @@ import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } 
 // V1.0.2 | 2026-12-25 斩杀有效血量改四池合计 getUnitShieldTotal（补强化 20% 独立池 _shieldExtra）
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.4 | 2026-12-27 幻影伪装/蛛舞迷心误伤队友且模仿体已死/不可选时，本次概率连击作废（不补刀队友也不换目标）
-export const VER = 'core/230-battle-role-hooks.js V1.0.4';
+// V1.0.5 | 2027-01-01 看板 #523：概率连击永久 buff 匹配限本侧 allyTeam（双方同持时妹被 A/B 两 handler 各掷一次=双倍概率+双横幅）；DOUBLE_STRIKE fact 补 unitUid
+export const VER = 'core/230-battle-role-hooks.js V1.0.5';
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5.js';
@@ -213,7 +214,10 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
         // 永久连击（团队版/妹永久）不走轮盘，uid 数组里没有他，但 core/210 的绕遮挡判据
         //   已按 _permanentBuffs 认他作「连击持有者」→ 格子挂 ⚡、能绕遮挡，却在这里静默 matched=false，
         //   表现为「有 ⚡ 但既不成功也不失败」。这里补认永久 buff，与绕遮挡口径对齐。
-        if (!matched && unit.state && Array.isArray(getStatePermanentBuffs(unit))
+        //   #523：只认本注册侧 allyTeam 内的单位——原先不判阵营，双方同持概率连击时
+        //   A/B 两个 handler 都会命中同一名永久持有者（小昭·妹）→ 同一次出手掷两次骰+双条 fact。
+        const inMyTeam = Array.isArray(allyTeam) && allyTeam.some(u => u && u.uid === unit.uid);
+        if (!matched && inMyTeam && unit.state && Array.isArray(getStatePermanentBuffs(unit))
             && getStatePermanentBuffs(unit).some(b => b && b.key === BUFF_TYPES.DOUBLE_STRIKE)) {
             matched = true;
         }
@@ -241,7 +245,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             //   体检 146 只能靠「banner 之后第一条 attack-group 的攻击者」反推触发者 ——
             //   母狮随动链、其他单位自己的回合插在 banner 之后时必然误报（seed=10 stage=2 实测）。
             //   失败分支本就带 unitName，这里补齐对称，判据即可直接读单位、不再推断。
-            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, voiceCue: getVoiceCue(unit, 'combo') } });
+            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: true, unitName: unit.name, unitUid: unit.uid, voiceCue: getVoiceCue(unit, 'combo') } });
             if (!data.extraRequests) data.extraRequests = [];
             // 混乱改目标（女装/幻影伪装/蛛舞迷心）把这一击拐去打攻击方自己的队友：
             //   被模仿者还活着时第二下仍锁定这个队友（需 friendlyFallback 才找得到队友）；
@@ -282,7 +286,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
                 ignoreBlock: true
             });
         } else {
-            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: false, unitName: unit.name } });
+            sink.push({ factType: FACT_TYPES.DOUBLE_STRIKE, data: { success: false, unitName: unit.name, unitUid: unit.uid } });
         }
     }
     registerSettlementHook({
