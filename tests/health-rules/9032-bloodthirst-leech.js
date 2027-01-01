@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9032-bloodthirst-leech.js V6.1.24';
+export const VER = 'tests/health-rules/9032-bloodthirst-leech.js V6.1.25';
 import { collectNodes, plain } from '../9003health-utils.js';
 import { FACT_TYPES, BUFF_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG, getSisterHexEnhance } from '../../core/201-config-5v5.js';
@@ -44,6 +44,9 @@ function fullDmgOf(group, factsArr) {
     var net = group._dmg;
     var aName = group.attackerName || null;
     var tName = group.targetName || null;
+    var uidA = group.uidA != null ? group.uidA : null;
+    var uidD = group.uidD != null ? group.uidD : null;
+    var candidates = [];
     for (var i = 0; i < factsArr.length; i++) {
         var f = factsArr[i];
         if (!f || f.factType !== FACT_TYPES.ATTACK) continue;
@@ -52,13 +55,23 @@ function fullDmgOf(group, factsArr) {
         if (!dc || typeof dc.dmg !== 'number') continue;
         var atk = d.attacker || {};
         var tgt = d.target || {};
+        if (uidA != null && atk.uid != null && atk.uid !== uidA) continue;
+        if (uidD != null && tgt.uid != null && tgt.uid !== uidD) continue;
         if (aName != null && atk.name !== aName) continue;
         if (tName != null && tgt.name !== tName) continue;
-        var shown = Math.max(0, dc.dmg - (typeof dc.hpBonus === 'number' ? dc.hpBonus : 0));
+        var dr = d.dmgResult || {};
+        var shown = typeof dr.displayDamage === 'number'
+            ? dr.displayDamage
+            : Math.max(0, dc.dmg - (typeof dc.hpBonus === 'number' ? dc.hpBonus : 0));
         if (Math.abs(shown - net) > 0.051) continue;
-        return dc.dmg;
+        candidates.push(dc.dmg);
     }
-    return null; // 配不上：交给调用方跳过判据，宁漏勿误
+    if (!candidates.length) return null; // 配不上：交给调用方跳过判据，宁漏勿误
+    // 同名同目标多次攻击且展示伤害相同（常见于 hpBonus 抵扣到 0）时，取候选最大伤害作为合法上限，
+    // 避免错配到更早的弱击制造假红；真实比例超限仍会超过最大候选上限而判红。
+    var maxDmg = candidates[0];
+    for (var k = 1; k < candidates.length; k++) if (candidates[k] > maxDmg) maxDmg = candidates[k];
+    return maxDmg;
 }
 export const rule98 = {
     group: '数值回归',
@@ -141,10 +154,11 @@ export const rule98 = {
                 }
                 continue;
             }
-            var lm = t.match(/嗜血狂刀吸血\+(-?\d+(?:\.\d+)?)/);
+            var lm = t.match(/([^\s：:]+)\s*的?嗜血狂刀吸血\+(-?\d+(?:\.\d+)?)/);
             if (!lm) continue;
             checked++;
-            var raw = lm[1];
+            var unitName = lm[1];
+            var raw = lm[2];
             var leech = parseFloat(raw);
             var decOk2 = isFinite(leech) && Math.abs(leech * 10 - Math.round(leech * 10)) <= 1e-6;
             if (!(leech >= 0) || !decOk2) {
@@ -153,9 +167,22 @@ export const rule98 = {
             }
             if (!(leech > 0)) {
                 var _pd = fullDmgOf(parentGroupOf(e, log), factsArr);
-                if (!(leech === 0 && _pd === 1)) {
+                var blockedByNoHeal = false;
+                for (var bf = 0; bf < factsArr.length; bf++) {
+                    var bfc = factsArr[bf];
+                    if (!bfc || bfc.factType !== FACT_TYPES.BLOOD_THIRST_LEECH || !bfc.data) continue;
+                    var bfd = bfc.data;
+                    if (bfd.unitName !== unitName) continue;
+                    if (bfd.healActual === 0 && typeof bfd.healNominal === 'number' && bfd.healNominal > 0
+                        && typeof bfd.hpBefore === 'number' && typeof bfd.hpAfter === 'number'
+                        && Math.abs(bfd.hpBefore - bfd.hpAfter) <= 1e-6) {
+                        blockedByNoHeal = true;
+                        break;
+                    }
+                }
+                if (!(leech === 0 && (_pd === 1 || blockedByNoHeal))) {
                     return { fail: true, msg: '复发：嗜血狂刀吸血量非法归零：为「+' + raw + '」（唯一合法 +0 是本次伤害恰好 1、'
-                        + 'floor(1×0.8)=0；其余 0 说明 dmg=0 仍登记（分支2 漏了 dmg>0 守卫））' };
+                        + 'floor(1×0.8)=0；或本次伤害>0、原值>0 但被禁疗（断锤三式 _dmgCap）实落 0；其余 0 说明 dmg=0 仍登记）' };
                 }
             }
             var dmg = fullDmgOf(parentGroupOf(e, log), factsArr);
