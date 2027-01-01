@@ -1,14 +1,15 @@
 // ui/730-error-capture.js — 全局报错捕获挂载与 Bug 面板 UI（数据/切片逻辑在 modules/361）
-// 预估字节数：约 30.7 KB（31427 字节）
+// 预估字节数：约 32.5 KB（33279 字节）
 // V1.0.0 | 2026-12-24 从旧 modules 层迁入 ui 层：DOM 面板归 UI，不再混在模块机制层
 // V1.1.0 | 2026-12-25 复制/下载/轻提示与弹层/按钮零件拆至 ui/732-bug-panel-kit.js，本文件只保留捕获流程与记录面板业务
 // V1.2.0 | 2026-12-25 日志点选锚点状态机拆至 ui/733-log-anchor-controller.js
 // V1.3.0 | 2026-12-25 记录文本格式函数拆至 ui/739-bug-record-format.js
 // V1.4.0 | 2026-12-25 已记录列表弹层拆至 ui/742-bug-saved-list.js
+// V1.6.2 | 2026-01-01 切片锚点快照保留「邻近行近似」来源标记（approx/requestedLogNo/approxDelta/snapLogNo）
 // V1.6.1 | 2026-12-28 架构守门⑧：飘字轨迹订阅从裸 eventBus.on 改走 subscribeSignal（infra/101）
 // V1.6.0 | 2026-12-28 切片证据链升级：锚点文案修正、浮动显示事件轨迹、锚点快照/完整 fact/重复检测、记录默认带生命周期标签与签名
 // V1.5.1 | 2026-12-25 补 import fallbackCopy（732 拆出后未导入，复制原文按钮点击即 ReferenceError）
-export const VER = 'ui/730-error-capture.js V1.6.1';
+export const VER = 'ui/730-error-capture.js V1.6.2';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 import { eventBus, subscribeSignal } from '../infra/101-event-bus.js';
@@ -412,6 +413,10 @@ import { createErrorList } from './745-bug-error-list.js';
                             ctx.anchorSnapshot = {
                                 source: 'anchor',
                                 logNo: logCtx.anchorLogNo,
+                                approx: !!logCtx.anchorSnapshot.approx,
+                                requestedLogNo: logCtx.anchorSnapshot.requestedLogNo != null ? logCtx.anchorSnapshot.requestedLogNo : logCtx.anchorLogNo,
+                                approxDelta: logCtx.anchorSnapshot.approxDelta || 0,
+                                snapLogNo: logCtx.anchorSnapshot.logNo,
                                 round: logCtx.anchorSnapshot.round,
                                 factType: logCtx.anchorSnapshot.factType
                             };

@@ -1,10 +1,11 @@
 // ui/742-bug-saved-list.js — Bug 已记录列表弹层（查看/复制/编辑/删除/清空，从 ui/730 拆出）
-// 预估字节数：约 11.2 KB
+// 预估字节数：约 11.9 KB（12205 字节）
+// V1.1.1 | 2026-01-01 编辑保存后重算 signature 并归一化状态，避免改完描述仍带旧签名导致去重/导出误判
 // V1.1.0 | 2026-12-28 记录卡显示生命周期状态标签，可在游戏内逐条切状态（待处理/已确认/已修复/已加守门/不在射程/预期）
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出已记录列表业务，通过工厂注入读写与弹层零件
-export const VER = 'ui/742-bug-saved-list.js V1.1.0';
+export const VER = 'ui/742-bug-saved-list.js V1.1.1';
 
-import { bugStatusLabel, BUG_STATUSES } from '../modules/361-error-capture-data.js';
+import { bugStatusLabel, BUG_STATUSES, bugSignature, normalizeBugStatus } from '../modules/361-error-capture-data.js';
 
 export function createBugSavedList(deps) {
     const { loadSaved, fmtTime, buildBugReport, makeOverlay, makeTitle, makeBtn, makeSmallBtn, showToast, copyOrDownload, downloadText, buildSavedCopyText, buildSingleRecordText, writeSaved, openRecorder, closePanels } = deps;
@@ -149,6 +150,8 @@ function openSavedList() {
                     if (idx < 0) { mask.remove(); return; }
                     arr[idx].note = ta.value;
                     arr[idx].updatedAt = new Date().toISOString();
+                    arr[idx].signature = bugSignature(arr[idx]);
+                    arr[idx] = normalizeBugStatus(arr[idx]);
                     if (!writeSaved(arr)) return;
                     mask.remove();
                     showToast('已更新这一条');

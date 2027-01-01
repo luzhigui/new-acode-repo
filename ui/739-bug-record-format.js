@@ -1,8 +1,9 @@
 // ui/739-bug-record-format.js — Bug 记录文本格式化（列表复制/单条下载共用，从 ui/730 拆出）
-// 预估字节数：约 4.2 KB
+// 预估字节数：约 5.3 KB（5386 字节）
+// V1.1.1 | 2026-01-01 锚点快照命中 ±2 行容错时明确标注「邻近行近似（请求/实取/差几行）」，不冒充精确命中
 // V1.1.0 | 2026-12-28 记录文本带生命周期状态标签、锚点快照/重复检测摘要
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出记录文本格式函数，避免复制/下载口径漂移
-export const VER = 'ui/739-bug-record-format.js V1.1.0';
+export const VER = 'ui/739-bug-record-format.js V1.1.1';
 
 import { fmtTime, bugStatusLabel } from '../modules/361-error-capture-data.js';
 
@@ -14,6 +15,12 @@ function evidenceLines(lc) {
         const pickUnit = (arr) => (arr || []).find(u => u && u.name === lc.unit) || (arr || []).find(u => u && u.name);
         const b = pickUnit(snap.before), a = pickUnit(snap.after);
         const parts = [];
+        if (snap.approx) {
+            const req = snap.requestedLogNo != null ? snap.requestedLogNo : snap.logNo;
+            const delta = snap.logNo != null && req != null ? (snap.approxDelta || (snap.logNo - req)) : 0;
+            parts.push('邻近行近似（请求 #' + (req != null ? req + 1 : '?') + '，实取 #' +
+                (snap.logNo != null ? snap.logNo + 1 : '?') + '，差 ' + Math.abs(delta) + ' 行）');
+        }
         if (snap.logNo != null) parts.push('锚点行 #' + (snap.logNo + 1));
         if (snap.factType) parts.push(snap.factType);
         if (b) parts.push((b.name || '?') + ' 血 ' + (b.hp != null ? b.hp : '?') + (b.alive === false ? '/阵亡' : ''));
@@ -46,7 +53,10 @@ export function recordLines(r, idx, logBudget) {
     const lc = r.detail && r.detail.logCtx;
     if (lc && Array.isArray(lc.log) && lc.log.length) {
         const block = [];
-        const noAt = (k) => (Array.isArray(lc.nos) && typeof lc.nos[k] === 'number') ? lc.nos[k] + 1 : lc.from + k + 1;
+        const noAt = (k) => {
+            if (Array.isArray(lc.nos)) return typeof lc.nos[k] === 'number' ? lc.nos[k] + 1 : '?';
+            return (typeof lc.from === 'number' && isFinite(lc.from) ? lc.from : 0) + k + 1;
+        };
         block.push('   ── 战斗日志原文（' + (lc.src === 'manual' ? '手动记录' : '自动抓取') +
             ' · 锚点来源：' + (lc.anchorSrc === 'user' ? '用户点选' : '自动推测（未点选）') +
             ' · 第 ' + noAt(0) + '~' + noAt(lc.log.length - 1) + ' 行 / 共 ' + lc.total +

@@ -1,8 +1,9 @@
 // modules/361-error-capture-data.js — 报错捕获数据层（错误记录/切片/报告生成/格式化），从旧报错捕获文件拆出（现 ui/730）
-// 预估字节数：约 31 KB
+// 预估字节数：约 32.4 KB（33189 字节）
+// V1.1.1 | 2026-01-01 锚点快照 ±2 行容错带近似标记（requestedLogNo/approx/approxDelta）；DOM 序号不冒充 battleLog 下标；切片预算 from 防 NaN
 // V1.1.0 | 2026-12-28 切片证据链升级：全量单位(含召唤物/uid/状态)、锚点时刻状态环形快照、锚点步完整 fact、显示轨迹/重复检测、生命周期标签辅助
 // V1.0.0 | 2026-12-23 从报错捕获旧址拆出纯数据与切片逻辑，DOM 面板与捕获挂载后迁至 ui/730
-export const VER = 'modules/361-error-capture-data.js V1.1.0';
+export const VER = 'modules/361-error-capture-data.js V1.1.1';
 
 import { GlobalStore } from '../infra/104-global-store.js';
 
@@ -253,9 +254,10 @@ function findSnapshotByText(text) {
 }
 export function getAnchorSnapshot(logNo) {
     let hit = null;
+    let exact = false;
     if (typeof logNo === 'number' && isFinite(logNo)) {
         for (let i = _snapRing.length - 1; i >= 0; i--) {
-            if (_snapRing[i].logNo === logNo) { hit = _snapRing[i]; break; }
+            if (_snapRing[i].logNo === logNo) { hit = _snapRing[i]; exact = true; break; }
         }
         if (!hit) {
             for (let d = 1; d <= 2 && !hit; d++) {
@@ -266,7 +268,14 @@ export function getAnchorSnapshot(logNo) {
         }
     }
     if (!hit) return null;
-    try { return JSON.parse(JSON.stringify(hit)); } catch (e) { return hit; }
+    let out;
+    try { out = JSON.parse(JSON.stringify(hit)); } catch (e) { out = hit; }
+    if (typeof logNo === 'number' && isFinite(logNo)) {
+        out.requestedLogNo = logNo;
+        out.approxDelta = out.logNo - logNo;
+        out.approx = !exact && out.approxDelta !== 0;
+    }
+    return out;
 }
 export function getSnapshotRingSize() { return _snapRing.length; }
 export function recordUiTrace(evt) {
@@ -476,16 +485,22 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         anchorInSlice = anchor - start;
     }
 
-    // 锚点对应的 battleLog 下标：优先 DOM 节点上由 player/510 打的 data-bug-log-no
+    // 锚点对应的 battleLog 下标：优先 DOM 节点上由 player/510 打的 data-bug-log-no。
+    // 旧 DOM 节点只有日志区序（indexBasis='dom'）时不能拿 DOM 下标冒充 battleLog 下标去匹配快照，
+    // 否则会命中编号碰巧相近的无关快照；此时留空，由锚点文本兜底或宁可不附快照。
+    const usesBattleNo = base.indexBasis !== 'dom';
     let anchorLogNo = null;
-    if (typeof base.logNo === 'number' && isFinite(base.logNo)) anchorLogNo = base.logNo;
-    else if (bodyNos && typeof bodyNos[anchorInSlice] === 'number') anchorLogNo = bodyNos[anchorInSlice];
-    let anchorSnapshot = getAnchorSnapshot(anchorLogNo);
-    if (!anchorSnapshot && anchorLogNo == null && body[anchorInSlice]) {
-        const hit = findSnapshotByText(body[anchorInSlice]);
-        if (hit) {
-            anchorLogNo = hit.logNo;
-            anchorSnapshot = getAnchorSnapshot(hit.logNo);
+    let anchorSnapshot = null;
+    if (usesBattleNo) {
+        if (typeof base.logNo === 'number' && isFinite(base.logNo)) anchorLogNo = base.logNo;
+        else if (bodyNos && typeof bodyNos[anchorInSlice] === 'number') anchorLogNo = bodyNos[anchorInSlice];
+        anchorSnapshot = getAnchorSnapshot(anchorLogNo);
+        if (!anchorSnapshot && anchorLogNo == null && body[anchorInSlice]) {
+            const hit = findSnapshotByText(body[anchorInSlice]);
+            if (hit) {
+                anchorLogNo = hit.logNo;
+                anchorSnapshot = getAnchorSnapshot(hit.logNo);
+            }
         }
     }
 
@@ -527,6 +542,9 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         });
         snapshotForCtx = {
             logNo: anchorSnapshot.logNo,
+            requestedLogNo: anchorSnapshot.requestedLogNo != null ? anchorSnapshot.requestedLogNo : anchorSnapshot.logNo,
+            approx: !!anchorSnapshot.approx,
+            approxDelta: anchorSnapshot.approxDelta || 0,
             round: anchorSnapshot.round,
             factIndex: anchorSnapshot.factIndex,
             factType: anchorSnapshot.factType,
@@ -568,6 +586,12 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         if (Array.isArray(bl) && userAnchor && bodyIndexBasis === 'battleLog') battleLogLen = Math.max(battleLogLen, bl.length);
     } catch (e) { /* ignore */ }
 
+    let firstBodyNo = null;
+    if (bodyNos) {
+        for (const n of bodyNos) { if (typeof n === 'number' && isFinite(n)) { firstBodyNo = n; break; } }
+    }
+    const fallbackFrom = typeof base.from === 'number' && isFinite(base.from) ? base.from : 0;
+
     return {
         src: source === 'manual' ? 'manual' : 'auto',     // 自证：这条切片是自动抓的还是手动写的
         anchorSrc: userAnchor ? 'user' : 'auto',          // 自证：锚点是用户点的还是自动推测的
@@ -576,7 +600,7 @@ export function buildLogContext(source, hintText, pickedNames, tail, domAnchor) 
         unit: unit,
         names: names,
         focus: focus,
-        from: bodyNos && bodyNos.length ? bodyNos[0] : base.from,
+        from: firstBodyNo != null ? firstBodyNo : fallbackFrom,
         total: battleLogLen,
         anchor: anchorInSlice,                            // 报错点在 log 数组里的位置
         nos: bodyNos,
@@ -601,8 +625,10 @@ export function enforceSliceBudget(ctx) {
         if (lc && Array.isArray(lc.log) && lc.log.length > LOG_CTX_MIN_KEEP) {
             if (typeof lc.anchor === 'number' && lc.anchor > 0) {
                 lc.log.shift();
-                if (Array.isArray(lc.nos)) lc.nos.shift();
-                lc.from += 1;
+                if (Array.isArray(lc.nos) && lc.nos.length) lc.nos.shift();
+                // 优先用 nos[0] 作为新的起始行号；旧切片无 nos/from 时按原值+1，避免 undefined+1 变 NaN
+                if (Array.isArray(lc.nos) && lc.nos.length && typeof lc.nos[0] === 'number') lc.from = lc.nos[0];
+                else lc.from = (typeof lc.from === 'number' && isFinite(lc.from) ? lc.from : 0) + 1;
                 lc.anchor -= 1;
                 continue;
             }

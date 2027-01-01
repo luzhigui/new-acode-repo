@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- tools/8038-bug-records.html — Bug 记录独立浏览页（不进游戏）
+     V1.1.1 | 2026-01-01 导出回归台账对齐 tests/bug-backlog.md「当前台账」表头（日期/关联角色/文件/签名/备注）与日期格式，去掉多余二级标题；去掉旧 modules/303 文案
      V1.1.0 | 2026-12-28 Bug 记录治理：生命周期状态（待处理/已确认/已修复/已加守门/不在射程/预期）、
        关键词/状态筛选、同签名重复提示、关联守门/修复提交字段、导出回归台账 Markdown（可直接贴 tests/bug-backlog.md）
      V1.0.3 | 2026-11-23 删除单条后保持原滚动位置（页面 + #list 双层还原，不再跳回顶部）
@@ -178,6 +179,12 @@
         return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
             ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     }
+    // 回归台账只写日期（与 tests/bug-backlog.md「当前台账」的 日期 列同口径），列表展示仍用 fmtTime 到分钟
+    function fmtDate(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso || '').slice(0, 10);
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
 
     function loadSaved() {
         try {
@@ -297,10 +304,9 @@
         return lines.join('\n');
     }
 
-    // 导出可粘贴到 tests/bug-backlog.md 的回归台账行（状态/守门/修复提交不填也保留空列，方便后续补齐）
+    // 导出可粘贴到 tests/bug-backlog.md「当前台账」的表格行（列名/日期格式与主台账对齐；不夹带二级标题，避免破坏原表）
     function buildLedgerMarkdown(list) {
-        var out = ['## Bug 回归台账（从 Bug 记录页导出）', '',
-            '| 记录时间 | 状态 | 问题 | 关联角色 | 关联守门/规则/用例 | 修复提交 | 签名 |',
+        var out = ['| 日期 | 状态 | 问题 | 关联角色/文件 | 关联守门/规则/用例 | 修复提交 | 签名/备注 |',
             '|---|---|---|---|---|---|---|'];
         list.forEach(function (raw) {
             var r = ensureMeta(raw);
@@ -309,7 +315,7 @@
             var units = (r.units || []).join('、').replace(/\|/g, '\\|');
             var guard = String(r.guard || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
             var fix = String(r.fixCommit || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-            out.push('| ' + fmtTime(r.createdAt) + ' | ' + statusLabel(r.status) + ' | ' + note + ' | ' + units +
+            out.push('| ' + fmtDate(r.createdAt) + ' | ' + statusLabel(r.status) + ' | ' + note + ' | ' + units +
                 ' | ' + guard + ' | ' + fix + ' | ' + (r.signature || bugSignature(r)) + ' |');
         });
         return out.join('\n');
@@ -595,7 +601,7 @@
             return;
         }
         arr.push(rec);
-        while (arr.length > MAX_SAVED) arr.shift();   // 与 modules/303 同口径：超 60 条丢最老
+        while (arr.length > MAX_SAVED) arr.shift();   // 与 modules/361 MAX_SAVED 同口径：超 60 条丢最老
         if (!writeSaved(arr)) return;
         closeNew();
         toast('已保存，列表共 ' + arr.length + ' 条');

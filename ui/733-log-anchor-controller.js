@@ -1,8 +1,9 @@
 // ui/733-log-anchor-controller.js — 日志行点选锚点控制器（从 ui/730 拆出：点选样式/高亮/点击拦截/锚点读取）
-// 预估字节数：约 5.9 KB
+// 预估字节数：约 7.4 KB（7587 字节）
+// V1.1.1 | 2026-01-01 旧 DOM 节点（无 data-bug-log-no）不再拿 DOM 下标当 battleLog 下标回填/补位，避免与快照串号
 // V1.1.0 | 2026-12-28 锚点修复：分隔线不选/自动吸附最近正文行；锚点读取附带 player/510 的 battleLog 下标，不再 DOM 下标与 battleLog 下标混用
 // V1.0.0 | 2026-12-25 从 ui/730-error-capture.js 拆出日志锚点状态机；730 只消费返回 API，不再持有 DOM 点选细节
-export const VER = 'ui/733-log-anchor-controller.js V1.1.0';
+export const VER = 'ui/733-log-anchor-controller.js V1.1.1';
 
 export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast }) {
     // ---------- 日志行点选：用户手指指定锚点（不靠猜） ----------
@@ -65,25 +66,34 @@ export function createLogAnchorController({ logCtxBefore, logCtxAfter, showToast
         const { kids } = logLineEls();
         const start = Math.max(0, info.index - logCtxBefore);
         const end = Math.min(kids.length - 1, info.index + logCtxAfter);
+        let hasBattleNo = false;
+        for (let k = start; k <= end; k++) {
+            if (logNoOf(kids[k]) != null) { hasBattleNo = true; break; }
+        }
         const lines = [];
         const nos = [];
-        let hasBattleNo = false;
+        let firstBattleNo = null;
         for (let k = start; k <= end; k++) {
             lines.push(String(kids[k].textContent || '').replace(/\s+/g, ' ').trim());
             const bn = logNoOf(kids[k]);
-            if (bn != null) hasBattleNo = true;
-            // 0 基：DOM 行优先取 player/510 打的 battleLog 下标；旧节点没有时退回日志区序
-            nos.push(bn != null ? bn : k);
+            // battleLog 口径：缺 data-bug-log-no 的旧节点留 null，不拿 DOM 下标补位（会与真实日志下标串号）；
+            // 整段都没有 battleLog 下标时才退回日志区序（indexBasis='dom'），下游不会拿它匹配快照。
+            if (hasBattleNo) {
+                nos.push(bn != null ? bn : null);
+                if (firstBattleNo == null && bn != null) firstBattleNo = bn;
+            } else {
+                nos.push(k);
+            }
         }
-        const anchorLogNo = logNoOf(kids[info.index]);
+        const anchorLogNo = hasBattleNo ? logNoOf(kids[info.index]) : null;
         return {
             total: kids.length,
-            from: nos.length ? nos[0] : start,
+            from: hasBattleNo ? (firstBattleNo != null ? firstBattleNo : start) : (nos.length ? nos[0] : start),
             anchor: info.index - start,
             nos: nos,
             lines: lines,
             indexBasis: hasBattleNo ? 'battleLog' : 'dom',
-            logNo: anchorLogNo != null ? anchorLogNo : (info.index >= start && info.index <= end ? nos[info.index - start] : null),
+            logNo: anchorLogNo,
             lineNo: info.lineNo
         };
     }
