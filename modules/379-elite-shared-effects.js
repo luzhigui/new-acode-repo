@@ -1,7 +1,9 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.8 KB（9000 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.5';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.6';
+// V1.0.6 | 2027-01-01 看板 #522：飞行·猎杀公告补 atkMul（击杀当刻乘区 statMulFactor(killer,'atk')），
+//   供 9166 按「+3×当刻乘区」对账，不再误用终局乘区（终局 mul 变化后系统性误判 23 fail）
 // V1.0.5 | 2027-01-01 第十六批：清掉死字段 _missChanceBonus 读数（2026-12-17 已取消未命中成长）
 // V1.0.4 | 2027-01-01 P0 第三批：致命一击归因改由本模块向 219 注册写入钩子
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
@@ -12,7 +14,7 @@ import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { CONFIG } from '../core/201-config-5v5.js';
 import { hasBuff } from '../core/203-battle-utils.js';
-import { registerQuery, addMod, getStat, isSisterHexEnhanced } from '../core/214-battle-shared.js';
+import { registerQuery, addMod, getStat, statMulFactor, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { FACT_TYPES, CAMP_TYPES, ROLE_TYPES, SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
@@ -98,6 +100,7 @@ export function registerFlyerKillGrowth() {
                 const killer = all.find(u => u.uid === killerUid);
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;
                 const atkBefore = getStat(killer, 'atk');
+                const atkMul = statMulFactor(killer, 'atk');
                 const auraAtk = CONFIG.FLY_BLOOD_AURA_ATK;
                 addMod(killer, 'atk', { source: '飞行·猎杀', value: auraAtk, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 // 击杀回额外成长：+3% 闪避（按击杀数累计，规则表读 _flyerKillCount）；不再加上限
@@ -111,7 +114,7 @@ export function registerFlyerKillGrowth() {
                     `🦇 ${killer.name} 飞行·猎杀（击杀 ${dead.name}）：攻击 ${fmtNum(atkBefore)} → ${fmtNum(atkAfter)}，闪避 +3%`,
                     {
                         floatText: '🦇', floatUid: killer.uid,
-                        atkBefore, atkAfter, missChance: 0,
+                        atkBefore, atkAfter, atkMul, missChance: 0,
                         missDelta: 0, neverMiss: !!killer.state._neverMiss,
                         deadName: dead.name, deadUid: dead.uid
                     });
