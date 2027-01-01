@@ -1,8 +1,9 @@
 // core/263-effect-instance-catalog.js — core/248 效果实例统一登记目录（P1 机器可读单一真源）
-// 预估字节数：约 26 KB
+// 预估字节数：约 27 KB
+// V1.2.0 | 2027-01-01 第十六批：新增 4 种效果实例登记 xiaoSpiderLedger / spiderRemaining / pendingZhouPos / ownTargetRule（84 → 88）
 // V1.1.0 | 2027-01-01 T-UI-1：补格子徽章激活规则 EFFECT_CELL_BADGE_RULES（430 改读本表）；spiderEggState 补徽章 🥚；sanDuLedger 补 badgeParts
 // V1.0.0 | 2027-01-01 P1：为 84 种效果实例登记归属、关键字段、持续/清理时机与格子显示徽章；8054 --effects 优先读本表。
-export const VER = 'core/263-effect-instance-catalog.js V1.1.0';
+export const VER = 'core/263-effect-instance-catalog.js V1.2.0';
 
 /**
  * 效果实例 kind -> 元数据。
@@ -98,7 +99,11 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     kongWenLedger: { owner: 'modules/344-common-mech-poison-monk.js', fields: ['yeHuoCount', 'awakened', 'lv6', 'lv9', 'lv20', 'wangShengCount', 'masteryCount', 'masteryLayers'], lifecycle: '整场累计，不自动清除', badge: null, summary: '空闻业火轮回账本' },
     daDuOwner: { owner: 'modules/344-common-mech-poison-monk.js', fields: ['ownerUid'], lifecycle: '整场保持', badge: null, summary: '班淑娴大度召唤归属' },
     huQingNiuAnnounced: { owner: 'modules/345-common-mech-ming-three.js', fields: [], lifecycle: '整场一次，实例存在即已公告', badge: null, summary: '胡青牛坐诊已公告旗' },
-    holyFireLedger: { owner: 'modules/357-holy-fire-revive.js + core/227-battle-round-prep.js', fields: ['teamMark', 'selfMark', 'uses', 'revives'], lifecycle: '整场跨回合保留', badge: null, summary: '圣火不熄复活账本' }
+    holyFireLedger: { owner: 'modules/357-holy-fire-revive.js + core/227-battle-round-prep.js', fields: ['teamMark', 'selfMark', 'uses', 'revives'], lifecycle: '整场跨回合保留', badge: null, summary: '圣火不熄复活账本' },
+    xiaoSpiderLedger: { owner: 'modules/302-elite-skills.js + modules/380-xiaozhao-brother-helpers.js', fields: ['masteredRoles', 'roleCounts'], lifecycle: '整场累计，随蛛变/背水精通更新，不自动清除', badge: null, summary: '小昭·妹蛛变职业账本（已掌握职业与抽中次数）' },
+    spiderRemaining: { owner: 'modules/323-elite-mingjiao-xiaozhao-brother.js + modules/380-xiaozhao-brother-helpers.js', fields: ['count'], lifecycle: '整场计数，飞天消耗一次、孵化归零，不自动移除', badge: null, summary: '小昭·妹飞天剩余触发次数' },
+    pendingZhouPos: { owner: 'modules/313-elite-sixsects-miejueshitai.js', fields: ['pos'], lifecycle: '阵亡当帧记位，落位召唤时移除；跨回合保留至消费', badge: null, summary: '灭绝师太待召唤周芷若落位' },
+    ownTargetRule: { owner: 'modules/327-elite-mingjiao-yangxiao.js + modules/333-elite-mingjiao-crazy.js', fields: [], lifecycle: '技能卡安装后整场存在，不自动清除', badge: null, summary: '杨逍自带选敌规则标记（优先于癫）' }
 });
 
 /**

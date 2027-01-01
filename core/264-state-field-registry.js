@@ -1,7 +1,8 @@
 // core/264-state-field-registry.js — 剩余 state._ 字段冻结登记表（P2 机器可读单一真源）
-// 预估字节数：约 16.5 KB
+// 预估字节数：约 15 KB
+// V1.1.0 | 2027-01-01 第十六批：8 个字段退役/迁入 core/248 效果实例（_masteredRoles/_roleCounts/_spiderRemaining/_pendingZhouPos/_ownTargetRule + 死旗 _spiderTriggeredHit/_sanDuHotBlood/_missChanceBonus），登记 76 → 68。
 // V1.0.0 | 2027-01-01 P2：冻结当前 76 个 state._ 字段（归属/重置周期/唯一写出口/类型/说明），新字段未登记由 tools/8055 拦截。
-export const VER = 'core/264-state-field-registry.js V1.0.0';
+export const VER = 'core/264-state-field-registry.js V1.1.0';
 
 export const STATE_FIELD_OWNER_LABELS = Object.freeze({
     engine: '引擎',
@@ -25,7 +26,6 @@ export const STATE_FIELD_RESET_LABELS = Object.freeze({
  */
 export const STATE_FIELD_REGISTRY = Object.freeze({
     _effects: { owner: 'engine', reset: 'battle', writer: 'core/248-effect-instances.js', type: 'array', default: [], summary: '效果卡实例容器 [_effects]（core/248 每回合重挂驱动，跨回合保留）' },
-    _masteredRoles: { owner: 'role', reset: 'battle', writer: 'modules/302-elite-skills.js', type: 'array', default: [], summary: '小昭·妹蛛变已掌握职业列表' },
     _dmgCap: { owner: 'common', reset: 'battle', writer: 'modules/337-elite-mingjiao-zhuangzheng.js', type: 'number', default: 0, summary: '单次受伤上限（0=不限）' },
     _linkReason: { owner: 'engine', reset: 'transient', writer: 'core/234-attack-extra-requests.js', type: 'string', default: null, summary: '被动出手原因（反击/跟随等），出招结束即清' },
     _charmedBy: { owner: 'engine', reset: 'round', writer: 'core/210-battle-round.js', type: 'string', default: null, summary: '魅惑施加者 uid，回合级清空' },
@@ -56,16 +56,11 @@ export const STATE_FIELD_REGISTRY = Object.freeze({
     _extraDmgRatio: { owner: 'engine', reset: 'transient', writer: 'core/234-attack-extra-requests.js', type: 'number', default: -1, summary: '被动出手伤害系数，单次攻击有效' },
     _spiderFlying: { owner: 'role', reset: 'round', writer: 'modules/302-elite-skills.js', type: 'boolean', default: false, summary: '小昭·妹飞天无敌状态' },
     _isDashStrikeFx: { owner: 'role', reset: 'transient', writer: 'modules/315-elite-sixsects-tangwenliang.js', type: 'boolean', default: false, summary: '唐文亮冲刺跳物理攻击动画标记' },
-    _roleCounts: { owner: 'role', reset: 'battle', writer: 'modules/302-elite-skills.js', type: 'object', default: null, summary: '小昭·妹蛛变各职业抽中次数' },
     _tauntFired: { owner: 'role', reset: 'transient', writer: 'modules/312-elite-sixsects-pangyuanqiao.js', type: 'boolean', default: false, summary: '胖远桥本次攻击嘲讽已触发' },
-    _pendingZhouPos: { owner: 'role', reset: 'battle', writer: 'modules/313-elite-sixsects-miejueshitai.js', type: 'number', default: -1, summary: '灭绝召唤周芷若待落位位置' },
     _ctrlImmune: { owner: 'common', reset: 'battle', writer: 'modules/319-elite-mingjiao-hanlisa.js', type: 'boolean', default: false, summary: '控制免疫标记' },
-    _spiderRemaining: { owner: 'role', reset: 'battle', writer: 'modules/323-elite-mingjiao-xiaozhao-brother.js', type: 'number', default: 3, summary: '小昭·妹飞天剩余触发次数' },
-    _ownTargetRule: { owner: 'role', reset: 'battle', writer: 'modules/327-elite-mingjiao-yangxiao.js', type: 'boolean', default: false, summary: '自带选敌规则优先于癫' },
     _displayName: { owner: 'common', reset: 'battle', writer: 'modules/336-elite-sixsects-yuanzhen.js', type: 'string', default: null, summary: '显示名覆盖（现形后）' },
     _tokenTargetUid: { owner: 'role', reset: 'transient', writer: 'player/512-battle-flow.js', type: 'string', default: null, summary: '左使令牌拖拽窗口目标 uid' },
     _huQingNiuField: { owner: 'role', reset: 'battle', writer: 'modules/345-common-mech-ming-three.js', type: 'boolean', default: false, summary: '胡青牛医场生效标记' },
-    _missChanceBonus: { owner: 'role', reset: 'battle', writer: 'modules/379-elite-shared-effects.js', type: 'number', default: 0, summary: '飞行猎杀未命中率附加' },
     _tauntedByPang: { owner: 'role', reset: 'round', writer: 'modules/312-elite-sixsects-pangyuanqiao.js', type: 'boolean', default: false, summary: '被胖远桥嘲讽，本回合只能打他' },
     _immuneExecute: { owner: 'common', reset: 'battle', writer: 'modules/319-elite-mingjiao-hanlisa.js', type: 'boolean', default: false, summary: '免疫斩杀标记' },
     _bagWarned: { owner: 'role', reset: 'round', writer: 'modules/325-elite-mingjiao-shuobude.js', type: 'boolean', default: false, summary: '布袋本回合已提示过袋中有人' },
@@ -92,10 +87,8 @@ export const STATE_FIELD_REGISTRY = Object.freeze({
     _fortifyIncrement: { owner: 'common', reset: 'battle', writer: 'core/216-skill-mechanisms.js', type: 'number', default: 0, summary: '严阵以待每层增量' },
     _fortifyCap: { owner: 'common', reset: 'battle', writer: 'core/216-skill-mechanisms.js', type: 'number', default: 0, summary: '严阵以待层数上限' },
     _stunned: { owner: 'engine', reset: 'round', writer: 'core/218-state-keys.js', type: 'boolean', default: false, summary: '受控中（走 core/218 语义函数）' },
-    _spiderTriggeredHit: { owner: 'role', reset: 'battle', writer: 'modules/323-elite-mingjiao-xiaozhao-brother.js', type: 'boolean', default: false, summary: '小昭·妹飞天命中触发标记' },
     _bagged: { owner: 'common', reset: 'battle', writer: 'modules/325-elite-mingjiao-shuobude.js', type: 'boolean', default: false, summary: '布袋装袋中（前排/遮挡忽略）' },
     _isYeHuoProcessing: { owner: 'role', reset: 'transient', writer: 'modules/344-common-mech-poison-monk.js', type: 'boolean', default: false, summary: '空闻业火处理兼容键（已不作重入闸）' },
-    _sanDuHotBlood: { owner: 'role', reset: 'battle', writer: 'modules/342-elite-sixsects-san-du.js', type: 'boolean', default: false, summary: '三渡阵位热血奋战旗' },
     _xingFenActive: { owner: 'role', reset: 'transient', writer: 'modules/374-songqingshu-handlers.js', type: 'boolean', default: false, summary: '宋青书性奋激活中' },
     _originalPos: { owner: 'engine', reset: 'create', writer: 'core/218-state-keys.js', type: 'number', default: -1, summary: '创建期原始站位（setStateOriginalPos）' },
     _isLinkAttack: { owner: 'engine', reset: 'transient', writer: 'core/218-state-keys.js', type: 'boolean', default: false, summary: '本次为联动/被动攻击（setStateLinkAttack）' },

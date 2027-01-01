@@ -1,13 +1,14 @@
 import { getStatePermShield, getStateShield, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 // modules/302-elite-skills.js — 精英技能公共实现（小昭蛛变/飞天/蛛袭、乾坤减伤、永久海克斯查询）
 // 预估字节数：约 19.2 KB（19666 字节）
+// V6.5.5 | 2027-01-01 第十六批：蛛变精通列表/抽中次数（原 _masteredRoles/_roleCounts）迁入效果实例 xiaoSpiderLedger
 // V6.5.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V6.5.3 | 2026-12-29 蜘蛛落地回血跳过判定改读 spiderEggState.hatch
 // V6.5.2 | 2026-12-29 妹背水判定改读 brotherLastStandUsed 效果实例
 // V6.5.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.5.1（本轮核心改动为架构迁移/拆分收口）
 // V6.5.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.5.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
-export const VER = 'modules/302-elite-skills.js V6.5.4';
+export const VER = 'modules/302-elite-skills.js V6.5.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -27,7 +28,7 @@ import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFac
 import { fmtNum } from '../infra/102-core-utils.js';
 import { isControlled, setActed } from '../core/218-state-keys.js';
 import { getPoisonPayload, hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
-import { getSpiderEggState } from './380-xiaozhao-brother-helpers.js';
+import { getSpiderEggState, getXiaoSpiderLedger, setXiaoSpiderLedger } from './380-xiaozhao-brother-helpers.js';
 
 // 玄冥二老 — 中毒/鹿角
 
@@ -151,13 +152,14 @@ function masteryLayers(count) { return count >= CONFIG.ROLES.length ? count + CO
 export function masterAllRoles(unit, log) {
     if (!isXiaoZhaoBrotherUnit(unit) || !unit.alive) return 0;
     const roles = [ROLE_TYPES.WARRIOR, ROLE_TYPES.DEFENDER, ROLE_TYPES.RANGED, ROLE_TYPES.FLYER];
-    if (!unit.state._masteredRoles) Object.assign(unit.state, { _masteredRoles: [] });
+    const ledger = getXiaoSpiderLedger(unit);
+    const masteredRoles = ledger.masteredRoles.slice();
     const m = requireSkillParams('小昭', 'mastery');
     let granted = 0;
     for (const role of roles) {
-        if (unit.state._masteredRoles.includes(role)) continue;
-        unit.state._masteredRoles.push(role);
-        const gained = masteryLayers(unit.state._masteredRoles.length) - masteryLayers(unit.state._masteredRoles.length - 1);
+        if (masteredRoles.includes(role)) continue;
+        masteredRoles.push(role);
+        const gained = masteryLayers(masteredRoles.length) - masteryLayers(masteredRoles.length - 1);
         if (gained > 0) {
             const gAtk = gained * m.atkPer, gDef = gained * m.defPer, gHp = gained * m.hpPer;
             addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add', kind: 'growth' });
@@ -166,6 +168,7 @@ export function masterAllRoles(unit, log) {
             granted += gained;
         }
     }
+    setXiaoSpiderLedger(unit, { masteredRoles });
     if (granted > 0) { refreshMaxHp(unit, null, '精通拉满'); emitHpChange(unit); }
     return granted;
 }
@@ -180,20 +183,19 @@ export function spiderTransform(unit, log) {
     // 动态排除候选池（2026-11-06）：按各职业被抽中的累计次数剔除「用过多」的职业——
     //   与抽得最少的职业相差 ≥4 次的职业不进池（而非旧口径「超过 4 次就永久不给加成」）。
     //   选池顺序：动态池里先排除当前职业 → 空则退回动态池 → 再空退回全职业。
-    if (!unit.state._roleCounts) Object.assign(unit.state, { _roleCounts: {} });
-    const counts = unit.state._roleCounts;
+    const ledger = getXiaoSpiderLedger(unit);
+    const counts = ledger.roleCounts;
     const minCount = Math.min(...roles.map(r => counts[r] || 0));
     const allowedRoles = roles.filter(r => (counts[r] || 0) - minCount < 4);
     let availableRoles = allowedRoles.filter(r => r !== unit.role);
     if (availableRoles.length === 0) availableRoles = allowedRoles;
     if (availableRoles.length === 0) availableRoles = roles;
     const newRole = availableRoles[rng.nextInt(0, availableRoles.length - 1)];
-    // OBJECT 字段是浅拷贝，就地改内容会漏到 UI 镜像——按项目惯例整对象换新
-    unit.state._roleCounts = { ...counts, [newRole]: (counts[newRole] || 0) + 1 };
-
-    if (!unit.state._masteredRoles) Object.assign(unit.state, { _masteredRoles: [] });
-    const isNewMastery = !unit.state._masteredRoles.includes(newRole);
-    if (isNewMastery) unit.state._masteredRoles.push(newRole);
+    // 效果实例整对象/整数组换新，避免就地改内容漏到 UI 镜像
+    const nextCounts = { ...counts, [newRole]: (counts[newRole] || 0) + 1 };
+    const isNewMastery = !ledger.masteredRoles.includes(newRole);
+    const masteredRoles = isNewMastery ? [...ledger.masteredRoles, newRole] : ledger.masteredRoles.slice();
+    setXiaoSpiderLedger(unit, { roleCounts: nextCounts, masteredRoles });
 
     // 蛛变：每次变身叠加新职业加成，不扣旧
     const newStats = getRoleBonus(newRole);
@@ -209,7 +211,7 @@ export function spiderTransform(unit, log) {
     let masteryGain = null;
     if (isNewMastery) {
         const m = requireSkillParams('小昭', 'mastery');
-        const gained = masteryLayers(unit.state._masteredRoles.length) - masteryLayers(unit.state._masteredRoles.length - 1);
+        const gained = masteryLayers(masteredRoles.length) - masteryLayers(masteredRoles.length - 1);
         if (gained > 0) {
             const gAtk = gained * m.atkPer, gDef = gained * m.defPer, gHp = gained * m.hpPer;
             addMod(unit, 'atk', { source: '精通', value: gAtk, ttl: 'permanent', group: 'spiderMastery', op: 'add' , kind: 'growth' });
@@ -225,7 +227,7 @@ export function spiderTransform(unit, log) {
     emitStateChange(unit, STATE_CHANGE_TYPES.ROLE_CHANGED, { newRole }, log);
     // 体检对照增量字段：atkDelta/defDelta/maxHpDelta = 本次蛛变实际登记的职业加成（与上方 addMod 入参同源）；
     //   masteryGain 是精通层数的独立增量，勿混用
-    log.push({ factType: FACT_TYPES.SPIDER_TRANSFORM, data: { unitName: unit.name, unitUid: unit.uid, newRole, mastered: unit.state._masteredRoles.length, masteryGain, atkDelta: newStats.atk, defDelta: newStats.def, maxHpDelta: newStats.maxHp } });
+    log.push({ factType: FACT_TYPES.SPIDER_TRANSFORM, data: { unitName: unit.name, unitUid: unit.uid, newRole, mastered: masteredRoles.length, masteryGain, atkDelta: newStats.atk, defDelta: newStats.def, maxHpDelta: newStats.maxHp } });
 }
 
 export function spiderReturn(unit, allyTeam, enemySide, log) {
@@ -286,7 +288,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
         const def = getStat(target, 'def');
         // 老板拍板：落地蛛袭的穿透伤害减半（精通额外伤害保持不变）
         const penetrationDmg = Math.floor(atk * (atk / (atk + def)) * 0.5);
-        const masteryCount = unit.state._masteredRoles?.length || 0;
+        const masteryCount = getXiaoSpiderLedger(unit).masteredRoles.length;
         const params = requireSkillParams('小昭', 'spiderStrike');
         const extraDmgMap = params.extraDmgMap;
         const extraDmg = extraDmgMap[Math.min(masteryCount, Object.keys(extraDmgMap).length - 1)] || 0;

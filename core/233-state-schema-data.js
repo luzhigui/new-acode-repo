@@ -1,5 +1,6 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.8 | 2027-01-01 第十六批：8 个字段退役（小昭妹账本/飞天次数、灭绝待落位、杨逍选敌旗迁入效果实例；死旗 _spiderTriggeredHit/_sanDuHotBlood/_missChanceBonus 清读），保留默认值兼容旧快照
 // V1.0.7 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.0.6 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.0.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
@@ -8,7 +9,7 @@
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.7';
+export const VER = 'core/233-state-schema-data.js V1.0.8';
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -118,10 +119,10 @@ export const BATTLE_STATE_SCHEMA = {
     _kuaiLeStack:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 已退役：周芷若快乐层改存 core/248 效果实例 kuaiLe.stacks（保留字段兼容旧快照）
     _xingFenPenaltyCount:    { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]   // 已退役：宋青书性奋代价累计改存效果实例 xingFenPenalty.count
     _kuLianActive:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _masteredRoles:          { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
+    _masteredRoles:          { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] 已退役：第十六批迁入 xiaoSpiderLedger.masteredRoles
     // 小昭·妹蛛变：各职业被抽中的累计次数（modules/302 动态排除候选池用——
     //   与抽得最少的职业相差 ≥4 次的职业不再进池，抽中后 +1）
-    _roleCounts:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE]
+    _roleCounts:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：第十六批迁入 xiaoSpiderLedger.roleCounts
     _permanentBuffs:         { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE]
     // 妹永久carry死亡计数桶 {cur,r1,r2}（modules/323 计数钩子累 cur、回合初蛛变滚动；层数=1+2×r1+r2）
     _xiaoCarryDeaths:        { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：迁 xiaoCarryDeaths { cur, r1, r2 }（323 内读写）
@@ -195,7 +196,7 @@ export const BATTLE_STATE_SCHEMA = {
     _kongJianPending:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.pending（原字段保留兼容旧快照）
     _kongJianFlags:          { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] // 已退役：改存 core/248 效果实例 kongJianLedger.flags（原字段保留兼容旧快照）
     _kongJianUpgraded:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] // 已退役：改存 core/248 效果实例 kongJianLedger.upgraded（原字段保留兼容旧快照）
-    _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE]
+    _spiderRemaining:        { type: STATE_FIELD_TYPES.NUMBER,  default: 3 },   // [STATE] 已退役：第十六批迁入 spiderRemaining.count
     // 何太冲·两仪双修：附加的对方职业能力（连接建立时写入、整场保留；core/203 三个特效声明按它放行）
     _dualSchools:            { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [STATE] // 已退役：双修职业列表改存效果实例 liangyiLink.dualSchools
     // 何太冲·两仪连接对象 uid（建立即绑定不更换；搭档阵亡即视为断连）
@@ -206,7 +207,7 @@ export const BATTLE_STATE_SCHEMA = {
     _heMarkRounds:           { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 已退役：何太冲箭靶标记改存 core/248 效果实例 heMark（保留字段兼容旧快照）
     // 摄魂·妹永久「点名」剩余回合数（0 = 未被点名；core/210 每回合开始先 -1、再随机点名置 2）
     _soulDrainRounds:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存 core/248 效果实例 soulDrain.rounds（原字段保留兼容旧快照）
-    _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _spiderTriggeredHit:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：死旗（无读写点），第十六批清理
     _spiderTriggered70:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggered70（380 判定/标记）
     _spiderTriggered40:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggered40（380 判定/标记）
     _spiderTriggeredDeath:   { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 spiderTierFlags.triggeredDeath（380 判定/标记、323 判断）
@@ -227,7 +228,7 @@ export const BATTLE_STATE_SCHEMA = {
     _lickerCounterFired:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 渡劫·概率连击：已取消每回合次数上限（字段保留兼容旧快照）
     _doubleStrikeRolled:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
-    _sanDuHotBlood:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡阵位热血奋战旗（342 阵位授予 7/9 号位）
+    _sanDuHotBlood:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：三渡阵位热血旗无写入点，第十六批清理
     _sanDuFortify:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 三渡 2 号位严阵以待旗（342 每回合按站位重写）   // 已退役：三渡严阵以待旗改存效果实例 sanDuLedger.fortify
     _sanDuLiuYun:            { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡难·流云身法已授予（342 写入）   // 已退役：三渡渡难流云身法旗改存效果实例 sanDuLedger.liuYun
     _sanDuDoubleStrike:      { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 渡劫·概率连击常驻旗（342 写入，render/403 出 ⚡）   // 已退役：三渡渡劫连击图标旗改存效果实例 sanDuLedger.doubleStrike
@@ -258,7 +259,7 @@ export const BATTLE_STATE_SCHEMA = {
     _yeHuoMasteryLayers:     { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：精通层数改存效果实例 kongWenLedger.masteryLayers
     // 班淑娴·妒心奇毒（modules/344 写）：{ defDown: {layers, rounds}, atkDown: {layers, rounds} }
     _duJiPoison:             { type: STATE_FIELD_TYPES.OBJECT,  default: null },   // [STATE] 已退役：班淑娴妒心奇毒改存 core/248 效果实例 duJiPoison（保留字段兼容旧快照）
-    _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 自带选敌机制优先于癫（327 杨逍写；333 读，2026-11-25）
+    _ownTargetRule:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：第十六批迁入 ownTargetRule 效果实例（327 写 / 333 读）
     _kuchanHealed:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 枯禅回血已取消每回合上限（保留兼容）
     _noRestMark:             { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 noRestMark 实例（368 写 / render/403·414 读）
     _zhangSwitched:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：张无忌近战切换标记改存效果实例 zhangWuJiLedger.switched
@@ -309,7 +310,7 @@ export const BATTLE_STATE_SCHEMA = {
     _summonedZhou:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：灭绝师太已召唤周芷若旗改存效果实例 summonedZhou（实例存在即已召唤）
     // 召唤周芷若待落位位置：阵亡当帧只记位置，下一个行动步（或下一回合兜底）才 spawn。
     //   跨回合兜底要靠它活过回合边界，所以必须是 battle 级字段（队伍数组每回合都重建，挂不住）
-    _pendingZhouPos:         { type: STATE_FIELD_TYPES.NUMBER,  default: -1 },   // [STATE]
+    _pendingZhouPos:         { type: STATE_FIELD_TYPES.NUMBER,  default: -1 },   // [STATE] 已退役：第十六批迁入 pendingZhouPos.pos
     // 圣火不熄海克斯：每局首次己方非巨马阵亡时写在阵亡者本体上——'pending' 待复活 / 'used' 本局已复活。
     //   必须 battle 级（跨回合保留）：队伍数组每回合重建，挂数组过不了回合边界（同 _pendingZhouPos 理由）
     _holyFire:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：圣火团队名额标记改存效果实例 holyFireLedger.teamMark
@@ -357,7 +358,7 @@ export const BATTLE_STATE_SCHEMA = {
     _immuneExecute:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.IMMUNE_EXECUTE] },   // [FLAG]
     _xingFenExtraAttacking:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     // 飞行击杀惩罚：每击杀 1 人累加，攻击时叠加到未命中率（必中单位无效）
-    _missChanceBonus:        { type: STATE_FIELD_TYPES.NUMBER, default: 0 },   // [COEF]
+    _missChanceBonus:        { type: STATE_FIELD_TYPES.NUMBER, default: 0 },   // [COEF] 已退役：飞行杀劫旧读数无写入点（2026-12-17 取消），第十六批清理
     // 飞行·猎杀击杀计数（modules/302）：每击杀 +1，闪避规则表按数×3% 读，整场累计跨回合保留
     _flyerKillCount:         { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]   // 已退役：飞行·猎杀击杀数改存效果实例 flyerKill.count
     _pendingDeath:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false, tags: [STATE_TAGS.PENDING_DEATH] },   // [FLAG]

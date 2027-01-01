@@ -1,11 +1,12 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
 // 预估字节数：约 24.7 KB（25278 字节）
+// V1.1.4 | 2027-01-01 第十六批：清掉无写入点的死旗 _sanDuHotBlood 读数，热血奋战只看 buff
 // V1.1.3 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.3';
+export const VER = 'modules/350-single-buff-effects.js V1.1.4';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -86,8 +87,8 @@ export function submitHotBloodDeclaration(data) {
     const isBrother = isXiaoZhaoBrotherUnit(unit);
     // 热血奋战仅在持有该 buff 或小昭·妹本人带永久热血时触发；
     //   永久版只给妹本人（12-06 收口曾误改成本队共享，队友攻击也回血，12-09 改回）；回合版仍是团队 buff，全队共享。
-    // 2026-11-22 三渡阵位热血奋战：7/9 号位敌方单位挂 _sanDuHotBlood 旗（342 阵位授予），同享热血管线
-    const active = hasBuff(unitBuffs, BUFF_TYPES.HOT_BLOOD) || !!(unit.state && unit.state._sanDuHotBlood);
+    // 2026-11-22 旧记录：三渡阵位 _sanDuHotBlood 旗无写入点（2027-01-01 核实）；第十六批退役，只认热血 buff
+    const active = hasBuff(unitBuffs, BUFF_TYPES.HOT_BLOOD);
     const brotherActive = isBrotherHerselfWithPermanent(unit, BUFF_TYPES.HOT_BLOOD);
     if (!active && !brotherActive) return;
     const enhanceHB = hasSister ? query('xiaoHexEnhance', allySide, unitBuffs, BUFF_TYPES.HOT_BLOOD) : null;

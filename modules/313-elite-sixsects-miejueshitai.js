@@ -2,6 +2,7 @@ import { isStateLinkAttack } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/313-elite-sixsects-miejueshitai.js — 六大派精英「灭绝师太」：反击 / 追击 / 峨眉掌法 / 三击吸血 / 召唤周芷若
 // 预估字节数：约 18 KB（18231 字节）
+// V7.1.4 | 2027-01-01 第十六批：待召唤周芷若落位（原 _pendingZhouPos）迁入效果实例 pendingZhouPos.pos
 // V7.1.3 | 2026-12-30 P0 核心去角色化：注册灭绝出手计数冻结徽章提供器
 // V7.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V7.1.1 | 2026-12-29 灭绝三剑出手计数（原 _attackCount）迁入效果实例 miejueAttackCount.count
@@ -9,7 +10,7 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V6.29.10 | 2026-12-23 灭绝三击 info 行挂非枚举 voiceCue，供 305 精准触发语音
 // V6.29.11 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.3';
+export const VER = 'modules/313-elite-sixsects-miejueshitai.js V7.1.4';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -21,7 +22,7 @@ import { pushInfo, pushSkillAnnounce, pushGroupTailAnnounce, selfOrFindAlive, re
 import { withAbilityFrame, noteEffect } from '../core/247-ability-context.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
-import { getEffectInstance, addEffectInstance, hasEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance, hasEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { registerFrozenBadgeProvider } from '../core/219-mechanic-registry.js';
 
 // 灭绝师太（六大派·峨眉掌门·战士·M115）：反击 / 跟随攻击 / 每第三次攻击 / 召唤周芷若
@@ -39,10 +40,14 @@ const CN_NUM_TRA = ['壹', '貳', '參'];
 //   待落位标记写灭绝自己的 state（battle 级、跨回合克隆保留），不写队伍数组：
 //   队伍数组每回合都会重新 map 出来（core/210 createRoundStepper），数组级标记过不了回合边界。
 //   组件级 BEFORE_STATE_TRANSITION 监听保留作兜底（正常路径当场已召、anchor=-1 直接 return）。
+function getPendingZhouPos(miejue) {
+    const p = getEffectInstance(miejue, 'pendingZhouPos');
+    return (p && typeof p.pos === 'number') ? p.pos : -1;
+}
 function flushZhouSummon(miejue, team, log) {
-    const anchor = miejue.state._pendingZhouPos;
-    if (anchor == null || anchor < 0) return;
-    miejue.state._pendingZhouPos = -1;
+    const anchor = getPendingZhouPos(miejue);
+    if (anchor < 0) return;
+    removeEffectInstance(miejue, 'pendingZhouPos');
     // 名额跨实例共享（多实例化）：双灭绝时任一灭绝召过即全场封顶（周芷若全场仅 1 只），
     //   查全队所有灭绝（含阵亡者，state 跨回合克隆保留）——原设计「全场仅 1 次」不因补员而翻倍
     if (team.some(u => u.isMieJueShiTai && hasEffectInstance(u, 'summonedZhou'))) return;
@@ -197,10 +202,10 @@ registerAbilityCard({
                 if (!miejue || !miejue.isMieJueShiTai) return;
                 const myTeam = teamOf(miejue, ctx.A, ctx.B);
                 if (!myTeam) return;
-                if (myTeam.some(u => u.isMieJueShiTai && hasEffectInstance(u, 'summonedZhou')) || miejue.state._pendingZhouPos >= 0) return;
+                if (myTeam.some(u => u.isMieJueShiTai && hasEffectInstance(u, 'summonedZhou')) || getPendingZhouPos(miejue) >= 0) return;
                 const dead = (data.deadUnits || []).find(u => myTeam.includes(u));
                 if (!dead || dead.pos == null) return;
-                miejue.state._pendingZhouPos = dead.pos;
+                addEffectInstance(miejue, 'pendingZhouPos', { owner: miejue.name, label: '待召唤周芷若', pos: dead.pos, rounds: 0 });
                 flushZhouSummon(miejue, myTeam, data.log);
             }
         },

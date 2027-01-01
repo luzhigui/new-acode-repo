@@ -1,5 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：弹指神通 / 先机 / 左使令牌
 // 预估字节数：约 13.5 KB
+// V1.3.5 | 2027-01-01 第十六批：自带选敌规则（原 _ownTargetRule）迁入效果实例 ownTargetRule
 // V1.3.4 | 2027-01-01 P0 第三批：截脉回血乘数/原因与鹰眼选敌状态改由本模块向 219 注册钩子
 // V1.3.3 | 2026-12-29 弹指神通点脉冷却（原 _dianXueCd）迁入效果实例 dianXueCd.rounds
 // V1.3.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.2（本轮核心改动为架构迁移/拆分收口）
@@ -19,7 +20,7 @@ import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.4';
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerHealMultiplierProvider, registerHealModReasonProvider, registerTargetRuleStateProvider } from '../core/219-mechanic-registry.js';
 
@@ -106,7 +107,7 @@ registerAbilityCard({
     label: '弹指神通',
     onInstall(ctx) {
         // 自带选敌（鹰眼分层：未行动优先）凌驾于癫之上（2026-11-25 老板）：癫照样传染、必中照旧，目标按杨逍自己的机制选
-        ctx.holder.state._ownTargetRule = true;
+        addEffectInstance(ctx.holder, 'ownTargetRule', { owner: ctx.owner || '杨逍', label: '自带选敌规则', rounds: 0 });
     },
     triggers: [
         {

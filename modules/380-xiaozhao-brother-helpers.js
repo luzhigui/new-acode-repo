@@ -1,6 +1,7 @@
 // modules/380-xiaozhao-brother-helpers.js — 小昭·妹 结茧/孵化/档位判定辅助（从 modules/323 拆出）
 // 预估字节数：约 8.0 KB（8200 字节）
-export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.3';
+export const VER = 'modules/380-xiaozhao-brother-helpers.js V1.0.4';
+// V1.0.4 | 2027-01-01 第十六批：小昭妹蛛变职业账本/飞天剩余次数迁入 core/248 效果实例（xiaoSpiderLedger / spiderRemaining），提供读写助手
 // V1.0.3 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.0.2 | 2026-12-29 修 setSpiderEggState 局部更新覆盖已有字段隐患（已有实例只合并 patch，不再回填默认值）
 // V1.0.1 | 2026-12-29 蛛卵生命周期四字段（_spiderEgg/_spiderEggRounds/_spiderEggUsed/_spiderEggHatch）迁入效果实例 spiderEggState 并导出读写助手
@@ -48,6 +49,29 @@ export function markSpiderTier(unit, tier) {
     else addEffectInstance(unit, 'spiderTierFlags', { owner: unit.name, label: '飞天档位已触发', triggered70: false, triggered40: false, triggeredDeath: false, rounds: 0, [key]: true });
 }
 // 卵属性词条逆算：getStat = (base+addSum)×(1+mulSum)，令结果= targetVal 反推 add 词条值（孵化时按 group 整组移除恢复）
+// 小昭·妹蛛变职业账本 / 飞天剩余次数读写助手（第十六批迁入 core/248 效果实例）
+export function getXiaoSpiderLedger(u) {
+    const inst = getEffectInstance(u, 'xiaoSpiderLedger');
+    const masteredRoles = (inst && Array.isArray(inst.masteredRoles)) ? inst.masteredRoles : [];
+    const roleCounts = (inst && inst.roleCounts && typeof inst.roleCounts === 'object') ? inst.roleCounts : {};
+    return { masteredRoles, roleCounts };
+}
+export function setXiaoSpiderLedger(u, patch) {
+    if (!u || !patch) return;
+    const inst = getEffectInstance(u, 'xiaoSpiderLedger');
+    if (inst) updateEffectInstance(u, 'xiaoSpiderLedger', patch);
+    else addEffectInstance(u, 'xiaoSpiderLedger', Object.assign({ owner: u.name, label: '蛛变职业账本', masteredRoles: [], roleCounts: {}, rounds: 0 }, patch));
+}
+export function getSpiderRemaining(u, fallback) {
+    const inst = getEffectInstance(u, 'spiderRemaining');
+    return (inst && typeof inst.count === 'number') ? inst.count : (fallback == null ? 0 : fallback);
+}
+export function setSpiderRemaining(u, count) {
+    const n = Math.max(0, Number(count) || 0);
+    const inst = getEffectInstance(u, 'spiderRemaining');
+    if (inst) updateEffectInstance(u, 'spiderRemaining', { count: n });
+    else addEffectInstance(u, 'spiderRemaining', { owner: u.name, label: '飞天剩余次数', count: n, rounds: 0 });
+}
 export function eggModValue(unit, stat, targetVal) {
     const cur = getStat(unit, stat);
     let mulSum = 0;
@@ -81,7 +105,7 @@ export function toSpiderEgg(u, outLog) {
 //   三档全作废（再死=真死），直接飞天 → 落地蛛袭（spiderReturn 自带随机目标；_spiderEggHatch 跳过落地回血）
 export function hatchSpiderEgg(u, outLog, fsm) {
     const fp = requireSkillParams('小昭', 'spiderFly');
-    Object.assign(u.state, { _spiderRemaining: 0 });
+    setSpiderRemaining(u, 0);
     if (getEffectInstance(u, 'spiderTierFlags')) updateEffectInstance(u, 'spiderTierFlags', { triggered70: true, triggered40: true, triggeredDeath: true });
     else addEffectInstance(u, 'spiderTierFlags', { owner: u.name, label: '飞天档位已触发', triggered70: true, triggered40: true, triggeredDeath: true, rounds: 0 });
     setSpiderEggState(u, { inEgg: false, used: true, hatch: true });

@@ -1,7 +1,8 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.8 KB（9000 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.4';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.5';
+// V1.0.5 | 2027-01-01 第十六批：清掉死字段 _missChanceBonus 读数（2026-12-17 已取消未命中成长）
 // V1.0.4 | 2027-01-01 P0 第三批：致命一击归因改由本模块向 219 注册写入钩子
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-29 共享效果击杀归因改读 deathKiller.killerUid
@@ -97,7 +98,6 @@ export function registerFlyerKillGrowth() {
                 const killer = all.find(u => u.uid === killerUid);
                 if (!killer || !killer.alive || killer.role !== ROLE_TYPES.FLYER) continue;
                 const atkBefore = getStat(killer, 'atk');
-                const missBefore = killer.state._missChanceBonus || 0;
                 const auraAtk = CONFIG.FLY_BLOOD_AURA_ATK;
                 addMod(killer, 'atk', { source: '飞行·猎杀', value: auraAtk, ttl: 'permanent', group: 'flyerKill', op: 'add' , kind: 'growth' });
                 // 击杀回额外成长：+3% 闪避（按击杀数累计，规则表读 _flyerKillCount）；不再加上限
@@ -105,14 +105,13 @@ export function registerFlyerKillGrowth() {
                 if (flyerKillInst) updateEffectInstance(killer, 'flyerKill', { count: (flyerKillInst.count || 0) + 1 });
                 else addEffectInstance(killer, 'flyerKill', { owner: killer.name, label: '飞行·猎杀击杀数', count: 1, rounds: 0 });
                 const atkAfter = getStat(killer, 'atk');
-                const missAfter = killer.state._missChanceBonus || 0;
                 // 战报 + 头顶 🦇 飘字（金钟罩同款 floatText 路径：从格子升起后淡出）。
                 //   每次击杀独立一条，连续成长就连着升多个，不合并。
                 pushSkillAnnounce(data.log, killer, '飞行·猎杀',
                     `🦇 ${killer.name} 飞行·猎杀（击杀 ${dead.name}）：攻击 ${fmtNum(atkBefore)} → ${fmtNum(atkAfter)}，闪避 +3%`,
                     {
                         floatText: '🦇', floatUid: killer.uid,
-                        atkBefore, atkAfter, missChance: missAfter,
+                        atkBefore, atkAfter, missChance: 0,
                         missDelta: 0, neverMiss: !!killer.state._neverMiss,
                         deadName: dead.name, deadUid: dead.uid
                     });

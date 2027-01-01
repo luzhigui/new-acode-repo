@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.8 KB（29502 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.6';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.7';
+// V1.4.7 | 2027-01-01 第十六批：飞天剩余次数/精通列表（原 _spiderRemaining/_masteredRoles）迁入效果实例 spiderRemaining/xiaoSpiderLedger；清掉死旗 _spiderTriggeredHit
 // V1.4.6 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.5 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.4.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
@@ -26,7 +27,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
-import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState } from './380-xiaozhao-brother-helpers.js';
+import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState, getSpiderRemaining, setSpiderRemaining, getXiaoSpiderLedger } from './380-xiaozhao-brother-helpers.js';
 import { addEffectInstance, hasEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 // 小昭·妹 carry 阵亡计数账本（原 state._xiaoCarryDeaths）
 const _xiaoCarryDeathsOf = (u) => getEffectInstance(u, 'xiaoCarryDeaths') || { cur: 0, r1: 0, r2: 0 };
@@ -65,14 +66,14 @@ export function createXiaoZhaoBrotherComponent() {
                         // 落地回血档位：记下本次飞天档，spiderReturn 依此选 landHealRatio / landHealRatioDeath
                         if (getEffectInstance(brother, 'spiderLand')) updateEffectInstance(brother, 'spiderLand', { tier });
                         else addEffectInstance(brother, 'spiderLand', { owner: brother.name, label: '飞天落地档位', tier, rounds: 0 });
-                        const esRemaining = brother.state._spiderRemaining;
-                        Object.assign(brother.state, { _spiderRemaining: Math.max(0, (esRemaining ?? flyParams.maxTriggers) - 1) });
+                        const remaining = Math.max(0, getSpiderRemaining(brother, flyParams.maxTriggers) - 1);
+                        setSpiderRemaining(brother, remaining);
                         Object.assign(brother.state, { _spiderFlying: true, _flyMode: 'spider' });
                         setActed(brother, true);
                         emitEvent(brother, UNIT_EVENT_TYPES.HP_CHANGE, { hp:brother.hp, maxHp:brother.maxHp, alive:brother.alive, atk:brother.atk, def:brother.def, _flyMode:'spider', _spiderFlying:true });
                         emitStateChange(brother, STATE_CHANGE_TYPES.FLYING, { reason, incomingDmg }, currentLog);
                         // 飞天事实随 transition data 携带（不落 unit），由免疫声明/log 消费
-                        data._flyFactData = { unitName: brother.name, spiderUid: brother.uid, reason, incomingDmg, remaining: brother.state._spiderRemaining };
+                        data._flyFactData = { unitName: brother.name, spiderUid: brother.uid, reason, incomingDmg, remaining };
                     },
                     onExit() {
                         Object.assign(brother.state, { _spiderFlying: false, _flyMode: null });
@@ -187,7 +188,6 @@ export function createXiaoZhaoBrotherComponent() {
                 //   早于工厂循环，召出来的单位当回合就能挂上精英技能（原在此处 ON_ROUND_START 会当回合白板）。
                 if (bro._fsm && bro._fsm.is('normal')) bro._fsm.transition('transforming');
                 if (bro._fsm && bro._fsm.is('transforming')) bro._fsm.transition('normal');
-                if (bro.state._spiderTriggeredHit === undefined) Object.assign(bro.state, { _spiderTriggeredHit: false });
                 const teamHasHorse = hasBuff(A._activeBuffs, BUFF_TYPES.HORSE_FORMATION);
                 const hasPermanent = getStatePermanentBuffs(bro)?.some(b => b.key === BUFF_TYPES.HORSE_FORMATION);
                 if (!teamHasHorse && hasPermanent) {
@@ -362,7 +362,7 @@ registerEnergyUlt({
         const enemies = api.enemies();
         if (enemies.length === 0) return false;
         const atk = api.getStat(unit, 'atk');
-        const masteryCount = (unit.state._masteredRoles && unit.state._masteredRoles.length) || 0;
+        const masteryCount = getXiaoSpiderLedger(unit).masteredRoles.length;
         const extraDmgMap = p.extraDmgMap || [0];
         const extra = extraDmgMap[Math.min(masteryCount, extraDmgMap.length - 1)] || 0;
         let totalSum = 0;

@@ -2,6 +2,7 @@ import { getStatePermanentBuffs } from './218-state-keys.js';
 import { getRelationOverrideProviders, getMissChanceModifierProviders, getCombatSchoolProviders, getTeamHexExcludedProviders } from './219-mechanic-registry.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
 // 预估字节数：约 12.4 KB（约 12700 字节）
+// V1.1.6 | 2027-01-01 第十六批：移除死字段 _missChanceBonus 读数（该成长 2026-12-17 已取消、无写入点）
 // V1.1.5 | 2027-01-01 P0 第三批：关系施加者/未命中修正/双修职业/海克斯豁免改走 219 模块钩子，核心不点名具体效果实例
 // V1.1.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.3 | 2026-12-29 hasCombatSchool 双修职业改读 liangyiLink.dualSchools
@@ -9,7 +10,7 @@ import { getRelationOverrideProviders, getMissChanceModifierProviders, getCombat
 // V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
 // V1.1.0 | 2026-12-28 getMissBreakdown 新增可选 target：目标带凌空层数时未命中 +30%（来源记「凌空×N」）；三参旧调用兼容
-export const VER = 'core/246-battle-relations.js V1.1.5';
+export const VER = 'core/246-battle-relations.js V1.1.6';
 import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
@@ -129,12 +130,6 @@ export function getMissBreakdown(unit, mySide, oppSide, target = null) {
         const base = C.GROUND_MISS_CHANCE * PCT;
         total = base;
         sources.push({ label: '地面基础', value: base });
-    }
-    // 飞行猎杀（_missChanceBonus，单位=百分点）：每击杀 1 名敌人未命中 -10 个百分点（可为负，减少未命中）
-    const killBonus = unit.state ? (unit.state._missChanceBonus || 0) : 0;
-    if (killBonus !== 0) {
-        total += killBonus;
-        sources.push({ label: '飞行杀劫', value: killBonus });
     }
     // 空列光环：看对方队伍空列；每空一列 −FLY_MISS_EMPTYCOL_REDUCE 个百分点（0.06）
     const emptyCols = countEnemyEmptyCols(oppSide || []);

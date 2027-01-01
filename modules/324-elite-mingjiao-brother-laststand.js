@@ -2,7 +2,8 @@ import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } fro
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.10';
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.11';
+// V1.4.11 | 2027-01-01 第十六批：飞天剩余次数/精通列表改读 spiderRemaining / xiaoSpiderLedger 效果实例
 // V1.4.10 | 2027-01-01 P0 第三批：背水后团队海克斯豁免改由本模块向 219 注册
 // V1.4.9 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
@@ -18,6 +19,7 @@ import { addMod, getStat, getBattleRng, refreshMaxHp, applyStatChange, emitEvent
 import { registerSettlementHook, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { masterAllRoles } from './302-elite-skills.js';
+import { getSpiderRemaining, getXiaoSpiderLedger } from './380-xiaozhao-brother-helpers.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, pushInfo, findAlive, emitHpChange } from './305-elite-helpers.js';
@@ -59,12 +61,13 @@ function triggerBrotherLastStand(brother, A, B, log) {
     if (inheritedCount > 0) setStatePermanentBuffs(brother, book.filter(b => b.key === BUFF_TYPES.LAST_STAND));
 
     // 蛛袭次数 = 剩余飞天次数 + 已继承永久海克斯数（剩几次就随机打几次，可重复同一目标）
-    const strikeCount = (brother.state._spiderRemaining || 0) + inheritedCount;
+    const spiderRemain = getSpiderRemaining(brother, 0);
+    const strikeCount = spiderRemain + inheritedCount;
     if (strikeCount > 0) {
         const params = getSkillParams('小昭', 'spiderStrike');
         if (!params) throw new Error('缺技能参数: 小昭.spiderStrike');
         const extraDmgMap = params.extraDmgMap;
-        const masteryCount = brother.state._masteredRoles?.length || 0;
+        const masteryCount = getXiaoSpiderLedger(brother).masteredRoles.length;
         const extraDmg = extraDmgMap[Math.min(masteryCount, Object.keys(extraDmgMap).length - 1)] || 0;
         const rng = getBattleRng();
         for (let i = 0; i < strikeCount; i++) {
@@ -96,7 +99,7 @@ function triggerBrotherLastStand(brother, A, B, log) {
 
     if (log) {
         pushSkillAnnounce(log, brother, '背水一战·妹',
-            `🩸 妹背水触发·突袭：精通转战士+精通拉满(+${masteredLayers}层)+蛛袭×${strikeCount}（飞天${brother.state._spiderRemaining}+永久海克斯折算${inheritedCount}）+ 攻+${Math.round(cfg.atkBonus * 100)}%/防-${Math.round(requireBuffField('lastStand', 'defPenalty') * 100)}%/承伤+${Math.round((requireBuffField('lastStand', 'takenDmgMul') - 1) * 100)}%/吸血80%/禁飞天禁变卵${inheritedCount > 0 ? '，已丢弃继承永久海克斯' : ''}`,
+            `🩸 妹背水触发·突袭：精通转战士+精通拉满(+${masteredLayers}层)+蛛袭×${strikeCount}（飞天${spiderRemain}+永久海克斯折算${inheritedCount}）+ 攻+${Math.round(cfg.atkBonus * 100)}%/防-${Math.round(requireBuffField('lastStand', 'defPenalty') * 100)}%/承伤+${Math.round((requireBuffField('lastStand', 'takenDmgMul') - 1) * 100)}%/吸血80%/禁飞天禁变卵${inheritedCount > 0 ? '，已丢弃继承永久海克斯' : ''}`,
             { floatText: '🩸背水！', floatUid: brother.uid });
     }
 }

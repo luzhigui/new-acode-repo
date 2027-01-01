@@ -1,11 +1,12 @@
 // ui/703-ui-render-5v5-test.js — UI 层主渲染（格子重绘、详情弹窗、胜利特效）
-export const VER = 'ui/703-ui-render-5v5-test.js V6.1.7';
+export const VER = 'ui/703-ui-render-5v5-test.js V6.1.8';
 import { hasHeroFlag } from '../core/202-unit.js';
 
 // getSkillDesc 已下沉到 ui/710-role-cards.js（技能说明统一查表），本文件不再直接用
 import { getStat } from '../core/214-battle-shared.js';
 import { getSkillParams, CONFIG } from '../core/201-config-5v5.js';
 import { getRoleSkills } from './710-role-cards.js';   // 漏 import 补上（详情弹窗技能栏查名片表）
+import { getXiaoSpiderLedger } from '../modules/380-xiaozhao-brother-helpers.js';
 import { fmtHpText, fmtNum, fmtAtk } from '../infra/102-core-utils.js';
 import { getMissBreakdown } from '../core/203-battle-utils.js';
 import { GlobalStore, getPlayerContext, getSideUnits, getBattleStore } from '../infra/104-global-store.js';
@@ -168,9 +169,10 @@ function updateDetailPopupContent() {
     }
     // #13 成长/精通只给妹妹面板（老板 2026-11-07 纠正：姐姐那侧不要）。
     //   数据本身也是妹专有：modules/302 `spiderTransform` 首行 `if (!hasHeroFlag(unit, 'isXiaoZhaoBrother') || !unit.alive) return;`
-    //   ⇒ `_roleCounts`/`_masteredRoles` 只有妹会写。这里按人收口，不再与姐姐共用同一分支。
+    //   ⇒ xiaoSpiderLedger 只有妹会写。这里按人收口，不再与姐姐共用同一分支。
     if (hasHeroFlag(u, 'isXiaoZhaoBrother')) {
-        const mastered = u.state._masteredRoles || [];
+        const ledger = getXiaoSpiderLedger(u);
+        const mastered = ledger.masteredRoles;
         if (mastered.length > 0) {
             // 精通加成必须读 content 的 mastery 参数 + CONFIG.MASTERY_FULL_BONUS_LAYERS，
             //   与 modules/302 spiderTransform 的 masteryLayers 同口径（写死数字会与引擎真值漂移）。
@@ -184,10 +186,10 @@ function updateDetailPopupContent() {
             masteryText = `<span style="color:#888;">精通</span><span>${mastered.join('、')}（${mastered.length}/4，+${fmtNum(gAtk)}攻+${fmtNum(gDef)}防+${fmtNum(gHp)}血）</span>`;
         }
         // #13 成长流水：变身次数/职业 + 属性累计，全部读引擎自己的账本，不另算一套——
-        //   ① 次数：`_roleCounts` 是 modules/302 蛛变的抽中计数；
+        //   ① 次数：xiaoSpiderLedger.roleCounts 是 modules/302 蛛变的抽中计数；
         //   ② 加成：变身/精通在蛛变时就作为 spiderTransform / spiderMastery 词条写进 _mods，
         //     这里按 group 求和即引擎累计值。显示统一走 fmtNum（≥10 取整、<10 留一位）。
-        const roleCounts = u.state._roleCounts || {};
+        const roleCounts = ledger.roleCounts;
         const transformN = CONFIG.ROLES.reduce((n, r) => n + (roleCounts[r] || 0), 0);
         if (transformN > 0) {
             const roleCntText = CONFIG.ROLES.map(r => `${r}×${roleCounts[r] || 0}`).join(' ');

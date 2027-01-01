@@ -1,11 +1,12 @@
 // modules/333-elite-mingjiao-crazy.js — 周颠·癫（普通兵机制）
 // 预估字节数：约 17 KB（17304 字节）
+// V1.4.7 | 2027-01-01 第十六批：杨逍自带选敌旗改读效果实例 ownTargetRule
 // V1.4.6 | 2026-12-30 P0 核心去角色化：癫宿主无视遮挡改由 meleeBlock 钩子注册
 // V1.4.5 | 2026-12-29 周颠传癫找击杀者改读 deathKiller.killerUid
 // V1.4.4 | 2026-12-29 癫检查手动目标改读 manualTarget.targetUid
 // V1.4.3 | 2026-12-29 癫多来源表与癫标记（原 _crazySources/_isCrazy）迁入效果实例 crazyState，保留派生必中闪避同步
 // V1.4.2 | 2026-12-28 回退 V1.4.1 误修：老板定调「周颠把癫传出去后自己没有了」是正确设计，恢复 moveCrazy 整体移交与 sourceExists 补发判断
-export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.6';
+export const VER = 'modules/333-elite-mingjiao-crazy.js V1.4.7';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { registerMechanicHandler, registerMeleeBlockExemptHook } from '../core/219-mechanic-registry.js';
@@ -90,7 +91,7 @@ function isManualAimed(unit) {
 function pushCrazyOpening(data, unit) {
     if (isManualAimed(unit)) return;
     // 免疫控制 / 自带选敌机制的单位：行为不受癫覆盖，别播「不分敌友」（2026-11-25 老板）
-    if (isCCImmune(unit) || (unit.state && unit.state._ownTargetRule)) return;
+    if (isCCImmune(unit) || hasEffectInstance(unit, 'ownTargetRule')) return;
     const note = crazyAttackNote(unit, data.target);
     if (data.group && data.group.data && Array.isArray(data.group.data.entries)) {
         data.group.data.entries.unshift({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
@@ -140,9 +141,9 @@ export const crazyHandler = {
                 if (data.unit.name === ownerName) return;
 
                 // 2026-11-25 老板口径：癫照样能传染，但「免疫控制 / 自带选敌机制」的单位不受癫覆盖——
-                //   寒离飒（_ctrlImmune）照常按自己的机制选敌、杨逍（_ownTargetRule）走鹰眼分层；
+                //   寒离飒（_ctrlImmune）照常按自己的机制选敌、杨逍（ownTargetRule）走鹰眼分层；
                 //   韦一笑/宋青书由下面的 targetResult 检测让 216 的 lowestHp/highestHpPct 先生效。
-                if (isCCImmune(data.unit) || data.unit.state._ownTargetRule) return;
+                if (isCCImmune(data.unit) || hasEffectInstance(data.unit, 'ownTargetRule')) return;
                 if (data.declaration.targetResult) return;   // 自带选敌规则已定目标
 
                 // V1.1.2：候选池统一走 core/207 出口，内部固定含 canBeTargeted + 全部引擎级过滤器，
@@ -203,7 +204,7 @@ export const crazyHandler = {
                 const unit = data.unit;
                 if (!unit || !unit.alive || !crazySources(unit)) return;
                 if (isManualAimed(unit)) return;   // 手动指定目标：不播「不分敌友」（2026-11-23 定调）
-                if (isCCImmune(unit) || unit.state._ownTargetRule) return;   // 自带机制凌驾于癫（2026-11-25）
+                if (isCCImmune(unit) || hasEffectInstance(unit, 'ownTargetRule')) return;   // 自带机制凌驾于癫（2026-11-25）
                 // 免疫分支不建攻击组，公告无组可依；打分隔线让它自成一段（同 337 断锤公告）。
                 if (data.log) pushSkillAnnounce(data.log, unit, '癫', crazyAttackNote(unit, data.target), { floatText: '🤪', floatUid: unit.uid, needsSeparator: true });
             }
