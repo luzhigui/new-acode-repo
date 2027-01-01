@@ -53,6 +53,7 @@ estoreActed:true；9183-same-round-duplicate-pass 复测 seed6 s2 不再误报 |
 | 2026-12-29 | 已加守门 | 宋青书苦练事实缺 unitUid，成昆现形改名后按名字对账错位；小昭飞回事实缺 sisterMaxHp，飞回规则误报 | `modules/374-songqingshu-handlers.js` `modules/322-elite-mingjiao-xiaozhao-sister.js` | kuLian 带 unitUid/unitName，BUTTERFLY_RETURN 补 sisterMaxHp；9118/9009 走事实时间线与 uid 对账 | 本轮 | 已回归 |
 | 2026-12-30 | 已加守门 | 空性以武会友对同击已击杀但未结算(0血、alive=true)的召唤物加成长/回复，随后仍阵亡（9111 真缺陷） | modules/346-elite-sixsects-kongxing.js | 目标成长前补 hp>0 判定；9111 实测 seed8/9 s2-3 pass=11 fail=0 | 本轮 | 已回归 |
 | 2027-01-01 | 已加守门 | 空智偷学「性奋」再装一份 handler，回合开始与宋青书本体同时执行导致同回合双授予/双快乐回复（9033 真缺陷） | modules/374-songqingshu-handlers.js | 回合授予回调遇 decl.stolenBy 直接跳过；9033 实测 seed8/9 s3-4 pass=5 fail=0 | 本轮 | 已回归 |
+| 2027-01-01 | 已加守门 | 嗜血狂刀吸血体检规则 9032 两处口径假红：同名单位/多次攻击展示伤害被 hpBonus 抵扣为 0 时只按名字配对会错配弱击；断锤三式 `_dmgCap` 禁疗导致正原值实落 0 被当成 dmg=0 非法归零 | tests/health-rules/9032-bloodthirst-leech.js | 9032 V6.1.25：伤害配对加 uidA/uidD 过滤并取同候选最大伤害作上限，+0 识别 `healActual=0 && healNominal>0 && hpBefore==hpAfter`；seed8/9 s2/s6 实测 pass=11 fail=0，正反样本 4/4 PASS | 本轮 | 已回归 |
 ## 使用说明（给后续会话）
 
 - 用户报 Bug → 先保存记录（带切片）→ 在 8038 标 `待处理/已确认` → 定位修复 → 补最小回归（规则/自检/静态守门，或写明不在射程）→ 标 `已加守门/自动化不在射程` 并填 `fixCommit`、`guard` → 8038「导出回归台账」贴回本文件。
