@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.7';
+export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.8';
 import { plain } from '../9003health-utils.js';
 var HEAL_TEXT = /回血|回春|复活|回复|吸血|吸取|治疗|生生不息/;
 var EXTRA_DMG_TEXT = /融会贯通额外|伤害加深/;
@@ -39,7 +39,7 @@ export const rule230 = {
             if (e.type === 'round-start' || e.type === 'round-end') { clearAll(); continue; }
             if (e.type !== 'attack-group') {
                 var tOut = plain(e.text || '');
-                if (/均摊|两仪互换|红血|生命上限|血上限|上限\+|寒毒|中毒|毒发|灼烧|反噬|反弹|反伤|反震/.test(tOut)) clearAll();
+                if (/均摊|两仪互换|红血|生命上限|血上限|上限\+|寒毒|中毒|毒发|灼烧|反噬|反弹|反伤|反震|断锤三式|屹立不倒/.test(tOut)) clearAll();
                 if (e.type === 'stat-change-apply' || e.type === 'statChangeApply') {
                     if (e.field === 'maxHp' && e.unitUid != null) clearUnit(e.unitUid);
                     else clearAll();
@@ -54,7 +54,11 @@ export const rule230 = {
                 var s0 = entries[k0];
                 if (!s0) continue;
                 var t0 = plain(s0.text || '');
-                if ((s0.isHealEntry && s0.healAmount > 0)
+                if (/断锤三式|屹立不倒/.test(t0)) {
+                    // V1.0.8：庄铮断锤三式在组内把血从 17 压到“保留 6 点生命”再挡下本击（rendered 组首快照已是 6，链 6→6）；
+                    //   组前血量跳变来自技能自保而非断点，先清目标基线再吃本组链。
+                    if (e.uidD != null) clearUnit(e.uidD); else clearAll();
+                } else if ((s0.isHealEntry && s0.healAmount > 0)
                     || ((s0.type === 'info' || s0.type === 'detail' || s0.type === 'buff-splash')
                         && (HEAL_TEXT.test(t0) || EXTRA_DMG_TEXT.test(t0) || REBOUND_TEXT.test(t0)))) {
                     if (s0.healUnitUid != null) clearUnit(s0.healUnitUid);
@@ -129,7 +133,7 @@ export function selftest() {
         mkHit('u11', '六大派 空见 155 → 0')
     ];
     var shrinkFacts = [{ factType: 'skillAnnounce', data: { skillName: '鹰王威压', note: '📉 鹰王威压！空见 攻 −3.5·防 −3.5·血上限 −8.75' } }];
-    var ok = 0, total = 3;
+    var ok = 0, total = 4;
     var r1 = rule230.test({}, log, {}, [], {}, [], shrinkFacts);
     if (r1 === 'skip' || (r1 && r1.fail === false)) ok++; else console.log('❌ selftest1 鹰王威压缩血误报:', JSON.stringify(r1));
     var r2 = rule230.test({}, log, {}, [], {}, [], []);
@@ -141,7 +145,16 @@ export function selftest() {
     ];
     var r3 = rule230.test({}, log3, {}, [], {}, [], []);
     if (!r3 || r3.fail !== true) ok++; else console.log('❌ selftest3 可见血上限行清基线应过:', JSON.stringify(r3));
-    console.log((ok === total ? '✅' : '❌') + ' 9081 --selftest ' + ok + '/' + total + ' PASS（鹰王威压缩血清基线 / 真断点仍红 / 可见血上限行清基线）');
+    var log4 = [
+        mkHit('u4', '明教 庄铮 45 → 17'),
+        { type: 'attack-group', uidD: 'u4', entries: [
+            { type: 'damage-text', text: '六大派 周芷若 造成 0 伤害（原本可造成 48 伤害被吸收），明教 庄铮 6 → 6' },
+            { type: 'info', text: '🛡️ 周芷若 的攻击被 庄铮 完全挡下：🔨 断锤三式：庄铮 屹立不倒' }
+        ] }
+    ];
+    var r4 = rule230.test({}, log4, {}, [], {}, [], []);
+    if (r4 === 'skip' || (r4 && r4.fail === false)) ok++; else console.log('❌ selftest4 断锤三式自保压血应过:', JSON.stringify(r4));
+    console.log((ok === total ? '✅' : '❌') + ' 9081 --selftest ' + ok + '/' + total + ' PASS（鹰王威压缩血清基线 / 真断点仍红 / 可见血上限行清基线 / 断锤三式自保压血清基线）');
     return ok === total;
 }
 if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);
