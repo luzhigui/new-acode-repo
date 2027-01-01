@@ -1,7 +1,8 @@
 // modules/370-audio-voice.js — 角色语音通道与 BGM 自动避让（从 modules/304-audio-manager.js 拆出）
 // 预估字节数：约 8.6 KB（8800 字节）
+// V1.1.0 | 2027-01-01 新增 getVoiceDuration(key)：给语音字幕按音频真实时长延长停留（至少覆盖整句语音）
 // V1.0.0 | 2026-12-25 从 modules/304 拆出语音缓存/加载/播放/打断与 ducking；宿主 AudioManager 通过 bindVoiceHost 注入，避免模块循环依赖
-export const VER = 'modules/370-audio-voice.js V1.0.0';
+export const VER = 'modules/370-audio-voice.js V1.1.0';
 
 import { getAudioCtx } from './369-audio-synth.js';
 
@@ -59,6 +60,12 @@ export function registerVoice(key, url) {
 
 export function isVoiceLoaded(key) {
     return _voiceBuffers.has(key);
+}
+
+// 已缓存语音的真实时长（秒）；未加载/加载失败返回 0，供字幕按语音长度定停留时间
+export function getVoiceDuration(key) {
+    const buf = _voiceBuffers.get(key);
+    return (buf && typeof buf.duration === 'number' && isFinite(buf.duration)) ? buf.duration : 0;
 }
 
 export function isVoiceOutputEnabled() {
