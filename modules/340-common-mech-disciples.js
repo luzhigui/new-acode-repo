@@ -1,16 +1,17 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from '../core/218-state-keys.js';
 // modules/340-common-mech-disciples.js — M97 机制弟子：拼命 / 木桩 / 防化
 // 预估字节数：约 14.2 KB（14575 字节）
+// V1.6.5 | 2027-01-01 P0 第三批：拼命弟子禁疗旗改由本模块向 219 注册
 // V1.6.4 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.6.3 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.6.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.1 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.6.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.6.0（本轮核心改动为架构迁移/拆分收口）
 // V1.4.4 | 2026-12-29 防化弟子「解毒转化」清毒名单补 _baiGuHanDu（白骨爪寒毒）：回合开始可清白骨爪寒毒并回血
-export const VER = 'modules/340-common-mech-disciples.js V1.6.4';
+export const VER = 'modules/340-common-mech-disciples.js V1.6.5';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerHealReduceFlagProvider } from '../core/219-mechanic-registry.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { getStat, addMod, removeModsByGroup, setPoisonBlockedHook, refreshMaxHp, applyStatChange } from '../core/214-battle-shared.js';
 import { canBeTargeted, resolveTargetRelation, teamOfDecl } from '../core/203-battle-utils.js';
@@ -218,3 +219,6 @@ export const antiPoisonHandler = {
 
 registerMechanicHandler(MECHANIC_TYPES.DESPERATE, desperateHandler);
 registerMechanicHandler(MECHANIC_TYPES.ANTI_POISON, antiPoisonHandler);
+
+// P0 第三批：拼命弟子禁疗走统一减疗旗（core/237 不点名具体效果实例）
+registerHealReduceFlagProvider('desperateDiscipleHealBan', (u) => !!getEffectInstance(u, 'healBan'));

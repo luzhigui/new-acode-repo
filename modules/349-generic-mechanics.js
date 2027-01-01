@@ -1,8 +1,9 @@
 // modules/349-generic-mechanics.js — 通用机制处理器（dotTick 毒 / damageReflect 反伤），从 modules/331 拆出
 // 预估字节数：约 9.1 KB（9310 字节）
+// V1.3.1 | 2027-01-01 P0 第三批：反伤抑疗回血乘数/原因改由本模块向 219 注册钩子
 // V1.3.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.0（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 裸 log.push 改走 pushFact
-export const VER = 'modules/349-generic-mechanics.js V1.3.0';
+export const VER = 'modules/349-generic-mechanics.js V1.3.1';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { eventBus, registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -11,7 +12,7 @@ import { SIGNAL_TYPES, FACT_TYPES, MECHANIC_TYPES, MECHANIC_META } from '../infr
 import { CONFIG } from '../core/201-config-5v5.js';
 import { applyStatChange, addMod, recordHpAudit, poisonBlockedByHook } from '../core/214-battle-shared.js';
 import { isCCImmune, isImmuneTo } from '../core/218-state-keys.js';
-import { registerMechanicHandler } from '../core/219-mechanic-registry.js';
+import { registerMechanicHandler, registerHealMultiplierProvider, registerHealModReasonProvider } from '../core/219-mechanic-registry.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload } from '../core/248-effect-instances.js';
 
 // dotTick：通用 DOT tick 原语（每回合按剩余数取档扣血）。
@@ -143,4 +144,18 @@ registerMechanicHandler(MECHANIC_TYPES.DAMAGE_REFLECT, {
             }
         });
     }
+});
+
+// P0 第三批：反伤抑疗的回血乘数与原因文本由本模块向 219 注册，core/237、core/252 不点名具体效果实例
+registerHealMultiplierProvider('reflectJinMaiHealReduce', (u) => {
+    const jm = getEffectInstance(u, 'reflectJinMai');
+    return jm && jm.rounds > 0 ? (jm.ratio ?? 1) : 1;
+});
+registerHealModReasonProvider('reflectJinMaiReason', (u) => {
+    const jm = getEffectInstance(u, 'reflectJinMai');
+    if (jm && jm.rounds > 0) {
+        const pct = Math.round((1 - (jm.ratio ?? 1)) * 100);
+        return `反伤抑疗（回复-${pct}%）`;
+    }
+    return null;
 });

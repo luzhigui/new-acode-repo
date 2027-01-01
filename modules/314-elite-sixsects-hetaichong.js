@@ -1,6 +1,7 @@
 import { isStateLinkAttack } from '../core/218-state-keys.js';
 // modules/314-elite-sixsects-hetaichong.js — 六大派精英「何太冲」：两仪连接 / 箭靶标记 / 红血
 // 预估字节数：约 20 KB（20500 字节）
+// V7.1.3 | 2027-01-01 P0 第三批：两仪双修职业能力改由本模块向 219 注册
 // V7.1.2 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V7.1.1 | 2026-12-29 两仪搭档 uid 与双修职业（原 _liangyiPartnerUid/_dualSchools）迁入效果实例 liangyiLink
 // V7.1.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 7.1.0（本轮核心改动为架构迁移/拆分收口）
@@ -8,7 +9,7 @@ import { isStateLinkAttack } from '../core/218-state-keys.js';
 //   （4 个触发器的 when/priority/handler 与旧 subscribeSignal 逐条等价；安装期两仪连接 + 标记计时递减迁到 onInstall，
 //    数值/公告/写入窗口零改动；辅助函数改显式传参，不再依赖 register 闭包）。
 import { isActed, setStunnedFlag, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.1.2';
+export const VER = 'modules/314-elite-sixsects-hetaichong.js V7.1.3';
 import { isHorseUnit } from '../core/232-unit-kind.js';
 import { getRoleBonus } from '../core/202-unit.js';
 import { addMod, getStat, getBattleRng, refreshMaxHp, swapUnitPositions, moveUnitPosition, emitEvent, applyStatChange } from '../core/214-battle-shared.js';
@@ -20,6 +21,7 @@ import { fmtNum } from '../infra/102-core-utils.js';
 import { teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerCombatSchoolProvider } from '../core/219-mechanic-registry.js';
 
 // ========== 何太冲（六大派·昆仑·远程；「两仪双修」型弱精英） ==========
 // 机制① 两仪连接：开局即与一名对系队友（远程连战士、战士连远程）结连（☯）
@@ -252,4 +254,10 @@ registerAbilityCard({
             }
         }
     ]
+});
+
+// P0 第三批：两仪连接授予的额外职业能力由本模块向 219 注册，core/246 不点名具体效果实例
+registerCombatSchoolProvider('hetaichongLiangyiDualSchools', (u) => {
+    const link = u ? getEffectInstance(u, 'liangyiLink') : null;
+    return link && Array.isArray(link.dualSchools) ? link.dualSchools : null;
 });

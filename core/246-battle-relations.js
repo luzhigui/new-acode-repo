@@ -1,14 +1,15 @@
 import { getStatePermanentBuffs } from './218-state-keys.js';
-import { getEffectInstance, hasEffectInstance } from './248-effect-instances.js';
+import { getRelationOverrideProviders, getMissChanceModifierProviders, getCombatSchoolProviders, getTeamHexExcludedProviders } from './219-mechanic-registry.js';
 // core/246-battle-relations.js — 阵营/关系选边、未命中明细、台词池与增益判定（从 core/203 拆出）
-// 预估字节数：约 12.1 KB（约 12380 字节）
+// 预估字节数：约 12.4 KB（约 12700 字节）
+// V1.1.5 | 2027-01-01 P0 第三批：关系施加者/未命中修正/双修职业/海克斯豁免改走 219 模块钩子，核心不点名具体效果实例
 // V1.1.4 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.3 | 2026-12-29 hasCombatSchool 双修职业改读 liangyiLink.dualSchools
 // V1.1.2 | 2026-12-29 isTeamHexExcluded 改读 brotherLastStandUsed 效果实例
 // V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出关系/概率/增益工具；203 保留兼容转口
 // V1.1.0 | 2026-12-28 getMissBreakdown 新增可选 target：目标带凌空层数时未命中 +30%（来源记「凌空×N」）；三参旧调用兼容
-export const VER = 'core/246-battle-relations.js V1.1.4';
+export const VER = 'core/246-battle-relations.js V1.1.5';
 import { CONFIG, getGameData } from './201-config-5v5.js';
 import { baseHeroName } from './202-unit.js';
 import { getPresentationRng } from './214-battle-shared.js';
@@ -28,13 +29,21 @@ const C = CONFIG;
 //   两种历史写法（camp 三目选边 / 按数组归属 includes）统一改走这里，禁止再按 camp 选边。
 //   同体判定走 sameUnit（对象同一 或 uid 相同）：回合跨步 clone 出来的副本与原体 uid 相同，
 //   只比引用会把副本误判成「不在 side 里 → enemy」。
+// 关系施加者 uid：保留 _charmedBy 原语，其余（策反等）由模块通过 219 提供
+function relationApplierUid(unit) {
+    const st = (unit && unit.state) || {};
+    if (st._charmedBy) return st._charmedBy;
+    for (const fn of getRelationOverrideProviders()) {
+        try { const uid = fn(unit); if (uid) return uid; } catch (e) { /* 机制侧异常不打断关系判定 */ }
+    }
+    return null;
+}
 export function resolveTargetRelation(unit, side, owner = null) {
     if (!unit) return null;
     if (owner && sameUnit(owner, unit)) return 'self';
     if (sameUnit(side, unit)) return 'self';
     const arr = Array.isArray(side) ? side : (side ? [side] : []);
-    const st = unit.state || {};
-    const applierUid = st._charmedBy || (getEffectInstance(unit, 'puppetBetrayal') || {}).betrayedBy || null;
+    const applierUid = relationApplierUid(unit);
     if (applierUid) {
         const applier = arr.find(u => u && u.uid === applierUid);
         if (applier) return sameUnit(applier, unit) ? 'self' : 'ally';
@@ -54,15 +63,13 @@ function inEitherSide(unit, A, B) {
 
 export function teamOf(unit, A, B) {
     if (!unit) return B;
-    const st = unit.state || {};
-    if (!(st._charmedBy || (getEffectInstance(unit, 'puppetBetrayal') || {}).betrayedBy) && !inEitherSide(unit, A, B)) return sideByCamp(unit.camp, A, B);
+    if (!relationApplierUid(unit) && !inEitherSide(unit, A, B)) return sideByCamp(unit.camp, A, B);
     return resolveTargetRelation(unit, A) === 'ally' ? A : B;
 }
 
 export function enemyTeamOf(unit, A, B) {
     if (!unit) return A;
-    const st = unit.state || {};
-    if (!(st._charmedBy || (getEffectInstance(unit, 'puppetBetrayal') || {}).betrayedBy) && !inEitherSide(unit, A, B)) return enemySideByCamp(unit.camp, A, B);
+    if (!relationApplierUid(unit) && !inEitherSide(unit, A, B)) return enemySideByCamp(unit.camp, A, B);
     return resolveTargetRelation(unit, A) === 'ally' ? B : A;
 }
 
@@ -143,22 +150,18 @@ export function getMissBreakdown(unit, mySide, oppSide, target = null) {
         total += v;
         sources.push({ label: '鹰眼', value: v });
     }
-    // 武痴（空智）顿悟：命中 +N 个百分点，直接抵扣未命中率（地面单位基础为 0，抵扣后仍被 clamp 回 0）
-    const wuChiInst = getEffectInstance(unit, 'wuChiBonus');
-    const wuChiHit = (wuChiInst && wuChiInst.hit) || 0;
-    if (wuChiHit > 0) {
-        total -= wuChiHit;
-        sources.push({ label: '武痴·命中', value: -wuChiHit });
-    }
-    // 飞行·凌空（能量奥义）：目标还有剩余被攻击次数时，攻击方未命中率 +flyerMissChance×100（百分点）
-    const flyerInst = target ? getEffectInstance(target, 'energyFlyer') : null;
-    const flyerLeft = (flyerInst && flyerInst.charges) || 0;
-    if (flyerLeft > 0) {
-        const pct = Math.round(((getGameData()?.config?.energyUlt?.generic?.flyerMissChance) || 0) * PCT * 10) / 10;
-        if (pct > 0) {
-            total += pct;
-            sources.push({ label: '凌空×' + flyerLeft, value: pct });
-        }
+    // 命中率修正（武痴·命中 / 飞行·凌空等）：由所属模块通过 219 注册，核心不点名具体效果实例
+    for (const fn of getMissChanceModifierProviders()) {
+        try {
+            const extra = fn(unit, target);
+            const list = Array.isArray(extra) ? extra : (extra ? [extra] : []);
+            for (const item of list) {
+                if (item && typeof item.value === 'number' && item.value !== 0) {
+                    total += item.value;
+                    sources.push({ label: item.label, value: item.value });
+                }
+            }
+        } catch (e) { /* 机制侧异常不打断未命中计算 */ }
     }
     return { total: Math.max(0, Math.round(total * 10) / 10), sources };
 }
@@ -226,8 +229,13 @@ export function isBrotherHerselfWithPermanent(unit, buffKey) {
 export function hasCombatSchool(unit, role) {
     if (!unit) return false;
     if (unit.role === role) return true;
-    const extra = unit ? (getEffectInstance(unit, 'liangyiLink') || {}).dualSchools : null;
-    return Array.isArray(extra) && extra.includes(role);
+    for (const fn of getCombatSchoolProviders()) {
+        try {
+            const extra = fn(unit);
+            if (Array.isArray(extra) && extra.includes(role)) return true;
+        } catch (e) { /* 机制侧异常不打断职业判定 */ }
+    }
+    return false;
 }
 
 
@@ -236,5 +244,8 @@ export function hasCombatSchool(unit, role) {
 // 妹背水后不吃团队海克斯：谓词读背水触发真值，不新增状态键。
 //   摄魂（敌方减益）、圣火不熄复活、巨马、惑心不受此闸影响。
 export function isTeamHexExcluded(unit) {
-    return hasEffectInstance(unit, 'brotherLastStandUsed');
+    for (const fn of getTeamHexExcludedProviders()) {
+        try { if (fn(unit)) return true; } catch (e) { /* 机制侧异常不打断海克斯判定 */ }
+    }
+    return false;
 }

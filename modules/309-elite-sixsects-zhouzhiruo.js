@@ -1,9 +1,10 @@
 // modules/309-elite-sixsects-zhouzhiruo.js — 六大派精英「周芷若」：技能卡（掌门傀儡专属海克斯；chainClaw 由 content mechanics 驱动）
 // 预估字节数：约 5.5 KB（5600 字节）
+// V8.0.3 | 2027-01-01 P0 第三批：掌门傀儡策反关系施加者改由本模块向 219 注册
 // V8.0.2 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V8.0.1 | 2026-12-29 掌门傀儡剩余回合（原 _puppetRounds）迁入效果实例 puppetTimer.rounds
 // V8.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 zhouZhiRuo.zhangMenPuppet（2 个触发器等价）
-export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.2';
+export const VER = 'modules/309-elite-sixsects-zhouzhiruo.js V8.0.3';
 import { isHorseUnit, isSummonUnit, markSummon } from '../core/232-unit-kind.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
@@ -13,6 +14,7 @@ import { getBattleRng } from '../core/214-battle-shared.js';
 import { requireBuffField } from '../core/201-config-5v5.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerRelationOverrideProvider } from '../core/219-mechanic-registry.js';
 
 registerAbilityCard({
     id: 'zhouZhiRuo.zhangMenPuppet',
@@ -77,4 +79,10 @@ registerAbilityCard({
             }
         }
     ]
+});
+
+// P0 第三批：掌门傀儡策反的「关系施加者」由本模块向 219 注册，core/246 不点名具体效果实例
+registerRelationOverrideProvider('zhouzhiruoPuppetBetrayal', (u) => {
+    const pb = getEffectInstance(u, 'puppetBetrayal');
+    return pb && pb.betrayedBy ? pb.betrayedBy : null;
 });

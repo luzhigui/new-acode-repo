@@ -1,7 +1,9 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
 // 预估字节数：约 14 KB（13877 字节）
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
-export const VER = 'core/219-mechanic-registry.js V1.11.0';
+export const VER = 'core/219-mechanic-registry.js V1.12.0';
+// V1.12.0 | 2027-01-01 P0 第三批：关系施加者/命中修正/双修职业/海克斯豁免/回血乘数/致命归因/被攻击扣层/选敌状态 钩子注册面
+// V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
 // V1.10.0 | 2026-12-30 P0 核心去角色化：新增冻结徽章提供器 / PASS 事实补注 / 首友方回合需求钩子注册面
 // V1.9.0 | 2026-12-24 新增 damageAbsorbHook 承伤代挡钩子注册面（九阳援护等由模块注册）
 
@@ -232,6 +234,82 @@ export function registerFirstAllyTurnNeedHook(key, fn) {
 }
 export function getFirstAllyTurnNeedHooks() { return Array.from(firstAllyTurnNeedHooks.values()); }
 
+// ===== P0 第三批：角色机制查询/拦截钩子（core 不点名具体效果实例） =====
+// 关系施加者覆盖：被策反/魅惑类机制由模块返回施加者 uid（core 保留 _charmedBy 原语）
+const relationOverrideProviders = new Map();
+export function registerRelationOverrideProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRelationOverrideProvider');
+    relationOverrideProviders.set(key, fn);
+}
+export function getRelationOverrideProviders() { return Array.from(relationOverrideProviders.values()); }
+
+// 命中率修正：返回 { label, value } 或数组（value 为百分点，正=更易未命中，负=更易命中）
+const missChanceModifierProviders = new Map();
+export function registerMissChanceModifierProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerMissChanceModifierProvider');
+    missChanceModifierProviders.set(key, fn);
+}
+export function getMissChanceModifierProviders() { return Array.from(missChanceModifierProviders.values()); }
+
+// 额外职业能力：返回角色职业数组（两仪双修等）
+const combatSchoolProviders = new Map();
+export function registerCombatSchoolProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerCombatSchoolProvider');
+    combatSchoolProviders.set(key, fn);
+}
+export function getCombatSchoolProviders() { return Array.from(combatSchoolProviders.values()); }
+
+// 团队海克斯豁免：返回 true 表示该单位不吃团队海克斯
+const teamHexExcludedProviders = new Map();
+export function registerTeamHexExcludedProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerTeamHexExcludedProvider');
+    teamHexExcludedProviders.set(key, fn);
+}
+export function getTeamHexExcludedProviders() { return Array.from(teamHexExcludedProviders.values()); }
+
+// 回血独立乘数（截脉/反伤抑疗等各自打折）：返回乘数或乘数数组
+const healMultiplierProviders = new Map();
+export function registerHealMultiplierProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealMultiplierProvider');
+    healMultiplierProviders.set(key, fn);
+}
+export function getHealMultiplierProviders() { return Array.from(healMultiplierProviders.values()); }
+
+// 回血统一减疗旗（拼命弟子禁疗走 CONFIG.HEAL_REDUCE_MULT，与寒毒共用同一次系数）：返回布尔
+const healReduceFlagProviders = new Map();
+export function registerHealReduceFlagProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealReduceFlagProvider');
+    healReduceFlagProviders.set(key, fn);
+}
+export function getHealReduceFlagProviders() { return Array.from(healReduceFlagProviders.values()); }
+
+// 致命一击归因钩子：血从 >0 被打到 ≤0 且有 source 时回调 (target, { source, oldVal, damageType })
+const lethalBlowHooks = new Map();
+export function registerLethalBlowHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerLethalBlowHook');
+    lethalBlowHooks.set(key, fn);
+}
+export function getLethalBlowHooks() { return Array.from(lethalBlowHooks.values()); }
+
+// 被攻击扣层钩子：每次敌方攻击入口先 peek(target) 判层，未命中判定后再 consume(target)
+const attackAttemptHooks = new Map();
+export function registerAttackAttemptHook(key, hooks) {
+    if (!key || typeof key !== 'string') throw new Error('[219-registry] registerAttackAttemptHook: key 必须是非空字符串');
+    if (!hooks || typeof hooks.peek !== 'function' || typeof hooks.consume !== 'function') {
+        throw new Error(`[219-registry] registerAttackAttemptHook: "${key}" 必须提供 peek/consume`);
+    }
+    attackAttemptHooks.set(key, hooks);
+}
+export function getAttackAttemptHooks() { return Array.from(attackAttemptHooks.values()); }
+
+// 选敌规则状态探针：模块返回 { pointLockOnCd, healReduced } 等布尔状态，core/207 不点名具体效果实例
+const targetRuleStateProviders = new Map();
+export function registerTargetRuleStateProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerTargetRuleStateProvider');
+    targetRuleStateProviders.set(key, fn);
+}
+export function getTargetRuleStateProviders() { return Array.from(targetRuleStateProviders.values()); }
+
 // 海克斯生命周期统一登记器（3.4 收口）：业务模块只创建一个登记器并按标准生命周期登记，
 // commit() 时统一写入 219 各表；底层 register* 仍保留给旧调用方与测试，顺序 = 登记顺序。
 export function createLifecycleRegistrar() {
@@ -258,6 +336,14 @@ export function createLifecycleRegistrar() {
         firstAllyTurnNeed: (key, fn) => add(registerFirstAllyTurnNeedHook, key, fn),
         healFactWrite: (key, fn) => add(registerHealFactWriteHook, key, fn),
         healModReason: (key, fn) => add(registerHealModReasonProvider, key, fn),
+        relationOverride: (key, fn) => add(registerRelationOverrideProvider, key, fn),
+        missChanceModifier: (key, fn) => add(registerMissChanceModifierProvider, key, fn),
+        combatSchool: (key, fn) => add(registerCombatSchoolProvider, key, fn),
+        teamHexExcluded: (key, fn) => add(registerTeamHexExcludedProvider, key, fn),
+        healMultiplier: (key, fn) => add(registerHealMultiplierProvider, key, fn),
+        healReduceFlag: (key, fn) => add(registerHealReduceFlagProvider, key, fn),
+        lethalBlow: (key, fn) => add(registerLethalBlowHook, key, fn),
+        targetRuleState: (key, fn) => add(registerTargetRuleStateProvider, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }

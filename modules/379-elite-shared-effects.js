@@ -1,7 +1,8 @@
 import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
-// 预估字节数：约 8.6 KB（8800 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.3';
+// 预估字节数：约 8.8 KB（9000 字节）
+export const VER = 'modules/379-elite-shared-effects.js V1.0.4';
+// V1.0.4 | 2027-01-01 P0 第三批：致命一击归因改由本模块向 219 注册写入钩子
 // V1.0.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-29 共享效果击杀归因改读 deathKiller.killerUid
 // V1.0.1 | 2026-12-29 妹背水后团队海克斯豁免判定改读 brotherLastStandUsed 实例
@@ -18,6 +19,7 @@ import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodg
 import { pushSkillAnnounce, requireSkillParams, pushFact } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { hasEffectInstance, getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { registerLethalBlowHook } from '../core/219-mechanic-registry.js';
 // 永久海克斯 — 仅小昭·妹可用（isXiaoZhaoBrother）；姊走 hexEnhance 增强路线，不继承永久效果
 
 export function addPermanentBuff(xiaoZhao, buffKey, buffName, extraFields = {}) {
@@ -128,5 +130,12 @@ registerDodgeRule((target) => {
     return n > 0 ? Math.min(n * 0.03, 1) : 0;
 });
 sealBaseDodgeRules();
+
+// P0 第三批：致命一击归因写入由本模块向 219 注册，core/237 不点名具体效果实例
+registerLethalBlowHook('deathKillerAttribution', (target, ctx) => {
+    const src = ctx && ctx.source;
+    if (!target || !src || !src.uid) return;
+    addEffectInstance(target, 'deathKiller', { owner: target.name, label: '致命一击归因', killerUid: src.uid, rounds: 0 });
+});
 
 // ═══════════════════════════════════════════════════════════════

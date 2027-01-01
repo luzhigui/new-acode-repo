@@ -1,6 +1,7 @@
 import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield, getStateShield, setStateBaseAtk, setStateBaseDef, setStateBaseMaxHp } from './218-state-keys.js';
 // core/237-battle-state-ops.js — 战斗状态变更收口（applyStatChange/killUnit/refreshMaxHp/rebasePanel/previewHeal 等），从 core/214 拆出
 // 预估字节数：约 19.7 KB（20139 字节）
+// V1.2.7 | 2027-01-01 P0 第三批：回血乘数/禁疗旗/致命归因改走 219 模块钩子，核心不点名具体效果实例
 // V1.2.6 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.2.5 | 2026-12-29 击杀归因（原 _killerUid）迁入效果实例 deathKiller.killerUid
 // V1.2.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.2.4（本轮核心改动为架构迁移/拆分收口）
@@ -9,14 +10,15 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.6';
+export const VER = 'core/237-battle-state-ops.js V1.2.7';
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
-import { getEffectInstance, getPoisonPayload, addEffectInstance, hasEffectInstance } from './248-effect-instances.js';
+import { getPoisonPayload } from './248-effect-instances.js';
+import { getHealMultiplierProviders, getHealReduceFlagProviders, getLethalBlowHooks } from './219-mechanic-registry.js';
 import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
@@ -54,6 +56,27 @@ export function markTriggered(unit, key) {
     unit._triggers[key] = true;
 }
 
+// P0 第三批：回血打折统一从模块钩子取乘数（截脉/反伤抑疗等），核心不再点名具体效果实例
+function collectHealMultipliers(unit) {
+    const out = [];
+    for (const fn of getHealMultiplierProviders()) {
+        try {
+            const v = fn(unit);
+            for (const f of (Array.isArray(v) ? v : [v])) {
+                if (typeof f === 'number' && f > 0 && f !== 1) out.push(f);
+            }
+        } catch (e) { /* 机制侧异常不打断回血 */ }
+    }
+    return out;
+}
+function hasHealReduceFlag(unit, baseFlag) {
+    if (baseFlag) return true;
+    for (const fn of getHealReduceFlagProviders()) {
+        try { if (fn(unit)) return true; } catch (e) { /* 机制侧异常不打断回血 */ }
+    }
+    return false;
+}
+
 // 治疗预演：返回「这次治疗实际能落多少」，口径与 applyStatChange 内部完全一致
 //   （截脉 → 寒毒抑疗 → maxHp 溢出夹取）。所有治疗类 factData / 文案 / 飘字都该用它，
 //   否则声明值会被打折落地，出现「战报写 +42、血条只跳 +21」的假账。
@@ -62,17 +85,13 @@ export function previewHeal(target, raw, rawOnly = false) {
     if (!target || !(raw > 0)) return 0;
     let applied = raw;
     const st = target.state;
-    const jinMai = getEffectInstance(target, 'jinMai');
-    if (jinMai && jinMai.rounds > 0) applied = Math.round(applied * jinMai.ratio);
-    // 反伤弟子抑疗（独立效果实例，由 modules/349 挂/递减）
-    const reflectJinMai = getEffectInstance(target, 'reflectJinMai');
-    if (reflectJinMai && reflectJinMai.rounds > 0) applied = Math.round(applied * reflectJinMai.ratio);
+    for (const f of collectHealMultipliers(target)) applied = Math.round(applied * f);
     if (st) {
         const xp = getPoisonPayload(target, '_xuanmingPoison'), hd = getPoisonPayload(target, '_hlsHanDu'), bd = getPoisonPayload(target, '_bengHanDu');
         const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
             || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
             || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
-            || hasEffectInstance(target, 'healBan');          // 拼命弟子：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
+            || hasHealReduceFlag(target, false);          // 拼命弟子等：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
         if (poisoned) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
         // 胡青牛·见死不救：全场 -33%（与寒毒同系数）
         if (st._huQingNiuField) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
@@ -142,15 +161,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     if (isHeal && field === 'hp' && delta > 0) {
         applied = delta;
         if (!ignoreHealReduce) {
-            const jinMai = getEffectInstance(target, 'jinMai');
-            if (jinMai && jinMai.rounds > 0) {
-                applied = applied * jinMai.ratio;
-            }
-            // 反伤弟子抑疗（独立效果实例，与截脉互不影响）
-            const reflectJinMai = getEffectInstance(target, 'reflectJinMai');
-            if (reflectJinMai && reflectJinMai.rounds > 0) {
-                applied = applied * reflectJinMai.ratio;
-            }
+            for (const f of collectHealMultipliers(target)) applied = applied * f;
             if (target.state) {
                 const xp = getPoisonPayload(target, '_xuanmingPoison');
                 const hd = getPoisonPayload(target, '_hlsHanDu');
@@ -158,7 +169,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
                 const poisoned = (xp && xp.remaining > 0 && (xp.stacks || 1) > 0)
                     || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
                     || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
-                    || hasEffectInstance(target, 'healBan'); // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
+                    || hasHealReduceFlag(target, false); // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
                 if (poisoned) applied = applied * C.HEAL_REDUCE_MULT;
                 // 胡青牛·见死不救：全场 -33%（与既有寒毒同写法，不额外 round）
                 if (target.state._huQingNiuField) applied = applied * C.HEAL_REDUCE_MULT;
@@ -207,7 +218,9 @@ export function applyStatChange(target, field, delta, source, reason, record = t
         //   source 为空（死亡结算/自损）不写入；有 source 即覆盖 = 补刀者算最后一击的凶手
         // 只在「血从 >0 被打到 ≤0」的那一下记账，后续任何对尸体的扣血都不覆盖
         if (source && source.uid && oldVal > 0) {
-            addEffectInstance(target, 'deathKiller', { owner: target.name, label: '致命一击归因', killerUid: source.uid, rounds: 0 });
+            for (const fn of getLethalBlowHooks()) {
+                try { fn(target, { source, oldVal, damageType }); } catch (e) { /* 机制侧异常不打断结算 */ }
+            }
             // 毒死 / 反伤死 / 自损死不算击杀；_killerUid 照写供追溯（唐文亮、周颠读它找凶手）
             const dt = damageType || DAMAGE_TYPES.TRUE;
             target.state._killCredit = (dt !== DAMAGE_TYPES.DOT && dt !== DAMAGE_TYPES.REFLECT && dt !== DAMAGE_TYPES.SELF);

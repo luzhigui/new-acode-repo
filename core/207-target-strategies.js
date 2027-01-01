@@ -1,8 +1,9 @@
 // core/207-target-strategies.js
 // 预估字节数：约 12.6 KB（12871 字节）
 import { isActed } from './218-state-keys.js';
-import { getEffectInstance } from './248-effect-instances.js';
-export const VER = 'core/207-target-strategies.js V1.3.8';
+import { getTargetRuleStateProviders } from './219-mechanic-registry.js';
+export const VER = 'core/207-target-strategies.js V1.3.9';
+// V1.3.9 | 2027-01-01 P0 第三批：鹰眼选敌的点脉冷却/截脉状态改走 219 模块探针，核心不点名具体效果实例
 // V1.3.8 | 2026-12-29 点脉冷却选敌回避改读 dianXueCd 效果实例
 import { isHorseUnit } from './232-unit-kind.js';
 
@@ -170,8 +171,16 @@ registerTargetRuleHandler(TARGET_RULES.EAGLE_EYE, (unit, validTargets, ctx) => {
     if (!unit || unit.role !== ROLE_TYPES.FLYER) return null;
     const rng = ctx.rng;
     const pool = runTargetPoolFilters(unit, validTargets, ctx);
-    const hasCd = (e) => { const cd = e ? getEffectInstance(e, 'dianXueCd') : null; return !!(cd && cd.rounds > 0); };
-    const hasJinMai = (e) => { const j = getEffectInstance(e, 'jinMai'); return !!(j && j.rounds > 0); };
+    const stateOf = (e) => {
+        const out = {};
+        if (!e) return out;
+        for (const fn of getTargetRuleStateProviders()) {
+            try { Object.assign(out, fn(e) || {}); } catch (err) { /* 机制侧异常不打断选敌 */ }
+        }
+        return out;
+    };
+    const hasCd = (e) => !!stateOf(e).pointLockOnCd;
+    const hasJinMai = (e) => !!stateOf(e).healReduced;
     const tier1 = pool.filter(e => !isActed(e) && !hasCd(e) && !hasJinMai(e));
     if (tier1.length > 0) return { target: tier1[rng.nextInt(0, tier1.length - 1)] };
     const tier2 = pool.filter(e => !isActed(e) && !hasCd(e));

@@ -1,5 +1,6 @@
 // modules/341-common-mech-kongzhi.js — 空智（武痴 / 偷学绝技）
 // 预估字节数：约 26.8 KB（26818 字节）
+// V1.8.4 | 2027-01-01 P0 第三批：武痴命中修正改由本模块向 219 注册
 // V1.8.3 | 2026-12-29 奥义·醍醐灌顶 announce 补 restoreActed:true（与武痴恢复行动力同契约，供体检识别行动额度）
 // V1.8.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.8.2（本轮核心改动为架构迁移/拆分收口）
 // V1.8.1 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.8.1，此前漏写日志行；本次仅补日志、逻辑零改）
@@ -11,7 +12,7 @@
 // V1.8.0 | 2026-12-25 偷学改为每回合偷两个：敌方池 1 个 + 己方队友池 1 个（先敌后友各掷一次 rng，镜像同名去重）；
 //          武痴回血参数 2.5%→5% 见 content（本文件不含数值）
 import { setActed, setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/341-common-mech-kongzhi.js V1.8.3';
+export const VER = 'modules/341-common-mech-kongzhi.js V1.8.4';
 import { registerEnergyUlt } from './373-energy-ult.js';
 
 import { registerSettlementHook, eventBus, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -24,6 +25,7 @@ import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { withAbilityFrame, grantAbilityCard, withInstallScope, getAbilityCardsByOwner, getAbilityCardByMechanicType } from '../core/247-ability-context.js';
 import { hasEffectInstance, getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { registerMissChanceModifierProvider } from '../core/219-mechanic-registry.js';
 
 const teamOf = (data, camp) => ((camp === CAMP_TYPES.ALLY ? (data && data.A) : (data && data.B)) || []);
 const allOf = (data) => [...((data && data.A) || []), ...((data && data.B) || [])];
@@ -385,4 +387,11 @@ registerEnergyUlt({
         api.announce(`🧘 七项顿悟全拿：攻+${p.atk} 防+${p.def} 血+${p.maxHp} 回血 ${healRaw} 恢复行动力 闪避+${Math.round(p.dodge * 100)}% 命中+${p.hit}%`, { restoreActed: true });
         return true;
     }
+});
+
+// P0 第三批：武痴命中抵扣未命中率由本模块向 219 注册，core/246 不点名具体效果实例
+registerMissChanceModifierProvider('kongzhiWuChiHit', (unit) => {
+    const wb = unit ? getEffectInstance(unit, 'wuChiBonus') : null;
+    const hit = (wb && wb.hit) || 0;
+    return hit > 0 ? { label: '武痴·命中', value: -hit } : null;
 });

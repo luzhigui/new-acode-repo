@@ -1,13 +1,14 @@
 import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // core/252-effect-heal-handlers.js — 内置额外伤害/吸血/回血 Effect Handler 与回血原因清单（从 core/241 拆出）
 // 预估字节数：约 13 KB（13401 字节）
+// V1.0.7 | 2027-01-01 P0 第三批：截脉/反伤抑疗原因改由模块通过 219 注册，核心不点名具体效果实例
 // V1.0.6 | 2026-12-30 P0 核心去角色化（第二批）：智取便签清理/原因改走 219 回血钩子，core 不点名 zhiQuNote
 // V1.0.5 | 2026-12-29 回血原因智取后缀改读并清除 zhiQuNote 效果实例
 // V1.0.4 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.4（本轮核心改动为架构迁移/拆分收口）
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.6';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.7';
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -17,7 +18,7 @@ import { isImmuneTo } from './218-state-keys.js';
 import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
-import { getEffectInstance, getPoisonPayload } from './248-effect-instances.js';
+import { getPoisonPayload } from './248-effect-instances.js';
 import { getHealFactWriteHooks, getHealModReasonProviders } from './219-mechanic-registry.js';
 
 registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
@@ -152,17 +153,6 @@ registerEffectHandler(EFFECT_TYPES.HEAL, (ctx) => {
 export function healModReasons(unit) {
     const st = (unit && unit.state) || {};
     const mods = [];
-    const jinMai = getEffectInstance(unit, 'jinMai');
-    if (jinMai && jinMai.rounds > 0) {
-        const pct = Math.round((1 - (jinMai.ratio ?? 1)) * 100);
-        mods.push(`点穴截脉（回复-${pct}%）`);
-    }
-    // 反伤弟子抑疗（独立效果实例 reflectJinMai）
-    const reflectJinMai = getEffectInstance(unit, 'reflectJinMai');
-    if (reflectJinMai && reflectJinMai.rounds > 0) {
-        const pct = Math.round((1 - (reflectJinMai.ratio ?? 1)) * 100);
-        mods.push(`反伤抑疗（回复-${pct}%）`);
-    }
     for (const fn of getHealModReasonProviders()) {
         const extra = fn(unit);
         if (Array.isArray(extra)) mods.push(...extra.filter(Boolean));

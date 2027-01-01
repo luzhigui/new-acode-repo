@@ -2,7 +2,8 @@ import { getStatePermanentBuffs, isStateLinkAttack, setStatePermanentBuffs } fro
 // modules/324-elite-mingjiao-brother-laststand.js — 小昭·妹永久背水一战（专属组件）
 // 预估字节数：约 10.8 KB（11030 字节）
 import { isActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.9';
+export const VER = 'modules/324-elite-mingjiao-brother-laststand.js V1.4.10';
+// V1.4.10 | 2027-01-01 P0 第三批：背水后团队海克斯豁免改由本模块向 219 注册
 // V1.4.9 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.4.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.7 | 2026-12-29 妹背水成长次数（原 _brotherLastStandGrowN）迁入效果实例 brotherLastStandGrow.n
@@ -21,6 +22,7 @@ import { SIGNAL_TYPES, FACT_TYPES, BUFF_TYPES, ROLE_TYPES, UNIT_EVENT_TYPES, STA
 import { emitStateChange } from '../infra/108-state-change.js';
 import { pushSkillAnnounce, pushInfo, findAlive, emitHpChange } from './305-elite-helpers.js';
 import { hasEffectInstance, addEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
+import { registerTeamHexExcludedProvider } from '../core/219-mechanic-registry.js';
 
 function findBrother(A) {
     return findAlive(A || [], u => !!hasHeroFlag(u, 'isXiaoZhaoBrother'));
@@ -175,3 +177,6 @@ function installBrotherLastStandHooks() {
     registerSettlementHook({ when: SIGNAL_TYPES.AFTER_DAMAGE_APPLIED, priority: L.AFTER_DAMAGE_APPLIED.LEECH, handler: onDamageLeech });
 }
 registerRoundHook(installBrotherLastStandHooks);
+
+// P0 第三批：妹背水后不吃团队海克斯的豁免判定由本模块向 219 注册，core/246 不点名具体效果实例
+registerTeamHexExcludedProvider('brotherLastStandHexExclusion', (u) => hasEffectInstance(u, 'brotherLastStandUsed'));

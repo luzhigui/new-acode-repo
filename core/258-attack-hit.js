@@ -1,5 +1,6 @@
 // core/258-attack-hit.js — 攻击链步骤2：未命中与闪避判定（从 core/212 拆出）
 // 预估字节数：约 10.3 KB（约 10500 字节）
+// V1.0.7 | 2027-01-01 P0 第三批：飞行·凌空等被攻击扣层改走 219 攻击入口钩子，核心不点名具体效果实例
 // V1.0.6 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.0.5 | 2026-12-29 飞行·凌空：先按当前层数算未命中，判定后再扣层（修第3层被提前扣成0失效）
 // V1.0.4 | 2026-12-28 飞行·凌空：攻击入口扣目标 1 层，未命中计算传 target（core/246 读层数 +30%）
@@ -7,9 +8,10 @@
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/258-attack-hit.js V1.0.6';
+export const VER = 'core/258-attack-hit.js V1.0.7';
 import { isHorseUnit } from './232-unit-kind.js';
-import { getEffectInstance, updateEffectInstance, removeEffectInstance, hasEffectInstance } from './248-effect-instances.js';
+import { hasEffectInstance } from './248-effect-instances.js';
+import { getAttackAttemptHooks } from './219-mechanic-registry.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
@@ -33,19 +35,17 @@ const C = CONFIG;
 
 // 步骤2：未命中+闪避判定
 // ctx = { log, A, B, doubleStrikeUnitUid, state }
-function consumeEnergyFlyer(target) {
-    const inst = getEffectInstance(target, 'energyFlyer');
-    if (!inst || !(inst.charges > 0)) return;
-    if (inst.charges - 1 > 0) updateEffectInstance(target, 'energyFlyer', { charges: inst.charges - 1 });
-    else removeEffectInstance(target, 'energyFlyer');
-}
 export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffStats, eventBus, ctx) {
-    // 飞行·凌空：敌方每发起一次被攻击（命中/闪避/未命中/必中都算）消耗 1 层；
-    // 本次未命中判定必须先读到当前层数，判定后再扣层（否则第 3 层会被提前扣成 0 白丢）
-    const flyerBefore = target && target.alive ? getEffectInstance(target, 'energyFlyer') : null;
-    const flyerLeftBefore = (flyerBefore && flyerBefore.charges) || 0;
+    // 被攻击扣层（飞行·凌空等）：每次敌方发起攻击（命中/闪避/未命中/必中都算）消耗 1 层；
+    //   本次未命中判定必须先读到当前层数，判定后再扣层（否则第 3 层会被提前扣成 0 白丢）
+    const attemptHooks = (target && target.alive) ? getAttackAttemptHooks() : [];
+    const consumeAttemptCharges = () => {
+        for (const h of attemptHooks) {
+            try { if (h.peek(target) > 0) h.consume(target); } catch (e) { /* 机制侧异常不打断攻击 */ }
+        }
+    };
     if (unit.state._neverMiss) {
-        if (flyerLeftBefore > 0) consumeEnergyFlyer(target);
+        consumeAttemptCharges();
         return { skipped: false };
     }
     const rng = getBattleRng();
@@ -53,7 +53,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     const missAllySide = (teamOf(unit, ctx.A, ctx.B) || []);
     const missEnemySide = (enemyTeamOf(unit, ctx.A, ctx.B) || []);
     const missChance = getMissBreakdown(unit, missAllySide, missEnemySide, target).total;
-    if (flyerLeftBefore > 0) consumeEnergyFlyer(target);
+    consumeAttemptCharges();
 
     if (missChance > 0 && rng.nextInt(1,100) <= missChance) {
         const missData = {

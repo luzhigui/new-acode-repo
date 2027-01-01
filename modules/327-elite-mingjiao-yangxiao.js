@@ -1,5 +1,6 @@
 // modules/327-elite-mingjiao-yangxiao.js — 明教精英「杨逍」：弹指神通 / 先机 / 左使令牌
 // 预估字节数：约 13.5 KB
+// V1.3.4 | 2027-01-01 P0 第三批：截脉回血乘数/原因与鹰眼选敌状态改由本模块向 219 注册钩子
 // V1.3.3 | 2026-12-29 弹指神通点脉冷却（原 _dianXueCd）迁入效果实例 dianXueCd.rounds
 // V1.3.2 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.3.2（本轮核心改动为架构迁移/拆分收口）
 // V1.3.0 | 2026-12-25 技能交互骨架第 2 期：由回合组件改写为技能卡 yangXiao.tanZhiShenTong（owner 杨逍）
@@ -18,8 +19,9 @@ import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.3';
+export const VER = 'modules/327-elite-mingjiao-yangxiao.js V1.3.4';
 import { hasHeroFlag } from '../core/202-unit.js';
+import { registerHealMultiplierProvider, registerHealModReasonProvider, registerTargetRuleStateProvider } from '../core/219-mechanic-registry.js';
 
 const CARD_ID = 'yangXiao.tanZhiShenTong';
 
@@ -212,3 +214,25 @@ export function createYangXiaoComponent() {
         register() {}
     };
 }
+
+// P0 第三批：截脉回血乘数/原因与鹰眼选敌状态由本模块向 219 注册，core/237、core/252、core/207 不点名具体效果实例
+registerHealMultiplierProvider('yangxiaoJinMaiHealReduce', (u) => {
+    const jm = getEffectInstance(u, 'jinMai');
+    return jm && jm.rounds > 0 ? (jm.ratio ?? 1) : 1;
+});
+registerHealModReasonProvider('yangxiaoJinMaiReason', (u) => {
+    const jm = getEffectInstance(u, 'jinMai');
+    if (jm && jm.rounds > 0) {
+        const pct = Math.round((1 - (jm.ratio ?? 1)) * 100);
+        return `点穴截脉（回复-${pct}%）`;
+    }
+    return null;
+});
+registerTargetRuleStateProvider('yangxiaoPointLockState', (u) => {
+    const cd = getEffectInstance(u, 'dianXueCd');
+    const jm = getEffectInstance(u, 'jinMai');
+    return {
+        pointLockOnCd: !!(cd && cd.rounds > 0),
+        healReduced: !!(jm && jm.rounds > 0)
+    };
+});

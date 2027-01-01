@@ -1,7 +1,8 @@
 import { getStateButterflyHost } from '../core/218-state-keys.js';
-import { addEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
+import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 25.9 KB（约 26500 字节）
+// V2.10.2 | 2027-01-01 P0 第三批：飞行·凌空未命中修正与被攻击扣层改由本模块向 219 注册
 // V2.10.1 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V2.10.0 | 2026-12-29 方案A：drain 满能补放不再一律跳过 needsCtx——标注 drainOk 的奥义（炎魔狮王·炎爆·过载 /
 //   魔化谢逊·魔化狂潮）可用 _teams 全场队伍兜底释放（此前炎魔狮王 110 次上场 0 次开大）；会打死人但无 drainOk 的
@@ -43,7 +44,7 @@ import { addEffectInstance, getEffectInstance } from '../core/248-effect-instanc
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
 // V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
 //   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
-export const VER = 'modules/373-energy-ult.js V2.10.1';
+export const VER = 'modules/373-energy-ult.js V2.10.2';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -52,7 +53,7 @@ import { SIGNAL_TYPES, ROLE_TYPES, FACT_TYPES } from '../infra/106-battle-enums.
 import { pushFact } from '../infra/102-core-utils.js';
 import { resolveTargetRelation, teamOf } from '../core/203-battle-utils.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
-import { registerRoundInstallHook, registerRoundFactDrainHook } from '../core/219-mechanic-registry.js';
+import { registerRoundInstallHook, registerRoundFactDrainHook, registerMissChanceModifierProvider, registerAttackAttemptHook } from '../core/219-mechanic-registry.js';
 import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { getBattleRng, applyStatChange, emitHpChange, addMod, refreshMaxHp, getStat } from '../core/214-battle-shared.js';
 import { pushSkillAnnounce, applyRoleBonusMods } from './305-elite-helpers.js';
@@ -475,3 +476,24 @@ registerRoundInstallHook('energyUltTeams', ({ A, B }) => {
 // 步末 fact 收口（模块顶层注册一次，不被 clearAll 清）
 registerRoundFactDrainHook('energyUltPending', drainEnergyUltPending);
 registerRoundHook(installEnergyUltHooks);
+
+// P0 第三批：飞行·凌空的未命中修正与被攻击扣层由本模块向 219 注册，core/246、core/258 不点名具体效果实例
+registerMissChanceModifierProvider('energyUltFlyerMiss', (unit, target) => {
+    const inst = target ? getEffectInstance(target, 'energyFlyer') : null;
+    const left = (inst && inst.charges) || 0;
+    if (!(left > 0)) return null;
+    const pct = Math.round(((getGameData()?.config?.energyUlt?.generic?.flyerMissChance) || 0) * 100 * 10) / 10;
+    return pct > 0 ? { label: '凌空×' + left, value: pct } : null;
+});
+registerAttackAttemptHook('energyUltFlyerCharges', {
+    peek(target) {
+        const inst = target ? getEffectInstance(target, 'energyFlyer') : null;
+        return (inst && inst.charges) || 0;
+    },
+    consume(target) {
+        const inst = target ? getEffectInstance(target, 'energyFlyer') : null;
+        if (!inst || !(inst.charges > 0)) return;
+        if (inst.charges - 1 > 0) updateEffectInstance(target, 'energyFlyer', { charges: inst.charges - 1 });
+        else removeEffectInstance(target, 'energyFlyer');
+    }
+});
