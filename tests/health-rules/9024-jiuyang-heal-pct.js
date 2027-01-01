@@ -1,5 +1,25 @@
-export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.7';
+export const VER = 'tests/health-rules/9024-jiuyang-heal-pct.js V6.3.8';
 import { entryTextsDeep } from '../9003health-utils.js';
+import { getGameData } from '../../core/201-config-5v5.js';
+/** 九阳回血比例唯一真源：content 张无忌 mechanics 里的 healMaxHpPct.pct（2026-12-25 起 16%，不再写死 12%） */
+function readNineYangPct() {
+    try {
+        var gd = getGameData();
+        var chr = gd && gd.characters && gd.characters['张无忌'];
+        var mechs = chr && chr.mechanics;
+        if (Array.isArray(mechs)) {
+            for (var i = 0; i < mechs.length; i++) {
+                var blocks = mechs[i] && mechs[i].blocks;
+                if (!Array.isArray(blocks)) continue;
+                for (var k = 0; k < blocks.length; k++) {
+                    var p = blocks[k] && blocks[k].params;
+                    if (p && p.kind === 'healMaxHpPct' && typeof p.pct === 'number' && p.pct > 0) return p.pct;
+                }
+            }
+        }
+    } catch (e) { /* 取不到内容表走兜底 */ }
+    return 0.16; // 兜底与 content/001-game-data.json 当前值一致
+}
 export function overflowShieldFacts(facts) {
     var out = [];
     if (!Array.isArray(facts)) return out;
@@ -31,9 +51,7 @@ function fullHpOverflowShielded(pin, h, factHeals, shields, maxHp, startMaxHp) {
     }
     return false;
 }
-var NINE_YANG_PCT = 0.12;
-var NINE_YANG_PREV_PCT = 0.10;
-var NINE_YANG_OLD_PCT = 0.08;
+var NINE_YANG_HIST_PCT = [0.12, 0.10, 0.08];   // 历史比例（仅用于识别「被回退到旧比例」）
 var POISON_HEAL_REDUCE = 0.34;
 export function factHealValues(facts) {
     var out = [];
@@ -125,6 +143,8 @@ export const rule90 = {
         var lineGap = null;   // 第 185 轮：文案 heal 与落地 healActual 分叉的首条（收集后统一报）
         for (var j = 0; j < heals.length; j++) {
             var h = heals[j];
+            var NINE_YANG_PCT = readNineYangPct();
+            var pctTxtNow = Math.round(NINE_YANG_PCT * 100) + '%';
             if (!(h.heal > 0)) {
                 if (!fullHpOverflowShielded(j, h, factHeals, shields, maxHp, startMaxHp)) {
                     return { fail: true, msg: '复发：九阳神功回复量为' + h.heal + '（应 >0，出现非正回复说明 healMaxHpPct 结算异常）' };
@@ -144,26 +164,31 @@ export const rule90 = {
             if (!(maxHpAt > 0)) continue; // 归因不了（多张无忌/变身多次/有额外增益/上限浮动）→ 只保留上面的算术一致性
             var landed = h.landed;
             var raw = Math.floor(maxHpAt * NINE_YANG_PCT);
-            var prevExpect = Math.floor(maxHpAt * NINE_YANG_PREV_PCT);
-            var oldExpect = Math.floor(maxHpAt * NINE_YANG_OLD_PCT);
             var softSlack = 2;   // 显示取整 + 单条 heal 取整的工程容差
             if (landed <= raw + softSlack) {
                 var hitCeil = false;
                 if (maxHp > 0 && Math.abs(h.hpAfter - maxHp) <= 2) hitCeil = true;           // 触到终局上限
                 if (maxHpAt > 0 && Math.abs(h.hpAfter - maxHpAt) <= 2) hitCeil = true;       // 触到本条归因上限
                 if (maxHpAt > 0 && h.hpAfter > maxHpAt + 2) hitCeil = true;
-                var isPrev = (landed === prevExpect && prevExpect !== raw && prevExpect !== 0);
-                var isOld = (landed === oldExpect && oldExpect !== raw && oldExpect !== 0);
-                if ((isPrev || isOld) && (raw - landed) > softSlack && !h.hasMods && !hitCeil) {
-                    var pctTxt = isPrev ? '×10%' : '×8%';
-                    return { fail: true, msg: '复发：九阳神功回复疑似被回退：' + landed + '=floor(血上限' + Math.round(maxHpAt) + pctTxt + ')，疑似 V6.1.12 提高的 12% 被回退（落地应为 ' + raw + '）' };
+                var regressedPct = null;
+                for (var hi = 0; hi < NINE_YANG_HIST_PCT.length; hi++) {
+                    var histPct = NINE_YANG_HIST_PCT[hi];
+                    if (Math.abs(histPct - NINE_YANG_PCT) < 1e-9) continue;
+                    var histExpect = Math.floor(maxHpAt * histPct);
+                    if (histExpect !== 0 && landed === histExpect && histExpect !== raw && (raw - landed) > softSlack && !h.hasMods && !hitCeil) {
+                        regressedPct = histPct;
+                        break;
+                    }
+                }
+                if (regressedPct != null) {
+                    return { fail: true, msg: '复发：九阳神功回复疑似被回退：' + landed + '=floor(血上限' + Math.round(maxHpAt) + '×' + Math.round(regressedPct * 100) + '%)，低于内容表当前 ' + pctTxtNow + '（落地应为 ' + raw + '）' };
                 }
                 continue;
             }
             var ratioUp = raw > 0 ? (landed / raw) : 0;
             var looksRaised = (Math.abs(ratioUp - 1.25) <= 0.06) || (Math.abs(ratioUp - 1.5) <= 0.08) || (Math.abs(ratioUp - 1.2) <= 0.05);
             if (looksRaised) {
-                return { fail: true, msg: '复发：九阳神功回复与落地期望不符：' + landed + '≠落地期望' + raw + '（当时血上限' + Math.round(maxHpAt) + '×12%=' + raw + '，比例疑似被调高）' };
+                return { fail: true, msg: '复发：九阳神功回复与落地期望不符：' + landed + '≠落地期望' + raw + '（当时血上限' + Math.round(maxHpAt) + '×' + pctTxtNow + '=' + raw + '，比例疑似被调高）' };
             }
             continue;
         }
