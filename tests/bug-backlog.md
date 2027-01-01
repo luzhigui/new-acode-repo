@@ -54,6 +54,7 @@ estoreActed:true；9183-same-round-duplicate-pass 复测 seed6 s2 不再误报 |
 | 2026-12-30 | 已加守门 | 空性以武会友对同击已击杀但未结算(0血、alive=true)的召唤物加成长/回复，随后仍阵亡（9111 真缺陷） | modules/346-elite-sixsects-kongxing.js | 目标成长前补 hp>0 判定；9111 实测 seed8/9 s2-3 pass=11 fail=0 | 本轮 | 已回归 |
 | 2027-01-01 | 已加守门 | 空智偷学「性奋」再装一份 handler，回合开始与宋青书本体同时执行导致同回合双授予/双快乐回复（9033 真缺陷） | modules/374-songqingshu-handlers.js | 回合授予回调遇 decl.stolenBy 直接跳过；9033 实测 seed8/9 s3-4 pass=5 fail=0 | 本轮 | 已回归 |
 | 2027-01-01 | 已加守门 | 嗜血狂刀吸血体检规则 9032 两处口径假红：同名单位/多次攻击展示伤害被 hpBonus 抵扣为 0 时只按名字配对会错配弱击；断锤三式 `_dmgCap` 禁疗导致正原值实落 0 被当成 dmg=0 非法归零 | tests/health-rules/9032-bloodthirst-leech.js | 9032 V6.1.25：伤害配对加 uidA/uidD 过滤并取同候选最大伤害作上限，+0 识别 `healActual=0 && healNominal>0 && hpBefore==hpAfter`；seed8/9 s2/s6 实测 pass=11 fail=0，正反样本 4/4 PASS | 本轮 | 已回归 |
+| 2027-01-01 | 已加守门 | 九阳神功回复量规则系统性假红（比例硬编码 12% / 按序号配对 log-fact 两表错位 / 溢出盾同 uid 扣≤3 漏配）：全量回放 9024 判红 31 场 | 张无忌九阳（content healMaxHpPct 0.16）+ `tests/health-rules/9024-jiuyang-heal-pct.js` | `9024-jiuyang-heal-pct.js V6.4.2`（比例读 content 真源、逐 fact 归因、溢出盾一对一按应发额配对、文案按(heal,hpBefore,hpAfter)对账、`--selftest` 8/8 PASS） | `2ff6e28f` | 体检规则判据修复；全量回放 9024 pass=139 fail=0 |
 ## 使用说明（给后续会话）
 
 - 用户报 Bug → 先保存记录（带切片）→ 在 8038 标 `待处理/已确认` → 定位修复 → 补最小回归（规则/自检/静态守门，或写明不在射程）→ 标 `已加守门/自动化不在射程` 并填 `fixCommit`、`guard` → 8038「导出回归台账」贴回本文件。
