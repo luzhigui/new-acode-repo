@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9069-pengyingyu-doubleface.js V1.0.2';
+export const VER = 'tests/health-rules/9069-pengyingyu-doubleface.js V1.0.3';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { getSkillParams, getGameData } from '../../core/201-config-5v5.js';
 import { entryTextsDeep, plain } from '../9003health-utils.js';
@@ -43,7 +43,10 @@ export const rule192 = {
         var duration = (params.duration != null) ? params.duration : 2;
         var openingChance = (params.openingChance != null) ? params.openingChance : 1;
         var disguiseCount = 0;
+        var disguisedNames = {};
         for (var k = 0; k < texts.length; k++) {
+            var dm = texts[k].match(/(\S+) 女装上阵，众人不忍下手（(\d+) 回合）/);
+            if (dm && dm[1]) disguisedNames[dm[1]] = true;
             var m = texts[k].match(/彭莹玉 女装上阵，众人不忍下手（(\d+) 回合）/);
             if (!m) continue;
             disguiseCount++;
@@ -75,11 +78,15 @@ export const rule192 = {
                 var pf = facts[j];
                 if (!pf || pf.factType !== FACT_TYPES.PHANTOM_CONFUSE || !pf.data) continue;
                 if (pf.data.sourceSkill !== '双面观音') continue;   // 只管彭莹玉这条，成昆的归 307 规则
-                if (pf.data.deceiver !== '彭莹玉') {
-                    return { fail: true, msg: '复发：双面观音误攻队友事实的 deceiver=' + pf.data.deceiver + '，应为彭莹玉' };
+                var dec = pf.data.deceiver;
+                if (!dec) {
+                    return { fail: true, msg: '复发：双面观音误攻队友事实缺少 deceiver' };
                 }
-                if (pf.data.targetName === '彭莹玉' || pf.data.unitName === '彭莹玉') {
-                    return { fail: true, msg: '复发：双面观音误攻队友却指向彭莹玉本人（目标剔除/唯一目标逻辑反了）' };
+                if (!disguisedNames[dec]) {
+                    return { fail: true, msg: '复发：双面观音误攻队友事实的 deceiver=' + dec + '，本场无该单位「女装上阵」报幕（空智偷学也应先有本人女装报幕）' };
+                }
+                if (pf.data.targetName === dec || pf.data.unitName === dec) {
+                    return { fail: true, msg: '复发：双面观音误攻队友却指向施术者本人「' + dec + '」（目标剔除/唯一目标逻辑反了）' };
                 }
             }
         }
