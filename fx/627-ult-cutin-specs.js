@@ -1,7 +1,8 @@
 // fx/627-ult-cutin-specs.js — 能量奥义片源/演出配置表 + 片源 key 解析（从 fx/626 按职责拆出）
-// 预估字节数：约 11 KB
+// 预估字节数：约 15 KB
+// V1.1.0 | 2027-01-01 T-UI-1 合并第三批：把远端 626 新增的 6 条强精英片源配置与 resolveUltCutinKey 判据并入 627
 // V1.0.0 | 2027-01-01 T-UI-1：从 fx/626 拆出片源配置与 resolveUltCutinKey，626 及外部调用方经 re-export 保持原 API
-export const VER = 'fx/627-ult-cutin-specs.js V1.0.0';
+export const VER = 'fx/627-ult-cutin-specs.js V1.1.0';
 // ── 奥义片源与演出配置 ──
 // win: [起播秒, 收势秒]（裁掉生成片头尾多余静止段）；rateMul: 叠在倍速表上的速率；
 // titleMode: 'skill' 大字显示招式名（专属）；'name' 大字显示角色名（通用奥义，避免通用名与片源动作错位）；
@@ -183,6 +184,97 @@ export const ULT_CUTIN_SPECS = {
         shake: [[1.20, 12], [2.30, 18]],
         slow: [2.20, 2.95, 0.8]
     },
+    // ── 第三批强精英（走通用能量奥义「职业精进/固守/凌空/追击」也配专属出招片，大字显示角色名）──
+    songqingshu: {
+        file: 'songqingshu.mp4', titleMode: 'name', label: '宋青书 · 奥义',
+        win: [0.05, 4.55], rateMul: 1, titleAt: 2.95,
+        palette: { c1: '#dbeafe', c2: '#7dd3fc', flash: '225,245,255' },
+        fx: [
+            { kind: 'slash', at: 1.48, dur: 0.36, angle: -2.5, sweep: 1.7, radius: 360, thick: 22, dir: 1, color: '#e0f2fe' },
+            { kind: 'slash', at: 1.95, dur: 0.40, angle: -1.1, sweep: 2.6, radius: 420, thick: 26, dir: 1, color: '#bae6fd' },
+            { kind: 'web', at: 2.35, dur: 1.5, c1: '#7dd3fc', c2: '#f0f9ff' },
+            { kind: 'slash', at: 2.95, dur: 0.44, angle: -0.3, sweep: 2.8, radius: 440, thick: 30, dir: -1, color: '#e0f2fe' },
+            { kind: 'ring', at: 2.0, dur: 0.65, maxR: 420, color: '#bae6fd' },
+            { kind: 'ring', at: 3.0, dur: 0.7, maxR: 580, color: '#e0f2fe' },
+            { kind: 'flash', at: 2.98, dur: 0.42, alpha: 0.5, color: '225,245,255' }
+        ],
+        shake: [[1.98, 10], [3.0, 15]],
+        slow: [2.8, 3.5, 0.8]
+    },
+    pangyuanqiao: {
+        file: 'pangyuanqiao.mp4', titleMode: 'name', label: '胖远桥 · 奥义',
+        win: [0.05, 4.55], rateMul: 1, titleAt: 2.5,
+        palette: { c1: '#fbbf24', c2: '#b45309', flash: '255,228,170' },
+        fx: [
+            { kind: 'beam', at: 1.05, dur: 0.7, x: 0.5, width: 64, color: '#fde68a' },
+            { kind: 'ring', at: 1.45, dur: 0.65, maxR: 430, color: '#fbbf24' },
+            { kind: 'flash', at: 1.45, dur: 0.34, alpha: 0.42, color: '255,232,180' },
+            { kind: 'ring', at: 2.55, dur: 0.75, maxR: 620, color: '#fbbf24' },
+            { kind: 'ring', at: 2.8, dur: 0.7, maxR: 500, color: '#f59e0b' },
+            { kind: 'flash', at: 2.55, dur: 0.42, alpha: 0.62, color: '255,225,165' }
+        ],
+        shake: [[1.45, 14], [2.55, 20], [2.82, 12]],
+        slow: [2.35, 3.05, 0.78]
+    },
+    chengkun: {
+        file: 'chengkun.mp4', titleMode: 'name', label: '成昆 · 奥义',
+        win: [0.05, 4.45], rateMul: 1, titleAt: 2.95,
+        palette: { c1: '#c084fc', c2: '#fbbf24', flash: '225,190,255' },
+        fx: [
+            { kind: 'ring', at: 2.0, dur: 0.6, maxR: 260, color: '#c084fc' },
+            { kind: 'flash', at: 2.0, dur: 0.3, alpha: 0.3, color: '225,190,255' },
+            { kind: 'beam', at: 2.95, dur: 0.9, x: 0.5, width: 56, color: '#c084fc' },
+            { kind: 'ring', at: 2.95, dur: 0.7, maxR: 600, color: '#c084fc' },
+            { kind: 'ring', at: 3.18, dur: 0.7, maxR: 480, color: '#fbbf24' },
+            { kind: 'flash', at: 2.95, dur: 0.42, alpha: 0.6, color: '225,190,255' }
+        ],
+        shake: [[2.0, 8], [2.95, 18], [3.2, 10]],
+        slow: [2.78, 3.45, 0.8]
+    },
+    luzhangke: {
+        file: 'luzhangke.mp4', titleMode: 'name', label: '鹿杖客 · 奥义',
+        win: [0.05, 4.55], rateMul: 1.05, titleAt: 3.35,
+        palette: { c1: '#7dd3fc', c2: '#bfdbfe', flash: '215,240,255' },
+        fx: [
+            { kind: 'ring', at: 2.15, dur: 0.75, maxR: 300, color: '#7dd3fc' },
+            { kind: 'beam', at: 3.35, dur: 0.9, x: 0.5, width: 58, color: '#bfdbfe' },
+            { kind: 'ring', at: 3.45, dur: 0.75, maxR: 600, color: '#7dd3fc' },
+            { kind: 'ring', at: 3.65, dur: 0.7, maxR: 470, color: '#bae6fd' },
+            { kind: 'flash', at: 3.42, dur: 0.42, alpha: 0.55, color: '215,240,255' }
+        ],
+        shake: [[2.15, 8], [3.42, 16], [3.68, 10]],
+        slow: [3.2, 3.85, 0.78]
+    },
+    hebiweng: {
+        file: 'hebiweng.mp4', titleMode: 'name', label: '鹤笔翁 · 奥义',
+        win: [0.05, 4.55], rateMul: 1, titleAt: 3.55,
+        palette: { c1: '#7dd3fc', c2: '#fbbf24', flash: '220,240,255' },
+        fx: [
+            { kind: 'ring', at: 2.0, dur: 0.7, maxR: 280, color: '#fbbf24' },
+            { kind: 'flash', at: 3.5, dur: 0.36, alpha: 0.4, color: '220,240,255' },
+            { kind: 'ring', at: 3.5, dur: 0.7, maxR: 520, color: '#7dd3fc' },
+            { kind: 'ring', at: 3.95, dur: 0.75, maxR: 620, color: '#bfdbfe' },
+            { kind: 'flash', at: 3.92, dur: 0.42, alpha: 0.58, color: '220,240,255' }
+        ],
+        shake: [[3.5, 12], [3.95, 17]],
+        slow: [3.35, 4.0, 0.8]
+    },
+    hanlisa: {
+        file: 'hanlisa.mp4', titleMode: 'name', label: '寒离飒 · 奥义',
+        win: [0.05, 4.25], rateMul: 1, titleAt: 2.55,
+        palette: { c1: '#ffd36e', c2: '#bfe4ff', flash: '255,240,210' },
+        fx: [
+            { kind: 'slash', at: 0.95, dur: 0.36, angle: -2.4, sweep: 1.8, radius: 380, thick: 28, dir: 1, color: '#ffd36e' },
+            { kind: 'slash', at: 1.42, dur: 0.36, angle: -0.5, sweep: 1.8, radius: 390, thick: 26, dir: -1, color: '#bfe4ff' },
+            { kind: 'ring', at: 2.1, dur: 0.7, maxR: 380, color: '#ffd36e' },
+            { kind: 'ring', at: 2.55, dur: 0.75, maxR: 560, color: '#bfe4ff' },
+            { kind: 'ring', at: 2.95, dur: 0.8, maxR: 640, color: '#ffd36e' },
+            { kind: 'flash', at: 2.55, dur: 0.4, alpha: 0.5, color: '255,240,210' },
+            { kind: 'flash', at: 2.96, dur: 0.36, alpha: 0.42, color: '235,245,255' }
+        ],
+        shake: [[0.95, 8], [2.55, 14], [2.96, 16]],
+        slow: [2.75, 3.4, 0.8]
+    },
 
 };
 
@@ -207,8 +299,16 @@ export function resolveUltCutinKey(unitOrName, skillName) {
     if (skill.includes('炎爆') || name === '炎魔狮王') return 'blaze';
     if (skill.includes('魔化狂潮') || name === '魔化谢逊') return 'demon';
     if (name === '金毛狮王谢逊' || name === '金毛狮王') return 'xiexun';
+    // 第三批强精英走通用能量奥义（职业精进/固守/凌空/追击）时也出各自专属出招片（按身份判，不认招式名）
+    // 注：宋青书也有「九阴白骨爪」，必须先按身份认人，避免被下方周芷若的招式名判断抢走
+    if (name.includes('宋青书') || flag('isSongQingshu')) return 'songqingshu';
+    if (name.includes('胖远桥') || flag('isPangYuanQiao')) return 'pangyuanqiao';
+    if (name.includes('成昆') || flag('isChengKun')) return 'chengkun';
+    if (name.includes('鹿杖客') || flag('isLuZhangKe')) return 'luzhangke';
+    if (name.includes('鹤笔翁') || flag('isHeBiWeng')) return 'hebiweng';
+    if (name.includes('寒离飒') || flag('isHanLiSa')) return 'hanlisa';
     // 三大精英走通用能量奥义（职业精进/固守等）时也出各自专属出招片（按身份判，不认招式名）
-    if (skill.includes('九阴白骨爪') || name.includes('周芷若') || flag('isZhouZhiruo')) return 'zhouzhiruo';
+    if ((skill.includes('九阴白骨爪') && !name) || name.includes('周芷若') || flag('isZhouZhiruo')) return 'zhouzhiruo';
     if (skill.includes('灭绝') || name.includes('灭绝师太') || flag('isMieJueShiTai')) return 'miejue';
     if (skill.includes('太极') || name.includes('张三丰') || flag('isZhangSanfeng')) return 'zhangsanfeng';
 
