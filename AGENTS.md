@@ -3,7 +3,7 @@
 本仓是 5v5 对战模拟器；日常协作是共享体检迭代。本文件只做指路，规则真源见下列文件。
 
 - 本地 Agent 总纲：`文件汇总20260730/12 协议与准则/05 IDE协议.md`（配套薄壳、架构铁律、并行协议见同目录 `00 总览.md`）
-- 体检专项协议 + 可复制协议块 V3.4：`文件汇总20260730/12 协议与准则/06 体检协议.md`
+- 体检专项协议 + 可复制协议块 V3.5：`文件汇总20260730/12 协议与准则/06 体检协议.md`
 - 体检跑法手册：`.workbuddy/skills/guangmingding-health-run/SKILL.md`
 - 新机制入口规范：`文件汇总20260730/12 协议与准则/19 新机制入口规范.md`（新增角色机制/海克斯/被动/奥义先查这里；`8034`/`8036` 守门已拦裸 `eventBus.on`、裸状态键、私建注册表）
 - 共享任务看板：`tests/_registry/HEALTH_BOARD.md`
@@ -23,7 +23,7 @@ Bug 回归闭环（2026-12-28 用户拍板，所有会话必须执行）：任�
 - **如实汇报**：报清实际改了什么、门禁结果、推送状态；有真实未完成项必须列明；没做完不许说做完，也不许虚报耗时。
 - **冲突处理**：本段与仓库内旧版「只按清单停手 / 不做验证」等协议冲突时，以用户当前任务指令和本段为准；本段同样适用于架构评审与体检迭代。
 
-硬门禁（所有会话必须执行）：任何改动（尤其拆文件/移变量/删定义/改 import 后）提交前必须让 `node tests/undef-import-audit.mjs` 为绿（覆盖跨模块漏 import + 模块级 `_` 局部量跨文件漏传，约 0.5s；已挂 pre-commit、CI push 硬门禁与 `run-all` OBSERVES/hard）。该审计红了不得提交、不得推送、不得用 `--no-verify` 绕过；`node --check` 绿灯不代表运行期不炸。提交前同时过 ESM 语法/模块链接门禁 `.githooks/esm-syntax-check.mjs`（pre-commit 查 staged 改动 + `--link` 主代码 7 目录；CI 全量 `git ls-files '*.js' '*.mjs'` + `--link`，覆盖拆文件漏 export、导入不存在的导出名、导入目标缺失），语法/链接错同样不得提交/推送。
+硬门禁（所有会话必须执行）：任何改动（尤其拆文件/移变量/删定义/改 import 后）提交前必须让 `node tests/undef-import-audit.mjs` 为绿（覆盖跨模块漏 import + 模块级 `_` 局部量跨文件漏传，约 0.5s；已挂 pre-commit、CI push 硬门禁与 `run-all` OBSERVES/hard）。该审计红了不得提交、不得推送、不得用 `--no-verify` 绕过；`node --check` 绿灯不代表运行期不炸。提交前同时过 ESM 语法/模块链接门禁：`node --experimental-vm-modules .githooks/esm-syntax-check.mjs --link`（pre-commit 查 staged 改动 + `--link` 主代码 7 目录；CI 全量 `git ls-files '*.js' '*.mjs'` + `--link`，覆盖拆文件漏 export、导入不存在的导出名、导入目标缺失），语法/链接错同样不得提交/推送。报告贴实际统计行 / 结果行 + EXIT 码。
 
 English: This is the 光明顶 5v5 repo. For the shared health-check workflow, read `06 体检协议.md` (includes the copy-paste agent protocol), `.workbuddy/skills/guangmingding-health-run/SKILL.md`, and `tests/_registry/HEALTH_BOARD.md`.
 
