@@ -1,5 +1,5 @@
 {
- "ver": "5f6f5bde266c75475abc9f816fc5d4c758d7cd9997b06a071af16c6bc24261a7",
+ "ver": "da99eb426b72b66bfe5b8cd8eb43ea9ee3dc965d02cee2c6ec002147bfa42bf4",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 295,
  "files": [
@@ -37,7 +37,7 @@
   ],
   [
    "core/204-buff-system.js",
-   "23ee1a44e7b745233266b5ddb603ed6d349562ea70613268220604d176c411ce"
+   "6efb6a1634284fc534e3207ffe3e55b9179c01394869d6e0ecd2a37c5b35d33d"
   ],
   [
    "core/205-battle-horse.js",
@@ -57,7 +57,7 @@
   ],
   [
    "core/209-battle-attack.js",
-   "ad74fc43d782639eadf6b80c4740961c5a6ea2d079a39151c31e256b6854e5da"
+   "9560f3f4cbba7875f6224d4483c113d4963d424eb8559a22add860ea02fdea52"
   ],
   [
    "core/210-battle-round.js",
@@ -137,7 +137,7 @@
   ],
   [
    "core/230-battle-role-hooks.js",
-   "6ce839930a35d1a05e8a207b93f65727f7896c236feb4bcac8aa4bc3aaeef4d0"
+   "1dab8619164587bf5e023c0a9d002b6a144c218687cd54d7a486a5fa2e94571f"
   ],
   [
    "core/231-attack-damage.js",
@@ -249,7 +249,7 @@
   ],
   [
    "core/258-attack-hit.js",
-   "d3d7d35ecef58a1799ced5459bbe2cbfa7713298cbab5db79eb949d5caecbd38"
+   "979e3f56f6e5fcc0f60beaa34e48c64662932600e86ef719c4850a0fa7f35975"
   ],
   [
    "core/259-attack-group.js",
@@ -281,7 +281,7 @@
   ],
   [
    "fx/601-danmaku.js",
-   "8a2b3be6cb27464753686afa96974b782c446927cf361c825831fb6bec3296ad"
+   "e6582350bcbb9be5145a784933631df06f42e62edf0ab95995be914cad91274f"
   ],
   [
    "fx/601-effects.js",
@@ -389,7 +389,7 @@
   ],
   [
    "fx/622-pool.js",
-   "515e50e9638357630fae1e4b142a32c0b8bd9d103af0e73dda357e13b32e4732"
+   "d9ab5b0a00ba41fe24767c85b9c0b5d90f1fc473e6b723370febcd724f20edeb"
   ],
   [
    "fx/623-banner-effects.js",
@@ -581,7 +581,7 @@
   ],
   [
    "modules/323-elite-mingjiao-xiaozhao-brother.js",
-   "084a6119bced4923f910921f0e6846e7f1b502a320ef84524e3b21788afa90c6"
+   "6c36ab9bc41cc1b13fa08fc74e779e224618d9f76383c55743f27579276879d4"
   ],
   [
    "modules/324-elite-mingjiao-brother-laststand.js",
@@ -653,7 +653,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "1f6ae9670fca533d9c37bd127fafde23229e7dd76b167caa768e058f22c068aa"
+   "9fde6e2fd632c419078fe527b90abe3e06a6dabcaf20606aa1ac5b044328c9e6"
   ],
   [
    "modules/343-common-shield-steal.js",
@@ -733,7 +733,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "316bafb2b14a2cd8aaeb83d57b2e11a0d16e4e48d72cb5eebeae0c7a07e04611"
+   "3d0d660879a99c86b97945d0b96aa0e7921d2b11937cfa0740260eae77f6dc1b"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -801,7 +801,7 @@
   ],
   [
    "modules/379-elite-shared-effects.js",
-   "cfee028170d942d50c026aa2a8e4ce3dfa40d2de8d902c6694478e0f102ff14d"
+   "13934ecdd005c9e969a1ab17df93a1d0f60d6d08d442c8094e32d0a068a18eaf"
   ],
   [
    "modules/380-xiaozhao-brother-helpers.js",
@@ -809,7 +809,7 @@
   ],
   [
    "modules/381-effect-blocks.js",
-   "2640435e8c2c7da3cd3d24de8a53dac719e2a240f1542eadbd92f6d3dfb802ba"
+   "d71025c12bbe067795c42caaa8b5e269110f154fa9c54c8ac72e845c89ed80aa"
   ],
   [
    "player/501-player-text.js",
@@ -921,11 +921,11 @@
   ],
   [
    "render/411-facts-misc.js",
-   "0bff50b8e760d44868eaa28ca7c24220b63c6018d2632e7b153e1467344ead58"
+   "acff027c6ead0f1bd45e97cfe50932a9f283c18a042fe61854b7b0ef0ff31fbd"
   ],
   [
    "render/412-facts-stat.js",
-   "ce1a0fe998775bb69c7e810fbe5c29c4f1bc2b57b7a0285b58046c5713a5e18b"
+   "4af2c56a87fcb4978dee0e9a87c764192c5848f36af5239588104ea812133b21"
   ],
   [
    "render/413-generic-renderers.js",

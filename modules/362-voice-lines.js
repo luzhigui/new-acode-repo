@@ -1,14 +1,15 @@
 // modules/362-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
+// V1.14.0 | 2027-01-01 首次未缓存句子：音频解码完成后按真实时长把已弹出的字幕续长，不再只靠字数估算（17 条长句首次播放字幕可能先消失）
 // V1.13.0 | 2027-01-01 听感修正：句尾留 380ms 静音再起下一句；语音字幕至少停 2.8s 且覆盖整句语音时长+0.7s（解决字幕一闪而过看不清）
 // 台词同步：选句即通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡（不依赖语音静音/缓存/播放成功）；fx/601 做同单位短窗去重/替换；609 只在无语音台词时才弹通用气泡，保证画面字幕=实际念出的那句
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
 // 战报回放：进入回放时 setVoiceReplayMode(true) 静默实时触发，由 voiceOnReplayStep 按步消费录制的 voiceLines（字幕+语音）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
-// 预估字节数：约 16.4 KB（16758 字节）
+// 预估字节数：约 19.7 KB（20198 字节）
 // V1.12.1 | 2026-12-25 voiceOnFact 删除旧 factType 分支（事件音统一走源头 voiceCue）
-export const VER = 'modules/362-voice-lines.js V1.13.0';
+export const VER = 'modules/362-voice-lines.js V1.14.0';
 
 import { ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying, getVoiceDuration } from './370-audio-voice.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
@@ -29,7 +30,7 @@ const RULES = {
     killOnlySpeedMs: 80,    // speed ≤80（8x）只留击杀句
     voiceTailGapMs: 380,    // 一句语音播完后的静音尾巴：下一句至少等这么久再开口，免得两句话粘在一起
     voiceSubtitleMinMs: 2800, // 语音字幕最短停留（正常速度下也够看清一句话）
-    voiceSubtitlePadMs: 700,  // 字幕比语音本身再多停这么久（已缓存时按真实音频时长算）
+    voiceSubtitlePadMs: 700,  // 字幕比语音本身再多停这么久（已缓存时按真实音频时长算，首次未缓存的首播在解码完成后续足）
 };
 // 高频事件单独拉长冷却，避免刷屏
 const EVENT_COOLDOWNS = {
@@ -81,7 +82,7 @@ function emitVoiceBubble(unit, text, opts) {
     } catch (e) { return false; }
 }
 
-// 语音字幕停留时长：至少 2.8s，按字数兜底，已缓存时直接覆盖整句语音 + 0.7s
+// 语音字幕停留时长：至少 2.8s，按字数兜底，已缓存时直接覆盖整句语音 + 0.7s；首次未缓存返回估算值，解码完成后由 playLine 续长
 function voiceBubbleLife(line) {
     const text = String((line && line.text) || '');
     const durMs = Math.round((getVoiceDuration(line.key) || 0) * 1000);
@@ -126,7 +127,8 @@ function notifyVoicePlayed(line, unit) {
 function playLine(line, unit, opts) {
     const token = ++_playToken;
     const noRecord = !!(opts && opts.noRecord);
-    const bubbleOpts = Object.assign({}, opts || {}, { life: voiceBubbleLife(line) });
+    const initialLife = voiceBubbleLife(line);
+    const bubbleOpts = Object.assign({}, opts || {}, { life: initialLife });
     const subtitleShown = emitVoiceBubble(unit, line.text, bubbleOpts);
     if (isVoiceLoaded(line.key)) {
         const played = playVoiceBuffer(line.key, RULES.voiceVolume);
@@ -136,6 +138,9 @@ function playLine(line, unit, opts) {
     if (!isVoiceOutputEnabled()) return subtitleShown;
     ensureVoiceLoaded(line.key).then(ok => {
         if (ok && token === _playToken) {
+            // 解码完成：按真实音频时长补足字幕停留（只延长在播的同句气泡，不重建、不打断当前语音）
+            const fullLife = voiceBubbleLife(line);
+            if (fullLife > initialLife) emitVoiceBubble(unit, line.text, Object.assign({}, opts || {}, { life: fullLife, extend: true }));
             const played = playVoiceBuffer(line.key, RULES.voiceVolume);
             if (played) { _voiceWasPlaying = true; if (!noRecord) notifyVoicePlayed(line, unit); }
         }
