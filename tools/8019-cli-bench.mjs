@@ -1,4 +1,7 @@
-// tools/8019-cli-bench.mjs V1.5.0 | 2026-12-30
+// tools/8019-cli-bench.mjs V1.5.1 | 2027-01-01
+// V1.5.1 修 bug：energy 子命令的 --units（选强精英单核）连带把 weakUnits 候选也筛空，导致
+//   `energy --weak all --units none` 的弱精英从 14 个缩水成 10 个默认（漏 木桩/反伤/拼命/防化 4 个弟子）；
+//   --units 过滤只对 weak 子命令生效（energy 的 --units 只管 solo 名单）。
 // V1.5.0 校旧尺③：新增 rolemix 子命令「四职业人数配比曲线」——明教 6 人阵里目标职业人数 1→6，
 //   其余坑位按 防战→战士→飞行→远程 顺序循环补齐，打固定白板标准阵（防1 战2 飞1 远2），输出 4×6 胜率表。
 // V1.4.0 校旧尺②：energy 新增「能量三臂对照」（默认开，--no-generic-arm 关）：同种子多跑一臂
@@ -32,7 +35,7 @@
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
 //   父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
-// 预估字节数：约 31 KB
+// 预估字节数：约 44 KB
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -160,7 +163,8 @@ const STAGES = parseStages(args.stages);
 // 弱精英候选：与 846 同口径——M104/M100/M97 且有技能，side 由阵营派生
 const gameData = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/001-game-data.json'), 'utf8'));
 const weakUnits = (() => {
-    const want = args.units && args.units !== 'all' ? String(args.units).split(/[,，]/).map(s => s.trim()) : null;
+    // 只有 weak 子命令用 --units 筛弱精英候选；energy 子命令的 --units 是选强精英单核（solo），不能连带筛空 weakUnits
+    const want = cmd === 'weak' && args.units && args.units !== 'all' ? String(args.units).split(/[,，]/).map(s => s.trim()) : null;
     const out = [];
     for (const [name, c] of Object.entries(gameData.characters || {})) {
         if (!(c.tags || []).includes('明教') && !(c.tags || []).includes('六大派')) continue;
