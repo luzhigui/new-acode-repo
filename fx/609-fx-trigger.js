@@ -1,6 +1,7 @@
 // fx/609-fx-trigger.js — 统一视觉特效入口（弹幕/箭矢/飞撞/死亡）＋ 出手命中/击杀触发角色语音
 // 预估字节数：约 6.1 KB（6215 字节）
-export const VER = 'fx/609-fx-trigger.js V6.4.1';
+// V6.4.2 | 2027-01-01 气泡与语音同源：有语音台词的角色由 362 用「实际念出的那句」弹字幕，609 不再先弹 001 台词池的另一句；无语音角色仍回落原气泡
+export const VER = 'fx/609-fx-trigger.js V6.4.2';
 
 import { getKillTaunt } from '../core/203-battle-utils.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -30,15 +31,21 @@ export function shakeTarget(uid, durationMs = 350) {
 export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, isBlock, dmg, waveTaunt, waveUnit, attackerRole, markBurst) {
     if (isFxSkipped()) return;
     const landed = !isBlock && !isMiss && !isDodge;
+    let attackerVoiceHandled = false;
     if (isDead && unitA && landed) {
         if (!isVoiceReplayMode()) {
             let killTaunt = getKillTaunt(unitA);
-            clock.wait(0).then(() => { if (!isVoiceReplayMode()) showDanmaku(unitA, killTaunt); voiceOnTaunt(unitA, 'kill', killTaunt); });
+            clock.wait(0).then(() => {
+                if (isVoiceReplayMode()) return;
+                // 先让语音层选句：选了哪句就由它弹同句字幕；没有语音台词的角色才回落 001 台词池的击杀气泡
+                const handled = voiceOnTaunt(unitA, 'kill', killTaunt);
+                if (!handled) showDanmaku(unitA, killTaunt);
+            });
         }
     } else if (unitA && landed) {
-        // 角色语音不再等 1/6 概率的攻击台词气泡：每次出手命中即对攻击者触发（间隔/冷却/轮换由 305 管）；
+        // 角色语音不再等 1/6 概率的攻击台词气泡：每次出手命中即对攻击者触发（间隔/冷却/轮换由 362 管）；
         //   若本击恰好抽中攻击者台词，把气泡原文传下去让语音与气泡逐字对齐
-        voiceOnTaunt(unitA, 'attack', waveTaunt && waveUnit === unitA ? waveTaunt : null);
+        attackerVoiceHandled = !!voiceOnTaunt(unitA, 'attack', waveTaunt && waveUnit === unitA ? waveTaunt : null);
     }
     if (!isDead && landed && waveTaunt && waveUnit && !isVoiceReplayMode()) {
         let delay = 0;
@@ -47,7 +54,18 @@ export function _triggerFX(fxSnapshot, unitA, unitD, isDead, isDodge, isMiss, is
         else delay = 400;
         // 防守方波动嘲讽：气泡显示时触发（仅当说话者不是攻击者本人，避免和上面同帧重复触发）
         const defenderSpeaks = waveUnit !== unitA;
-        clock.wait(delay).then(() => { if (!isVoiceReplayMode()) showDanmaku(waveUnit, waveTaunt); if (defenderSpeaks) voiceOnTaunt(waveUnit, 'attack', waveTaunt); });
+        // 攻击者自己的台词已由语音层用同一句弹过字幕（attackerVoiceHandled）→ 不再补弹旧池子的气泡
+        if (!(waveUnit === unitA && attackerVoiceHandled)) {
+            clock.wait(delay).then(() => {
+                if (isVoiceReplayMode()) return;
+                if (defenderSpeaks) {
+                    const handled = voiceOnTaunt(waveUnit, 'attack', waveTaunt);
+                    if (!handled) showDanmaku(waveUnit, waveTaunt);
+                } else {
+                    showDanmaku(waveUnit, waveTaunt);
+                }
+            });
+        }
     }
     if (unitA && unitD) {
         // 攻击音效与飞撞/箭矢同步触发

@@ -1,7 +1,7 @@
 {
- "ver": "e6ec7f6e890ee3e51dd08c59876f1cf351a4510c151be8ece1abc07e9d608c76",
+ "ver": "4ba1c7052a729214aeca78f11c94639cd87d276906dd4717e6a8b5be87cf4163",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 292,
+ "count": 295,
  "files": [
   [
    "content/001-game-data.json",
@@ -273,7 +273,7 @@
   ],
   [
    "core/263-effect-instance-catalog.js",
-   "c48c72fc22ae39d8945cb06b523dd669dc0e13649085490567c8f9fdc84a55f3"
+   "9fe79af1aa27ee724e97e3f7e86e8693a535d9e2dc0e4d33b49699b5ecbadb34"
   ],
   [
    "core/264-state-field-registry.js",
@@ -281,7 +281,7 @@
   ],
   [
    "fx/601-danmaku.js",
-   "b105a31e09c51f972d88d81db272f541f71526470831db85d84728f8c81c77b9"
+   "8a2b3be6cb27464753686afa96974b782c446927cf361c825831fb6bec3296ad"
   ],
   [
    "fx/601-effects.js",
@@ -325,7 +325,7 @@
   ],
   [
    "fx/609-fx-trigger.js",
-   "3144386db853541b9a2fdce9e2928bbd16ca0b4e83d531316bc62c69f14d7c98"
+   "c6e8bc81016ab71ffbe4ee2abafdafea7ef78333c971930ede0169101fa83850"
   ],
   [
    "fx/610-fx-subscriber.js",
@@ -405,7 +405,19 @@
   ],
   [
    "fx/626-ult-cutin.js",
-   "51ab7f3c27e43307c8c08fb7cb2f0ddfeb9e41001300ab2f4d3d3f2fa7ea0265"
+   "636a887e451736b22e84117f2ec248586e8baf62ec88716e2d024e41c1de0dc2"
+  ],
+  [
+   "fx/627-ult-cutin-specs.js",
+   "c4e49fa26187667c53f7789e810e9baa995b28cad39175626f32062ae8c41030"
+  ],
+  [
+   "fx/628-ult-cutin-canvas.js",
+   "10dee50329d7d0ffe3899c29a6f0bd71a887ba3f520b630505545ef19f50f35e"
+  ],
+  [
+   "fx/629-ult-cutin-prewarm.js",
+   "fd5980aa4695cbf430721c463c77e86228bc89c0acf5783f982b839050bc6d8a"
   ],
   [
    "index.html",
@@ -721,7 +733,7 @@
   ],
   [
    "modules/362-voice-lines.js",
-   "c45a7c70737cf8076933adca59ff4f14f6b16630e02a9bd65470028954ab7643"
+   "316bafb2b14a2cd8aaeb83d57b2e11a0d16e4e48d72cb5eebeae0c7a07e04611"
   ],
   [
    "modules/363-six-sects-team-builder.js",
@@ -753,7 +765,7 @@
   ],
   [
    "modules/370-audio-voice.js",
-   "857fbc295917189b63ee5cf2857450d97d4bdd0b4ade3253994762e2ee92e602"
+   "06bc4ba8ca62cf1750ca6964b85b954ba7c5c0f51a98a6a9ff53aa804585720f"
   ],
   [
    "modules/371-audio-sfx.js",
@@ -921,7 +933,7 @@
   ],
   [
    "render/414-role-cards.js",
-   "824bacc18a3a65ddfc597c98b930a01bc7d47be3d3a126c0112c98687a0cae08"
+   "2ae8eab0fa360eb995f61b28fad840e39bd9766b74b98d7475bf92486a8fa940"
   ],
   [
    "render/415-actions-translate.js",
@@ -985,7 +997,7 @@
   ],
   [
    "render/430-grid-cell-labels.js",
-   "e05b2552f0d0a56401ca7b52ec71bfa73a7c9d12926d34488bf7c9ee48c54a31"
+   "722c6517814a4e67231376f58bef275a00ceb20de0cfcef80975f3d1ed6ccc1d"
   ],
   [
    "tsconfig.json",

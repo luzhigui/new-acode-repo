@@ -1,15 +1,16 @@
 // modules/362-voice-lines.js — 角色语音台词表 + 触发规则（攻击/击杀 + 精英特殊事件）
 // 生命周期：台词表只登记 assets/voice/*.wav 地址（懒加载）→ 战斗里命中/击杀/特殊事件首次触发时按需加载并播放（fx/610、player/504 调 voiceOnTaunt / voiceOnEvent / voiceOnFact）
 // 播放自然化：击杀句短淡出打断；正常速度最多留 1 条待播队列（1.5s 过期丢弃）；特殊事件句优先于攻击句，自带事件冷却；4x/8x 不排队、8x 只留击杀句
-// 台词同步：选句即通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡（不依赖语音静音/缓存/播放成功）；fx/601 做同单位短窗去重/替换，609 已弹同句不会双气泡
+// V1.13.0 | 2027-01-01 听感修正：句尾留 380ms 静音再起下一句；语音字幕至少停 2.8s 且覆盖整句语音时长+0.7s（解决字幕一闪而过看不清）
+// 台词同步：选句即通过 FX_SIGNALS.DANMAKU 在角色头顶弹同句台词气泡（不依赖语音静音/缓存/播放成功）；fx/601 做同单位短窗去重/替换；609 只在无语音台词时才弹通用气泡，保证画面字幕=实际念出的那句
 // 战报记录：实际起播时回调 setVoicePlayHook 注入的记录器（player/513 写入当前战报步 voiceLines）
 // 战报回放：进入回放时 setVoiceReplayMode(true) 静默实时触发，由 voiceOnReplayStep 按步消费录制的 voiceLines（字幕+语音）
 // 台词表真源：content/004-voice-lines.json（本文件只留加载/触发/播放规则）
 // 预估字节数：约 16.4 KB（16758 字节）
 // V1.12.1 | 2026-12-25 voiceOnFact 删除旧 factType 分支（事件音统一走源头 voiceCue）
-export const VER = 'modules/362-voice-lines.js V1.12.1';
+export const VER = 'modules/362-voice-lines.js V1.13.0';
 
-import { ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying } from './370-audio-voice.js';
+import { ensureVoiceLoaded, isVoiceLoaded, isVoiceOutputEnabled, playVoiceBuffer, isVoicePlaying, getVoiceDuration } from './370-audio-voice.js';
 import { GlobalStore, getBattleUnits } from '../infra/104-global-store.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
@@ -26,6 +27,9 @@ const RULES = {
     eventCooldownMs: 6000,  // 同一角色同一特殊事件的默认冷却
     fastSpeedMs: 160,       // speed ≤160（4x/8x）视为高速：不排队，忙时直接丢攻击句
     killOnlySpeedMs: 80,    // speed ≤80（8x）只留击杀句
+    voiceTailGapMs: 380,    // 一句语音播完后的静音尾巴：下一句至少等这么久再开口，免得两句话粘在一起
+    voiceSubtitleMinMs: 2800, // 语音字幕最短停留（正常速度下也够看清一句话）
+    voiceSubtitlePadMs: 700,  // 字幕比语音本身再多停这么久（已缓存时按真实音频时长算）
 };
 // 高频事件单独拉长冷却，避免刷屏
 const EVENT_COOLDOWNS = {
@@ -42,6 +46,8 @@ const _cursor = new Map();
 let _pending = null;        // 最多 1 条待播句（后来的覆盖旧的；事件句优先于攻击句）
 let _flushTimer = null;
 let _playToken = 0;         // 懒加载回调判新旧：新句起播后旧的回调作废
+let _lastVoiceEndAt = 0;    // 上一句语音结束时刻（近似：轮询发现 isVoicePlaying 由真转假时记下）
+let _voiceWasPlaying = false;
 let _replayMode = false;    // 战报回放模式：静默实时触发，只播 voiceLines 录制轨
 
 function getSpeedMs() {
@@ -70,9 +76,27 @@ function emitVoiceBubble(unit, text, opts) {
     const u = resolveLiveUnit(unit) || unit;
     if (!u || u.pos == null || u.camp == null) return false;
     try {
-        eventBus.emit(FX_SIGNALS.DANMAKU, { unit: u, text });
+        eventBus.emit(FX_SIGNALS.DANMAKU, { unit: u, text, opts });
         return true;
     } catch (e) { return false; }
+}
+
+// 语音字幕停留时长：至少 2.8s，按字数兜底，已缓存时直接覆盖整句语音 + 0.7s
+function voiceBubbleLife(line) {
+    const text = String((line && line.text) || '');
+    const durMs = Math.round((getVoiceDuration(line.key) || 0) * 1000);
+    return Math.max(
+        RULES.voiceSubtitleMinMs,
+        text.length * 220 + 900,
+        durMs > 0 ? durMs + RULES.voiceSubtitlePadMs : 0
+    );
+}
+
+// 记录语音「由在播转为播完」的时刻，并返回尾静音还剩多久；playLine 真正起播时会置 _voiceWasPlaying
+function voiceTailLeft(now) {
+    if (isVoicePlaying()) { _voiceWasPlaying = true; return 0; }
+    if (_voiceWasPlaying) { _voiceWasPlaying = false; _lastVoiceEndAt = now; }
+    return _lastVoiceEndAt ? Math.max(0, RULES.voiceTailGapMs - (now - _lastVoiceEndAt)) : 0;
 }
 
 // 实际起播回调（战报记录用）：setVoicePlayHook(fn) 注入；fn 收到 { name, kind, text, at }
@@ -102,17 +126,18 @@ function notifyVoicePlayed(line, unit) {
 function playLine(line, unit, opts) {
     const token = ++_playToken;
     const noRecord = !!(opts && opts.noRecord);
-    const subtitleShown = emitVoiceBubble(unit, line.text, opts);
+    const bubbleOpts = Object.assign({}, opts || {}, { life: voiceBubbleLife(line) });
+    const subtitleShown = emitVoiceBubble(unit, line.text, bubbleOpts);
     if (isVoiceLoaded(line.key)) {
         const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-        if (played && !noRecord) notifyVoicePlayed(line, unit);
+        if (played) { _voiceWasPlaying = true; if (!noRecord) notifyVoicePlayed(line, unit); }
         return played || subtitleShown;   // 字幕已出也按“已占一档”处理，静音时不至于每击都刷气泡
     }
     if (!isVoiceOutputEnabled()) return subtitleShown;
     ensureVoiceLoaded(line.key).then(ok => {
         if (ok && token === _playToken) {
             const played = playVoiceBuffer(line.key, RULES.voiceVolume);
-            if (played && !noRecord) notifyVoicePlayed(line, unit);
+            if (played) { _voiceWasPlaying = true; if (!noRecord) notifyVoicePlayed(line, unit); }
         }
     });
     return true; // 按已起播处理：避免同一句未加载完时被连续触发堆积
@@ -142,7 +167,9 @@ function flushPending() {
         log({ t: now, name: p.name, kind: p.kind, text: p.text, line: p.line.text, played: false, why: 'ttl' });
         return;
     }
-    if (isVoicePlaying()) { scheduleFlush(100); return; }
+    if (isVoicePlaying()) { _voiceWasPlaying = true; scheduleFlush(100); return; }
+    const tailLeft = voiceTailLeft(now);
+    if (tailLeft > 0) { scheduleFlush(Math.min(100, Math.max(30, tailLeft))); return; }
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
     if (gapLeft > 0) { scheduleFlush(Math.min(100, Math.max(30, gapLeft))); return; }
     if (!p.isEvent && now - (_lastUnitAt.get(p.name) || 0) < RULES.unitCooldownMs) {
@@ -173,6 +200,8 @@ export function setVoiceReplayMode(on) {
     if (_flushTimer) { clearTimeout(_flushTimer); _flushTimer = null; }
     _pending = null;
     _playToken++;
+    _lastVoiceEndAt = 0;
+    _voiceWasPlaying = false;
 }
 export function isVoiceReplayMode() { return _replayMode; }
 
@@ -201,7 +230,7 @@ export function voiceOnReplayStep(entries) {
         const line = findReplayLine(entry);
         const unit = { name: entry.name || '', uid: entry.uid, camp: entry.camp, pos: entry.pos };
         if (line) playLine(line, unit, { noRecord: true });
-        else emitVoiceBubble(unit, entry.text);
+        else emitVoiceBubble(unit, entry.text, { life: Math.max(RULES.voiceSubtitleMinMs, String(entry.text || '').length * 220 + 900) });
         count++;
     }
     return count;
@@ -244,8 +273,10 @@ export function voiceOnTaunt(unit, kind, text) {
         return false;
     }
     const busy = isVoicePlaying();
+    if (busy) _voiceWasPlaying = true;
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
-    if (!busy && gapLeft <= 0) {
+    const tailLeft = busy ? 0 : voiceTailLeft(now);
+    if (!busy && gapLeft <= 0 && tailLeft <= 0) {
         _pending = null;
         const played = playLine(line, unit);
         if (played) {
@@ -265,7 +296,8 @@ export function voiceOnTaunt(unit, kind, text) {
     }
     _pending = { name, kind, text, line, at: now, unit };
     log({ t: now, name, kind, text, line: line.text, played: false, why: 'queued' });
-    scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
+    const waitLeft = Math.max(gapLeft, tailLeft, 0);
+    scheduleFlush(Math.min(100, Math.max(30, waitLeft > 0 ? waitLeft : 80)));
     return false;
 }
 
@@ -295,8 +327,10 @@ export function voiceOnEvent(unit, eventId, opts) {
         return false;
     }
     const busy = isVoicePlaying();
+    if (busy) _voiceWasPlaying = true;
     const gapLeft = RULES.attackGapMs - (now - _lastAnyAt);
-    if (!busy && gapLeft <= 0) {
+    const tailLeft = busy ? 0 : voiceTailLeft(now);
+    if (!busy && gapLeft <= 0 && tailLeft <= 0) {
         _pending = null;
         const played = playLine(line, unit);
         if (played) {
@@ -312,7 +346,8 @@ export function voiceOnEvent(unit, eventId, opts) {
     }
     _pending = { name, kind: 'event:' + eventId, isEvent: true, text: line.text, line, at: now, ttl: 2500, unit };
     log({ t: now, name, kind: 'event:' + eventId, text: line.text, line: line.text, played: false, why: 'queued(event)' });
-    scheduleFlush(Math.min(100, Math.max(30, gapLeft > 0 ? gapLeft : 80)));
+    const waitLeft = Math.max(gapLeft, tailLeft, 0);
+    scheduleFlush(Math.min(100, Math.max(30, waitLeft > 0 ? waitLeft : 80)));
     return false;
 }
 

@@ -1,6 +1,7 @@
 // fx/601-danmaku.js — 战斗弹幕气泡（对象池/去重/显示）；从 fx/601 按职责拆出
 // 预估字节数：约 3.0 KB（3000 字节）
-export const VER = 'fx/601-danmaku.js V1.0.0';
+// V1.1.0 | 2027-01-01 弹幕支持 opts.life 自定义存活时长（语音字幕按语音长度延长，不再被速度档截短）
+export const VER = 'fx/601-danmaku.js V1.1.0';
 import { CAMP_TYPES } from '../infra/106-battle-enums.js';
 import { snapshotUnitCell } from './611-fx-ref-manager.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -46,7 +47,9 @@ export function showDanmaku(unit, text, opts) {
     }
     // 存活时长读参数表（bubbleLife），按当前 speed 档位；取不到回落 3500
     const speedKey = GlobalStore.get('speed') || 300;
-    const life = getPerfParam('bubbleLife', speedKey) || 3500;
+    const baseLife = getPerfParam('bubbleLife', speedKey) || 3500;
+    const optLife = opts && Number(opts.life);
+    const life = (optLife > 0) ? Math.max(baseLife, optLife) : baseLife;
     acquireFromPool('danmaku', (bubble) => {
         bubble._dkKey = dkKey;
         bubble.textContent = text;
