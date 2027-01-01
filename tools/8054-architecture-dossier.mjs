@@ -1,5 +1,7 @@
 // tools/8054-architecture-dossier.mjs — 角色机制档案 + type handler 终态分类表（只读信息工具，不是门禁）
-// 预估字节数：约 8 KB
+// 预估字节数：约 10.5 KB
+// V1.1.0 | 2027-01-01 P3：--effects/--state 优先读 core/263 效果实例登记目录与 core/264 state 字段登记表（元数据真源），
+//   源码正则只做引用位置兜底；未登记只告警不拦；旧表格列/JSON 字段保持兼容。
 // V1.0.0 | 2026-12-29 架构持续优化 1+2：输入角色名输出「内容声明 / 积木 / 技能卡 / 出现文件」总览；
 //   --handlers 输出 core/219 剩余 29 个 type handler 的终态归属分类；--json 输出机器可读结果。
 // 用法：
@@ -11,6 +13,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
+
+// 登记面元数据加载：读单一真源文件后用 data URL 动态 import（避免 Node 对无 type:module 的 .js 反复告警）。
+const registryModuleCache = new Map();
+async function loadRegistryModule(relPath) {
+    if (registryModuleCache.has(relPath)) return registryModuleCache.get(relPath);
+    try {
+        const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+        const mod = await import(`data:text/javascript;base64,${Buffer.from(src, 'utf8').toString('base64')}`);
+        registryModuleCache.set(relPath, mod);
+        return mod;
+    } catch (err) {
+        console.error(`⚠ 登记表加载失败 ${relPath}：${err.message}`);
+        registryModuleCache.set(relPath, null);
+        return null;
+    }
+}
+
+const catalogMod = await loadRegistryModule('core/263-effect-instance-catalog.js');
+const stateRegistryMod = await loadRegistryModule('core/264-state-field-registry.js');
+const EFFECT_CATALOG = catalogMod && catalogMod.EFFECT_INSTANCE_CATALOG ? catalogMod.EFFECT_INSTANCE_CATALOG : null;
+const STATE_FIELD_REGISTRY = stateRegistryMod && stateRegistryMod.STATE_FIELD_REGISTRY ? stateRegistryMod.STATE_FIELD_REGISTRY : null;
+const STATE_OWNER_LABELS = (stateRegistryMod && stateRegistryMod.STATE_FIELD_OWNER_LABELS) || {};
+const STATE_RESET_LABELS = (stateRegistryMod && stateRegistryMod.STATE_FIELD_RESET_LABELS) || {};
+
 const gd = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', '001-game-data.json'), 'utf8'));
 const chars = gd.characters || {};
 const names = Object.keys(chars);
@@ -163,6 +189,21 @@ function collectEffectKinds() {
     return [...map.entries()].sort((a, b) => b[1].length - a[1].length).map(([kind, refs]) => ({ kind, refs }));
 }
 
+function collectStateFields() {
+    const counter = new Map();
+    for (const { src } of srcFiles) {
+        const re = /\.state\.(_[A-Za-z0-9_]+)\s*=(?!=)|\.state\.(_[A-Za-z0-9_]+)\b/g;
+        let m;
+        while ((m = re.exec(src))) {
+            const key = m[1] || m[2];
+            const rec = counter.get(key) || { key, reads: 0, writes: 0 };
+            if (m[1]) rec.writes++; else rec.reads++;
+            counter.set(key, rec);
+        }
+    }
+    return [...counter.values()].sort((a, b) => (b.writes + b.reads) - (a.writes + a.reads));
+}
+
 function printRole(d) {
     console.log(`══ 角色机制档案：${d.name} ══`);
     console.log(`技能键（${d.skills.length}）：${d.skills.join('、') || '无'}`);
@@ -200,39 +241,94 @@ if (args.includes('--handlers')) {
     }
 } else if (args.includes('--effects')) {
     const kinds = collectEffectKinds();
-    if (json) console.log(JSON.stringify(kinds, null, 2));
-    else {
-        console.log(`core/248 效果实例 kind 使用清单（${kinds.length} 个）`);
-        console.log('kind\t引用数\t位置（前 6 处）');
-        for (const k of kinds) console.log(`${k.kind}\t${k.refs.length}\t${k.refs.slice(0, 6).join('、')}`);
-    }
-} else if (args.includes('--state')) {
-    const counter = new Map();
-    for (const { src } of srcFiles) {
-        const re = /\.state\.(_[A-Za-z0-9_]+)\s*=(?!=)|\.state\.(_[A-Za-z0-9_]+)\b/g;
-        let m;
-        while ((m = re.exec(src))) {
-            const key = m[1] || m[2];
-            const rec = counter.get(key) || { key, reads: 0, writes: 0 };
-            if (m[1]) rec.writes++; else rec.reads++;
-            counter.set(key, rec);
+    const catalog = EFFECT_CATALOG || {};
+    const rows = kinds.map(k => {
+        const meta = catalog[k.kind] || null;
+        return {
+            kind: k.kind,
+            refs: k.refs,
+            registered: !!meta,
+            owner: meta ? meta.owner : null,
+            fields: meta ? meta.fields : null,
+            lifecycle: meta ? meta.lifecycle : null,
+            badge: meta ? meta.badge : null,
+            summary: meta ? meta.summary : null
+        };
+    });
+    const missing = rows.filter(r => !r.registered).map(r => r.kind);
+    const scanned = new Set(rows.map(r => r.kind));
+    const extra = Object.keys(catalog).filter(k => !scanned.has(k));
+    if (json) {
+        console.log(JSON.stringify(rows, null, 2));
+    } else {
+        console.log(`core/248 效果实例 kind 使用清单（${rows.length} 个）`);
+        console.log('kind\t引用数\t位置（前 6 处）\t归属\t关键字段\t持续/清理\t徽章');
+        for (const k of rows) {
+            const fields = Array.isArray(k.fields) && k.fields.length ? k.fields.join(',') : '-';
+            console.log(`${k.kind}\t${k.refs.length}\t${k.refs.slice(0, 6).join('、')}\t${k.owner || '未登记'}\t${fields}\t${k.lifecycle || '-'}\t${k.badge || '-'}`);
         }
+        const registeredCount = rows.length - missing.length;
+        console.log(`登记覆盖：${registeredCount}/${rows.length}（core/263-effect-instance-catalog.js）${missing.length ? ` · 未登记 ${missing.length} 个` : ''}`);
     }
-    const rows = [...counter.values()].sort((a, b) => (b.writes + b.reads) - (a.writes + a.reads));
+    if (missing.length) console.error(`⚠ 未登记效果实例 kind ${missing.length} 个：${missing.join('、')}（请补 core/263-effect-instance-catalog.js；只告警不拦截）`);
+    if (!EFFECT_CATALOG) console.error('⚠ 未加载 core/263-effect-instance-catalog.js，已按未登记展示');
+    else if (extra.length) console.error(`⚠ 登记表有 ${extra.length} 个 kind 未被源码扫描命中：${extra.join('、')}`);
+} else if (args.includes('--state')) {
+    const rows = collectStateFields().map(r => {
+        const meta = (STATE_FIELD_REGISTRY || {})[r.key] || null;
+        return {
+            key: r.key,
+            reads: r.reads,
+            writes: r.writes,
+            registered: !!meta,
+            owner: meta ? meta.owner : null,
+            ownerLabel: meta ? (STATE_OWNER_LABELS[meta.owner] || meta.owner) : null,
+            reset: meta ? meta.reset : null,
+            resetLabel: meta ? (STATE_RESET_LABELS[meta.reset] || meta.reset) : null,
+            writer: meta ? meta.writer : null,
+            type: meta ? meta.type : null,
+            default: meta ? meta.default : null,
+            summary: meta ? meta.summary : null
+        };
+    });
+    const missing = rows.filter(r => !r.registered).map(r => r.key);
+    const scannedKeys = new Set(rows.map(r => r.key));
+    const extra = Object.keys(STATE_FIELD_REGISTRY || {}).filter(k => !scannedKeys.has(k));
     if (json) console.log(JSON.stringify(rows, null, 2));
     else {
         console.log(`state._ 字段使用清单（${rows.length} 个字段；按总引用降序）`);
-        console.log('字段\t写\t读');
-        for (const r of rows) console.log(`${r.key}\t${r.writes}\t${r.reads}`);
+        console.log('字段\t写\t读\t归属\t重置周期\t唯一写出口\t登记');
+        for (const r of rows) console.log(`${r.key}\t${r.writes}\t${r.reads}\t${r.ownerLabel || '未登记'}\t${r.resetLabel || '-'}\t${r.writer || '-'}\t${r.registered ? '✓' : '✗'}`);
+        const registeredCount = rows.length - missing.length;
+        console.log(`登记覆盖：${registeredCount}/${rows.length}（core/264-state-field-registry.js）${missing.length ? ` · 未登记 ${missing.length} 个` : ''}`);
     }
+    if (missing.length) console.error(`⚠ 未登记 state._ 字段 ${missing.length} 个：${missing.join('、')}（请补 core/264-state-field-registry.js；只告警不拦截）`);
+    if (!STATE_FIELD_REGISTRY) console.error('⚠ 未加载 core/264-state-field-registry.js，已按未登记展示');
+    else if (extra.length) console.error(`⚠ 登记表有 ${extra.length} 个字段当前未被源码扫描命中：${extra.join('、')}`);
 } else if (args.includes('--summary')) {
     const handlers = parseHandlers();
     const classified = handlers.filter(h => HANDLER_TARGET[h.type]);
     const cards = parseCards();
     const kinds = collectEffectKinds();
-    const summary = { characters: names.length, abilityCards: cards.length, typeHandlers: handlers.length, classifiedHandlers: classified.length, effectInstanceKinds: kinds.length };
+    const stateRows = collectStateFields();
+    const catalogCount = EFFECT_CATALOG ? Object.keys(EFFECT_CATALOG).length : 0;
+    const catalogCovered = EFFECT_CATALOG ? kinds.filter(k => !!EFFECT_CATALOG[k.kind]).length : 0;
+    const stateRegistryCount = STATE_FIELD_REGISTRY ? Object.keys(STATE_FIELD_REGISTRY).length : 0;
+    const stateCovered = STATE_FIELD_REGISTRY ? stateRows.filter(r => !!STATE_FIELD_REGISTRY[r.key]).length : 0;
+    const summary = {
+        characters: names.length,
+        abilityCards: cards.length,
+        typeHandlers: handlers.length,
+        classifiedHandlers: classified.length,
+        effectInstanceKinds: kinds.length,
+        effectCatalogRegistered: catalogCovered,
+        effectCatalogTotal: catalogCount,
+        stateFields: stateRows.length,
+        stateFieldRegistryRegistered: stateCovered,
+        stateFieldRegistryTotal: stateRegistryCount
+    };
     if (json) console.log(JSON.stringify(summary, null, 2));
-    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）· 效果实例 kind ${summary.effectInstanceKinds}`);
+    else console.log(`架构总览：角色 ${summary.characters} · 技能卡 ${summary.abilityCards} · type handler ${summary.typeHandlers}（已分类 ${summary.classifiedHandlers}）· 效果实例 kind ${summary.effectInstanceKinds}（登记 ${summary.effectCatalogRegistered}/${summary.effectCatalogTotal}）· state 字段 ${summary.stateFields}（登记 ${summary.stateFieldRegistryRegistered}/${summary.stateFieldRegistryTotal}）`);
 } else {
     const target = args.find(a => !a.startsWith('--'));
     if (target) {
