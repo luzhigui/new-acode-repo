@@ -3,7 +3,8 @@
 // V1.0.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.0.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出团队增益函数
-export const VER = 'modules/355-team-hex-bonuses.js V1.0.2';
+export const VER = 'modules/355-team-hex-bonuses.js V1.0.3';
+// V1.0.3 | 2027-01-01 P0 第四批：背水一战易伤由本模块经 219 受伤倍率提供者提供给 core/231，core 不点名 lastStand
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
@@ -17,6 +18,7 @@ import { applyFortifyDef, applyHolyFlame_Normal, applyHolyFlame_Sister, applyHol
 import { emitHpChange, applyStatChange, refreshMaxHp, query, addMod, removeModsByGroup, recordHpAudit, stealHealByHook, setHpLossHook, isSisterHexEnhanced } from '../core/214-battle-shared.js';
 import { findFreePos } from '../core/205-battle-horse.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { registerDamageTakenMultiplierProvider } from '../core/219-mechanic-registry.js';
 // 背水一战账本（原 state._lastStandTriggered / _lastStandTakenMul / _lastStandLeechRatio）
 const _lastStandOf = (u) => getEffectInstance(u, 'lastStand') || {};
 const _setLastStand = (u, patch) => {
@@ -267,3 +269,10 @@ export function applyUnityBonus(unit, team, activeBuffs, log) {
         }
     }
 }
+
+// P0 第四批：背水一战易伤由本模块经 219 提供给 core/231，core 不点名 lastStand
+registerDamageTakenMultiplierProvider('lastStandTakenMul', (target) => {
+    const ls = getEffectInstance(target, 'lastStand');
+    if (ls && ls.takenMul > 1) return { label: '背水一战易伤', value: ls.takenMul };
+    return null;
+});

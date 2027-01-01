@@ -9,7 +9,8 @@
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.8';
+export const VER = 'core/233-state-schema-data.js V1.0.9';
+// V1.0.9 | 2027-01-01 第十七批：_maxHpLock / _lurking / _huQingNiuField 迁入 core/248 效果实例，保留默认值兼容旧快照
 
 /** 字段类型：决定 clone 时的拷贝方式 */
 export const STATE_FIELD_TYPES = Object.freeze({
@@ -439,7 +440,7 @@ export const BATTLE_STATE_SCHEMA = {
     // 上限锁（庄铮·断锤三式）：有值时 getStat('maxHp') 直接返回该绝对值，无视一切词条增删。
     //   不能用差值 add 词条模拟——差值按「锁定时实时值」算，会把当时生效的 ttl:'round' 词条
     //   （carry 的 +maxHp 等）算进去；回合末清临时词条后 base+差值变负数、被 refreshMaxHp 夹到 1。
-    _maxHpLock:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _maxHpLock:              { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] 第十七批退役：改读 duanChuiMaxHpLock 效果实例
     // 单次受伤上限（0 = 不限）：core/214 直扣血与 core/212 攻击扣血两条出口共读这一个字段。
     // 例外清单（`applyStatChange` 第 8 参 ignoreCap=true 的唯一合法调用方）：**只有 `killUnit`**——
     //   「死亡收口把血归零」不是一次受伤，不吃本上限（否则会截在 0 以上，造出 alive=false 却 hp>0 的分裂状态）。
@@ -448,10 +449,10 @@ export const BATTLE_STATE_SCHEMA = {
     // 彭莹玉·双面观音（modules/338）：女装剩余回合 / 是否已进入过女装
     _crossdressRounds:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     // 2026-11-29 补登（828 F 段扫出的 6 个漏登记字段：范遥潜伏/仇怨、胡青牛医场、小昭·姊定时护盾队列）
-    _lurking:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _lurking:                { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 第十七批退役：改读 fanYaoLurk 效果实例
     _fanYaoRevealed:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _fanYaoFeudCount:        { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _huQingNiuField:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _huQingNiuField:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 第十七批退役：改读 huQingNiuField 效果实例
     _huQingNiuAnnounced:     { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：胡青牛坐诊已公告改存效果实例 huQingNiuAnnounced（实例存在即已公告）
     _timedShieldQueue:       { type: STATE_FIELD_TYPES.ARRAY,   default: [] },   // [AUX] // 已退役：改存 core/248 效果实例 timedShields.items（原字段保留兼容旧快照）
     _crossdressRolled:       { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]

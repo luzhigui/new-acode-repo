@@ -8,12 +8,14 @@
 //   · 外部伤害不再由空见手动喊信号。旧 createKongJianComponent 保留为空工厂（兼容旧引用）。
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { getBattleRng, addMod, refreshMaxHp, emitHpChange } from '../core/214-battle-shared.js';
-import { SIGNAL_TYPES, BUFF_TYPES } from '../infra/106-battle-enums.js';
+import { SIGNAL_TYPES, BUFF_TYPES, FACT_TYPES } from '../infra/106-battle-enums.js';
 import { pushSkillAnnounce, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { teamOf, enemyTeamOf } from '../core/203-battle-utils.js';
 import { registerAbilityCard, writeState } from '../core/247-ability-context.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
-export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.2';
+import { registerImmuneShieldConsumeHook } from '../core/219-mechanic-registry.js';
+export const VER = 'modules/316-elite-sixsects-kongjian.js V1.3.3';
+// V1.3.3 | 2027-01-01 P0 第四批：攻击保底/溅射护罩消费改由本模块经 219 钩子接管，core 不点名 kongJianShield
 
 // 触发监听排在常规 afterDamage 之后（吸血/嗜血/乘风等在 20~35），保证溅射受伤也记进待发队列
 const TRIGGER_PRIORITY = 55;
@@ -273,3 +275,20 @@ export function createKongJianComponent() {
         register() {}
     };
 }
+// P0 第四批：引擎攻击保底与溅射的护罩消费改由本模块经 219 钩子接管，core 不点名 kongJianShield
+registerImmuneShieldConsumeHook('kongJianShieldFallback', (target, ctx = {}) => {
+    if (!target || !target.state) return null;
+    const sh = getEffectInstance(target, 'kongJianShield');
+    if (!sh) return null;
+    if (ctx.phase === 'splash') {
+        removeEffectInstance(target, 'kongJianShield');
+        if (ctx.log) ctx.log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
+            unitName: sh.sourceName || '金刚不坏', unitUid: sh.sourceUid || target.uid, camp: target.camp,
+            skillName: '金刚不坏', note: `🛡️ 金刚不坏：${target.name} 的护罩挡下溅射`,
+            shieldBreak: true, shieldTargetUid: target.uid
+        } });
+        return { intercepted: true };
+    }
+    removeEffectInstance(target, 'kongJianShield');
+    return { immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' };
+});

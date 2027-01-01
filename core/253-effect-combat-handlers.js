@@ -6,7 +6,8 @@ import { getStatePermShield, getStateShield, setStatePermShield, setStateShield 
 // V1.1.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V1.1.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/253-effect-combat-handlers.js V1.1.2';
+export const VER = 'core/253-effect-combat-handlers.js V1.1.3';
+// V1.1.3 | 2027-01-01 P0 第四批：溅射护罩消费改走 219 注册钩子，核心不点名 kongJianShield
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -18,26 +19,21 @@ import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
 import { applyAllDamageLeech } from './252-effect-heal-handlers.js';
 import { getExtraShieldPool, setExtraShieldPool } from './229-battle-shield-ops.js';
-import { getEffectInstance, removeEffectInstance } from './248-effect-instances.js';
+import { getImmuneShieldConsumeHooks } from './219-mechanic-registry.js';
 registerEffectHandler(EFFECT_TYPES.SPLASH, (ctx) => {
     const executed = [];
     for (const decl of ctx.decls) {
         if (!decl.targets || decl.targets.length === 0) continue;
         for (const st of decl.targets) {
             if (!st.alive) continue;
-            // 金刚不坏护罩（空见）：吸收一次伤害——不扣血、不发 SPLASH_DAMAGED（被挡=没受伤，不触发"友方受伤"）
-            const kjShield = st.state ? getEffectInstance(st, 'kongJianShield') : null;
-            if (kjShield) {
-                const sh = kjShield;
-                removeEffectInstance(st, 'kongJianShield');
-                if (ctx.log) ctx.log.push({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: {
-                    unitName: sh.sourceName || '金刚不坏', unitUid: sh.sourceUid || st.uid, camp: st.camp,
-                    skillName: '金刚不坏', note: `🛡️ 金刚不坏：${st.name} 的护罩挡下溅射`,
-                    // 溅射不经 BEFORE_DAMAGE_APPLY，产生不了 IMMUNE fact，靠这里捎带 shieldBreak 补碎裂演出
-                    shieldBreak: true, shieldTargetUid: st.uid
-                } });
-                continue;
+            // 通用免疫护罩拦截（如空见·金刚不坏）：由模块经 219 注册，吸收一次溅射伤害——不扣血、不发 SPLASH_DAMAGED
+            let splashShieldIntercepted = false;
+            for (const fn of getImmuneShieldConsumeHooks()) {
+                let r = null;
+                try { r = fn(st, { phase: 'splash', source: ctx.unit, log: ctx.log }); } catch (e) { /* 机制侧异常不打断溅射 */ }
+                if (r && (r.intercepted || r.immune)) { splashShieldIntercepted = true; break; }
             }
+            if (splashShieldIntercepted) continue;
             // 溅射吃护盾：顺序同 212（限时 → 临时 → 独立 → 永久）
             let splashLoss = decl.value || 0;
             if (splashLoss > 0 && st.state) {

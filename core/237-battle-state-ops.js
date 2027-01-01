@@ -10,7 +10,8 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.7';
+export const VER = 'core/237-battle-state-ops.js V1.2.8';
+// V1.2.8 | 2027-01-01 第十七批：胡青牛见死不救减疗改走 219 阶段减疗提供者，核心不点名 _huQingNiuField
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { UNIT_EVENT_TYPES, SIGNAL_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
@@ -18,7 +19,7 @@ import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
 import { getPoisonPayload } from './248-effect-instances.js';
-import { getHealMultiplierProviders, getHealReduceFlagProviders, getLethalBlowHooks } from './219-mechanic-registry.js';
+import { getHealMultiplierProviders, getHealReduceFlagProviders, getHealFieldReduceProviders, getLethalBlowHooks } from './219-mechanic-registry.js';
 import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
@@ -93,8 +94,10 @@ export function previewHeal(target, raw, rawOnly = false) {
             || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
             || hasHealReduceFlag(target, false);          // 拼命弟子等：禁疗统一走 CONFIG.HEAL_REDUCE_MULT（减疗 33%）
         if (poisoned) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
-        // 胡青牛·见死不救：全场 -33%（与寒毒同系数）
-        if (st._huQingNiuField) applied = Math.round(applied * C.HEAL_REDUCE_MULT);
+        // 阶段减疗提供者（如胡青牛·见死不救）：保持旧顺序在寒毒/统一减疗旗之后单独 round
+        for (const fn of getHealFieldReduceProviders()) {
+            try { if (fn(target)) applied = Math.round(applied * C.HEAL_REDUCE_MULT); } catch (e) { /* 机制侧异常不打断回血 */ }
+        }
     }
     // rawOnly=true：只打折、不夹 maxHp 溢出——供「满血转护盾」类机制拿应发额度
     if (rawOnly) return Math.max(0, Math.floor(applied));
@@ -171,8 +174,10 @@ export function applyStatChange(target, field, delta, source, reason, record = t
                     || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0)
                     || hasHealReduceFlag(target, false); // 拼命弟子禁疗（与寒毒/截脉共用统一乘数）
                 if (poisoned) applied = applied * C.HEAL_REDUCE_MULT;
-                // 胡青牛·见死不救：全场 -33%（与既有寒毒同写法，不额外 round）
-                if (target.state._huQingNiuField) applied = applied * C.HEAL_REDUCE_MULT;
+                // 阶段减疗提供者（如胡青牛·见死不救）：与既有寒毒同写法，不额外 round
+                for (const fn of getHealFieldReduceProviders()) {
+                    try { if (fn(target)) applied = applied * C.HEAL_REDUCE_MULT; } catch (e) { /* 机制侧异常不打断回血 */ }
+                }
             }
         }
     }

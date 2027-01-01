@@ -8,7 +8,8 @@ import { getStatePermShield, setStatePermShield } from './218-state-keys.js';
 // V1.0.1 | 2026-12-28 溢出转盾改经 core/260 状态访问器，修正写入对象为 decl.source
 // V1.0.0 | 2026-12-25 从 core/241-effect-handlers-impl.js 按效果族拆出
 
-export const VER = 'core/252-effect-heal-handlers.js V1.0.7';
+export const VER = 'core/252-effect-heal-handlers.js V1.0.8';
+// V1.0.8 | 2027-01-01 第十七批：回血原因中的见死不救改走 219 补充原因提供者，核心不点名 _huQingNiuField
 import { eventBus, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { applyStatChange, refreshMaxHp, query, emitEvent, addMod, getStat, recordHpAudit, killUnit, stealHealByHook, absorbTimedShield, absorbDamageViaHooks, emitHpChange } from './214-battle-shared.js';
 import { flushBattleEvents, fmtHp, pushFact } from '../infra/102-core-utils.js';
@@ -19,7 +20,7 @@ import { isEffectivelyAlive } from './203-battle-utils.js';
 import { resolveHealSettlement, attachHealMods, writeHealFactData } from './226-heal-settlement.js';
 import { registerEffectHandler, getEffectHandler } from './240-effect-registry.js';
 import { getPoisonPayload } from './248-effect-instances.js';
-import { getHealFactWriteHooks, getHealModReasonProviders } from './219-mechanic-registry.js';
+import { getHealFactWriteHooks, getHealModReasonProviders, getHealFieldReasonProviders } from './219-mechanic-registry.js';
 
 registerEffectHandler(EFFECT_TYPES.BONUS_DMG, (ctx) => {
     const executed = [];
@@ -163,7 +164,13 @@ export function healModReasons(unit) {
         || (hd && hd.remaining > 0 && (hd.stacks || 1) > 0)
         || (bd && bd.remaining > 0 && (bd.stacks || 1) > 0);
     if (poisoned) mods.push('寒毒抑疗削减');
-    if (st._huQingNiuField) mods.push('见死不救（回复-33%）');
+    for (const fn of getHealFieldReasonProviders()) {
+        try {
+            const extra = fn(unit);
+            if (Array.isArray(extra)) mods.push(...extra.filter(Boolean));
+            else if (extra) mods.push(extra);
+        } catch (e) { /* 机制侧异常不打断原因清单 */ }
+    }
     return mods;
 }
 

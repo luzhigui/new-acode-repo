@@ -3,7 +3,8 @@
 // V1.0.2 | 2026-12-29 遮挡判定改读布袋效果实例 bagTrap（原 _inBag）
 // V1.0.1 | 2026-12-25 阶段 1.3：状态机判据改经 core/202 isUnitInFsmState，不再直读 unit._fsm
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出选敌与行动判据；203 保留兼容转口
-export const VER = 'core/245-battle-targeting.js V1.0.2';
+export const VER = 'core/245-battle-targeting.js V1.0.3';
+// V1.0.3 | 2027-01-01 第十七批 + P0 第四批：潜伏门禁与袋中判据改走 219 钩子，核心不点名 _lurking / bagTrap
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
 import { isUnitInFsmState } from './202-unit.js';
 import { CONFIG } from './201-config-5v5.js';
@@ -11,7 +12,7 @@ import { getBattleRng, getStat } from './214-battle-shared.js';
 import { STATE_TAGS, hasStateTag, isControlled, isPendingDeath } from './218-state-keys.js';
 import { ROLE_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { getFangLevelPure } from '../infra/102-core-utils.js';
-import { getEffectInstance } from './248-effect-instances.js';
+import { getActionGateProviders, getCapturedUnitProviders } from './219-mechanic-registry.js';
 
 const C = CONFIG;
 
@@ -45,7 +46,10 @@ export function isAirborne(unit) {
 //   同体排除走 sameUnit（引用同或 uid 同）：跨步 clone 副本 uid 相同、引用不同，用 !== 会漏排除。
 export function isInBag(units, unit) {
     if (!unit || !Array.isArray(units)) return false;
-    return units.some(c => { if (!c || sameUnit(c, unit)) return false; const bag = getEffectInstance(c, 'bagTrap'); return !!(bag && bag.targetUid === unit.uid); });
+    for (const fn of getCapturedUnitProviders()) {
+        try { if (fn(units, unit)) return true; } catch (e) { /* 机制侧异常不打断判据 */ }
+    }
+    return false;
 }
 
 // 纯前排口径（无 RNG 兜底）：各纵列最前的存活非飞天单位。供 UI 拖拽 / 近战硬规则复用，
@@ -120,8 +124,12 @@ export function getActionBlock(unit, opts = {}) {
             return { code: ACTION_GATE_CODES.DEAD, label: '已死/待死' };
         }
         const st = (unit && unit.state) || {};
-        // 潜伏：范遥·毁容潜伏期不出手（209 原 STUN_SKIP lurking:true 口径）
-        if (st._lurking) return { code: ACTION_GATE_CODES.LURKING, label: '潜伏' };
+        // 通用行动门禁提供器（如范遥·毁容潜伏）：219 注册，core 不点名具体效果实例
+        for (const fn of getActionGateProviders()) {
+            let gate = null;
+            try { gate = fn(unit, { phase }); } catch (e) { /* 机制侧异常不打断门禁 */ }
+            if (gate) return gate;
+        }
         if (isControlled(unit)) return { code: ACTION_GATE_CODES.CONTROLLED, label: '眩晕' };
         if (phase === 'attack') {
             // 蛛飞/附身（209 原 FLY_SKIP 口径：只判蛛飞天 + 蛛 flyMode + FSM flying；蝶附身由 210 拦）

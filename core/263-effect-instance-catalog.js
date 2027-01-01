@@ -3,7 +3,8 @@
 // V1.2.0 | 2027-01-01 第十六批：新增 4 种效果实例登记 xiaoSpiderLedger / spiderRemaining / pendingZhouPos / ownTargetRule（84 → 88）
 // V1.1.0 | 2027-01-01 T-UI-1：补格子徽章激活规则 EFFECT_CELL_BADGE_RULES（430 改读本表）；spiderEggState 补徽章 🥚；sanDuLedger 补 badgeParts
 // V1.0.0 | 2027-01-01 P1：为 84 种效果实例登记归属、关键字段、持续/清理时机与格子显示徽章；8054 --effects 优先读本表。
-export const VER = 'core/263-effect-instance-catalog.js V1.2.0';
+export const VER = 'core/263-effect-instance-catalog.js V1.3.0';
+// V1.3.0 | 2027-01-01 第十七批 + P0 第四批：新增 duanChuiMaxHpLock / huQingNiuField；kongJianShield / bagTrap owner 去除核心点名（88 → 90）
 
 /**
  * 效果实例 kind -> 元数据。
@@ -22,7 +23,7 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     kongJianLedger: { owner: 'modules/316-elite-sixsects-kongjian.js', fields: ['used', 'pending', 'flags', 'upgraded', 'salvationSnapshot'], lifecycle: '整场累计，不自动过期', badge: null, summary: '空见·渡人渡己账本' },
     sectBondLedger: { owner: 'modules/347-elite-sixsects-m97.js + modules/381-effect-blocks.js', fields: ['applied', 'allyGiven', 'stacks'], lifecycle: '整场持续，按开局/互惠事件更新', badge: null, summary: '同门同心账本' },
     bengHanDu: { owner: 'modules/339-elite-mingjiao-zhangzhong.js', fields: ['remaining', 'dotPercents', 'stacks'], lifecycle: '回合递减并毒发，remaining 归零移除', badge: '❄️', summary: '蹦蹦寒毒持续伤害负载' },
-    kongJianShield: { owner: 'modules/316-elite-sixsects-kongjian.js + core/209-battle-attack.js', fields: ['sourceUid', 'sourceName'], lifecycle: '被正规攻击或溅射消耗一次后移除', badge: '🔔', summary: '空见·金刚不坏护罩' },
+    kongJianShield: { owner: 'modules/316-elite-sixsects-kongjian.js', fields: ['sourceUid', 'sourceName'], lifecycle: '被正规攻击或溅射消耗一次后移除', badge: '🔔', summary: '空见·金刚不坏护罩' },
     huiChun: { owner: 'modules/305-elite-helpers.js + modules/315-elite-sixsects-tangwenliang.js', fields: ['stacks'], lifecycle: '行动后按层回血并递减，层清空后移除', badge: '🌿', summary: '唐文亮/崆峒回春术层数' },
     crazyState: { owner: 'modules/333-elite-mingjiao-crazy.js', fields: ['sources'], lifecycle: '整场持续，来源清空即移除', badge: '🤪', summary: '周颠·癫多来源状态' },
     lastStand: { owner: 'modules/355-team-hex-bonuses.js + modules/337-elite-mingjiao-zhuangzheng.js', fields: ['triggered', 'takenMul', 'leechRatio'], lifecycle: '整场触发后保留，不自动清除', badge: '🩸', summary: '背水一战账本（易伤/吸血）' },
@@ -30,7 +31,7 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     energyFlyer: { owner: 'modules/373-energy-ult.js + modules/315-elite-sixsects-tangwenliang.js', fields: ['charges'], lifecycle: '被攻击消耗次数，归零后移除', badge: null, summary: '飞行·凌空闪避次数' },
     duanChuiForm: { owner: 'modules/337-elite-mingjiao-zhuangzheng.js', fields: ['keepHp', 'cap', 'selfCost', 'n', 'm'], lifecycle: '整场持续，形态行为驱动成长', badge: null, summary: '庄铮·断锤三式形态' },
     zhiQuNote: { owner: 'modules/343-common-shield-steal.js + modules/356-last-stand.js', fields: ['text'], lifecycle: '智取回血后写 fact 即清', badge: null, summary: '张松溪智取后缀便签' },
-    bagTrap: { owner: 'modules/325-elite-mingjiao-shuobude.js + core/245-battle-targeting.js', fields: ['targetUid', 'mode', 'casterUid', 'casterName', 'ready'], lifecycle: '装袋期间持续，释放/死亡时移除', badge: '🧳', summary: '说不得·布袋装袋状态' },
+    bagTrap: { owner: 'modules/325-elite-mingjiao-shuobude.js', fields: ['targetUid', 'mode', 'casterUid', 'casterName', 'ready'], lifecycle: '装袋期间持续，释放/死亡时移除', badge: '🧳', summary: '说不得·布袋装袋状态' },
     brotherLastStandUsed: { owner: 'modules/324-elite-mingjiao-brother-laststand.js + modules/379-elite-shared-effects.js', fields: [], lifecycle: '整场一次，实例存在即已触发', badge: '🩸', summary: '小昭·妹背水已触发锁' },
     heMark: { owner: 'modules/314-elite-sixsects-hetaichong.js', fields: ['rounds'], lifecycle: '回合递减，归零移除', badge: '🎯', summary: '何太冲箭靶标记' },
     zhangSanFengLedger: { owner: 'modules/311-elite-sixsects-zhangsanfeng.js', fields: ['fortifyRoundCount', 'tenRoundFired'], lifecycle: '整场累计，不自动清除', badge: '🛡️', summary: '张三丰严阵以待账本' },
@@ -103,7 +104,9 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     xiaoSpiderLedger: { owner: 'modules/302-elite-skills.js + modules/380-xiaozhao-brother-helpers.js', fields: ['masteredRoles', 'roleCounts'], lifecycle: '整场累计，随蛛变/背水精通更新，不自动清除', badge: null, summary: '小昭·妹蛛变职业账本（已掌握职业与抽中次数）' },
     spiderRemaining: { owner: 'modules/323-elite-mingjiao-xiaozhao-brother.js + modules/380-xiaozhao-brother-helpers.js', fields: ['count'], lifecycle: '整场计数，飞天消耗一次、孵化归零，不自动移除', badge: null, summary: '小昭·妹飞天剩余触发次数' },
     pendingZhouPos: { owner: 'modules/313-elite-sixsects-miejueshitai.js', fields: ['pos'], lifecycle: '阵亡当帧记位，落位召唤时移除；跨回合保留至消费', badge: null, summary: '灭绝师太待召唤周芷若落位' },
-    ownTargetRule: { owner: 'modules/327-elite-mingjiao-yangxiao.js + modules/333-elite-mingjiao-crazy.js', fields: [], lifecycle: '技能卡安装后整场存在，不自动清除', badge: null, summary: '杨逍自带选敌规则标记（优先于癫）' }
+    ownTargetRule: { owner: 'modules/327-elite-mingjiao-yangxiao.js + modules/333-elite-mingjiao-crazy.js', fields: [], lifecycle: '技能卡安装后整场存在，不自动清除', badge: null, summary: '杨逍自带选敌规则标记（优先于癫）' },
+    duanChuiMaxHpLock: { owner: 'modules/337-elite-mingjiao-zhuangzheng.js', fields: ['value'], lifecycle: '断锤保命触发时写入并锁血，整场保留不自动清除', badge: null, summary: '庄铮·断锤三式锁血上限' },
+    huQingNiuField: { owner: 'modules/345-common-mech-ming-three.js', fields: [], lifecycle: '每次胡青牛坐诊结算重建：存活单位挂载，阵亡/坐诊失效即移除', badge: null, summary: '胡青牛·见死不救全场减疗场' }
 });
 
 /**

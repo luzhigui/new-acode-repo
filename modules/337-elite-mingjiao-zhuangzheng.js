@@ -6,8 +6,9 @@ import { setStateLinkAttack } from '../core/218-state-keys.js';
 //   · 免疫/保命/反击/霸体/飞回回退 = 技能卡触发器；保命触发后留下的「断锤形态」= 单位身上的效果卡实例
 //     （不只当回合有效：偷学过期也不影响已触发的形态继续每次出手 +N/+M、耗血）。
 //   · 不再依赖 _duanChuiTriggered / _duanChuiN / _duanChuiM / A._duanChuiGrowFx；
-//     _dmgCap / _maxHpLock / _duanChuiCountering / _duanChuiHalveCue 仍被核心与表现层读取，保留。
-export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.2.1';
+//     _dmgCap / _duanChuiCountering / _duanChuiHalveCue 仍被核心与表现层读取，保留；_maxHpLock 已迁 duanChuiMaxHpLock 效果实例。
+export const VER = 'modules/337-elite-mingjiao-zhuangzheng.js V1.2.2';
+// V1.2.2 | 2027-01-01 第十七批：_maxHpLock 迁入 duanChuiMaxHpLock 效果实例（value），读写全链路改读实例
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -19,7 +20,8 @@ import { applyStatChange, addMod, getStat, refreshMaxHp } from '../core/214-batt
 import { getRoleBonus } from '../core/202-unit.js';
 import { canBeTargeted } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { registerEffectBehavior, getEffectInstance, addEffectInstance, ensureEffectMounted } from '../core/248-effect-instances.js';
+import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted } from '../core/248-effect-instances.js';
+import { registerMaxHpBaseLockProvider } from '../core/219-mechanic-registry.js';
 
 import { pushSkillAnnounce, pushGroupTailAnnounce, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
@@ -46,7 +48,9 @@ function triggerDuanChui(ctx, self) {
     const lastStandPending = Array.isArray(selfTeam?._activeBuffs)
         && hasBuff(selfTeam._activeBuffs, BUFF_TYPES.LAST_STAND)
         && !(getEffectInstance(self, 'lastStand') || {}).triggered;
-    self.state._maxHpLock = lastStandPending ? keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp : keepHp;
+    const maxHpLockValue = lastStandPending ? keepHp + getRoleBonus(ROLE_TYPES.WARRIOR).maxHp : keepHp;
+    if (getEffectInstance(self, 'duanChuiMaxHpLock')) updateEffectInstance(self, 'duanChuiMaxHpLock', { value: maxHpLockValue });
+    else addEffectInstance(self, 'duanChuiMaxHpLock', { owner: self.name, label: '断锤三式·锁血', value: maxHpLockValue, rounds: 0 });
     refreshMaxHp(self, null, '断锤三式·锁血', { bypassHealGuard: true });   // 保命本体绕禁疗
     if (Math.abs(self.hp - keepHp) > 1e-6) applyStatChange(self, 'hp', keepHp - self.hp, null, '断锤保命', false, false);
     if (lastStandPending) {
@@ -154,7 +158,7 @@ registerAbilityCard({
                 triggerDuanChui(ctx, self);
                 self.state._duanChuiHalveCue = null;   // 同上：不走 AFTER_ATTACK_IMMUNE，cue 不会被消费
                 data.cancelled = true;
-                data.reason = `🔨 断锤三式：${self.name} 屹立不倒，保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命（攻击减半）`;
+                data.reason = `🔨 断锤三式：${self.name} 屹立不倒，保留 ${fmtNum((getEffectInstance(self, 'duanChuiMaxHpLock') || {}).value ?? keepHp)} 点生命（攻击减半）`;
             }
         },
         // ①-反击：只在免疫分支（保命那一下必然走这里），锁攻击者为目标直接出手一次
@@ -169,7 +173,7 @@ registerAbilityCard({
                 const form = getEffectInstance(self, FORM_KIND);
                 const halveCue = self.state._duanChuiHalveCue;
                 self.state._duanChuiHalveCue = null;
-                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum(self.state._maxHpLock != null ? self.state._maxHpLock : keepHp)} 点生命，攻击减半（N=${fmtNum(form.n || 0)}）！`, { cue: halveCue, voiceCue: { name: ctx.owner, event: 'undying' } });
+                pushSkillAnnounce(data.log, self, '断锤三式', `${self.name} 锤裂人未倒——保留 ${fmtNum((getEffectInstance(self, 'duanChuiMaxHpLock') || {}).value ?? keepHp)} 点生命，攻击减半（N=${fmtNum(form.n || 0)}）！`, { cue: halveCue, voiceCue: { name: ctx.owner, event: 'undying' } });
                 const attacker = data.unit;
                 if (!attacker.alive || isPendingDeath(attacker)) return;
                 if (!canBeTargeted(attacker)) return;
@@ -271,3 +275,9 @@ registerEffectBehavior(FORM_KIND, {
     }
 });
 
+
+// 第十七批：断锤锁血上限经 219 提供给 core/236，核心不点名 duanChuiMaxHpLock
+registerMaxHpBaseLockProvider('duanChuiMaxHpLock', (unit) => {
+    const inst = getEffectInstance(unit, 'duanChuiMaxHpLock');
+    return inst && typeof inst.value === 'number' ? inst.value : null;
+});

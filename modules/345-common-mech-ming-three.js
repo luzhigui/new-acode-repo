@@ -13,7 +13,8 @@ import { isActed, setActed, isPendingDeath, setUntargetable } from '../core/218-
 // V1.6.0 | 2026-12-29 线A-6：胡青牛·见死不救由 type handler 迁为 core/247 技能卡（HU_QING_NIU_FIELD 由 mechanicType 接管）
 // V1.5.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
 // V1.6.1 | 2026-12-29 范遥潜伏跳行动加攻改为 50% 概率触发（lurkAtkChance）
-export const VER = 'modules/345-common-mech-ming-three.js V1.6.2';
+export const VER = 'modules/345-common-mech-ming-three.js V1.7.0';
+// V1.7.0 | 2027-01-01 第十七批：潜伏门禁/见死不救减疗改走 219 钩子；_lurking / _huQingNiuField 迁入 fanYaoLurk / huQingNiuField 效果实例
 
 import { processUnitAttack } from '../core/209-battle-attack.js';
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -26,7 +27,8 @@ import { registerDodgeRule } from '../core/221-registry-dodge.js';
 import { pushSkillAnnounce, requireSkillParams } from './305-elite-helpers.js';
 import { teamOfDecl } from '../core/203-battle-utils.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
-import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, ensureEffectMounted, hasEffectInstance } from '../core/248-effect-instances.js';
+import { registerEffectBehavior, getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance, ensureEffectMounted, hasEffectInstance } from '../core/248-effect-instances.js';
+import { registerActionGateProvider, registerHealFieldReduceProvider, registerHealFieldReasonProvider } from '../core/219-mechanic-registry.js';
 
 function hasModGroup(unit, stat, group) {
     return ((unit && unit._mods && unit._mods[stat]) || []).some(m => m && m.group === group);
@@ -63,7 +65,6 @@ registerAbilityCard({
         }
         if (!inst.revealed) {
             // 安装期立即补挂潜伏（早于首回合 ON_ROUND_START 选敌）
-            u.state._lurking = true;
             setUntargetable(u, true);
             ensureEffectMounted(u, FAN_YAO_KIND, ctx.A, ctx.B, ctx.log);
         }
@@ -80,7 +81,6 @@ registerEffectBehavior(FAN_YAO_KIND, {
         };
         const hang = () => {
             if (!u || !u.alive || !live()) return;
-            u.state._lurking = true;
             setUntargetable(u, true);
         };
         // 每回合重挂潜伏（同时覆盖本回合技能持有者与偷学效果延续者）
@@ -102,7 +102,6 @@ registerEffectBehavior(FAN_YAO_KIND, {
             const revealStrikes = params.revealStrikes;
             const isStolen = !!inst.stolenBy && inst.stolenBy !== owner;
             updateEffectInstance(u, FAN_YAO_KIND, { revealed: true });
-            u.state._lurking = false;
             setUntargetable(u, false);
             if (!hasModGroup(u, 'atk', 'fanYaoReveal')) {
                 addMod(u, 'atk', {
@@ -251,9 +250,14 @@ registerAbilityCard({
 function huQingNiuHang(self, ctx, data) {
     if (!self) return;
     const all = [...(ctx.A || []), ...(ctx.B || [])];
-    for (const u of all) if (u && u.state) u.state._huQingNiuField = false;
+    for (const u of all) {
+        if (!u || !u.state) continue;
+        const should = !!(self.alive && u.alive);
+        const has = !!getEffectInstance(u, 'huQingNiuField');
+        if (should && !has) addEffectInstance(u, 'huQingNiuField', { owner: self.name, label: '见死不救', rounds: 0 });
+        else if (!should && has) removeEffectInstance(u, 'huQingNiuField');
+    }
     if (!self.alive) return;
-    for (const u of all) if (u && u.alive && u.state) u.state._huQingNiuField = true;
     if (!hasEffectInstance(self, 'huQingNiuAnnounced')) {
         addEffectInstance(self, 'huQingNiuAnnounced', { owner: self.name, label: '胡青牛坐诊已公告', rounds: 0 });
         pushSkillAnnounce(data && data.log, self, '见死不救',
@@ -323,3 +327,11 @@ registerActionSkipHook(ACTION_GATE_CODES.LURKING, (unit) => {
     addMod(unit, 'atk', { source: '毁容潜伏', value: lurkGain, ttl: 'permanent', op: 'add', group: 'fanYaoLurkGrow', kind: 'growth' });
     emitHpChange(unit);
 });
+// P0 第四批 / 第十七批：潜伏行动门禁与见死不救减疗由本模块经 219 接管，core 不点名具体效果实例
+registerActionGateProvider('fanYaoLurkGate', (unit) => {
+    const inst = getEffectInstance(unit, 'fanYaoLurk');
+    if (inst && !inst.revealed) return { code: ACTION_GATE_CODES.LURKING, label: '潜伏' };
+    return null;
+});
+registerHealFieldReduceProvider('huQingNiuFieldReduce', (unit) => !!getEffectInstance(unit, 'huQingNiuField'));
+registerHealFieldReasonProvider('huQingNiuFieldReason', (unit) => getEffectInstance(unit, 'huQingNiuField') ? '见死不救（回复-33%）' : null);

@@ -1,7 +1,8 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
 // 预估字节数：约 14 KB（13877 字节）
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
-export const VER = 'core/219-mechanic-registry.js V1.12.0';
+export const VER = 'core/219-mechanic-registry.js V1.13.0';
+// V1.13.0 | 2027-01-01 P0 第四批 + 第十七批：新增免疫护罩消费/装袋捕获/易伤倍率/行动门禁/maxHp 基数锁/回血阶段减疗与原因 钩子注册面
 // V1.12.0 | 2027-01-01 P0 第三批：关系施加者/命中修正/双修职业/海克斯豁免/回血乘数/致命归因/被攻击扣层/选敌状态 钩子注册面
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
 // V1.10.0 | 2026-12-30 P0 核心去角色化：新增冻结徽章提供器 / PASS 事实补注 / 首友方回合需求钩子注册面
@@ -310,6 +311,62 @@ export function registerTargetRuleStateProvider(key, fn) {
 }
 export function getTargetRuleStateProviders() { return Array.from(targetRuleStateProviders.values()); }
 
+// 免疫护罩消费钩子：攻击保底 / 溅射遇到护罩时由模块接管；返回 null 表示不适用
+const immuneShieldConsumeHooks = new Map();
+export function registerImmuneShieldConsumeHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerImmuneShieldConsumeHook');
+    immuneShieldConsumeHooks.set(key, fn);
+}
+export function getImmuneShieldConsumeHooks() { return Array.from(immuneShieldConsumeHooks.values()); }
+
+// 袋中捕获判据提供者：模块返回 true 表示 unit 被关押中（core/245 isInBag 不点名具体效果实例）
+const capturedUnitProviders = new Map();
+export function registerCapturedUnitProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerCapturedUnitProvider');
+    capturedUnitProviders.set(key, fn);
+}
+export function getCapturedUnitProviders() { return Array.from(capturedUnitProviders.values()); }
+
+// 受到伤害倍率提供者：返回 { label, value } 或数组；value > 1 时生效
+const damageTakenMultiplierProviders = new Map();
+export function registerDamageTakenMultiplierProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerDamageTakenMultiplierProvider');
+    damageTakenMultiplierProviders.set(key, fn);
+}
+export function getDamageTakenMultiplierProviders() { return Array.from(damageTakenMultiplierProviders.values()); }
+
+// 行动门禁提供者：返回 { code, label } 或 null（如潜伏）
+const actionGateProviders = new Map();
+export function registerActionGateProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerActionGateProvider');
+    actionGateProviders.set(key, fn);
+}
+export function getActionGateProviders() { return Array.from(actionGateProviders.values()); }
+
+// maxHp 基数锁提供者：返回锁值（number）或 null；core/236 不点名具体效果实例
+const maxHpBaseLockProviders = new Map();
+export function registerMaxHpBaseLockProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerMaxHpBaseLockProvider');
+    maxHpBaseLockProviders.set(key, fn);
+}
+export function getMaxHpBaseLockProviders() { return Array.from(maxHpBaseLockProviders.values()); }
+
+// 回血阶段减疗提供者（独立于寒毒/统一减疗旗，保持旧顺序）：返回布尔
+const healFieldReduceProviders = new Map();
+export function registerHealFieldReduceProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealFieldReduceProvider');
+    healFieldReduceProviders.set(key, fn);
+}
+export function getHealFieldReduceProviders() { return Array.from(healFieldReduceProviders.values()); }
+
+// 回血原因补充（在寒毒原因之后追加）：返回字符串/数组/null
+const healFieldReasonProviders = new Map();
+export function registerHealFieldReasonProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerHealFieldReasonProvider');
+    healFieldReasonProviders.set(key, fn);
+}
+export function getHealFieldReasonProviders() { return Array.from(healFieldReasonProviders.values()); }
+
 // 海克斯生命周期统一登记器（3.4 收口）：业务模块只创建一个登记器并按标准生命周期登记，
 // commit() 时统一写入 219 各表；底层 register* 仍保留给旧调用方与测试，顺序 = 登记顺序。
 export function createLifecycleRegistrar() {
@@ -344,6 +401,13 @@ export function createLifecycleRegistrar() {
         healReduceFlag: (key, fn) => add(registerHealReduceFlagProvider, key, fn),
         lethalBlow: (key, fn) => add(registerLethalBlowHook, key, fn),
         targetRuleState: (key, fn) => add(registerTargetRuleStateProvider, key, fn),
+        immuneShieldConsume: (key, fn) => add(registerImmuneShieldConsumeHook, key, fn),
+        capturedUnit: (key, fn) => add(registerCapturedUnitProvider, key, fn),
+        damageTakenMultiplier: (key, fn) => add(registerDamageTakenMultiplierProvider, key, fn),
+        actionGate: (key, fn) => add(registerActionGateProvider, key, fn),
+        maxHpBaseLock: (key, fn) => add(registerMaxHpBaseLockProvider, key, fn),
+        healFieldReduce: (key, fn) => add(registerHealFieldReduceProvider, key, fn),
+        healFieldReason: (key, fn) => add(registerHealFieldReasonProvider, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }

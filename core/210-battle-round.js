@@ -19,10 +19,11 @@ import { getStateHlsCharging } from './218-state-keys.js';
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.13.0';
+export const VER = 'core/210-battle-round.js V6.13.1';
+// V6.13.1 | 2027-01-01 第十七批：潜伏跳过判定改问 getActionBlock，不再直读 state._lurking
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
-import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock } from './203-battle-utils.js';
+import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
 import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks, getFrozenBadgeProviders, getPassFactAugmentHooks, getFirstAllyTurnNeedHooks } from './219-mechanic-registry.js';
 import { destroyHorse } from './205-battle-horse.js';
@@ -388,7 +389,7 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
             }
         }
         // 范遥·毁容潜伏：潜伏跳过不算一次出手，不能把本轮行动机会切给对面（应继续轮到己方队友）
-        const lurkingSkip = !!(unit.state && unit.state._lurking);
+        const lurkingSkip = getActionBlock(unit, { phase: 'attack' })?.code === ACTION_GATE_CODES.LURKING;
         processUnitAttack(unit, allySide, enemySide, log, A, B, state, doubleStrikeUnitUids?.[0] ?? null);
         removeEffectInstance(unit, 'manualTarget');
         resolveDeaths(A, B, log);

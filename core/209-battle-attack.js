@@ -7,7 +7,8 @@ import { isStateLinkAttack } from './218-state-keys.js';
 // V6.8.0 | 2026-12-24 潜伏成长逻辑去角色化：core 只发 ACTION_GATE_CODES.LURKING 跳过钩子，范遥规则迁回 modules/345；本文件不再 import 201 getSkillParams/addMod/emitHpChange
 // V6.9.0 | 2026-12-25 阶段一 prepareAttackTarget 拆至 core/256-attack-target-prep.js
 import { setActed, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/209-battle-attack.js V7.0.2';
+export const VER = 'core/209-battle-attack.js V7.0.3';
+// V7.0.3 | 2027-01-01 P0 第四批：金刚不坏护罩保底消费改走 219 注册钩子，核心不点名 kongJianShield
 // V6.9.0 | 2026-12-25 结构优化二十八：单次攻击收尾结算（补刀/反击/死亡登记/事件收拢）拆至 core/250-attack-settle.js
 
 import { CONFIG } from './201-config-5v5.js';
@@ -36,7 +37,7 @@ import { createSilentHealAuditor, appendAfterAttackEntries } from './259-attack-
 import { runExtraAttackRequests } from './234-attack-extra-requests.js';
 import { prepareAttackTarget } from './256-attack-target-prep.js';
 import { settleAndRecordAttack } from './250-attack-settle.js';
-import { getEffectInstance, removeEffectInstance } from './248-effect-instances.js';
+import { getImmuneShieldConsumeHooks } from './219-mechanic-registry.js';
 
 const C = CONFIG;
 
@@ -158,9 +159,12 @@ export function processUnitAttack(unit, allySide, enemySide, log, A, B, state, d
     //   render/420 的 IMMUNE fx 按 reason.indexOf('金刚不坏') 分流播不播飞撞/飞箭。
     //   旧 reason 是 `🛡️ ${sourceName}：护罩挡下这一击`（含空见名、不含「金刚不坏」），
     //   空见活着时走 316 正常，死后走本保底 → fx 分支整段跳过 → 偶发「打着打着没有飞撞飞箭」。
-    if (target.state && getEffectInstance(target, 'kongJianShield') && !immuneDeclarations.some(d => d.immune)) {
-        immuneDeclarations.push({ immune: true, absorb: 'shield', reason: '🛡️ 金刚不坏：护罩挡下这一击' });
-        removeEffectInstance(target, 'kongJianShield');
+    if (target.state && !immuneDeclarations.some(d => d.immune)) {
+        for (const fn of getImmuneShieldConsumeHooks()) {
+            let decl = null;
+            try { decl = fn(target, { phase: 'attack', source: unit, log }); } catch (e) { /* 机制侧异常不打断攻击 */ }
+            if (decl && decl.immune) { immuneDeclarations.push(decl); break; }
+        }
     }
 
     // 免疫回退只退「本次实际扣掉的血」（hpBeforeApply − 现血），不按 dmgCalc.dmg 全额补回：

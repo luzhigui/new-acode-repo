@@ -3,9 +3,11 @@
 // V1.2.0 | 2026-12-25 阶段 1.1：新增 withStatWrite，收口战斗期属性直写时手工开关 _allowStatWrite
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect / getCurrentAbilityFrame
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；属性只算不存，getStat 现算口径不变
-export const VER = 'core/236-stat-mods.js V1.2.0';
+export const VER = 'core/236-stat-mods.js V1.2.1';
+// V1.2.1 | 2027-01-01 第十七批：断锤三式锁血上限改走 219 maxHp 基数锁提供者，不再读 state._maxHpLock
 
 import { noteEffect, getCurrentAbilityFrame } from './247-ability-context.js';
+import { getMaxHpBaseLockProviders } from './219-mechanic-registry.js';
 
 // 战斗期属性合法直写唯一入口：临时打开 stat-guard 放行开关（core/227），try/finally 保证还原。
 // 仅用于构造/换底/状态迁移等引擎内部同步点，技能侧仍须走 addMod / applyStatChange。
@@ -99,7 +101,13 @@ export function getStat(unit, stat) {
     //   这样 carry 能吃到、carry 结束后回合末清临时词条 → 自然回到锁值；附身飞回同理。
     //   下限 Math.max(1, ...) 保护：极端情况下负词条把结果推成 0 时庄铮不会立刻死（1 血也能撑几击）。
     if (stat === 'maxHp') {
-        const lock = unit.state?._maxHpLock;
+        let lock = null;
+        for (const fn of getMaxHpBaseLockProviders()) {
+            try {
+                const v = fn(unit);
+                if (typeof v === 'number' && v > 0) { lock = v; break; }
+            } catch (e) { /* 机制侧异常不打断属性计算 */ }
+        }
         if (typeof lock === 'number' && lock > 0) {
             // 保命下限（2026-11-20）：锁血期 maxHp 不得低于锁值。负向 maxHp 词条（冲刺激活时的减法、
             //   减上限 debuff）会把 (lock+addSum) 压到 2.9，导致「保留 6 点生命」实际只剩 2.9。

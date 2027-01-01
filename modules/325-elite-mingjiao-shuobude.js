@@ -8,7 +8,8 @@
 // V1.3.1 | 2026-12-23 补版本日志行（VER 早已抬到 1.3.1，日志只到 1.3.0，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V1.3.0 | 2026-12-07 老板抓「本局没有说不得，空智照样装袋」：删除全局名字白名单 BAG_TRAP_OWNERS
 // V1.3.2 | 2026-12-29 线B收尾同步抬升 VER 后补版本日志行（ver-drift 断言②）；仅补日志行，逻辑零改
-export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.4';
+export const VER = 'modules/325-elite-mingjiao-shuobude.js V1.3.5';
+// V1.3.5 | 2027-01-01 P0 第四批：布袋捕获判据由本模块经 219 提供给 core/245 isInBag，core 不点名 bagTrap
 import { isHorseUnit } from '../core/232-unit-kind.js';
 
 import { CONFIG, getSkillParams } from '../core/201-config-5v5.js';
@@ -20,6 +21,7 @@ import { pushSkillAnnounce } from './305-elite-helpers.js';
 // 免疫查询统一入口：袋子问「你免疫装袋吗」，免疫就换下一个（不各处硬拦）
 import { isImmuneTo, isActed, setActed, setStunnedFlag, isPendingDeath, setUntargetable } from '../core/218-state-keys.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerCapturedUnitProvider } from '../core/219-mechanic-registry.js';
 
 // 布袋参数：缺段/缺子键当场报错，不回落硬编码（与海克斯「缺哪键报哪键」同口径）
 function getBagTrapParams() {
@@ -238,3 +240,12 @@ export const bagTrapHandler = {
         });
     }
 };
+// P0 第四批：布袋捕获判据由本模块经 219 提供给 core/245 isInBag，core 不点名 bagTrap
+registerCapturedUnitProvider('bagTrapCaptured', (units, unit) => {
+    if (!unit || !Array.isArray(units)) return false;
+    return units.some(c => {
+        if (!c || c === unit || (c.uid != null && c.uid === unit.uid)) return false;
+        const bag = getEffectInstance(c, 'bagTrap');
+        return !!(bag && bag.targetUid === unit.uid);
+    });
+});
