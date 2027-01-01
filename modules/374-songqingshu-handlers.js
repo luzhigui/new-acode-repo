@@ -1,11 +1,12 @@
 import { getStatePermShield, getStateShield } from '../core/218-state-keys.js';
 // modules/374-songqingshu-handlers.js — 宋青书机制处理器（九阴白骨爪连锁/苦练/新婚/性奋；从 modules/310 拆出）
-// 预估字节数：约 27.9 KB（27908 字节）
+// 预估字节数：约 28.8 KB（28825 字节）
+// V1.1.4 | 2027-01-01 #514 性奋回合开始授予/快乐回复仅原主 handler 执行：空智偷学安装的副本（decl.stolenBy）直接跳过，避免同回合双授予/双回复
 // V1.1.3 | 2026-12-30 第十一批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.2 | 2026-12-29 苦练 KU_LIAN targets 补 unitUid，供体检按 uid 对账（成昆现形改名后不再错位）
 // V1.1.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.1.1（本轮核心改动为架构迁移/拆分收口）
 // V1.0.2 | 2026-12-29 白骨爪寒毒挂毒前查毒素免疫：免疫目标当场拦毒记账（poisonBlockedByHook）+播「寒毒未附着」不写毒，不再先播「寒毒入体」
-export const VER = 'modules/374-songqingshu-handlers.js V1.1.3';
+export const VER = 'modules/374-songqingshu-handlers.js V1.1.4';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
@@ -352,6 +353,8 @@ export const xingFenHandler = {
     install({ eventBus, decl }) {
         const meta = MECHANIC_META[MECHANIC_TYPES.XING_FEN];
         subscribeSignal(eventBus, SIGNAL_TYPES[meta.signalKeys[0]], meta.priority[0], (data) => {
+            // 空智偷学性奋会再装一份 handler（decl.stolenBy 标记）；该副本若也执行会与宋青书本体同回合双授予/双回复
+            if (decl.stolenBy) return;
             applyXingFenGrant(data.B, data.log);
             tickKuaiLeHeal(data.A.concat(data.B), data.log, data.declarations);
         });

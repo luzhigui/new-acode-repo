@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.2';
+export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.3';
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG } from '../../core/201-config-5v5.js';
 import { isNum } from '../_lib/health-rule-helpers.mjs';
@@ -146,6 +146,9 @@ export const rule181 = {
             if (mEnt.length > 0) {
                 let prod = 1, pOk = true;
                 for (let m = 0; m < mEnt.length; m++) {
+                    // 「背水一战易伤」是在 damageModifiers 之后对最终 dmg 追加的乘区（core/231），
+                    //   只进展示明细不进 dc.dmgMultiplier；比较明细积与 dmgMultiplier 时须剔除（#513）。
+                    if (mEnt[m] && mEnt[m].label === '背水一战易伤') continue;
                     const v = mEnt[m] && mEnt[m].value;
                     if (!isNum(v)) { pOk = false; break; }
                     prod *= v;
