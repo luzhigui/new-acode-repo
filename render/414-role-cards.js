@@ -1,16 +1,15 @@
 // render/414-role-cards.js — 角色显示映射表（渲染层）：一张表管「格子图标 / 弹窗标记 / 日志标签 / 技能说明」四处显示
-// 预估字节数：约 12.3 KB（12611 字节）
+// 预估字节数：约 13.5 KB
+// V2.2.0 | 2027-01-01 T-UI-1：角色匹配条件改读 content 角色登记元数据（flag/unitFlags/role）+ 形态 helper/效果目录；去掉散落的角色名与 isXxx 判断
+// V2.1.8 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
+export const VER = 'render/414-role-cards.js V2.2.0';
 // ⚠️ 名字澄清（2026-11-10）：本文件**与「精英图鉴」无关**。图鉴是 ui/702 里那个选人弹层（已下线进 archive/），
 import { getSkillDesc, getGameData, isNamedCharacter, hasSkills } from '../core/201-config-5v5.js';
-import { baseHeroName } from '../core/202-unit.js';
+import { baseHeroName, hasHeroFlag } from '../core/202-unit.js';
 import { ROLE_TYPES } from '../infra/106-battle-enums.js';
-
-export const VER = 'render/414-role-cards.js V2.1.8';
-// V2.1.8 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
-// V2.1.7 | 2026-12-29 结茧名片标记改读 spiderEggState.inEgg
-import { hasHeroFlag } from '../core/202-unit.js';   // 预估约 9.6 KB
 import { isXiaoZhaoBrotherUnit, isLionCubUnit, isHorseUnit } from '../core/232-unit-kind.js';
 import { getEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectCatalogEntry } from '../core/263-effect-instance-catalog.js';
 
 // 显示名唯一出口（#16，老板 2026-11 定调）：数据名 / 机制键 / 归属判据一律不动，
 //   只把展示用的全名换算成短名 —— 金毛狮王谢逊 →「金毛狮王」（格子、幻影、战报/日志同源）。
@@ -35,48 +34,96 @@ export function normalizeDisplayText(text) {
     return out;
 }
 
+// ── 角色身份登记解析：匹配条件不再写死在每张卡上，统一从 content 角色元数据 / 形态 helper / 效果目录取 ──
+function _characterMeta(characterName) {
+    const data = getGameData();
+    return data && data.characters ? (data.characters[characterName] || null) : null;
+}
+function _matchCharacterFlag(unit, characterName) {
+    const meta = _characterMeta(characterName);
+    const flag = meta && meta.flag;
+    return !!(flag && hasHeroFlag(unit, flag));
+}
+function _matchCharacterUnitFlags(unit, characterName) {
+    const meta = _characterMeta(characterName);
+    const flags = meta && Array.isArray(meta.unitFlags) ? meta.unitFlags : [];
+    return flags.some(flag => hasHeroFlag(unit, flag));
+}
+
 // ctx 说明（由调用方 render/403 传入，都是「渲染时的临时状态」，不是身份）：
 //   isStunned / isDead —— 眩晕、死亡；pangTaunting —— 胖远桥本回合已锁敌
-export const ROLE_CARDS = [
+// 角色卡登记表：matchSpec 是纯数据描述，由 _buildMatcher 统一转成匹配函数。
+const ROLE_CARD_DEFS = [
     // 眩晕不属于身份，但图标优先级最高（盖过一切），故单独占首位
     // 炎魔狮王 / 魔化谢逊是被金刚伏魔圈「锁死」的常驻状态（引擎借 _stunned 跳过出手），不是被打晕，保持身份图标
     //   （2026-11-25 老板报「魔化谢逊职业 logo 还是不对」：谢逊每回合也压 _stunned，只排除炎魔时它显示 😵）
-    { id: 'stunned', name: '眩晕', match: (u, ctx) => ctx && ctx.isStunned && !ctx.isDead && u.name !== '炎魔狮王' && !getEffectInstance(u, 'noRestMark'), icon: () => '😵' },
+    { id: 'stunned', name: '眩晕', matchSpec: { type: 'stunned' }, icon: () => '😵' },
     {
-        id: 'zhang', name: '张无忌', match: u => !!hasHeroFlag(u, 'isZhang'),
+        id: 'zhang', name: '张无忌', matchSpec: { type: 'characterFlag', character: '张无忌' },
         // 远程形态不挂剑，交回职业图标（🏹）
         icon: u => (u.rangedForm ? null : '⚔️'),
         popupMark: '[无忌]', logTag: '[无忌]'
     },
-    { id: 'wei', name: '韦一笑', match: u => !!hasHeroFlag(u, 'isWei'), popupMark: '[韦一笑]', logTag: '[韦一笑]' },
-    { id: 'yangXiao', name: '杨逍', match: u => !!hasHeroFlag(u, 'isYangXiao'), popupMark: '[杨逍]', logTag: '[杨逍]' },
-    { id: 'yinTianZheng', name: '殷天正', match: u => !!u.isYinTianZheng, popupMark: '[殷天正]', logTag: '[殷天正]' },
-    { id: 'hanLiSa', name: '寒离飒', match: u => !!u.isHanLiSa, popupMark: '[寒离飒]', logTag: '[寒离飒]' },
-    { id: 'tangWenLiang', name: '唐文亮', match: u => !!u.isTangWenLiang, popupMark: '[唐文亮]', logTag: '[唐文亮]' },
-    { id: 'songQingshu', name: '宋青书', match: u => !!hasHeroFlag(u, 'isSongQingshu') },
-    { id: 'zhouZhiruo', name: '周芷若', match: u => !!u.isZhouZhiruo },
-    { id: 'chengKun', name: '成昆', match: u => !!hasHeroFlag(u, 'isChengKun') },
-    { id: 'luZhangKe', name: '鹿杖客', match: u => !!u.isLuZhangKe },
-    { id: 'heBiWeng', name: '鹤笔翁', match: u => !!u.isHeBiWeng },
-    { id: 'xiaoZhaoSister', name: '小昭·姊', match: u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), icon: () => '🦋' },
-    { id: 'xiaoZhaoBrother', name: '小昭·妹', match: u => !!isXiaoZhaoBrotherUnit(u) },
-    { id: 'kongJian', name: '空见', match: u => !!u.isKongJian, popupMark: '[空见]', logTag: '[空见]' },
-    { id: 'heTaichong', name: '何太冲', match: u => !!u.isHeTaichong },
-    { id: 'banShuXian', name: '班淑娴', match: u => !!u.isBanShuXian, icon: () => '🐍' },
-    { id: 'zhangSanfeng', name: '张三丰', match: u => !!u.isZhangSanfeng },
-    { id: 'xieXun', name: '金毛狮王谢逊', match: u => !!u.isXieXun },
-    { id: 'lionCub', name: '幼狮', match: u => !!isLionCubUnit(u), icon: () => '🐱' },
-    { id: 'lionMale', name: '雄狮', match: u => !!u.isLionMale },
-    { id: 'lioness', name: '母狮', match: u => !!u.isLioness },
-    { id: 'pangYuanQiao', name: '胖远桥', match: u => !!u.isPangYuanQiao, icon: (u, ctx) => (ctx && ctx.pangTaunting ? '🐷' : null) },
-    { id: 'mieJueShiTai', name: '灭绝师太', match: u => !!u.isMieJueShiTai },
-    { id: 'horse', name: '拒马', match: u => !!isHorseUnit(u), icon: () => '🐴', popupMark: '🐴', logTag: '[拒马]' },
+    { id: 'wei', name: '韦一笑', matchSpec: { type: 'characterFlag', character: '韦一笑' }, popupMark: '[韦一笑]', logTag: '[韦一笑]' },
+    { id: 'yangXiao', name: '杨逍', matchSpec: { type: 'characterFlag', character: '杨逍' }, popupMark: '[杨逍]', logTag: '[杨逍]' },
+    { id: 'yinTianZheng', name: '殷天正', matchSpec: { type: 'characterFlag', character: '殷天正' }, popupMark: '[殷天正]', logTag: '[殷天正]' },
+    { id: 'hanLiSa', name: '寒离飒', matchSpec: { type: 'characterFlag', character: '寒离飒' }, popupMark: '[寒离飒]', logTag: '[寒离飒]' },
+    { id: 'tangWenLiang', name: '唐文亮', matchSpec: { type: 'characterFlag', character: '唐文亮' }, popupMark: '[唐文亮]', logTag: '[唐文亮]' },
+    { id: 'songQingshu', name: '宋青书', matchSpec: { type: 'characterFlag', character: '宋青书' } },
+    { id: 'zhouZhiruo', name: '周芷若', matchSpec: { type: 'characterFlag', character: '周芷若' } },
+    { id: 'chengKun', name: '成昆', matchSpec: { type: 'characterFlag', character: '成昆' } },
+    { id: 'luZhangKe', name: '鹿杖客', matchSpec: { type: 'characterFlag', character: '鹿杖客' } },
+    { id: 'heBiWeng', name: '鹤笔翁', matchSpec: { type: 'characterFlag', character: '鹤笔翁' } },
+    { id: 'xiaoZhaoSister', name: '小昭·姊', matchSpec: { type: 'runtimeFlag', flag: 'isXiaoZhaoSister' }, icon: () => '🦋' },
+    { id: 'xiaoZhaoBrother', name: '小昭·妹', matchSpec: { type: 'unitKind', kind: 'xiaoZhaoBrother' } },
+    { id: 'kongJian', name: '空见', matchSpec: { type: 'characterFlag', character: '空见' }, popupMark: '[空见]', logTag: '[空见]' },
+    { id: 'heTaichong', name: '何太冲', matchSpec: { type: 'characterFlag', character: '何太冲' } },
+    { id: 'banShuXian', name: '班淑娴', matchSpec: { type: 'characterFlag', character: '班淑娴' }, icon: () => '🐍' },
+    { id: 'zhangSanfeng', name: '张三丰', matchSpec: { type: 'characterFlag', character: '张三丰' } },
+    { id: 'xieXun', name: '金毛狮王谢逊', matchSpec: { type: 'characterFlag', character: '金毛狮王谢逊' } },
+    { id: 'lionCub', name: '幼狮', matchSpec: { type: 'characterUnitFlags', character: '幼狮' }, icon: () => '🐱' },
+    { id: 'lionMale', name: '雄狮', matchSpec: { type: 'characterUnitFlags', character: '雄狮' } },
+    { id: 'lioness', name: '母狮', matchSpec: { type: 'characterUnitFlags', character: '母狮' } },
+    { id: 'pangYuanQiao', name: '胖远桥', matchSpec: { type: 'characterFlag', character: '胖远桥' }, icon: (u, ctx) => (ctx && ctx.pangTaunting ? '🐷' : null) },
+    { id: 'mieJueShiTai', name: '灭绝师太', matchSpec: { type: 'characterFlag', character: '灭绝师太' } },
+    { id: 'horse', name: '拒马', matchSpec: { type: 'unitKind', kind: 'horse' }, icon: () => '🐴', popupMark: '🐴', logTag: '[拒马]' },
     {
         id: 'spiderEgg', name: '蜘蛛卵',
-        match: u => !!(isXiaoZhaoBrotherUnit(u) && u.state && (getEffectInstance(u, 'spiderEggState') || {}).inEgg),
-        icon: () => '🥚'
+        matchSpec: { type: 'spiderEgg' },
+        icon: () => (getEffectCatalogEntry('spiderEggState') || {}).badge || '🥚'
     }
 ];
+
+function _buildMatcher(spec) {
+    switch (spec && spec.type) {
+        case 'stunned':
+            return (u, ctx) => !!(u && ctx && ctx.isStunned && !ctx.isDead
+                && u.role !== ROLE_TYPES.BLAZE_LORD && !getEffectInstance(u, 'noRestMark'));
+        case 'characterFlag':
+            return u => _matchCharacterFlag(u, spec.character);
+        case 'characterUnitFlags':
+            return u => _matchCharacterUnitFlags(u, spec.character);
+        case 'runtimeFlag':
+            return u => !!hasHeroFlag(u, spec.flag);
+        case 'unitKind':
+            return u => (spec.kind === 'xiaoZhaoBrother' ? isXiaoZhaoBrotherUnit(u)
+                : (spec.kind === 'lionCub' ? isLionCubUnit(u)
+                    : (spec.kind === 'horse' ? isHorseUnit(u) : false)));
+        case 'spiderEgg':
+            return u => !!(isXiaoZhaoBrotherUnit(u) && u.state
+                && (getEffectInstance(u, 'spiderEggState') || {}).inEgg);
+        default:
+            return () => false;
+    }
+}
+
+export const ROLE_CARDS = ROLE_CARD_DEFS.map(def => {
+    const card = { id: def.id, name: def.name, match: _buildMatcher(def.matchSpec) };
+    if (def.icon) card.icon = def.icon;
+    if (def.popupMark != null) card.popupMark = def.popupMark;
+    if (def.logTag != null) card.logTag = def.logTag;
+    return card;
+});
 
 // 图标判定顺序（只列「有图标规则」的卡，其余身份一律回落职业图标）
 const ICON_ORDER = ['stunned', 'spiderEgg', 'zhang', 'horse', 'xiaoZhaoSister', 'lionCub', 'pangYuanQiao'];
@@ -92,8 +139,8 @@ function firstCard(u, ctx) {
 
 // 格子图标：命中卡的 icon 优先，否则按职业回落
 export function getRoleIcon(u, ctx) {
-    // 魔化谢逊专属（老板 2026-11-26）：0 攻蓄力炮台显示防战 🛡️ 不对，给个魔性专属图标
-    if (u && u.name === '魔化谢逊') return '👹';
+    // 魔化谢逊专属：按 content 职业元数据（魔王）识别，不再按中文名判断
+    if (u && u.role === ROLE_TYPES.DEMON_LORD) return '👹';
     for (const id of ICON_ORDER) {
         const c = CARD_BY_ID.get(id);
         if (!c) continue;
@@ -196,7 +243,7 @@ export function getRoleSkills(u) {
             if (!skill || !skill.desc) continue;
 
             // 周芷若的特例：同时展示普通 / 嫉妒1（无忌在场）/ 嫉妒2（小昭姐妹在场）三档
-            if (charName === '周芷若' && key === 'nineYinClaw') {
+            if (_matchCharacterFlag(u, '周芷若') && key === 'nineYinClaw') {
                 const descNormal = getSkillDesc(charName, key, false);
                 const descJealous = getSkillDesc(charName, key, 1);
                 const descJealous2 = getSkillDesc(charName, key, 2);

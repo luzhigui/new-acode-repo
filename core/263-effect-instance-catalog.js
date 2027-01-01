@@ -1,7 +1,8 @@
 // core/263-effect-instance-catalog.js — core/248 效果实例统一登记目录（P1 机器可读单一真源）
-// 预估字节数：约 21.5 KB
+// 预估字节数：约 26 KB
+// V1.1.0 | 2027-01-01 T-UI-1：补格子徽章激活规则 EFFECT_CELL_BADGE_RULES（430 改读本表）；spiderEggState 补徽章 🥚；sanDuLedger 补 badgeParts
 // V1.0.0 | 2027-01-01 P1：为 84 种效果实例登记归属、关键字段、持续/清理时机与格子显示徽章；8054 --effects 优先读本表。
-export const VER = 'core/263-effect-instance-catalog.js V1.0.0';
+export const VER = 'core/263-effect-instance-catalog.js V1.1.0';
 
 /**
  * 效果实例 kind -> 元数据。
@@ -38,7 +39,7 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     jinMai: { owner: 'modules/327-elite-mingjiao-yangxiao.js + modules/349-generic-mechanics.js', fields: ['rounds', 'ratio'], lifecycle: '回合递减，归零移除', badge: '❌', summary: '杨逍截脉禁疗' },
     yangxiaoToken: { owner: 'modules/352-hex-hooks-registry.js + modules/327-elite-mingjiao-yangxiao.js', fields: ['count'], lifecycle: '回合开始按令牌加成更新或清零', badge: null, summary: '杨逍左使令牌数' },
     duJiPoison: { owner: 'modules/344-common-mech-poison-monk.js', fields: ['defDown', 'atkDown'], lifecycle: '两层各自回合递减，均归零后移除', badge: '🦠', summary: '班淑娴妒心奇毒' },
-    sanDuLedger: { owner: 'modules/342-elite-sixsects-san-du.js', fields: ['fortify', 'warriorBonus', 'doubleStrike', 'liuYun'], lifecycle: '整场持续，按站位每回合重写', badge: '🛡️💨⚡', summary: '三渡阵位账本' },
+    sanDuLedger: { owner: 'modules/342-elite-sixsects-san-du.js', fields: ['fortify', 'warriorBonus', 'doubleStrike', 'liuYun'], lifecycle: '整场持续，按站位每回合重写', badge: '🛡️💨⚡', badgeParts: { fortify: '🛡️', liuYun: '💨', doubleStrike: '⚡' }, summary: '三渡阵位账本' },
     kongTongQiShang: { owner: 'modules/347-elite-sixsects-m97.js', fields: ['stacks', 'hcGiven'], lifecycle: '整场累计，不自动清除', badge: null, summary: '崆峒七伤拳叠层' },
     reflectJinMai: { owner: 'modules/349-generic-mechanics.js', fields: ['rounds', 'ratio'], lifecycle: '回合递减，归零移除', badge: null, summary: '反伤弟子抑疗' },
     kuaiLe: { owner: 'modules/374-songqingshu-handlers.js', fields: ['stacks'], lifecycle: '新婚叠层，逐层回血推进', badge: '💖', summary: '周芷若·快乐层数' },
@@ -59,7 +60,7 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     soulDrain: { owner: 'modules/355-team-hex-bonuses.js + modules/352-hex-hooks-registry.js', fields: ['rounds'], lifecycle: '回合递减，归零移除', badge: '🔻', summary: '摄魂点名剩余回合' },
     demonCharged: { owner: 'modules/368-elite-sixsects-demon-xiexun.js', fields: [], lifecycle: '蓄力循环到爆发时移除', badge: null, summary: '魔化谢逊蓄力待发' },
     xingFenPenalty: { owner: 'modules/374-songqingshu-handlers.js', fields: ['count'], lifecycle: '整场累计', badge: null, summary: '宋青书性奋代价累计' },
-    spiderEggState: { owner: 'modules/380-xiaozhao-brother-helpers.js', fields: ['inEgg', 'rounds', 'used', 'hatch'], lifecycle: '卵期计满孵化/破茧后状态更新', badge: null, summary: '小昭·妹蜘蛛卵状态' },
+    spiderEggState: { owner: 'modules/380-xiaozhao-brother-helpers.js', fields: ['inEgg', 'rounds', 'used', 'hatch'], lifecycle: '卵期计满孵化/破茧后状态更新', badge: '🥚', summary: '小昭·妹蜘蛛卵状态' },
     manualTarget: { owner: 'core/210-battle-round.js + player/512-battle-flow.js', fields: ['targetUid'], lifecycle: '回合收尾清空或切换目标时移除', badge: null, summary: '张无忌手动指定目标' },
     puppetBetrayal: { owner: 'modules/309-elite-sixsects-zhouzhiruo.js', fields: ['originalCamp', 'betrayedBy'], lifecycle: '傀儡存活期间保持，消散清理', badge: null, summary: '周芷若掌门傀儡策反账本' },
     puppetTimer: { owner: 'modules/309-elite-sixsects-zhouzhiruo.js', fields: ['rounds'], lifecycle: '回合递减，归零消散', badge: null, summary: '掌门傀儡剩余回合' },
@@ -98,6 +99,62 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     daDuOwner: { owner: 'modules/344-common-mech-poison-monk.js', fields: ['ownerUid'], lifecycle: '整场保持', badge: null, summary: '班淑娴大度召唤归属' },
     huQingNiuAnnounced: { owner: 'modules/345-common-mech-ming-three.js', fields: [], lifecycle: '整场一次，实例存在即已公告', badge: null, summary: '胡青牛坐诊已公告旗' },
     holyFireLedger: { owner: 'modules/357-holy-fire-revive.js + core/227-battle-round-prep.js', fields: ['teamMark', 'selfMark', 'uses', 'revives'], lifecycle: '整场跨回合保留', badge: null, summary: '圣火不熄复活账本' }
+});
+
+/**
+ * 九宫格单位标签的徽章激活规则（展示侧元数据登记，供 render/430 统一读取）。
+ * 约定：
+ *   - kind 指定时，图标优先从 EFFECT_INSTANCE_CATALOG[kind].badge / badgeParts 读取；
+ *   - icon 仅用于没有效果实例 kind 的派生展示（如蓄力 ⏳ / 防化脉动 🧪 / 蝶附 🦋）；
+ *   - when 是纯数据条件描述，由 render/430 的通用求值器解释，避免展示层按 kind 写分支；
+ *   - 顺序即展示优先级（elitePriority 取首个命中，其余按数组顺序追加）。
+ */
+export const EFFECT_CELL_BADGE_RULES = Object.freeze({
+    buffAppend: Object.freeze([
+        {
+            id: 'sanDuLedger', kind: 'sanDuLedger', requireAliveState: true,
+            items: Object.freeze([
+                { iconKey: 'fortify', when: { type: 'fieldTruthy', field: 'fortify' }, skipIfBuffIcon: true },
+                { iconKey: 'liuYun', when: { type: 'fieldTruthy', field: 'liuYun' }, skipIfBuffIcon: true },
+                { iconKey: 'doubleStrike', when: { type: 'fieldTruthy', field: 'doubleStrike' }, skipIfBuffIcon: true }
+            ])
+        }
+    ]),
+    elitePriority: Object.freeze([
+        { id: 'kuaiLe', kind: 'kuaiLe', requireFlag: 'isZhouZhiruo', when: { type: 'arrayNonEmpty', field: 'stacks' } },
+        { id: 'xingFen', icon: '💗', requireFlag: 'isSongQingshu', when: { type: 'viewFlag', key: '_hasXingFen' } },
+        { id: 'zhangSanFengLedger', kind: 'zhangSanFengLedger', requireFlag: 'isZhangSanfeng', requireAlive: true, when: { type: 'fieldTruthy', field: 'tenRoundFired' }, skipIfBuffIcon: true },
+        { id: 'hlsCharging', icon: '⏳', requireFlag: 'isHanLiSa', when: { type: 'stateNumberGt', key: '_hlsCharging', value: 0 } }
+    ]),
+    eliteFallback: Object.freeze([
+        { id: 'sisterHost', icon: '🦋', when: { type: 'allySisterHost', sisterFlag: 'isXiaoZhaoSister' } }
+    ]),
+    eliteAppend: Object.freeze([
+        { id: 'phantomTarget', kind: 'phantomTarget', requireFlag: 'isChengKun', when: { type: 'present' } },
+        { id: 'xuanmingPoison', kind: 'xuanmingPoison', when: { type: 'poisonRemaining', stateKey: '_xuanmingPoison' }, dedupeGroup: 'poison' },
+        { id: 'hlsHanDu', kind: 'hlsHanDu', when: { type: 'poisonRemaining', stateKey: '_hlsHanDu' }, dedupeGroup: 'poison' },
+        { id: 'bengHanDu', kind: 'bengHanDu', when: { type: 'poisonRemaining', stateKey: '_bengHanDu' }, dedupeGroup: 'poison' },
+        { id: 'baiGuHanDu', kind: 'baiGuHanDu', when: { type: 'poisonRemaining', stateKey: '_baiGuHanDu' }, dedupeGroup: 'poison' },
+        { id: 'antiPoisonAura', icon: '🧪', when: { type: 'flagOrName', flag: 'isAntiPoisonDisciple', name: '防化弟子', requireAlive: true } },
+        { id: 'antiPoisonPulse', icon: '🧪', when: { type: 'stateRecentMs', key: '_antiPoisonPulse', windowMs: 1000 } },
+        { id: 'duJiPoison', kind: 'duJiPoison', when: { type: 'nestedRoundsGtZero', fields: ['defDown', 'atkDown'], frozenKey: 'duJiActive' } },
+        { id: 'huiChun', kind: 'huiChun', requireAnyFlags: ['isTangWenLiang', 'isKongtongDisciple'], when: { type: 'arrayNonEmpty', field: 'stacks', frozenKey: 'hasHcStacks' } },
+        { id: 'doubleFaceDisguise', kind: 'doubleFaceDisguise', when: { type: 'presentLive', frozenKey: 'crossdress' } }
+    ]),
+    logoPriority: Object.freeze([
+        { id: 'kongJianShield', kind: 'kongJianShield', when: { type: 'present' } },
+        { id: 'crazyState', kind: 'crazyState', when: { type: 'present', repeatCountFrom: 'sources' } }
+    ]),
+    logoMid: Object.freeze([
+        { id: 'lastStand', kind: 'lastStand', when: { type: 'fieldTruthy', field: 'triggered' }, buffIconKey: 'lastStand', fallbackIcon: '🩸', dedupeGroup: 'lastStand' },
+        { id: 'brotherLastStandUsed', kind: 'brotherLastStandUsed', when: { type: 'present' }, buffIconKey: 'lastStand', fallbackIcon: '🩸', dedupeGroup: 'lastStand' }
+    ]),
+    logoTail: Object.freeze([
+        { id: 'heMark', kind: 'heMark', when: { type: 'fieldNumberGt', field: 'rounds', value: 0 } },
+        { id: 'liangyiLink', kind: 'liangyiLink', when: { type: 'partnerAlive', field: 'partnerUid' } },
+        { id: 'soulDrain', kind: 'soulDrain', when: { type: 'modGroup', stat: 'atk', group: 'soulDrain' } },
+        { id: 'jinMai', kind: 'jinMai', when: { type: 'fieldNumberGt', field: 'rounds', value: 0 } }
+    ])
 });
 
 export function getEffectCatalogEntry(kind) {

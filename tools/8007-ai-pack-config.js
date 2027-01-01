@@ -109,7 +109,9 @@
 import { REGISTER_MODULES } from '../modules/300-reg-module-list.js';
 // V6.2.32 | 2026-12-28 合并：保留 Q2 从 300 派生 modules 清单 + 远端 V6.2.31 打包清单更新
 // V6.2.33 | 2026-12-29 自动补全 2 项 run-all 引用但漏登的 tests 顶层脚本
-export const VER = 'tools/8007-ai-pack-config.js V6.2.34';
+// V6.2.35 | 2027-01-01 T-UI-1：打包清单补登 fx/626 拆分出的 627/628/629 三个新文件
+// V6.2.36 | 2027-01-01 自动补全 1 项 run-all 引用但漏登的 tests 顶层脚本
+export const VER = 'tools/8007-ai-pack-config.js V6.2.36';
 
 // AI 复制包踢除清单（8005-toolkit.js 的 FILES 过滤会无条件跳过这里的文件）
 // 2026-09-04 用户决定不再精简：特效/音效/错误面板/入口页全部随包发送。
@@ -653,6 +655,8 @@ export const ALL_PROJECT_FILES = [
     '../modules/381-effect-blocks.js',
     // 2026-12-29 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
     '../core/261-mechanic-decl-schema.js', '../core/262-declared-blocks-installer.js',
+    // 2027-01-01 自动补全：以下 tests 顶层脚本被 run-all.mjs 的 CHECKS/OBSERVES 引用（spawnSync 直跑），漏登则包内套件找不到文件即跳过/报错
+    '../core/263-effect-instance-catalog.js',
     // tools（开发工具箱）
     '../tools/8004-toolkit.html', '../tools/8005-toolkit.js',
     '../tools/8006-shop.html', '../tools/8007-ai-pack-config.js', '../tools/8052-server.js',
@@ -724,6 +728,7 @@ export const ALL_PROJECT_FILES = [
     '../modules/336-elite-sixsects-yuanzhen.js', 
      
     '../fx/618-fx-timeline.js', '../fx/619-skill-cues.js', '../fx/620-sword-rain.js', '../fx/621-bagua-unity.js', '../fx/626-ult-cutin.js',
+    '../fx/627-ult-cutin-specs.js', '../fx/628-ult-cutin-canvas.js', '../fx/629-ult-cutin-prewarm.js',
     '../infra/112-store-schema.js',
     // 2026-11-29 补登漏收录：三渡独立第8关与新机制文件（清单漏登 → 文件复制器/AI 复制包都发不出去）
     
