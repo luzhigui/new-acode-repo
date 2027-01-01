@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.7';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.8';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -20,6 +20,7 @@ export const rule333 = {
         let round = 0;
         let sawRoundStart = false;
         const lastDeath = { [CAMP_TYPES.ALLY]: null, [CAMP_TYPES.ENEMY]: null };
+        const defections = [];   // 掌门傀儡策反改阵营：记录原阵营与下标，区分「被打光」与「最后一人被策反走」
         for (let i = 0; i < fs.length; i++) {
             const f = fs[i];
             if (!f || !f.factType) continue;
@@ -32,10 +33,24 @@ export const rule333 = {
                 if (c === CAMP_TYPES.ALLY || c === CAMP_TYPES.ENEMY) {
                     lastDeath[c] = { idx: i, round, uid: d.uid, name: d.name, reason: d.reason || '' };
                 }
+            } else if (f.factType === FACT_TYPES.SKILL_ANNOUNCE
+                && d.skillName === '掌门傀儡'
+                && typeof d.note === 'string' && d.note.indexOf('被策反为傀儡') !== -1
+                && (d.camp === CAMP_TYPES.ALLY || d.camp === CAMP_TYPES.ENEMY)) {
+                const newCamp = d.camp;
+                const oldCamp = newCamp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
+                defections.push({ idx: i, from: oldCamp });
             }
         }
         if (!sawRoundStart) return 'skip';   // 非战斗日志
-        const deadSides = [CAMP_TYPES.ALLY, CAMP_TYPES.ENEMY].filter(c => campAlive[c] === 0);
+        const deadSides = [CAMP_TYPES.ALLY, CAMP_TYPES.ENEMY].filter(c => {
+            if (campAlive[c] !== 0) return false;
+            const ld = lastDeath[c];
+            // V1.1.8：最后一名成员被掌门傀儡策反到敌方后终局原阵营存活数也为 0，不是「团灭」；
+            //   只有死亡之后再无本阵营策反换边，才按团灭后继续判定。
+            if (ld && defections.some(df => df.from === c && df.idx > ld.idx)) return false;
+            return true;
+        });
         if (deadSides.length !== 1) return 'skip';
         const camp = deadSides[0];
         const ld = lastDeath[camp];
@@ -87,3 +102,28 @@ export const rule333 = {
         };
     }
 };
+
+export function selftest() {
+    const A = [{ uid: 'a', alive: false }];
+    const E = [{ uid: 'e', alive: true }];
+    const base = [
+        { factType: FACT_TYPES.ROUND_START, data: { round: 22 } },
+        { factType: FACT_TYPES.UNIT_DEATH, data: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } },
+        { factType: FACT_TYPES.ROUND_END, data: { round: 22 } }
+    ];
+    const lateDefect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '掌门傀儡', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
+    const r1 = rule333.test(null, [], [], [], A, E, [...base, lateDefect, { factType: FACT_TYPES.ROUND_START, data: { round: 23 } }]);
+    const r2 = rule333.test(null, [], [], [], A, E, [...base, { factType: FACT_TYPES.ROUND_START, data: { round: 23 } }]);
+    const earlyDefect = rule333.test(null, [], [], [], A, E, [
+        base[0], lateDefect, base[1], base[2], { factType: FACT_TYPES.ROUND_START, data: { round: 23 } }
+    ]);
+    const ok1 = r1 === 'skip' || (r1 && r1.fail === false);
+    const ok2 = r2 && r2.fail === true;
+    const ok3 = earlyDefect && earlyDefect.fail === true;
+    if (!ok1 || !ok2 || !ok3) {
+        console.error('❌ 9175 --selftest 失败', JSON.stringify({ r1, r2, earlyDefect }));
+        process.exit(1);
+    }
+    console.log('✅ 9175 --selftest 3/3 PASS（死后策反换边豁免 / 真团灭仍红 / 策反前真团灭仍红）');
+}
+if (process.argv.includes('--selftest')) selftest();

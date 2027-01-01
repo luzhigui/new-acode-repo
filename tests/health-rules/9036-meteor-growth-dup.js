@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9036-meteor-growth-dup.js V1.2.0';
+export const VER = 'tests/health-rules/9036-meteor-growth-dup.js V1.2.1';
 import { collectNodes, plain } from '../9003health-utils.js';
 export function assessFacts(facts) {
     if (!Array.isArray(facts) || facts.length === 0) return null;
@@ -7,7 +7,9 @@ export function assessFacts(facts) {
         var f = facts[i];
         if (!f || f.factType !== 'meteorSplashGrowth') continue;
         var d = f.data || {};
-        rows.push({ name: d.unitName, growth: d.growth });
+        // V1.2.1：保留原始 fact 下标；只有真相邻两条才是同一笔重复发射。
+        //   每次攻击各发一条 meteorSplashGrowth（中间隔着 attack / meteorShowerSplash）属正常成长。
+        rows.push({ idx: i, name: d.unitName, growth: d.growth });
     }
     if (rows.length === 0) return null;
     for (var a = 0; a < rows.length; a++) {
@@ -18,6 +20,7 @@ export function assessFacts(facts) {
         }
     }
     for (var b = 1; b < rows.length; b++) {
+        if (rows[b].idx !== rows[b - 1].idx + 1) continue;
         if (rows[b].name === rows[b - 1].name && rows[b].growth === rows[b - 1].growth) {
             return { fail: true, msg: '复发：同一笔流星成长被发了两遍 fact（' + rows[b].name
                 + ' 攻击+' + rows[b].growth + ' 两条紧邻）—— 战报会重复、数值看着像翻倍；应只保留一个发射口' };
@@ -71,3 +74,32 @@ export const rule102 = {
         return { fail: false };
     }
 };
+
+// V1.2.1 自检：每次独立攻击各发一条成长（中间隔 attack/splash）不算重复；真相邻双发仍红；缺名仍红。
+export function selftest() {
+    var ok = 0, total = 3;
+    var separated = [
+        { factType: 'attack', data: {} },
+        { factType: 'meteorShowerSplash', data: {} },
+        { factType: 'meteorSplashGrowth', data: { unitName: '彭莹玉', growth: 2 } },
+        { factType: 'attack', data: {} },
+        { factType: 'meteorShowerSplash', data: {} },
+        { factType: 'meteorSplashGrowth', data: { unitName: '彭莹玉', growth: 2 } }
+    ];
+    var r1 = assessFacts(separated);
+    if (r1 && r1.fail === false) ok++; else console.log('❌ selftest1 跨攻击同名同成长应过:', JSON.stringify(r1));
+    var adjacent = [
+        { factType: 'meteorSplashGrowth', data: { unitName: '彭莹玉', growth: 2 } },
+        { factType: 'meteorSplashGrowth', data: { unitName: '彭莹玉', growth: 2 } }
+    ];
+    var r2 = assessFacts(adjacent);
+    if (r2 && r2.fail === true) ok++; else console.log('❌ selftest2 真相邻双发应红:', JSON.stringify(r2));
+    var noName = [
+        { factType: 'meteorSplashGrowth', data: { unitName: '', growth: 2 } }
+    ];
+    var r3 = assessFacts(noName);
+    if (r3 && r3.fail === true) ok++; else console.log('❌ selftest3 缺 unitName 应红:', JSON.stringify(r3));
+    console.log((ok === total ? '✅' : '❌') + ' 9036 --selftest ' + ok + '/' + total + ' PASS（跨攻击独立成长不误报 / 真相邻双发仍红 / 缺 unitName 仍红）');
+    return ok === total;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);

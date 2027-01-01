@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9131-battle-end-race.js V1.1.0';
+export const VER = 'tests/health-rules/9131-battle-end-race.js V1.1.1';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 export const rule284 = {
@@ -14,6 +14,7 @@ export const rule284 = {
         const lastDeathByCamp = new Map();                  // camp -> 最后一条 UNIT_DEATH 下标
         const lastDeath = new Map();                        // uid -> 最后一次死亡下标
         const lastRevive = new Map();                       // uid -> 最后一次复活公告下标
+        const defections = [];                              // 掌门傀儡策反换边：{ idx, from }
         for (let i = 0; i < fs.length; i++) {
             const f = fs[i];
             if (!f || !f.factType) continue;
@@ -23,6 +24,11 @@ export const rule284 = {
                 if (d.camp) lastDeathByCamp.set(d.camp, i);
             } else if (f.factType === FACT_TYPES.SKILL_ANNOUNCE) {
                 if (d.skillName === '圣火不熄' && d.unitUid != null) lastRevive.set(d.unitUid, i);
+                if (d.skillName === '掌门傀儡' && typeof d.note === 'string' && d.note.indexOf('被策反为傀儡') !== -1
+                    && (d.camp === CAMP_TYPES.ALLY || d.camp === CAMP_TYPES.ENEMY)) {
+                    const newCamp = d.camp;
+                    defections.push({ idx: i, from: newCamp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY });
+                }
             }
         }
         const errs = [];
@@ -30,6 +36,9 @@ export const rule284 = {
             if (campAlive[camp] !== 0) continue;
             const di = lastDeathByCamp.get(camp);
             if (di == null) continue;
+            // V1.1.1：最后一名成员被掌门傀儡策反走时终局原阵营存活=0，不是被团灭；
+            //   策反后原阵营已无存活，但终局快照会把策反前该阵营的合法出手倒推误判成「0活后出手」。
+            if (defections.some(df => df.from === camp && df.idx > di)) continue;
             for (let i = di + 1; i < fs.length; i++) {
                 const f = fs[i];
                 if (!f || f.factType !== FACT_TYPES.ATTACK) continue;
@@ -63,3 +72,21 @@ export const rule284 = {
         };
     }
 };
+
+export function selftest() {
+    const A = [{ uid: 'a', alive: false }];
+    const E = [{ uid: 'e', alive: true }];
+    const facts = [
+        { factType: FACT_TYPES.UNIT_DEATH, data: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } },
+        { factType: FACT_TYPES.ATTACK, data: { attacker: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } } }
+    ];
+    const defect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '掌门傀儡', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
+    const r1 = rule284.test(null, [], [], [], A, E, [...facts, defect]);
+    const r2 = rule284.test(null, [], [], [], A, E, facts);
+    if (!(r1 && r1.fail === false) || !(r2 && r2.fail === true)) {
+        console.error('❌ 9131 --selftest 失败', JSON.stringify({ r1, r2 }));
+        process.exit(1);
+    }
+    console.log('✅ 9131 --selftest 2/2 PASS（策反换边豁免倒推误报 / 真0活后出手仍红）');
+}
+if (process.argv.includes('--selftest')) selftest();

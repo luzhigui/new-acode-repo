@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.6';
+export const VER = 'tests/health-rules/9081-cross-group-hp-trajectory.js V1.0.7';
 import { plain } from '../9003health-utils.js';
 var HEAL_TEXT = /回血|回春|复活|回复|吸血|吸取|治疗|生生不息/;
 var EXTRA_DMG_TEXT = /融会贯通额外|伤害加深/;
@@ -7,8 +7,20 @@ var NOISE = 1;
 export const rule230 = {
     group: '战报与渲染一致性',
     name: '同回合相邻同目标血量链连续性',
-    test: function(ctx, log) {
+    test: function(ctx, log, beforeA, beforeE, afterA, afterE, facts) {
         var tol = NOISE;
+        var shrinkNames = [];  // V1.0.7：refreshMaxHp 降上限会按比例静默缩当前血（如鹰王威压 血上限−8.75，当前血 161→155）；
+                                //   该变化只有 skillAnnounce 飘字（line:false）无战报行，需按受影响单位清基线，不当作断点
+        var fs = facts || (ctx && ctx.facts) || [];
+        for (var fi = 0; fi < fs.length; fi++) {
+            var ff = fs[fi];
+            if (!ff || ff.factType !== 'skillAnnounce') continue;
+            var fd = ff.data || {};
+            var ftext = plain(String(fd.note || fd.text || ''));
+            if (!/血上限\s*[−\-]|生命上限\s*[−\-]/.test(ftext)) continue;
+            var nm = ftext.match(/[！!：:]\s*([^\s，,。·]+)/);
+            if (nm && nm[1]) shrinkNames.push(nm[1]);
+        }
         var flat = [];
         for (var i = 0; i < (log || []).length; i++) {
             var e0 = log[i];
@@ -27,7 +39,7 @@ export const rule230 = {
             if (e.type === 'round-start' || e.type === 'round-end') { clearAll(); continue; }
             if (e.type !== 'attack-group') {
                 var tOut = plain(e.text || '');
-                if (/均摊|两仪互换|红血|生命上限|上限\+|寒毒|中毒|毒发|灼烧|反噬|反弹|反伤|反震/.test(tOut)) clearAll();
+                if (/均摊|两仪互换|红血|生命上限|血上限|上限\+|寒毒|中毒|毒发|灼烧|反噬|反弹|反伤|反震/.test(tOut)) clearAll();
                 if (e.type === 'stat-change-apply' || e.type === 'statChangeApply') {
                     if (e.field === 'maxHp' && e.unitUid != null) clearUnit(e.unitUid);
                     else clearAll();
@@ -80,15 +92,24 @@ export const rule230 = {
                 var prev = state[uid];
                 if (prev && lastG[uid] !== g - 1) { prev = null; }
                 if (prev) {
-                    pairs++;
                     var hitBefore = Math.abs(cb - prev.before) <= tol;
                     var hitAfter = Math.abs(cb - prev.after) <= tol;
+                    var curText = plain(s.text || '');
+                    if (!hitBefore && !hitAfter && shrinkNames.some(function (n) {
+                        return curText.indexOf(n) !== -1 || String(prev.text || '').indexOf(n) !== -1;
+                    })) {
+                        // 目标在本对相邻击之间被降过血上限（静默等比缩血）：清基线后按新链值继续
+                        state[uid] = { before: cb, after: ca, text: curText };
+                        lastG[uid] = g;
+                        continue;
+                    }
+                    pairs++;
                     if (!hitBefore && !hitAfter) {
                         return { fail: true, msg: '血量轨迹断点：同回合相邻两击接不上——前击 ' + prev.before + '→' + prev.after + '，本击链前 ' + cb + '→' + ca + '（' + (e.isDodge ? '闪避反击攻方 uid=' + e.uidD : '目标 ' + (e.targetName || e.uidD)) + '；中间血量变化未入账）' };
                     }
                     if (hitBefore) sameSnap++; else sequential++;
                 }
-                state[uid] = { before: cb, after: ca };
+                state[uid] = { before: cb, after: ca, text: plain(s.text || '') };
                 lastG[uid] = g;
             }
             if (extraAfter) clearAll();
@@ -97,3 +118,30 @@ export const rule230 = {
         return { fail: false, msg: '同回合相邻同目标血量链连续：' + pairs + ' 对（同快照 ' + sameSnap + ' / 顺序 ' + sequential + '）' };
     }
 };
+
+// V1.0.7 自检：maxHp 缩减静默等比缩血（鹰王威压 line:false 无战报行）不应误报断点；真断点仍红。
+export function selftest() {
+    var mkHit = function (uid, txt) {
+        return { type: 'attack-group', uidD: uid, targetName: '空见', entries: [{ type: 'damage-text', text: txt }] };
+    };
+    var log = [
+        mkHit('u11', '六大派 空见 161 → 161'),
+        mkHit('u11', '六大派 空见 155 → 0')
+    ];
+    var shrinkFacts = [{ factType: 'skillAnnounce', data: { skillName: '鹰王威压', note: '📉 鹰王威压！空见 攻 −3.5·防 −3.5·血上限 −8.75' } }];
+    var ok = 0, total = 3;
+    var r1 = rule230.test({}, log, {}, [], {}, [], shrinkFacts);
+    if (r1 === 'skip' || (r1 && r1.fail === false)) ok++; else console.log('❌ selftest1 鹰王威压缩血误报:', JSON.stringify(r1));
+    var r2 = rule230.test({}, log, {}, [], {}, [], []);
+    if (r2 && r2.fail === true) ok++; else console.log('❌ selftest2 无缩血事实真断点应红:', JSON.stringify(r2));
+    var log3 = [
+        mkHit('u11', '六大派 空见 161 → 161'),
+        { type: 'info', text: '🦅 殷天正鹰王威压：空见 攻 −3.5、防 −3.5、血上限 −8.75（永久累积）' },
+        mkHit('u11', '六大派 空见 155 → 0')
+    ];
+    var r3 = rule230.test({}, log3, {}, [], {}, [], []);
+    if (!r3 || r3.fail !== true) ok++; else console.log('❌ selftest3 可见血上限行清基线应过:', JSON.stringify(r3));
+    console.log((ok === total ? '✅' : '❌') + ' 9081 --selftest ' + ok + '/' + total + ' PASS（鹰王威压缩血清基线 / 真断点仍红 / 可见血上限行清基线）');
+    return ok === total;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);
