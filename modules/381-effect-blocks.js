@@ -1,5 +1,6 @@
 // modules/381-effect-blocks.js — 参数化效果积木实现（主梁 3：core/248 积木注册表的默认实现集）
-// 预估字节数：约 24.9 KB（25464 字节）
+// 预估字节数：约 26.0 KB（26606 字节）
+// V1.4.3 | 2027-01-01 看板 #524：妙手回春 HEAL 事实 hpBefore/hpAfter 改为数值（原局部 fmtHp 返回字符串，血量账目非有限数契约失守）
 // V1.4.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.1 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.4.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 1.4.0（本轮核心改动为架构迁移/拆分收口）
@@ -9,7 +10,7 @@
 // V1.0.0 | 2026-12-26 主梁 3：把「伤害/治疗/词条/护盾/眩晕/击退/位移/能量/公告/记账」十类最小效果原语
 //   注册成 core/248 积木；content 的 mechanics[].blocks 或业务模块只需写 { key, params } 即可复用。
 //   不引入新机制、不改任何既有数值/RNG；积木只调用 core/214、core/218、core/247、core/248 已有写入窗口。
-export const VER = 'modules/381-effect-blocks.js V1.4.2';
+export const VER = 'modules/381-effect-blocks.js V1.4.3';
 
 import { registerEffectBlock, addEffectInstance, removeEffectInstance, getPoisonPayload, setPoisonPayload, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 import { applyStatChange, addMod, grantTimedShield, emitHpChange, getStat, resolvePushOrStun, moveUnitPosition } from '../core/214-battle-shared.js';
@@ -245,10 +246,10 @@ registerEffectBlock('healAllyOnHit', {
         if (log) {
             if (healAmount > 0) {
                 const mods = healModReasons(pick);
-                const fmtHp = v => String(Math.round(v * 10) / 10);
                 log.push({
                     factType: FACT_TYPES.HEAL,
-                    data: { unitName: pick.name, heal: healed, hpBefore: fmtHp(hpBefore), hpAfter: fmtHp(pick.hp),
+                    data: { unitName: pick.name, heal: healed,
+                        hpBefore: Math.round(hpBefore * 10) / 10, hpAfter: Math.round(pick.hp * 10) / 10,
                         healActual: healed, healNominal: healAmount, ...(mods.length > 0 ? { healMods: mods } : {}),
                         unitUid: pick.uid, maxHp: pick.maxHp, stacks: 1, icon: '🌿', label: '妙手回春',
                         mode: 'plusTrail', anchorVerb: '回复' }
