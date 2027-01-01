@@ -586,10 +586,8 @@
     <g id="hexFlowDots"></g>
 </svg>
 <div id="hexTip"></div>
-<!-- 代码指纹：只挂 4 个入口 script，发版时把 3.5.2 这个数字 +1 即可让 http 端立刻拿新代码。
+<!-- 代码指纹：只挂 2 个入口 script（104/610 已由 ui/748 的 import 图单次加载，避免同模块带/不带 ?v 被浏览器算两个实例），发版时把 3.5.2 这个数字 +1 即可让 http 端立刻拿新代码。
      只影响 js 缓存，mp3/图片由 sw.js 永久账本管，与这里无关；file:// 下浏览器不吃 HTTP 缓存，照常可开。 -->
-<script type="module" src="./infra/104-global-store.js?v=3.5.2"></script>
-<script type="module" src="./fx/610-fx-subscriber.js?v=3.5.2"></script>
 <script type="module" src="./ui/721-perf-panel.js?v=3.5.2"></script>
 <script type="module" src="./ui/702-main-5v5-test.js?v=3.5.2"></script>
 <script>

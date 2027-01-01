@@ -1,13 +1,14 @@
 // ui/748-main-dom-init.js — 主入口 DOM 启动/按钮绑定/封面流程（从 ui/702 DOMContentLoaded 拆出）
-// 预估字节数：约 26.4 KB（27000 字节）
+// 预估字节数：约 25.2 KB（25820 字节）
+// V1.0.3 | 2027-01-01 610 改为唯一顶层装配入口：index.html 不再单独挂 104/610 script（带/不带 ?v 会被浏览器算两个模块实例，导致订阅双份）
 // V1.0.2 | 2026-12-30 顶层 import fx/610 接通全部 fx 订阅与奥义预载（#491）
 // V1.0.1 | 2026-12-26 初始化入口兜底：DOMContentLoaded 已错过（readyState 非 loading）时直接执行，避免封面按钮全失效
-export const VER = 'ui/748-main-dom-init.js V1.0.2';
+export const VER = 'ui/748-main-dom-init.js V1.0.3';
 import '../infra/104-global-store.js';
 import { GlobalStore } from '../infra/104-global-store.js';
 import './730-error-capture.js';
 import '../modules/301-reg-mechanics.js';   // 机制装配统一入口（25/26/27/30 顶层副作用注册）
-import '../fx/610-fx-subscriber.js';   // V1.0.2 fx 订阅装配：全部 fx 信号订阅挂上（含奥义 fx:ultCutin / 预载优先级）——此前 610 无人加载，订阅从未生效（#491 老板报「一直没看到奥义动画」）
+import '../fx/610-fx-subscriber.js';   // V1.0.3 fx 订阅装配唯一入口：全部 fx 信号订阅挂上（含奥义 fx:ultCutin / 预载优先级）；index.html 不得再重复挂 610 的 script
 import { CONFIG, STATE, loadGameData, loadHexEnhanceData, VER as CFG_VER } from '../core/201-config-5v5.js';
 import { Unit, VER as VER_UNIT } from '../core/202-unit.js';
 import { VER as VER_UTILS } from '../core/203-battle-utils.js';

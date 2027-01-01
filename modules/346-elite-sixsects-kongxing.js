@@ -1,9 +1,10 @@
 // modules/346-elite-sixsects-kongxing.js — 空性·以武会友
-// 预估字节数：约 7.9 KB（7933 字节）
+// 预估字节数：约 8.1 KB（8250 字节）
+// V2.4.3 | 2027-01-01 以武会友击杀目标时仅跳过目标成长，空性/队友仍按「每次命中」正常成长；队伍存活过滤补 hp>0
 // V2.4.2 | 2026-12-30 #512 以武会友目标成长前补 hp>0 判定：攻击同击击杀的目标在死亡结算前仍 alive=true，禁止对 0 血目标加成长/回血
 // V2.4.1 | 2026-12-29 修线A-6 迁移丢出手人判断：以武会友/金刚怒目只认空性本人命中（data.unit !== self 直接 return），全场任意命中不再触发
 // V2.4.0 | 2026-12-29 线A-6：空性·以武会友由 type handler 迁移为 core/247 技能卡（KONG_XING_CLAW 由 mechanicType 接管）
-export const VER = 'modules/346-elite-sixsects-kongxing.js V2.4.2';
+export const VER = 'modules/346-elite-sixsects-kongxing.js V2.4.3';
 
 import { registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
 import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, CAMP_TYPES, FACT_TYPES, BUFF_TYPES, DAMAGE_TYPES } from '../infra/106-battle-enums.js';
@@ -51,23 +52,25 @@ registerAbilityCard({
             priority: KONG_XING_META.priority[0],
             handler(ctx, data) {
                 const self = ctx.holder;
-                if (!self || !self.alive) return;
+                if (!self || !self.alive || !(self.hp > 0)) return;
                 if (!data || data.unit !== self) return;   // 只认空性本人出手命中（旧 handler 的 self.name === decl.name 口径）
                 const target = data.target;
-                if (!target || !target.alive || !(target.hp > 0)) return;
+                if (!target) return;
                 const P = requireSkillParams(ctx.card.owner, KONG_XING_SKILL);
                 const log = data.log || ctx.log;
 
-                // 目标：+4攻 +4防 +10血上限（与自身同档）
-                addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
-                addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
-                addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
-                const foeHpBefore = target.hp;
-                refreshMaxHp(target, null, '以武会友');
-                pushMaxHpHeal(log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
+                // 目标：+4攻 +4防 +10血上限（与自身同档）；同击已击杀的 0 血目标跳过，不影响空性/队友成长
+                if (target.alive && target.hp > 0) {
+                    addMod(target, 'atk', { source: '以武会友', value: P.foeAtk, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
+                    addMod(target, 'def', { source: '以武会友', value: P.foeDef, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
+                    addMod(target, 'maxHp', { source: '以武会友', value: P.foeHp, ttl: 'permanent', group: 'kongXingFoe', op: 'add', kind: 'growth' });
+                    const foeHpBefore = target.hp;
+                    refreshMaxHp(target, null, '以武会友');
+                    pushMaxHpHeal(log, target, foeHpBefore, P.foeAtk, P.foeDef, P.foeHp);
+                }
 
                 // 自己 + 随机一名存活队友；队友全死光时自身加成翻倍
-                const myTeam = (teamOf(self, ctx.A, ctx.B) || []).filter(u => u && u.alive);
+                const myTeam = (teamOf(self, ctx.A, ctx.B) || []).filter(u => u && u.alive && u.hp > 0);
                 const others = myTeam.filter(u => u.uid !== self.uid);
                 const selfMul = others.length === 0 ? 2 : 1;
                 const blessTargets = [self];
