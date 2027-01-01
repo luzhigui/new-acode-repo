@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.3';
+export const VER = 'tests/health-rules/9058-damage-precision.js V1.3.4';
 import { FACT_TYPES, ROLE_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG } from '../../core/201-config-5v5.js';
 import { isNum } from '../_lib/health-rule-helpers.mjs';
@@ -505,9 +505,13 @@ export const rule189 = {
                 const n = facts[j];
                 if (!n) continue;
                 if (HP_RISK[n.factType]) { risk = true; break; }
-                if (n.factType === FACT_TYPES.SKILL_ANNOUNCE && n.data && typeof n.data.note === 'string' &&
-                    (n.data.note.indexOf('真伤') >= 0 || n.data.note.indexOf('自损') >= 0)) {
-                    risk = true; break;
+                if (n.factType === FACT_TYPES.SKILL_ANNOUNCE && n.data && typeof n.data.note === 'string') {
+                    const note = n.data.note;
+                    const selfHeal = (note.indexOf('回复') >= 0 || note.indexOf('恢复') >= 0) && note.indexOf('生命') >= 0
+                        && (n.data.unitUid === cur.tgt || n.data.floatUid === cur.tgt);
+                    if (note.indexOf('真伤') >= 0 || note.indexOf('自损') >= 0 || selfHeal) {
+                        risk = true; break;
+                    }
                 }
             }
             if (risk) continue;
