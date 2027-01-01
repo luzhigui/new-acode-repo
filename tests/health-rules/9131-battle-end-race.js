@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9131-battle-end-race.js V1.1.1';
+export const VER = 'tests/health-rules/9131-battle-end-race.js V1.1.2';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 export const rule284 = {
@@ -24,7 +24,7 @@ export const rule284 = {
                 if (d.camp) lastDeathByCamp.set(d.camp, i);
             } else if (f.factType === FACT_TYPES.SKILL_ANNOUNCE) {
                 if (d.skillName === '圣火不熄' && d.unitUid != null) lastRevive.set(d.unitUid, i);
-                if (d.skillName === '掌门傀儡' && typeof d.note === 'string' && d.note.indexOf('被策反为傀儡') !== -1
+                if (typeof d.note === 'string' && d.note.indexOf('掌门傀儡') !== -1 && d.note.indexOf('被策反为傀儡') !== -1
                     && (d.camp === CAMP_TYPES.ALLY || d.camp === CAMP_TYPES.ENEMY)) {
                     const newCamp = d.camp;
                     defections.push({ idx: i, from: newCamp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY });
@@ -80,7 +80,7 @@ export function selftest() {
         { factType: FACT_TYPES.UNIT_DEATH, data: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } },
         { factType: FACT_TYPES.ATTACK, data: { attacker: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } } }
     ];
-    const defect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '掌门傀儡', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
+    const defect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '免疫斩杀', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
     const r1 = rule284.test(null, [], [], [], A, E, [...facts, defect]);
     const r2 = rule284.test(null, [], [], [], A, E, facts);
     if (!(r1 && r1.fail === false) || !(r2 && r2.fail === true)) {

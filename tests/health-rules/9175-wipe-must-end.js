@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.8';
+export const VER = 'tests/health-rules/9175-wipe-must-end.js V1.1.9';
 import { FACT_TYPES, CAMP_TYPES } from '../../infra/106-battle-enums.js';
 const SIDE_CN = { [CAMP_TYPES.ALLY]: '我方', [CAMP_TYPES.ENEMY]: '敌方' };
 const CONTINUE_TYPES = new Set([
@@ -34,8 +34,8 @@ export const rule333 = {
                     lastDeath[c] = { idx: i, round, uid: d.uid, name: d.name, reason: d.reason || '' };
                 }
             } else if (f.factType === FACT_TYPES.SKILL_ANNOUNCE
-                && d.skillName === '掌门傀儡'
-                && typeof d.note === 'string' && d.note.indexOf('被策反为傀儡') !== -1
+                && typeof d.note === 'string'
+                && d.note.indexOf('掌门傀儡') !== -1 && d.note.indexOf('被策反为傀儡') !== -1
                 && (d.camp === CAMP_TYPES.ALLY || d.camp === CAMP_TYPES.ENEMY)) {
                 const newCamp = d.camp;
                 const oldCamp = newCamp === CAMP_TYPES.ALLY ? CAMP_TYPES.ENEMY : CAMP_TYPES.ALLY;
@@ -111,7 +111,7 @@ export function selftest() {
         { factType: FACT_TYPES.UNIT_DEATH, data: { uid: 'a', name: 'A', camp: CAMP_TYPES.ALLY } },
         { factType: FACT_TYPES.ROUND_END, data: { round: 22 } }
     ];
-    const lateDefect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '掌门傀儡', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
+    const lateDefect = { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '免疫斩杀', camp: CAMP_TYPES.ENEMY, note: '🪆 掌门傀儡：A 被策反为傀儡（3 回合后消散）' } };
     const r1 = rule333.test(null, [], [], [], A, E, [...base, lateDefect, { factType: FACT_TYPES.ROUND_START, data: { round: 23 } }]);
     const r2 = rule333.test(null, [], [], [], A, E, [...base, { factType: FACT_TYPES.ROUND_START, data: { round: 23 } }]);
     const earlyDefect = rule333.test(null, [], [], [], A, E, [
