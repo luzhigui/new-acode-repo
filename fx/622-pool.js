@@ -1,6 +1,7 @@
 //   光明顶 5v5 · FX 对象池基础设施（从 fx/601 拆出）
-// 预估字节数：约 2.4 KB（2450 字节）
-export const VER = 'fx/622-pool.js V1.0.0';
+// 预估字节数：约 2.8 KB（2861 字节）
+// V1.1.0 | 2027-01-01 新增 refreshPoolDuration：对已在场对象续时长（语音字幕首次解码后按真实音频时长延长，不重建元素）
+export const VER = 'fx/622-pool.js V1.1.0';
 
 import { clock } from '../infra/103-clock.js';
 
@@ -37,6 +38,19 @@ export function acquireFromPool(type, setupFn, duration) {
     const seq = el._releaseSeq;
     if (duration > 0) {
         // 存活时长用真实时间：参数表填多少就是多少，不被 timescale 二次缩放
+        clock.waitReal(duration).then(() => {
+            if (el._releaseSeq !== seq) return;
+            releaseToPool(type, el);
+        });
+    }
+}
+
+// 续时长：沿用同一个在播对象，重置回收计时（旧计时靠 seq 失效），用于字幕等拿到真实时长后再延长
+export function refreshPoolDuration(type, el, duration) {
+    if (!POOL[type] || !el) return;
+    el._releaseSeq = (el._releaseSeq || 0) + 1;
+    const seq = el._releaseSeq;
+    if (duration > 0) {
         clock.waitReal(duration).then(() => {
             if (el._releaseSeq !== seq) return;
             releaseToPool(type, el);
