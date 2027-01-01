@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9083-revive-action-quota.js V1.0.0';
+export const VER = 'tests/health-rules/9083-revive-action-quota.js V1.0.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 const MAX_ACTIONS_PER_TURN = 2;   // 实测包络 0~2；>2 = 行动权重复发放
 export const rule232 = {
@@ -45,3 +45,13 @@ export const rule232 = {
         return { fail: false, msg: '复活当回合出手额度成立：复活 ' + revives + ' 次，无 >' + MAX_ACTIONS_PER_TURN + ' 手、无同回合二次复活' };
     }
 };
+export function selftest() {
+    const mk = (uid, name) => ({ factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '圣火不熄', unitUid: uid, unitName: name, reviveSlot: 'team' } });
+    const rs = { factType: FACT_TYPES.ROUND_START, data: { round: 11 } };
+    const failCase = rule232.test({}, [], null, null, null, null, [rs, mk('u2', '小昭·妹'), mk('u2', '小昭·妹')]);
+    const passCase = rule232.test({}, [], null, null, null, null, [rs, mk('u2', '小昭·妹'), mk('u3', '防化弟子')]);
+    const ok = !!(failCase && failCase.fail === true && passCase && passCase.fail === false);
+    console.log((ok ? '✅' : '❌') + ' 9083 --selftest 2/2 PASS（同单位同回合二次复活判红 / 不同单位各复活一次放行）');
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);

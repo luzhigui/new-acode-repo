@@ -1,12 +1,13 @@
 // modules/350-single-buff-effects.js — 单体海克斯 buff 效果处理器（嗜血/热血/乘风/流星/惑心/青翼追魂/成昆召唤等），从 modules/331 拆出
-// 预估字节数：约 24.7 KB（25278 字节）
+// 预估字节数：约 27.2 KB（27210 字节）
+// V1.1.5 | 2027-01-01 流星赶月溅射过滤本击进攻者，避免友军/自目标场景自伤
 // V1.1.4 | 2027-01-01 第十六批：清掉无写入点的死旗 _sanDuHotBlood 读数，热血奋战只看 buff
 // V1.1.3 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
 // V1.1.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.4';
+export const VER = 'modules/350-single-buff-effects.js V1.1.5';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -258,7 +259,7 @@ export function submitMeteorShowerDeclaration(data) {
     const splashDmg = Math.floor(dmg * C.BUFFS.meteorShower.splashRatio);
     const adjPositions = getAdjacentPositions(target.pos);
     const splashSide = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
-    const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
+    const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && u.uid !== unit.uid && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
     // 0 伤害溅射不声明：主伤被护罩全吸收时 dmg=0，声明出去会白触发挨打增益/流星成长（体检 2/156 场）
     if (splashTargets.length > 0 && splashDmg > 0) {
         data.declarations.push({ type: EFFECT_TYPES.SPLASH, value: splashDmg, targets: splashTargets, buffType: BUFF_SUBTYPES.METEOR_SPLASH, attackerUid: unit.uid, primaryUid: target.uid, splashUids: splashTargets.map(st => st.uid), splashDmg, factType: FACT_TYPES.METEOR_SHOWER_SPLASH, factData: { label, targets: splashTargets.map(st => ({ uid: st.uid, name: st.name })), splashDmg, defReduce: splashDefReduce } });

@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9152-true-splash-display-source.js V1.0.1';
+export const VER = 'tests/health-rules/9152-true-splash-display-source.js V1.0.2';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { fmtNum } from '../../infra/102-core-utils.js';
 import { plain } from '../9003health-utils.js';
@@ -79,3 +79,18 @@ export const rule305 = {
         return 'pass';
     }
 };
+export function selftest() {
+    const mkFact = (targets) => ({
+        factType: FACT_TYPES.ATTACK,
+        data: {
+            attacker: { name: '张无忌' }, target: { uid: 'u41' },
+            entries: [{ factType: FACT_TYPES.METEOR_SHOWER_SPLASH, data: { splashDmg: 11, targets, label: '☄️ 流星赶月' } }]
+        }
+    });
+    const failCase = rule305.test({ facts: [mkFact([{ uid: 'u1', name: '张无忌' }])] }, []);
+    const passCase = rule305.test({ facts: [mkFact([{ uid: 'u2', name: '金毛狮王谢逊' }])] }, []);
+    const ok = !!(failCase && failCase.fail === true && (passCase === 'pass' || (passCase && passCase.fail === false)));
+    console.log((ok ? '✅' : '❌') + ' 9152 --selftest 2/2 PASS（溅射含本击进攻者判红 / 仅溅射他人放行）');
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);

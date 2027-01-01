@@ -1,10 +1,11 @@
 // modules/357-holy-fire-revive.js — 圣火不熄复活实现（记名额/落位复活/回合兜底/注册），从 modules/351 拆出
-// 预估字节数：约 11.6 KB（11926 字节）
+// 预估字节数：约 12.9 KB（12867 字节）
+// V1.0.3 | 2027-01-01 圣火不熄同一单位每局只复活一次：团队/独立名额均跳过已复活单位
 // V1.0.2 | 2026-12-29 圣火团队/独立名额标记、使用次数与复活账（原 _holyFire 族4键）迁入效果实例 holyFireLedger
 // V1.0.1 | 2026-12-29 圣火复活清卵修正判定改读 isInSpiderEgg
 // V1.0.0 | 2026-12-23 从 modules/351-team-hex-effects.js 拆出圣火不熄复活
 import { setActed, isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/357-holy-fire-revive.js V1.0.2';
+export const VER = 'modules/357-holy-fire-revive.js V1.0.3';
 import { isHorseUnit, isXiaoZhaoBrotherUnit, isSummonUnit } from '../core/232-unit-kind.js';
 
 import { eventBus, registerSettlementHook, EXECUTION_LAYER as L } from '../infra/101-event-bus.js';
@@ -19,6 +20,7 @@ import { isInSpiderEgg } from './380-xiaozhao-brother-helpers.js';
 import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 const hfOf = (u) => (u ? getEffectInstance(u, 'holyFireLedger') : null) || {};
 const setHf = (u, patch) => { addEffectInstance(u, 'holyFireLedger', Object.assign({ owner: u.name, label: '圣火令名额账本', rounds: 0 }, patch)); };
+const alreadyRevived = (u) => (hfOf(u).revives || []).length > 0;
 
 const C = CONFIG;
 // 圣火不熄（海克斯·死亡交互）：每局首次己方（非巨马）单位阵亡 → 该单位原地复活。
@@ -41,14 +43,14 @@ export function submitHolyFireRecord(data) {
         const usedCount = owner.reduce((n, u) => n + ((hfOf(u).uses || 0) + (hfOf(u).teamMark === 'pending' ? 1 : 0)), 0);
         const pendingExists = owner.some(u => hfOf(u).teamMark === 'pending');
         if (!pendingExists && usedCount < reviveCount) {
-            const victim = (data.deadUnits || []).find(u => u && owner.includes(u) && !isHorseUnit(u) && !isSummonUnit(u));
+            const victim = (data.deadUnits || []).find(u => u && owner.includes(u) && !isHorseUnit(u) && !isSummonUnit(u) && !alreadyRevived(u));
             if (victim && victim.pos != null) setHf(victim, { teamMark: 'pending' });
         }
     }
     // 妹永久补 holyFire：小昭·妹自己阵亡，独立名额再复活一次。
     for (const team of teams) {
         const bro = (data.deadUnits || []).find(u => u && team.includes(u) && isXiaoZhaoBrotherUnit(u) && !isHorseUnit(u) && !isSummonUnit(u));
-        if (!bro || bro.pos == null) continue;
+        if (!bro || bro.pos == null || alreadyRevived(bro)) continue;
         if (hfOf(bro).teamMark === 'pending') continue;
         const bsm = hfOf(bro).selfMark; if (bsm === 'pending' || bsm === 'used') continue;
         // 用 isBrotherHerselfWithPermanent 而非 hasBrotherPermanent：bro 已阵亡（alive=false），后者恒 false 会废掉独立复活名额
