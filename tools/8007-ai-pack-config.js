@@ -682,8 +682,7 @@ export const ALL_PROJECT_FILES = [
     '../tools/8050-idea-lab.html', '../tools/8053-idea-pool-additions.json',
     // 2026-11-14 移出复制包：8049-fetch-pool.mjs（本机 node 维护脚本，网页端不加载）
     '../tools/8035-param-scan.html',
-    // 2026-10-25 补登记：语音解说从主游戏下线，搬到 tools 存档（136 引擎 / 137 设置面板）
-    '../tools/8051-voice-commentary.js', '../tools/8037-voice-panel.js',
+    // 2027-01-02：旧 TTS 语音解说存档 8051-voice-commentary.js / 8037-voice-panel.js 已删除（主游戏改用录播语音，无调用方）
     // 2026-11-11 弱精英评测从 812 拆出，独立成 802「🐦 弱精英评测」页签（838 弱精英机制贡献单页已下线删除）
     '../tools/8041-weak-elite-eval.js',
     // 2026-11-19 精英评价收口为「⚔ 精英评级」单一入口（851 单榜：交叉对战矩阵 + Bradley-Terry 强度分）。

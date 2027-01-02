@@ -1,5 +1,5 @@
 {
- "ver": "ec639335b65f410d762961d034ce5345294acaa68f76f78fe4b1a51517c39b4b",
+ "ver": "bc7ea46f37868e45464ce74c2bc472ffc4a10c8340223d5061bf001d9b2578cc",
  "gen": "tools/8030-manifest-gen.mjs",
  "count": 295,
  "files": [
@@ -685,7 +685,7 @@
   ],
   [
    "modules/350-single-buff-effects.js",
-   "d1bf60f323b399d94aed38d143c9a045e2c13c7fe40c19cb651a24d32d835844"
+   "281a3cf71e24b985620a8df85ab87318623dbfab3f0785b78865ab413b45064d"
   ],
   [
    "modules/351-team-hex-effects.js",
@@ -713,7 +713,7 @@
   ],
   [
    "modules/357-holy-fire-revive.js",
-   "14d3e091fcfd7e00ec72dbdea19fb5921610d30af195b9779b1bb93f52e0f225"
+   "5bcfbc765e64b8a037210c54ce124e2115263efb830e851229a2eabec5186274"
   ],
   [
    "modules/358-hex-effect-impls.js",
