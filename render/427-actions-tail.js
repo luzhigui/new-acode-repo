@@ -1,8 +1,9 @@
 // render/427-actions-tail.js — 舞台动作定义分片 TAIL_ACTION_DEFS，从 render/420 拆出
-// 预估字节数：约 5.0 KB（约 5000 字节）
+// 预估字节数：约 6.4 KB（约 6500 字节）
+// V1.0.2 | 2027-01-02 金刚怒目 cue（KONG_XING_FURY）归入重型 cue，await 播完再放战报行
 // V1.0.1 | 2026-12-25 阶段 4.1：移除未使用的 modules/304 直连导入
 // V1.0.0 | 2026-12-24 按动作族拆分 STAGE_ACTION_DEFS，420 只做聚合与 holdMs 注入
-export const VER = 'render/427-actions-tail.js V1.0.1';
+export const VER = 'render/427-actions-tail.js V1.0.2';
 
 import { clock } from '../infra/103-clock.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -82,7 +83,8 @@ export const TAIL_ACTION_DEFS = {
             if (!action || !action.cue) return;
             const k = action.cue.kind;
             const heavy = k === SKILL_CUE_KINDS.BLAZE_BURST || k === SKILL_CUE_KINDS.DEMON_BURST
-                || k === SKILL_CUE_KINDS.DEMON_HEAL || k === SKILL_CUE_KINDS.ABSORB;
+                || k === SKILL_CUE_KINDS.DEMON_HEAL || k === SKILL_CUE_KINDS.ABSORB
+                || k === SKILL_CUE_KINDS.KONG_XING_FURY;
             if (!heavy) { eventBus.emit(FX_SIGNALS.SKILL_CUE, action.cue); return; }
             const { showSkillCue } = await import('../fx/619-skill-cues.js');
             await showSkillCue(action.cue);

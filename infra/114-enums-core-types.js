@@ -1,7 +1,7 @@
 // infra/114-enums-core-types.js — 枚举基础层：fact/buff/阶段动作/日志/技能提示/buff效果/飞行形态/机制类型/观察角度
 // 由 infra/106-battle-enums.js 拆分（V1.18.0）。对外导出面不变：全仓只用 106 聚合出口。
-// 预估字节数：约 22.2 KB（22781 字节）
-export const VER = 'infra/114-enums-core-types.js V1.1.0';
+// 预估字节数：约 22.7 KB（约 23200 字节）
+export const VER = 'infra/114-enums-core-types.js V1.2.0';
 
 /** 只读字符串枚举表（key → 值）；全部枚举表共用此类型 */
 /** @typedef {Readonly<Record<string, string>>} StringEnum */
@@ -239,7 +239,8 @@ export const SKILL_CUE_KINDS = Object.freeze({
     SUMMON_MOVE: 'summonMove',  // 张中·召唤蹦蹦：挪空位残影 + 落点轻闪
     BLAZE_BURST: 'blazeBurst',  // 炎魔狮王·炎爆：掌心凝聚火球 → 飞向目标 → 命中爆开
     DEMON_BURST: 'demonBurst',  // 魔化谢逊·魔化真伤：复用炎爆演出（同款火球飞行）
-    DEMON_HEAL: 'demonHeal'      // 魔化谢逊·拍醒队友：头顶圣光 + 十字光 + 上浮光点（回血演出）
+    DEMON_HEAL: 'demonHeal',     // 魔化谢逊·拍醒队友：头顶圣光 + 十字光 + 上浮光点（回血演出）
+    KONG_XING_FURY: 'kongXingFury' // 空性·金刚怒目：怒目金红爆闪 + 逐目标双目金芒/冲击环/掉血飘字
 });
 
 /** Buff 特效子类型：BUFF_EFFECT stageAction 的 effectType 唯一来源（不再用裸字符串） */

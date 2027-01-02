@@ -1,11 +1,11 @@
 // fx/619-skill-cues.js — 轻量技能演出（吸星连线 / 现形换脸 / 断锤数字 / 双面观音变装 / 蹦蹦挪位）
-// 预估字节数：约 23.3 KB（23872 字节）
-export const VER = 'fx/619-skill-cues.js V1.2.3';
+// 预估字节数：约 27.7 KB（约 28400 字节）
+export const VER = 'fx/619-skill-cues.js V1.3.0';
 
 import { clock } from '../infra/103-clock.js';
 import { SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
 import { snapshotCellByPos, getCellByPos } from './611-fx-ref-manager.js';
-import { showAtkBuffFloat } from './601-fx-common-5v5-test.js';
+import { showAtkBuffFloat, showDamageFloat } from './601-fx-common-5v5-test.js';
 import { isFxSkipped as inFastForward } from '../infra/111-fx-gate.js';
 
 function cellOf(ref) {
@@ -59,6 +59,7 @@ export function showSkillCue(cue) {
         case SKILL_CUE_KINDS.BLAZE_BURST: return showBlazeBurst(cue);
         case SKILL_CUE_KINDS.DEMON_BURST: return queueBurst(() => showBlazeBurst(cue));
         case SKILL_CUE_KINDS.DEMON_HEAL: return queueBurst(() => showDemonHeal(cue));
+        case SKILL_CUE_KINDS.KONG_XING_FURY: return showKongXingFury(cue);
         default: return;
     }
 }
@@ -423,4 +424,64 @@ async function showDemonHeal(cue) {
             }).then(() => drop(s));
         });
     }
+}
+
+// ── 空性·金刚怒目：空性金红怒目爆闪 + 冲击环；每个被波及者逐格落双目金芒、红金冲击环、格面红闪与掉血飘字 ──
+//   伤害已由 modules/346 实扣（原先只有一行公告 + 空性头顶 👁️，看不到打到了谁）；这里补足「怒目扫过」的可见演出。
+async function showKongXingFury(cue) {
+    const self = cellOf(cue && cue.self);
+    if (self) {
+        const glow = jot(`position:fixed;left:${self.left}px;top:${self.top}px;width:${self.width}px;height:${self.height}px;
+            border-radius:8px;pointer-events:none;z-index:10007;opacity:0;
+            background:radial-gradient(circle at 50% 45%, rgba(255,244,196,0.95) 0%, rgba(255,190,58,0.75) 34%, rgba(200,44,22,0.42) 68%, rgba(200,44,22,0) 100%);
+            box-shadow:0 0 22px 6px rgba(255,168,40,0.8);`);
+        clock.animate(520, p => {
+            glow.style.opacity = (p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82).toFixed(2);
+            glow.style.transform = `scale(${(1 + 0.16 * Math.min(1, p / 0.5)).toFixed(3)})`;
+        }).then(() => drop(glow));
+
+        const ring = jot(`position:fixed;left:${self.x}px;top:${self.y}px;width:24px;height:24px;border-radius:50%;
+            border:3px solid rgba(255,176,48,0.95);pointer-events:none;z-index:10008;transform:translate(-50%,-50%);
+            box-shadow:0 0 16px rgba(255,100,20,0.8), inset 0 0 10px rgba(255,220,120,0.6);`);
+        clock.animate(620, p => {
+            ring.style.transform = `translate(-50%,-50%) scale(${(0.5 + 4.4 * (1 - Math.pow(1 - p, 2))).toFixed(2)})`;
+            ring.style.opacity = (0.95 * (1 - p)).toFixed(2);
+        }).then(() => drop(ring));
+    }
+
+    const targets = Array.isArray(cue && cue.targets) ? cue.targets : [];
+    await clock.wait(160);
+    const jobs = targets.map((t, i) => clock.wait(i * 90).then(() => {
+        const r = cellOf(t);
+        if (!r) return;
+        // 竖立金红双目金芒：左右各一道竖光，像一双怒目睁开
+        for (const dx of [-0.2, 0.2]) {
+            const beam = jot(`position:fixed;left:${(r.x + r.width * dx).toFixed(1)}px;top:${r.top}px;
+                width:7px;height:${r.height}px;transform:translate(-50%,0) scaleY(0.25);
+                pointer-events:none;z-index:10008;opacity:0;border-radius:4px;
+                background:linear-gradient(to bottom, rgba(255,255,235,0), rgba(255,244,170,0.95) 32%, rgba(255,150,30,0.95) 55%, rgba(255,255,235,0) 100%);
+                box-shadow:0 0 12px 4px rgba(255,150,30,0.8);`);
+            clock.animate(520, p => {
+                const op = p < 0.16 ? p / 0.16 : 1 - (p - 0.16) / 0.84;
+                beam.style.opacity = Math.max(0, op).toFixed(2);
+                beam.style.transform = `translate(-50%,0) scaleY(${(0.25 + 0.95 * Math.min(1, p * 2.4)).toFixed(3)})`;
+            }).then(() => drop(beam));
+        }
+        const flash = jot(`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;
+            border-radius:8px;pointer-events:none;z-index:10007;opacity:0;
+            background:radial-gradient(circle at 50% 50%, rgba(255,246,205,0.65) 0%, rgba(255,156,44,0.45) 46%, rgba(190,28,20,0.30) 100%);`);
+        clock.animate(520, p => {
+            flash.style.opacity = (p < 0.2 ? 0.95 * (p / 0.2) : 0.95 * (1 - (p - 0.2) / 0.8)).toFixed(2);
+        }).then(() => drop(flash));
+        const ring = jot(`position:fixed;left:${r.x}px;top:${r.y}px;width:22px;height:22px;border-radius:50%;
+            border:2.5px solid rgba(255,196,74,0.95);pointer-events:none;z-index:10009;transform:translate(-50%,-50%);
+            box-shadow:0 0 14px rgba(255,120,24,0.85);`);
+        clock.animate(560, p => {
+            ring.style.transform = `translate(-50%,-50%) scale(${(0.5 + 2.8 * (1 - Math.pow(1 - p, 2))).toFixed(2)})`;
+            ring.style.opacity = (0.95 * (1 - p)).toFixed(2);
+        }).then(() => drop(ring));
+        if (t.dmg > 0) clock.wait(60).then(() => showDamageFloat(t, t.dmg));
+    }));
+    await Promise.all(jobs);
+    await clock.wait(560);
 }
