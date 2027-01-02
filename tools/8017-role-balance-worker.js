@@ -1,3 +1,8 @@
+// V1.32.0 | 2027-01-02 energyAB 加「四臂对照」可选开关 fourArm（只动 tools 评测层，不改战斗逻辑/数值）：
+//   原两臂把「能量」同时开/关给双方，分不清收益是己方吃到的还是对面吃到的。fourArm 同种子多跑两臂：
+//   开对关（我方有能量、敌方无）/ 关对开（我方无、敌方有），配套已有 开对开(on) / 关对关(off) 共四臂。
+//   侧别屏蔽走 worker 内 Unit.clone 包装：被封侧 state._energy 读数恒 0、写入吞掉（RNG 摇号照常发生，配对不乱）；
+//   产出 aoWins/oaWins/fourRuns + 翻盘 aoFw/aoFl、oaFw/oaFl（都相对 关对关）。不传 fourArm 行为/耗时不变。
 // V1.31.0 | 2027-01-02 同步 modules/373 V2.11.0「击杀回能」：withEnergyGain(false) 关能量臂同时把 killGain 置 0（跑完还原），
 //   避免关能量臂仍按击杀回能入队飘字；worker 口径未变，spawn URL ?v= 三处一起抬到 V1_31_0。
 // V1.30.0 | 2026-12-30 校旧尺③：新增 kind:'roleMix'「实战四职业人数配比曲线」——明教 6 人阵里目标职业人数
@@ -488,7 +493,7 @@ function mergeUltSkills(into, src) {
     for (const [k, v] of Object.entries(src || {})) into[k] = (into[k] || 0) + v;
 }
 
-function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null, career = null, startIndex = 0, enemyHex = false, armGeneric = false }) {
+function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null, career = null, startIndex = 0, enemyHex = false, armGeneric = false, fourArm = false }) {
     const isSolo = !!elite;
     const isCareer = !!career;
     const isXz = elite === '小昭·姊' || elite === '小昭·妹';
@@ -512,7 +517,7 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         return { ally, enemy: teams.enemyTeam, hexEnabled: true };
     };
     // 单臂跑完：只读采集该单位出现的 uid 表、奥义次数/首次回合/技能名/当场直接伤害与回血
-    const runArm = (teamsObj, battleSeed, energyOn, ultMode = 'normal') => {
+    const runArm = (teamsObj, battleSeed, energyOn, ultMode = 'normal', gateSide = null) => {
         const seenUnits = new Map();
         const ultByUid = new Map();
         const factSeen = new WeakSet();
@@ -578,7 +583,16 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         const origClone = Unit.prototype.clone;
         const origEmit = eventBus.emit;
         if (energyOn) {
-            Unit.prototype.clone = function () { return wrapUnitAccessors(origClone.call(this)); };
+            Unit.prototype.clone = function () {
+                const c = wrapUnitAccessors(origClone.call(this));
+                // 四臂「侧别封能」：gateSide='enemy' → 敌方本臂无能量；'ally' → 我方无能量。
+                //   被封侧 state._energy 恒 0（写入吞掉）；RNG 摇号照常走，与其它臂同位置同次数。
+                if (gateSide && c && c.state) {
+                    const gated = gateSide === 'enemy' ? c.camp === CAMP_TYPES.ENEMY : c.camp === CAMP_TYPES.ALLY;
+                    if (gated) Object.defineProperty(c.state, '_energy', { enumerable: true, configurable: true, get() { return 0; }, set() {} });
+                }
+                return c;
+            };
             eventBus.emit = function (sig, data) {
                 if (sig === SIGNAL_TYPES.HP_LOSS_APPLIED && data && data.source && data.source.state
                     && data.source.state._linkReason === 'energyUltVolley' && data.dmg > 0) {
@@ -658,6 +672,8 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
         flipWin: 0, flipLose: 0, bothWin: 0, bothLose: 0,
         // 三臂：genWins = 强制通用奥义臂（开能量但摘掉专属奥义）；ownWinOnly/genWinOnly = 同种子下 专属臂赢/通用臂赢 的翻盘场
         armGeneric: !!armGeneric, genWins: 0, genRuns: 0, drawsGen: 0, ownWinOnly: 0, genWinOnly: 0,
+        // 四臂：aoWins = 开对关（我方有、敌方无）；oaWins = 关对开（我方无、敌方有）；翻盘都相对 关对关(off)
+        fourArm: !!fourArm, fourRuns: 0, aoWins: 0, oaWins: 0, aoFw: 0, aoFl: 0, oaFw: 0, oaFl: 0,
         unitStats: {}, careerExtraStats: {}
     };
     for (let i = 0; i < runs; i++) {
@@ -702,6 +718,31 @@ function runEnergyCompareJob({ stage, seed, runs, elite = null, weakUnit = null,
             // 同种子、都开能量：只差「用专属奥义 vs 强制职业通用奥义」
             if (wonOn && !wonGen) agg.ownWinOnly++;
             else if (!wonOn && wonGen) agg.genWinOnly++;
+        }
+        if (fourArm) {
+            // 开对关：我方有能量、敌方无能量（gateSide='enemy'）
+            const a4 = setup(battleSeed, seqIndex);
+            if (a4 && a4.ally.length) {
+                const ao = runArm(a4, battleSeed, true, 'normal', 'enemy');
+                if (ao && ao.res) {
+                    agg.fourRuns++;
+                    const wonAo = ao.res.winner === '明教';
+                    if (wonAo) agg.aoWins++;
+                    if (wonAo && !wonOff) agg.aoFw++;
+                    else if (!wonAo && wonOff) agg.aoFl++;
+                }
+            }
+            // 关对开：我方无能量、敌方有能量（gateSide='ally'）
+            const a5 = setup(battleSeed, seqIndex);
+            if (a5 && a5.ally.length) {
+                const oa = runArm(a5, battleSeed, true, 'normal', 'ally');
+                if (oa && oa.res) {
+                    const wonOa = oa.res.winner === '明教';
+                    if (wonOa) agg.oaWins++;
+                    if (wonOa && !wonOff) agg.oaFw++;
+                    else if (!wonOa && wonOff) agg.oaFl++;
+                }
+            }
         }
 
         // 单位级归因：key = 阵营中文名|名字；伤害/治疗差按初始坑位键配对（dmgApps），召唤物只计奥义/人次不硬配对差值
@@ -1830,11 +1871,11 @@ self.onmessage = (e) => {
             const { stage, seed, runs, elite, startIndex, enemyHex } = e.data;
             result = runSoloEliteJob(stage, seed, runs, elite, startIndex || 0, !!enemyHex);
         } else if (kind === 'energyAB') {
-            const { stage, seed, runs, elite, weakUnit, career, startIndex, enemyHex, armGeneric } = e.data;
+            const { stage, seed, runs, elite, weakUnit, career, startIndex, enemyHex, armGeneric, fourArm } = e.data;
             result = runEnergyCompareJob({
                 stage, seed, runs, elite: elite || null,
                 weakUnit: weakUnit || null, career: career || null,
-                startIndex: startIndex || 0, enemyHex: !!enemyHex, armGeneric: !!armGeneric
+                startIndex: startIndex || 0, enemyHex: !!enemyHex, armGeneric: !!armGeneric, fourArm: !!fourArm
             });
         } else if (kind === 'noElite') {
             const { stage, seed, runs, startIndex, enemyHex } = e.data;

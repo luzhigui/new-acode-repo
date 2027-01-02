@@ -1,4 +1,7 @@
-// tools/8019-cli-bench.mjs V1.5.2 | 2027-01-02
+// tools/8019-cli-bench.mjs V1.6.0 | 2027-01-02
+// V1.6.0 校旧尺④：energy 新增「四臂对照」（--four-arm，默认关）——同种子多跑 开对关（我方有能量、敌方无）/ 关对开（我方无、敌方有）两臂，
+//   配套 开对开(on) / 关对关(off) 共四态，分清能量收益是己方吃到的还是对面吃到的；附「我方收益 / 敌方收益」两列 + z 值。
+//   开四臂时自动不跑「强制通用」臂（省时）。worker 侧 fourArm 走 Unit.clone 屏蔽被禁侧 _energy（V1.32.0）。
 // V1.5.2 同步「击杀回能」：新参数 config.energyUlt.killGain（modules/373 V2.11.0）；--no-energy 关能量臂同时置 killGain=0。
 // V1.5.1 修 bug：energy 子命令的 --units（选强精英单核）连带把 weakUnits 候选也筛空，导致
 //   `energy --weak all --units none` 的弱精英从 14 个缩水成 10 个默认（漏 木桩/反伤/拼命/防化 4 个弟子）；
@@ -33,10 +36,12 @@
 //   --enemy-hex（默认开=六大派也选海克斯，与网页默认双海克斯对齐；传 --enemy-hex 0 关闭）、
 //   --no-energy（正式评测关闭能量机制：子进程把 energyUlt 调成 attackGain=0 / killGain=0 / hitMin=hitMax=1 / max=1e9，
 //     照常消耗 RNG 摇号次数但永远攒不满放不出奥义，用于对照能量影响）
+//   --four-arm（energy 专用，默认关：同种子加跑 开对关 / 关对开 两臂，出「四臂对照」表：开对开/开对关/关对关/关对开 +
+//     我方收益(开对关−关对关) / 敌方收益(关对开−关对关)；开时自动不跑强制通用臂）
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
 //   父进程收齐后打印表格。与网页端同引擎、同 job 口径，数值可直接对照。
-// 预估字节数：约 44 KB
+// 预估字节数：约 47 KB
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -156,6 +161,8 @@ const HEX = !!args['hex'];
 // 默认双海克斯（与 8041/8046 网页一致）；要关传 --enemy-hex 0 / --enemy-hex false
 const ENEMY_HEX = args['enemy-hex'] === undefined ? true : !(args['enemy-hex'] === '0' || args['enemy-hex'] === 'false');
 const ARM_GENERIC = cmd === 'energy' && !(args['no-generic-arm'] === true || args['no-generic-arm'] === '1' || args['no-generic-arm'] === 'true');
+// 四臂对照（energy 专用）：同种子加跑 开对关 / 关对开 两臂（配套 开对开=on / 关对关=off）；开时不再跑强制通用臂
+const FOUR_ARM = cmd === 'energy' && args['four-arm'] !== undefined && !['0', 'false'].includes(String(args['four-arm']));
 const NO_ENERGY = cmd === 'energy' ? false : !!args['no-energy'];   // energy 子命令由 worker 内部同种子切 on/off，不吃外部 --no-energy
 const ENERGY_CAREER_LIST = [ROLE_TYPES.DEFENDER, ROLE_TYPES.WARRIOR, ROLE_TYPES.FLYER, ROLE_TYPES.RANGED];
 const ENERGY_WEAK_DEFAULT = ['杨逍', '殷天正', '范遥', '冷谦', '彭莹玉', '周颠', '说不得', '庄铮', '胡青牛', '张中'];
@@ -213,7 +220,7 @@ if (cmd === 'balance') {
     const pushE = (key, stage, seed, extra, c, chunk, runs) => {
         allJobs.push({
             key, stage,
-            msg: { jobId: 0, kind: 'energyAB', stage, seed, startIndex: c * CHUNK, runs, elite: null, enemyHex: ENEMY_HEX, armGeneric: ARM_GENERIC, ...extra }
+            msg: { jobId: 0, kind: 'energyAB', stage, seed, startIndex: c * CHUNK, runs, elite: null, enemyHex: ENEMY_HEX, armGeneric: ARM_GENERIC && !FOUR_ARM, fourArm: FOUR_ARM, ...extra }
         });
     };
     for (const stage of STAGES) {
@@ -436,8 +443,23 @@ function printEnergy(results) {
         into.genRuns = (into.genRuns || 0) + (r.result.genRuns || 0);
         into.ow = (into.ow || 0) + (r.result.ownWinOnly || 0);
         into.gw = (into.gw || 0) + (r.result.genWinOnly || 0);
+        into.fourRuns = (into.fourRuns || 0) + (r.result.fourRuns || 0);
+        into.aoWins = (into.aoWins || 0) + (r.result.aoWins || 0);
+        into.oaWins = (into.oaWins || 0) + (r.result.oaWins || 0);
+        into.aoFw = (into.aoFw || 0) + (r.result.aoFw || 0);
+        into.aoFl = (into.aoFl || 0) + (r.result.aoFl || 0);
+        into.oaFw = (into.oaFw || 0) + (r.result.oaFw || 0);
+        into.oaFl = (into.oaFl || 0) + (r.result.oaFl || 0);
     };
     const hasGen = results.some(r => !r.error && r.result && (r.result.genRuns || 0) > 0);
+    // 四臂（fourArm）：开对关 = 我方有能量/敌方无；关对开 = 我方无/敌方有；都相对 关对关 记同种子翻盘
+    const hasFour = results.some(r => !r.error && r.result && (r.result.fourRuns || 0) > 0);
+    const zPair = (fw, fl) => {
+        const m = (fw || 0) + (fl || 0);
+        if (!m) return '—';
+        const z = (fw - fl) / Math.sqrt(m);
+        return `${Math.abs(z) >= 1.96 ? (z >= 0 ? '显著+' : '显著−') : '波动'} z=${z.toFixed(2)}`;
+    };
     const zText = (a) => {
         const m = a.fw + a.fl;
         if (!m) return '无差别';
@@ -466,6 +488,18 @@ function printEnergy(results) {
     }
     if (hasGen) console.log('> 三臂口径：开能量=各用各的奥义（含专属）；强制通用=同样开能量但临时摘掉专属奥义触发器（core/247），全员只放职业通用奥义；关能量=不攒能。专属Δ>0=专属奥义比该职业通用奥义更赚；专属翻盘+/−=同种子下「专属赢通用输 / 专属输通用赢」的场数。');
 
+    if (hasFour) {
+        console.log('\n## 关卡整体·四臂对照（开对开 / 开对关 / 关对关 / 关对开）');
+        console.log('| 关卡 | 开对开(旧开) | 开对关 | 关对关(旧关) | 关对开 | 我方收益(开对关−关对关) | 敌方收益(关对开−关对关) | 总Δ(开对开−关对关) | 我方判读 | 敌方判读 |');
+        console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+        for (const [st, a] of [...stAgg.entries()].sort((x, y) => x[0] - y[0])) {
+            if (!a.runs) continue;
+            const n4 = a.fourRuns || 0;
+            console.log(`| 第${st}关 | ${fmtP(a.onWins, a.runs)} | ${fmtP(a.aoWins, n4)} | ${fmtP(a.offWins, a.runs)} | ${fmtP(a.oaWins, n4)} | ${fmtD(a.aoWins, a.offWins, n4)} | ${fmtD(a.oaWins, a.offWins, n4)} | ${fmtD(a.onWins, a.offWins, a.runs)} | ${zPair(a.aoFw, a.aoFl)} | ${zPair(a.oaFw, a.oaFl)} |`);
+        }
+        console.log('> 四臂口径：开对开=双方都有能量（旧 on 臂）；开对关=只有明教有能量、六大派无；关对关=都没有（旧 off 臂）；关对开=只有六大派有能量。我方收益=开对关−关对关（正=能量帮明教）；敌方收益=关对开−关对关（负=对面有能量害明教）。判读按相对 关对关 的同种子翻盘场 z 值。');
+    }
+
     for (const [prefix, title] of [['solo:', '强精英单核'], ['weak:', '弱精英/普通兵（明教侧带该单位）'], ['career:', '四职业通用奥义（第6人模板，无海克斯）']]) {
         const groups = new Map();
         for (const r of results) {
@@ -491,6 +525,16 @@ function printEnergy(results) {
                 console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${t.genRuns ? fmtP(t.genWins, t.genRuns) : '—'} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | ${t.genRuns ? fmtD(t.onWins, t.genWins, t.genRuns) : '—'} | +${t.ow}/-${t.gw} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
             } else {
                 console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${fmtP(t.offWins, t.runs)} | ${fmtD(t.onWins, t.offWins, t.runs)} | +${t.fw}/-${t.fl} | ${zText(t)} | ${per} |`);
+            }
+        }
+        if (hasFour) {
+            console.log(`\n## ${title}·四臂对照`);
+            console.log('| 对象 | 开对开 | 开对关 | 关对关 | 关对开 | 我方收益 | 敌方收益 | 总Δ | 我方判读 | 敌方判读 |');
+            console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+            for (const [name, g] of [...groups.entries()].sort((x, y) => (y[1].total.onWins - y[1].total.offWins) - (x[1].total.onWins - x[1].total.offWins))) {
+                const t = g.total;
+                const n4 = t.fourRuns || 0;
+                console.log(`| ${name} | ${fmtP(t.onWins, t.runs)} | ${fmtP(t.aoWins, n4)} | ${fmtP(t.offWins, t.runs)} | ${fmtP(t.oaWins, n4)} | ${fmtD(t.aoWins, t.offWins, n4)} | ${fmtD(t.oaWins, t.offWins, n4)} | ${fmtD(t.onWins, t.offWins, t.runs)} | ${zPair(t.aoFw, t.aoFl)} | ${zPair(t.oaFw, t.oaFl)} |`);
             }
         }
     }
