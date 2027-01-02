@@ -1,5 +1,6 @@
 //   按 bulletTotal 等比缩放（含撤退三段/返场/飞走/末段等待），屏息凝视单独保底 2000ms
-export const VER = 'fx/606-fx-dodge-bullet.js V6.4.0';
+// V6.5.0 | 2027-01-02 三句漫画台词加配音（开打开打/一个能打的都没有/我一定会回来的），走角色语音通道，演出结束即停
+export const VER = 'fx/606-fx-dodge-bullet.js V6.5.0';
 
 import { showComicBubble } from './601-fx-common-5v5-test.js';
 import { GlobalStore } from '../infra/104-global-store.js';
@@ -9,6 +10,7 @@ import { clock } from '../infra/103-clock.js';
 import { getPerfParam } from '../core/223-perf-params.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { stageBox, createZigzagLightning, createFlameBehind, createWindSplit, createBgParticles, createCounterStorm, triggerShake, buildClone } from './620-dodge-bullet-art.js';
+import { preloadDodgeVoices, playDodgeVoice, stopDodgeVoice } from './627-dodge-voice.js';
 
 // 子弹时间特效
 export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
@@ -34,6 +36,8 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
     let cloneD = null;
 
     function cleanup() {
+        // 只有跳过/超时中止才掐掉配音；正常演完让最后一句自然说完（否则「我一定会回来的」会被拦腰切断）
+        if (isSkipped) stopDodgeVoice();
         cleanupElements.forEach(el => { if (el && el.parentNode) el.remove(); });
         clearTimeout(timeoutId);
         if (cloneA) { cloneA.remove(); cloneA = null; }
@@ -52,6 +56,7 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
     }
 
     try {
+        preloadDodgeVoices();
         const cellA = getUnitCell(attacker);
         const cellD = getUnitCell(defender);
         if (!cellA || !cellD) { cleanup(); return; }
@@ -168,6 +173,7 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
         const openBubble = showComicBubble('开打开打！', defCenterX, bubbleY, 'bubble-arrow-up');
         if (openBubble) openBubble.setAttribute('data-fx', 'temporary');
         cleanupElements.push(openBubble);
+        playDodgeVoice('open', () => !isSkipped && !resolved);
 
         // 防御者进场
         await clock.animateReal(T(500), (t) => {
@@ -369,6 +375,7 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
         const defBubbleY = defInitialTop + rectD.height + 20;
         const grinBubble = showComicBubble('哼，一个能打的都没有', defCenterX, defBubbleY, 'bubble-arrow-up');
         cleanupElements.push(grinBubble);
+        playDodgeVoice('grin', () => !isSkipped && !resolved);
 
         // 攻击者飞走
         const flyAwayStartX = parseFloat(cloneA.style.left);
@@ -390,6 +397,7 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
         const attBubbleY = pos.ay + 40;
         const returnBubble = showComicBubble('啊，我一定会回来的！', attBubbleX, attBubbleY, 'bubble-arrow-down');
         cleanupElements.push(returnBubble);
+        playDodgeVoice('back', () => !isSkipped && !resolved);
 
         await clock.waitReal(T(3000));
         if (isSkipped) { cleanup(); return; }
@@ -402,6 +410,7 @@ export async function showDodgeBulletTime(attacker, defender, reboundDmg) {
 
         cleanup();
     } catch (e) {
+        isSkipped = true;
         cleanup();
     } finally {
         GlobalStore.set('bulletTimeActive', false);

@@ -1,7 +1,7 @@
 {
- "ver": "b38667202eac391f013d4b34c4f16165a36b15146fa5c8558fa80d275a636820",
+ "ver": "9555a40676a492785d3d23be136bc085208a6085692d0c464b663006e57f0fca",
  "gen": "tools/8030-manifest-gen.mjs",
- "count": 295,
+ "count": 296,
  "files": [
   [
    "content/001-game-data.json",
@@ -313,7 +313,7 @@
   ],
   [
    "fx/606-fx-dodge-bullet.js",
-   "5b0faee171544e22f6c5a8e5a62c4a4fb9ff80e08d673963e446e23628570999"
+   "9bef87b3823883329c1e44de58f2b30b084fcb7e358c601efd19301b10d2b5da"
   ],
   [
    "fx/607-fx-butterfly-spider.js",
@@ -406,6 +406,10 @@
   [
    "fx/626-ult-cutin.js",
    "636a887e451736b22e84117f2ec248586e8baf62ec88716e2d024e41c1de0dc2"
+  ],
+  [
+   "fx/627-dodge-voice.js",
+   "3cb0bbdd92ff80eb9deae4dd2962b80f38691550725c11b81c4b33ece50dd0dd"
   ],
   [
    "fx/627-ult-cutin-specs.js",
@@ -653,7 +657,7 @@
   ],
   [
    "modules/342-elite-sixsects-san-du.js",
-   "49476365eb6aa61cf798bbf8a9caa47dc79b5119e976fabbfed5334b3d181a0a"
+   "9fde6e2fd632c419078fe527b90abe3e06a6dabcaf20606aa1ac5b044328c9e6"
   ],
   [
    "modules/343-common-shield-steal.js",
