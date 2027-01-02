@@ -64,6 +64,12 @@ jobs:
 
       # 2026-12-25 看板 #396：漏 import / 模块级 `_` 局部量跨文件漏传静态审计（node-only，<1s，硬门禁）。
       #   425 isHorseUnit / 426 _burnToken / 616 _store 三连漏都在 UI/fx 运行期才炸；本步不依赖 npm，push 当场拦。
+      # 2027-01-02：登记面冻结校验（效果实例目录 core/263 + state._ 字段表 core/264），新增未登记 kind/字段 push 当场拦截。
+      - name: 登记面冻结校验（效果实例目录 + state._ 字段表，硬门禁）
+        run: |
+          node tools/8054-architecture-dossier.mjs --effects --strict
+          node tools/8055-state-field-registry-check.mjs
+
       - name: 漏 import / 未定义标识符静态审计（硬门禁）
         run: node tests/undef-import-audit.mjs
 

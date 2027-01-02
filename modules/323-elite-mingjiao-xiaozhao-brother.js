@@ -2,7 +2,8 @@ import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/323-elite-mingjiao-xiaozhao-brother.js — 明教精英「小昭·妹」：组件工厂 + 蛛变/蜘蛛卵全套 + 死亡计数自注册
 // 预估字节数：约 28.4 KB（约 29000 字节）
 import { setActed, isPendingDeath, setPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.4.9';
+export const VER = 'modules/323-elite-mingjiao-xiaozhao-brother.js V1.5.0';
+// V1.5.0 | 2027-01-02 第十九批：_spiderFlying/_flyMode 迁入 flightState 效果实例，HP_CHANGE 改广播 _effects
 // V1.4.9 | 2027-01-02 Bug：奥义·天罗地网逐目标补 SPIDER_STRIKE fact，复用背水一战蛛袭舞台动画与掉血飘字
 // V1.4.8 | 2027-01-01 看板 #523：SPIDER_DOUBLE_STRIKE fact 补 unitName/unitUid（渲染横幅透传 doubleStrikeName，体检不再靠后文猜触发者）
 // V1.4.7 | 2027-01-01 第十六批：飞天剩余次数/精通列表（原 _spiderRemaining/_masteredRoles）迁入效果实例 spiderRemaining/xiaoSpiderLedger；清掉死旗 _spiderTriggeredHit
@@ -28,7 +29,7 @@ import { eventBus, EXECUTION_LAYER as L, registerSettlementHook } from '../infra
 import { fmtNum } from '../infra/102-core-utils.js';
 import { FACT_TYPES, BUFF_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
-import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange } from './305-elite-helpers.js';
+import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, setFlightState, getFlightState } from './305-elite-helpers.js';
 import { SPIDER_TIER_REASON, findBrotherBody, decideSpiderTier, markSpiderTier, toSpiderEgg, hatchSpiderEgg, getSpiderEggState, isInSpiderEgg, setSpiderEggState, getSpiderRemaining, setSpiderRemaining, getXiaoSpiderLedger } from './380-xiaozhao-brother-helpers.js';
 import { addEffectInstance, hasEffectInstance, getEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
 // 小昭·妹 carry 阵亡计数账本（原 state._xiaoCarryDeaths）
@@ -70,15 +71,15 @@ export function createXiaoZhaoBrotherComponent() {
                         else addEffectInstance(brother, 'spiderLand', { owner: brother.name, label: '飞天落地档位', tier, rounds: 0 });
                         const remaining = Math.max(0, getSpiderRemaining(brother, flyParams.maxTriggers) - 1);
                         setSpiderRemaining(brother, remaining);
-                        Object.assign(brother.state, { _spiderFlying: true, _flyMode: 'spider' });
+                        setFlightState(brother, { mode: 'spider', spiderFlying: true });
                         setActed(brother, true);
-                        emitEvent(brother, UNIT_EVENT_TYPES.HP_CHANGE, { hp:brother.hp, maxHp:brother.maxHp, alive:brother.alive, atk:brother.atk, def:brother.def, _flyMode:'spider', _spiderFlying:true });
+                        emitEvent(brother, UNIT_EVENT_TYPES.HP_CHANGE, { hp:brother.hp, maxHp:brother.maxHp, alive:brother.alive, atk:brother.atk, def:brother.def, _effects: brother.state._effects });
                         emitStateChange(brother, STATE_CHANGE_TYPES.FLYING, { reason, incomingDmg }, currentLog);
                         // 飞天事实随 transition data 携带（不落 unit），由免疫声明/log 消费
                         data._flyFactData = { unitName: brother.name, spiderUid: brother.uid, reason, incomingDmg, remaining };
                     },
                     onExit() {
-                        Object.assign(brother.state, { _spiderFlying: false, _flyMode: null });
+                        setFlightState(brother, { mode: null, spiderFlying: false });
                         setActed(brother, false);
                     }
                 },
@@ -161,7 +162,7 @@ export function createXiaoZhaoBrotherComponent() {
             // 蛛落：回合结束从天而降并攻击（每个在飞的妹妹各落各的，召唤体同样参与）
             function submitSpiderDescendDeclaration(data) {
                 for (const u of A) {
-                    if (!u || !u.alive || !isXiaoZhaoBrotherUnit(u) || !u.state._spiderFlying) continue;
+                    if (!u || !u.alive || !isXiaoZhaoBrotherUnit(u) || !getFlightState(u).spiderFlying) continue;
                     if (!u._fsm || !u._fsm.is('flying')) continue;
                     if (!data.declarations) data.declarations = [];
                     data.declarations.push({ type: STATE_TRANSITION_TYPES.SPIDER_DESCEND, unit: u, A, B, log: data.log });

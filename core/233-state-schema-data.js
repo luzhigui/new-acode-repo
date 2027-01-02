@@ -1,5 +1,6 @@
 // core/233-state-schema-data.js — 单位状态字段类型/标签/回合与整场 schema 纯数据层，从 core/218 拆出
 // 预估字节数：约 45.9 KB（46942 字节）
+// V1.0.11 | 2027-01-02 第十九批：_flyMode / _spiderFlying 标退役（改存效果实例 flightState，默认值保留兼容旧快照）
 // V1.0.8 | 2027-01-01 第十六批：8 个字段退役（小昭妹账本/飞天次数、灭绝待落位、杨逍选敌旗迁入效果实例；死旗 _spiderTriggeredHit/_sanDuHotBlood/_missChanceBonus 清读），保留默认值兼容旧快照
 // V1.0.7 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V1.0.6 | 2026-12-30 第十四批：小昭妹阵亡计数/热血计数/魔化谢逊禁休旗迁入 core/248 效果实例
@@ -9,7 +10,7 @@
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.10';
+export const VER = 'core/233-state-schema-data.js V1.0.11';
 // V1.0.10 | 2027-01-02 第十八批：_hlsCharging / _butterflyHost 标退役（默认值保留兼容旧快照）
 // V1.0.9 | 2027-01-01 第十七批：_maxHpLock / _lurking / _huQingNiuField 迁入 core/248 效果实例，保留默认值兼容旧快照
 
@@ -78,7 +79,7 @@ export const ROUND_STATE_SCHEMA = Object.freeze({
     //   core/213 快照进 attack fact，render 层出【反击】等徽章与头顶飘字；结束即清。
     //   ⚠️ 已被 modules/328 当判定条件消费（鹰王威压/老当益壮仅在 _linkReason==='counterAttack' 时触发），不再是纯展示
     _linkReason:             { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
-    _spiderFlying:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
+    _spiderFlying:           { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：改存效果实例 flightState.spiderFlying（原字段保留兼容旧快照）
     _fortifyThisRound:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _xiaoZhaoDoubleStriked:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
     _linkTriggered:          { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]
@@ -268,7 +269,7 @@ export const BATTLE_STATE_SCHEMA = {
     _fortifyStacks:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _fortifyIncrement:       { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
     _fortifyCap:             { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
-    _flyMode:                { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _flyMode:                { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] 已退役：改存效果实例 flightState.mode（原字段保留兼容旧快照）
     // FSM 当前相位镜像（张无忌 ranged/near/ronghui、小昭·姊 attached、小昭·妹 flying）。
     //   由 infra/102 StateMachine 的 onChange 回调实时写入，随本 schema 走 clone/UI 同步，
     //   渲染层只读它判「附身/飞天」，不再伸手读引擎的 unit._fsm 实例。

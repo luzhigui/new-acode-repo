@@ -8,7 +8,8 @@ import { getStatePermShield, getStateShield, setStatePermShield, setStateShield 
 // V6.5.1 | 2026-12-29 版本日志补登：对齐已抬升的 VER 6.5.1（本轮核心改动为架构迁移/拆分收口）
 // V6.5.0 | 2026-12-28 线C 版本日志补齐（VER 常量已升至 V6.5.0，此前漏写日志行；本次仅补日志、逻辑零改）
 // V6.4.14 | 2026-12-17 飞行·猎杀击杀闪避 +4% → +3%
-export const VER = 'modules/302-elite-skills.js V6.5.5';
+export const VER = 'modules/302-elite-skills.js V6.5.6';
+// V6.5.6 | 2027-01-02 第十九批：spiderReturn 清飞行态改走 flightState 效果实例，HP_CHANGE 改广播 _effects
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 
@@ -24,7 +25,7 @@ import { registerSettlementHook, EXECUTION_LAYER as L, eventBus } from '../infra
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
 import { registerRoundHook } from '../core/208-registry-elite.js';
 import { registerDodgeRule, sealBaseDodgeRules } from '../core/221-registry-dodge.js';
-import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
+import { pushSkillAnnounce, findAlive, requireSkillParams, emitHpChange, pushFact, setFlightState } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { isControlled, setActed } from '../core/218-state-keys.js';
 import { getPoisonPayload, hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
@@ -234,7 +235,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
     if (!isXiaoZhaoBrotherUnit(unit)) return;
     const rng = getBattleRng();
 
-    Object.assign(unit.state, { _spiderFlying: false, _flyMode: null });
+    setFlightState(unit, { mode: null, spiderFlying: false });
     setActed(unit, false);
 
     // 落格规矩（老板定稿）：回原格优先——自己是几号位先落哪，原格被占再按「原格+1 环形顺延」
@@ -249,7 +250,7 @@ export function spiderReturn(unit, allyTeam, enemySide, log) {
         if (!occupied.has(p)) { unit.pos = p; break; }
     }
 
-    emitHpChange(unit, { _flyMode: null, _spiderFlying: false });
+    emitHpChange(unit, { _effects: unit.state._effects });
     emitEvent(unit, UNIT_EVENT_TYPES.POS_CHANGE, { pos: unit.pos });
     emitStateChange(unit, STATE_CHANGE_TYPES.LANDING, { pos: unit.pos }, log);
 

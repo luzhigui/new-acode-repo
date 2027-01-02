@@ -5,7 +5,8 @@ import { isStateLinkAttack } from './218-state-keys.js';
 // V1.1.0 | 2026-12-29 方案A：resolveDeaths 开头取完 pending 快照后 drain 里补放的奥义可能又打出待死单位——
 //   drain 后重收一次快照，一并结算，避免新死者被漏掉拖到下一步
 // V1.0.7 | 2026-12-29 死亡结算统一收口：hp<=0 但未挂 _pendingDeath 的单位也纳入，避免 finalizeDeaths 静默杀漏 UNIT_DEATH
-export const VER = 'core/213-battle-attack-edge.js V1.1.2';
+export const VER = 'core/213-battle-attack-edge.js V1.1.3';
+// V1.1.3 | 2027-01-02 第十九批：快照 _flyMode/_spiderFlying 改读 219 空中形态提供者（快照键名保持不变）
 // V1.1.2 | 2027-01-02 第十八批：快照 _butterflyHost 改读 219 附身宿主提供者
 import { hasHeroFlag } from './202-unit.js';
 import { isHorseUnit, isSummonUnit } from './232-unit-kind.js';
@@ -18,7 +19,7 @@ import { fmtHp, pushFact } from '../infra/102-core-utils.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isControlled, isActed, isDeadFlag, setDeadFlag, isStunnedFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-import { getRoundFactDrainHooks, getAttachmentHostUid } from './219-mechanic-registry.js';
+import { getRoundFactDrainHooks, getAttachmentHostUid, getAirborneState } from './219-mechanic-registry.js';
 
 // 综合闪避率（0~1）：规则表各源 + buff 闪避，独立相乘后取补——resolveAttackHit 内部与
 //   外部「概率直读」消费者（唐文亮·同归于尽反噬，绕开「行动过不能闪避」前置时）共用此单点公式。
@@ -38,6 +39,7 @@ export function computeDodgeChance(target, attacker, defenderBuffStats) {
 // export snapshotUnitForFact：唐文亮·同归于尽反噬的 MISS/DODGE fact 构造需要同款快照
 export function snapshotUnitForFact(unit) {
     if (!unit) return null;
+    const air = getAirborneState(unit);
     return {
         uid: unit.uid,
         name: unit.name,
@@ -64,8 +66,8 @@ export function snapshotUnitForFact(unit) {
             _kuLianActive: unit.state?._kuLianActive || false,
             _isLinkAttack: isStateLinkAttack(unit) || false,
             _linkReason: unit.state?._linkReason || null,
-            _flyMode: unit.state?._flyMode || null,
-            _spiderFlying: unit.state?._spiderFlying || false,
+            _flyMode: air.mode || null,
+            _spiderFlying: air.spiderFlying,
             _butterflyHost: getAttachmentHostUid(unit) || null
         }
     };

@@ -2,7 +2,8 @@
 // 预估字节数：约 15 KB
 // V1.1.0 | 2027-01-01 第十六批：8 个字段退役/迁入 core/248 效果实例（_masteredRoles/_roleCounts/_spiderRemaining/_pendingZhouPos/_ownTargetRule + 死旗 _spiderTriggeredHit/_sanDuHotBlood/_missChanceBonus），登记 76 → 68。
 // V1.0.0 | 2027-01-01 P2：冻结当前 76 个 state._ 字段（归属/重置周期/唯一写出口/类型/说明），新字段未登记由 tools/8055 拦截。
-export const VER = 'core/264-state-field-registry.js V1.2.1';
+export const VER = 'core/264-state-field-registry.js V1.2.2';
+// V1.2.2 | 2027-01-02 第十九批：_flyMode / _spiderFlying 迁入效果实例 flightState，登记 63 → 61
 // V1.2.1 | 2027-01-02 第十八批：_hlsCharging / _butterflyHost 迁入 core/248 效果实例，登记 65 → 63
 // V1.2.0 | 2027-01-01 第十七批：_maxHpLock / _lurking / _huQingNiuField 迁入 core/248 效果实例（登记 68 → 65）
 
@@ -48,13 +49,11 @@ export const STATE_FIELD_REGISTRY = Object.freeze({
     _blocked: { owner: 'engine', reset: 'round', writer: 'core/210-battle-round.js', type: 'boolean', default: false, summary: '本回合被遮挡/阻挡' },
     _grantedAbilities: { owner: 'engine', reset: 'round', writer: 'core/247-ability-context.js', type: 'array', default: [], summary: '本回合授予的技能卡列表，每回合清空' },
     _hcTickedThisTurn: { owner: 'role', reset: 'round', writer: 'modules/315-elite-sixsects-tangwenliang.js', type: 'boolean', default: false, summary: '回春术本回合已 tick 防双回血' },
-    _flyMode: { owner: 'role', reset: 'battle', writer: 'modules/302-elite-skills.js', type: 'string', default: null, summary: '飞行/蝶形态模式标记' },
     _shieldAbsorbed: { owner: 'engine', reset: 'battle', writer: 'core/249-attack-apply-result.js', type: 'number', default: 0, summary: '累计护盾吸收量' },
     _duanChuiHalveCue: { owner: 'role', reset: 'transient', writer: 'modules/337-elite-mingjiao-zhuangzheng.js', type: 'object', default: null, summary: '断锤减半演出提示，本击消费即清' },
     _immunePoison: { owner: 'common', reset: 'battle', writer: 'core/205-battle-horse.js', type: 'boolean', default: false, summary: '免疫毒素标记' },
     _xingFenExtraAttacking: { owner: 'role', reset: 'transient', writer: 'modules/374-songqingshu-handlers.js', type: 'boolean', default: false, summary: '宋青书追加出手递归保护' },
     _extraDmgRatio: { owner: 'engine', reset: 'transient', writer: 'core/234-attack-extra-requests.js', type: 'number', default: -1, summary: '被动出手伤害系数，单次攻击有效' },
-    _spiderFlying: { owner: 'role', reset: 'round', writer: 'modules/302-elite-skills.js', type: 'boolean', default: false, summary: '小昭·妹飞天无敌状态' },
     _isDashStrikeFx: { owner: 'role', reset: 'transient', writer: 'modules/315-elite-sixsects-tangwenliang.js', type: 'boolean', default: false, summary: '唐文亮冲刺跳物理攻击动画标记' },
     _tauntFired: { owner: 'role', reset: 'transient', writer: 'modules/312-elite-sixsects-pangyuanqiao.js', type: 'boolean', default: false, summary: '胖远桥本次攻击嘲讽已触发' },
     _ctrlImmune: { owner: 'common', reset: 'battle', writer: 'modules/319-elite-mingjiao-hanlisa.js', type: 'boolean', default: false, summary: '控制免疫标记' },

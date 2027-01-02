@@ -1,10 +1,11 @@
 // modules/305-elite-helpers.js — 精英组件公共骨架（找人 / 缺参 / 血量广播 / 推 fact / 播报 / 职业加成 / 换职业）
-// 预估字节数：约 16.2 KB（16628 字节）
+// 预估字节数：约 17.6 KB（约 18000 字节）
 // V2.3.0 | 2026-12-29 版本日志补登：对齐已抬升的 VER 2.3.0（本轮核心改动为架构迁移/拆分收口）
 // V1.1.0 | 2026-12-26 阶段 2.3：findAlive/selfOrFindAlive 支持谓词 matcher，旧字符串字段名兼容过渡
 // V2.2.0 | 2026-12-25 战报时刻快照补 shield（四池合计 getUnitShieldTotal）；pushInfo/pushSkillAnnounce/pushGroupTailAnnounce 返回条目；新增 patchEntryFrozenShield 供「先播报后刷盾」即时回填，护盾条当行刷新不再等下一步
 import { getRoleBonus } from '../core/202-unit.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerAirborneStateProvider } from '../core/219-mechanic-registry.js';
 import { getSkillParams } from '../core/201-config-5v5.js';
 import { addMod, refreshMaxHp, emitHpChange, getStat, applyStatChange, previewHeal, recordHpAudit, getUnitShieldTotal } from '../core/214-battle-shared.js';
 // 截脉/寒毒抑疗原因清单（core/217 导出）：回春术战报要写「回复 N（点穴截脉（回复-33%），原 M）」
@@ -23,7 +24,8 @@ import { emitStateChange } from '../infra/108-state-change.js';
 //   ★ 必须 import 建本地绑定后再 export：`export {x} from` 不建本地名，switchRoleOnly 内部调会 undefined。
 export { emitHpChange, pushFact };
 
-export const VER = 'modules/305-elite-helpers.js V2.3.0';
+export const VER = 'modules/305-elite-helpers.js V2.4.0';
+// V2.4.0 | 2027-01-02 第十九批：新增飞行/附身形态 effect 实例 flightState 读写口（getFlightState/setFlightState），并向 219 注册 airborneState 提供者
 
 // 技能发动统一出口（2026-12-13 阶段 B）：机制「核心效果真正落地」时调一次，冷谦冷面寒铁据此咬人。
 //   skillKey 用 content mechanics[].type 或技能键，冷谦日志要写清「咬的是哪个技能」。
@@ -300,3 +302,23 @@ export function tickHuiChun(unit, hc, outLog) {
         } });
     }
 }
+// 飞行/附身形态唯一读写口：落 core/248 效果实例 flightState（旧 state._flyMode / _spiderFlying 退役）
+export function getFlightState(unit) {
+    const inst = getEffectInstance(unit, 'flightState');
+    return { mode: (inst && inst.mode) || null, spiderFlying: !!(inst && inst.spiderFlying) };
+}
+export function setFlightState(unit, patch) {
+    if (!unit || !unit.state) return getFlightState(unit);
+    const cur = getEffectInstance(unit, 'flightState');
+    const next = { mode: (cur && cur.mode) || null, spiderFlying: !!(cur && cur.spiderFlying) };
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'mode')) next.mode = patch.mode || null;
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'spiderFlying')) next.spiderFlying = !!patch.spiderFlying;
+    if (!next.mode && !next.spiderFlying) {
+        if (cur) removeEffectInstance(unit, 'flightState');
+        return next;
+    }
+    if (cur) updateEffectInstance(unit, 'flightState', { mode: next.mode, spiderFlying: next.spiderFlying });
+    else addEffectInstance(unit, 'flightState', { owner: unit.name, label: '飞行/附身形态', mode: next.mode, spiderFlying: next.spiderFlying, rounds: 0 });
+    return next;
+}
+registerAirborneStateProvider('flightState', (unit) => getFlightState(unit));

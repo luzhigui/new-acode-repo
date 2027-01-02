@@ -1,7 +1,8 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
-// 预估字节数：约 14 KB（13877 字节）
+// 预估字节数：约 15.5 KB（约 15850 字节）
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
-export const VER = 'core/219-mechanic-registry.js V1.13.1';
+export const VER = 'core/219-mechanic-registry.js V1.14.0';
+// V1.14.0 | 2027-01-02 第十九批：新增空中/飞行形态提供者（flightState）与行动后仍可闪避提供者（alwaysDodge）注册面，core 不再直读 _flyMode/_spiderFlying 或点名 alwaysDodge
 // V1.13.1 | 2027-01-02 第十八批：新增附身宿主提供者 / 回合收尾插播窗口钩子注册面（core 不点名 _butterflyHost / _hlsCharging）
 // V1.13.0 | 2027-01-01 P0 第四批 + 第十七批：新增免疫护罩消费/装袋捕获/易伤倍率/行动门禁/maxHp 基数锁/回血阶段减疗与原因 钩子注册面
 // V1.12.0 | 2027-01-01 P0 第三批：关系施加者/命中修正/双修职业/海克斯豁免/回血乘数/致命归因/被攻击扣层/选敌状态 钩子注册面
@@ -384,6 +385,41 @@ export function getAttachmentHostUid(unit) {
     return null;
 }
 
+// 空中/飞行形态提供者：返回 { mode, spiderFlying }（core 不点名具体效果实例；flightState 由 305 注册）
+const airborneStateProviders = new Map();
+export function registerAirborneStateProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerAirborneStateProvider');
+    airborneStateProviders.set(key, fn);
+}
+export function getAirborneState(unit) {
+    const out = { mode: null, spiderFlying: false };
+    if (!unit) return out;
+    for (const fn of airborneStateProviders.values()) {
+        let st = null;
+        try { st = fn(unit); } catch (e) { continue; }
+        if (!st || typeof st !== 'object') continue;
+        if (!out.mode && st.mode) out.mode = st.mode;
+        if (st.spiderFlying === true) out.spiderFlying = true;
+    }
+    return out;
+}
+
+// 行动后仍可闪避提供者：返回布尔（core 不点名具体效果实例；韦一笑 alwaysDodge 由 321 注册）
+const alwaysDodgeProviders = new Map();
+export function registerAlwaysDodgeProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerAlwaysDodgeProvider');
+    alwaysDodgeProviders.set(key, fn);
+}
+export function hasAlwaysDodgeProvider(unit) {
+    if (!unit) return false;
+    for (const fn of alwaysDodgeProviders.values()) {
+        let hit = false;
+        try { hit = !!fn(unit); } catch (e) { continue; }
+        if (hit) return true;
+    }
+    return false;
+}
+
 // 回合收尾插播窗口钩子：fn(units, ctx) 返回 step 载荷对象或 null（如寒离飒蓄力瞄准窗口）
 const roundInterludeWindowHooks = new Map();
 export function registerRoundInterludeWindowHook(key, fn) {
@@ -435,6 +471,8 @@ export function createLifecycleRegistrar() {
         healFieldReason: (key, fn) => add(registerHealFieldReasonProvider, key, fn),
         attachmentHost: (key, fn) => add(registerAttachmentHostProvider, key, fn),
         roundInterlude: (key, fn) => add(registerRoundInterludeWindowHook, key, fn),
+        airborneState: (key, fn) => add(registerAirborneStateProvider, key, fn),
+        alwaysDodge: (key, fn) => add(registerAlwaysDodgeProvider, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }

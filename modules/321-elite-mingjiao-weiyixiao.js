@@ -3,7 +3,8 @@
 // V2.0.2 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V2.0.1 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V2.0.0 | 2026-12-27 线A：从 legacy registerElite 回合组件迁成 core/247 技能卡 weiYiXiao.qingYiFuWang（onInstall + ON_DODGE 触发器 + 全伤害吸血钩子等价）
-export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V2.0.2';
+export const VER = 'modules/321-elite-mingjiao-weiyixiao.js V2.0.3';
+// V2.0.3 | 2027-01-02 第十九批：alwaysDodge 改由本模块向 219 注册提供者，core/258 不再点名具体效果实例
 import { registerAbilityCard } from '../core/247-ability-context.js';
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerEnergyUlt } from './373-energy-ult.js';
@@ -15,6 +16,9 @@ import { setAllDamageLeechHook } from '../core/217-effect-handlers.js';
 import { applyStatChange, emitHpChange, previewHeal, addMod, refreshMaxHp, recordHpAudit, getStat, recordCombatStat } from '../core/214-battle-shared.js';
 import { registerDodgeEffectHandler } from '../core/208-registry-elite.js';
 import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { registerAlwaysDodgeProvider } from '../core/219-mechanic-registry.js';
+
+registerAlwaysDodgeProvider('weiyixiaoAlwaysDodge', (u) => !!getEffectInstance(u, 'alwaysDodge'));
 
 // 闪避反击吸血结算：韦一笑专属声明 WEI_HEAL 的实现住本模块，经 core/208 通用钩子接入 core/231。
 // 原逻辑在 core/231 resolveDodgeEffects 内硬编码，2026-12-25 去角色化迁回。

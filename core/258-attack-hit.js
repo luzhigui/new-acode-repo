@@ -10,10 +10,10 @@
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.0 | 2026-12-25 从 core/212-battle-attack-chain.js 拆出独立阶段模块，212 保留兼容转口
 
-export const VER = 'core/258-attack-hit.js V1.0.8';
+export const VER = 'core/258-attack-hit.js V1.0.9';
+// V1.0.9 | 2027-01-02 第十九批：行动后仍可闪避改走 219 提供者，core 不再点名 alwaysDodge
 import { isHorseUnit } from './232-unit-kind.js';
-import { hasEffectInstance } from './248-effect-instances.js';
-import { getAttackAttemptHooks } from './219-mechanic-registry.js';
+import { getAttackAttemptHooks, hasAlwaysDodgeProvider } from './219-mechanic-registry.js';
 import { getVoiceCue } from './202-unit.js';
 import { calcFinalDamage, resolveDodgeEffects } from './231-attack-damage.js';
 import { CONFIG, getGameData, requireBuffField, getSisterHexEnhance } from './201-config-5v5.js';
@@ -98,7 +98,7 @@ export function resolveAttackHit(unit, target, attackerBuffStats, defenderBuffSt
     const hasCloudBody = hasBuff(allyBuffs, BUFF_TYPES.CLOUD_BODY) || isBrotherHerselfWithPermanent(target, BUFF_TYPES.CLOUD_BODY);
     // 不可闪避：攻击方带 _ignoreDodge 时整体跳过闪避判定（灭绝师太反击用，见 core/209 额外攻击循环）
     // _canAlwaysDodge 替代 isWei 硬编码：行动过仍可闪避由组件声明
-    if (!unit.state._ignoreDodge && target.alive && (hasEffectInstance(target, 'alwaysDodge') || hasCloudBody || !isActed(target))) {
+    if (!unit.state._ignoreDodge && target.alive && (hasAlwaysDodgeProvider(target) || hasCloudBody || !isActed(target))) {
         let dodgeTriggered = false;
         for (const ruleFn of getDodgeRules()) {
             const rate = ruleFn(target, unit) || 0;

@@ -1,5 +1,6 @@
 // tools/8054-architecture-dossier.mjs — 角色机制档案 + type handler 终态分类表（只读信息工具，不是门禁）
 // 预估字节数：约 10.5 KB
+// V1.1.1 | 2027-01-02 第十九批：新增 --strict 开关（配合 --effects/--state 未登记时 exit 1，供 pre-commit/CI 门禁固定调用；不带 --strict 保持只告警）
 // V1.1.0 | 2027-01-01 P3：--effects/--state 优先读 core/263 效果实例登记目录与 core/264 state 字段登记表（元数据真源），
 //   源码正则只做引用位置兜底；未登记只告警不拦；旧表格列/JSON 字段保持兼容。
 // V1.0.0 | 2026-12-29 架构持续优化 1+2：输入角色名输出「内容声明 / 积木 / 技能卡 / 出现文件」总览；
@@ -270,7 +271,11 @@ if (args.includes('--handlers')) {
         const registeredCount = rows.length - missing.length;
         console.log(`登记覆盖：${registeredCount}/${rows.length}（core/263-effect-instance-catalog.js）${missing.length ? ` · 未登记 ${missing.length} 个` : ''}`);
     }
-    if (missing.length) console.error(`⚠ 未登记效果实例 kind ${missing.length} 个：${missing.join('、')}（请补 core/263-effect-instance-catalog.js；只告警不拦截）`);
+    if (missing.length) {
+        console.error(`⚠ 未登记效果实例 kind ${missing.length} 个：${missing.join('、')}（请补 core/263-effect-instance-catalog.js；${args.includes('--strict') ? 'strict 模式拦截' : '只告警不拦截'}）`);
+        if (args.includes('--strict')) process.exitCode = 1;
+    }
+    if (!EFFECT_CATALOG && args.includes('--strict')) process.exitCode = 1;
     if (!EFFECT_CATALOG) console.error('⚠ 未加载 core/263-effect-instance-catalog.js，已按未登记展示');
     else if (extra.length) console.error(`⚠ 登记表有 ${extra.length} 个 kind 未被源码扫描命中：${extra.join('、')}`);
 } else if (args.includes('--state')) {
@@ -302,7 +307,11 @@ if (args.includes('--handlers')) {
         const registeredCount = rows.length - missing.length;
         console.log(`登记覆盖：${registeredCount}/${rows.length}（core/264-state-field-registry.js）${missing.length ? ` · 未登记 ${missing.length} 个` : ''}`);
     }
-    if (missing.length) console.error(`⚠ 未登记 state._ 字段 ${missing.length} 个：${missing.join('、')}（请补 core/264-state-field-registry.js；只告警不拦截）`);
+    if (missing.length) {
+        console.error(`⚠ 未登记 state._ 字段 ${missing.length} 个：${missing.join('、')}（请补 core/264-state-field-registry.js；${args.includes('--strict') ? 'strict 模式拦截' : '只告警不拦截'}）`);
+        if (args.includes('--strict')) process.exitCode = 1;
+    }
+    if (!STATE_FIELD_REGISTRY && args.includes('--strict')) process.exitCode = 1;
     if (!STATE_FIELD_REGISTRY) console.error('⚠ 未加载 core/264-state-field-registry.js，已按未登记展示');
     else if (extra.length) console.error(`⚠ 登记表有 ${extra.length} 个字段当前未被源码扫描命中：${extra.join('、')}`);
 } else if (args.includes('--summary')) {

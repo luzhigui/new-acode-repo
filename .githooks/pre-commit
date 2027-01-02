@@ -48,4 +48,19 @@ if [ "$REGCHK_STATUS" -ne 0 ]; then
     echo "❌ pre-commit 拦截：机制装载清单校验未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
     exit 1
 fi
+# 2027-01-02 第六道：登记面冻结校验（效果实例目录 core/263 + state._ 字段表 core/264；新增未登记 kind/字段拦截）
+EFFECT_REG_OUT="$(node tools/8054-architecture-dossier.mjs --effects --strict 2>&1)"
+EFFECT_REG_STATUS=$?
+if [ "$EFFECT_REG_STATUS" -ne 0 ]; then
+    echo "$EFFECT_REG_OUT" >&2
+    echo "❌ pre-commit 拦截：效果实例登记目录校验未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
+    exit 1
+fi
+STATE_REG_OUT="$(node tools/8055-state-field-registry-check.mjs 2>&1)"
+STATE_REG_STATUS=$?
+if [ "$STATE_REG_STATUS" -ne 0 ]; then
+    echo "$STATE_REG_OUT" >&2
+    echo "❌ pre-commit 拦截：state._ 字段冻结登记校验未通过（见上方红项）。修好后再提交，禁止 --no-verify 绕过。" >&2
+    exit 1
+fi
 exit 0

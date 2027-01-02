@@ -6,7 +6,8 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V1.1.6 | 2026-12-30 P0 核心去角色化：首友方回合补挂需求改由 219 钩子声明，相位标志改通用名 _firstAllyTurnFired
 // V1.1.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.4 | 2026-12-29 蝶变飞回 fact 补 sisterMaxHp，供体检按事件时点核对飞回血量公式（不再误用终局面板）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.7';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.8';
+// V1.1.8 | 2027-01-02 第十九批：_flyMode 迁入 flightState 效果实例，HP_CHANGE 改广播 _effects（代替已退役 _flyMode/_butterflyHost 载荷）
 // V1.1.7 | 2027-01-02 第十八批：_butterflyHost 迁入效果实例 butterflyHost.hostUid，并向 219 注册附身宿主提供者
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
@@ -22,7 +23,7 @@ import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TY
 import { registerFirstAllyTurnNeedHook, registerAttachmentHostProvider } from '../core/219-mechanic-registry.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
-import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
+import { findAlive, requireSkillParams, emitHpChange, pushFact, setFlightState } from './305-elite-helpers.js';
 import { isControlled, setActed } from '../core/218-state-keys.js';
 import { calcQianKunReduce, submitXiaoZhaoQianKunDerivedDeclaration, submitClawQianKunDerived } from './378-xiaozhao-qiankun-derived.js';
 
@@ -174,12 +175,12 @@ export function createXiaoZhaoSisterComponent() {
                 const delta = newHp - sister.hp;
                 applyStatChange(sister, 'hp', delta, null, '蝶变附身血量', false, false);
             }
-            // 必须同时写 state 的 _flyMode，renderGrid 只读 unit.state._flyMode，
+            // 必须同时写 flightState 效果实例，renderGrid 只读 219 空中形态提供者，
             //   否则原地格子不消失，仍显示完整单位（和飞撞残留蓝色格子同根因）。
             _setButterflyHost(sister, host.uid);
-            Object.assign(sister.state, { _flyMode: 'butterfly' });
+            setFlightState(sister, { mode: 'butterfly' });
             sister._fsm.transition('attached');
-            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _flyMode:'butterfly', _butterflyHost:_getButterflyHostUid(sister) });
+            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _effects: sister.state._effects });
             log.push({
                 factType: FACT_TYPES.BUTTERFLY_ATTACH,
                 data: {
@@ -236,7 +237,8 @@ export function createXiaoZhaoSisterComponent() {
                 } else {
                     applyStatChange(sister, 'hp', -sister.hp, null, '蝶变飞回无队友', false);
                 }
-                Object.assign(sister.state, { _flyMode: null, _untargetable: false });
+                Object.assign(sister.state, { _untargetable: false });
+                setFlightState(sister, { mode: null });
                 _setButterflyHost(sister, null);
                 sister._fsm.transition('normal');
                 emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostDead: true, hostUid: hostUidBeforeClear }, log);
@@ -246,7 +248,7 @@ export function createXiaoZhaoSisterComponent() {
                 // 让格子当帧退出蝶形态（与下面正常飞回同款），宿主一死就立刻看到人回来，不等步末 sync
                 emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, {
                     hp: sister.hp, maxHp: sister.maxHp, alive: sister.alive,
-                    atk: sister.atk, def: sister.def, _flyMode: null, _butterflyHost: null
+                    atk: sister.atk, def: sister.def, _effects: sister.state._effects
                 });
                 return;
             }
@@ -270,7 +272,8 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 补清 _untargetable（对齐下方"宿主已死"路径）：此前宿主存活飞回漏清，
             //   姐姐整场不可被选 → 敌方越过的假前排同列队友，也是体检139"姐姐零承伤"的真根因
-            Object.assign(sister.state, { _flyMode: null, _untargetable: false });
+            Object.assign(sister.state, { _untargetable: false });
+            setFlightState(sister, { mode: null });
             _setButterflyHost(sister, null);
             if (!A.find(a => a.uid === sister.uid)) {
                 A.push(sister);
@@ -278,7 +281,7 @@ export function createXiaoZhaoSisterComponent() {
             sister._fsm.transition('normal');
             emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, {
                 hp: sister.hp, maxHp: sister.maxHp, alive: sister.alive,
-                atk: sister.atk, def: sister.def, _flyMode: null, _butterflyHost: null
+                atk: sister.atk, def: sister.def, _effects: sister.state._effects
             });
             pushFact(log, FACT_TYPES.BUTTERFLY_RETURN, {
                     sisterName: sister.name,

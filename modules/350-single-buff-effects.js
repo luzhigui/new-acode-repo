@@ -7,7 +7,8 @@
 // V1.1.1 | 2026-12-29 成昆反噬倒计时与快照读写改读写 xieXunBetray 效果实例
 // V1.1.0 | 裸 log.push 改走 pushFact
 import { isActed } from '../core/218-state-keys.js';
-export const VER = 'modules/350-single-buff-effects.js V1.1.5';
+export const VER = 'modules/350-single-buff-effects.js V1.1.6';
+// V1.1.6 | 2027-01-02 第十九批：溅射过滤改读 219 空中形态提供者，不再直读 _flyMode/_spiderFlying
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { isXiaoZhaoBrotherUnit, isHorseUnit } from '../core/232-unit-kind.js';
@@ -22,6 +23,8 @@ import { hasBuff, getUnitRow, getAdjacentPositions, isEffectivelyAlive, hasBroth
 import { applyMindControl_Normal, applyMindControl_Sister } from './358-hex-effect-impls.js';
 import { applyStatChange, query, getBattleRng, getStat, recordHpAudit, previewHeal, isSisterHexEnhanced, resolvePushOrStun } from '../core/214-battle-shared.js';
 import { getEffectInstance, updateEffectInstance, removeEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
+import { getAirborneState } from '../core/219-mechanic-registry.js';
+const _isAirborneTarget = (u) => { const air = getAirborneState(u); return air.mode === 'butterfly' || air.mode === 'spider' || air.spiderFlying; };
 // 热血奋战计数账本（原 state._hotBloodCount）
 const _hotBloodOf = (u) => getEffectInstance(u, 'hotBloodCount') || { count: 0 };
 const _setHotBloodCount = (u, count) => {
@@ -178,7 +181,7 @@ export function submitWindAssaultDeclaration(data) {
     if (rng.nextInt(1, 100) <= hitProb) {
         // 姊强化不再额外加伤（改为持续 +1 回合，见 modules/329 createBuffObject）
         const row = getUnitRow(target.pos);
-        const rowTargets = enemySide.filter(u => isEffectivelyAlive(u) && getUnitRow(u.pos) === row && u.uid !== target.uid && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
+        const rowTargets = enemySide.filter(u => isEffectivelyAlive(u) && getUnitRow(u.pos) === row && u.uid !== target.uid && !_isAirborneTarget(u));
         if (rowTargets.length > 0) {
             const splashDmg = Math.floor(dmg);
             // 主伤被护罩全吸收时 dmg=0：0 伤害的溅射仍会触发挨打增益/流星成长等副作用，直接不声明
@@ -259,7 +262,7 @@ export function submitMeteorShowerDeclaration(data) {
     const splashDmg = Math.floor(dmg * C.BUFFS.meteorShower.splashRatio);
     const adjPositions = getAdjacentPositions(target.pos);
     const splashSide = resolveTargetRelation(target, allySide) === 'enemy' ? enemySide : allySide;
-    const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && u.uid !== unit.uid && !(u.state._flyMode === 'butterfly') && !(u.state._flyMode === 'spider') && !u.state._spiderFlying);
+    const splashTargets = splashSide.filter(u => isEffectivelyAlive(u) && adjPositions.includes(u.pos) && u.uid !== unit.uid && !_isAirborneTarget(u));
     // 0 伤害溅射不声明：主伤被护罩全吸收时 dmg=0，声明出去会白触发挨打增益/流星成长（体检 2/156 场）
     if (splashTargets.length > 0 && splashDmg > 0) {
         data.declarations.push({ type: EFFECT_TYPES.SPLASH, value: splashDmg, targets: splashTargets, buffType: BUFF_SUBTYPES.METEOR_SPLASH, attackerUid: unit.uid, primaryUid: target.uid, splashUids: splashTargets.map(st => st.uid), splashDmg, factType: FACT_TYPES.METEOR_SHOWER_SPLASH, factData: { label, targets: splashTargets.map(st => ({ uid: st.uid, name: st.name })), splashDmg, defReduce: splashDefReduce } });

@@ -12,10 +12,12 @@
 // V7.2.0 | 2026-12-25 结构优化十八：单位身份/别名/名字色档/状态图标/海克斯图标裁剪拆至 render/430-grid-cell-labels.js
 // V7.2.2 | 2026-12-26 能量条区分「满 100 可立即释放」（energy-ready 金色脉冲）与「满能待发」（unit._energyHold，
 //   energy-hold 静态金边，如小昭·姊等待附身/远程等待攻击时机），两种状态都带 hover title 说明；满能格加对应类
-export const VER = 'render/403-grid-render.js V7.2.5';
+export const VER = 'render/403-grid-render.js V7.2.6';
+// V7.2.6 | 2027-01-02 第十九批：格子飞行形态改读 219 空中形态提供者，不再直读 state._flyMode
 import { hasHeroFlag } from '../core/202-unit.js';
 import { isHorseUnit, isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
 import { hasEffectInstance, getEffectInstance } from '../core/248-effect-instances.js';
+import { getAirborneState } from '../core/219-mechanic-registry.js';
 
 import { getUnitCol, getUnitRow, getAuraBonuses, fmtHpText, fmtAtk } from '../infra/102-core-utils.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -115,7 +117,7 @@ export function renderGrid(id, camp) {
         if (unit) {
             // _renderFlyMode 是飞撞/子弹时间的纯渲染态（攻击者本身不飞行），优先于 state._flyMode
             //   曾经这里加了 !isHorseUnit(unit) 限制，导致拒马飞撞时飞态渲染被跳过，现对马也生效
-            const effectiveFlyMode = getView(unit.uid, '_renderFlyMode') || (unit.state && unit.state._flyMode);
+            const effectiveFlyMode = getView(unit.uid, '_renderFlyMode') || getAirborneState(unit).mode;
             if (effectiveFlyMode || (unit.state && (unit.state._fsmPhase === 'attached' || unit.state._fsmPhase === 'flying'))) {
                 const div = cells[i];
                 resetCell(div);

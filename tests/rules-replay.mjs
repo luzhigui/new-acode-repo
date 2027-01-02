@@ -149,7 +149,7 @@ function assertInvariants(units, round, seed, stage) {
             if (seenPos.has(key)) {
                 const prev = seenPosObj.get(key);
                 invIssues.add(tag + (u.name || u.uid) + ' pos 冲突: 格 ' + u.pos + ' 与 ' + seenPos.get(key) + ' 重叠');
-                console.error('[PROBE pos] cur=', JSON.stringify({name:u.name,pos:u.pos,alive:u.alive,camp:u.camp,isSis:!!u.isXiaoZhaoSister,fly:u.state&&u.state._flyMode,host:u.state&&((u.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid,stun:u.state&&u.state._stunned}), ' prev=', JSON.stringify({name:prev&&prev.name,pos:prev&&prev.pos,alive:prev&&prev.alive,isSis:prev&&!!prev.isXiaoZhaoSister,fly:prev&&prev.state&&prev.state._flyMode,host:prev&&prev.state&&((prev.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid}));
+                console.error('[PROBE pos] cur=', JSON.stringify({name:u.name,pos:u.pos,alive:u.alive,camp:u.camp,isSis:!!u.isXiaoZhaoSister,fly:u.state&&((u.state._effects||[]).find(e=>e&&e.kind==='flightState')||{}).mode,host:u.state&&((u.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid,stun:u.state&&u.state._stunned}), ' prev=', JSON.stringify({name:prev&&prev.name,pos:prev&&prev.pos,alive:prev&&prev.alive,isSis:prev&&!!prev.isXiaoZhaoSister,fly:prev&&prev.state&&((prev.state._effects||[]).find(e=>e&&e.kind==='flightState')||{}).mode,host:prev&&prev.state&&((prev.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid}));
             }
             else { seenPos.set(key, u.name || u.uid); seenPosObj.set(key, u); }
         }

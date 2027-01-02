@@ -3,7 +3,8 @@
 // V1.0.2 | 2026-12-29 遮挡判定改读布袋效果实例 bagTrap（原 _inBag）
 // V1.0.1 | 2026-12-25 阶段 1.3：状态机判据改经 core/202 isUnitInFsmState，不再直读 unit._fsm
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出选敌与行动判据；203 保留兼容转口
-export const VER = 'core/245-battle-targeting.js V1.0.4';
+export const VER = 'core/245-battle-targeting.js V1.0.5';
+// V1.0.5 | 2027-01-02 第十九批：isAirborne/行动门禁/状态标签改读 219 空中形态提供者，不再直读 _flyMode/_spiderFlying
 // V1.0.4 | 2027-01-02 第十八批：isAirborne 附身判据改读 219 附身宿主提供者，核心不再直读 _butterflyHost
 // V1.0.3 | 2027-01-01 第十七批 + P0 第四批：潜伏门禁与袋中判据改走 219 钩子，核心不点名 _lurking / bagTrap
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
@@ -13,7 +14,7 @@ import { getBattleRng, getStat } from './214-battle-shared.js';
 import { STATE_TAGS, hasStateTag, isControlled, isPendingDeath } from './218-state-keys.js';
 import { ROLE_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { getFangLevelPure } from '../infra/102-core-utils.js';
-import { getActionGateProviders, getCapturedUnitProviders, getAttachmentHostUid } from './219-mechanic-registry.js';
+import { getActionGateProviders, getCapturedUnitProviders, getAttachmentHostUid, getAirborneState } from './219-mechanic-registry.js';
 
 const C = CONFIG;
 
@@ -33,9 +34,9 @@ export function isMelee(role) { return role === ROLE_TYPES.WARRIOR || role === R
 // 203 原来两处内联漏了 _butterflyHost，但蝶附身必然同时置 _flyMode='butterfly'，实际行为不变。
 export function isAirborne(unit) {
     if (!unit) return false;
-    const st = unit.state || {};
-    if (st._flyMode === 'butterfly' || st._flyMode === 'spider') return true;
-    if (st._spiderFlying) return true;
+    const air = getAirborneState(unit);
+    if (air.mode === 'butterfly' || air.mode === 'spider') return true;
+    if (air.spiderFlying) return true;
     if (getAttachmentHostUid(unit)) return true;
     if (isUnitInFsmState(unit, 'attached', 'flying')) return true;
     return false;
@@ -134,7 +135,8 @@ export function getActionBlock(unit, opts = {}) {
         if (isControlled(unit)) return { code: ACTION_GATE_CODES.CONTROLLED, label: '眩晕' };
         if (phase === 'attack') {
             // 蛛飞/附身（209 原 FLY_SKIP 口径：只判蛛飞天 + 蛛 flyMode + FSM flying；蝶附身由 210 拦）
-            if (st._spiderFlying || st._flyMode === 'spider' || isUnitInFsmState(unit, 'flying')) {
+            const air = getAirborneState(unit);
+            if (air.spiderFlying || air.mode === 'spider' || isUnitInFsmState(unit, 'flying')) {
                 return { code: ACTION_GATE_CODES.SPIDER_AIRBORNE, label: '飞天/附身' };
             }
         }
@@ -188,7 +190,8 @@ export function getUnitStateTags(unit) {
     for (const tag of SCHEMA_STATE_TAGS) {
         if (hasStateTag(unit, tag)) tags.push(tag);
     }
-    if (st._flyMode === 'butterfly' || st._flyMode === 'spider' || st._spiderFlying
+    const air = getAirborneState(unit);
+    if (air.mode === 'butterfly' || air.mode === 'spider' || air.spiderFlying
         || isUnitInFsmState(unit, 'attached', 'flying')) {
         tags.push(UNIT_STATE_TAGS.AIRBORNE);
     }

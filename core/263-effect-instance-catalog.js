@@ -1,9 +1,10 @@
 // core/263-effect-instance-catalog.js — core/248 效果实例统一登记目录（P1 机器可读单一真源）
-// 预估字节数：约 27 KB
+// 预估字节数：约 27.6 KB
 // V1.2.0 | 2027-01-01 第十六批：新增 4 种效果实例登记 xiaoSpiderLedger / spiderRemaining / pendingZhouPos / ownTargetRule（84 → 88）
 // V1.1.0 | 2027-01-01 T-UI-1：补格子徽章激活规则 EFFECT_CELL_BADGE_RULES（430 改读本表）；spiderEggState 补徽章 🥚；sanDuLedger 补 badgeParts
 // V1.0.0 | 2027-01-01 P1：为 84 种效果实例登记归属、关键字段、持续/清理时机与格子显示徽章；8054 --effects 优先读本表。
-export const VER = 'core/263-effect-instance-catalog.js V1.3.1';
+export const VER = 'core/263-effect-instance-catalog.js V1.3.2';
+// V1.3.2 | 2027-01-02 第十九批：新增 flightState 登记（蝶附身/蛛飞形态统一载体，92 → 93）
 // V1.3.1 | 2027-01-02 第十八批：新增 hlsCharging / butterflyHost 登记并迁移两项格子徽章规则（90 → 92）
 // V1.3.0 | 2027-01-01 第十七批 + P0 第四批：新增 duanChuiMaxHpLock / huQingNiuField；kongJianShield / bagTrap owner 去除核心点名（88 → 90）
 
@@ -71,6 +72,7 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     hlsChargeBonus: { owner: 'modules/376-hanlisa-burst.js', fields: ['amount'], lifecycle: '蓄力爆发结算后清零移除', badge: null, summary: '寒离飒蓄力额外基数' },
     hlsCharging: { owner: 'modules/319-elite-mingjiao-hanlisa.js + modules/376-hanlisa-burst.js', fields: ['phase'], lifecycle: '起手写入相位 1，强化/跳过更新 2/3，爆发或阵亡清理时移除', badge: '⏳', summary: '寒离飒蓄意轰拳蓄力相位 0~3' },
     butterflyHost: { owner: 'modules/322-elite-mingjiao-xiaozhao-sister.js', fields: ['hostUid'], lifecycle: '附身成功写入宿主 uid，飞回或宿主死亡清理时移除', badge: null, summary: '小昭·姊蝶变附身宿主关系' },
+    flightState: { owner: 'modules/305-elite-helpers.js + modules/322-elite-mingjiao-xiaozhao-sister.js + modules/323-elite-mingjiao-xiaozhao-brother.js + modules/302-elite-skills.js', fields: ['mode', 'spiderFlying'], lifecycle: '蝶附身/蛛飞进入时写入，飞回/落地/宿主死亡清理时移除', badge: null, summary: '飞行/附身形态（旧 _flyMode / _spiderFlying 统一载体）' },
     energyDodge: { owner: 'modules/321-elite-mingjiao-weiyixiao.js + modules/373-energy-ult.js', fields: ['value'], lifecycle: '整场累计，不自动清除', badge: null, summary: '韦一笑奥义永久闪避' },
     xieSummonPity: { owner: 'modules/326-elite-mingjiao-xiexun.js', fields: ['count'], lifecycle: '整场累计，成功召唤后清零移除', badge: null, summary: '谢逊幼狮召唤保底计数' },
     yinCounterBonus: { owner: 'modules/328-elite-mingjiao-yintianzheng.js', fields: ['probBonus'], lifecycle: '整场累计', badge: null, summary: '殷天正反击率成长' },

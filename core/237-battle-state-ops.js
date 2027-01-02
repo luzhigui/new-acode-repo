@@ -10,7 +10,8 @@ import { getStateBaseAtk, getStateBaseDef, getStateBaseMaxHp, getStatePermShield
 // V1.1.0 | 2026-12-25 3be5e55c 技能交互骨架：接入 core/247-ability-context.js 的 noteEffect
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；钩子槽随本文件走，暂不改调用方
 import { isDeadFlag, setDeadFlag, isPendingDeath, setPendingDeath } from './218-state-keys.js';
-export const VER = 'core/237-battle-state-ops.js V1.2.8';
+export const VER = 'core/237-battle-state-ops.js V1.2.9';
+// V1.2.9 | 2027-01-02 第十九批：飞天无敌 hp 拦截改读 219 空中形态提供者，不再直读 _spiderFlying
 // V1.2.8 | 2027-01-01 第十七批：胡青牛见死不救减疗改走 219 阶段减疗提供者，核心不点名 _huQingNiuField
 import { CONFIG } from './201-config-5v5.js';
 import { eventBus } from '../infra/101-event-bus.js';
@@ -19,7 +20,7 @@ import { emitCoreEvent, recordCombatStat } from './235-combat-stats.js';
 import { getStat, addMod, recordHpAudit, withStatWrite } from './236-stat-mods.js';
 import { noteEffect } from './247-ability-context.js';
 import { getPoisonPayload } from './248-effect-instances.js';
-import { getHealMultiplierProviders, getHealReduceFlagProviders, getHealFieldReduceProviders, getLethalBlowHooks } from './219-mechanic-registry.js';
+import { getHealMultiplierProviders, getHealReduceFlagProviders, getHealFieldReduceProviders, getLethalBlowHooks, getAirborneState } from './219-mechanic-registry.js';
 import { getExtraShieldPool } from './229-battle-shield-ops.js';
 
 const C = CONFIG;
@@ -143,7 +144,7 @@ export function applyStatChange(target, field, delta, source, reason, record = t
     if (delta === 0 || !target || !target.alive) return false;
     // 天上无敌：小昭·妹飞天期间免疫一切 hp 伤害（正规攻击另有 BEFORE_DAMAGE_APPLY 免疫声明，
     //   这里兜住毒/反弹/自伤这类直扣血路径）。只挡掉血不挡治疗。
-    if (field === 'hp' && delta < 0 && target.state && target.state._spiderFlying) return false;
+    if (field === 'hp' && delta < 0 && getAirborneState(target).spiderFlying) return false;
     // 断锤三式·异常状态（庄铮）：保命触发后（_dmgCap 生效）不接受任何回血——
     //   老板口径 2026-11-09：免疫/异常状态单位不能被治疗（与斩杀同口径，同读 _dmgCap）。
     //   收口在所有 hp 正向落账处（吸血/回血/生生不息/布袋放生/休息回复…），不做逐出口修改。
