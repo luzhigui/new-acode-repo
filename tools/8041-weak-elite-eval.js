@@ -1,6 +1,9 @@
 // tools/8041-weak-elite-eval.js —— 弱精英评测（工具箱「🐦 弱精英评测」页签）：M104/M100/M97 带技能单位同种子直接 A/B 替换，出胜率 Δ
 // ~14 KB
-export const VER = 'tools/8041-weak-elite-eval.js V1.3.0';
+export const VER = 'tools/8041-weak-elite-eval.js V1.3.1';
+// V1.3.1 | 2027-01-02 回滚 V1.3.0 的显示膨胀：格子与总Δ 去掉「±噪声半宽」「净x/y场」「一致 k/m」，
+//   只留「N 场」，恢复一行放下 7~8 关（老板：加回 ± 后每列间隔变大，一屏只能看到 6 关）。
+//   计算口径不变（脏局仍剔除、跨 0 仍打灰），只是不再把 ± 数字写进格子。
 // V1.3.0 | 2026-12-30 校旧尺①：
 //   ① 主 Δ 只算干净局（原位配对 inPlace + 白板坑 plainClean），带技能坑/全具名兜底脏局单列不混进主 Δ；
 //   ② 格子加 95% 配对噪声半宽（±1.96·√(翻盘数)/干净场），区间跨 0 打灰（分不出真差距）；
@@ -388,7 +391,7 @@ function renderWeakResults(byStage, units, stages, meta) {
                             + `<div class="cell-sub">${c.runs}场·旧口径</div></td>`;
                     } else if (c.clean) {
                         html += `<td class="elite-cell"><span style="color:${sigColor(c.clean.d, c.clean.half)}">${fmtD(c.clean.d)}</span>`
-                            + `<div class="cell-sub">±${c.clean.half.toFixed(1)} · ${c.clean.runs}场</div></td>`;
+                            + `<div class="cell-sub">${c.clean.runs}场</div></td>`;
                     } else {
                         html += `<td class="elite-cell"><span style="color:#888">—</span>`
                             + `<div class="cell-sub">无干净场（脏${c.dirtyRuns}场）</div></td>`;
@@ -400,9 +403,8 @@ function renderWeakResults(byStage, units, stages, meta) {
                     totHtml = `<span style="${totStyle};font-weight:bold">${totD == null ? '—' : fmtD(totD)}</span>`
                         + `<div class="cell-sub">${t.runs} 场</div>`;
                 } else if (totClean) {
-                    const ag = agree && agree.m ? ` · 一致 ${agree.n}/${agree.m}` : '';
                     totHtml = `<span style="color:${sigColor(totClean.d, totClean.half)};font-weight:bold">${fmtD(totClean.d)}</span>`
-                        + `<div class="cell-sub">±${totClean.half.toFixed(1)} · 净${totClean.runs}/${t.runs}场${ag}</div>`;
+                        + `<div class="cell-sub">${t.runs} 场</div>`;
                 } else {
                     totHtml = `<span style="color:#888;font-weight:bold">—</span>`
                         + `<div class="cell-sub">无干净场（脏${t.runs}场）</div>`;
@@ -419,7 +421,7 @@ function renderWeakResults(byStage, units, stages, meta) {
     const enemy = units.filter(u => u.side === 'enemy');
     let html = metaLine(meta);
     html += sideBlock(`🐦 明教侧带技能单位（M${M_TIERS.join('/M')}，选 ${ally.length} 个）`, ally,
-        'Δ = 干净局内的配对胜率差（换入 − 白板替身，单位 %，胜=明教）：只算白板坑/原位配对的局，顶掉带技能者（带技能坑）和全具名兜底局剔除不算。± 为 95% 配对噪声半宽，区间跨 0 打灰 = 分不出真差距。绿 = 换入后明教更容易赢，红 = 更难赢。子行「净/总场」= 干净场/全部配对场；「一致 k/m」= 各关干净 Δ 与总Δ同向的关数。');
+        'Δ = 干净局内的配对胜率差（换入 − 白板替身，单位 %，胜=明教）：只算白板坑/原位配对的局，顶掉带技能者和全具名兜底局剔除不算。绿 = 换入后明教更容易赢，红 = 更难赢，灰 = 落在噪声内分不出。子行 N 场 = 该格样本数。');
     html += sideBlock(`🗡 六大派侧带技能单位（M${M_TIERS.join('/M')}，选 ${enemy.length} 个）`, enemy,
         'Δ 仍是明教胜率的变化：红 = 换入后明教胜率被压下去（该单位对明教威胁大），绿 = 反而帮了明教；灰 = 落在噪声内分不出。');
     html += `<div style="font-size:11px;color:#999;margin-top:8px;">seed=${meta.seed} · ${meta.enemyHex ? '双' : '单'}海克斯 · 每关目标 ${meta.runs == null ? '?' : meta.runs} 场（见各表「场」）。单关列噪声大，跨关结论看总Δ+一致关数。</div>`;
