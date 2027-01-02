@@ -30,8 +30,9 @@
     "zhangRonghuiRatio": 0.8,
     "masteryFullBonusLayers": 2,
     "energyUlt": {
-      "_note": "能量条 + 自动奥义（modules/373 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；满 max 立即放并清零；generic = 无专属奥义角色的职业奥义",
+      "_note": "能量条 + 自动奥义（modules/373 唯一参数源）：出手 +attackGain；受击随机 hitMin~hitMax；击杀 1 个非召唤角色 +killGain；满 max 立即放并清零；generic = 无专属奥义角色的职业奥义",
       "attackGain": 10,
+      "killGain": 10,
       "hitMin": 3,
       "hitMax": 6,
       "max": 100,

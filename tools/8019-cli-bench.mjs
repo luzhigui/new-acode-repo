@@ -1,4 +1,5 @@
-// tools/8019-cli-bench.mjs V1.5.1 | 2027-01-01
+// tools/8019-cli-bench.mjs V1.5.2 | 2027-01-02
+// V1.5.2 同步「击杀回能」：新参数 config.energyUlt.killGain（modules/373 V2.11.0）；--no-energy 关能量臂同时置 killGain=0。
 // V1.5.1 修 bug：energy 子命令的 --units（选强精英单核）连带把 weakUnits 候选也筛空，导致
 //   `energy --weak all --units none` 的弱精英从 14 个缩水成 10 个默认（漏 木桩/反伤/拼命/防化 4 个弟子）；
 //   --units 过滤只对 weak 子命令生效（energy 的 --units 只管 solo 名单）。
@@ -30,7 +31,7 @@
 // 可选参数：--seed 123456（复现同一批随机流）、--jobs 6（并行子进程数，默认核数-1）、
 //   --hex（四职业平衡明教侧选海克斯；与 --enemy-hex 同用即双海克斯，与 809 默认一致）、
 //   --enemy-hex（默认开=六大派也选海克斯，与网页默认双海克斯对齐；传 --enemy-hex 0 关闭）、
-//   --no-energy（正式评测关闭能量机制：子进程把 energyUlt 调成 attackGain=0 / hitMin=hitMax=1 / max=1e9，
+//   --no-energy（正式评测关闭能量机制：子进程把 energyUlt 调成 attackGain=0 / killGain=0 / hitMin=hitMax=1 / max=1e9，
 //     照常消耗 RNG 摇号次数但永远攒不满放不出奥义，用于对照能量影响）
 //
 // 实现：每个子进程各自 import 816 worker（用 Node 侧 shim 顶掉 window/self/localStorage/fetch），
@@ -105,7 +106,7 @@ async function runChild() {
     if (process.env.MF818_NO_ENERGY === '1') {
         const cfgMod = await import(pathToFileURL(path.join(ROOT, 'core/201-config-5v5.js')).href);
         const eu = cfgMod.getGameData && cfgMod.getGameData() && cfgMod.getGameData().config && cfgMod.getGameData().config.energyUlt;
-        if (eu) { eu.attackGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9; }
+        if (eu) { eu.attackGain = 0; eu.killGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9; }
     }
 
     const send = (msg) => new Promise((resolve, reject) => {

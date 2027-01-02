@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.6';
+export const VER = 'tests/energy-ult-case.mjs V1.0.7';
+// V1.0.7 | 2027-01-02 补 K373t 击杀回能回归：击杀非召唤敌方角色凶手 +killGain(10)；毒死/反伤死不记击杀、召唤物不计
 // V1.0.6 | 2027-01-02 第十八批：附身姊回能测试读数改读 butterflyHost 效果实例
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -384,6 +385,33 @@ await testUlt('通用·远程追击', [{ name: '拼命弟子', m: 104 }], '奥�
         detail = `ally=${ea} enemy=${eb}`;
     } catch (e) { detail = e.message; }
     check('K373q 空闻业火：己方与敌方中招掉血都按受击回 3~6 能量', ok, detail);
+}
+{
+    EU().max = ORIG_EU.max; EU().attackGain = ORIG_EU.attackGain; EU().hitMin = ORIG_EU.hitMin; EU().hitMax = ORIG_EU.hitMax;
+    let ok = false, detail = '';
+    try {
+        const rng = new SeededRNG(20270102);
+        const { ally, enemy } = makeBattle([{ name: '张无忌', m: 104 }], [{ name: '何太冲', m: 104 }, { name: '宋青书', m: 104 }], rng);
+        const state = { ally, enemy, round: 1, activeBuffs: [], allAllies: ally.map(u => u.clone()), _rng: rng };
+        const stepper = createRoundStepper(state, { ui: false });
+        stepper.next();
+        const a = state.ally[0];
+        const em = (t) => eventBus.emit(SIGNAL_TYPES.ON_UNIT_DEATH, { deadUnits: [t], allySide: state.ally, enemySide: state.enemy, log: [] });
+        const prep = (t, credit) => { addEffectInstance(t, 'deathKiller', { owner: t.name, label: '致命一击归因', killerUid: a.uid, rounds: 0 }); t.state._killCredit = credit; t.alive = false; };
+        a.state._energy = 0;
+        prep(state.enemy[0], true); em(state.enemy[0]);
+        const killGain = energyOf(a);
+        a.state._energy = 0;
+        prep(state.enemy[1], false); em(state.enemy[1]);                           // 毒死/反伤死不记击杀
+        const poisonGain = energyOf(a);
+        a.state._energy = 0;
+        state.enemy[1].state._killCredit = true; state.enemy[1].isSummon = true;   // 召唤物不计
+        em(state.enemy[1]);
+        const summonGain = energyOf(a);
+        ok = killGain === 10 && poisonGain === 0 && summonGain === 0;
+        detail = `击杀+${killGain} 毒死+${poisonGain} 召唤物+${summonGain}`;
+    } catch (e) { detail = e.stack || e.message; }
+    check('K373t 击杀回能：击杀非召唤敌方角色凶手 +10（killGain）；毒死/反伤死不记击杀、召唤物不计', ok, detail);
 }
 {
     EU().max = ORIG_EU.max; EU().attackGain = 0; EU().hitMin = 0; EU().hitMax = 0;

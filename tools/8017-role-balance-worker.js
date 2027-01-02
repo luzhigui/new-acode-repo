@@ -1,3 +1,5 @@
+// V1.31.0 | 2027-01-02 同步 modules/373 V2.11.0「击杀回能」：withEnergyGain(false) 关能量臂同时把 killGain 置 0（跑完还原），
+//   避免关能量臂仍按击杀回能入队飘字；worker 口径未变，spawn URL ?v= 三处一起抬到 V1_31_0。
 // V1.30.0 | 2026-12-30 校旧尺③：新增 kind:'roleMix'「实战四职业人数配比曲线」——明教 6 人阵里目标职业人数
 //   allyCount=1..6（其余坑位按 防战→战士→飞行→远程 顺序循环补齐），打固定白板标准阵（防1 战2 飞1 远2），
 //   与 balance 同建队/同海克斯/同种子口径，直接回答「某职业堆到几个人开始赚/开始亏」。
@@ -424,15 +426,15 @@ function runSoloEliteJob(stage, seed, runs, elite, startIndex = 0, enemyHex = fa
 function withEnergyGain(enabled, fn) {
     const eu = getGameData() && getGameData().config && getGameData().config.energyUlt;
     if (!eu) return fn();
-    const prev = { attackGain: eu.attackGain, hitMin: eu.hitMin, hitMax: eu.hitMax, max: eu.max };
+    const prev = { attackGain: eu.attackGain, hitMin: eu.hitMin, hitMax: eu.hitMax, max: eu.max, killGain: eu.killGain };
     if (!enabled) {
         // 关能量臂不能把 hitMin/hitMax 置 0：addEnergyRoll 会在 nextInt 之前 return → 两臂随机流从第一次受击就错位。
         //   改「照常摇一次号、永远到不了满能」：hitMin=hitMax=1 每次消耗 1 次 nextInt（与 on 臂同位置同次数），
         //   max 抬到极大值 → 连 grantEnergy 旁路（成昆/魔化谢逊）也攒不满、放不出奥义。
-        eu.attackGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9;
+        eu.attackGain = 0; eu.hitMin = 1; eu.hitMax = 1; eu.max = 1e9; eu.killGain = 0;
     }
     try { return fn(); }
-    finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; eu.max = prev.max; }
+    finally { eu.attackGain = prev.attackGain; eu.hitMin = prev.hitMin; eu.hitMax = prev.hitMax; eu.max = prev.max; eu.killGain = prev.killGain; }
 }
 
 // 能量对照四职业模式：与 809 同口径基础 5 人模板 + 第 6 人指定职业；敌方第 6 人按四职业顺序轮转

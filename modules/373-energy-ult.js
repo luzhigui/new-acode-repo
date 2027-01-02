@@ -1,6 +1,9 @@
 import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
-// 预估字节数：约 25.9 KB（约 26500 字节）
+// 预估字节数：约 30 KB（约 30300 字节）
+// V2.11.0 | 2027-01-02 新增「击杀回能」：每击杀 1 个敌方非召唤角色，凶手 +killGain 能量（content.config.energyUlt.killGain=10）；
+//   口径同飞行·猎杀：读 deathKiller.killerUid + _killCredit（毒死/反伤死/自损死不记击杀）、同阵营误杀不计、
+//   召唤物不计、凶手须存活；回能走 raw={log:null} 入队路径，飘字与满能释放交步末 drain 带 log 收口（不在死亡结算里重入释放）。
 // V2.10.2 | 2027-01-01 P0 第三批：飞行·凌空未命中修正与被攻击扣层改由本模块向 219 注册
 // V2.10.1 | 2026-12-30 第十五批：测试锁角色旗/账本迁入 core/248 效果实例并同步测试读数
 // V2.10.0 | 2026-12-29 方案A：drain 满能补放不再一律跳过 needsCtx——标注 drainOk 的奥义（炎魔狮王·炎爆·过载 /
@@ -43,9 +46,10 @@ import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffec
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
 // V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
 //   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
-export const VER = 'modules/373-energy-ult.js V2.10.3';
+export const VER = 'modules/373-energy-ult.js V2.11.0';
 // V2.10.3 | 2027-01-02 第十八批：附身姊出手回能判断改读 butterflyHost 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
+import { isSummonUnit } from '../core/232-unit-kind.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
 import { registerSettlementHook } from '../infra/101-event-bus.js';
@@ -464,6 +468,37 @@ function installEnergyUltHooks() {
         }
         if (!t.alive || t.hp <= 0) return;
         addHitEnergy(t, { log: null, A, B });
+    });
+
+    // 击杀回能（V2.11.0）：每击杀 1 个敌方「非召唤角色」→ 凶手 +killGain 能量（默认 10）。
+    //   口径同飞行·猎杀：deathKiller.killerUid 由 core/237 致死出口写入，_killCredit=false 的毒死/反伤死/自损死不算击杀；
+    //   同阵营误杀不计、召唤物（拒马/狮子/周芷若/魔化幻影等）不计、凶手须存活。
+    //   与 HP_LOSS_APPLIED 一样 raw 不带 log：飘字 / 蓄满 / 待发全部入队，步末 drain 统一带 log 收口，不在死亡结算里重入释放。
+    on(SIGNAL_TYPES.ON_UNIT_DEATH, (data) => {
+        if (!data || !Array.isArray(data.deadUnits)) return;
+        const cfg = EU();
+        const killGain = cfg.killGain || 0;
+        if (!(killGain > 0)) return;
+        const A = _teams.A;
+        const B = _teams.B;
+        const pool = [];
+        const seen = new Set();
+        for (const arr of [data.allySide, data.enemySide, A, B]) {
+            if (!Array.isArray(arr)) continue;
+            for (const u of arr) {
+                if (u && u.uid && !seen.has(u.uid)) { seen.add(u.uid); pool.push(u); }
+            }
+        }
+        for (const dead of data.deadUnits) {
+            if (!dead || isSummonUnit(dead)) continue;
+            if (dead.state && dead.state._killCredit === false) continue;
+            const killerUid = (getEffectInstance(dead, 'deathKiller') || {}).killerUid;
+            if (!killerUid) continue;
+            const killer = pool.find(u => u.uid === killerUid);
+            if (!killer || !killer.alive || killer.uid === dead.uid) continue;
+            if (A && B && teamOf(killer, A, B) === teamOf(dead, A, B)) continue;
+            gainEnergy(killer, killGain, { log: null, A, B });
+        }
     });
 }
 
