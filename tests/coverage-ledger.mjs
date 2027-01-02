@@ -1,3 +1,4 @@
+// tests/coverage-ledger.mjs — 体检覆盖总账 V1.14.0
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -688,6 +689,7 @@ const structurallyExemptGroups = [...groupNames]
   .filter((g) => !statDeclText.includes(`'${g}'`) && isStructuralTagGroup(g))
   .sort();
 const line = (s = '') => console.log(s);
+// 第 361 轮说明：键写在**谁的** state 上，358 没看；补两列（写读角色 / 实例分档）。
 line('=== 体检覆盖总账 V1.14.0 ===');
 line(`规则 ${rules.length} 条 / 契约 ${contractIds.length} 条 / 机制 ${mechanisms.length} 项 / 引擎记账 group ${groupNames.size} 个`);
 const legacyCount = rules.filter((r) => r.num < CLAIM_FROM).length;

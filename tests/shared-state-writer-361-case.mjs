@@ -5,7 +5,8 @@ import { runLedger } from './lib/coverage-ledger-run.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWorktreeClean, warnIfDirty } from './_lib/worktree-guard.mjs';
-export const VER = 'tests/shared-state-writer-361-case.mjs V1.3.0';
+export const VER = 'tests/shared-state-writer-361-case.mjs V1.3.1';
+// V1.3.1 | 2027-01-02 按最新主线重录真树观测快照（_butterflyHost 退役后共享状态 3 组等）；判据口径未动
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const _wtg = checkWorktreeClean(import.meta.url);
 warnIfDirty(_wtg, { label: 'shared-state-writer-361-case', maxShow: 6 }); // 主线约定：只警告不 exit（本仓无 exitDirtyByGuard，跨线依赖不搬）
@@ -115,28 +116,28 @@ let realOut = '';
     const run = runLedger();
     realOut = (run.stdout || '') + (run.stderr || '');
     check('K361h 真件跑通（退码 0）', run.status === 0, 'exit=' + run.status);
-    check('K361h 口径逐字未动（只加读数的反证）：full 17 / partial 24 / none 1',
-        /口径：full 17 \/ partial 24 \/ none 1（共 42 项）/.test(realOut),
+    check('K361h 口径快照（main树重录）：full 18 / partial 24 / none 0',
+        /口径：full 18 \/ partial 24 \/ none 0（共 42 项）/.test(realOut),
         (realOut.match(/口径：full.*/) || ['(无)'])[0].slice(0, 60));
-    check('K361h 358 原行仍在、仍是 32 组（main树重录；键名账不破）',
-        /同源共享状态（第 358 轮新增[^\n]*：32 组/.test(realOut),
+    check('K361h 358 原行仍在、仍是 3 组（main树重录；键名账不破）',
+        /同源共享状态（第 358 轮新增[^\n]*：3 组/.test(realOut),
         (realOut.match(/同源共享状态（第 358[^\n]*/) || ['(无)'])[0].slice(0, 100));
-    check('K361h 360 原行仍在、仍是 L1 0 / L2 4 / L3 1（main树重录；上一轮口径不破）',
-        /无出口键消费点分档[^\n]*L1 真盲区 0[^\n]*L2 引擎旁路 4[^\n]*L3 模块侧 1/.test(realOut));
+    check('K361h 360 原行仍在、仍是 L1 0 / L2 0 / L3 0（main树重录；上一轮口径不破）',
+        /无出口键消费点分档[^\n]*0 项 · L1 真盲区 0[^\n]*L2 引擎旁路 0[^\n]*L3 模块侧 0/.test(realOut));
     const wLine = (realOut.match(/同源共享状态·写读角色.*/) || [''])[0];
-    check('K361h 真树 W1 0 / W2 14 / W3 16 / W4 2（main树重录）',
-        /单写多读 0/.test(wLine) && /各写各读 14/.test(wLine) && /单写同文件读 16/.test(wLine) && /无写点 2/.test(wLine),
+    check('K361h 真树 W1 0 / W2 3 / W3 0 / W4 0（main树重录）',
+        /单写多读 0/.test(wLine) && /各写各读 3/.test(wLine) && /单写同文件读 0/.test(wLine) && /无写点 0/.test(wLine),
         wLine.slice(0, 120));
-    check('K361h _xuanmingPoison 落 W3 单写同文件读（不是「一个状态面撑两项」；main树无 _jinMai 组）',
-        /_xuanmingPoison\[W3单写同文件读/.test(wLine),
-        (wLine.match(/_jinMai\[[^\]]*\]/) || ['(无)'])[0]);
-    check('K361h _butterflyHost 落 W3 单写同文件读（一个写、别家不读）',
-        /_butterflyHost\[W3单写同文件读/.test(wLine),
-        (wLine.match(/_butterflyHost\[[^\]]*\]/) || ['(无)'])[0]);
+    check('K361h _charmedBy 落 W2 各写各读（main树重录样本）',
+        /_charmedBy\[W2各写各读/.test(wLine),
+        (wLine.match(/_charmedBy\[[^\]]*\]/) || ['(无)'])[0]);
+    check('K361h _immuneExecute 落 W2 各写各读（_butterflyHost 退役后改用当前真实键）',
+        /_immuneExecute\[W2各写各读/.test(wLine),
+        (wLine.match(/_immuneExecute\[[^\]]*\]/) || ['(无)'])[0]);
     const sLine = (realOut.match(/同源共享状态·实例分档.*/) || [''])[0];
-    check('K361h _xuanmingPoison 实例分档落 S3（施加于对手，两个角色模块各挂一份；main树重录）',
-        /_xuanmingPoison\[S3第三方承载·施加于对手/.test(sLine),
-        (sLine.match(/_jinMai\[[^\]]*\]/) || ['(无)'])[0]);
+    check('K361h _immuneExecute 实例分档落 S3（第三方承载；main树重录）',
+        /_immuneExecute\[S3第三方承载/.test(sLine),
+        (sLine.match(/_immuneExecute\[[^\]]*\]/) || ['(无)'])[0]);
     check('K361h 实例分档「判不了」≤ 4 组（不许整批落 S0 当假盲区）',
         Number((sLine.match(/S0 判不了 (\d+)/) || [])[1] || 99) <= 4,
         (sLine.match(/S0 判不了 \d+/) || ['(无)'])[0]);
