@@ -2,7 +2,8 @@
 // 预估字节数：约 19 KB
 // V1.3.0 | 2027-01-01 T-UI-1：徽章分支改读 core/263 的 EFFECT_CELL_BADGE_RULES 登记元数据，430 只保留通用求值器
 // V1.2.8 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
-export const VER = 'render/430-grid-cell-labels.js V1.3.0';
+export const VER = 'render/430-grid-cell-labels.js V1.3.1';
+// V1.3.1 | 2027-01-02 第十八批：allySisterHost 徽章求值改读登记效果实例，不再直读 state._butterflyHost
 import { hasHeroFlag } from '../core/202-unit.js';
 
 import { isXiaoZhaoBrotherUnit } from '../core/232-unit-kind.js';
@@ -76,7 +77,14 @@ function _whenHolds(unit, rule, when, env) {
         }
         case 'allySisterHost': {
             const allies = env.allyTeam || [];
-            return allies.some(a => a && hasHeroFlag(a, when.sisterFlag) && a.alive && a.state && a.state._butterflyHost === unit.uid);
+            const kind = when.hostEffectKind;
+            const field = when.hostField || 'hostUid';
+            if (!kind) return false;
+            return allies.some(a => {
+                if (!a || !hasHeroFlag(a, when.sisterFlag) || !a.alive || !a.state) return false;
+                const hostInst = getEffectInstance(a, kind);
+                return !!(hostInst && hostInst[field] === unit.uid);
+            });
         }
         default:
             return false;

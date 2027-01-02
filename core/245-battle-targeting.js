@@ -3,7 +3,8 @@
 // V1.0.2 | 2026-12-29 遮挡判定改读布袋效果实例 bagTrap（原 _inBag）
 // V1.0.1 | 2026-12-25 阶段 1.3：状态机判据改经 core/202 isUnitInFsmState，不再直读 unit._fsm
 // V1.0.0 | 2026-12-25 从 core/203-battle-utils.js 拆出选敌与行动判据；203 保留兼容转口
-export const VER = 'core/245-battle-targeting.js V1.0.3';
+export const VER = 'core/245-battle-targeting.js V1.0.4';
+// V1.0.4 | 2027-01-02 第十八批：isAirborne 附身判据改读 219 附身宿主提供者，核心不再直读 _butterflyHost
 // V1.0.3 | 2027-01-01 第十七批 + P0 第四批：潜伏门禁与袋中判据改走 219 钩子，核心不点名 _lurking / bagTrap
 import { isHorseUnit, isLionCubUnit } from './232-unit-kind.js';
 import { isUnitInFsmState } from './202-unit.js';
@@ -12,7 +13,7 @@ import { getBattleRng, getStat } from './214-battle-shared.js';
 import { STATE_TAGS, hasStateTag, isControlled, isPendingDeath } from './218-state-keys.js';
 import { ROLE_TYPES, STACK_RULES } from '../infra/106-battle-enums.js';
 import { getFangLevelPure } from '../infra/102-core-utils.js';
-import { getActionGateProviders, getCapturedUnitProviders } from './219-mechanic-registry.js';
+import { getActionGateProviders, getCapturedUnitProviders, getAttachmentHostUid } from './219-mechanic-registry.js';
 
 const C = CONFIG;
 
@@ -35,7 +36,7 @@ export function isAirborne(unit) {
     const st = unit.state || {};
     if (st._flyMode === 'butterfly' || st._flyMode === 'spider') return true;
     if (st._spiderFlying) return true;
-    if (st._butterflyHost) return true;
+    if (getAttachmentHostUid(unit)) return true;
     if (isUnitInFsmState(unit, 'attached', 'flying')) return true;
     return false;
 }

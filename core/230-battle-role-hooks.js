@@ -1,4 +1,5 @@
-import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } from './218-state-keys.js';
+import { getStatePermanentBuffs } from './218-state-keys.js';
+import { getAttachmentHostUid } from './219-mechanic-registry.js';
 // core/230-battle-role-hooks.js — 角色结算钩子注册（战士破防 / 远程成长 / 斩杀 / 坚盾 / 连击），从 core/203 拆出
 // 预估字节数：约 17.8 KB（17836 字节）
 // V1.0.0 | 2026-12-24 从 core/203-battle-utils.js 拆出，203 保留通用判据与查询出口
@@ -6,7 +7,8 @@ import { getStatePermanentBuffs, getStateButterflyHost, setStateButterflyHost } 
 // V1.0.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V1.0.4 | 2026-12-27 幻影伪装/蛛舞迷心误伤队友且模仿体已死/不可选时，本次概率连击作废（不补刀队友也不换目标）
 // V1.0.5 | 2027-01-01 看板 #523：概率连击永久 buff 匹配限本侧 allyTeam（双方同持时妹被 A/B 两 handler 各掷一次=双倍概率+双横幅）；DOUBLE_STRIKE fact 补 unitUid
-export const VER = 'core/230-battle-role-hooks.js V1.0.5';
+export const VER = 'core/230-battle-role-hooks.js V1.0.6';
+// V1.0.6 | 2027-01-02 第十八批：连击转移附身宿主判断改读 219 附身宿主提供者
 
 import { readAttackSettlement } from './225-damage-settlement.js';
 import { CONFIG, getGameData } from './201-config-5v5.js';
@@ -222,7 +224,7 @@ export function registerDoubleStrike(eventBus, doubleStrikeUnitUids, allyTeam, a
             matched = true;
         }
         if (!matched) {
-            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.state && getStateButterflyHost(u) === unit.uid);
+            const sis = allyTeam.find(u => doubleStrikeUnitUids.includes(u.uid) && u.state && getAttachmentHostUid(u) === unit.uid);
             if (sis) matched = true;
         }
         if (!matched || !unit.alive) return;

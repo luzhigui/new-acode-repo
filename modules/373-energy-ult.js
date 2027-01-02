@@ -1,4 +1,3 @@
-import { getStateButterflyHost } from '../core/218-state-keys.js';
 import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 // modules/373-energy-ult.js — 能量条 + 自动奥义（2026-12-25 新增，跨角色通用机制）
 // 预估字节数：约 25.9 KB（约 26500 字节）
@@ -44,7 +43,8 @@ import { addEffectInstance, getEffectInstance, updateEffectInstance, removeEffec
 //   ② 飞行·凌空改回设计本意「敌方未命中率 +30%」，由 core/246 计算 + core/258 每次被攻击扣 1 层，不再塞进闪避规则表
 // V2.9.0 | 2026-12-28 周芷若·九阴白骨爪回能：每爪真实掉血，周芷若与受击方各按受击档随机 +hitMin~hitMax；
 //   被护盾全挡成 0 掉血不回；击杀/斩杀那一下受击方已死不回，周芷若仍按实扣回
-export const VER = 'modules/373-energy-ult.js V2.10.2';
+export const VER = 'modules/373-energy-ult.js V2.10.3';
+// V2.10.3 | 2027-01-02 第十八批：附身姊出手回能判断改读 butterflyHost 效果实例
 import { hasHeroFlag } from '../core/202-unit.js';
 import { registerTriggerSpec, resolveTriggerSpec } from '../core/247-ability-context.js';
 import { getGameData } from '../core/201-config-5v5.js';
@@ -321,7 +321,7 @@ function onAttackAction(attacker, ctx) {
     if (!attacker || !attacker.alive) return;
     gainEnergy(attacker, cfg.attackGain, ctx);
     for (const u of allUnitsOf(ctx)) {
-        if (u.alive && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && getStateButterflyHost(u) === attacker.uid) {
+        if (u.alive && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && (((getEffectInstance(u, 'butterflyHost') || {}).hostUid) || null) === attacker.uid) {
             gainEnergy(u, cfg.attackGain, ctx);
         }
     }

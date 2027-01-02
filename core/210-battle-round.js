@@ -1,4 +1,3 @@
-import { getStateHlsCharging } from './218-state-keys.js';
 // core/210-battle-round.js — 回合主循环（prepareRoundStart 六阶段 / 行动队列 / 收尾结算；前期子函数已迁 core/227）
 // 预估字节数：约 34 KB（34361 字节）
 // V6.13.0 | 2026-12-30 P0 核心去角色化：徽章/癫/蝴蝶附身/智取便签改走 219 注册面，core 不点名具体效果 kind
@@ -19,13 +18,14 @@ import { getStateHlsCharging } from './218-state-keys.js';
 // V6.10.0 | 2026-12-25 回合收尾 judgeWinner/finalizeRoundEnd 拆至 core/255-round-end.js
 // V6.11.1 | 2026-12-27 被控（眩晕等）时额外行动作废：不结算代价、不扣苦练成痴血
 import { isActed, setActed, isDeadFlag, setDeadFlag, isControlled, isPendingDeath } from './218-state-keys.js';
-export const VER = 'core/210-battle-round.js V6.13.1';
+export const VER = 'core/210-battle-round.js V6.13.2';
+// V6.13.2 | 2027-01-02 第十八批：寒离飒瞄准窗口改走 219 回合收尾插播钩子，core 不再点名 _hlsCharging
 // V6.13.1 | 2027-01-01 第十七批：潜伏跳过判定改问 getActionBlock，不再直读 state._lurking
 import { isHorseUnit } from './232-unit-kind.js';
 import { CONFIG } from './201-config-5v5.js';
 import { isBlocked, resolveTargetRelation, isEffectivelyAlive, teamOf, enemyTeamOf, getActionBlock, ACTION_GATE_CODES } from './203-battle-utils.js';
 import { logBuffSummary } from './204-buff-system.js';
-import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks, getFrozenBadgeProviders, getPassFactAugmentHooks, getFirstAllyTurnNeedHooks } from './219-mechanic-registry.js';
+import { getRoundFactDrainHooks, getAfterPassActionHooks, getMeleeBlockExemptHooks, getPreActionWindowHooks, getPostActionWindowHooks, getFrozenBadgeProviders, getPassFactAugmentHooks, getFirstAllyTurnNeedHooks, getRoundInterludeWindowHooks } from './219-mechanic-registry.js';
 import { destroyHorse } from './205-battle-horse.js';
 import { getStateTransitionSpec } from './208-registry-elite.js';
 import { processUnitAttack } from './209-battle-attack.js';
@@ -483,10 +483,16 @@ export function* createRoundStepper(state, { ui = true, translateFacts = null } 
     // 蓄意轰拳瞄准窗口：行动循环结束后、收尾结算前，若寒离飒蓄力到期且 ui 模式，先 yield 一个空标记步。
     //   播放层此时弹瞄准黑幕，把 _hlsAim* 写进 step 单位（与本 generator 的 A/B 同引用），收尾结算即读到。
     //   ui:false（headless）不 yield，结算走随机前排兜底。
-    if (ui && [...A, ...B].some(u => u && u.alive && u.state && (getStateHlsCharging(u) || 0) >= 2)) {
-        const aimStep = makeStep([], []);
-        aimStep.hanlisaAimWindow = true;
-        yield aimStep;
+    if (ui) {
+        const allUnits = [...A, ...B];
+        for (const fn of getRoundInterludeWindowHooks()) {
+            let payload = null;
+            try { payload = fn(allUnits, { A, B, log }); } catch (e) { payload = null; }
+            if (!payload) continue;
+            const windowStep = makeStep([], []);
+            Object.assign(windowStep, payload);
+            yield windowStep;
+        }
     }
 
     const allPendingDecls = [];

@@ -25,7 +25,8 @@ console.error = function (...args) {
         }
     } catch (e) {}
 };
-export const VER = 'tests/rules-replay.mjs V6.16.6';
+export const VER = 'tests/rules-replay.mjs V6.16.7';
+// V6.16.7 | 2027-01-02 第十八批：_butterflyHost 测试读数改读 butterflyHost 效果实例
 const HERE = new URL('.', import.meta.url);
 const [{ CONFIG, loadGameData, loadHexEnhanceData, getSisterHexEnhance }, { SeededRNG }, { createRoundStepper }, { initBattleTeams },
     { renderLog }, { createStore, battleReducer }, { createInitialState }, { GlobalStore },
@@ -131,7 +132,7 @@ function assertInvariants(units, round, seed, stage) {
         const tag = `[seed=${seed} stage=${stage} round=${round}] `;
         for (const msg of checkUnitHpValidity(u)) invIssues.add(tag + msg);
         const isPendingDeath = !!(u.state && u.state._pendingDeath);
-        const isButterflyAttached = !!(u.state && u.state._butterflyHost);
+        const isButterflyAttached = !!(u.state && Array.isArray(u.state._effects) && u.state._effects.some(e => e && e.kind === 'butterflyHost' && e.hostUid));
         if (u.alive === true && !(u.hp > 0) && !isPendingDeath && !isButterflyAttached) {
             invIssues.add(tag + (u.name || u.uid) + ' 空血却未标记待死（死亡结算断链）：hp=' + u.hp);
         }
@@ -148,7 +149,7 @@ function assertInvariants(units, round, seed, stage) {
             if (seenPos.has(key)) {
                 const prev = seenPosObj.get(key);
                 invIssues.add(tag + (u.name || u.uid) + ' pos 冲突: 格 ' + u.pos + ' 与 ' + seenPos.get(key) + ' 重叠');
-                console.error('[PROBE pos] cur=', JSON.stringify({name:u.name,pos:u.pos,alive:u.alive,camp:u.camp,isSis:!!u.isXiaoZhaoSister,fly:u.state&&u.state._flyMode,host:u.state&&u.state._butterflyHost,stun:u.state&&u.state._stunned}), ' prev=', JSON.stringify({name:prev&&prev.name,pos:prev&&prev.pos,alive:prev&&prev.alive,isSis:prev&&!!prev.isXiaoZhaoSister,fly:prev&&prev.state&&prev.state._flyMode,host:prev&&prev.state&&prev.state._butterflyHost}));
+                console.error('[PROBE pos] cur=', JSON.stringify({name:u.name,pos:u.pos,alive:u.alive,camp:u.camp,isSis:!!u.isXiaoZhaoSister,fly:u.state&&u.state._flyMode,host:u.state&&((u.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid,stun:u.state&&u.state._stunned}), ' prev=', JSON.stringify({name:prev&&prev.name,pos:prev&&prev.pos,alive:prev&&prev.alive,isSis:prev&&!!prev.isXiaoZhaoSister,fly:prev&&prev.state&&prev.state._flyMode,host:prev&&prev.state&&((prev.state._effects||[]).find(e=>e&&e.kind==='butterflyHost')||{}).hostUid}));
             }
             else { seenPos.set(key, u.name || u.uid); seenPosObj.set(key, u); }
         }
@@ -269,7 +270,7 @@ function runCase(seed, stage, forces, forcePick = null) {
                 if (!u) continue;
                 const tag2 = `[seed=${seed} stage=${stage} round=${battleState.round}] `;
                 const pend = !!(u.state && u.state._pendingDeath);
-                const isButterflyAttached = !!(u.state && u.state._butterflyHost);
+                const isButterflyAttached = !!(u.state && Array.isArray(u.state._effects) && u.state._effects.some(e => e && e.kind === 'butterflyHost' && e.hostUid));
                 if (pend && u.alive === true) {
                     invIssues.add(tag2 + (u.name || u.uid) + ' 回合末仍存活却挂着 _pendingDeath（结算未跑完）：hp=' + u.hp);
                 }

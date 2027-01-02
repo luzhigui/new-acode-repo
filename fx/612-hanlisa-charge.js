@@ -1,8 +1,10 @@
 // fx/612-hanlisa-charge.js — 寒离飒「蓄力」扇形指示（常驻）
 // 预估字节数：约 4.8 KB（4915 字节）
 import { clock } from '../infra/103-clock.js';
+import { getEffectInstance } from '../core/248-effect-instances.js';
 
-export const VER = 'fx/612-hanlisa-charge.js V1.4.1';
+export const VER = 'fx/612-hanlisa-charge.js V1.4.2';
+// V1.4.2 | 2027-01-02 第十八批：蓄力扇形指示改读 hlsCharging 效果实例
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const FAN_ID = 'hls-charge-fan';
@@ -89,8 +91,8 @@ export function updateHanLiSaChargeFx(units) {
     const bf = document.getElementById('battlefield');
     if (!bf) return;
     const hls = (units || []).find(u => u.isHanLiSa);
-    const st = (hls && hls.state) || {};
-    const charging = !!(hls && hls.alive && (st._hlsCharging || 0) > 0);
+    const chargeInst = hls ? getEffectInstance(hls, 'hlsCharging') : null;
+    const charging = !!(hls && hls.alive && ((chargeInst && chargeInst.phase) || 0) > 0);
 
     bf.style.position = bf.style.position || 'relative';
 
@@ -110,7 +112,7 @@ export function updateHanLiSaChargeFx(units) {
         svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;';
         bf.appendChild(svg);
     }
-    const phase = (st._hlsCharging || 0) >= 2 ? 2 : 1;
+    const phase = ((chargeInst && chargeInst.phase) || 0) >= 2 ? 2 : 1;
     if (_phase !== phase) { _phase = phase; _strength = 0.35; }  // 进入凝聚回合：浓度重头渐深
     paintFan();
     startDarken();

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-export const VER = 'tests/energy-ult-case.mjs V1.0.5';
+export const VER = 'tests/energy-ult-case.mjs V1.0.6';
+// V1.0.6 | 2027-01-02 第十八批：附身姊回能测试读数改读 butterflyHost 效果实例
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -133,7 +134,7 @@ function installAuditHooks() {
         }
         return [...set];
     };
-    const attachedSistersOf = (d) => !(d && d.unit) ? [] : unitsIn(d).filter(u => u.alive && u.isXiaoZhaoSister && u.state && u.state._butterflyHost === d.unit.uid);
+    const attachedSistersOf = (d) => !(d && d.unit) ? [] : unitsIn(d).filter(u => u.alive && u.isXiaoZhaoSister && u.state && (((getEffectInstance(u, 'butterflyHost') || {}).hostUid) || null) === d.unit.uid);
     for (const sig of [SIGNAL_TYPES.AFTER_ATTACK, SIGNAL_TYPES.AFTER_MISS, SIGNAL_TYPES.ON_DODGE]) {
         eventBus.on(sig, 32, (d) => {
             if (!d) return;

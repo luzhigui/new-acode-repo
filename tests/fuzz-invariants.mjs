@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
-export const VER = 'tests/fuzz-invariants.mjs V1.0.2';
+export const VER = 'tests/fuzz-invariants.mjs V1.0.3';
+// V1.0.3 | 2027-01-02 第十八批：_butterflyHost 测试读数改读 butterflyHost 效果实例
 globalThis.fetch = async (url) => {
     const fs = await import('node:fs');
     const p = fileURLToPath(new URL(url));
@@ -77,7 +78,7 @@ function checkUnits(units, seed, stage, round) {
         if (Number.isFinite(u.hp) && u.hp < -0.5) addHard(tag + nm + ' hp<0=' + u.hp);
         if (Number.isFinite(u.hp) && Number.isFinite(u.maxHp) && u.hp > u.maxHp + 1)
             addHard(tag + nm + ' hp(' + u.hp + ') > maxHp(' + u.maxHp + ')');
-        const pend = !!(u.state && u.state._pendingDeath), bf = !!(u.state && u.state._butterflyHost);
+        const pend = !!(u.state && u.state._pendingDeath), bf = !!(u.state && Array.isArray(u.state._effects) && u.state._effects.some(e => e && e.kind === 'butterflyHost' && e.hostUid));
         if (u.alive === true && !(u.hp > 0) && !pend && !bf) addHard(tag + nm + ' 空血却存活且无待死标记 hp=' + u.hp);
         if (u.alive === false && u.hp > 0) addHard(tag + nm + ' 已阵亡却 hp>0=' + u.hp);
         if (u.pos != null && u.alive !== false) {

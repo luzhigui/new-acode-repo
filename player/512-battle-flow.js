@@ -1,7 +1,8 @@
 // player/512-battle-flow.js — 回合间流程（选 Buff / 联网双向选 / 蝶变方向 / 蓄意轰拳瞄准窗口）
 // 预估字节数：约 16.7 KB（17071 字节）
 // 全自动选 buff 的候选门槛必须与 modules/329 generateBuffChoices、tools 同口径：众志成城要求本阵营存活 <4 人。
-export const VER = 'player/512-battle-flow.js V6.5.1';
+export const VER = 'player/512-battle-flow.js V6.5.2';
+// V6.5.2 | 2027-01-02 第十八批：瞄准窗口查找改读 hlsCharging 效果实例
 // V6.5.1 | 2026-12-29 张无忌手动目标（原 _manualTargetUid）迁入效果实例 manualTarget.targetUid
 import { hasHeroFlag } from '../core/202-unit.js';
 
@@ -14,7 +15,7 @@ import { appendLogHTML } from './510-renderer.js';
 import * as net from '../infra/109-net-pvp.js';
 import { eventBus } from '../infra/101-event-bus.js';
 import { FX_SIGNALS } from '../infra/105-fx-signals.js';
-import { addEffectInstance } from '../core/248-effect-instances.js';
+import { getEffectInstance, addEffectInstance } from '../core/248-effect-instances.js';
 // 去反向依赖：player 层不再 import ui 层，弹窗经 GlobalStore UIHandler 通道调用
 // （注册方见 ui/704-main-state.js；对应 rules 原则 6：依赖方向 ui/fx → player → render/modules → core → infra）
 
@@ -252,7 +253,7 @@ export async function handleHanlisaAimWindow(c, step) {
     try {
         if (!step || !step.hanlisaAimWindow) return;
         const pool = [...(step.ally || []), ...(step.enemy || [])];
-        const hls = pool.find(u => u && u.isHanLiSa && u.alive && u.state && (u.state._hlsCharging || 0) >= 2);
+        const hls = pool.find(u => u && u.isHanLiSa && u.alive && u.state && (((getEffectInstance(u, 'hlsCharging') || {}).phase) || 0) >= 2);
         if (!hls) return;
         const interactive = hls.camp === CAMP_TYPES.ALLY
             && !!GlobalStore.get('fxHanlisaAim')

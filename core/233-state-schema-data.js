@@ -9,7 +9,8 @@
 // V1.0.2 | 2026-12-26 看板 #447：给已停用留位字段 _stealSources 补 [AUX] 分类标（符号锚定 9173 修复后检出的真实漏标）。
 // V1.0.1 | 2026-12-25 补登金毛狮王谢逊 _xieSummonMiss（连续未召唤成功次数，概率逐回合累加，成功归零）
 // V1.0.0 | 2026-12-24 从 core/218-state-keys.js 拆出纯数据段，218 保留兼容 re-export 与查询 API
-export const VER = 'core/233-state-schema-data.js V1.0.9';
+export const VER = 'core/233-state-schema-data.js V1.0.10';
+// V1.0.10 | 2027-01-02 第十八批：_hlsCharging / _butterflyHost 标退役（默认值保留兼容旧快照）
 // V1.0.9 | 2027-01-01 第十七批：_maxHpLock / _lurking / _huQingNiuField 迁入 core/248 效果实例，保留默认值兼容旧快照
 
 /** 字段类型：决定 clone 时的拷贝方式 */
@@ -164,7 +165,7 @@ export const BATTLE_STATE_SCHEMA = {
     _hlsHanBingDone:         { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG]   // 已退役：寒离飒寒冰已出标记改存效果实例 hlsLedger.hanBingDone
     // 蓄力相位：0 未蓄力 / 1 待蓄（下回合行动前跳过）/ 2 强化路径（本回合照常行动、回合末爆发）
     //   / 3 已跳过行动、等回合末爆发（普通蓄力；被雄鹰恢复后仍停在此相位继续蓄）
-    _hlsCharging:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE]
+    _hlsCharging:            { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [STATE] // 已退役：改存效果实例 hlsCharging.phase（原字段保留兼容旧快照）
     // 蓄力期被雄鹰恢复行动力时，把攻击力原值累加到这里（真伤，值多少加多少）；
     //   轰拳爆发时并入基数 N，爆发结算后清 0。多次恢复即多次累加。
     _hlsExtraBonus:          { type: STATE_FIELD_TYPES.NUMBER,  default: 0 },   // [COEF] // 已退役：改存 core/248 效果实例 hlsChargeBonus.amount（原字段保留兼容旧快照）
@@ -272,7 +273,7 @@ export const BATTLE_STATE_SCHEMA = {
     //   由 infra/102 StateMachine 的 onChange 回调实时写入，随本 schema 走 clone/UI 同步，
     //   渲染层只读它判「附身/飞天」，不再伸手读引擎的 unit._fsm 实例。
     _fsmPhase:               { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
-    _butterflyHost:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE]
+    _butterflyHost:          { type: STATE_FIELD_TYPES.STRING,  default: null },   // [STATE] // 已退役：改存效果实例 butterflyHost.hostUid（原字段保留兼容旧快照）
     // 小昭·姊：本局曾附身过（modules/322 写入；core/210 补挂相位据此跳过，防止重复拉去附身）。
     //   2026-11-19 补登记：322 新增时漏登记 ⇒ Unit.clone 撞 assertStateFullyRegistered，带姊的对局全炸
     _butterflyEverAttached:  { type: STATE_FIELD_TYPES.BOOLEAN, default: false },   // [FLAG] 已退役：迁 butterflyEverAttached 实例（322 写、210 查）

@@ -1,4 +1,4 @@
-import { getStateHlsCharging, getStatePermShield, getStateShield, isStateLinkAttack, setStateHlsCharging, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
+import { getStatePermShield, getStateShield, isStateLinkAttack, setStatePermShield, setStateShield } from '../core/218-state-keys.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/319-elite-mingjiao-hanlisa.js — 明教精英「寒离飒」：战士 · 弱精英 M107（与韦一笑同池）· 恒定 2 号位
 // 预估字节数：约 26.0 KB（26591 字节）
@@ -13,7 +13,8 @@ import { registerAbilityCard } from '../core/247-ability-context.js';
 // V2.6.0 | 2026-12-25 结构优化二十三：蓄意轰拳回合末结算（取格/真伤/崩飞/吸血/战报载荷）拆至 modules/376-hanlisa-burst.js
 // V2.5.5 | 2026-12-24 补版本日志行（VER 早已抬到 2.5.5，日志只到 2.5.3，ver-drift 断言②判 VER 领先）。本轮不改逻辑，具体改动以抬升时的提交为准。
 // V2.5.3 | 2026-12-19 必填假默认复扫：技能/机制参数改 requireField 必填 throw（默认值与 content 不一致的漂移项一并收口）
-export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.4';
+export const VER = 'modules/319-elite-mingjiao-hanlisa.js V3.2.5';
+// V3.2.5 | 2027-01-02 第十八批：_hlsCharging 迁入效果实例 hlsCharging.phase，瞄准窗口需求改注册 219 钩子
 import { subscribeSignal } from '../infra/101-event-bus.js';
 
 import { getBattleRng, getStat, recordHpAudit, previewHeal, poisonBlockedByHook } from '../core/214-battle-shared.js';
@@ -30,7 +31,8 @@ import { SIGNAL_TYPES, FACT_TYPES, CAMP_TYPES, BUFF_TYPES } from '../infra/106-b
 import { pushInfo, pushSkillAnnounce, patchEntryFrozenShield, selfOrFindAlive, requireSkillParams, requireField } from './305-elite-helpers.js';
 import { fmtNum } from '../infra/102-core-utils.js';
 import { resolveHanLiSaBurst } from './376-hanlisa-burst.js';
-import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance, hasEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { getPoisonPayload, setPoisonPayload, getEffectInstance, addEffectInstance, hasEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
+import { registerRoundInterludeWindowHook } from '../core/219-mechanic-registry.js';
 import { getExtraShieldPool, setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 // 寒离飒强化/拳谱账本（原 state._hlsTaunt / _hlsTrueAbsorb / _hlsJiuYangDone / _hlsHanBingDone）
 const _hlsLedgerOf = (u) => getEffectInstance(u, 'hlsLedger') || {};
@@ -38,6 +40,23 @@ const _setHlsLedger = (u, patch) => {
     if (getEffectInstance(u, 'hlsLedger')) updateEffectInstance(u, 'hlsLedger', patch);
     else addEffectInstance(u, 'hlsLedger', Object.assign({ owner: u.name, label: '寒离飒拳谱账本', taunt: false, trueAbsorb: false, jiuYangDone: false, hanBingDone: false, rounds: 0 }, patch));
 };
+const _getHlsCharging = (u) => {
+    const inst = getEffectInstance(u, 'hlsCharging');
+    return (inst && inst.phase) || 0;
+};
+const _setHlsCharging = (u, phase) => {
+    const next = phase || 0;
+    if (!next) {
+        removeEffectInstance(u, 'hlsCharging');
+        return 0;
+    }
+    if (getEffectInstance(u, 'hlsCharging')) updateEffectInstance(u, 'hlsCharging', { phase: next });
+    else addEffectInstance(u, 'hlsCharging', { owner: u.name, label: '蓄意轰拳蓄力', phase: next, rounds: 0 });
+    return next;
+};
+registerRoundInterludeWindowHook('hanlisaAimWindow', (units) => (
+    (units || []).some(u => u && u.alive && _getHlsCharging(u) >= 2) ? { hanlisaAimWindow: true } : null
+));
 
 registerAbilityCard({
     id: 'hanLiSa.xuanMingHeiSha',
@@ -96,12 +115,12 @@ registerAbilityCard({
                 // 强化回合标记每回合先清：不依赖回合末清，防他本回合阵亡后标记残留
                 if (getEffectInstance(hls, 'hlsLedger')) updateEffectInstance(hls, 'hlsLedger', { taunt: false, trueAbsorb: false });
                 if (!hls.alive || hasEffectInstance(hls, 'hlsPowerUsed')) return;
-                if ((getStateHlsCharging(hls) || 0) !== 0) return;
+                if ((_getHlsCharging(hls) || 0) !== 0) return;
                 const myTeam = teamOf(hls, data.A, data.B);
                 const activeBuffs = (myTeam && myTeam._activeBuffs) || [];
                 if (!activeBuffs.some(b => b && b.key === BUFF_TYPES.HLS_POWER_1)) return;
                 addEffectInstance(hls, 'hlsPowerUsed', { owner: hls.name, label: '寒离飒强化已触发', rounds: 0 });
-                setStateHlsCharging(hls, 2);   // 相位 2 = 强化蓄力且回合末爆发；轮到行动同样跳过并刷新普通盾
+                _setHlsCharging(hls, 2);   // 相位 2 = 强化蓄力且回合末爆发；轮到行动同样跳过并刷新普通盾
                 _setHlsLedger(hls, { taunt: true, trueAbsorb: true });
                 // 2026-11-18 老板拍板：起蓄盾 25% 最大生命（重置语义）+ 20% 独立护盾池（先扣普通盾，爆发清零）
                 const powerShieldPct = requireBuffField('hlsPower1', 'shieldPct');
@@ -191,13 +210,14 @@ registerAbilityCard({
 
                 // ③ 凑齐两种（九阳 + 寒冰各至少出过一次）→ 本击结束即起蓄力（普攻照打，蓄力从下一回合开始）
                 const hlsL = _hlsLedgerOf(hls);
-                if (hlsL.jiuYangDone && hlsL.hanBingDone && (getStateHlsCharging(hls) || 0) === 0) {
+                if (hlsL.jiuYangDone && hlsL.hanBingDone && (_getHlsCharging(hls) || 0) === 0) {
                     if (xl.shieldPct == null) throw new Error('缺技能参数: 寒离飒.xuLi.shieldPct');
                     const shield = hls.maxHp * xl.shieldPct;
                     // 护盾改成「重置为上限值」而非累加：起手 / 蓄力回合 / 被雄鹰恢复 三处都刷到
                     //   maxHp×shieldPct，不会叠成 60%/90%。
                     const chargeEntry = pushInfo(data, `<span class="gold">🌀 寒离飒起手蓄力：获得 ${fmtNum(shield)} 点护盾（下回合凝聚）</span>`);
-                    Object.assign(hls.state, { _hlsCharging: 1, _shield: stealShieldHalf(hls, shield, A, B, { log: data.log }) });
+                    Object.assign(hls.state, { _shield: stealShieldHalf(hls, shield, A, B, { log: data.log }) });
+                    _setHlsCharging(hls, 1);
                     patchEntryFrozenShield(chargeEntry, hls);
                 }
             });
@@ -256,7 +276,7 @@ registerAbilityCard({
             //   相位 2 属「寒离飒强化」路径（ON_ROUND_START 直接置 2，轮到行动同样跳过并刷新 25% 盾），由下方分支处理。
             ctx.on(SIGNAL_TYPES.BEFORE_ACTION_SELECT, L.BEFORE_ACTION.BUTTERFLY_SKIP, (data) => {
                 if (data.unit !== hls) return;
-                const charging = getStateHlsCharging(hls) || 0;
+                const charging = _getHlsCharging(hls) || 0;
                 // 相位 2（强化蓄力）也跳过行动（2026-11-18 老板拍板：蓄力期间不该还能攻击），与普通蓄力同轨产 PASS
                 if (charging !== 1 && charging !== 2 && charging !== 3) return;
                 data.declaration.skip = true;
@@ -275,12 +295,12 @@ registerAbilityCard({
                     setStateShield(hls, stealShieldHalf(hls, powerShield, A, B, { log: data.log }));
                     patchEntryFrozenShield(chargeEntry, hls);
                     addAtkEntry();
-                    setStateHlsCharging(hls, 3);
+                    _setHlsCharging(hls, 3);
                     return;
                 }
                 let chargeEntry = null;
                 if (charging === 1) {
-                    setStateHlsCharging(hls, 3);
+                    _setHlsCharging(hls, 3);
                     addAtkEntry();
                     chargeEntry = announce({ log: data.log }, `🌀 ${hls.name} 蓄力中（本回合不行动，攻击力记入轰拳基数，护盾刷新）`);
                 } else {

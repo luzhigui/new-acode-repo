@@ -1,12 +1,13 @@
-import { getStateBaseAtk, getStateBaseDef, getStateButterflyHost } from '../core/218-state-keys.js';
-import { getEffectInstance, addEffectInstance, updateEffectInstance } from '../core/248-effect-instances.js';
+import { getStateBaseAtk, getStateBaseDef } from '../core/218-state-keys.js';
+import { getEffectInstance, addEffectInstance, updateEffectInstance, removeEffectInstance } from '../core/248-effect-instances.js';
 import { registerAbilityCard } from '../core/247-ability-context.js';
 // modules/322-elite-mingjiao-xiaozhao-sister.js — 明教精英「小昭·姊」：组件工厂（蝶变/蝴蝶附身全套）
 // 预估字节数：约 22 KB（22444 字节）
 // V1.1.6 | 2026-12-30 P0 核心去角色化：首友方回合补挂需求改由 219 钩子声明，相位标志改通用名 _firstAllyTurnFired
 // V1.1.5 | 2026-12-30 第十三批：角色私旗/关系账本迁入 core/248 效果实例
 // V1.1.4 | 2026-12-29 蝶变飞回 fact 补 sisterMaxHp，供体检按事件时点核对飞回血量公式（不再误用终局面板）
-export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.6';
+export const VER = 'modules/322-elite-mingjiao-xiaozhao-sister.js V1.1.7';
+// V1.1.7 | 2027-01-02 第十八批：_butterflyHost 迁入效果实例 butterflyHost.hostUid，并向 219 注册附身宿主提供者
 import { hasHeroFlag } from '../core/202-unit.js';
 import { subscribeSignal } from '../infra/101-event-bus.js';
 import { createUnitFsm } from '../core/202-unit.js';
@@ -18,7 +19,7 @@ import { getBenefitTargets } from '../core/203-battle-utils.js';
 import { emitEvent, applyStatChange, refreshMaxHp, getBattleRng, addMod, removeModsByGroup, getStat, recordHpAudit, previewHeal } from '../core/214-battle-shared.js';
 import { eventBus, EXECUTION_LAYER as L, EFFECT_TYPES } from '../infra/101-event-bus.js';
 import { FACT_TYPES, UNIT_EVENT_TYPES, CAMP_TYPES, SIGNAL_TYPES, STATE_CHANGE_TYPES, STATE_TRANSITION_TYPES, ROLE_TYPES } from '../infra/106-battle-enums.js';
-import { registerFirstAllyTurnNeedHook } from '../core/219-mechanic-registry.js';
+import { registerFirstAllyTurnNeedHook, registerAttachmentHostProvider } from '../core/219-mechanic-registry.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { watchUnit, unwatchUnit } from '../core/220-unit-watch.js';
 import { findAlive, requireSkillParams, emitHpChange, pushFact } from './305-elite-helpers.js';
@@ -27,6 +28,21 @@ import { calcQianKunReduce, submitXiaoZhaoQianKunDerivedDeclaration, submitClawQ
 
 // 宿主死亡观察：sister.uid -> token。宿主一死立刻触发飞回（不必等回合末的 BUTTERFLY_RETURN 声明）
 const _hostWatchers = new Map();
+// 附身宿主关系唯一读写口：落 core/248 效果实例 butterflyHost.hostUid（旧 state._butterflyHost 退役）
+const _getButterflyHostUid = (u) => {
+    const inst = getEffectInstance(u, 'butterflyHost');
+    return (inst && inst.hostUid) || null;
+};
+const _setButterflyHost = (u, hostUid) => {
+    if (!hostUid) {
+        removeEffectInstance(u, 'butterflyHost');
+        return null;
+    }
+    if (getEffectInstance(u, 'butterflyHost')) updateEffectInstance(u, 'butterflyHost', { hostUid });
+    else addEffectInstance(u, 'butterflyHost', { owner: u.name, label: '蝶变附身', hostUid, rounds: 0 });
+    return hostUid;
+};
+registerAttachmentHostProvider('xiaozhaoSisterButterflyHost', (u) => _getButterflyHostUid(u));
 // 乾坤衍生减伤公式与两路声明已拆到 modules/378，本文件只保留组件装配与附身/飞回流程。
 
 export function createXiaoZhaoSisterComponent() {
@@ -100,7 +116,7 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 蝶变回归：回合结束飞回
             function submitButterflyReturnDeclaration(data) {
-                const sis = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => getStateButterflyHost(u));
+                const sis = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => _getButterflyHostUid(u));
                 if (!sis || !fsm.is('attached')) return;
                 if (!data.declarations) data.declarations = [];
                 data.declarations.push({ type: STATE_TRANSITION_TYPES.BUTTERFLY_RETURN, sister: sis, A, log: data.log });
@@ -114,7 +130,7 @@ export function createXiaoZhaoSisterComponent() {
         },
         _executeAttach(sister, A, log) {
             const comp = this;
-            if (getStateButterflyHost(sister)) return null;
+            if (_getButterflyHostUid(sister)) return null;
             const flyDirection = A._flyDirection || 'left';
             // 扫描顺序从「她当前所在位置」向外展开，不能写死 [3,2,1,…]/[5,6,7,…]——
             //   原表按 4 号位邻居硬编码，她被击退到 9 号位后仍从 3/5 起扫，就出现「人在 9 号位按 4 号位飞」。
@@ -160,9 +176,10 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 必须同时写 state 的 _flyMode，renderGrid 只读 unit.state._flyMode，
             //   否则原地格子不消失，仍显示完整单位（和飞撞残留蓝色格子同根因）。
-            Object.assign(sister.state, { _butterflyHost: host.uid, _flyMode: 'butterfly' });
+            _setButterflyHost(sister, host.uid);
+            Object.assign(sister.state, { _flyMode: 'butterfly' });
             sister._fsm.transition('attached');
-            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _flyMode:'butterfly', _butterflyHost:getStateButterflyHost(sister) });
+            emitEvent(sister, UNIT_EVENT_TYPES.HP_CHANGE, { hp:sister.hp, maxHp:sister.maxHp, alive:sister.alive, atk:sister.atk, def:sister.def, _flyMode:'butterfly', _butterflyHost:_getButterflyHostUid(sister) });
             log.push({
                 factType: FACT_TYPES.BUTTERFLY_ATTACH,
                 data: {
@@ -193,9 +210,9 @@ export function createXiaoZhaoSisterComponent() {
             // 正常飞回/宿主死亡飞回都走这里：注销宿主观察，避免重复触发
             const token = _hostWatchers.get(sister.uid);
             if (token) { unwatchUnit(token); _hostWatchers.delete(sister.uid); }
-            if (!sister.alive || !getStateButterflyHost(sister)) return;
+            if (!sister.alive || !_getButterflyHostUid(sister)) return;
             // 先存档宿主 uid：下面死主分支会清空 _butterflyHost，清完再读就恒为 null（旧 bug）
-            const hostUidBeforeClear = getStateButterflyHost(sister);
+            const hostUidBeforeClear = _getButterflyHostUid(sister);
             // 宿主记录分两档：hostRec 含已阵亡（清词条要用），host 仅存活（走正常飞回分支）。
             //   旧版一步 find(... && u.alive) 拿到 undefined，死亡分支就彻底拿不到宿主对象，词条无从清理。
             const hostRec = A.find(u => u.uid === hostUidBeforeClear) || null;
@@ -219,7 +236,8 @@ export function createXiaoZhaoSisterComponent() {
                 } else {
                     applyStatChange(sister, 'hp', -sister.hp, null, '蝶变飞回无队友', false);
                 }
-                Object.assign(sister.state, { _flyMode: null, _untargetable: false, _butterflyHost: null });
+                Object.assign(sister.state, { _flyMode: null, _untargetable: false });
+                _setButterflyHost(sister, null);
                 sister._fsm.transition('normal');
                 emitStateChange(sister, STATE_CHANGE_TYPES.RETURNED, { hostDead: true, hostUid: hostUidBeforeClear }, log);
                 // 附身窗口关闭载荷（体检总框架 D3）：带上宿主 uid，渲染器据此打 windowClosed 标记
@@ -252,7 +270,8 @@ export function createXiaoZhaoSisterComponent() {
             }
             // 补清 _untargetable（对齐下方"宿主已死"路径）：此前宿主存活飞回漏清，
             //   姐姐整场不可被选 → 敌方越过的假前排同列队友，也是体检139"姐姐零承伤"的真根因
-            Object.assign(sister.state, { _flyMode: null, _untargetable: false, _butterflyHost: null });
+            Object.assign(sister.state, { _flyMode: null, _untargetable: false });
+            _setButterflyHost(sister, null);
             if (!A.find(a => a.uid === sister.uid)) {
                 A.push(sister);
             }
@@ -276,7 +295,7 @@ export function createXiaoZhaoSisterComponent() {
         executeAttach(A, log) {
             let sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => u.pos === 4 && !isControlled(u));
             if (!sister) sister = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u));
-            if (!sister || getStateButterflyHost(sister)) return null;
+            if (!sister || _getButterflyHostUid(sister)) return null;
             const fsm = sister._fsm;
             if (fsm && fsm.is('normal') && !globalThis.MING_ABLATION?.noAttach) {
                 if (!getEffectInstance(sister, 'butterflyEverAttached')) addEffectInstance(sister, 'butterflyEverAttached', { owner: sister.name, label: '曾附身', rounds: 0 });   // 附过身的姊不再被 core/210 的补挂相位重复拉去附身
@@ -285,7 +304,7 @@ export function createXiaoZhaoSisterComponent() {
             return sister;
         },
         executeReturn(sister, A, log) {
-            if (!sister.alive || !getStateButterflyHost(sister)) return;
+            if (!sister.alive || !_getButterflyHostUid(sister)) return;
             const fsm = sister._fsm;
             if (fsm && fsm.is('attached')) fsm.transition('returning', { log });
         },
@@ -293,7 +312,7 @@ export function createXiaoZhaoSisterComponent() {
         //   首个友方回合开始时找可附身的姊（未眩晕、未附身）触发附身；
         //   返回 true = 插播了演出（主循环 yield 一步）——与原版「预检通过即 yield」口径一致
         onFirstAllyTurn(A, B, log) {
-            const sisterForAttach = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u) && !getStateButterflyHost(u));
+            const sisterForAttach = findAlive(A, u => !!hasHeroFlag(u, 'isXiaoZhaoSister'), u => !isControlled(u) && !_getButterflyHostUid(u));
             if (!sisterForAttach) return false;
             // 只有真能起附身（fsm=normal 且未关附身）才 yield；否则 core/210 的补挂相位会每回合空转一步
             const fsm = sisterForAttach._fsm;
@@ -315,7 +334,7 @@ registerEnergyUlt({
     key: 'sis', name: '奥义·蝶附·双飞', priority: 10,
     match: (u) => !!(u && hasHeroFlag(u, 'isXiaoZhaoSister')),
     cast: (unit, ctx, api) => {
-        const hostUid = getStateButterflyHost(unit);
+        const hostUid = _getButterflyHostUid(unit);
         if (!hostUid) return false;
         const host = api.findUnit(hostUid);
         if (!host) return false;
@@ -328,4 +347,4 @@ registerEnergyUlt({
 });
 
 registerFirstAllyTurnNeedHook('xiaozhaoSisterPendingAttach', (A) => A.some(u => u && u.alive && u.role === ROLE_TYPES.BUTTERFLY
-    && !getStateButterflyHost(u) && !getEffectInstance(u, 'butterflyEverAttached')));
+    && !_getButterflyHostUid(u) && !getEffectInstance(u, 'butterflyEverAttached')));

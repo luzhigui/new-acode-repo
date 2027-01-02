@@ -2,7 +2,8 @@
 // 预估字节数：约 15 KB
 // V1.1.0 | 2027-01-01 第十六批：8 个字段退役/迁入 core/248 效果实例（_masteredRoles/_roleCounts/_spiderRemaining/_pendingZhouPos/_ownTargetRule + 死旗 _spiderTriggeredHit/_sanDuHotBlood/_missChanceBonus），登记 76 → 68。
 // V1.0.0 | 2027-01-01 P2：冻结当前 76 个 state._ 字段（归属/重置周期/唯一写出口/类型/说明），新字段未登记由 tools/8055 拦截。
-export const VER = 'core/264-state-field-registry.js V1.2.0';
+export const VER = 'core/264-state-field-registry.js V1.2.1';
+// V1.2.1 | 2027-01-02 第十八批：_hlsCharging / _butterflyHost 迁入 core/248 效果实例，登记 65 → 63
 // V1.2.0 | 2027-01-01 第十七批：_maxHpLock / _lurking / _huQingNiuField 迁入 core/248 效果实例（登记 68 → 65）
 
 export const STATE_FIELD_OWNER_LABELS = Object.freeze({
@@ -80,7 +81,6 @@ export const STATE_FIELD_REGISTRY = Object.freeze({
     _qiShangBanner: { owner: 'role', reset: 'transient', writer: 'modules/315-elite-sixsects-tangwenliang.js', type: 'string', default: null, summary: '七伤满 7 横幅文本' },
     _reflectJinMaiTicked: { owner: 'role', reset: 'round', writer: 'modules/349-generic-mechanics.js', type: 'boolean', default: false, summary: '反伤抑疗本回合已递减防重' },
     _hlsAimHoldMs: { owner: 'role', reset: 'transient', writer: 'player/512-battle-flow.js', type: 'number', default: 0, summary: '寒离飒蓄力时长预留字段' },
-    _hlsCharging: { owner: 'role', reset: 'battle', writer: 'modules/319-elite-mingjiao-hanlisa.js', type: 'number', default: 0, summary: '寒离飒蓄力相位 0~3' },
     _fortifyThisRound: { owner: 'common', reset: 'round', writer: 'core/230-battle-role-hooks.js', type: 'number', default: 0, summary: '严阵以待本回合临时层数' },
     _fortifyIncrement: { owner: 'common', reset: 'battle', writer: 'core/216-skill-mechanisms.js', type: 'number', default: 0, summary: '严阵以待每层增量' },
     _fortifyCap: { owner: 'common', reset: 'battle', writer: 'core/216-skill-mechanisms.js', type: 'number', default: 0, summary: '严阵以待层数上限' },
@@ -90,7 +90,6 @@ export const STATE_FIELD_REGISTRY = Object.freeze({
     _xingFenActive: { owner: 'role', reset: 'transient', writer: 'modules/374-songqingshu-handlers.js', type: 'boolean', default: false, summary: '宋青书性奋激活中' },
     _originalPos: { owner: 'engine', reset: 'create', writer: 'core/218-state-keys.js', type: 'number', default: -1, summary: '创建期原始站位（setStateOriginalPos）' },
     _isLinkAttack: { owner: 'engine', reset: 'transient', writer: 'core/218-state-keys.js', type: 'boolean', default: false, summary: '本次为联动/被动攻击（setStateLinkAttack）' },
-    _butterflyHost: { owner: 'role', reset: 'battle', writer: 'core/218-state-keys.js', type: 'string', default: null, summary: '小昭·姊附身宿主 uid（setStateButterflyHost）' }
 });
 
 export function getStateFieldEntry(key) {

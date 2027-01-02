@@ -3,7 +3,8 @@
 // V2.18.1 | 2026-12-29 线B：补 setUntargetable 语义写入口，迁移剩余直写 _untargetable/_originalPos/_base* 写入点
 // V2.18.0 | 2026-12-28 Q6：并入 core/260 的 11 个高频 state._ 语义读写 accessor（原 260 退为 re-export 壳）
 // V2.17.0 | 2026-12-26 阶段 1.2：新增 _acted/_isDead/_stunned 语义读写函数（isActed/setActed 等）
-export const VER = 'core/218-state-keys.js V2.18.1';
+export const VER = 'core/218-state-keys.js V2.18.2';
+// V2.18.2 | 2027-01-02 第十八批：移除已迁效果实例的 _butterflyHost / _hlsCharging 旧 accessor
 import { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS } from './233-state-schema-data.js';
 export { STATE_FIELD_TYPES, STATE_TAGS, ROUND_STATE_SCHEMA, BATTLE_STATE_SCHEMA, ROUND_STATE_KEYS, BATTLE_STATE_KEYS };
 
@@ -288,7 +289,3 @@ export const getStateBaseDef = _GET('_baseDef', undefined);
 export const setStateBaseDef = _SET('_baseDef');
 export const isStateLinkAttack = (u) => !!_GET('_isLinkAttack', false)(u);
 export const setStateLinkAttack = _SET('_isLinkAttack');
-export const getStateButterflyHost = _GET('_butterflyHost', null);
-export const setStateButterflyHost = _SET('_butterflyHost');
-export const getStateHlsCharging = _GET('_hlsCharging', 0);
-export const setStateHlsCharging = _SET('_hlsCharging');

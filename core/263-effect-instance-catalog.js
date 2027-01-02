@@ -3,7 +3,8 @@
 // V1.2.0 | 2027-01-01 第十六批：新增 4 种效果实例登记 xiaoSpiderLedger / spiderRemaining / pendingZhouPos / ownTargetRule（84 → 88）
 // V1.1.0 | 2027-01-01 T-UI-1：补格子徽章激活规则 EFFECT_CELL_BADGE_RULES（430 改读本表）；spiderEggState 补徽章 🥚；sanDuLedger 补 badgeParts
 // V1.0.0 | 2027-01-01 P1：为 84 种效果实例登记归属、关键字段、持续/清理时机与格子显示徽章；8054 --effects 优先读本表。
-export const VER = 'core/263-effect-instance-catalog.js V1.3.0';
+export const VER = 'core/263-effect-instance-catalog.js V1.3.1';
+// V1.3.1 | 2027-01-02 第十八批：新增 hlsCharging / butterflyHost 登记并迁移两项格子徽章规则（90 → 92）
 // V1.3.0 | 2027-01-01 第十七批 + P0 第四批：新增 duanChuiMaxHpLock / huQingNiuField；kongJianShield / bagTrap owner 去除核心点名（88 → 90）
 
 /**
@@ -68,6 +69,8 @@ export const EFFECT_INSTANCE_CATALOG = Object.freeze({
     puppetTimer: { owner: 'modules/309-elite-sixsects-zhouzhiruo.js', fields: ['rounds'], lifecycle: '回合递减，归零消散', badge: null, summary: '掌门傀儡剩余回合' },
     songTrainCost: { owner: 'modules/310-elite-sixsects-songqingshu.js', fields: ['cost'], lifecycle: '本回合第二击前扣血后清理', badge: null, summary: '宋青书苦练成痴待扣血' },
     hlsChargeBonus: { owner: 'modules/376-hanlisa-burst.js', fields: ['amount'], lifecycle: '蓄力爆发结算后清零移除', badge: null, summary: '寒离飒蓄力额外基数' },
+    hlsCharging: { owner: 'modules/319-elite-mingjiao-hanlisa.js + modules/376-hanlisa-burst.js', fields: ['phase'], lifecycle: '起手写入相位 1，强化/跳过更新 2/3，爆发或阵亡清理时移除', badge: '⏳', summary: '寒离飒蓄意轰拳蓄力相位 0~3' },
+    butterflyHost: { owner: 'modules/322-elite-mingjiao-xiaozhao-sister.js', fields: ['hostUid'], lifecycle: '附身成功写入宿主 uid，飞回或宿主死亡清理时移除', badge: null, summary: '小昭·姊蝶变附身宿主关系' },
     energyDodge: { owner: 'modules/321-elite-mingjiao-weiyixiao.js + modules/373-energy-ult.js', fields: ['value'], lifecycle: '整场累计，不自动清除', badge: null, summary: '韦一笑奥义永久闪避' },
     xieSummonPity: { owner: 'modules/326-elite-mingjiao-xiexun.js', fields: ['count'], lifecycle: '整场累计，成功召唤后清零移除', badge: null, summary: '谢逊幼狮召唤保底计数' },
     yinCounterBonus: { owner: 'modules/328-elite-mingjiao-yintianzheng.js', fields: ['probBonus'], lifecycle: '整场累计', badge: null, summary: '殷天正反击率成长' },
@@ -132,10 +135,10 @@ export const EFFECT_CELL_BADGE_RULES = Object.freeze({
         { id: 'kuaiLe', kind: 'kuaiLe', requireFlag: 'isZhouZhiruo', when: { type: 'arrayNonEmpty', field: 'stacks' } },
         { id: 'xingFen', icon: '💗', requireFlag: 'isSongQingshu', when: { type: 'viewFlag', key: '_hasXingFen' } },
         { id: 'zhangSanFengLedger', kind: 'zhangSanFengLedger', requireFlag: 'isZhangSanfeng', requireAlive: true, when: { type: 'fieldTruthy', field: 'tenRoundFired' }, skipIfBuffIcon: true },
-        { id: 'hlsCharging', icon: '⏳', requireFlag: 'isHanLiSa', when: { type: 'stateNumberGt', key: '_hlsCharging', value: 0 } }
+        { id: 'hlsCharging', kind: 'hlsCharging', icon: '⏳', requireFlag: 'isHanLiSa', when: { type: 'fieldNumberGt', field: 'phase', value: 0 } }
     ]),
     eliteFallback: Object.freeze([
-        { id: 'sisterHost', icon: '🦋', when: { type: 'allySisterHost', sisterFlag: 'isXiaoZhaoSister' } }
+        { id: 'sisterHost', icon: '🦋', when: { type: 'allySisterHost', sisterFlag: 'isXiaoZhaoSister', hostEffectKind: 'butterflyHost', hostField: 'hostUid' } }
     ]),
     eliteAppend: Object.freeze([
         { id: 'phantomTarget', kind: 'phantomTarget', requireFlag: 'isChengKun', when: { type: 'present' } },

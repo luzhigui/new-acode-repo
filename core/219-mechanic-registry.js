@@ -1,7 +1,8 @@
 // core/219-mechanic-registry.js — 机制注册表（type → handler）+ 海克斯执行器注册面（原则2 单一执行器）
 // 预估字节数：约 14 KB（13877 字节）
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
-export const VER = 'core/219-mechanic-registry.js V1.13.0';
+export const VER = 'core/219-mechanic-registry.js V1.13.1';
+// V1.13.1 | 2027-01-02 第十八批：新增附身宿主提供者 / 回合收尾插播窗口钩子注册面（core 不点名 _butterflyHost / _hlsCharging）
 // V1.13.0 | 2027-01-01 P0 第四批 + 第十七批：新增免疫护罩消费/装袋捕获/易伤倍率/行动门禁/maxHp 基数锁/回血阶段减疗与原因 钩子注册面
 // V1.12.0 | 2027-01-01 P0 第三批：关系施加者/命中修正/双修职业/海克斯豁免/回血乘数/致命归因/被攻击扣层/选敌状态 钩子注册面
 // V1.11.0 | 2026-12-30 P0 核心去角色化（第二批）：新增回血事实写后钩子 / 回血原因提供器注册面
@@ -367,6 +368,30 @@ export function registerHealFieldReasonProvider(key, fn) {
 }
 export function getHealFieldReasonProviders() { return Array.from(healFieldReasonProviders.values()); }
 
+// 附身/共生宿主提供者：返回宿主 uid 或 null（core 不点名具体效果实例；小昭·姊蝶附身走此口）
+const attachmentHostProviders = new Map();
+export function registerAttachmentHostProvider(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerAttachmentHostProvider');
+    attachmentHostProviders.set(key, fn);
+}
+export function getAttachmentHostUid(unit) {
+    if (!unit) return null;
+    for (const fn of attachmentHostProviders.values()) {
+        let hostUid = null;
+        try { hostUid = fn(unit); } catch (e) { continue; }
+        if (hostUid != null && hostUid !== '') return hostUid;
+    }
+    return null;
+}
+
+// 回合收尾插播窗口钩子：fn(units, ctx) 返回 step 载荷对象或 null（如寒离飒蓄力瞄准窗口）
+const roundInterludeWindowHooks = new Map();
+export function registerRoundInterludeWindowHook(key, fn) {
+    _assertHookNameAndFn(key, fn, 'registerRoundInterludeWindowHook');
+    roundInterludeWindowHooks.set(key, fn);
+}
+export function getRoundInterludeWindowHooks() { return Array.from(roundInterludeWindowHooks.values()); }
+
 // 海克斯生命周期统一登记器（3.4 收口）：业务模块只创建一个登记器并按标准生命周期登记，
 // commit() 时统一写入 219 各表；底层 register* 仍保留给旧调用方与测试，顺序 = 登记顺序。
 export function createLifecycleRegistrar() {
@@ -408,6 +433,8 @@ export function createLifecycleRegistrar() {
         maxHpBaseLock: (key, fn) => add(registerMaxHpBaseLockProvider, key, fn),
         healFieldReduce: (key, fn) => add(registerHealFieldReduceProvider, key, fn),
         healFieldReason: (key, fn) => add(registerHealFieldReasonProvider, key, fn),
+        attachmentHost: (key, fn) => add(registerAttachmentHostProvider, key, fn),
+        roundInterlude: (key, fn) => add(registerRoundInterludeWindowHook, key, fn),
         commit() { for (const run of pending.splice(0)) run(); }
     };
 }

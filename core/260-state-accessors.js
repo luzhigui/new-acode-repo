@@ -5,7 +5,7 @@ export {
     getStateOriginalPos, setStateOriginalPos, getStatePermShield, setStatePermShield,
     getStateShield, setStateShield, getStatePermanentBuffs, setStatePermanentBuffs,
     getStateBaseMaxHp, setStateBaseMaxHp, getStateBaseAtk, setStateBaseAtk,
-    getStateBaseDef, setStateBaseDef, isStateLinkAttack, setStateLinkAttack,
-    getStateButterflyHost, setStateButterflyHost, getStateHlsCharging, setStateHlsCharging
+    getStateBaseDef, setStateBaseDef, isStateLinkAttack, setStateLinkAttack
 } from './218-state-keys.js';
-export const VER = 'core/260-state-accessors.js V2.0.0';
+export const VER = 'core/260-state-accessors.js V2.0.1';
+// V2.0.1 | 2027-01-02 第十八批：兼容 re-export 移除 _butterflyHost / _hlsCharging accessor

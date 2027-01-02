@@ -1,9 +1,10 @@
-import { getStateHlsCharging, setStateHlsCharging, setStateShield } from '../core/218-state-keys.js';
+import { setStateShield } from '../core/218-state-keys.js';
 // modules/376-hanlisa-burst.js — 寒离飒「蓄意轰拳」回合末爆发结算（从 modules/319 拆出）：
 //   ON_ROUND_END·forced 阶段判定、瞄准/全屏取格、真伤声明、瞄 8 崩飞、吸血/血上限转化、战报载荷。
 // 预估字节数：约 12.5 KB（12830 字节）
 import { setStunnedFlag } from '../core/218-state-keys.js';
-export const VER = 'modules/376-hanlisa-burst.js V1.0.4';
+export const VER = 'modules/376-hanlisa-burst.js V1.0.5';
+// V1.0.5 | 2027-01-02 第十八批：蓄力相位改读/清 hlsCharging 效果实例
 // V1.0.4 | 2027-01-01 修蓄意轰拳动画伤害与日志不一致：先读 hlsChargeBonus 再清实例（原先清后读导致引擎 extraBase 恒 0）
 // V1.0.3 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V1.0.2 | 2026-12-29 寒离飒爆发结算改读 hlsTakenWindow 效果实例
@@ -22,9 +23,9 @@ import { setExtraShieldPool } from '../core/229-battle-shield-ops.js';
 export function resolveHanLiSaBurst({ hls, xl, A, B, data, nextSeq }) {
     if (!data || !data.forced) return;   // 每单位行动后的 forced:false 广播不结算
     // 相位 2 = 强化路径（本回合照常行动）；相位 3 = 普通蓄力（已跳过行动）。两者都在回合末爆发。
-    const phase = getStateHlsCharging(hls) || 0;
+    const phase = ((getEffectInstance(hls, 'hlsCharging') || {}).phase) || 0;
     if (phase !== 2 && phase !== 3) return;
-    setStateHlsCharging(hls, 0);           // 无论死活都清（防阵亡复活后带陈旧蓄力状态爆发）
+    removeEffectInstance(hls, 'hlsCharging');           // 无论死活都清（防阵亡复活后带陈旧蓄力状态爆发）
     if (!hls.alive) return;
     // 蓄过一次必须再各触发一次九阳/寒毒才能再蓄 —— 爆发结算即清标记
     if (getEffectInstance(hls, 'hlsLedger')) updateEffectInstance(hls, 'hlsLedger', { jiuYangDone: false, hanBingDone: false });

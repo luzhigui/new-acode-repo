@@ -1,7 +1,8 @@
-import { getStateButterflyHost, getStatePermanentBuffs } from '../core/218-state-keys.js';
+import { getStatePermanentBuffs } from '../core/218-state-keys.js';
 // modules/379-elite-shared-effects.js — 小昭永久海克斯/姊强化查询 + 飞行猎杀成长（从 modules/302 拆出）
 // 预估字节数：约 8.8 KB（9000 字节）
-export const VER = 'modules/379-elite-shared-effects.js V1.0.6';
+export const VER = 'modules/379-elite-shared-effects.js V1.0.7';
+// V1.0.7 | 2027-01-02 第十八批：姊强化放宽判据改读 butterflyHost 效果实例
 // V1.0.6 | 2027-01-01 看板 #522：飞行·猎杀公告补 atkMul（击杀当刻乘区 statMulFactor(killer,'atk')），
 //   供 9166 按「+3×当刻乘区」对账，不再误用终局乘区（终局 mul 变化后系统性误判 23 fail）
 // V1.0.5 | 2027-01-01 第十六批：清掉死字段 _missChanceBonus 读数（2026-12-17 已取消未命中成长）
@@ -68,7 +69,7 @@ export function getXiaoZhaoHexEnhance(allyTeam, activeBuffs, hexKey, log) {
     // 判据放宽：统一入口（含姊影）或正在附身（_butterflyHost 有值）。
     //   附身中她仍在队伍、alive 正常；放宽是为覆盖「宿主/克隆边界下只剩附身标记、alive 已被置假」的瞬时态。
     const sisterEnhanced = isSisterHexEnhanced(allyTeam)
-        || (allyTeam || []).some(u => u && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && getStateButterflyHost(u));
+        || (allyTeam || []).some(u => u && hasHeroFlag(u, 'isXiaoZhaoSister') && u.state && (((getEffectInstance(u, 'butterflyHost') || {}).hostUid) || null));
     if (!sisterEnhanced) return fail('831 消融实验室关闭姊版海克斯 / 队伍里没有存活或附身中的小昭·姊');
     if (!hasBuff(activeBuffs, hexKey)) return fail(`团队没有生效中的 ${hexKey} buff`);
     const s = requireSkillParams('小昭', 'hexEnhance');

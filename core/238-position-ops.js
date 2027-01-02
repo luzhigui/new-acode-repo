@@ -1,13 +1,14 @@
-import { getStateButterflyHost } from './218-state-keys.js';
 // core/238-position-ops.js — 单位换位/位移/击退眩晕统一判定，从 core/214 拆出
 // 预估字节数：约 5.6 KB（5713 字节）
 // V1.0.0 | 2026-12-24 从 core/214-battle-shared.js 拆出；控制位移免疫与战报口径不变
-export const VER = 'core/238-position-ops.js V1.0.0';
+export const VER = 'core/238-position-ops.js V1.0.1';
+// V1.0.1 | 2027-01-02 第十八批：附身占位判断改读 219 附身宿主提供者
 
 import { FACT_TYPES, UNIT_EVENT_TYPES, STATE_CHANGE_TYPES } from '../infra/106-battle-enums.js';
 import { emitStateChange } from '../infra/108-state-change.js';
 import { isAirborne } from './203-battle-utils.js';
 import { isCCImmune, setStunnedFlag } from './218-state-keys.js';
+import { getAttachmentHostUid } from './219-mechanic-registry.js';
 import { emitCoreEvent } from './235-combat-stats.js';
 import { getStat } from './236-stat-mods.js';
 
@@ -60,7 +61,7 @@ export function resolvePushOrStun(target, team, log, label) {
     //   虽算 isAirborne，但她那一格是「附身占位」不是实心人墙 → 走换位，占位被挤到目标原格，
     //   附身结束飞回正好落在被挤到的位置。其余飞天态（蛛飞 / FSM flying）仍视为实心、不给换位。
     const behindIsAttachPlaceholder = !!(behindUnit && behindUnit.state
-        && (getStateButterflyHost(behindUnit) || behindUnit.state._fsmPhase === 'attached'));
+        && (getAttachmentHostUid(behindUnit) || behindUnit.state._fsmPhase === 'attached'));
     const behindBlockedByAir = behindPos <= 9 && !!behindUnit && isAirborne(behindUnit) && !behindIsAttachPlaceholder;
     if (behindPos <= 9 && !behindBlockedByAir) {
         const oldPos = target.pos;
