@@ -1,6 +1,6 @@
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { getFemaleCharacters } from '../../core/201-config-5v5.js';
-export const VER = 'tests/health-rules/9141-double-face-retarget.js V1.1.0';
+export const VER = 'tests/health-rules/9141-double-face-retarget.js V1.1.1';
 const RE_ON = /(.+?) 女装上阵，众人不忍下手（(\d+) 回合）/;
 const RE_EXT = /(.+?) 女装延长 1 回合（剩余 (\d+) 回合）/;
 const RE_NO_MATE = /身边已无可替之人/;
@@ -161,3 +161,17 @@ function campOfRoster(uid, name, roster) {
     const hits = roster.filter(x => x && x.name === name);
     return hits.length === 1 ? hits[0].camp : null;
 }
+export function selftest() {
+    const mk = (targetName, targetCamp, targetUid) => ({ facts: [
+        { factType: FACT_TYPES.ROUND_START, data: { round: 1 } },
+        { factType: FACT_TYPES.SKILL_ANNOUNCE, data: { skillName: '双面观音', unitName: '空智', unitUid: 11, camp: 'enemy', note: '空智 女装上阵，众人不忍下手（2 回合）' } },
+        { factType: FACT_TYPES.PHANTOM_CONFUSE, data: { unitName: '庄铮', deceiver: '空智', targetName, sourceSkill: '双面观音', deceiverUid: 11, deceiverCamp: 'enemy' } },
+        { factType: FACT_TYPES.ATTACK, data: { attacker: { uid: 3, name: '庄铮', camp: 'ally' }, target: { uid: targetUid, name: targetName, camp: targetCamp } } }
+    ] });
+    const passCase = rule294.test(mk('周颠', 'ally', 2));
+    const failCase = rule294.test(mk('成昆', 'enemy', 8));
+    const ok = !!(passCase && passCase.fail === false && failCase && failCase.fail === true);
+    console.log((ok ? '✅' : '❌') + ' 9141 --selftest 2/2 PASS（女装改打自己队友放行 / 改打敌方判红）');
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);

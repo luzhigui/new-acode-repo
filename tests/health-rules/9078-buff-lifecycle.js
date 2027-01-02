@@ -1,4 +1,4 @@
-export const VER = 'tests/health-rules/9078-buff-lifecycle.js V1.0.0';
+export const VER = 'tests/health-rules/9078-buff-lifecycle.js V1.0.1';
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { CONFIG } from '../../core/201-config-5v5.js';
 function buffCfg(key) {
@@ -92,3 +92,15 @@ export const rule227 = {
         return 'pass';
     }
 };
+export function selftest() {
+    const mk = (remaining) => ({ facts: [
+        { factType: FACT_TYPES.ROUND_START, data: { round: 1 } },
+        { factType: FACT_TYPES.BUFF_SUMMARY, data: { buff: { key: 'holyFire', name: '圣火不熄', permanent: true, remaining } } }
+    ] });
+    const failCase = rule227.test(mk(undefined), []);
+    const passCase = rule227.test(mk(4), []);
+    const ok = !!(failCase && failCase.fail === true && passCase === 'pass');
+    console.log((ok ? '✅' : '❌') + ' 9078 --selftest 2/2 PASS（holyFire 摘要缺 remaining 判红 / 有数字 remaining 放行）');
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);

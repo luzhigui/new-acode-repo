@@ -1,11 +1,12 @@
 // modules/342-elite-sixsects-san-du.js — 少林三渡与炎魔狮王、魔化谢逊（第6关·正三角金刚伏魔阵 / 倒三角枯禅轮回阵）
-// 预估字节数：约 17.0 KB（17372 字节）
+// 预估字节数：约 18.3 KB（18789 字节）
+// V2.8.4 | 2027-01-02 看板 #530：三渡队伍圣火不熄注入补 remaining=CONFIG.MAX_ROUND，修复摘要剩余回合 undefined
 // V2.8.2 | 2026-12-30 第十二批：角色私有账本/旗标迁入 core/248 效果实例
 // V2.8.0 | 2026-12-24 炎魔狮王/魔化谢逊 handler 拆至 modules/367、368，共享判据迁至 modules/366
 // V2.8.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
 // V2.8.3 | 2027-01-01 看板 #523：渡劫 DOUBLE_STRIKE fact 补 unitUid/source('selfSkill')（体检按 uid 归因并区分自带技能连击，不再靠名字反推）
 import { isPendingDeath } from '../core/218-state-keys.js';
-export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.3';
+export const VER = 'modules/342-elite-sixsects-san-du.js V2.8.4';
 
 import { readAttackSettlement } from '../core/225-damage-settlement.js';
 import { registerSettlementHook, EFFECT_TYPES } from '../infra/101-event-bus.js';
@@ -50,7 +51,7 @@ export const monkFixedBuffHandler = {
         const myTeam = selfTeam;
         if (!Array.isArray(myTeam._activeBuffs)) myTeam._activeBuffs = [];
         if (!myTeam._activeBuffs.some(b => b && b.key === BUFF_TYPES.HOLY_FIRE)) {
-            myTeam._activeBuffs.push({ key: BUFF_TYPES.HOLY_FIRE, name: '圣火不熄', icon: '🕯️', permanent: true });
+            myTeam._activeBuffs.push({ key: BUFF_TYPES.HOLY_FIRE, name: '圣火不熄', icon: '🕯️', remaining: CONFIG.MAX_ROUND, permanent: true });
         }
         // UI 永久海克斯徽章由 ui/719 updateBuffSlots 按阵容自愈补齐（2026-11-27 收口，本文件不再往 UI store 写）
         // 枯禅轮回阵（第6关倒三角变体）在场判定：本队含魔化谢逊 → 金刚伏魔阵 30 点平回血停用（V2.2.0）

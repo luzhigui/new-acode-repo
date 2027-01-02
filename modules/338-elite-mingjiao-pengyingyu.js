@@ -1,5 +1,5 @@
 // modules/338-elite-mingjiao-pengyingyu.js — 明教·五散人 彭莹玉「双面观音」
-// 预估字节数：约 11 KB（11747 字节）
+// 预估字节数：约 11.7 KB（11945 字节）
 // V1.2.0 | 2026-12-25 技能交互骨架第 2 期：改写为技能卡 pengYingYu.doubleFace + 效果卡实例 doubleFaceDisguise。
 // V1.2.2 | 2026-12-30 P0 核心去角色化：注册双面观音女装冻结徽章提供器
 // V1.2.1 | 2026-12-25 #413：补登版本日志行（VER 已升，日志行漏写；逻辑零动）
@@ -8,11 +8,12 @@
 //     不依赖当前技能持有者（空智偷学到期后女装照常走完剩余回合，不再额外掷骰）。
 //   · 不再使用 A._doubleFaceFx / _crossdressRounds / _crossdressRolled 私有登记表；
 //     外部读「是否女装中」统一走 hasDisguiseEffect(unit)（core/210 徽标、render/403 名称牌已同步）。
-export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.2';
+// V1.2.3 | 2027-01-02 看板 #531：女装改目标选「攻击方自己队友」改按攻击方 camp 取边，不再走 resolveTargetRelation（被成昆幻影伪装先手写 _charmedBy 时会把 A/B 选反打成敌方）
+export const VER = 'modules/338-elite-mingjiao-pengyingyu.js V1.2.3';
 
 import { EFFECT_TYPES } from '../infra/101-event-bus.js';
-import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, SKILL_CUE_KINDS } from '../infra/106-battle-enums.js';
-import { canBeTargeted, resolveTargetRelation } from '../core/203-battle-utils.js';
+import { SIGNAL_TYPES, MECHANIC_TYPES, MECHANIC_META, FACT_TYPES, SKILL_CUE_KINDS, CAMP_TYPES } from '../infra/106-battle-enums.js';
+import { canBeTargeted } from '../core/203-battle-utils.js';
 import { isCCImmune } from '../core/218-state-keys.js';
 import { getBattleRng } from '../core/214-battle-shared.js';
 import { getSkillParams, getFemaleCharacters } from '../core/201-config-5v5.js';
@@ -179,7 +180,7 @@ registerEffectBehavior(KIND, {
                 if (data.unit && isCCImmune(data.unit)) return;   // 霸体免疫魅惑（不被改打队友）
                 if (!data.unit || data.unit.camp === disguised.camp) return;
                 if (getFemaleCharacters().includes(data.unit.name)) return;   // 女性不识女装，照常打她
-                const mates = (resolveTargetRelation(data.unit, data.A) === 'enemy' ? data.B : data.A)
+                const mates = (data.unit.camp === CAMP_TYPES.ALLY ? data.A : data.B)
                     .filter(x => x && x.alive && x.uid !== data.unit.uid && canBeTargeted(x))
                     .sort((a, b) => (a.pos == null ? 99 : a.pos) - (b.pos == null ? 99 : b.pos));
                 if (mates.length === 0) {
