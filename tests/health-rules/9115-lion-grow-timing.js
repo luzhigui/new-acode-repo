@@ -1,4 +1,5 @@
-export const VER = 'tests/health-rules/9115-lion-grow-timing.js V1.0.0';
+export const VER = 'tests/health-rules/9115-lion-grow-timing.js V1.0.1';
+// V1.0.1 | 2027-01-02 #532 补 --selftest（成长 uid 对不上召唤判红 / 正常下一回合成长放行）
 import { FACT_TYPES } from '../../infra/106-battle-enums.js';
 import { getSkillParams } from '../../core/201-config-5v5.js';
 export const rule264 = {
@@ -70,3 +71,23 @@ export const rule264 = {
         return { fail: false, observe: observe };
     }
 };
+export function selftest() {
+    let frontName = '雄狮';
+    try {
+        const cfg = getSkillParams('金毛狮王谢逊', 'summonLion');
+        frontName = (cfg && cfg.grow && cfg.grow.front && cfg.grow.front.name) || frontName;
+    } catch (e) { /* 用默认名 */ }
+    const mk = (withTargetSummon) => ({ facts: [
+        { factType: FACT_TYPES.ROUND_START, data: { round: 1 } },
+        { factType: FACT_TYPES.SUMMON_UNIT, data: { summonUid: 'selftest-other' } },
+        ...(withTargetSummon ? [{ factType: FACT_TYPES.SUMMON_UNIT, data: { summonUid: 'selftest-cub' } }] : []),
+        { factType: FACT_TYPES.ROUND_START, data: { round: 2 } },
+        { factType: FACT_TYPES.LION_GROW, data: { unitUid: 'selftest-cub', pos: 1, name: frontName } }
+    ] });
+    const passRes = rule264.test(mk(true));
+    const failRes = rule264.test(mk(false));
+    const ok = !!(passRes && passRes.fail === false && failRes && failRes.fail === true);
+    console.log((ok ? '✅' : '❌') + ' 9115 --selftest 2/2 PASS（缺召唤记录判红 / 下一回合正常成长放行）');
+    return ok;
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1);
